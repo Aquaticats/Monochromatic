@@ -8,7 +8,6 @@ import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -54,7 +53,7 @@ class FileFactsBindingsHostTest {
     }
 
     @Test
-    fun aHandleUsedAfterCloseThrowsInsteadOfReadingFreedMemory() {
+    fun closedTrackFileInfoGivesNoRowsAndClosesSafelyTwice() {
         loadPlayerLibrary()
         val context = ApplicationProvider.getApplicationContext<android.app.Application>()
         val file = File(context.cacheDir, "file-facts-closed.bin")
@@ -62,11 +61,10 @@ class FileFactsBindingsHostTest {
         val handle = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { open ->
             AudioFileFactsHandle(open.fd, null)
         }
-        handle.close()
         val info = TrackFileInfo(facts = handle, sizeBytes = 1536L, modifiedMillis = null)
-        assertThrows(Exception::class.java) {
-            fileDetailRows(info, measure = null)
-        }
+        info.close()
+        info.close()
+        assertEquals(emptyList<FileFactGroup>(), fileDetailRows(info, measure = null))
         file.delete()
     }
 }

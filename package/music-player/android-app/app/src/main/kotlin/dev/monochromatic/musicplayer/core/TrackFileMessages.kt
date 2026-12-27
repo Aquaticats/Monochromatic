@@ -335,16 +335,40 @@ internal data class FileFactGroup(
  * the object in every case.
  */
 internal class TrackFileInfo(
-    /** Facts object from the UniFFI constructor, or null when the call gave up before an answer. */
-    val facts: AudioFileFactsHandle? = null,
+    facts: AudioFileFactsHandle? = null,
     /** File size in bytes the app knows, or null when the provider gave none. */
     val sizeBytes: Long? = null,
     /** Modification time in milliseconds the app knows, or null when unknown. */
     val modifiedMillis: Long? = null,
 ) {
-    /** Releases the facts object once; UniFFI's close is safe to call twice. */
+    /** The facts object this object owns; null before a read and after [close]. */
+    private var facts: AudioFileFactsHandle? = facts
+
+    /** Whether this object still owns a facts handle. */
+    @Synchronized
+    fun hasFacts(): Boolean = facts != null
+
+    /**
+     * What: Returns the finished groups from the owned handle, or null when the dialog has no handle or closed it.
+     * Why: Only this object touches the handle, so a call after close returns no rows instead of reading freed memory.
+     */
+    @Synchronized
+    fun orderedGroups(known: KnownByTheApp): List<FactGroup>? {
+        /** The handle while this object still owns it, or null after [close]. */
+        val handle: AudioFileFactsHandle = facts ?: return null
+        return handle.orderedGroups(known)
+    }
+
+    /**
+     * What: Takes the handle out and releases it once; a second close does nothing.
+     * Why: The handle is never used after release, and calls are synchronized so a row read cannot overlap a close.
+     */
+    @Synchronized
     fun close() {
-        facts?.close()
+        /** The handle owned at this moment, taken out before it is closed. */
+        val handle: AudioFileFactsHandle? = facts
+        facts = null
+        handle?.close()
     }
 }
 
@@ -400,8 +424,9 @@ internal fun fileDetailRows(
     measure: TrackMeasure?,
     zone: ZoneId = ZoneId.systemDefault(),
 ): List<FileFactGroup> {
-    /** Facts object read for this dialog, or null before the read answers. */
-    val facts: AudioFileFactsHandle = info?.facts ?: return emptyList()
+    if (info == null) {
+        return emptyList()
+    }
     /** Modification date formatted in the person's zone. */
     val modifiedText: String? = info.modifiedMillis?.let { millis -> fileDateText(millis, zone) }
     /** Values Android knows for the ordered rows; Created stays absent where Android does not know it. */
@@ -413,8 +438,8 @@ internal fun fileDetailRows(
         truePeak = fileDetailsTruePeakText(measure),
         playbackLevel = playbackLevelText(measure),
     )
-    /** Groups returned by the shared UniFFI object in the D188 order. */
-    val sharedGroups: List<FactGroup> = facts.orderedGroups(known)
+    /** Groups from the owned handle, or empty when the dialog already closed its handle. */
+    val sharedGroups: List<FactGroup> = info.orderedGroups(known) ?: return emptyList()
     /** Groups converted one by one into the app's own row shape. */
     val groups: MutableList<FileFactGroup> = mutableListOf()
     for (group in sharedGroups) {

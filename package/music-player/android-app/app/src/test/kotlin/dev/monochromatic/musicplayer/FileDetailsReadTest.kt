@@ -10,6 +10,7 @@ import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.core.TrackFileInfo
+import dev.monochromatic.musicplayer.core.fileDetailRows
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
@@ -19,7 +20,6 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -169,7 +169,7 @@ class FileDetailsReadTest {
             val info: TrackFileInfo = readTrackFileInfo(context, track)
             val elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
             info.close()
-            assertNull("the timed-out read gives no facts handle", info.facts)
+            assertTrue("the timed-out read gives no rows", fileDetailRows(info, measure = null).isEmpty())
             assertEquals("the provider was opened once", 1, provider.openCalls.get())
             assertTrue("the caller gave up instead of waiting for the gate", elapsedMs < LATE_LIMIT_MS * 10)
             release.countDown()

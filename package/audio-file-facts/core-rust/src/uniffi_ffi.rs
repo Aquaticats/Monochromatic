@@ -25,6 +25,7 @@ use std::sync::Arc;
 // ```ts
 // import type { FileHandle } from "node:fs/promises";
 // ```
+#[cfg(unix)]
 use std::os::fd::{
     BorrowedFd,
     RawFd,
@@ -36,6 +37,7 @@ use std::os::fd::{
 // ```ts
 // // Built in: fs.FileHandle
 // ```
+#[cfg(unix)]
 use std::fs::File;
 // What: These package items build the rows and values D188 orders.
 // Why: The UniFFI records only mirror the package's own facts, rows and app-known fields.
@@ -94,6 +96,41 @@ pub struct KnownByTheApp {
     pub playback_level: String,
 }
 
+/// Reads facts from the caller's borrowed descriptor on Unix targets.
+#[cfg(unix)]
+fn read_from_descriptor(
+    fd: i32,
+    extension: Option<&str>,
+) -> Option<AudioFileFacts> {
+    // What: `BorrowedFd::borrow_raw` wraps the caller's open descriptor without owning it.
+    // Why: Kotlin keeps and closes its descriptor; duplicating it gives the reader its own file.
+    let borrowed: BorrowedFd = unsafe { BorrowedFd::borrow_raw(fd as RawFd) };
+    // What: `try_clone_to_owned` makes our duplicate of the descriptor, closed when the reader drops it.
+    // Why: The read can outlive the Kotlin wrapper only through our own file.
+    let owned = borrowed.try_clone_to_owned().ok();
+    // What: The facts read from the file, or nothing when the copy or the read failed.
+    // Why: The handle still exists when the read fails, so Kotlin can ask for the Unknown rows.
+    return match owned {
+        Some(descriptor) => {
+            // What: The owned file the shared reader consumes.
+            // Why: `read_facts` takes a boxed `Read + Seek`.
+            let file: File = File::from(descriptor);
+            read_facts(Box::new(file), extension)
+        }
+        None => None,
+    };
+}
+
+/// Reads no facts on targets without Unix descriptors,
+/// keeping the UniFFI surface compiling.
+#[cfg(not(unix))]
+fn read_from_descriptor(
+    _fd: i32,
+    _extension: Option<&str>,
+) -> Option<AudioFileFacts> {
+    return None;
+}
+
 /// Facts read once from one descriptor,
 /// held while the dialog is open.
 #[derive(uniffi::Object)]
@@ -117,26 +154,9 @@ impl AudioFileFactsHandle {
         fd: i32,
         extension: Option<String>,
     ) -> Arc<Self> {
-        // What: `BorrowedFd::borrow_raw` wraps the caller's open descriptor without owning it.
-        // Why: Kotlin keeps and closes its descriptor; duplicating it gives the reader its own file.
-        let borrowed: BorrowedFd = unsafe { BorrowedFd::borrow_raw(fd as RawFd) };
-        // What: `try_clone_to_owned` makes our duplicate of the descriptor, closed when the reader drops it.
-        // Why: The read can outlive the Kotlin wrapper only through our own file.
-        let owned = borrowed.try_clone_to_owned().ok();
-        // What: The facts read from the file, or nothing when the copy or the read failed.
-        // Why: The handle still exists when the read fails, so kotlin can ask for the Unknown rows.
-        let facts: Option<AudioFileFacts> = match owned {
-            Some(descriptor) => {
-                // What: The owned file the shared reader consumes.
-                // Why: `read_facts` takes a boxed `Read + Seek`.
-                let file: File = File::from(descriptor);
-                // What: The extension hint borrowed for the shared reader call.
-                // Why: The reader uses it when a file header carries no format name.
-                let hint: Option<&str> = extension.as_deref();
-                read_facts(Box::new(file), hint)
-            }
-            None => None,
-        };
+        // What: The facts read from the descriptor, or nothing when the copy or the read failed.
+        // Why: The handle still exists when the read fails, so Kotlin can ask for the Unknown rows.
+        let facts: Option<AudioFileFacts> = read_from_descriptor(fd, extension.as_deref());
         return Arc::new(AudioFileFactsHandle {
             facts,
         });
@@ -288,12 +308,17 @@ mod tests {
         );
     }
 
-    /// A closed or invalid descriptor yields a handle that still answers the Unknown rows.
+    /// A valid descriptor of an unreadable file yields a handle that still answers the Unknown rows.
+    #[cfg(unix)]
     #[test]
-    fn invalid_descriptor_keeps_an_unreadable_handle() {
-        // What: A descriptor number no open file holds.
-        // Why: The constructor must not panic and must store no facts.
-        let handle = AudioFileFactsHandle::new(-1, Some("flac".to_string()));
+    fn unreadable_descriptor_keeps_an_unreadable_handle() {
+        use std::os::fd::AsRawFd;
+        // What: `/dev/null` is a valid open descriptor whose contents are not an audio file.
+        // Why: The constructor sees a real borrowable descriptor and a failed read.
+        let file = std::fs::File::open("/dev/null").expect("open /dev/null");
+        // What: The handle built from that descriptor.
+        // Why: It must keep the unreadable handle rather than fail to build.
+        let handle = AudioFileFactsHandle::new(file.as_raw_fd(), Some("flac".to_string()));
         // What: The groups it answers for the app-known values.
         // Why: The dialog shows the Unknown rows rather than failing to open.
         let groups: Vec<FactGroup> = handle.ordered_groups(app_values());

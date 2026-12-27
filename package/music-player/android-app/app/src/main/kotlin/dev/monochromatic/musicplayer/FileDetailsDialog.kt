@@ -1,6 +1,7 @@
 // The row's file facts outlive the menu that requested them and disappear with the dialog.
 package dev.monochromatic.musicplayer
 
+import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -94,6 +95,9 @@ private val FILE_DETAILS_SURFACE_PADDING: Dp = 24.dp
 /** Test tag of the dialog surface, used by wiring tests to measure its width and position. */
 internal const val FILE_DETAILS_DIALOG_TAG: String = "file-details-dialog"
 
+/** Log tag of the File details open and shown lines the capture tool waits for. */
+private const val FILE_DETAILS_LOG_TAG: String = "FileDetails"
+
 /**
  * What: A Compose content lambda draws the inspected track as one scrolling list of cells and long texts (D188).
  * Why: The listener can read every tag and fact, keep reading while playback advances, and dismiss during a slow read.
@@ -130,7 +134,7 @@ internal val fileDetailsDialog: @Composable (
                 loaded = readTrackFileInfo(context, track)
             }
             info = loaded?.takeIf { loadedInfo ->
-                loadedInfo.facts != null || loadedInfo.sizeBytes != null || loadedInfo.modifiedMillis != null
+                loadedInfo.hasFacts() || loadedInfo.sizeBytes != null || loadedInfo.modifiedMillis != null
             }
             loaded = null
             answered = true
@@ -179,6 +183,16 @@ internal val fileDetailsDialog: @Composable (
         }.filterNotNull().collect { (index, offset) ->
             savedIndex = index
             savedOffset = offset
+        }
+    }
+    // The capture tool waits for these two lines: reading when a slow dialog opens before the read answers,
+    // shown when its rows stand. Neither line carries a song name or path.
+    LaunchedEffect(track, openedTall, answered) {
+        if (openedTall && !answered) {
+            Log.i(FILE_DETAILS_LOG_TAG, "file details reading")
+        }
+        if (answered) {
+            Log.i(FILE_DETAILS_LOG_TAG, "file details shown")
         }
     }
     // A quick answer opens with everything in the list; a slow one opens after the short wait, tall and reading.
