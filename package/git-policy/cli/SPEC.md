@@ -29322,6 +29322,12 @@ so the path stops being evidence,
 while an install leaves the branch as it was,
 whatever another command does to the checkout afterwards,
 and a merge that another command touched after the install still counts as installed.
+A worktree file holding the merge's content over the branch's own old index entry is not evidence of an install:
+this program writes every index entry before it writes any file,
+so an install leaves a matching index entry or one another command replaced,
+never the branch's old entry,
+and a held commit's uncommitted file is just such a worktree file
+(`a_worktree_file_over_the_branchs_old_entry_is_not_an_install` in `merge_isolation_recovery_begun_merge_tests.rs`).
 A record is kept for the next command when anything of the merge is present at all,
 so a half-installed merge is never only discarded.
 A begun merge's refusal still stops it,
