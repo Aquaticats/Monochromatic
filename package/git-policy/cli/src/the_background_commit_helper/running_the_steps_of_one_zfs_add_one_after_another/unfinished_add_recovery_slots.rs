@@ -30,6 +30,34 @@ use std::path::{
 };
 
 /// What:
+///  What a command in one slot's folder is told.
+///       An `enum` is one of the listed cases;
+///       `Refused(String)` carries the line with it.
+/// Why:
+///  "Run it" has two meanings here:
+///  an ordinary command goes on to the settling of unfinished adds,
+///  and a command the add itself started must not meet it,
+///  because the add holds the claim the settling asks for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Standing = { kind: 'usual' } | { kind: 'the-adds-own' } | { kind: 'refused'; line: string };
+/// ```
+#[derive(Debug, Eq, PartialEq)]
+pub(super) enum Standing {
+    /// Nothing here keeps the command out;
+    /// it goes on as it would anywhere.
+    Usual,
+    /// The running add,
+    /// or a program it started,
+    /// typed this command.
+    TheAddsOwn,
+    /// The command does not run,
+    /// and this line says why and what to do.
+    Refused(String),
+}
+
+/// What:
 ///  One repository's unfinished add that a command meets.
 /// Why:
 ///  The scan names the common directory and the record together,

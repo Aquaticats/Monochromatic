@@ -75,6 +75,7 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 /// import { meetingsFor, namesTheSameSlot } from './unfinished_add_recovery_slots';
 /// ```
 use super::unfinished_add_recovery_slots::{
+    Standing,
     a_typed_add_or_removal_names_this_slot,
     meetings_for,
 };
@@ -145,34 +146,6 @@ use std::path::{
 /// const MOST_PROCESSES_ABOVE = 64;
 /// ```
 const MOST_PROCESSES_ABOVE: u32 = 64;
-
-/// What:
-///  What a command in one slot's folder is told.
-///       An `enum` is one of the listed cases;
-///       `Refused(String)` carries the line with it.
-/// Why:
-///  "Run it" has two meanings here:
-///  an ordinary command goes on to the settling of unfinished adds,
-///  and a command the add itself started must not meet it,
-///  because the add holds the claim the settling asks for.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Standing = { kind: 'usual' } | { kind: 'the-adds-own' } | { kind: 'refused'; line: string };
-/// ```
-#[derive(Debug, Eq, PartialEq)]
-pub(super) enum Standing {
-    /// Nothing here keeps the command out;
-    /// it goes on as it would anywhere.
-    Usual,
-    /// The running add,
-    /// or a program it started,
-    /// typed this command.
-    TheAddsOwn,
-    /// The command does not run,
-    /// and this line says why and what to do.
-    Refused(String),
-}
 
 /// What:
 ///  Whether one of the processes above this one has the given number.

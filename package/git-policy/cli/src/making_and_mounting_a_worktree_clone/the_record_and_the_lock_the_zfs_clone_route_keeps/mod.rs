@@ -197,6 +197,9 @@
 //! - `clone_creation_proof.rs`:
 //!   the marker and registration that prove a particular completed clone add.
 //!
+//! - `mount_check_before_a_service_writes.rs`:
+//!   whether a service write into a worktree may run or waits for its clone's mount.
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! import { refuseMoveOfABoundSlot } from '@monochromatic-dev/git-policy-cli/worktree-clone-move-refusal';

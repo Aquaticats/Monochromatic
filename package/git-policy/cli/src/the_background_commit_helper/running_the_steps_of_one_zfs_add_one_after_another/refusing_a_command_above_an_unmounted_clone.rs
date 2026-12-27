@@ -17,7 +17,7 @@
 //! const standing = standingAtAnUnmountedClone(common, slot, record, slotPath, processStart, seams);
 //! ```
 
-use super::refusing_a_command_in_the_folder_of_an_unfinished_add::Standing;
+use super::unfinished_add_recovery_slots::Standing;
 use crate::converting_the_main_checkout::single_owner_claim::{
     BusyOwner,
     live_owner_of,
