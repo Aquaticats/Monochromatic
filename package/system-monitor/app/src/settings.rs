@@ -21,13 +21,13 @@ use crate::arrangement::{
     Graph,
     WHOLE_PAGE,
 };
-/// Files of the first test builds.
+/// Files that version 0.1.0 saved.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { withTotalsAsTheyAreNow } from './older_settings.ts';
+/// import { withoutGraphsInPercent } from './graphs_in_percent.ts';
 /// ```
-use crate::older_settings::with_totals_as_they_are_now;
+use crate::graphs_in_percent::without_graphs_in_percent;
 /// The spans a graph can have.
 ///
 /// In TS you'd write (pseudocode):
@@ -105,27 +105,29 @@ impl TryFrom<i64> for Seconds {
 
 /// What:
 ///     A width or height in the file,
-///     in percent there and in tenths here.
+///     in twelfths of the page.
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(try_from = "i64")]
-struct Percent(
-    /// The tenths.
+struct Twelfths(
+    /// The twelfths.
     u8,
 );
 
 /// Checks a size of the file.
-impl TryFrom<i64> for Percent {
+impl TryFrom<i64> for Twelfths {
     /// The sentence for the person.
     type Error = String;
 
-    /// The next step of ten is taken,
-    /// as in the window.
-    fn try_from(percent: i64) -> Result<Self, String> {
-        if !(1..=100).contains(&percent) {
-            return Err("A width or height is between 10 and 100 percent.".to_string());
+    /// `try_from` refuses a number that a `u8` cannot hold,
+    /// and `unwrap_or(0)` turns that into one that is too small.
+    fn try_from(twelfths: i64) -> Result<Self, String> {
+        let size: u8 = u8::try_from(twelfths).unwrap_or(0);
+        if !(1..=WHOLE_PAGE).contains(&size) {
+            return Err(format!(
+                "A width or height is between 1 and {WHOLE_PAGE} twelfths of the window."
+            ));
         }
-        let tenths: i64 = ((percent + 5) / 10).max(1);
-        return Ok(Self(u8::try_from(tenths).unwrap_or(WHOLE_PAGE)));
+        return Ok(Self(size));
     }
 }
 
@@ -157,9 +159,9 @@ struct WrittenGraph {
     #[serde(default)]
     total: bool,
     /// The width.
-    width_percent: Percent,
+    width_twelfths: Twelfths,
     /// The height.
-    height_percent: Percent,
+    height_twelfths: Twelfths,
     /// Whether its lines stand on top of each other.
     #[serde(default)]
     stacked: bool,
@@ -222,17 +224,17 @@ fn graphs_of(written: Vec<WrittenGraph>) -> Vec<Graph> {
         if let Some(seconds) = graph.span_seconds {
             span = Some(seconds.0);
         }
-        graphs.push(with_totals_as_they_are_now(Graph {
+        graphs.push(Graph {
             id,
             lines: graph.lines,
             merged: graphs_of(graph.merged),
             is_total: graph.total,
             is_stacked: graph.stacked,
-            width: graph.width_percent.0,
-            height: graph.height_percent.0,
+            width: graph.width_twelfths.0,
+            height: graph.height_twelfths.0,
             is_hidden: graph.hidden,
             span,
-        }));
+        });
     }
     return graphs;
 }
@@ -273,9 +275,12 @@ fn sentence_for(
 /// const readSettings = (text: string): Settings => ...; // throws a sentence for the person
 /// ```
 pub fn read_settings(text: &str) -> Result<Settings, String> {
-    let written: WrittenSettings = match toml_edit::de::from_str(text) {
+    let without_old_graphs: Option<String> = without_graphs_in_percent(text);
+    // `as_deref` lends the text inside, and `unwrap_or` takes the file as it is when it is no old one.
+    let current: &str = without_old_graphs.as_deref().unwrap_or(text);
+    let written: WrittenSettings = match toml_edit::de::from_str(current) {
         Ok(read) => read,
-        Err(error) => return Err(sentence_for(&error, text)),
+        Err(error) => return Err(sentence_for(&error, current)),
     };
     check_lines(&written.graph)?;
     return Ok(Settings {

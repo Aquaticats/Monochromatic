@@ -18,11 +18,6 @@ use crate::folder_write_failure::{
     FolderWriteFailureNotice,
     FolderWriteFailureSituation,
 };
-use crate::time_limits_for_tests::{
-    A_HANG,
-    returns_while_held,
-    returns_within_a_hang,
-};
 use crate::unplayable_notification_bus_support::{
     Behavior,
     PrivateBus,
@@ -30,6 +25,11 @@ use crate::unplayable_notification_bus_support::{
 use monochromatic_desktop_notification::linux::freedesktop::{
     NOTIFICATIONS_INTERFACE,
     NOTIFICATIONS_PATH,
+};
+use monochromatic_waiting_in_tests::{
+    A_HANG,
+    returns_while_held,
+    returns_within_a_hang,
 };
 
 fn identity() -> Identity {

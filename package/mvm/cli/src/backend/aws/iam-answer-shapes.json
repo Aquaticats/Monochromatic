@@ -1,0 +1,238 @@
+{
+ "operations": {
+  "AddRoleToInstanceProfile": {
+   "root": "AddRoleToInstanceProfileResponse"
+  },
+  "CreateInstanceProfile": {
+   "resultWrapper": "CreateInstanceProfileResult",
+   "root": "CreateInstanceProfileResponse",
+   "shape": "CreateInstanceProfileResponse"
+  },
+  "CreateRole": {
+   "resultWrapper": "CreateRoleResult",
+   "root": "CreateRoleResponse",
+   "shape": "CreateRoleResponse"
+  },
+  "GetInstanceProfile": {
+   "resultWrapper": "GetInstanceProfileResult",
+   "root": "GetInstanceProfileResponse",
+   "shape": "GetInstanceProfileResponse"
+  },
+  "GetRole": {
+   "resultWrapper": "GetRoleResult",
+   "root": "GetRoleResponse",
+   "shape": "GetRoleResponse"
+  },
+  "GetRolePolicy": {
+   "resultWrapper": "GetRolePolicyResult",
+   "root": "GetRolePolicyResponse",
+   "shape": "GetRolePolicyResponse"
+  },
+  "PutRolePolicy": {
+   "root": "PutRolePolicyResponse"
+  }
+ },
+ "shapes": {
+  "AttachedPermissionsBoundary": {
+   "kind": "structure",
+   "members": {
+    "PermissionsBoundaryArn": {
+     "shape": "string",
+     "tag": "PermissionsBoundaryArn"
+    },
+    "PermissionsBoundaryType": {
+     "shape": "string",
+     "tag": "PermissionsBoundaryType"
+    }
+   }
+  },
+  "CreateInstanceProfileResponse": {
+   "kind": "structure",
+   "members": {
+    "InstanceProfile": {
+     "shape": "InstanceProfile",
+     "tag": "InstanceProfile"
+    }
+   }
+  },
+  "CreateRoleResponse": {
+   "kind": "structure",
+   "members": {
+    "Role": {
+     "shape": "Role",
+     "tag": "Role"
+    }
+   }
+  },
+  "GetInstanceProfileResponse": {
+   "kind": "structure",
+   "members": {
+    "InstanceProfile": {
+     "shape": "InstanceProfile",
+     "tag": "InstanceProfile"
+    }
+   }
+  },
+  "GetRolePolicyResponse": {
+   "kind": "structure",
+   "members": {
+    "PolicyDocument": {
+     "shape": "string",
+     "tag": "PolicyDocument"
+    },
+    "PolicyName": {
+     "shape": "string",
+     "tag": "PolicyName"
+    },
+    "RoleName": {
+     "shape": "string",
+     "tag": "RoleName"
+    }
+   }
+  },
+  "GetRoleResponse": {
+   "kind": "structure",
+   "members": {
+    "Role": {
+     "shape": "Role",
+     "tag": "Role"
+    }
+   }
+  },
+  "InstanceProfile": {
+   "kind": "structure",
+   "members": {
+    "Arn": {
+     "shape": "string",
+     "tag": "Arn"
+    },
+    "CreateDate": {
+     "shape": "timestamp",
+     "tag": "CreateDate"
+    },
+    "InstanceProfileId": {
+     "shape": "string",
+     "tag": "InstanceProfileId"
+    },
+    "InstanceProfileName": {
+     "shape": "string",
+     "tag": "InstanceProfileName"
+    },
+    "Path": {
+     "shape": "string",
+     "tag": "Path"
+    },
+    "Roles": {
+     "shape": "roleListType",
+     "tag": "Roles"
+    },
+    "Tags": {
+     "shape": "tagListType",
+     "tag": "Tags"
+    }
+   }
+  },
+  "Role": {
+   "kind": "structure",
+   "members": {
+    "Arn": {
+     "shape": "string",
+     "tag": "Arn"
+    },
+    "AssumeRolePolicyDocument": {
+     "shape": "string",
+     "tag": "AssumeRolePolicyDocument"
+    },
+    "CreateDate": {
+     "shape": "timestamp",
+     "tag": "CreateDate"
+    },
+    "Description": {
+     "shape": "string",
+     "tag": "Description"
+    },
+    "MaxSessionDuration": {
+     "shape": "integer",
+     "tag": "MaxSessionDuration"
+    },
+    "Path": {
+     "shape": "string",
+     "tag": "Path"
+    },
+    "PermissionsBoundary": {
+     "shape": "AttachedPermissionsBoundary",
+     "tag": "PermissionsBoundary"
+    },
+    "RoleId": {
+     "shape": "string",
+     "tag": "RoleId"
+    },
+    "RoleLastUsed": {
+     "shape": "RoleLastUsed",
+     "tag": "RoleLastUsed"
+    },
+    "RoleName": {
+     "shape": "string",
+     "tag": "RoleName"
+    },
+    "SourceRoleTemplate": {
+     "shape": "SourceRoleTemplate",
+     "tag": "SourceRoleTemplate"
+    },
+    "Tags": {
+     "shape": "tagListType",
+     "tag": "Tags"
+    }
+   }
+  },
+  "RoleLastUsed": {
+   "kind": "structure",
+   "members": {
+    "LastUsedDate": {
+     "shape": "timestamp",
+     "tag": "LastUsedDate"
+    },
+    "Region": {
+     "shape": "string",
+     "tag": "Region"
+    }
+   }
+  },
+  "SourceRoleTemplate": {
+   "kind": "structure",
+   "members": {
+    "TemplateArn": {
+     "shape": "string",
+     "tag": "TemplateArn"
+    },
+    "TemplateMinorVersion": {
+     "shape": "integer",
+     "tag": "TemplateMinorVersion"
+    }
+   }
+  },
+  "Tag": {
+   "kind": "structure",
+   "members": {
+    "Key": {
+     "shape": "string",
+     "tag": "Key"
+    },
+    "Value": {
+     "shape": "string",
+     "tag": "Value"
+    }
+   }
+  },
+  "roleListType": {
+   "kind": "list",
+   "member": "Role",
+   "tag": "member"
+  },
+  "tagListType": {
+   "kind": "list",
+   "member": "Tag",
+   "tag": "member"
+  }
+ }
+}

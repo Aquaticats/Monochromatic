@@ -44,7 +44,7 @@ use crate::ui_test_support::{
 
 /// The longest a held read waits for its answer;
 /// only a test whose stand-in was never let go reaches it.
-const PATIENCE: Duration = crate::time_limits_for_tests::A_HANG;
+const PATIENCE: Duration = monochromatic_waiting_in_tests::A_HANG;
 
 /// A drive whose every read waits until the test lets it go,
 /// in the order the reads started.

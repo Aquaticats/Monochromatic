@@ -111,9 +111,6 @@ mod macos;
     not(target_os = "windows")
 ))]
 mod not_linux;
-/// The one hang limit every test waits under.
-#[cfg(test)]
-pub mod time_limits_for_tests;
 /// What:
 ///     `windows` holds the Windows implementation,
 ///     which serves a named pipe for a later start of the same person's session.

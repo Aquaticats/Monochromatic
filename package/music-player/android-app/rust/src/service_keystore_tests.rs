@@ -201,7 +201,7 @@ fn actor_with_source(
 /// Receive one worker answer with a short bound.
 fn next_worker_answer(receiver: &mpsc::Receiver<KeystoreWorkerAnswer>) -> KeystoreWorkerAnswer {
     return receiver
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the quiet keystore worker returned an answer");
 }
 
@@ -303,7 +303,7 @@ fn an_unreachable_keystore_that_opens_within_the_window_opens_the_old_store() {
         "the first quiet call ran once"
     );
     let first_call = call_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("first call event");
     assert_eq!(first_call, 0);
 
@@ -471,7 +471,7 @@ fn a_lock_that_opens_meanwhile_ends_the_retries() {
     clock.set_manual(KEYSTORE_RETRY_SPACING);
     actor.poll_keystore_retry();
     started_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the retry call started");
     assert!(
         actor.register_view(payload_of(&rows)),
@@ -539,7 +539,7 @@ fn a_page_lookup_during_the_retries_answers_without_measures_and_without_waiting
     clock.set_manual(KEYSTORE_RETRY_SPACING);
     actor.poll_keystore_retry();
     started_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the retry call reached its blocked source");
 
     let page = actor.get_page_reply(UNIT, &rows, Some((0, 10)));

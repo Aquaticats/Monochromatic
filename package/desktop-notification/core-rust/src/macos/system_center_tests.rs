@@ -7,7 +7,7 @@ use std::time::Instant;
 
 use super::*;
 
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
 
 #[test]
 fn an_answer_that_never_comes_ends_at_the_bound() {

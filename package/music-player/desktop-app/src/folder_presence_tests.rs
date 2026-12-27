@@ -57,7 +57,7 @@ fn a_folder_that_is_gone_at_the_first_look_is_told_as_gone() {
     let tree = TempTree::new("presence-first-look");
     let mut presence =
         FolderPresence::start(tree.root.join("no-such-folder"), std::thread::current());
-    let deadline = std::time::Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     let gone: bool = loop {
         if let Some(gone) = presence.answer() {
             break gone;

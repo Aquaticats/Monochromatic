@@ -9,10 +9,21 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export type Chip = { key: string; title: string; about: string; kind: ChipKind };
+//! export type Chip = { key: string; title: string; about: string; owner: Owner };
 //! export const chipsIn = ({ folder, cards }: Args): { folder: string; chip: Chip }[] => ...;
 //! ```
 
+/// Where a graph stands at first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FirstPlace, Part, Shows } from './a_line.ts';
+/// ```
+use crate::a_line::{
+    FirstPlace,
+    Part,
+    Shows,
+};
 /// The number after names that are there more than once.
 ///
 /// In TS you'd write (pseudocode):
@@ -80,16 +91,42 @@ const CHIPSET_USB: &str = "prom21_xhci";
 /// The chip of AMD graphics cards.
 const GRAPHICS_CHIP: &str = "amdgpu";
 
-/// The device a chip is on.
-/// It decides which readings are worth a line and which graphs come first.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ChipKind {
+/// What:
+///     The device a chip is on.
+///     An `enum` whose values can carry something:
+///     `Disk` holds the name of the disk.
+/// Why:
+///     It decides which readings are worth a line,
+///     and puts the graphs of the chip beside the others of its device.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Owner = { kind: 'processor' } | { kind: 'disk'; name: string } | ...;
+/// ```
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Owner {
     /// The processor.
     Processor,
     /// A graphics card.
-    Graphics,
-    /// Everything else.
-    Other,
+    GraphicsCard(
+        /// The address of its slot.
+        String,
+    ),
+    /// A memory module.
+    Memory,
+    /// A disk.
+    Disk(
+        /// Its name.
+        String,
+    ),
+    /// A network card.
+    Network(
+        /// The name of its connection.
+        String,
+    ),
+    /// The motherboard,
+    /// and whatever this file does not know.
+    Board,
 }
 
 /// What:
@@ -97,7 +134,7 @@ pub enum ChipKind {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Chip = { key: string; title: string; about: string; kind: ChipKind };
+/// type Chip = { key: string; title: string; about: string; owner: Owner };
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Chip {
@@ -109,7 +146,28 @@ pub struct Chip {
     /// or the kernel's name of the chip when there is none.
     pub about: String,
     /// The device it is on.
-    pub kind: ChipKind,
+    pub owner: Owner,
+}
+
+/// The methods of a chip.
+impl Chip {
+    /// Where a graph of this chip stands at first:
+    /// beside the other graphs of its device.
+    pub fn place(
+        &self,
+        shows: Shows,
+    ) -> FirstPlace {
+        return match &self.owner {
+            Owner::Processor => FirstPlace::of(Part::Processor, "", shows),
+            Owner::GraphicsCard(address) => {
+                FirstPlace::of(Part::GraphicsCard, address.as_str(), shows)
+            }
+            Owner::Memory => FirstPlace::of(Part::Memory, self.key.as_str(), shows),
+            Owner::Disk(name) => FirstPlace::of(Part::Disk, name.as_str(), shows),
+            Owner::Network(name) => FirstPlace::of(Part::Network, name.as_str(), shows),
+            Owner::Board => FirstPlace::of(Part::Board, self.key.as_str(), shows),
+        };
+    }
 }
 
 /// Whether a text is made of digits and of these other characters.
@@ -168,6 +226,25 @@ fn disk_of(device: &Path) -> Option<String> {
     return None;
 }
 
+/// How many folders up from a chip its network card can be:
+/// a Wi-Fi chip hangs below `ieee80211/phy0` of the card.
+const FOLDERS_UP_TO_A_CARD: usize = 3;
+
+/// What:
+///     The network connection of the card a chip is on.
+///     `ancestors` yields a folder and then each one above it.
+/// Why:
+///     The card's temperature belongs beside its speed,
+///     and both are found by the same device and not by a name that looks alike.
+fn connection_of(device: &Path) -> Option<String> {
+    for folder in device.ancestors().take(FOLDERS_UP_TO_A_CARD) {
+        if let Some(name) = names_in(&folder.join("net")).into_iter().next() {
+            return Some(name);
+        }
+    }
+    return None;
+}
+
 /// Whether a chip's name starts like one of these.
 fn starts_like(
     name: &str,
@@ -199,45 +276,44 @@ fn chip_in(
         .to_string_lossy()
         .into_owned();
     let chip: String = format!("Sensor chip {name}");
-    // Each branch gives a title, the longer text and the kind.
+    // Each branch gives a title, the longer text and the device.
     // `as_str` lends the text for comparing with built-in text.
-    let (title, about, kind): (String, String, ChipKind) = if PROCESSOR_CHIPS
-        .contains(&name.as_str())
+    let (title, about, owner): (String, String, Owner) = if PROCESSOR_CHIPS.contains(&name.as_str())
     {
-        ("Processor".to_string(), chip, ChipKind::Processor)
+        ("Processor".to_string(), chip, Owner::Processor)
     } else if name == GRAPHICS_CHIP {
         let (title, model) = cards
             .get(&address)
             .cloned()
             .unwrap_or(("Graphics card".to_string(), chip));
-        (title, model, ChipKind::Graphics)
+        (title, model, Owner::GraphicsCard(address.clone()))
     } else if MEMORY_CHIPS.contains(&name.as_str()) {
-        ("Memory".to_string(), chip, ChipKind::Other)
+        ("Memory".to_string(), chip, Owner::Memory)
     } else if let Some(disk) = disk_of(&device) {
         let model: String = text_in(&device.join("model")).unwrap_or(chip);
-        (disk, model, ChipKind::Other)
+        (disk.clone(), model, Owner::Disk(disk))
     } else if let Some(model) = text_in(&device.join("model")) {
-        (model, chip, ChipKind::Other)
+        (model, chip, Owner::Board)
     } else if starts_like(&name, &BOARD_CHIPS) {
-        ("Motherboard".to_string(), chip, ChipKind::Other)
+        ("Motherboard".to_string(), chip, Owner::Board)
+    } else if let Some(connection) = connection_of(&place) {
+        (connection.clone(), chip, Owner::Network(connection))
     } else if starts_like(&name, &WIFI_CHIPS) {
-        ("Wi-Fi".to_string(), chip, ChipKind::Other)
+        ("Wi-Fi".to_string(), chip, Owner::Board)
     } else if name == CHIPSET_USB {
         (
             "Chipset USB".to_string(),
             "The USB controller in the motherboard's chipset, sensor chip prom21_xhci".to_string(),
-            ChipKind::Other,
+            Owner::Board,
         )
-    } else if let Some(connection) = names_in(&device.join("net")).into_iter().next() {
-        (connection, chip, ChipKind::Other)
     } else {
-        (name.clone(), chip, ChipKind::Other)
+        (name.clone(), chip, Owner::Board)
     };
     return Some(Chip {
         key: format!("{name}-{address}"),
         title,
         about,
-        kind,
+        owner,
     });
 }
 

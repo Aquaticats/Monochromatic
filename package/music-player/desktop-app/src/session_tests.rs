@@ -7,7 +7,7 @@ use super::*;
 /// which the window's entry points hand their change to.
 fn all_saved() {
     assert!(
-        Session::finish_saves(crate::refresh_test_support::HANG_LIMIT),
+        Session::finish_saves(monochromatic_waiting_in_tests::A_HANG),
         "the save ran"
     );
 }

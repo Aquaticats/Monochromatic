@@ -6388,6 +6388,11 @@ files(
 )
 
 files(
+    name="workspace_sources_package_waiting-in-tests_core-rust",
+    sources=["package/waiting-in-tests/core-rust/**"],
+)
+
+files(
     name="workspace_sources_package_watch-restart_cli",
     sources=[
         "package/async-time/core/**",
@@ -7550,6 +7555,7 @@ adhoc_tool(
         "//package/wg/core-allowedips:build",
         "//package/xml-edit/core-rust:build",
         "//package/xml-edit/core-rust.fuzz:build",
+        "//package/waiting-in-tests/core-rust:build",
         "//package/zfs/request-to-openzfs-kernel-device:build",
         "//package/zfs/request-to-openzfs-kernel-device.fuzz:build",
         "//package/zip-writer/core:build",
@@ -8117,6 +8123,7 @@ adhoc_tool(
         "//package/system-monitor/core-rust:test",
         "//package/terminal/app:test",
         "//package/test-harness/core-matrix:test",
+        "//package/waiting-in-tests/core-rust:test",
         "//package/xml-edit/core-rust:test",
         "//package/xml-edit/core-rust.fuzz:test",
         "//package/zfs/request-to-openzfs-kernel-device:test",
@@ -8827,6 +8834,7 @@ adhoc_tool(
         "//package/upstream-fork/quick-lru:lint",
         "//package/vm-builder/cli:lint",
         "//package/vmsync/cli:lint",
+        "//package/waiting-in-tests/core-rust:lint",
         "//package/watch-restart/cli:lint",
         "//package/wc/app:lint",
         "//package/wg/cli-allowedips:lint",

@@ -57,6 +57,13 @@ use crate::duplicating::{
     put_away,
     spare,
 };
+/// What a graph is called.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { titleOf } from './graph_names.ts';
+/// ```
+use crate::graph_names::title_of;
 /// Merging graphs and taking them apart.
 ///
 /// In TS you'd write (pseudocode):
@@ -85,6 +92,13 @@ use crate::what_fits_together::{
     why_not_add_up,
     why_not_merge,
 };
+/// The sentence about hidden graphs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { putAwayText } from './words_for_hidden_graphs.ts';
+/// ```
+use crate::words_for_hidden_graphs::put_away_text;
 /// What:
 ///     `HashSet` remembers which values it holds,
 ///     each one once,
@@ -126,7 +140,7 @@ pub struct Choices {
     pub why_no_total: Option<String>,
     /// Whether all that have a total show it.
     pub is_total: bool,
-    /// Their width in tenths,
+    /// Their width in twelfths,
     /// or 0 when they differ.
     pub width: u8,
     /// Their height,
@@ -262,7 +276,7 @@ impl Page {
         let ids: Vec<i32> = self.selected();
         let old: Arrangement = self.arrangement.clone();
         merge(&mut self.arrangement, &ids, &self.known);
-        self.remember(old);
+        self.remember_and_tell(old, format!("{} graphs merged", ids.len()));
         self.select_only(ids[0]);
     }
 
@@ -305,7 +319,7 @@ impl Page {
 
     /// Gives the selected graphs a width,
     /// a height or both,
-    /// in tenths of the page.
+    /// in twelfths of the page.
     pub fn resize_selected(
         &mut self,
         width: Option<u8>,
@@ -373,8 +387,20 @@ impl Page {
     pub fn put_selected_away(&mut self) {
         let ids: Vec<i32> = self.selected();
         let old: Arrangement = self.arrangement.clone();
+        // Copies are gone, and the others are only hidden.
+        let copies: Vec<i32> = spare(&old, &ids);
+        let mut hidden: Vec<String> = Vec::new();
+        let mut removed: Vec<String> = Vec::new();
+        for graph in &old.graphs {
+            let title: String = title_of(&drawn_lines(graph, &self.known), &self.known);
+            if copies.contains(&graph.id) {
+                removed.push(title);
+            } else if ids.contains(&graph.id) {
+                hidden.push(title);
+            }
+        }
         put_away(&mut self.arrangement, &ids);
-        self.remember(old);
+        self.remember_and_tell(old, put_away_text(&hidden, &removed));
     }
 
     /// The graphs that were put away and whose lines are there.

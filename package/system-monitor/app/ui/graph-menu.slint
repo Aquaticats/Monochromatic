@@ -1,4 +1,5 @@
 import { Arranging } from "arranging.slint";
+import { Readings } from "readings.slint";
 import { Settings } from "settings.slint";
 
 // The menu of the selected graphs. With none selected, only what belongs to the whole page can be chosen.
@@ -6,6 +7,15 @@ export component GraphMenu inherits Rectangle {
     // `place` counts from this element's own corner.
     public function open(place: Point) {
         area.show(place);
+    }
+
+    // The shares that have a name of their own say it.
+    pure function share-of-the-window(steps: int) -> string {
+        return steps + "/" + Arranging.whole-page + " of the window"
+            + (steps == Arranging.whole-page ? "  (all)"
+            : steps * 2 == Arranging.whole-page ? "  (half)"
+            : steps * 3 == Arranging.whole-page ? "  (a third)"
+            : steps * 4 == Arranging.whole-page ? "  (a quarter)" : "");
     }
 
     width: 0px;
@@ -48,21 +58,21 @@ export component GraphMenu inherits Rectangle {
             Menu {
                 title: "Width";
                 enabled: Arranging.choices.count > 0;
-                for tenths[position] in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]: MenuItem {
-                    title: tenths * 10 + "% of the window";
+                for position in Arranging.whole-page: MenuItem {
+                    title: root.share-of-the-window(position + 1);
                     checkable: true;
-                    checked: Arranging.choices.width == tenths;
-                    activated => { Arranging.resize-width(tenths); }
+                    checked: Arranging.choices.width == position + 1;
+                    activated => { Arranging.resize-width(position + 1); }
                 }
             }
             Menu {
                 title: "Height";
                 enabled: Arranging.choices.count > 0;
-                for tenths[position] in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]: MenuItem {
-                    title: tenths * 10 + "% of the window";
+                for position in Arranging.whole-page: MenuItem {
+                    title: root.share-of-the-window(position + 1);
                     checkable: true;
-                    checked: Arranging.choices.height == tenths;
-                    activated => { Arranging.resize-height(tenths); }
+                    checked: Arranging.choices.height == position + 1;
+                    activated => { Arranging.resize-height(position + 1); }
                 }
             }
             Menu {
@@ -156,7 +166,27 @@ export component GraphMenu inherits Rectangle {
                 enabled: Arranging.choices.can-reset;
                 activated => { Arranging.start-over(); }
             }
+            // What can be done without the menu, for whoever looks for it here.
+            Menu {
+                title: "By hand";
+                MenuItem {
+                    title: "Move: drag a graph, or Alt with an arrow key";
+                    enabled: false;
+                }
+                MenuItem {
+                    title: "Resize: drag its lower right corner, or Alt+Shift with an arrow key";
+                    enabled: false;
+                }
+                MenuItem {
+                    title: "Select more: Ctrl+click, Shift+click, or drag a box from between graphs";
+                    enabled: false;
+                }
+            }
             MenuSeparator { }
+            MenuItem {
+                title: Readings.is-frozen ? "Resume live view  (Ctrl+F)" : "Freeze view  (Ctrl+F)";
+                activated => { Readings.freeze(!Readings.is-frozen); }
+            }
             MenuItem {
                 title: "Settings…  (Ctrl+Alt+S or Ctrl+Shift+,)";
                 activated => { Settings.is-open = true; }

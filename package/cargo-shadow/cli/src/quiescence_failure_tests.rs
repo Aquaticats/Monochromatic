@@ -1200,9 +1200,31 @@ fn two_starts_and_an_unrelated_spawn_overlap_inside_startup_without_sharing_a_bo
 /// `each_missing_capability_class_gives_the_notice_and_the_weaker_path_records_before_the_start`.
 #[test]
 fn a_manager_that_does_not_answer_ends_the_discovery_at_its_deadline() {
+    let directory = scratch();
+    let stand_in: PathBuf = directory.path().join("silent-systemctl");
+    let fifo: PathBuf = directory.path().join("the-line-it-never-reads");
+    let finished: PathBuf = directory.path().join("the-manager-ended-by-itself");
+    let made = Command::new("mkfifo").arg(&fifo).status().expect("mkfifo");
+    assert!(made.success(), "mkfifo {fifo:?}");
+    // The stand-in waits inside bash without starting a child; when the discovery ends it its shell is killed, and `finished` appears only if the command was waited for.
+    fs::write(
+        &stand_in,
+        format!(
+            "#!/bin/bash\nexec 3<> '{fifo}'\nread -r -t {hang} -u 3 line\n: > '{finished}'\n",
+            fifo = fifo.display(),
+            finished = finished.display(),
+            hang = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_secs(),
+        ),
+    )
+    .expect("write the stand-in");
+    fs::set_permissions(
+        &stand_in,
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("make it executable");
     let settings: RouteSettings = RouteSettings {
-        systemctl: "sleep".to_string(),
-        question: Some(vec!["60".to_string()]),
+        systemctl: stand_in.display().to_string(),
+        question: Some(vec!["--user".to_string(), "show".to_string()]),
         discovery_bound: Duration::from_millis(300),
         ..RouteSettings::default()
     };
@@ -1212,15 +1234,20 @@ fn a_manager_that_does_not_answer_ends_the_discovery_at_its_deadline() {
 
     assert!(refused.to_string().contains("did not answer"), "{refused}");
     assert!(
-        started.elapsed() < Duration::from_secs(10),
-        "the discovery waited {:?}",
+        started.elapsed() >= Duration::from_millis(300),
+        "the discovery answered after {:?}, before its deadline",
         started.elapsed()
+    );
+    assert!(
+        !finished.exists(),
+        "the discovery waited for the silent manager to end by itself: {finished:?} appeared"
     );
 }
 
 /// Contract boundary test (STB) for the launcher:
 /// arguments with the characters `systemd-run` reads as a grammar of its own
-/// (`$$`,
+/// (`$@`,
+/// `$$`,
 /// `${NAME}`,
 /// `%`,
 /// backslashes,
@@ -1238,6 +1265,8 @@ fn arguments_that_systemd_run_reads_as_a_grammar_reach_the_program_unchanged() {
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
     let arguments: Vec<&[u8]> = vec![
         b"a$$b",
+        b"$$",
+        b"$@",
         b"${HOME}",
         b"$HOME",
         b"$",

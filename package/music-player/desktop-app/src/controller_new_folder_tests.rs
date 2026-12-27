@@ -8,10 +8,8 @@ use crate::controller::Controller;
 use crate::music_folder_cache::CACHE_FOLDER_NAME;
 use crate::music_folder_library_service::DesktopTestHooks;
 use crate::peakcache::CacheHandle;
-use crate::refresh_test_support::{
-    HANG_LIMIT,
-    TempTree,
-};
+use crate::refresh_test_support::TempTree;
+use monochromatic_waiting_in_tests::A_HANG;
 use std::path::{
     Path,
     PathBuf,
@@ -27,7 +25,7 @@ use std::time::{
 };
 
 /// How long a test waits for what a held drive must not keep back.
-const PROMPT: Duration = crate::time_limits_for_tests::A_HANG;
+const PROMPT: Duration = monochromatic_waiting_in_tests::A_HANG;
 /// How long the drive of the timed tests takes for each question.
 const EACH_QUESTION: Duration = Duration::from_millis(500);
 /// A level no measurement of the fixture gives.
@@ -262,7 +260,7 @@ impl Rig {
             .expect("the folder is open")
             .say_when_written(reached_in)
             .expect("the worker runs");
-        let deadline = Instant::now() + HANG_LIMIT;
+        let deadline = Instant::now() + A_HANG;
         while reached.try_recv().is_err() {
             assert!(Instant::now() < deadline, "the worker did not get through");
             turn(&mut self.controller);
@@ -382,7 +380,7 @@ fn a_place_and_levels_that_come_before_the_cache_are_written_once_it_is_there() 
         select: None,
         play: false,
     });
-    let deadline = Instant::now() + HANG_LIMIT;
+    let deadline = Instant::now() + A_HANG;
     while again.queue.current_path() != Some(&played) {
         assert!(
             Instant::now() < deadline,

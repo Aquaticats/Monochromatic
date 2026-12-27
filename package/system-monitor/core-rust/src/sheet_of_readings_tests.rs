@@ -30,7 +30,7 @@ fn line(key: &str) -> Line {
             key: String::new(),
             title: String::new(),
             stacked: false,
-            place: 0,
+            place: crate::a_line::FirstPlace::default(),
         },
     };
 }
