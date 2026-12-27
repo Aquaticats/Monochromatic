@@ -44,6 +44,7 @@ internal sealed interface FileDetailsRow {
         val label: String,
         val value: String,
         val longText: Boolean = false,
+        val continuesAbove: Boolean = false,
     ) : FileDetailsRow
 
     /** One chapter: its time in the narrow column and its title beside it. */
@@ -126,7 +127,14 @@ internal fun layoutFactGroup(
         when {
             row.standsBelowItsLabel -> {
                 flush()
-                rows.add(FileDetailsRow.Wide(label = row.label, value = row.value, longText = true))
+                rows.add(
+                    FileDetailsRow.Wide(
+                        label = row.label,
+                        value = row.value,
+                        longText = true,
+                        continuesAbove = row.continuesAbove,
+                    ),
+                )
             }
             group.heading == CHAPTERS_HEADING -> {
                 flush()
