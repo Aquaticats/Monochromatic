@@ -110,11 +110,14 @@ pub(crate) fn event_names_unanswered_request(
             };
             let mut receipt = match origin_snapshot_receipts.read(dataset) {
                 Ok(receipt) => receipt,
-                // What: a results folder that is not there yet is the ordinary state before the first answer.
-                // Why:  it is no reading error, writes no long line, and leaves this request unanswered so its pass runs.
                 Err(ReceiptsRefusal::DirectoryAbsent {
-                    ..
-                }) => None,
+                    path,
+                }) => {
+                    return Err(format!(
+                        "the origin snapshot receipt for `{name}` could not be read (the results directory {} does not exist yet)",
+                        path.display()
+                    ));
+                }
                 Err(reason) => {
                     return Err(format!(
                         "the origin snapshot receipt for `{name}` could not be read ({})",

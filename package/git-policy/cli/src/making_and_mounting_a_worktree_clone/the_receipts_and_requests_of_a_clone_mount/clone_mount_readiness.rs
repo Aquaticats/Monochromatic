@@ -251,7 +251,7 @@ impl ReadinessRecord {
             Some(value) => String::from(value.as_str()),
             None => String::from("none"),
         };
-        let lines: [String; 7] = [
+        let lines: [String; 8] = [
             String::from(READINESS_VERSION),
             format!("kind {READINESS_KIND}"),
             format!("boot {}", self.boot),
@@ -261,6 +261,7 @@ impl ReadinessRecord {
                 self.checkout_state.word(),
                 self.checkout_path
             ),
+            String::from("folders ready none"),
             format!("sweep {} {nonce}", self.sweep_state.word()),
             format!("time {}", self.time),
         ];

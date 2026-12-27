@@ -169,9 +169,12 @@ pub fn check_readiness(
                 );
             }
             match folders {
-                FoldersFacts::Unsaid => pass(format!(
-                    "this boot's record says the pool and checkout are ready (sweep: {sweep}); the installed root half does not say whether it can make and use every folder this release needs"
-                )),
+                FoldersFacts::Unsaid => finding(
+                    "folders",
+                    format!(
+                        "this boot's record says the pool and checkout are ready (sweep: {sweep}); the installed root half does not say whether it can make and use every folder this release needs"
+                    ),
+                ),
                 FoldersFacts::Unreadable {
                     why,
                 } => unknown(format!(
