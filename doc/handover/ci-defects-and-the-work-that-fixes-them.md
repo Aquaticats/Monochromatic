@@ -120,7 +120,15 @@ Being worked on:
     of four volumes written two and a half minutes earlier two came back
     (run 52020350294).
   - Tests that only fail beside others on a busy machine show up now,
-    and each is mended where it goes wrong:
+    and each is mended where it goes wrong.
+    The player's session took elapsed time out of the tests of the desktop app,
+    the Android crate and eleven packages
+    (a84bb32c485),
+    so such a red there is a finding from now on;
+    `cargo-shadow/cli` is under way with the Git tool's session,
+    and `starting-and-watching-programs` waits for a run that meets it
+    (issue 7329).
+    Mended before that:
     a speed comparison that one misread turn decided
     (run 51993448963 has the mended one),
     a Ctrl-C between the start of a step and its record in the Git wrapper's guest runner,
