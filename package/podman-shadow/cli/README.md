@@ -62,7 +62,8 @@ from the ordinary user namespace and with its `XDG_RUNTIME_DIR` removed from a f
 ### A call from a place that may not see Podman's own process
 
 Our Pi runs live in a user namespace of their own.
-Podman 6.2.1's rootless shortcut opens `/proc/<pid>/ns/user` and `/proc/<pid>/ns/mnt` of the process named by `pause.pid`,
+Podman 6.2.1's rootless shortcut opens `/proc/<pid>/ns/user` and `/proc/<pid>/ns/mnt`
+of the process named by `pause.pid`,
 and when that fails it reads `/proc/<pid>/environ` and treats every error as "not a pause process" and deletes the file
 (`pkg/rootless/rootless_linux.c`,
 `check_stale_pause_pid` and `is_pause_process`).
@@ -73,7 +74,8 @@ the pause process named by `pause.pid` is a pause process of this account,
 and this process can neither open its `ns/user` and `ns/mnt` nor find its user namespace to be ours or below ours,
 the shadow does not start the real program for a call that needs a pause process.
 It leaves `pause.pid` and the pause process as they were,
-prints one line on standard error that names the file and says to call the same command from outside through the user manager,
+prints one line on standard error that names the file and says to call the same command from outside
+through the user manager,
 `systemd-run --user --pipe --wait podman ...`,
 and exits with Podman's own status `125`.
 The calls that need no pause process go on:
