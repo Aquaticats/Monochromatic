@@ -187,7 +187,6 @@ impl<F: Drive> Drive for TakingTurns<F> {
         self.turns.begin_read(&mut self.held);
         let result = self.file.read_at(offset, into);
         self.turns.end_read(&self.held);
-        self.held = None;
         return result;
     }
 }
