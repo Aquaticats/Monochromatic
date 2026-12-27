@@ -12,6 +12,9 @@ import { activePackageTestSelection, } from './playwright/active-package-discove
 const isCi = Boolean(process.env
   .CI,);
 
+/**
+ The browser suite's active-package selection.
+ */
 const {
   testDir,
   testIgnore,

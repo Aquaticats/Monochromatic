@@ -139,7 +139,7 @@ await describe({
               paths: ['.changeset/changelog.ts', 'oxlint.config.ts',],
             },);
             expect(answer.status,).toBe(0,);
-            expect(answer.stdout.split('\n',)[0],).toBe('[\".changeset/changelog.ts\",\"oxlint.config.ts\"]',);
+            expect(answer.stdout.split('\n',)[0],).toBe('[".changeset/changelog.ts","oxlint.config.ts"]',);
           },
         },),
       ],

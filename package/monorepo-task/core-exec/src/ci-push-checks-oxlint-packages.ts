@@ -489,14 +489,14 @@ export async function oxlintChangedPackages({
       }
       continue;
     }
-    /**
-     What running this package's task left.
-     */
     if ((folder === OXLINT_ROOT_FOLDER) && (rootFiles.length === 0)) {
       failedPackages.push(folder,);
       printError(`::error::${rootFolderLabelOf(folder,)} found no source file to lint, so the check fails instead of linting the whole tree`,);
       continue;
     }
+    /**
+     What running this package's task left.
+     */
     const answer = await runTask({
       folder,
       cwd,

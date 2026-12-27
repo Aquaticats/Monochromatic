@@ -20,6 +20,9 @@ const CASE_TIMEOUT_MILLISECONDS = 90_000;
 const isCi = Boolean(process.env
   .CI,);
 
+/**
+ The end-to-end suite's active-package selection.
+ */
 const {
   testDir,
   testIgnore,

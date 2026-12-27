@@ -136,7 +136,9 @@ export async function rootLintFilesOf({
    The root's own files found so far.
    */
   const files = new Set<string>();
-  for (const path of answer.stdout.split('\0',)) {
+  for (const path of answer
+    .stdout
+    .split('\0',)) {
     if (isRootLintFilePath(path,)) {
       files.add(path,);
     }
