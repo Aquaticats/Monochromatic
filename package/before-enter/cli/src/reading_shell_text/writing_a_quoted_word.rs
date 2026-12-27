@@ -13,7 +13,8 @@
 /// What:
 /// Which shell a line belongs to:
 /// bash,
-/// zsh or fish.
+/// zsh,
+/// fish or pwsh.
 /// Why:
 /// The same value is written as `$'...'` for bash and zsh and with backslashes for fish.
 ///
@@ -24,6 +25,18 @@
 use crate::reading_shell_text::shell_names::Shell;
 
 /// What:
+/// The signs that PowerShell takes for single quotes.
+/// Why:
+/// Each of them is doubled in a value,
+/// so none of them ends it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SINGLE_QUOTES } from './pwsh_quotes_and_shapes_left_as_typed.ts';
+/// ```
+use crate::reading_shell_text::pwsh_quotes_and_shapes_left_as_typed::SINGLE_QUOTES;
+
+/// What:
 /// Writes a value as one shell word for the shell the line runs in.
 /// Why:
 /// Bash and zsh accept `$'...'`,
@@ -31,6 +44,8 @@ use crate::reading_shell_text::shell_names::Shell;
 /// fish has no such form,
 /// so an escaped unquoted word is used,
 /// which fish reads back byte for byte.
+/// PowerShell keeps every character literal inside single quotes,
+/// with a doubled quote for one quote.
 pub fn quote_value(
     shell: Shell,
     value: &str,
@@ -39,6 +54,10 @@ pub fn quote_value(
     // so it needs a way of its own.
     if shell == Shell::Fish {
         return quote_fish_word(value);
+    }
+    // PowerShell expands nothing inside single quotes.
+    if shell == Shell::Pwsh {
+        return quote_pwsh_word(value);
     }
     // What:
     // `chars()` goes through the characters of the text,
@@ -193,4 +212,42 @@ fn is_fish_safe(character: char) -> bool {
     // only characters known to be safe are let through.
     return character.is_ascii_alphanumeric()
         || matches!(character, '_' | '-' | '.' | '/' | ':' | '+' | ',');
+}
+
+/// What:
+/// A value as one PowerShell word.
+/// Why:
+/// A plain value such as `0` stays readable;
+/// everything else sits in single quotes,
+/// where PowerShell runs nothing and expands nothing.
+fn quote_pwsh_word(value: &str) -> String {
+    if value.is_empty() {
+        return String::from("''");
+    }
+    let readable: bool = value.chars().all(|character| {
+        return character.is_ascii_alphanumeric()
+            || matches!(
+                character,
+                '_' | '-' | '.' | '/' | ':' | '+' | ',' | '=' | '@' | '%'
+            );
+    });
+    if readable {
+        return value.to_string();
+    }
+    let mut out: String = String::from("'");
+    for character in value.chars() {
+        out.push(character);
+        // What: every kind of single quote is written twice.
+        // Why: PowerShell reads two of them as one that belongs to the text.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (SINGLE_QUOTES.includes(character)) out += character;
+        // ```
+        if SINGLE_QUOTES.contains(&character) {
+            out.push(character);
+        }
+    }
+    out.push('\'');
+    return out;
 }

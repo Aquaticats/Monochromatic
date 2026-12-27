@@ -6,6 +6,10 @@
  */
 
 import {
+  hostCommandFailureDetail,
+  hostFileReadFailureDetail,
+} from '../hosts/host-command-failure-detail.ts';
+import {
   runOnHost,
   type HostCommandAnswer,
 } from '../hosts/ssh-command-run.ts';
@@ -129,7 +133,7 @@ export async function writeHostBinary({
     script,
   },);
   if (answer.status !== 0) {
-    throw new Error(`writing ${path} on host ${alias} failed with status ${String(answer.status,)}`,);
+    throw new Error(`writing ${path} on host ${alias} failed with status ${String(answer.status,)}${hostCommandFailureDetail(answer,)}`,);
   }
 }
 
@@ -176,7 +180,7 @@ export async function readHostBinary({
     script,
   },);
   if (answer.status !== 0) {
-    throw new Error(`reading ${path} on host ${alias} failed with status ${String(answer.status,)}`,);
+    throw new Error(`reading ${path} on host ${alias} failed with status ${String(answer.status,)}${hostFileReadFailureDetail(answer,)}`,);
   }
   /**
    Trimmed base64 the script printed.

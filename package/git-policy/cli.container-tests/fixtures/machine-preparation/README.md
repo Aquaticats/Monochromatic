@@ -187,3 +187,14 @@ each as a check of its own beside `lint.types`,
 because both sidecar packages use public items of the wrapper,
 and a moved constant broke the fuzz package in a release the gate had passed.
 The checks and gate scripts also fetch the crates of those two sidecars with the other check crates.
+
+## Without the environment launcher
+
+On 2026-12-27 `scripts.json` was written anew from the package's Rust builders over its parsed JSON,
+not recaptured:
+the launcher lines and constants and path program are gone,
+`CHECK_PROGRAM_WORDS` runs `pants` directly,
+the gate script's `launcher-build` step is now `build-context-folder` with only its folder line,
+the checks script has no such step,
+and each check line sets only `PATH` with the repository's `node_modules/.bin` first.
+`gateScriptCases` and `checksScriptCases` follow those builders.

@@ -435,8 +435,58 @@ so a failed recipe ends the bake at once with those lines instead of waiting for
 `run-commit` installs the workspace dependencies only when its command names a package or a pinned tool,
 as the other backends do;
 a command that names neither starts no workspace install.
-`run-commit` boots a Linux machine;
-`--image windows` is not accepted by it.
+`run-commit` without `--image` boots a Linux machine;
+with `--image windows` it boots a Windows machine,
+as the next section says.
+
+#### Windows `run-commit` on Hyper-V
+
+With the `hyper-v` backend and `--image windows`,
+`mvm --backend hyper-v --host <alias> run-commit --image windows [--vcpus N] [--memory GIB] [--pull <file>] -- '<command>'`
+runs one command line in a checkout of the worktree's pushed commit on a fresh Windows machine made from the Windows dev-tools base.
+Before any machine is made it refuses uncommitted changes,
+an unpushed commit,
+an empty `--pull` name,
+`--location`,
+`--needs-vm` and `--quota-wait-seconds`,
+another `--image` value,
+and `--image windows` on a backend other than `hyper-v`,
+which it says runs only there.
+`--pull` maps a Windows guest path to its Windows basename in the caller's folder.
+A base without this checkout's Windows dev-tools recipe is refused before a machine is made,
+with a line naming the background unit `mvm-hyper-v-windows-base-bake.service`,
+the manual command `MVM_HYPER_V_WINDOWS_BASE_BAKE_HOST=<alias> mvm --backend hyper-v bake-dev-tools-template`,
+and whether a bake runs already.
+The guest runs a PowerShell setup script that does `git init`,
+`remote add`,
+`fetch --depth=1`,
+`checkout --force --detach`,
+`reset --hard`,
+`clean` and checks that `HEAD` is the named commit,
+with `core.longpaths=true`,
+`core.symlinks=true`,
+`core.autocrlf=false`,
+an empty `GIT_CONFIG_GLOBAL`,
+`GIT_CONFIG_NOSYSTEM=1`,
+`GIT_TERMINAL_PROMPT=0`,
+`GIT_LFS_SKIP_SMUDGE=1` and an empty `GIT_ASKPASS`,
+printing one line with each step's seconds on standard error while it runs,
+and native programs go through the `Invoke-MvmNative` wrapper so PowerShell 5.1 judges them by exit code alone.
+The command phase runs in the checkout with the same Git environment:
+one word is a whole PowerShell line,
+several words are a program with its literal arguments,
+both streams arrive live and its exit status is returned.
+A connection that breaks during the command reports the result as unknown with status 123,
+never 0.
+The machine ends on success,
+failure,
+`Ctrl-C` and a setup refusal,
+and a setup refusal ends with status 125.
+No metrics file is written yet,
+so no run report is emitted from a Windows run,
+and no template is kept between runs.
+Its stand-in tests are in `src/backend/hyper-v/windows-run-commit.unit.test.ts`;
+the latest real-computer state is in `doc/planning/mvm-on-the-windows-computer-and-the-mac-evidence.md`.
 
 ### Linux machines on the Mac
 
@@ -2589,8 +2639,20 @@ poll interval when they hold positive whole numbers,
 for a slow host or a test that supplies its own waits.
 `MVM_GCLOUD_LIST_TIMEOUT_MS`,
 `MVM_GCLOUD_ANSWER_WAIT_MS` and `MVM_GCLOUD_ANSWER_PAUSE_MS` override the one-minute listing deadline,
-the two-minute bounded wait for an answer and the two-second pause between two tries
+the two-minute bounded wait for an answer and the first pause between two tries,
+which doubles up to fifteen seconds,
 the same way.
+A Compute Engine delete of a machine,
+disk,
+image,
+snapshot,
+Cloud Router or Cloud NAT,
+or a disk label write,
+that got no answer is asked again inside that two-minute bound,
+with the same request id where the write goes over HTTPS;
+not found on a repeat is done,
+and a delete still unanswered at the bound is settled by one read of the listings,
+which reports the resource gone when the listing no longer names it.
 A command on a fresh instance is tried again every two seconds while IAP answers
 `4047: 'Failed to lookup instance'` or `4003: 'failed to connect to backend'`,
 up to 120 seconds;
@@ -3650,18 +3712,13 @@ and the two backends compare the ask against that number:
 a size listed with 4 meets `--memory 4`.
 
 On OVHcloud the listed number counts thousands of mebibytes,
-not gibibytes.
-Two billed runs on 2026-11-28 asked for two vCPUs and 4 GiB and took the size `d2-4`.
-Inside the guest the firmware's memory device read `Size: 4000 MB`,
-the kernel's boot line read `Memory: 2901048K/4095460K available`,
-and the run's own total read `MemTotal:        3906276 kB`,
-which is 3815 MiB.
-So a size listed with 4 holds 4000 MiB,
+not gibibytes:
+a size listed with 4 holds 4000 MiB,
 which is 3.91 GiB,
 and neither 4 GiB nor 4 GB counted in thousands.
-OVHcloud's own guide to the OpenStack client prints the same `4000` in that size's RAM column.
-One size was measured that day,
-and the rule this section states is that measurement's.
+The billed runs and the guest's own memory lines behind that,
+OVHcloud's published `4000`,
+and the note that one size was measured are in [the OVHcloud backend decision][ovh-memory-measurement].
 
 The line a create prints says both numbers.
 The figure OVHcloud lists stays,
@@ -4104,6 +4161,7 @@ and its instance time was the one-minute minimum.
 [hetzner-server-types]: https://docs.hetzner.com/cloud/servers/overview#:~:text=Every%20dedicated%20resources%20instance%20has%20its%20own%20dedicated%20CPU%20resources
 [ovh-flex]: https://docs.ovhcloud.com/en/guides/public-cloud/compute/resize-instance-manager#:~:text=Flex%20instances%20allow%20resizing%20to%20higher%20or%20lower%20models
 [ovh-getting-started]: https://docs.ovhcloud.com/en/guides/public-cloud/compute/getting-started#:~:text=single%2050%20GB%20disk%2C%20allows%20resizing%20to%20higher%20or%20lower%20models
+[ovh-memory-measurement]: ../../../doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md#what-a-sizes-memory-number-comes-to-inside-the-guest
 [ovh-pricing]: https://us.ovhcloud.com/resources/blog/public-cloud-the-end-of-all-inclusive-pricing/#:~:text=choose%20a%20flex%20instance%20that%20only%20includes%2050%20GB%20of%20local%20disk
 
 ## What the `mvm` command runs
@@ -6073,7 +6131,11 @@ Other image writers can call `devToolsRecipeOf({ root, system })` from [the reci
 to get the same script and digest for `ubuntu` or `cachyos`,
 and run `machineTracesRemovalScript()` right before a bake shuts down
 to remove machine identity,
-host keys and account traces.
+host keys,
+and account traces,
+including the shell histories of bash,
+zsh,
+fish and PowerShell.
 
 ### Checking a download
 

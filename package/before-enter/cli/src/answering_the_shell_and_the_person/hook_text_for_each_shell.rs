@@ -14,7 +14,8 @@
 /// What:
 /// Which shell a line belongs to:
 /// bash,
-/// zsh or fish.
+/// zsh,
+/// fish or pwsh.
 /// Why:
 /// Each shell needs a hook in its own language,
 /// and this picks which.
@@ -69,6 +70,7 @@ fn hook_as_written(shell: Shell) -> &'static str {
         Shell::Bash => BASH_HOOK,
         Shell::Zsh => ZSH_HOOK,
         Shell::Fish => FISH_HOOK,
+        Shell::Pwsh => PWSH_HOOK,
     };
 }
 
@@ -84,3 +86,6 @@ const ZSH_HOOK: &str = include_str!("hook_for_zsh.zsh");
 
 /// The hook for fish.
 const FISH_HOOK: &str = include_str!("hook_for_fish.fish");
+
+/// The hook for PowerShell 7 or newer.
+const PWSH_HOOK: &str = include_str!("hook_for_pwsh.ps1");

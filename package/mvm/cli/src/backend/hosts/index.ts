@@ -36,6 +36,10 @@ export {
 } from './ssh-command.ts';
 export { ownScopeWords, } from '../kept-ssh-connection-scope.ts';
 export {
+  hostCommandFailureDetail,
+  hostFileReadFailureDetail,
+} from './host-command-failure-detail.ts';
+export {
   hostConnectionBroke,
   hostWasNeverSent,
   runHostSsh,

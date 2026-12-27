@@ -20,6 +20,7 @@ import type { RecordedSizeReader, } from './run-commit-recorded-size.ts';
 export type WhatARunCommitCallIsGiven = {
   readonly architecture?: DevToolsArchitecture;
   readonly args: RunCommitArguments;
+  readonly guestOs?: 'linux' | 'windows';
   readonly attemptsFor: (
     input: RunCommitAttemptsInput,
   ) => readonly RunCommitAttempt[] | Promise<readonly RunCommitAttempt[]>;

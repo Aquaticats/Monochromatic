@@ -313,6 +313,10 @@ use portable_pty::PtySize;
 /// ```
 use portable_pty::native_pty_system;
 
+/// Waits for a completed foreground command and reports which shell events arrived.
+#[path = "foreground.rs"]
+mod foreground;
+
 /// The prompt marker every test shell prints.
 const PROMPT: &str = "P> ";
 
@@ -321,6 +325,22 @@ const PROMPT_READY: &str = "\x1b]99;ready\x07";
 
 /// The last row of the question a rule asks about a held line.
 const QUESTION_ROW: &str = "Esc/Ctrl+C drop";
+
+/// What:
+/// The most a test waits for one answer of its shell.
+/// Why:
+/// A test goes on as soon as the answer is there,
+/// so only one that never comes costs all of it.
+/// Five seconds were too few on 2026-12-27:
+/// five tests ended there with everything in order,
+/// on a computer whose programs waited for the disk almost half of the time
+/// (doc/when-the-shell-tests-time-out-after-a-question.md).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const SHELL_RESPONSE_LIMIT_MS = 60_000;
+/// ```
+pub const SHELL_RESPONSE_LIMIT: Duration = Duration::from_secs(60);
 
 /// How long a typed line that shows neither mark nor question stays quiet.
 /// Why:
@@ -381,6 +401,21 @@ pub fn shell_path(shell: Shell) -> Option<PathBuf> {
             return Some(candidate);
         }
     }
+    // The checkout's toolchain folder holds pwsh when the test task does not put it on the search path.
+    if shell == Shell::Pwsh
+        && let Some(checkout_root) = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(3)
+    {
+        let candidate: PathBuf = checkout_root
+            .join(".cache")
+            .join("chromapm-bin")
+            .join("pwsh");
+        if let Ok(metadata) = fs::metadata(&candidate)
+            && metadata.is_file()
+            && (metadata.permissions().mode() & 0o111) != 0
+        {
+            return Some(candidate);
+        }
+    }
     return None;
 }
 
@@ -404,6 +439,7 @@ pub fn hook_line(shell: Shell) -> &'static str {
         Shell::Bash => "eval \"$(before-enter init bash)\"",
         Shell::Zsh => "eval \"$(before-enter init zsh)\"",
         Shell::Fish => "before-enter init fish | source",
+        Shell::Pwsh => "Invoke-Expression (& before-enter init pwsh | Out-String)",
     };
 }
 
@@ -416,6 +452,7 @@ pub fn function_line(
     return match shell {
         Shell::Bash | Shell::Zsh => format!("{name}() {{ {body}; }}"),
         Shell::Fish => format!("function {name}; {body}; end"),
+        Shell::Pwsh => format!("function global:{name} {{ {body} }}"),
     };
 }
 
@@ -430,7 +467,10 @@ pub struct Session {
     master: Option<Box<dyn MasterPty + Send>>,
     writer: Option<Box<dyn Write + Send>>,
     child: Option<Box<dyn Child + Send + Sync>>,
-    receiver: Option<Receiver<Vec<u8>>>,
+    receiver: Option<Receiver<std::io::Result<Vec<u8>>>>,
+    /// The PTY reader ended,
+    /// which is different from an idle terminal.
+    reader_stopped: Option<String>,
     raw: Vec<u8>,
     scan: Vec<u8>,
     /// How many terminal questions the driver answered.
@@ -466,6 +506,17 @@ impl Session {
         extra_lines: &[String],
         prepare: F,
     ) -> Session {
+        return Self::start_with_hook(shell, rules, extra_lines, hook_line(shell), prepare);
+    }
+
+    /// Only sessions tracing a reply substitute an instrumented copy of the hook.
+    fn start_with_hook<F: FnOnce(&Path)>(
+        shell: Shell,
+        rules: &[(&str, &str)],
+        extra_lines: &[String],
+        hook: &str,
+        prepare: F,
+    ) -> Session {
         let home_owner: tempfile::TempDir = crate::common::scratch();
         let home: PathBuf = home_owner.path().to_path_buf();
         let bin_dir: PathBuf = home.join("bin");
@@ -481,7 +532,7 @@ impl Session {
         symlink(before_enter_binary(), bin_dir.join("before-enter"))
             .expect("link the before-enter binary");
         Session::write_rules_in(&home, rules);
-        Session::write_start_file(shell, &home, extra_lines);
+        Session::write_start_file(shell, &home, extra_lines, hook);
         // The last chance for a test to change something before the shell reads it.
         prepare(&home);
         let program: PathBuf =
@@ -495,6 +546,7 @@ impl Session {
                 String::from("-i"),
             ],
             Shell::Zsh | Shell::Fish => vec![String::from("-i")],
+            Shell::Pwsh => vec![String::from("-NoLogo"), String::from("-i")],
         };
         // Nothing of the person who runs the tests gets in,
         // because the shell sees only these.
@@ -539,6 +591,7 @@ impl Session {
             writer: None,
             child: None,
             receiver: None,
+            reader_stopped: None,
             raw: Vec::new(),
             scan: Vec::new(),
             answered_queries: 0,
@@ -577,6 +630,7 @@ impl Session {
         shell: Shell,
         home: &Path,
         extra_lines: &[String],
+        hook: &str,
     ) {
         // What each shell needs for the same prompt and a history of its own,
         // and which file it reads at its start.
@@ -601,6 +655,14 @@ impl Session {
                 ),
                 home.join("config").join("fish").join("config.fish"),
             ),
+            Shell::Pwsh => (
+                format!(
+                    "function global:prompt {{ [Console]::Out.Write(\"$([char]27)]99;ready$([char]7)\"); return '{PROMPT}' }}\n"
+                ),
+                home.join("config")
+                    .join("powershell")
+                    .join("Microsoft.PowerShell_profile.ps1"),
+            ),
         };
         // The mark tells the test driver that the shell finished a command or drew a fresh prompt.
         let mark_lines: &str = match shell {
@@ -613,13 +675,13 @@ impl Session {
             Shell::Fish => {
                 "function __test_mark_prompt --on-event fish_postexec\n  printf '\\e]99;ready\\a'\nend\n"
             }
+            Shell::Pwsh => "",
         };
         // The hook comes last,
         // as the README tells a person to do it.
-        let text: String = format!(
-            "{first_lines}{}\n{}\n{mark_lines}",
-            extra_lines.join("\n"),
-            hook_line(shell)
+        let text = format!(
+            "{first_lines}{}\n{hook}\n{mark_lines}",
+            extra_lines.join("\n")
         );
         if let Some(folder) = path.parent() {
             fs::create_dir_all(folder).expect("make the folder of the start file");
@@ -663,7 +725,8 @@ impl Session {
         // As long as this end is open here,
         // reading never learns that the shell is gone.
         drop(pair.slave);
-        let (sender, receiver) = mpsc::channel::<Vec<u8>>();
+        let (sender, receiver) = mpsc::channel();
+        self.reader_stopped = None;
         // What:
         // `move` gives the function its own hold on what it uses from outside.
         // Why:
@@ -683,11 +746,15 @@ impl Session {
                     Ok(0) => break,
                     Ok(count) => {
                         // The test is over when nobody takes the output any more.
-                        if sender.send(buffer[..count].to_vec()).is_err() {
+                        if sender.send(Ok(buffer[..count].to_vec())).is_err() {
                             break;
                         }
                     }
-                    Err(_) => break,
+                    Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+                    Err(error) => {
+                        let _ = sender.send(Err(error));
+                        break;
+                    }
                 }
             }
         });
@@ -699,7 +766,7 @@ impl Session {
         loop {
             // A hook that breaks the start of the shell ends the test here,
             // with everything the shell said.
-            if Instant::now().duration_since(started) > Duration::from_secs(5) {
+            if Instant::now().duration_since(started) > SHELL_RESPONSE_LIMIT {
                 panic!(
                     "shell did not show its prompt: {}",
                     String::from_utf8_lossy(&self.raw)
@@ -779,6 +846,12 @@ impl Session {
             Shell::Bash => self.home.join("bash_history"),
             Shell::Zsh => self.home.join("zsh_history"),
             Shell::Fish => self.home.join("data").join("fish").join("fish_history"),
+            Shell::Pwsh => self
+                .home
+                .join("data")
+                .join("powershell")
+                .join("PSReadLine")
+                .join("ConsoleHost_history.txt"),
         };
     }
 
@@ -833,10 +906,17 @@ impl Session {
         &mut self,
         text: &str,
     ) {
-        if let Some(writer) = self.writer.as_mut() {
-            writer.write_all(text.as_bytes()).expect("write pty input");
-            writer.flush().expect("flush pty input");
-        }
+        self.write_input(text).expect("write pty input");
+    }
+
+    /// Let foreground waits report write failures alongside the shell and reader states.
+    fn write_input(
+        &mut self,
+        text: &str,
+    ) -> std::io::Result<()> {
+        let writer = self.writer.as_mut().expect("live test terminal");
+        writer.write_all(text.as_bytes())?;
+        return writer.flush();
     }
 
     /// What:
@@ -877,19 +957,6 @@ impl Session {
     }
 
     /// What:
-    /// Types one line,
-    /// presses Enter,
-    /// and waits for a file to appear.
-    pub fn type_line_until_file(
-        &mut self,
-        line: &str,
-        path: &Path,
-    ) -> bool {
-        self.write_text(&format!("{line}\r"));
-        return self.wait_for_file(path, Duration::from_secs(3));
-    }
-
-    /// What:
     /// Reads one chunk from the reader thread and handles its terminal questions.
     fn poll_once(
         &mut self,
@@ -902,14 +969,22 @@ impl Session {
             None => return false,
         };
         return match received {
-            Ok(chunk) => {
+            Ok(Ok(chunk)) => {
                 // fish waits for these answers before it goes on.
                 self.answer_queries(&chunk);
                 self.raw.extend_from_slice(&chunk);
                 true
             }
+            Ok(Err(error)) => {
+                self.reader_stopped = Some(format!("read failed: {error}"));
+                false
+            }
             Err(RecvTimeoutError::Timeout) => false,
-            Err(RecvTimeoutError::Disconnected) => false,
+            Err(RecvTimeoutError::Disconnected) => {
+                self.reader_stopped
+                    .get_or_insert_with(|| return String::from("disconnected"));
+                false
+            }
         };
     }
 
@@ -1075,44 +1150,48 @@ impl Session {
         needle: &str,
         timeout: Duration,
     ) -> bool {
-        let deadline: Instant = Instant::now() + timeout;
+        let deadline = Instant::now() + timeout;
+        let mut scan_from = offset.min(self.raw.len());
         loop {
             // Only what came after that point counts,
             // because the same text may have been shown before.
-            let start: usize = offset.min(self.raw.len());
-            let text: String = String::from_utf8_lossy(&self.raw[start..]).to_string();
-            if text.contains(needle) {
+            if needle.is_empty() || find_bytes(&self.raw[scan_from..], needle.as_bytes()).is_some()
+            {
                 return true;
             }
-            if Instant::now() >= deadline {
+            // A later chunk can finish a marker split between two reads.
+            scan_from = scan_from.max(self.raw.len().saturating_sub(needle.len() - 1));
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            if remaining.is_zero() || !self.poll_once(remaining) {
                 return false;
             }
-            self.poll_once(Duration::from_millis(20));
         }
     }
 
     /// What:
-    /// Waits for the question about a held line and presses a key.
+    /// Waits for the question about a held line.
     /// Why:
     /// A key that comes before the question was meant for something else and is thrown away.
-    pub fn answer(
+    pub fn wait_for_question(&mut self) {
+        let asked: bool =
+            self.wait_for_output_after(self.answered_until, QUESTION_ROW, SHELL_RESPONSE_LIMIT);
+        assert!(
+            asked,
+            "shell {:?} did not show the question. Terminal reader: {}",
+            self.shell,
+            self.reader_stopped.as_deref().unwrap_or("connected")
+        );
+    }
+
+    /// An arrow or an unknown choice redraws the question.
+    /// The next key waits for that redraw.
+    pub fn answer_and_redraw(
         &mut self,
         key: &str,
     ) {
-        let asked: bool = self.wait_for_output_after(
-            self.answered_until,
-            "Esc/Ctrl+C drop",
-            Duration::from_secs(5),
-        );
-        assert!(
-            asked,
-            "shell {:?} did not ask: {}",
-            self.shell,
-            self.output()
-        );
+        self.wait_for_question();
         self.answered_until = self.raw.len();
         self.write_text(key);
-        self.wait_quiet(Duration::from_millis(250));
     }
 
     /// What:

@@ -27,6 +27,10 @@ use crate::lean::test_support::{
     DAY,
     scratch,
 };
+use crate::remembered_checkouts::{
+    read_remembered_checkouts,
+    remember_checkout,
+};
 
 /// A repository,
 /// a state directory,
@@ -101,14 +105,38 @@ impl World {
         let pass: Pass = Pass {
             dry_run,
             limit: Duration::from_secs(120),
-            repository: self.at(repository),
+            repository: Some(self.at(repository)),
             state: Some(self.at("state")),
         };
+        return self.run_the_pass(&pass, program);
+    }
+
+    /// One pass without `--repository`,
+    /// reading the remembered checkouts.
+    fn pass_without_repository(
+        &self,
+        dry_run: bool,
+    ) -> (u8, String) {
+        let pass: Pass = Pass {
+            dry_run,
+            limit: Duration::from_secs(120),
+            repository: None,
+            state: Some(self.at("state")),
+        };
+        return self.run_the_pass(&pass, "podman");
+    }
+
+    /// Runs one stated pass against the named stand-in.
+    fn run_the_pass(
+        &self,
+        pass: &Pass,
+        program: &str,
+    ) -> (u8, String) {
         let mut pause: PauseEnvironment<'static> = PauseEnvironment::real();
         pause.proc_root = self.at("proc");
         pause.runtime_folders = Vec::new();
         let mut said: Vec<String> = Vec::new();
-        let status: u8 = run_pass(&pass, &self.at(program), &pause, &mut |line| {
+        let status: u8 = run_pass(pass, &self.at(program), &pause, &mut |line| {
             said.push(line.to_string());
         });
         return (status, said.join("\n"));
@@ -342,6 +370,162 @@ fn an_image_that_is_gone_when_the_pass_comes_to_it_is_counted_and_not_reported_a
     assert!(said.contains("removed 1 images"), "{said}");
     assert!(
         said.contains("1 images were gone when this run came to them"),
+        "{said}"
+    );
+}
+
+/// A checkout folder with a `.git` folder and one BUILD file whose text is `source_text`.
+fn checkout_naming(
+    world: &World,
+    name: &str,
+    source_text: &str,
+) -> PathBuf {
+    let folder: PathBuf = world.at(name);
+    fs::create_dir_all(folder.join(".git")).expect(".git");
+    fs::write(folder.join("BUILD"), source_text).expect("BUILD");
+    remember_checkout(&world.at("state"), &folder).expect("remember");
+    return folder.canonicalize().expect("canonical");
+}
+
+/// A stand-in listing two old named images that sources can keep
+/// and two young images of the same repositories so the old ones are not the newest.
+fn two_repositories_with_old_and_young() -> World {
+    let old: i64 = wall() - 8 * DAY;
+    let now: i64 = wall() - 60;
+    let images: String = format!(
+        "[{{\"Id\":\"aaaaaaaaaaaa\",\"Names\":[\"localhost/a:old\"],\"Created\":{old}}},\
+         {{\"Id\":\"bbbbbbbbbbbb\",\"Names\":[\"localhost/b:old\"],\"Created\":{old}}},\
+         {{\"Id\":\"cccccccccccc\",\"Names\":[\"localhost/a:new\"],\"Created\":{now}}},\
+         {{\"Id\":\"dddddddddddd\",\"Names\":[\"localhost/b:new\"],\"Created\":{now}}}]"
+    );
+    return World::new(&format!(
+        "info*) echo /nowhere ;;\nimages*) echo '{images}' ;;\nps*|'volume ls'*) echo '[]' ;;\n\
+         'image inspect'*localhost/a:old) echo sha256:aaaaaaaaaaaa ;;\n\
+         'image inspect'*localhost/b:old) echo sha256:bbbbbbbbbbbb ;;\n\
+         'image inspect --format {{{{json .RepoTags}}}}'*) echo '[\"localhost/kept:new\"]' ;;\n\
+         'image inspect'*cccccccccccc|'image inspect'*dddddddddddd) echo sha256:cccccccccccc ;;\n\
+         'image exists'*) : ;;"
+    ));
+}
+
+#[test]
+fn with_no_checkout_remembered_nothing_with_a_name_goes() {
+    let old: i64 = wall() - 8 * DAY;
+    let now: i64 = wall() - 60;
+    let images: String = format!(
+        "[{{\"Id\":\"aaaaaaaaaaaa\",\"Names\":[\"localhost/a:old\"],\"Created\":{old}}},\n         {{\"Id\":\"bbbbbbbbbbbb\",\"Names\":[\"localhost/a:new\"],\"Created\":{now}}}]"
+    );
+    let volume: &str = "[{\"Name\":\"cache\",\"CreatedAt\":\"2000-01-01T00:00:00Z\"}]";
+    let world: World = World::new(&format!(
+        "info*) echo /nowhere ;;\nimages*) echo '{images}' ;;\nps*) echo '[]' ;;\n\
+         'volume ls --filter dangling=true'*) echo '{volume}' ;;\n\
+         'volume ls'*) echo '{volume}' ;;"
+    ));
+    let (status, said) = world.pass_without_repository(true);
+    assert_eq!(status, PASS_RAN, "{said}");
+    assert!(said.contains("would remove 0 images"), "{said}");
+    assert!(said.contains("and 0 volumes"), "{said}");
+    assert!(said.contains("no checkout remembered"), "{said}");
+}
+
+#[test]
+fn two_checkouts_that_each_name_another_image_keep_both() {
+    let world: World = two_repositories_with_old_and_young();
+    checkout_naming(&world, "checkout-a", "localhost/a:old");
+    checkout_naming(&world, "checkout-b", "localhost/b:old");
+    let (status, said) = world.pass_without_repository(true);
+    assert_eq!(status, PASS_RAN, "{said}");
+    assert!(said.contains("would remove 0 images"), "{said}");
+    assert!(said.contains("2 named by the sources"), "{said}");
+}
+
+#[test]
+fn an_unreadable_checkout_keeps_all_named_images_and_names_itself() {
+    let world: World = two_repositories_with_old_and_young();
+    checkout_naming(&world, "checkout-a", "localhost/a:old");
+    let unreadable: PathBuf = checkout_naming(&world, "checkout-b", "localhost/b:old");
+    fs::set_permissions(&unreadable, fs::Permissions::from_mode(0o0))
+        .expect("make the checkout unreadable");
+    let (status, said) = world.pass_without_repository(true);
+    fs::set_permissions(&unreadable, fs::Permissions::from_mode(0o755))
+        .expect("restore the checkout");
+    assert_eq!(status, PASS_RAN, "{said}");
+    assert!(said.contains("would remove 0 images"), "{said}");
+    assert!(said.contains(&unreadable.display().to_string()), "{said}");
+    assert!(said.contains("could not be read"), "{said}");
+    assert!(
+        said.contains("2 a remembered checkout could not be read"),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_removed_checkout_is_forgotten_while_another_still_keeps_its_name() {
+    let world: World = two_repositories_with_old_and_young();
+    checkout_naming(&world, "checkout-a", "localhost/a:old");
+    let removed: PathBuf = checkout_naming(&world, "checkout-b", "localhost/b:old");
+    let record: PathBuf = crate::remembered_checkouts::record_file_of(&world.at("state"), &removed);
+    fs::remove_dir_all(&removed).expect("remove the checkout");
+    let (status, said) = world.pass_without_repository(true);
+    assert_eq!(status, PASS_RAN, "{said}");
+    assert!(!record.exists(), "the removed checkout's record stays");
+    let left = read_remembered_checkouts(&world.at("state")).expect("read");
+    assert_eq!(left.len(), 1, "{left:?}");
+    assert!(said.contains("would remove 1 images"), "{said}");
+}
+
+#[test]
+fn a_checkout_that_went_with_its_parent_folder_is_forgotten() {
+    let world: World = two_repositories_with_old_and_young();
+    checkout_naming(&world, "checkout-a", "localhost/a:old");
+    let parent: PathBuf = world.at("gone-parent");
+    let removed: PathBuf = parent.join("checkout-b");
+    fs::create_dir_all(removed.join(".git")).expect(".git");
+    fs::write(removed.join("BUILD"), "localhost/b:old").expect("BUILD");
+    remember_checkout(&world.at("state"), &removed).expect("remember");
+    let canonical: PathBuf = removed.canonicalize().expect("canonical");
+    let record: PathBuf =
+        crate::remembered_checkouts::record_file_of(&world.at("state"), &canonical);
+    fs::remove_dir_all(&parent).expect("remove the parent");
+    let (status, said) = world.pass_without_repository(true);
+    assert_eq!(status, PASS_RAN, "{said}");
+    assert!(
+        !record.exists(),
+        "the record stayed while its parent was gone on the same mount"
+    );
+    assert!(said.contains("would remove 1 images"), "{said}");
+    assert!(!said.contains(&canonical.display().to_string()), "{said}");
+}
+
+#[test]
+fn a_staged_file_left_in_the_records_folder_does_not_hide_another_checkout() {
+    let world: World = two_repositories_with_old_and_young();
+    checkout_naming(&world, "checkout-a", "localhost/a:old");
+    let records_folder: PathBuf = world.at("state").join("checkouts");
+    fs::create_dir_all(&records_folder).expect("records folder");
+    fs::write(records_folder.join(".tmpLeftover"), b"").expect("staged leftover");
+    let (status, said) = world.pass_without_repository(true);
+    assert_eq!(status, PASS_RAN, "{said}");
+    assert!(said.contains("would remove 1 images"), "{said}");
+    assert!(
+        !said.contains("a remembered checkout could not be read"),
+        "{said}"
+    );
+}
+
+#[test]
+fn an_empty_record_at_a_records_name_does_not_hide_another_checkout() {
+    let world: World = two_repositories_with_old_and_young();
+    checkout_naming(&world, "checkout-a", "localhost/a:old");
+    let records_folder: PathBuf = world.at("state").join("checkouts");
+    fs::create_dir_all(&records_folder).expect("records folder");
+    let empty_record: PathBuf = records_folder.join("0000000000000001");
+    fs::write(&empty_record, b"").expect("empty record");
+    let (status, said) = world.pass_without_repository(true);
+    assert_eq!(status, PASS_RAN, "{said}");
+    assert!(said.contains("would remove 1 images"), "{said}");
+    assert!(
+        !said.contains("a remembered checkout could not be read"),
         "{said}"
     );
 }

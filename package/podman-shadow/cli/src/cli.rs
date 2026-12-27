@@ -60,7 +60,7 @@ use crate::lean::command::{
     name = "podman-shadow",
     version,
     propagate_version = true,
-    about = "Shadows podman. Started under the name `podman` it deals with five Podman quirks and then replaces itself with the real podman, keeping standard output and the exit status podman's own. Started under its own name it runs the `lean` subcommand, which removes what Podman leaves behind after its age.",
+    about = "Shadows podman. Started under the name `podman` it deals with six Podman quirks, starts the automatic cleaning when a call can leave something behind, and then replaces itself with the real podman, keeping standard output and the exit status podman's own. Started under its own name it runs the `lean` subcommand, which removes what Podman leaves behind after its age.",
     long_about = None,
     arg_required_else_help = true
 )]
@@ -87,8 +87,8 @@ enum Command {
     /// images and volumes nothing uses,
     /// and pause processes nobody needs.
     #[command(
-        long_about = "Removes what Podman leaves behind after its age: stopped containers, working containers of ended builds, images and volumes nothing uses, and pause processes nobody needs. It works as the account that starts it, never as root. An image with no name and the working container of an ended build go after a day; a named image, a volume and a stopped container (counted from its end) after seven days; an image or volume that the current sources of the repository name stays.",
-        after_help = "Exit status: 0 the pass ran, also when it kept everything or another pass was running; 1 Podman could not be used, no repository was found, the clock record could not be read, or a listing or removal failed; 2 the arguments were refused. service-install: 0 the units are written and, without --no-enable, the timer is enabled; 1 they are not, or the user manager kept an older copy."
+        long_about = "Removes what Podman leaves behind after its age: stopped containers, working containers of ended builds, images and volumes nothing uses, and pause processes nobody needs. It works as the account that starts it, never as root. An image with no name and the working container of an ended build go after a day; a named image, a volume and a stopped container (counted from its end) after seven days; an image or volume that the current sources of any remembered checkout, or of --repository when given, name stays. Without a remembered checkout nothing with a name goes, and a checkout that cannot be read keeps every named image and volume in that pass.",
+        after_help = "Exit status: 0 the pass ran, also when it kept everything or another pass was running; 1 Podman could not be used, no repository was found, the clock record could not be read, or a listing or removal failed; 2 the arguments were refused."
     )]
     Lean(
         /// How this one pass runs,

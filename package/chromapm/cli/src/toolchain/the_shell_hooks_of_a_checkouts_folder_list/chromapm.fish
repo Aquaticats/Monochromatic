@@ -123,8 +123,18 @@ end
 # }
 # ```
 function __chromapm_restore
-    for folder in $__chromapm_added
-        __chromapm_remove_from_path $folder
+    if set --query __chromapm_added[1]
+        # What: the folders are taken out of a copy, and PATH is set once.
+        # Why: fish looks at the whole PATH again each time it is set,
+        #  which adds up with the hundred folders of a large checkout.
+        set --local kept $PATH
+        for folder in $__chromapm_added
+            set --local place (contains --index -- $folder $kept)
+            if set --query place[1]
+                set --erase kept[$place]
+            end
+        end
+        set --global --export PATH $kept
     end
     set --global __chromapm_added
     __chromapm_export_record
@@ -279,6 +289,7 @@ function __chromapm_refresh
         end
     end
     set --local line ''
+    set --local joining
     # What: every list line is one folder, a line starting with `#` is a comment, and a relative path inside the checkout is added.
     # Why: The hook adds no folder outside the checkout and no folder a PATH cannot carry.
     for line in (string split \n -- "$list_text")
@@ -307,10 +318,15 @@ function __chromapm_refresh
             end
         end
         set full "$root_phys/$line"
-        if not contains -- $full $PATH
-            set --global --export PATH $PATH $full
-            set --append --global __chromapm_added $full
+        if not contains -- $full $PATH $joining
+            set --append joining $full
         end
+    end
+    # What: `joining[1]` is there when at least one folder joins.
+    # Why: PATH is set once for all of them, because fish looks at the whole PATH each time.
+    if set --query joining[1]
+        set --global --export PATH $PATH $joining
+        set --append --global __chromapm_added $joining
     end
     __chromapm_export_record
     return 0

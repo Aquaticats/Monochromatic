@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-27 02:35 (UTC-05:00).
+State of 2026-12-27 07:50 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -91,17 +91,47 @@ and 4 lost their mend in a later change.
 - The helpers those tests wait with are one package for tests,
   `package/waiting-in-tests/core-rust`
   (`8c1b140453a`).
-- Being worked on for the next alpha,
-  both on `feat/music-player-both-apps-list-webm-and-matroska-files`
-  ([D190](../../package/music-player/design/decisions.md)):
-  both apps list WebM and Matroska files,
-  and on the desktop a file Symphonia refuses without good reason goes to the installed FFmpeg.
-  Read whole on 2026-12-27.
-  Before it lands (**Written by Claude**):
-  one landing after a seek that nobody has explained,
-  one home for the code that both apps now have twice,
-  and a measurement that an ordinary song does not start later,
-  because every song now begins with a few pieces until its header is read.
+- The next alpha,
+  0.2.1-alpha.5,
+  is put together on `feat/music-player-both-apps-list-webm-and-matroska-files`.
+  - It holds WebM and Matroska in both apps and the installed FFmpeg for files Symphonia refuses
+    ([D190](../../package/music-player/design/decisions.md)),
+    the song after a hard stop (D192),
+    how films are offered and told (D193),
+    the volume slider in Settings of both apps (D194),
+    a mended patch for the Flatpak
+    ([zbus 6.9.0](../troubleshooting/zbus-6-inside-a-flatpak-with-xdg-dbus-proxy-before-0-1-6.md))
+    and shell lines in the READMEs that work in fish,
+    bash,
+    zsh and pwsh.
+  - Checked on it:
+    a dry run of the whole release with every platform
+    ([52103159657](https://github.com/Aquaticats/Monochromatic/actions/runs/52103159657)),
+    Windows and the Mac
+    ([52103162550](https://github.com/Aquaticats/Monochromatic/actions/runs/52103162550)),
+    and the checks of the running desktop app.
+  - Still needed before it lands:
+    Linux and Android in full on its last commit,
+    the slider tried on the emulator after its mends,
+    the sound of the desktop slider measured,
+    and its pictures shown to the owner.
+  - Then:
+    land,
+    and install the release on the computer and the phone.
+- After that alpha,
+  each on a branch of its own:
+  - File details for a file only FFmpeg reads,
+    `fix/music-player-desktop-app-file-details-name-what-ffmpeg-plays`;
+    read and found good,
+    the trial with an `ffprobe` that never answers is being made.
+  - The divider lines of Settings in tabletop posture,
+    which cut through the text,
+    `fix/music-player-android-app-divider-lines-move-with-the-text-in-tabletop`.
+  - A test of two measuring sweeps that waited a second instead of for their end,
+    `fix/music-player-desktop-app-the-test-of-two-measuring-sweeps-waits-for-their-end`.
+  - The mark that says what an agent wrote,
+    in the form the new Markdown rule accepts,
+    `docs/music-player-the-documents-name-their-author-inside-a-sentence`.
 - Not decided:
   what Android,
   and a computer without FFmpeg,
@@ -113,20 +143,20 @@ and 4 lost their mend in a later change.
   Two ways were tried and neither is worth its code,
   so it is not built for now (**Written by Claude**);
   [issue 7331](https://github.com/Aquaticats/Monochromatic/issues/7331) holds what was learned.
-  The READMEs of both apps name the limit when the WebM branch lands,
-  because it edits the same lists there.
-- Being worked on:
-  the checks that drive the running desktop app (`package/music-player/desktop-e2e`),
-  on `fix/music-player-desktop-e2e-the-checks-ask-for-the-player-as-it-is-today`.
-  On 2026-12-27 eight of them were red with 0.2.1-alpha.4,
-  and six of these also with 0.2.1-alpha.3:
-  they ask for what the player no longer does,
-  or cannot pass as root.
-  The other two read the list one key too early.
-  Once,
-  with 0.2.1-alpha.3,
-  Alt+1 did not move the keyboard to the folder list;
-  whether the check or the player failed there is being found out.
+- Being built on `feat/music-player-release-runs-the-desktop-app-through-its-checks`,
+  on the owner's word of 2026-12-27:
+  the release workflow puts the finished Linux program through the checks that drive the running app
+  (`package/music-player/desktop-e2e`) before it publishes a plain version.
+  An alpha leaves it out (D185).
+  Until that is on `main`,
+  the run is started by hand on a rented machine.
+  The code is written and read;
+  its two trial releases at GitHub are missing,
+  one that passes and one that has to fail.
+  A branch that changes the workflow builds every platform in a dry run whatever `platforms` says,
+  so these two never run at the same time.
+  The CI session adds ARM64 Linux to the job `tests` of the same workflow at the same time;
+  whoever lands second merges.
 - The owner opens issues at Symphonia
   (2026-12-26:
   "I'm still going to open issues on Symphonia,
@@ -176,6 +206,11 @@ alphas too ([D187](../../package/music-player/design/decisions.md)).
 Nothing plays on the phone before its volume reads 0
 (the same decision,
 and step 9 of "Cut a release" in the [release runbook](../runbook/release-the-music-player.md)).
+[Why Android ignored the command that sets the volume](../troubleshooting/android-ignores-a-volume-command-from-adb-without-an-error.md) is known,
+and the check of the volume never said silent while a volume was up in eight states of an emulator.
+On the phone itself `cmd audio set-volume 3 0` was not tried yet:
+its two readings are looked at the next time the phone is plugged in,
+before anything plays there.
 0.2.1-alpha.4 is on both,
 and it is what runs on the computer since 2026-12-27 04:06.
 

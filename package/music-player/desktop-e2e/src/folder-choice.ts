@@ -16,7 +16,7 @@
  @packageDocumentation
  */
 
-import { hasFolderRing, } from './conditions.ts';
+import { keyStateLine, } from './conditions.ts';
 import {
   CheckFailureError,
   expect,
@@ -105,24 +105,33 @@ export function folderLetterOf(name: string,): string {
 }
 
 /**
- Sends a key that is allowed to change nothing, and waits at most one step for a state line.
+ Sends a key that may change nothing and waits at most one step for the state the key should cause, so an unrelated
+ line (a badge update, a position tick) cannot be taken for its effect.
  
  @param session - the session to press in
  
  @param act - what to send
  
+ @param until - the state the key should cause
+ 
+ @param what - words for the timeout message
+ 
  @example
  ```ts
- await sendTolerantly({ session, act: keyStep('m',), },);
+ await sendTolerantly({ session, act: keyStep('m',), until: ringIsOnM, what: 'the ring on M', },);
  ```
  */
 async function sendTolerantly(
   {
     session,
     act,
+    until,
+    what,
   }: {
     readonly act: FolderChoiceAction;
     readonly session: FolderChoiceSession;
+    readonly until: (state: UiState,) => boolean;
+    readonly what: string;
   },
 ): Promise<void> {
   /**
@@ -133,9 +142,9 @@ async function sendTolerantly(
   try {
     await session.waitState({
       after,
-      predicate: anyState,
+      predicate: until,
       timeoutMs: FOLDER_WALK_STEP_TIMEOUT_MS,
-      what: 'a state line after a key that may change nothing',
+      what,
     },);
   }
   catch (error: unknown) {
@@ -154,19 +163,23 @@ async function sendTolerantly(
  
  @param act - what to send
  
+ @param from - folder under the ring before the key
+ 
  @returns the folder name under the ring after the key
  
  @example
  ```ts
- const ring = await ringAfterStep({ session, act: keyStep('down',), },);
+ const ring = await ringAfterStep({ session, act: keyStep('down',), from: 'Aaa Tones', },);
  ```
  */
 async function ringAfterStep(
   {
     session,
     act,
+    from,
   }: {
     readonly act: FolderChoiceAction;
+    readonly from: string;
     readonly session: FolderChoiceSession;
   },
 ): Promise<string> {
@@ -177,21 +190,37 @@ async function ringAfterStep(
   await act(session,);
   try {
     /**
-     The first state the key caused that shows a ring row.
+     The state line the key itself caused.
      */
     const moved = await session.waitState({
       after,
-      predicate: hasFolderRing,
+      predicate: keyStateLine,
       timeoutMs: FOLDER_WALK_STEP_TIMEOUT_MS,
       what: 'the folder ring moving',
     },);
-    return moved.ring_folder;
+    return moved.ring_folder || from;
   }
   catch (error: unknown) {
     if (!(error instanceof CheckFailureError))
       throw error;
     return (await session.last()).ring_folder;
   }
+}
+
+/**
+ Condition: the folder list has the keyboard.
+
+ @param state - a state of the app
+
+ @returns whether the keyboard is on the folder list
+
+ @example
+ ```ts
+ folderListHasKeyboard(state,);
+ ```
+ */
+function folderListHasKeyboard(state: UiState,): boolean {
+  return state.focus === 'folder-list';
 }
 
 /**
@@ -210,17 +239,6 @@ function shownFolderIs(name: string,): (state: UiState,) => boolean {
   return function showsFolder(state: UiState,): boolean {
     return state.folder === name;
   };
-}
-
-/**
- Condition: any state at all, which is what a key that may change nothing is waited for.
- 
- @param _state - a state of the app
- 
- @returns true for every state
- */
-function anyState(_state: UiState,): boolean {
-  return true;
 }
 
 /**
@@ -263,6 +281,7 @@ async function openWhenRingIsName(
   if (before.ring_folder !== name) {
     await ringAfterStep({
       act: keyStep('down',),
+      from: before.ring_folder,
       session,
     },);
     return {
@@ -320,10 +339,12 @@ export async function selectFolderByName(
   },);
 
   // Alt+1 moves the keyboard to the folder list, which the unfolded layout always shows and the folded one opens as
-  // the picker overlay over the player.
+  // the picker overlay over the player. Holding Alt also logs badge lines, so the wait asks for the focus itself.
   await sendTolerantly({
     act: altDigit('1',),
     session,
+    until: folderListHasKeyboard,
+    what: 'Alt+1 to the folder list',
   },);
   /**
    The latest state, after the keyboard was asked for the folder list.
@@ -335,10 +356,12 @@ export async function selectFolderByName(
   },);
 
   // A plain letter jumps to the first folder whose name starts with it; the names of one letter are adjacent, so the
-  // name the caller wants sits at or below the ring from here.
+  // name the caller wants sits at or below the ring from here. Wait for that jump, not for any state line.
   await sendTolerantly({
     act: keyStep(letter,),
     session,
+    until: keyStateLine,
+    what: `the letter ${letter} key line`,
   },);
   for (const _step of numbersBelow(stepLimit,)) {
     /**
