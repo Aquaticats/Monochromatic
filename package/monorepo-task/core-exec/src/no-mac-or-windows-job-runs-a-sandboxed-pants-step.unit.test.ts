@@ -602,6 +602,8 @@ await describe({
           .toContain('package/fs-id/core/src/host-evidence.ts',);
         expect(startedBy('push-checks.yml windows-firewall-tests',).programs,)
           .toContain('package/monorepo-task/core-exec/src/windows-nextest-setup.ts',);
+        expect(startedBy('push-checks.yml windows-crate-tests',).programs,)
+          .toContain('package/monorepo-task/core-exec/src/windows-nextest-setup.ts',);
       },
     },),
     it({
