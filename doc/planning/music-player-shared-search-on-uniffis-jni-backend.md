@@ -25,8 +25,11 @@ which covers this implementation and the proposed engine work.
   The owner also answered that the peak-cache work is already merged to `main`
   ([where the peak-cache work stands](../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md#where-the-peak-cache-work-stands)).
 - Generated Kotlin stays unchanged.
-  [The fork and ordering decisions][order] select `Aquaticat/uniffi-rs`,
+  [The fork and ordering decisions][order] selected `Aquaticat/uniffi-rs`,
   shared matching tables and ICU4X root order for Search and the folder picker.
+  Note 2026-12-27:
+  the loader setting merged upstream as `2e66b4d8e031` (pull request 3130),
+  so `rust-catalog.toml` now pins `mozilla/uniffi-rs` main at `3c41e07ccb2e`.
   [The loader record][loader] includes the reproduction and upstream verification.
 - The `#[allow(unsafe_op_in_unsafe_fn, clippy::all, clippy::pedantic, clippy::restriction, clippy::nursery)]`
   on the generated scaffolding module is approved.

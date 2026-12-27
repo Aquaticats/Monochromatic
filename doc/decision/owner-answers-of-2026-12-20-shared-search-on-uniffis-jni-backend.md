@@ -153,3 +153,16 @@ and the order of tied results the owner settled later the same day:
 
 Each is asked when the step it decides is next,
 and until then is kept in [`questions-for-the-owner.md`](../handover/questions-for-the-owner.md).
+
+Note 2026-12-27:
+The fork option was carried out.
+Its one commit,
+the `loader_function` setting,
+was merged upstream as `2e66b4d8e031` in pull request 3130 on 2026-12-21.
+The repository now pins these three UniFFI entries:
+`uniffi`,
+`uniffi-bindgen-kotlin-jni` and `uniffi-bindgen-kotlin-jni-runtime`.
+They point at `https://github.com/mozilla/uniffi-rs`.
+The revision is `3c41e07ccb2e576b955ef0a3b5db4e652844b51c`.
+`package/music-player/search-core/uniffi.toml` keeps the same `loader_function` setting.
+No release contains the setting yet.
