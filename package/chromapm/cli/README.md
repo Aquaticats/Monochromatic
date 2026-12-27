@@ -1745,10 +1745,8 @@ Nothing exports them into a terminal by itself:
   JSON string escaping carries quotes and backslashes back unchanged.
 - A terminal gets them from the settings of the account,
   not from this file:
-  `JAVA_HOME` names
-  `<data home>/monochromatic-dev/toolchain/java/current`,
-  `ANDROID_HOME` and `ANDROID_SDK_ROOT` name
-  `<data home>/monochromatic-dev/toolchain/android-sdk/current`,
+  `JAVA_HOME` names `<data home>/monochromatic-dev/toolchain/java/current`,
+  `ANDROID_HOME` and `ANDROID_SDK_ROOT` name `<data home>/monochromatic-dev/toolchain/android-sdk/current`,
   links that `install` makes,
   and rustup's default toolchain names Rust's.
 
