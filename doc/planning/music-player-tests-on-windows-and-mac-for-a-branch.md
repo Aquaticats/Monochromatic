@@ -162,11 +162,13 @@ Its path list starts the nightly check when something the desktop tests read cha
   - `package/common-folder/core-rust/`
   - `package/disk-stored-names/core-rust/`
   - `package/opened-files/core-rust/`
+  - `package/speed-comparison-in-turns/core-rust/`
   - `package/trash-and-put-back/core-rust/`
 - The workflow and the composite actions and step programs it runs:
   - `.github/workflows/push-checks.yml` and `.github/workflows/music-player-tests-on-windows-and-mac.yml`
   - `.github/actions/music-player-desktop/` and `.github/actions/music-player-windows-tests/`
   - `.github/actions/pants-setup/`
+  - `package/monorepo-task/core-exec/src/music-player-app-packages-tests*`
   - `package/monorepo-task/core-exec/src/music-player-desktop-action*`
   - `package/monorepo-task/core-exec/src/music-player-windows-tests-action*`
   - `package/monorepo-task/core-exec/src/music-player-windows-tests-*.py`
