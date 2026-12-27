@@ -3627,10 +3627,16 @@ unapproved and non-final,
 written by Claude on 2026-12-26,
 no review by another vendor has read it.
 
-The closure rule check,
-the Rust lint check and the Rust tests check take one Namespace machine of 16 processors
+The closure rule check takes one Namespace machine of 16 processors
 when that saves at least twelve minutes of a GitHub machine,
 and GitHub's machines otherwise.
+The Rust lint check and the Rust tests check take one Namespace machine when that saves at least twelve minutes,
+and GitHub's machines otherwise.
+When the time one of those two checks is expected to take on a Namespace machine is above ten minutes,
+it takes two Namespace machines and cuts its crates over them;
+below that it keeps one.
+`ci-push-checks-where-the-rust-jobs-run.ts` decides that number for both checks,
+from the measured times of the selected crates and never more machines than crates.
 The Rust tests check runs several crates at once there:
 with an empty cache one machine took 1,537 seconds for its whole step over 83 crates
 (run 51985617526),
@@ -3642,17 +3648,23 @@ and with the last run's build in the cache several at once took 661 seconds
 (`ci-push-checks-rust-tests-shards.ts`).
 There the crate with the longest listed time starts first,
 and the crates whose needs name `runs-alone` run after all others.
-`ci-push-checks-where-the-rust-jobs-run.ts` decides it in the plan,
-from the measured times of the selected packages.
 Those times come from runs over every package,
 where an earlier crate has compiled what a later one shares.
 A part run took Clippy more than twice as long for the same crates
 (runs 52038703240 and 52046965297),
 so the plan counts them twice
 (`RUST_LINT_TIMES_LONGER_IN_A_PART_RUN` in `ci-push-checks-rust-lint-shards.ts`).
-The plan writes the choice into the check's matrix leg as `namespace`,
-which the job's `runs-on` and its last step read,
+The plan writes each leg into the check's matrix with its `shard` and `shards` and `namespace`,
+which the job's `runs-on`,
+its name and its last step read,
 so the number of legs and the machine always fit each other.
+Each leg finds its share of the crates through the check's shard reader,
+which deals the crates longest first onto the lightest machine and breaks ties by folder path,
+so the same selection gives the same crate to the same machine on every run as far as the times allow.
+Two machines keep two cache volumes,
+so a crate whose build a machine already holds finds it there on the next run.
+A crate whose needs name `runs-alone` stays in one leg,
+where the pool runs it while no other crate of that leg runs.
 A plan that itself runs on a GitHub machine sends them there:
 the daily run,
 a request from a fork,
@@ -3666,18 +3678,25 @@ the file-time list file and the IDE target folder.
 The list gives unchanged tracked files and an unchanged watched system library folder a time older than the cached build,
 and gives changed content the present time,
 while Cargo's configuration selects content fingerprints for crate sources.
-Each check has a volume of its own,
+Each check has a volume of its own for every machine it takes,
 and one leg takes every selected package,
-so the volume holds what every crate built.
+or each of two legs takes its share,
+so the volume holds what its crates built.
 
 Namespace keeps the volume only of a job that ends green
 (run 51950381251).
-So the last step of such a job names the red packages and does not turn the job red.
+On one machine the last step of such a job names the red packages and does not turn the job red.
 The step of the check stays red,
 the job hands its outcome to the job `status`,
 and that turns the run red.
 A job with a green mark on a Namespace machine therefore does not say that its check passed:
 read the job "one status for this commit".
+With two machines each leg ends its job red when its crates do not pass,
+so the job result the status job reads covers every leg as it does for two GitHub legs.
+Each leg records its part of the pass as `part=<index>/<total>`,
+and the plan joins the parts when every one is present.
+
+MEASUREMENT_PLACEHOLDER
 
 ### The Rust lint check
 
@@ -3739,7 +3758,7 @@ The measured-time line keeps the form `measured-time rust-lint <folder> <millise
 The list `ci-push-checks-rust-lint-times.data.json` holds GitHub's times,
 one crate after another.
 A new crate has no listed time until a night has run;
-`package/system-monitor/app` alone took 333 seconds where the plan expected 20.
+`package/system-monitor/app` alone took 410 seconds in run 52073946953 where the plan expected 60.
 The job prints the measured-time line only when it ran one crate at a time,
 which is how GitHub's machines of 4 processors and 16 GiB run,
 and prints none when crates ran beside each other,
