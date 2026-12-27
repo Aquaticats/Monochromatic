@@ -4048,6 +4048,10 @@ Each crate test puts this package's `cargo-nextest` link first on `PATH`,
 and `CARGO_HOME/bin` on `PATH` after it,
 which adds `--no-fail-fast` to a `nextest run` that names no fail-fast option,
 so every red test of a red crate is named.
+It also hands nextest `src/cargo-nextest-wrapper-ends-a-hanging-test.toml`,
+which ends a test after five minutes and names it,
+unless the crate's own `.config/nextest.toml` says otherwise:
+a crate whose task is stopped as a whole prints no test's name.
 Each matrix leg is one shard,
 which fetches each of its crates' locked dependencies and runs the target through Pants.
 `ci-push-checks-rust-tests-run.ts` runs up to the machine's share of crates at once,
@@ -4781,14 +4785,16 @@ which `src/ci-push-checks-closure-package-times.data.ts` loads from
 `src/ci-push-checks-closure-package-times.data.json` with where it comes from.
 The packages of one folder below `package/`,
 such as the crates of `package/git-policy`,
-go to one shard:
+go to one shard while the family fits a leg beside the shared build a cut would repeat:
 they depend on much the same,
 and a shard compiles a dependency they build alike once.
-Each such family goes,
+A family past what a leg aims for is cut into its largest crate against the rest,
+with that shared build counted again on the rest's part.
+Each such family or part goes,
 longest first,
 onto the lightest shard,
 so every selected package is in exactly one shard
-and no run starts more shards than it has families;
+and no run starts more shards than it has parts;
 `src/ci-push-checks-closure-rust.unit.test.ts` controls those properties.
 A shard aims for twenty minutes.
 A run that one shard would hold for longer than ten takes a second one,

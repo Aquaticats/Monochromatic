@@ -11,6 +11,7 @@ include = [
   "src/hooks/*.bash",
   "src/hooks/*.fish",
   "src/hooks/*.zsh",
+  "src/hooks/*.ps1",
   "Cargo.toml",
   "Cargo.lock",
   "README.md",
@@ -50,7 +51,7 @@ monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.
 monochromatic-pattern-for-the-whole-text = { path = "../../pattern-for-the-whole-text/core-rust", version = "=0.1.0-alpha.1" }
 
 [dev-dependencies]
-# Real bash, zsh and fish sessions through a pseudo-terminal in the hook tests.
+# Real bash, zsh, fish and PowerShell sessions through a pseudo-terminal in the hook tests.
 portable-pty = { workspace = true }
 
 # Takes turns of two programs and judges the ratio (tests/how_long_a_prompt_without_a_change_takes.rs).

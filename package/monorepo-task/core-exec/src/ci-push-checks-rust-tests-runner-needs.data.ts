@@ -129,8 +129,9 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     needs: [
       'apt:fish',
       'apt:zsh',
+      'tool:pwsh',
     ],
-    reason: 'its tests type into fish and zsh',
+    reason: 'its tests type into fish, zsh and pwsh',
   },
   {
     folder: 'package/fs-id/cli',
