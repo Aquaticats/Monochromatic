@@ -211,7 +211,10 @@ fn webm_io_probe() {
             };
             source.seek(middle).expect("seek");
             decode_seconds(&mut source, 1.0);
-            report(&format!("seek_plain middle={middle}"), before);
+            report(
+                &format!("seek_plain middle={middle} duration={duration}"),
+                before,
+            );
         }
         "measure_current" => {
             let p = path();
