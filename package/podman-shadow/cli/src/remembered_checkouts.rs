@@ -343,8 +343,7 @@ pub fn parent_is_there_and_readable(folder: &Path) -> bool {
 }
 
 /// What:
-/// `pub fn forget_checkout(record: &Path) -> Result<(), String>` removes one record file whose checkout is
-/// gone.
+/// `pub fn forget_checkout(record: &Path) -> Result<(), String>` removes one record file whose checkout is gone.
 /// Why:
 /// A removed checkout stops making a pass read or forget it again.
 ///

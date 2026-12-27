@@ -222,8 +222,7 @@ fn an_unreadable_clock_record_stops_every_removal() {
 }
 
 /// A stopped container that ended eight days ago is the one user of a volume made then;
-/// the volume is dangling only
-/// once the container is removed.
+/// the volume is dangling only once the container is removed.
 fn a_stopped_container_that_alone_mounts_a_volume() -> World {
     let ended: i64 = wall() - 8 * DAY;
     let row: String = format!(

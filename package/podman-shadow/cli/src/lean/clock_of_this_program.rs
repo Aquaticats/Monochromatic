@@ -63,8 +63,7 @@ const NAMES: ClockNames = ClockNames {
 ///     `Result<(), String>` is nothing or a sentence.
 /// Why:
 ///     A record cut short is one no pass can read,
-///     and a pass that cannot read it removes nothing until a person
-///     removes the file:
+///     and a pass that cannot read it removes nothing until a person removes the file:
 ///     so the bytes are forced to the disk before the rename.
 ///
 /// In TS you'd write (pseudocode):

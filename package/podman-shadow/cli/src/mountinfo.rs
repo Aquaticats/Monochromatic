@@ -33,8 +33,7 @@ pub struct MountEntry {
 
 /// What:
 /// `fn decode_field(bytes: &[u8]) -> String` turns one mountinfo field into text,
-/// decoding the octal escapes
-/// `\040`,
+/// decoding the octal escapes `\040`,
 /// `\011`,
 /// `\012` and `\134` that the kernel uses for space,
 /// tab,

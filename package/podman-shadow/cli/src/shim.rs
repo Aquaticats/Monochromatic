@@ -105,8 +105,7 @@ use crate::this_account::{
 /// or an empty path when it cannot be read.
 /// Why:
 /// The PATH search skips every candidate that resolves to this path,
-/// which is how the link named `podman`
-/// finds the real podman behind it.
+/// which is how the link named `podman` finds the real podman behind it.
 fn own_real_path() -> PathBuf {
     if let Ok(executable) = env::current_exe() {
         if let Ok(resolved) = fs::canonicalize(&executable) {

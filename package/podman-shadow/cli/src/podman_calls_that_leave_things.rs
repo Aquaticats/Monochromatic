@@ -118,8 +118,7 @@ fn asks_for_help(words: &[&str]) -> bool {
 }
 
 /// What:
-/// `fn pair_leaves_things_behind(first: &str, second: Option<&str>) -> bool` judges the command words of
-/// one call.
+/// `fn pair_leaves_things_behind(first: &str, second: Option<&str>) -> bool` judges the command words of one call.
 /// Why:
 /// Podman has aliases and nested forms,
 /// and each one that makes or changes persistent local objects is listed here.

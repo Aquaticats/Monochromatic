@@ -79,8 +79,7 @@ use super::INSPECT_LIMIT;
 
 /// What:
 ///     `fn output_of(program, arguments, limit) -> Result<Output, String>` runs the program with no input,
-///     keeps all it
-///     writes in two anonymous files and answers how it ended.
+///     keeps all it writes in two anonymous files and answers how it ended.
 ///     `Err` is the failure side of `Result` and holds a sentence.
 /// Why:
 ///     The whole output is read,
@@ -219,8 +218,7 @@ pub fn why_podman_cannot_be_used(program: &std::path::Path) -> Option<String> {
 
 /// What:
 ///     `repository_of` is the main checkout of the repository a folder lies in:
-///     the parent of the Git directory all its
-///     worktrees share,
+///     the parent of the Git directory all its worktrees share,
 ///     which `git rev-parse --git-common-dir` names.
 ///     `?` returns a failed call's sentence at once.
 /// Why:

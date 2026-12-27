@@ -1,8 +1,7 @@
 //! The built program's own command line,
 //! under its `lean` subcommand.
 //! Only dry runs:
-//! a removing pass would judge this computer's own pause
-//! processes;
+//! a removing pass would judge this computer's own pause processes;
 //! whole passes are tested over stand-ins in `src/lean/pass_tests.rs`.
 
 use std::process::{
