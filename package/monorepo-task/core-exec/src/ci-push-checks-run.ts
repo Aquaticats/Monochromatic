@@ -587,7 +587,7 @@ export async function decideRun({
    What the run's first log line says about a changed-paths branch selection.
    */
   const changedDetail = branchChanged
-    ? `; ${CHANGED_PACKAGES_WORD} selects what a push from merge base ${changedFrom.slice(0, 7,)} to ${head} selects`
+    ? `; ${CHANGED_PACKAGES_WORD} selects what a push from merge base ${changedFrom} to ${head} selects`
     : '';
   return [
     `planned ${String(decisions.length,)} checks for a ${event} run at ${head}${changedDetail}; ${records.detail}`,

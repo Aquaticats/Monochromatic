@@ -23,16 +23,18 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 
 import {
   CHECK_CATALOGUE,
-  changedRangeFromMainOf,
   manifestGraphOf,
-  packagesInputOf,
   planOf,
   type ChangedPaths,
   type CheckDecision,
   type ProgramRunner,
   type PushCheck,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
-import { testedPackagesOf, } from '../dist/final/node/ci-push-checks-package-testing.mjs';
+import {
+  changedRangeFromMainOf,
+  packagesInputOf,
+  testedPackagesOf,
+} from '../dist/final/node/ci-push-checks-package-testing.mjs';
 import { testedCratesOf, } from '../dist/final/node/ci-push-checks-rust-tests-testing.mjs';
 import { gitIn, } from './ci-push-checks-plan-fixture.ts';
 
@@ -134,13 +136,18 @@ async function commitFiles({
       ? ['read-tree', '--empty',]
       : ['read-tree', parent,],
   },);
-  for (const [path, text,] of Object.entries(files,)) {
+  const entries = Object.entries(files,);
+  await Promise.all(entries.map(async function writeEntry([path, text,],): Promise<void> {
     await mkdir(join(fixture.checkout, path, '..',), { recursive: true, },);
     await writeFile(join(fixture.checkout, path,), text, 'utf8',);
+  },),);
+  if (entries.length > 0) {
     await gitIn({
       folder: fixture.folder,
       checkout: fixture.checkout,
-      args: ['add', '--', path,],
+      args: ['add', '--', ...entries.map(function pathOf([path,],): string {
+        return path;
+      },),],
     },);
   }
   const tree = (await gitIn({
@@ -300,8 +307,10 @@ async function changedPlanOf({
   readonly recordAsked: boolean;
   readonly anchors: readonly string[];
 }> {
-  let recordAsked = false;
-  const anchors: string[] = [];
+  const seen = {
+    recordAsked: false,
+    anchors: [] as string[],
+  };
   const decisions = await planOf({
     kind: 'dispatch',
     headCommit: HEAD,
@@ -316,7 +325,7 @@ async function changedPlanOf({
       readonly commit: string;
       readonly state: string
     } {
-      recordAsked = true;
+      seen.recordAsked = true;
       return {
         kind: 'found',
         commit: RECORDED,
@@ -324,7 +333,7 @@ async function changedPlanOf({
       };
     },
     changedPathsFrom: async function changed(start: string,): Promise<ChangedPaths> {
-      anchors.push(start,);
+      seen.anchors.push(start,);
       return {
         start,
         paths: new Set(changedPaths,),
@@ -337,8 +346,8 @@ async function changedPlanOf({
   },);
   return {
     decisions,
-    recordAsked,
-    anchors,
+    recordAsked: seen.recordAsked,
+    anchors: seen.anchors,
   };
 }
 
@@ -442,7 +451,7 @@ await describe({
             },);
             expect(recordAsked,).toBe(false,);
             expect(anchors,).toStrictEqual([BASE,],);
-            const decision = decisions[0];
+            const [decision,] = decisions;
             expect(decision?.run,).toBe(true,);
             expect((decision?.packages ?? '').split(' ',),).toContain('package/monorepo-task/core-exec',);
             expect(decision?.record,).toBe('never',);
@@ -461,7 +470,7 @@ await describe({
             },);
             expect(recordAsked,).toBe(false,);
             expect(anchors,).toStrictEqual([BASE,],);
-            const decision = decisions[0];
+            const [decision,] = decisions;
             expect(decision?.run,).toBe(true,);
             expect((decision?.packages ?? '').split(' ',),).toContain('package/chromapm/cli',);
             expect(decision?.record,).toBe('never',);

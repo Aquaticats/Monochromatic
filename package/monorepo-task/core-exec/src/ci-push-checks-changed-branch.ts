@@ -168,12 +168,13 @@ export async function mergeBaseWithMainOf({
   /**
    The merge base of `main` and the branch's head, or nothing when this checkout cannot reach it.
    */
-  let base = await mergeBaseOf({
+  const base = await mergeBaseOf({
     runner,
     left: MAIN_REF,
     right: headCommit,
   },);
-  if ((!base.present) && (await isShallowRepository({ runner },))) {
+  if (base.present) return base.value;
+  if (await isShallowRepository({ runner },)) {
     /**
      What Git answered for the deepening of this checkout.
      */
@@ -190,16 +191,17 @@ export async function mergeBaseWithMainOf({
       throw new SelectionError(`this checkout is shallow and its history could not be deepened to find the merge base with main: ${deepened.stderr
         .trim()}`,);
     }
-    base = await mergeBaseOf({
+    /**
+     The merge base after the deepening.
+     */
+    const retried = await mergeBaseOf({
       runner,
       left: MAIN_REF,
       right: headCommit,
     },);
+    if (retried.present) return retried.value;
   }
-  if (!base.present) {
-    throw new SelectionError(`the branch at ${headCommit} shares no commit with ${MAIN_REF}, so ${CHANGED_PACKAGES_WORD} names no packages a push of this branch would select`,);
-  }
-  return base.value;
+  throw new SelectionError(`the branch at ${headCommit} shares no commit with ${MAIN_REF}, so ${CHANGED_PACKAGES_WORD} names no packages a push of this branch would select`,);
 }
 
 /**

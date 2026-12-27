@@ -368,13 +368,9 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
     nameable,
   },);
   /**
-   The merge base a manual run's branch starts its push selection from, or an empty string when it selects named packages.
+   Whether this run selects the packages a push of the branch from its merge base with main would select.
    */
-  const changedFrom = input.changedFrom ?? '';
-  /**
-   Whether this run selects the packages a push of the branch from {@link changedFrom} would select.
-   */
-  const branchChanged = changedFrom !== '';
+  const branchChanged = (input.changedFrom ?? '') !== '';
   /**
    The kind every check decides under: a changed manual run decides as a push to main does.
    */
@@ -385,7 +381,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
    */
   const branchRecord: RecordState = {
     kind: 'found',
-    commit: changedFrom,
+    commit: input.changedFrom ?? '',
     state: 'state=0',
   };
   /**
