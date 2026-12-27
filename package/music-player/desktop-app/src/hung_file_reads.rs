@@ -78,12 +78,17 @@ use std::sync::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // 20_000 milliseconds
+/// // 600_000 milliseconds
 /// ```
 use std::time::Duration;
 
-/// Longest a hung read waits before it fails the test instead of hanging it.
-const LONGEST_HANG: Duration = Duration::from_secs(20);
+/// Longest a hung read waits,
+/// so that a test that ended without releasing it leaves no thread behind for ever.
+/// It is twice the limit the tests wait under:
+/// a call that wrongly waits for the read is still held when the test gives up,
+/// so the drive never lets go just in time for a broken player.
+const LONGEST_HANG: Duration =
+    Duration::from_secs(2 * crate::time_limits_for_tests::A_HANG.as_secs());
 
 /// What the test and the reading thread share about a hung file.
 #[derive(Default)]

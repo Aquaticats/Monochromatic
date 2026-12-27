@@ -23,10 +23,13 @@ use std::sync::{
 /// The bound that keeps a failing test from hanging for ever.
 use std::time::Duration;
 
-/// Longest a question waits.
-/// A command that wrongly waits for the drive takes this long,
-/// which the tests' own hang limit then reports.
-pub(crate) const LONGEST_HANG: Duration = crate::time_limits_for_tests::A_HANG;
+/// Longest a question waits,
+/// so that a test that ended without releasing it leaves no thread behind for ever.
+/// It is twice the limit the tests wait under:
+/// a command that wrongly waits for the drive is still held when the test gives up,
+/// so the drive never lets go just in time for a broken player.
+pub(crate) const LONGEST_HANG: Duration =
+    Duration::from_secs(2 * crate::time_limits_for_tests::A_HANG.as_secs());
 
 /// What a test and the threads share about one hung folder.
 #[derive(Default)]
@@ -124,8 +127,8 @@ pub(crate) fn wait_for(root: &Path) {
     let Some(state) = state_of(root) else {
         return;
     };
-    *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.arrivals) += 1;
     *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.waiting) += 1;
+    *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.arrivals) += 1;
     sleep_until_released(&state);
     *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.waiting) -= 1;
 }
@@ -135,8 +138,8 @@ pub(crate) fn wait_for_listing(folder: &Path) {
     let Some(state) = state_of(folder) else {
         return;
     };
-    *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.listing_reads) += 1;
     *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.waiting) += 1;
+    *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.listing_reads) += 1;
     sleep_until_released(&state);
     *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.waiting) -= 1;
 }

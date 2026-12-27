@@ -930,7 +930,7 @@ fn measure_a_large_library() {
         let mut first_rows: Option<Duration> = None;
         let mut list: Option<Duration> = None;
         let mut longest: Duration = Duration::ZERO;
-        let deadline: Instant = Instant::now() + crate::time_limits_for_tests::A_HANG;
+        let deadline: Instant = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
         while list.is_none() || run.controller.music_folder_start.integrated_looks == 0 {
             let turn: Instant = Instant::now();
             run.controller.poll_restore_events();

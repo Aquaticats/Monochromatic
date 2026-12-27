@@ -5,7 +5,7 @@
 //! on two processors with eight tests at once,
 //! waits of five and of sixty seconds ended before the work they waited for did.
 //! A test that checks that nothing comes has a short wait of its own.
-//! The decision is D184 in `design/decisions.md`.
+//! The decision is D184 in `package/music-player/design/decisions.md`.
 
 /// The length of a time.
 /// What:

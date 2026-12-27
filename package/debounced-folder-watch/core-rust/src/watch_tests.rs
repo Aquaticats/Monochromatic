@@ -354,7 +354,7 @@ fn assert_names_only_plain_writes_to(
 /// it only ends a test that would wait for ever,
 /// so it is far beyond the sixty seconds that were once too short and says nothing about how fast the watcher is.
 /// A test that checks that nothing comes has a short wait of its own.
-/// The decision is D184 in `design/decisions.md`.
+/// The decision is D184 in `package/music-player/design/decisions.md`.
 const A_HANG: Duration = Duration::from_secs(300);
 
 // What:     A file written in place is reported by its own path and as a write, not as everything.
