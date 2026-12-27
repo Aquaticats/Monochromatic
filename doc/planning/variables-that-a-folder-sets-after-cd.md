@@ -34,11 +34,15 @@ in one file for the whole account:
 ```jsonc
 // ~/.config/folder-variables/allowed.jsonc
 {
-  // All three are regexes, and each has to fit the whole text.
-  // "in" is the folder of the project. ~ is your home folder.
+  // Everything is a regex and has to fit the whole text.
+  // "in" are the folders of projects. ~ is your home folder.
   "allowed": [
-    { "name": "HCLOUD_LOCATION", "value": "[a-z]{3}[0-9]", "in": "~/work/.*" },
-    { "name": "AWS_PROFILE", "value": "production", "in": "~/work/customer-a" }
+    { "name": "HCLOUD_LOCATION", "value": ["[a-z]{3}[0-9]"], "in": ["~/work/.*"] },
+    {
+      "name": "AWS_PROFILE",
+      "value": ["production", "staging"],
+      "in": ["~/work/customer-a", "~/work/customer-b"]
+    }
   ]
 }
 ```
@@ -48,8 +52,16 @@ and after leaving it is what it was before.
 
 ## How it decides
 
+- **An entry has one name and lists for the rest.**
+  The owner chose that on 2026-12-27:
+  "One name (regex),
+  regex[] for each of the rest.
+  Always regex."
+  With a list of names,
+  every name would go with every value,
+  also where nobody meant it.
 - A variable is set when one entry fits its name,
-  its value and the folder of the project.
+  one of its values fits and one of its folders is that of the project.
   Nobody is asked about a project,
   and there is no list of trusted ones.
 - **Every entry has to say in which folders it counts.**
