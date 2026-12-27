@@ -573,16 +573,21 @@ fn run_the_run_a_control_kills(
     rig: &Rig,
     exact_test: &str,
 ) -> ExitStatus {
-    return Command::new(std::env::current_exe().expect("the test binary's own path"))
-        .arg("--exact")
-        .arg(exact_test)
-        .arg("--ignored")
-        .arg("--test-threads=1")
-        .env(HOME_VARIABLE, &rig.scope.home)
-        .env(TREE_VARIABLE, &rig.scope.root)
-        .output()
-        .expect("start the run this control kills")
-        .status;
+    let environment: [(&str, &std::ffi::OsStr); 2] = [
+        (HOME_VARIABLE, rig.scope.home.as_os_str()),
+        (TREE_VARIABLE, rig.scope.root.as_os_str()),
+    ];
+    let output: Output =
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::finished(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
+                exact_test,
+                ignored: true,
+                environment: environment.as_slice(),
+                ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
+            },
+        )
+        .expect("the run this control kills ended within its deadline");
+    return output.status;
 }
 
 /// What:

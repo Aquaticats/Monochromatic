@@ -151,14 +151,13 @@ fn the_shipped_runner_names_a_program_whose_answer_passes_the_bound() {
 /// function theShippedRunnerFixtureOutput(exactTest: string): Output { return spawnSync(process.execPath, ['--exact', exactTest, '--ignored', '--nocapture', '--test-threads=1']); }
 /// ```
 fn the_shipped_runner_fixture_output(exact_test: &str) -> std::process::Output {
-    return std::process::Command::new(std::env::current_exe().expect("the test binary's own path"))
-        .arg("--exact")
-        .arg(exact_test)
-        .arg("--ignored")
-        .arg("--nocapture")
-        .arg("--test-threads=1")
-        .output()
-        .expect("start the fixture the shipped runner waits for");
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
+            exact_test,
+            ignored: true,
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
+        },
+    );
 }
 
 /// What:

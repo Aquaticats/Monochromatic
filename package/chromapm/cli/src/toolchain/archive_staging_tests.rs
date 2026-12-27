@@ -159,15 +159,21 @@ fn run_the_installer_a_control_kills(
     exact_test: &str,
 ) -> ExitStatus {
     let tool_directory: &Path = version_dir.parent().expect("a tool directory");
-    let output = Command::new(std::env::current_exe().expect("the test binary's own path"))
-        .arg("--exact")
-        .arg(exact_test)
-        .arg("--ignored")
-        .arg("--test-threads=1")
-        .env(TOOL_DIRECTORY_VARIABLE, tool_directory)
-        .env(VERSION_VARIABLE, super::util::file_name_text(version_dir))
-        .output()
-        .expect("start the installer this control kills");
+    let version: String = super::util::file_name_text(version_dir);
+    let environment: [(&str, &std::ffi::OsStr); 2] = [
+        (TOOL_DIRECTORY_VARIABLE, tool_directory.as_os_str()),
+        (VERSION_VARIABLE, std::ffi::OsStr::new(version.as_str())),
+    ];
+    let output: std::process::Output =
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::finished(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
+                exact_test,
+                ignored: true,
+                environment: environment.as_slice(),
+                ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
+            },
+        )
+        .expect("the installer this control kills ended within its deadline");
     return output.status;
 }
 

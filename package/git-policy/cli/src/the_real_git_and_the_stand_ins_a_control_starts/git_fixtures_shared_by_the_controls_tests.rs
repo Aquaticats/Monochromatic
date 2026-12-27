@@ -1408,23 +1408,41 @@ fn start_the_test_binary_arm(
     arm_name: &str,
     exact_test: &str,
 ) -> Child {
-    let mut command: std::process::Command =
-        std::process::Command::new(this_test_binary().expect("this test binary's own path"));
-    command.args([
-        "--exact",
-        exact_test,
-        "--ignored",
-        "--nocapture",
-        "--test-threads=1",
-    ]);
-    command.env(PDEATH_PROBE_ROLE, PDEATH_ROLE_WAITS);
-    command.env(PDEATH_PROBE_ARM, arm_name);
-    command.env(PDEATH_PROBE_DIRECTORY, directory.as_os_str());
-    command
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null());
-    return spawn_owned(&mut command).expect("the arm's child starts");
+    let environment: [(&str, &OsStr); 3] = [
+        (PDEATH_PROBE_ROLE, OsStr::new(PDEATH_ROLE_WAITS)),
+        (PDEATH_PROBE_ARM, OsStr::new(arm_name)),
+        (PDEATH_PROBE_DIRECTORY, directory.as_os_str()),
+    ];
+    let mut child: Child =
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
+                exact_test,
+                ignored: true,
+                environment: environment.as_slice(),
+                standard_input: std::process::Stdio::null(),
+                standard_output: std::process::Stdio::null(),
+                standard_error: std::process::Stdio::null(),
+                ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
+            },
+        );
+    let facts: PathBuf = directory.join(format!("{arm_name}-child-facts"));
+    let begun: Instant = Instant::now();
+    while !facts.exists() {
+        if let Some(status) = child.try_wait().expect("the test-binary child's status") {
+            if status.success() {
+                panic!(
+                    "the child test {exact_test} ran no test: it ended with {status:?} before writing its facts"
+                );
+            }
+            panic!("the child test {exact_test} failed with {status:?} before writing its facts");
+        }
+        assert!(
+            begun.elapsed() < PARENT_DEATH_PATIENCE,
+            "the child test {exact_test} wrote no facts within {PARENT_DEATH_PATIENCE:?}, so it ran no test"
+        );
+        std::thread::sleep(PDEATH_LOOK_EVERY);
+    }
+    return child;
 }
 
 /// What:
@@ -1479,8 +1497,7 @@ fn a_missing_child_test_name_is_refused() {
     let root: PathBuf = fixture("pdeath-missing-child-test");
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let mut child: Child = start_the_test_binary_arm(root.as_path(), "missing-test", missing);
-        let _status: std::io::Result<std::process::ExitStatus> =
-            child.wait();
+        let _status: std::io::Result<std::process::ExitStatus> = child.wait();
     }));
     let message: String = format!(
         "{:?}",
