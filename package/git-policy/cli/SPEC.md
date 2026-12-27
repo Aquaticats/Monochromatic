@@ -17471,7 +17471,10 @@ on the commit path:
   never promised for a finish it may not reach.
   A branch that advances after the merge was saved makes that merge unable to land as it was saved,
   so it is made again (issue 7290).
-  The record of every saved merge keeps the ref that was typed.
+  The record of every saved merge keeps the ref that was typed when it was a name under `refs/`;
+  a pull saved behind a held commit or an installing merge keeps no branch name,
+  and its merge is made again from the commit that was typed,
+  the second parent of the saved merge.
   When the branch has only moved forward,
   the first command of that worktree that finds the index free and no merge open
   works the merge out again before recovery reads the records,
@@ -17484,8 +17487,11 @@ on the commit path:
   and recovery finishes it as any saved merge,
   so it is pushed once and landed worktrees are swept
   (`src/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merges_made_again_on_a_moved_target.rs`).
-  At a command's start the held commits of its worktree are settled before saved merges are made again,
-  so one command after a lock goes lands the held commit and then the saved merge.
+  A command gives the commit service's own live hold on `index.lock` one bounded second look
+  when a held commit whose reference lock is gone waits behind it beside a saved merge,
+  and waits for no other lock.
+  At a command's start held commits whose locks are gone are settled by the recovery below,
+  and a saved merge made again is finished by the same recovery.
   Before a merge reads the branch,
   the held commits of that worktree are settled in their order by the settlement of held commits;
   while an earlier held commit of the merged branch still waits for a lock,
@@ -17502,9 +17508,11 @@ on the commit path:
   was deleted or was made anew;
   the line names that commit and says when the branch has moved on since.
   A merge saved beside an open merge is made again from the typed ref as it then points.
-  The pass holds the worktree's install mark so one pass runs at a time,
-  lists and reads the records under that mark,
+  The pass holds one claim per record so one pass runs on one record at a time,
+  reads each record under its claim,
   and never writes back a record that is gone.
+  Recovery reads a record again under its claim,
+  and skips a record that is gone.
   A held index or an open merge leaves the record waiting,
   and so does a branch that moves again between that step and recovery.
   A conflict with what the target now holds,
@@ -20760,6 +20768,11 @@ so a kill between the move and its index install still leaves what the next comm
 The answer is `ServiceMessage::Held` with the words,
 the client prints them and exits `0`,
 and the commit is on the side reference.
+A request a landing left out of a held batch is not answered `Held`:
+it keeps the `retry-prepare` answer a batch that landed gives it,
+is prepared again,
+and ends as a commit of its own,
+held behind the first or landed.
 A commit held behind an earlier held commit of its branch is told that it is kept and lands after that one.
 The service's line about the hold says what the answer says:
 the commit is kept,
@@ -20805,6 +20818,8 @@ Several held commits stay in batch order:
 while an earlier one of a branch waits for a lock,
 the later ones of that branch wait with it,
 also when the lock goes between the two looks.
+The walk over open batches settles every held record of a worktree through that batch-order settlement,
+so a lock that goes between two records of the walk lands neither ahead of the other.
 Before a new batch lands,
 the landing settles the held commits of its worktree in batch order,
 and a new commit of a branch whose earlier held commit still waits for a lock is held at once behind it,
@@ -20883,17 +20898,38 @@ committer and message,
 each commit of a batch on the one before,
 its one parent the tip
 (`src/the_background_commit_helper/landing_commits/held_commit_replay.rs`).
+A held record names every earlier held commit of its branch and worktree that still has a record when it was held,
+whether its locks still stand or not.
+For the paths that commit names,
+the base is the latest of those earlier held commits whose tree differs from the old branch there,
+and every other path keeps the old branch as its base,
+because a pathspec commit records the worktree file as it stands and already holds the earlier commit's change there
+(`src/the_background_commit_helper/landing_commits/held_commit_base_behind.rs`).
+A second commit whose file took the first commit's change back on purpose lands its own version of the file,
+and another session's commit on the same file combines with or conflicts against the second from that base.
+On a detached HEAD a commit held behind an earlier one expects the commit the last earlier batch really landed,
+read from its finished record when one exists,
+and otherwise the commit that batch made.
+The carried intent names the branch value the move starts from,
+so the index entries are compared with the tree the branch really held and the index matches the second commit after both land.
 A path that conflicts is not landed:
 the record stays,
 the commit stays on its side reference and the paths are named.
 A commit that concludes a merge,
+one amending the first commit of a repository and so having no parent,
 one prepared for a branch that did not exist and that another session created,
 and a signed commit are kept and named the same way,
+with the reason in the line a command prints,
 because a command that resumes a commit runs no policy,
 no hook and no signing program,
 and no command starts a wait for a key on its own.
 
-The service's settlement promotes the held push record of a landed commit and wakes the service's after-commit work,
+Every settlement that lands a held commit,
+the service's look,
+the landing thread before a batch,
+and a command as it starts,
+promotes the held push record of that commit,
+and the service's look wakes the service's after-commit work,
 so the push the commit owes goes out as after any landing.
 The command that made the commit had ended when it was held,
 so no post-commit gate ran for it.
@@ -20905,6 +20941,12 @@ red first:
 `a_held_commit_lands_on_the_branch_another_session_moved`,
 `a_held_commit_that_conflicts_keeps_its_record_and_names_the_paths`,
 `a_new_commit_never_passes_a_held_one_of_its_branch`,
+`a_held_second_commit_holding_the_first_change_lands_on_its_neighbouring_line`,
+`a_held_second_commit_that_takes_the_first_change_back_lands_its_own_version`,
+`a_held_second_commit_combines_with_another_commit_that_landed_between`,
+`a_held_second_commit_lands_on_a_detached_head`,
+`a_third_held_commit_lands_on_a_detached_head`,
+`a_second_held_commit_uses_an_earlier_held_commit_whose_lock_went_before_it_was_held`,
 `a_record_reads_back_as_it_was_written`,
 `holding_writes_the_record_the_intent_describes`,
 and the binary controls `a_commit_that_meets_a_lock_nothing_proves_gone_is_held_and_moves_the_branch_when_it_goes`,

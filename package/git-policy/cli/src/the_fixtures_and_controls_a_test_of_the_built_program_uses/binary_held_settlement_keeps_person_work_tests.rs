@@ -432,8 +432,8 @@ fn a_held_commit_whose_change_is_already_on_the_branch_makes_no_empty_commit() {
         )
         .trim()
         .to_string(),
-        other,
-        "the remote stays where it was"
+        landed,
+        "the held commit's push goes out and the remote names it"
     );
     remove_settled(&scene.fixture);
 }

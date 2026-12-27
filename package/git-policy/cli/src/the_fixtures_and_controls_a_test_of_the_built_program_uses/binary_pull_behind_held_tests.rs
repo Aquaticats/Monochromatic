@@ -788,3 +788,130 @@ fn a_pull_whose_fetch_moved_the_branch_removes_a_dead_index_lock() {
     );
     remove_settled(&fixture);
 }
+
+/// What:
+///  `git status` meeting another program's `index.lock` while a held commit and a saved merge wait
+///  takes no longer than the same run without the lock.
+/// Why:
+///  Every command waited up to a minute silently for any standing `index.lock` when a held commit
+///  behind it was met beside a saved merge record.
+#[test]
+fn a_status_meeting_a_foreign_index_lock_does_not_wait_for_it() {
+    use git_policy_cli::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::{
+        MergeIntent,
+        write_merge_intent,
+    };
+    use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
+    let fixture: Fixture = fixture("pull-held-foreign-index-lock");
+    crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
+    let repo: PathBuf = diverged_with_remote(&fixture);
+    let old: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
+        .trim()
+        .to_owned();
+    let feature: String = git_text(&fixture, repo.as_path(), &["rev-parse", "feature"])
+        .trim()
+        .to_owned();
+    let tree: String = git_text(
+        &fixture,
+        repo.as_path(),
+        &["merge-tree", "--write-tree", old.as_str(), feature.as_str()],
+    )
+    .trim()
+    .to_owned();
+    let merged: String = git_text(
+        &fixture,
+        repo.as_path(),
+        &[
+            "commit-tree",
+            tree.as_str(),
+            "-p",
+            old.as_str(),
+            "-p",
+            feature.as_str(),
+            "-m",
+            "saved pull merge",
+        ],
+    )
+    .trim()
+    .to_owned();
+    let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
+    std::fs::create_dir_all(lock.parent().expect("lock folder")).expect("lock folder");
+    let lock_file: std::fs::File = std::fs::File::create(lock.as_path()).expect("the lock");
+    lock_file
+        .set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(120))
+        .expect("the lock's age");
+    std::fs::write(repo.join("f.txt"), b"f.txt feature\n").expect("held file");
+    let held = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=held change", "--", "f.txt"],
+    );
+    assert_eq!(
+        held.code,
+        Some(0),
+        "the commit is held: {}",
+        String::from_utf8_lossy(&held.stderr)
+    );
+    if let Ok(mut service) = fixture.service.lock() {
+        drop(service.take());
+    }
+    let side_ref: &str = "refs/cli-git/kept/15";
+    git(
+        &fixture,
+        repo.as_path(),
+        &["update-ref", side_ref, merged.as_str()],
+    );
+    let mut dead_owner = current_transaction_owner(
+        "11111111-0000-4000-8000-000000000015",
+        "2026-12-26T00:00:00.000Z",
+    )
+    .expect("dead owner");
+    dead_owner.owner_identity = String::from("linux:1");
+    let intent = MergeIntent {
+        owner: dead_owner,
+        repository_root: repo.clone(),
+        target_ref: Some(String::from("refs/heads/main")),
+        old_oid: old.clone(),
+        new_oid: merged.clone(),
+        side_ref: Some(String::from(side_ref)),
+        carried: None,
+        typed_ref: None,
+        saved_behind_index_lock: true,
+        conflict_paths: None,
+    };
+    write_merge_intent(repo.join(".git").as_path(), &intent).expect("the saved merge record");
+    std::fs::remove_file(lock.as_path()).expect("the reference lock goes");
+    let index_lock: PathBuf = repo.join(".git/index.lock");
+    std::fs::write(index_lock.as_path(), b"another program's index\n")
+        .expect("a foreign index lock");
+    let started: std::time::Instant = std::time::Instant::now();
+    let with_lock: Observed = observe(
+        &mut wrapped_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]),
+        b"",
+    );
+    let with_lock_time: std::time::Duration = started.elapsed();
+    let with_lock_said: String = String::from_utf8_lossy(&with_lock.stderr).into_owned();
+    assert_eq!(
+        with_lock.code,
+        Some(0),
+        "status with the lock: {with_lock_said}"
+    );
+    std::fs::remove_file(index_lock.as_path()).expect("the foreign index lock goes");
+    let started_without: std::time::Instant = std::time::Instant::now();
+    let without_lock: Observed = observe(
+        &mut wrapped_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]),
+        b"",
+    );
+    let without_lock_time: std::time::Duration = started_without.elapsed();
+    let without_lock_said: String = String::from_utf8_lossy(&without_lock.stderr).into_owned();
+    assert_eq!(
+        without_lock.code,
+        Some(0),
+        "status without the lock: {without_lock_said}"
+    );
+    assert!(
+        with_lock_time < without_lock_time + std::time::Duration::from_secs(15),
+        "a foreign index lock cost {with_lock_time:?} against {without_lock_time:?} without one: {with_lock_said}"
+    );
+    remove_settled(&fixture);
+}

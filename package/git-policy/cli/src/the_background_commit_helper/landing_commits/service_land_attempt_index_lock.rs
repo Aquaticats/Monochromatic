@@ -26,6 +26,7 @@ use crate::the_background_commit_helper::landing_commits::service_land_hold_a_ba
     ARefusedBatch,
     DropTheBatch,
     drop_the_batch,
+    held_places_of,
     hold_the_batch,
 };
 use crate::the_background_commit_helper::landing_commits::service_land_outcomes::Outcome;
@@ -138,6 +139,12 @@ pub(crate) fn hold_the_index_lock(
                 "the index lock {} stands in the way of the branch move, and nothing proves its owner alive or gone",
                 lock.display()
             );
+            let outcomes: Vec<Outcome> = std::mem::take(&mut the.outcomes);
+            let held_places: Vec<(usize, String)> = held_places_of(
+                the.landing.as_slice(),
+                built.commits.as_slice(),
+                built.new.as_str(),
+            );
             let refused: ARefusedBatch<'_> = ARefusedBatch {
                 git: &the.git,
                 context: the.context,
@@ -153,7 +160,8 @@ pub(crate) fn hold_the_index_lock(
                 announce: the.announce,
                 timing: &mut *the.timing,
                 held_at: lock_waited_from,
-                requests: the.requests.len(),
+                outcomes,
+                held_places,
                 behind_earlier: false,
             };
             return Ok(TheIndexLock::Finish(hold_the_batch(refused)));

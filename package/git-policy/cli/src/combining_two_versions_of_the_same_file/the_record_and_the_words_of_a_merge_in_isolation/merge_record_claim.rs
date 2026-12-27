@@ -169,30 +169,67 @@ fn aside_name(path: &Path) -> PathBuf {
     ));
 }
 
-/// What:
-///  The owner record a claim names,
-///  or nothing when no claim stands.
+/// What a read of one claim file found.
 /// Why:
-///  A take and a clearer both judge the holder by this record.
+///  Only bytes that were read and name no owner are a dead claim;
+///  a read that failed names no dead claim and stays an error of the record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function claimHolder(path: string): Promise<TransactionOwner | undefined>;
+/// type ClaimRead = { kind: 'no-file' } | { kind: 'owner'; owner: TransactionOwner } | { kind: 'no-owner' };
 /// ```
-fn claim_holder(path: &Path) -> Result<Option<TransactionOwner>, RecoveryError> {
+enum ClaimRead {
+    /// There is no file at the claim's path.
+    NoFile,
+    /// The claim names an owner.
+    Owner(TransactionOwner),
+    /// The bytes were read and name no owner.
+    NoOwner,
+}
+
+/// What:
+///  The owner record a claim names,
+///  or that its bytes name none or it is no longer there.
+/// Why:
+///  A take and a clearer both judge the holder by this record,
+///  and a read failure must not turn into a dead holder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function readClaim(path: string): Promise<ClaimRead>;
+/// ```
+fn read_claim(path: &Path) -> Result<ClaimRead, RecoveryError> {
     let bytes: Vec<u8> = match read_plain_file(path, SMALL_FILE_LIMIT) {
         Ok(found) => found,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(ClaimRead::NoFile),
         Err(error) => return Err(io_failure("reading", path, &error)),
     };
     return match parse_transaction_owner(bytes.as_slice()) {
-        Some(owner) => Ok(Some(owner)),
-        None => Err(RecoveryError(format!(
-            "The claim of a merge record {} is malformed. It was left in place; if no git command is running in this worktree, \
-             remove it and run the command again.",
-            path.display()
-        ))),
+        Some(owner) => Ok(ClaimRead::Owner(owner)),
+        None => Ok(ClaimRead::NoOwner),
     };
+}
+
+/// What:
+///  A claim path read and made ready for a finisher:
+///  an owner is answered,
+///  and a claim whose bytes name no owner is set aside and removed,
+///  then the path is read again.
+/// Why:
+///  A take and the sweep of claims without records must judge a claim the same way,
+///  and a claim another finisher placed meanwhile is never removed by a read of the older one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function claimForFinisher(path) { for (;;) { const read = readClaim(path); if (read.kind === 'owner' || read.kind === 'no-file') return read; removeAClaimWithNoOwner(path); } }
+/// ```
+fn claim_for_finisher(path: &Path) -> Result<ClaimRead, RecoveryError> {
+    loop {
+        match read_claim(path)? {
+            ClaimRead::NoOwner => remove_a_claim_with_no_owner(path)?,
+            found => return Ok(found),
+        }
+    }
 }
 
 /// What:
@@ -251,20 +288,12 @@ pub(crate) fn sweep_claims_without_records(git_dir: &Path) -> Result<(), Recover
             continue;
         }
         let path: PathBuf = entry.path();
-        let holder: Option<TransactionOwner> = match claim_holder(path.as_path()) {
-            Ok(found) => found,
-            Err(_) => {
-                let _removed: Result<(), _> = std::fs::remove_file(path.as_path());
-                continue;
-            }
-        };
-        let Some(owner) = holder else {
-            let _removed: Result<(), _> = std::fs::remove_file(path.as_path());
-            continue;
-        };
-        match owner_liveness_of(&owner, path.as_path())? {
-            OwnerLiveness::Alive => {}
-            OwnerLiveness::Dead => remove_the_claim_at(path.as_path(), &owner)?,
+        match claim_for_finisher(path.as_path())? {
+            ClaimRead::NoFile | ClaimRead::NoOwner => {}
+            ClaimRead::Owner(owner) => match owner_liveness_of(&owner, path.as_path())? {
+                OwnerLiveness::Alive => {}
+                OwnerLiveness::Dead => remove_the_claim_at(path.as_path(), &owner)?,
+            },
         }
     }
     return Ok(());
@@ -299,12 +328,12 @@ pub(crate) fn take_record_claim(record: &Path) -> Result<RecordClaimTake, Recove
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
             Err(error) => return Err(io_failure("writing", path.as_path(), &error)),
         }
-        let Some(holder) = claim_holder(path.as_path())? else {
-            continue;
-        };
-        match owner_liveness_of(&holder, path.as_path())? {
-            OwnerLiveness::Alive => return Ok(RecordClaimTake::HeldBy(holder.owner_pid)),
-            OwnerLiveness::Dead => remove_the_claim_at(path.as_path(), &holder)?,
+        match claim_for_finisher(path.as_path())? {
+            ClaimRead::NoFile | ClaimRead::NoOwner => continue,
+            ClaimRead::Owner(holder) => match owner_liveness_of(&holder, path.as_path())? {
+                OwnerLiveness::Alive => return Ok(RecordClaimTake::HeldBy(holder.owner_pid)),
+                OwnerLiveness::Dead => remove_the_claim_at(path.as_path(), &holder)?,
+            },
         }
     }
     return Err(RecoveryError(format!(
@@ -340,6 +369,44 @@ pub(crate) fn claim_or_leave_to_its_finisher(
             );
             Ok(None)
         }
+    };
+}
+
+/// What:
+///  Remove a claim whose bytes name no owner,
+///  taken aside first so a claim another finisher placed meanwhile is put back.
+/// Why:
+///   Two commands that meet one empty claim must not let the second delete the live claim the first just took.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeAClaimWithNoOwner(path) { const aside = asideName(path); rename(path, aside); const bytes = read(aside); if (parseOwner(bytes)) { restore(aside, path); return; } rm(aside); }
+/// ```
+fn remove_a_claim_with_no_owner(path: &Path) -> Result<(), RecoveryError> {
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("claim-without-owner-seen");
+    let aside: PathBuf = aside_name(path);
+    match rename_noreplace(path, aside.as_path()) {
+        Ok(()) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(io_failure("setting aside", path, &error)),
+    }
+    let bytes: Vec<u8> = match read_plain_file(aside.as_path(), SMALL_FILE_LIMIT) {
+        Ok(found) => found,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => {
+            restore_claim(aside.as_path(), path);
+            return Err(io_failure("reading", aside.as_path(), &error));
+        }
+    };
+    if parse_transaction_owner(bytes.as_slice()).is_some() {
+        // Another finisher placed its own claim between the read that found none and this move, so it goes back.
+        restore_claim(aside.as_path(), path);
+        return Ok(());
+    }
+    return match std::fs::remove_file(aside.as_path()) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(io_failure("removing", aside.as_path(), &error)),
     };
 }
 

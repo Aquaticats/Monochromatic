@@ -351,20 +351,29 @@ pub fn onto(
                 };
             }
         }
-        let merged: String =
-            match merged_tree(git, held, base.as_str(), head.as_str(), prepared.as_str()) {
-                Err(because) => {
-                    return Replay::Cannot {
-                        because,
-                    };
-                }
-                Ok(Ok(merged)) => merged,
-                Ok(Err(paths)) => {
-                    return Replay::Conflict {
-                        paths,
-                    };
-                }
-            };
+        let merge_base = match crate::the_background_commit_helper::landing_commits::held_commit_base_behind::merge_base_for(git, held, base.as_str(), prepared.as_str(), message_folder.path()) {
+            Ok(tree) => tree,
+            Err(because) => return Replay::Cannot { because },
+        };
+        let merged: String = match merged_tree(
+            git,
+            held,
+            merge_base.as_str(),
+            head.as_str(),
+            prepared.as_str(),
+        ) {
+            Err(because) => {
+                return Replay::Cannot {
+                    because,
+                };
+            }
+            Ok(Ok(merged)) => merged,
+            Ok(Err(paths)) => {
+                return Replay::Conflict {
+                    paths,
+                };
+            }
+        };
         let Some(raw) = raw_commit(git, held.repository.as_path(), prepared.as_str()) else {
             return Replay::Cannot {
                 because: format!("the commit {prepared} cannot be read"),

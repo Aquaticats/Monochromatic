@@ -124,6 +124,23 @@ pub struct Holding<'a> {
 ///
 /// The operating system's answer when the record cannot be published.
 pub fn hold(holding: Holding<'_>) -> std::io::Result<Held> {
+    // Every earlier held commit of the same branch and worktree that still has a record is the base a later commit of the
+    //  worktree was typed on top of, whether its locks still stand or not, so its commit is kept in this record.
+    let (records, _damaged) = list(holding.git_dir);
+    let mut behind: Vec<String> = Vec::new();
+    let mut behind_seqs: Vec<u64> = Vec::new();
+    for earlier in records {
+        if earlier.seq >= holding.seq
+            || earlier.reference.bytes() != holding.reference.bytes()
+            || earlier.git_dir != holding.git_dir
+        {
+            continue;
+        }
+        if !behind_seqs.contains(&earlier.seq) {
+            behind.push(earlier.new.clone());
+            behind_seqs.push(earlier.seq);
+        }
+    }
     let held: Held = Held {
         seq: holding.seq,
         journal: holding.journal.to_path_buf(),
@@ -137,6 +154,8 @@ pub fn hold(holding: Holding<'_>) -> std::io::Result<Held> {
         index: holding.index.to_path_buf(),
         reflog: holding.reflog.to_vec(),
         locks: holding.locks,
+        behind,
+        behind_seqs,
         created: crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
     };
     write(holding.git_dir, &held)?;
@@ -198,6 +217,15 @@ fn text(held: &Held) -> String {
         format!("commits={}", held.commits.join(ITEM)),
         format!("reflogHex={}", hex_of_bytes(held.reflog.as_slice())),
         format!("locksHex={}", items_of_paths(held.locks.as_slice())),
+        format!("behind={}", held.behind.join(ITEM)),
+        format!(
+            "behindSeqs={}",
+            held.behind_seqs
+                .iter()
+                .map(u64::to_string)
+                .collect::<Vec<String>>()
+                .join(ITEM)
+        ),
         format!("created={}", held.created),
         field_of_path("journal", held.journal.as_path()),
         field_of_path("repository", held.repository.as_path()),
@@ -279,6 +307,13 @@ fn paths(
 /// What a record's text says about one held batch,
 /// nothing when it is damaged.
 fn parse(text: &str) -> Option<Held> {
+    let mut behind_seqs: Vec<u64> = Vec::new();
+    for item in items(text, "behindSeqs") {
+        let Ok(sequence) = item.parse::<u64>() else {
+            continue;
+        };
+        behind_seqs.push(sequence);
+    }
     return Some(Held {
         seq: value_of(text, "seq")?.parse::<u64>().ok()?,
         reference: read_ref(text)?,
@@ -287,6 +322,8 @@ fn parse(text: &str) -> Option<Held> {
         commits: items(text, "commits"),
         reflog: bytes_of_hex(value_of(text, "reflogHex")?)?,
         locks: paths(text, "locksHex")?,
+        behind: items(text, "behind"),
+        behind_seqs,
         created: value_of(text, "created")?.to_string(),
         journal: path_of_hex(value_of(text, "journalHex")?)?,
         repository: path_of_hex(value_of(text, "repositoryHex")?)?,

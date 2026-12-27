@@ -137,12 +137,21 @@ pub(super) fn rewrite_the_record(
             format!("the earlier side ref {old_side_ref} was not deleted").as_str(),
         );
     }
-    let typed: &str = short(intent.typed_ref.as_deref().unwrap_or("the typed branch"));
+    let typed: &str = short(intent.typed_ref.as_deref().unwrap_or(""));
     let target: &str = short(intent.target_ref.as_deref().unwrap_or("HEAD"));
     if intent.saved_behind_index_lock {
+        let typed_short: String = if typed.is_empty() {
+            let pulled: String = match session.text(&["rev-parse", "--short", typed_commit]) {
+                Ok(found) => found,
+                Err(_error) => String::from(typed_commit),
+            };
+            format!("the pulled commit {pulled} merges cleanly")
+        } else {
+            format!("{typed} at the commit {typed_commit} that was typed merges cleanly")
+        };
         return Attempt::Made(format!(
             "monochromatic-git-policy-cli: the merge saved on {old_side_ref} was made again: {target} has moved since it was saved, \
-             and {typed} at the commit {typed_commit} that was typed merges cleanly into what {target} now holds. {branch_moved_note}The new merge commit {merged} is kept on {side_ref}, and the \
+             and {typed_short} into what {target} now holds. {branch_moved_note}The new merge commit {merged} is kept on {side_ref}, and the \
              merge commit saved earlier ({saved}) is named by nothing any more, so a collection may drop it.\n{report}",
             saved = intent.new_oid
         ));
@@ -223,9 +232,10 @@ pub(super) fn tell_that_it_waits<W: Write + ?Sized>(
 ) {
     let marker: std::path::PathBuf = waiting_marker(record);
     let earlier: Option<TheWait> = the_wait_of(record);
-    let already_said: bool = earlier
-        .as_ref()
-        .is_some_and(|told| return told.why == wait.why);
+    let already_said: bool = match earlier.as_ref() {
+        Some(told) => told.why == wait.why,
+        None => false,
+    };
     if earlier.as_ref() != Some(wait)
         && let Err(error) = std::fs::write(marker.as_path(), wait.as_text())
     {

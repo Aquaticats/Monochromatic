@@ -55,7 +55,6 @@ use crate::what_happens_when_you_type_a_command::running_the_background_commit_s
     records_of,
     fingerprint_of,
     locks_match,
-    promote_push_of,
     watch_directories,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault;
@@ -262,13 +261,13 @@ impl HeldService {
             service_fault::reach("held-after-a-settlement-answered");
             match &settled {
                 Settled::Landed {
-                    commit,
+                    ..
                 }
                 | Settled::LandedTheIndexWaits {
-                    commit,
+                    ..
                 }
                 | Settled::AlreadyThere {
-                    commit,
+                    ..
                 } => {
                     if same {
                         log(settled_words(held.seq, held, &settled).as_str());
@@ -276,9 +275,7 @@ impl HeldService {
                     self.last.remove(&key);
                     self.waiting.remove(&key);
                     self.waiting_seen.remove(&key);
-                    if promote_push_of(held, commit.as_str()) {
-                        woke.push(held.git_dir.clone());
-                    }
+                    crate::the_background_commit_helper::landing_commits::held_commit_push_release::release_settled_channel(held, &settled, &mut woke);
                 }
                 Settled::WaitsForLocks(_) => {
                     waits_ahead.insert(branch);

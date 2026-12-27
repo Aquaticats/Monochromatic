@@ -254,7 +254,7 @@ fn one_for(
                 git,
                 held,
                 current.as_str(),
-                intent.old.as_str(),
+                crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_after_a_batch::detached_expected(held, &intent).as_str(),
             )
             && !landed_below(git, held, &intent, current.as_str())
         {
@@ -343,7 +343,7 @@ fn one_for(
                         git,
                         held,
                         current.as_str(),
-                        intent.old.as_str(),
+                        crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_after_a_batch::detached_expected(held, &intent).as_str(),
                     )
                 {
                     return stays_kept(held, because.as_str());
@@ -455,6 +455,9 @@ pub fn all(
             Some(locks) => Settled::WaitsForLocks(locks),
             None => one(git, &held, clearing),
         };
+        crate::the_background_commit_helper::landing_commits::held_commit_push_release::release_settled_push(
+            git, &held, &outcome,
+        );
         settled.push((held, outcome));
     }
     return (settled, damaged);

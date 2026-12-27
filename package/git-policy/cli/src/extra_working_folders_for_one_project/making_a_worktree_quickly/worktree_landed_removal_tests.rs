@@ -400,6 +400,8 @@ fn hold_a_commit_in_the_worktree(
         index: admin.join("index"),
         reflog: b"commit: the held edit".to_vec(),
         locks: vec![landed.common.join("refs/heads/feature.lock")],
+        behind: Vec::new(),
+        behind_seqs: Vec::new(),
         created: String::from("2026-01-01T00:00:00+00:00"),
     };
     write(admin.as_path(), &record).expect("the record of the hold");
