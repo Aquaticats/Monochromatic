@@ -432,6 +432,8 @@ pub fn allow_list(
     // ```
     match fs::read(&file) {
         Ok(existing) if existing.as_slice() == list_bytes => {
+            // What: `?` returns the failure when the old forbid marker cannot be removed.
+            // Why: an allowance restored here must not leave the marker that stopped rule 2.
             remove_worktree_forbidden(env, home, checkout)?;
             return Ok(AllowWrite {
                 file,
@@ -469,6 +471,8 @@ pub fn allow_list(
     // ```ts
     // removeWorktreeForbidden(env, home, checkout)
     // ```
+    // What: `?` returns a failure to remove the old forbid marker.
+    // Why: the worktree's new allowance needs no marker against its own list.
     remove_worktree_forbidden(env, home, checkout)?;
     return Ok(AllowWrite {
         file,
@@ -520,6 +524,8 @@ pub fn forbid_list(
     // if (linkedWorktreeOf(checkout) !== undefined) recordWorktreeForbidden(env, home, checkout)
     // ```
     if super::the_linked_worktree_of_a_checkout::linked_worktree_of(checkout).is_some() {
+        // What: `?` returns a failure to write the forbid marker.
+        // Why: a forbid that could not be recorded must not read as done.
         record_worktree_forbidden(env, home, checkout)?;
     }
     if !removed {
@@ -577,6 +583,8 @@ pub fn worktree_forbidden_file(
     home: &Path,
     checkout: &Path,
 ) -> Result<PathBuf, ToolchainError> {
+    // What: `?` returns a failure when the checkout's allowed copy path cannot be named.
+    // Why: the marker stands beside that copy.
     let allowed: PathBuf = allowed_list_file(env, home, checkout)?;
     let folder: &Path = match allowed.parent() {
         Some(folder) => folder,
@@ -612,6 +620,8 @@ pub fn record_worktree_forbidden(
     home: &Path,
     checkout: &Path,
 ) -> Result<(), ToolchainError> {
+    // What: `?` returns a failure when the marker path cannot be named.
+    // Why: a marker whose path is unknown cannot be written.
     let marker: PathBuf = worktree_forbidden_file(env, home, checkout)?;
     let Some(parent) = marker.parent() else {
         return Err(ToolchainError::failure(format!(
@@ -626,6 +636,8 @@ pub fn record_worktree_forbidden(
             shown_in_a_sentence(&root)
         )));
     };
+    // What: `?` returns a failure to make the private folders or to write the marker.
+    // Why: either failure leaves the marker absent and rule 4 still applying.
     make_private_folders(base, parent)?;
     write_atomically_with_mode(&marker, b"forbidden\n", Some(PRIVATE_FILE_MODE))?;
     return Ok(());
@@ -650,6 +662,8 @@ fn remove_worktree_forbidden(
     home: &Path,
     checkout: &Path,
 ) -> Result<(), ToolchainError> {
+    // What: `?` returns a failure when the marker path cannot be named.
+    // Why: the removal names the exact marker beside the allowed copy.
     let marker: PathBuf = worktree_forbidden_file(env, home, checkout)?;
     match fs::remove_file(&marker) {
         Ok(()) => {}
@@ -681,6 +695,8 @@ pub fn is_worktree_forbidden(
     home: &Path,
     checkout: &Path,
 ) -> Result<bool, ToolchainError> {
+    // What: `?` returns a failure when the marker path cannot be named.
+    // Why: the caller needs a yes or no about that exact file.
     let marker: PathBuf = worktree_forbidden_file(env, home, checkout)?;
     return Ok(marker.is_file());
 }

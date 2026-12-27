@@ -63,8 +63,19 @@ fn allowed_list_bytes(
     checkout: &Path,
 ) -> Option<Vec<u8>> {
     let list_path = checkout.join(CHECKOUT_LIST_RELATIVE_PATH);
+    // What: `?` returns `None` from this function when the list cannot be read.
+    // Why: no list means no bytes to compare and no rule 2, 3 or 4 here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // Try a filesystem call and return undefined on failure.
+    // ```
     let bytes: Vec<u8> = fs::read(&list_path).ok()?;
+    // What: `?` returns `None` when the allowed copy's path cannot be named.
+    // Why: an unresolved checkout has no allowed copy to compare with.
     let allowed_file = allowed_list_file(env, home, checkout).ok()?;
+    // What: `?` returns `None` when the allowed copy is missing or unreadable.
+    // Why: a list without a readable allowed copy is not allowed.
     let allowed: Vec<u8> = fs::read(&allowed_file).ok()?;
     if allowed == bytes {
         return Some(bytes);
@@ -132,6 +143,8 @@ pub fn rule_line_where_standing(
     env: &EnvMap,
     start: &Path,
 ) -> Option<String> {
+    // What: `?` returns `None` when the starting folder is outside every checkout.
+    // Why: outside a checkout no folder-list rule applies.
     let root = find_root(start)?;
     let Ok(physical) = fs::canonicalize(&root) else {
         return None;
@@ -145,27 +158,26 @@ pub fn rule_line_where_standing(
     let list_exists: bool = physical.join(CHECKOUT_LIST_RELATIVE_PATH).is_file();
     if let Some(worktree) = linked_worktree_of(&physical) {
         let forbidden: bool = is_worktree_forbidden(env, home, &physical).unwrap_or(false);
-        if !forbidden {
-            if let Ok(main) = fs::canonicalize(&worktree.main_checkout) {
-                if let Some(main_bytes) = allowed_list_bytes(env, home, &main) {
-                    let main_place = shown_in_a_sentence(&main);
-                    let own_bytes: Option<Vec<u8>> =
-                        fs::read(physical.join(CHECKOUT_LIST_RELATIVE_PATH)).ok();
-                    if own_bytes.as_deref() == Some(main_bytes.as_slice()) {
-                        return Some(format!(
-                            "chromapm: rule 3 holds at {place}: this worktree's folders list matches the allowed list of the main checkout {main_place}"
-                        ));
-                    }
-                    if list_exists {
-                        return Some(format!(
-                            "chromapm: rule 4 holds at {place}: this worktree uses the allowed folders of the main checkout {main_place}, and its own folders list differs and is not allowed on this computer; type: chromapm allow"
-                        ));
-                    }
-                    return Some(format!(
-                        "chromapm: rule 4 holds at {place}: this worktree uses the allowed folders of the main checkout {main_place}"
-                    ));
-                }
+        if !forbidden
+            && let Ok(main) = fs::canonicalize(&worktree.main_checkout)
+            && let Some(main_bytes) = allowed_list_bytes(env, home, &main)
+        {
+            let main_place = shown_in_a_sentence(&main);
+            let own_bytes: Option<Vec<u8>> =
+                fs::read(physical.join(CHECKOUT_LIST_RELATIVE_PATH)).ok();
+            if own_bytes.as_deref() == Some(main_bytes.as_slice()) {
+                return Some(format!(
+                    "chromapm: rule 3 holds at {place}: this worktree's folders list matches the allowed list of the main checkout {main_place}"
+                ));
             }
+            if list_exists {
+                return Some(format!(
+                    "chromapm: rule 4 holds at {place}: this worktree uses the allowed folders of the main checkout {main_place}, and its own folders list differs and is not allowed on this computer; type: chromapm allow"
+                ));
+            }
+            return Some(format!(
+                "chromapm: rule 4 holds at {place}: this worktree uses the allowed folders of the main checkout {main_place}"
+            ));
         }
     }
     if list_exists {

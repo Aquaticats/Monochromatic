@@ -137,6 +137,13 @@ pub fn linked_worktree_of(checkout: &Path) -> Option<LinkedWorktree> {
     // if (!statSync(gitFile).isFile()) return undefined;
     // ```
     let git_file: PathBuf = checkout.join(".git");
+    // What: `.ok()?` turns the metadata result into an `Option` and `?` returns `None` from the function on a missing entry.
+    // Why: a folder without a readable `.git` is not a linked worktree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // `?.` on a nullable filesystem call and an early `return undefined`.
+    // ```
     if !fs::metadata(&git_file).ok()?.is_file() {
         return None;
     }
@@ -148,6 +155,8 @@ pub fn linked_worktree_of(checkout: &Path) -> Option<LinkedWorktree> {
     // const text = readFileSync(gitFile, 'utf8');
     // if (text.includes('\0')) return undefined;
     // ```
+    // What: a second `?` from the file read and a third from UTF-8 decoding both return `None` on failure.
+    // Why: a `.git` file that cannot be read as text cannot name a gitdir.
     let text: String = String::from_utf8(fs::read(&git_file).ok()?).ok()?;
     if text.contains('\0') {
         return None;
@@ -162,9 +171,9 @@ pub fn linked_worktree_of(checkout: &Path) -> Option<LinkedWorktree> {
     // const gitdir = line.slice('gitdir: '.length);
     // ```
     let line: &str = without_one_line_end(&text);
-    let Some(gitdir_text) = line.strip_prefix("gitdir: ") else {
-        return None;
-    };
+    // What: `strip_prefix` answers an `Option`, and `?` returns `None` when the prefix is absent.
+    // Why: any other first line is not the file git writes for a linked worktree.
+    let gitdir_text: &str = line.strip_prefix("gitdir: ")?;
     if !is_plain_absolute_path(gitdir_text) {
         return None;
     }
@@ -181,6 +190,8 @@ pub fn linked_worktree_of(checkout: &Path) -> Option<LinkedWorktree> {
     // if (name === '' || name.includes('/') || name === '.' || name === '..') return undefined;
     // ```
     let marker: &str = "/.git/worktrees/";
+    // What: `rfind` answers an `Option<usize>`, and `?` returns `None` when the marker is absent.
+    // Why: a gitdir whose path has no `.git/worktrees/` part is a submodule or something else.
     let at: usize = gitdir_text.rfind(marker)?;
     if at == 0 {
         return None;
@@ -202,9 +213,13 @@ pub fn linked_worktree_of(checkout: &Path) -> Option<LinkedWorktree> {
     // ```
     let gitdir: PathBuf = PathBuf::from(gitdir_text);
     let back_file: PathBuf = gitdir.join("gitdir");
+    // What: `?` returns `None` when the back pointer file cannot be read or is not a file.
+    // Why: the back pointer is the proof the worktree's `.git` file is not a false claim.
     if !fs::metadata(&back_file).ok()?.is_file() {
         return None;
     }
+    // What: `?` returns `None` when the back pointer cannot be read as UTF-8 text.
+    // Why: a back pointer that is not text cannot name this worktree's `.git`.
     let back_text: String = String::from_utf8(fs::read(&back_file).ok()?).ok()?;
     if back_text.contains('\0') {
         return None;
@@ -220,6 +235,8 @@ pub fn linked_worktree_of(checkout: &Path) -> Option<LinkedWorktree> {
     // const spelledGit = join(resolve(checkout), '.git');
     // if (back !== physicalGit && back !== spelledGit) return undefined;
     // ```
+    // What: `?` returns `None` when the checkout's physical path cannot be resolved.
+    // Why: without it the back pointer cannot be compared to the real `.git` path.
     let physical_checkout: PathBuf = fs::canonicalize(checkout).ok()?;
     let physical_git: PathBuf = physical_checkout.join(".git");
     let spelled_git: PathBuf = checkout.join(".git");
