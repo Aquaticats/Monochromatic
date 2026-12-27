@@ -313,6 +313,16 @@ the others that of 2026-12-25 13:20.
   the gate,
   the release,
   and the owner's touch for root's half.
+- **`podman-shadow` in front of the gate's containers** (task 323).
+  The session "Non-secret type for cd paths" has it on `main` since 2026-12-27 02:29 (`3f72a8ece84`),
+  linked nowhere.
+  After the gate of `0.6.1-alpha.149` is green without it,
+  its container part runs once more with a folder first on `PATH`
+  whose `podman` is a link to `package/podman-shadow/cli/target/release/podman-shadow`,
+  so a red names the shadow;
+  that session gets the result.
+  The branch that takes `package/environment/launcher` out of the rented machines comes from there too,
+  and goes through the same run.
 - **ZFS suites starve each other at Google**:
   one suite runs for a whole join,
   never one for each branch of it.
