@@ -113,8 +113,7 @@ use std::os::fd::{
 /// code that runs in the child between fork and exec.
 /// Why:
 /// The runtime folder is owner-only,
-/// the shell finds the built program in its own `bin`
-/// folder,
+/// the shell finds the built program in its own `bin` folder,
 /// and the shell needs its own session and controlling terminal.
 ///
 /// In TS you'd write (pseudocode):
@@ -627,12 +626,10 @@ impl ShellOnScreen {
     /// Gives the program to start for this shell.
     /// `PathBuf` owns the program path (sibling:
     /// `&Path`,
-    /// borrowed) because PowerShell's
-    /// path may come from the checkout's toolchain folder instead of `PATH`.
+    /// borrowed) because PowerShell's path may come from the checkout's toolchain folder instead of `PATH`.
     /// Why:
     /// Each shell has a different executable,
-    /// and the fixture must find `pwsh` where the
-    /// repository's toolchain installs it.
+    /// and the fixture must find `pwsh` where the repository's toolchain installs it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -657,8 +654,7 @@ impl ShellOnScreen {
     /// `[&str; N]`,
     /// fixed length).
     /// Why:
-    /// Bash must skip user startup files while PowerShell loads the fixture profile that
-    /// sources the generated hook.
+    /// Bash must skip user startup files while PowerShell loads the fixture profile that sources the generated hook.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

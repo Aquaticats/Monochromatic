@@ -24,8 +24,7 @@
 //!   finds the rustup home and reads rustup's `settings.toml`.
 //! - `finding_the_rust_compiler.rs`:
 //!   finds `rustc` on `PATH` and classifies a rustup proxy,
-//!   an installed toolchain
-//!   compiler,
+//!   an installed toolchain compiler,
 //!   or another compiler.
 //! - `choosing_the_rust_toolchain.rs`:
 //!   selects the toolchain in rustup's precedence order and resolves its folder.

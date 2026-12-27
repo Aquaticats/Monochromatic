@@ -6,8 +6,7 @@
 //! Why:
 //! One command cannot give what Starship shows:
 //! the module chooses a toolchain,
-//! reads a manual page or runs a compiler with
-//! `RUSTUP_AUTO_INSTALL=0` so a prompt never installs a toolchain
+//! reads a manual page or runs a compiler with `RUSTUP_AUTO_INSTALL=0` so a prompt never installs a toolchain
 //! (Starship 1.28.0 `src/modules/rust.rs:60-243`).
 //!
 //! In TS you'd write (pseudocode):

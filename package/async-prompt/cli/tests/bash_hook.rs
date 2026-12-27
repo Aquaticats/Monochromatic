@@ -5,8 +5,7 @@
 //! each prompt starts and ends its own worker,
 //! a command,
 //! an empty Enter,
-//! Ctrl+C and a
-//! continuation line end it,
+//! Ctrl+C and a continuation line end it,
 //! `$?` and the job state survive,
 //! a plain prompt falls back,
 //! and it works beside `before-enter` in either loading order.

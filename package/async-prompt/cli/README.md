@@ -92,7 +92,7 @@ the Up and Backspace keys recall the command and correct it to a successful one:
 </picture>
 </a>
 
-**Known issues**:
+Known issues:
 the bash limits listed under [What stays wrong](#what-stays-wrong) can still appear in ordinary use,
 including overpainting the start of a wrapped typed line,
 losing late rows after clear screen or a completion listing,
