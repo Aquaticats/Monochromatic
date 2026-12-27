@@ -138,7 +138,14 @@ button.primary:hover{box-shadow:0 0 0 .18rem var(--color-wash)}
  border-block-start:var(--line);border-block-end:var(--line)}
 .note>span{flex:none}
 #bottom{margin-block-start:1.2rem}
-#bottom button{max-inline-size:100%}
+#bottom button{max-inline-size:100%;text-wrap:balance}
+#requirements{margin-block-start:1rem;padding-block:0}
+summary{justify-content:start;inline-size:100%;color:var(--color-accent)}
+summary::before{content:"+"}
+details[open] summary::before{content:"−"}
+#requirements ul{padding-inline-start:1.2rem;padding-block-end:1rem}
+#requirements li{margin-block-start:.6rem;overflow-wrap:anywhere}
+#preview,#filename{overflow-wrap:anywhere}
 .wide{padding-block:2.3rem 4rem;max-inline-size:73rem;margin-inline:auto}
 .wide h2{margin-block-start:.7rem}
 #demo .study,.sources{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -228,12 +235,24 @@ input,textarea{accent-color:var(--color-action)}
 </aside>
 </div>
 <div class="note"><span id="noteLabel" class="eyebrow"></span><p id="rank"></p></div>
+<details id="requirements">
+<summary>What each option would require</summary>
+<ul>
+<li><strong>Always</strong> · A proposed <code>aw</code> command with the same rules for sending, reading and resolving mentions. A client needs its own integration to receive notices. No other host needs to be installed just to use one.</li>
+<li><strong>Native integrations</strong> · Antigravity CLI’s <code>PreInvocation</code> hook, Claude Code command hooks, Codex trusted command hooks and a Pi extension. Optional idle turns would add a Claude mod or Pi’s <code>triggerTurn</code>. Host-specific identity still needs verification.</li>
+<li><strong>Other ways to join</strong> · A launcher requires using <code>aw run</code>. A bridge would require an independently vetted transport such as <code>hcom</code>, its hooks and its database. The hypothetical bridge has not been built or selected.</li>
+<li><strong>Standalone build</strong> · Rust, Cargo and the repository’s Pants tasks at build time. Proposed crates are <code>clap</code> for arguments, <code>directories</code> for state paths, <code>serde</code> and <code>serde_json</code> for host and journal data, <code>tracing</code> and <code>tracing-subscriber</code> for diagnostics. Tests would use <code>tempfile</code> and Nextest.</li>
+<li><strong>Node build</strong> · Node.js, TypeScript, the repository’s package and build tools, <code>@types/node</code>, the workspace logger and Node’s built-in argument, file and process APIs. Either build uses Pi’s own extension API and types for the Pi adapter.</li>
+<li><strong>Storage</strong> · SQLite via bundled <code>rusqlite</code> in Rust or <code>node:sqlite</code> in Node. The file alternative needs a writable local directory and an ordering scheme. Repository scope adds Git discovery. Linked machines would also need a relay and authentication.</li>
+<li><strong>Journal</strong> · Only this source needs <code>journalctl</code> and read access to the selected logs. Continuous ingestion also needs a running follower, illustrated as a systemd user service. No administrator permissions are assumed.</li>
+</ul>
+</details>
 <div class="row spread" id="bottom"><button id="previous"></button><button class="primary" id="next"></button></div>
 </div></section>
 <section id="demo" class="wide stack" hidden>
 <p class="eyebrow">Interactive simulation</p>
 <h1>Try mentions</h1>
-<p class="intro">Which sessions receive a notice? Try one shared wall, exact targets and one notice per matching session. All posts come from the shell. Nothing leaves this page.</p>
+<p class="intro">Which sessions receive a notice? Try one shared wall, exact targets and one notice per matching session. Each example starts with an empty inbox. Nothing leaves this simulation.</p>
 <div class="row" id="scenarios" role="group" aria-label="Load an example">
 <button data-example="quiet">Quiet post</button><button data-example="stack">Overlapping targets</button>
 <button data-example="unknown">Unknown name</button><button data-example="log">Santa’s log</button>
@@ -898,6 +917,7 @@ function render(o) {
   byId("plus").textContent=o.i?"Benefit":"What happens";
   byId("minus").textContent=o.i?"Tradeoff":"Watch for";
   byId("choose").hidden=!o.i;
+  byId("requirements").hidden=o.i>0 && t.group!=="Dependencies";
   byId("noteLabel").textContent=o.i?"Ranking":"How to explore";
   byId("rank").textContent=t.rank || "Each terminal opens on its final frame. Press Play to watch it unfold, or scrub to any point. All commands, logs and sessions are simulated. Start with Installation to compare alternatives.";
   const idx=playlist.indexOf(o);
