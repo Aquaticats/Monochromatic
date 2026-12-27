@@ -166,7 +166,12 @@ fn a_key_in_another_variable_does_not_get_through_a_narrow_pattern() {
         write_project(&project, r#"{ "PART": "app", "TEST_DATABASE": "${PART}" }"#);
         let mut session: Session = Session::start(shell, &world, &[], &[]);
         session.type_line(&set_var_command(shell, "PART", "app"));
-        session.type_line(&format!("cd {}", project.display()));
+        let cd_answer = session.type_line(&format!("cd {}", project.display()));
+        assert!(
+            cd_answer.text.contains("is not set"),
+            "{shell:?}: {}",
+            cd_answer.text
+        );
         let answer_8 = session.type_line(&print_var_command(shell, "TEST_DATABASE"));
         assert!(
             !answer_8.text.contains("VAL=<app>") && !answer_8.text.contains("VAL=<db_"),

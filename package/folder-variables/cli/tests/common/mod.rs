@@ -55,6 +55,10 @@ use tempfile::TempDir;
 pub const PROMPT: &str = "P> ";
 /// The mark a shell prints after a command finishes.
 pub const PROMPT_READY: &str = "\x1b]99;ready\x07";
+/// How long a test waits for the shell to answer.
+/// Why:
+/// A loaded computer can take longer than a quiet one to start PowerShell.
+const WAIT_LIMIT: Duration = Duration::from_secs(30);
 
 /// What:
 /// Finds the real PowerShell 7 program.
@@ -437,7 +441,7 @@ impl Session {
             raw: Vec::new(),
             scan: Vec::new(),
         };
-        session.wait_for(prompt, Duration::from_secs(8));
+        session.wait_for(prompt, WAIT_LIMIT);
         session.wait_quiet(Duration::from_millis(150));
         return session;
     }
@@ -457,7 +461,7 @@ impl Session {
             writer.flush().expect("flush terminal");
         }
         let started: Instant = Instant::now();
-        while started.elapsed() < Duration::from_secs(8) {
+        while started.elapsed() < WAIT_LIMIT {
             if self.since(mark).contains(PROMPT_READY) {
                 break;
             }

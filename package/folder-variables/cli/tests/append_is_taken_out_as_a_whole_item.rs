@@ -169,6 +169,14 @@ fn an_option_the_person_had_already_keeps_its_place() {
             "--trace-warnings --no-deprecation",
         ));
         session.type_line(&format!("cd {}", project.display()));
+        let inside = session.type_line(&print_var_command(shell, "NODE_OPTIONS"));
+        assert!(
+            inside
+                .text
+                .contains("VAL=<--trace-warnings --no-deprecation --trace-warnings>"),
+            "{shell:?}: {}",
+            inside.text
+        );
         session.type_line("cd /");
         let outside = session.type_line(&print_var_command(shell, "NODE_OPTIONS"));
         assert!(

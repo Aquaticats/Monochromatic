@@ -321,8 +321,10 @@ fn pwsh_hook_mistake_never_stops_the_command_or_prompt() {
         project.display()
     ));
     assert!(answer_7.text.contains("ALIVE=<yes>"), "{}", answer_7.text);
+    assert!(!answer_7.text.contains("hook mistake"), "{}", answer_7.text);
     let answer_8 = session.type_line("Write-Output \"NEXT=<ok>\"");
     assert!(answer_8.text.contains("NEXT=<ok>"), "{}", answer_8.text);
+    assert!(!answer_8.text.contains("hook mistake"), "{}", answer_8.text);
 }
 
 #[test]
