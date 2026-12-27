@@ -3748,6 +3748,9 @@ the Android tools,
 a browser,
 a lingering systemd user manager,
 a control group of a process's own,
+the hardware monitoring sysfs folder `/sys/class/hwmon`,
+a `/proc` mount in a PID namespace of its own,
+Podman in a privileged container,
 a container image pull,
 Git LFS files
 and the released scanner all keep a leg on GitHub.
@@ -3757,6 +3760,9 @@ packages.
 `package/mvm/cli` names `own-control-group` because its libvirt placement tests refuse the root cgroup `/`,
 where every
 process on a Namespace machine stands.
+`package/claude-cpu-cap/daemon` names `hwmon` for `/sys/class/hwmon`,
+`package/pnpm-override/shim-proper-lockfile` names `mount-proc` for its PID namespace's `/proc` mount,
+and `package/agent-wall/cli` and `package/terminal-recording/readme-images` name `podman` for their container tasks.
 
 Each Namespace leg publishes the check's outcome under `<id>-outcome-<shard>`,
 with static output names for the most legs the check can make,

@@ -4,7 +4,9 @@
 
  A leg whose packages need something the Namespace machine cannot meet stays on GitHub: an Ubuntu package GitHub's image
  carries, a JDK's `jar`, the Android tools, a browser, a lingering systemd user manager, a control group of the process's
- own, a container image pull, Git LFS files, and the released string scanner, whose install step holds the repository token.
+ own, the hardware monitoring sysfs folder, a `/proc` mount in a PID namespace of its own, Podman in a privileged
+ container, a container image pull, Git LFS files, and the released string scanner, whose install step holds the
+ repository token.
 
  Imports only sibling modules that import `node:` builtins, because the plan runs with the runner's own Node.
 
@@ -100,8 +102,8 @@ export function takesNamespaceMachineForTheTypeScriptJobs({
 export const MOST_NAMESPACE_LEGS_OXLINT: number = 4;
 
 /**
- The most Namespace legs the package tests workflow can publish an outcome for: the whole tree made eight Namespace legs
- on 2026-12-27, and sixteen output names leave room for twice the measured work.
+ The most Namespace legs the package tests workflow can publish an outcome for: the whole tree made seven Namespace legs
+ of thirteen on 2026-12-27, and sixteen output names leave room for more than twice the measured work.
  */
 export const MOST_NAMESPACE_LEGS_PACKAGE_TESTS: number = 16;
 
@@ -149,6 +151,24 @@ const NEEDS_NAMESPACE_CANNOT_MEET: readonly {
       return word === 'own-control-group';
     },
     reason: 'a control group of the process\'s own, while every process on a Namespace machine stands in the root group `/`',
+  },
+  {
+    test: function isHwmon(word: string,): boolean {
+      return word === 'hwmon';
+    },
+    reason: 'the hardware monitoring sysfs folder `/sys/class/hwmon`, which the Namespace machine does not expose',
+  },
+  {
+    test: function isMountProc(word: string,): boolean {
+      return word === 'mount-proc';
+    },
+    reason: 'a fresh `/proc` mount in a PID namespace of its own, which the Namespace container refuses with Operation not permitted',
+  },
+  {
+    test: function isPodman(word: string,): boolean {
+      return word === 'podman';
+    },
+    reason: 'Podman and the privileged container feature, which the Namespace image lacks',
   },
   {
     test: function isJar(word: string,): boolean {

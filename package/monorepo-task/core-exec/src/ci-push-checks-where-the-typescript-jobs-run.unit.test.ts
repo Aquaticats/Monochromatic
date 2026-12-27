@@ -199,6 +199,20 @@ await describe({
           .map(function needOf(need,) {
             return need.need;
           },),).toStrictEqual(['own-control-group',],);
+        for (const [folder, need,] of [
+          ['package/claude-cpu-cap/daemon', 'hwmon',],
+          ['package/pnpm-override/shim-proper-lockfile', 'mount-proc',],
+          ['package/agent-wall/cli', 'podman',],
+          ['package/terminal-recording/readme-images', 'podman',],
+        ] as const) {
+          expect(namespaceUnmetNeedsOf({
+            folders: [folder,],
+            needs: PACKAGE_TEST_RUNNER_NEEDS,
+          },)
+            .map(function needOf(need,) {
+              return need.need;
+            },),).toStrictEqual([need,],);
+        }
         expect(namespaceUnmetNeedsOf({
           folders: ['package/or-throw/core',],
           needs: PACKAGE_TEST_RUNNER_NEEDS,

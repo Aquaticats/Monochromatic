@@ -9,6 +9,9 @@
  - `system-node`: the job's Node linked into `/usr/bin`, for programs started under a `PATH` of the system folders alone
  - `own-control-group`: a cgroup of the process's own rather than the root group, which a Namespace machine puts every
    process in
+ - `hwmon`: the hardware monitoring sysfs folder `/sys/class/hwmon`
+ - `mount-proc`: a fresh `/proc` mount in a PID namespace of its own
+ - `podman`: Podman and the privileged container feature its container tasks need
  - `jar`: a JDK's `jar` on `PATH`, which GitHub's image carries and the Namespace image lacks
  - `android-sdk`: the Android SDK's tools, which GitHub's image carries and the Namespace image lacks
  - `scanner`: the released `forbidden-strings` scanner installed on `PATH` for the package's tests
@@ -37,6 +40,16 @@ import type {
  The packages that need something of the runner.
  */
 export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
+  {
+    folder: 'package/agent-wall/cli',
+    needs: ['podman',],
+    reason: 'its test.image and lint.clippy tasks build and run a Podman container of the package',
+  },
+  {
+    folder: 'package/claude-cpu-cap/daemon',
+    needs: ['hwmon',],
+    reason: 'its install test starts the built watcher, which lists /sys/class/hwmon and fails when the folder is missing',
+  },
   {
     folder: 'package/config/pnpr',
     needs: ['apt:pandoc',],
@@ -134,8 +147,13 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   },
   {
     folder: 'package/pnpm-override/shim-proper-lockfile',
-    needs: ['user-namespaces',],
-    reason: 'its tests start a lock holder in a PID namespace of its own with unshare',
+    needs: ['user-namespaces', 'mount-proc',],
+    reason: 'its tests start a lock holder in a PID namespace of its own with unshare and mount a proc filesystem in it',
+  },
+  {
+    folder: 'package/terminal-recording/readme-images',
+    needs: ['podman',],
+    reason: 'its test.unit task builds and runs the asg container image with Podman',
   },
   {
     folder: 'package/rgffplay/cli',
