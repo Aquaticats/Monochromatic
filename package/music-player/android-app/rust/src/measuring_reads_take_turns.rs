@@ -188,7 +188,7 @@ impl Asking {
         let left = self.time_left(now, stalled_after, moment);
         return match left {
             None => true,
-            Some(_remaining) => false,
+            Some(remaining) => remaining.is_zero(),
         };
     }
 }
@@ -510,7 +510,9 @@ impl Drop for Turn {
         // const released = asking.holds(this.number);
         // ```
         let released = asking.holds(self.number);
-        if released {}
+        if released {
+            asking.measuring = None;
+        }
         drop(asking);
         if released {
             self.turns.changed.notify_all();
