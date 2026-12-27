@@ -146,6 +146,8 @@ where no scope can be made
 no user manager,
 or macOS)
 the opener starts as it did before.
+Whether a scope can be made is asked once per runtime folder
+and remembered there for every process that follows.
 Commands and copies only travel the connection,
 never opening one themselves.
 The `windows-sandbox` backend makes one sandbox at a time on the Windows host:

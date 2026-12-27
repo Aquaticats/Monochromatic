@@ -98,6 +98,8 @@ or it refuses,
 the connection stays in the opening call's control group and the call works as before.
 `systemd-run --scope` reaches the manager through `$XDG_RUNTIME_DIR/systemd`,
 so a caller with another runtime folder gets no scope.
+Whether a scope can be made is asked once per runtime folder
+and remembered there for every process that follows.
 
 Seen on 2026-12-24 on a real machine:
 a transient user service opened the connection,
