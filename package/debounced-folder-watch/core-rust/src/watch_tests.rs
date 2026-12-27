@@ -694,6 +694,28 @@ fn a_song_added_below_the_folder_just_after_the_walk_is_told() {
 }
 
 #[test]
+fn a_refused_root_watch_tells_the_walk_no_folder_is_watched() {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system clock should be after epoch")
+        .as_nanos();
+    let missing =
+        crate::test_scratch::scratch_root().join(format!("mp_refused_root_{nanos}/never-made"));
+    let (tx, _rx) = mpsc::channel::<Change>();
+    let mut watcher = FolderWatcher::new(IgnoredFolders::NONE, move |_change| {
+        let _ = tx.send(());
+    })
+    .expect("OS watcher should start");
+    let known = watcher.watch_as_read(&missing);
+    assert!(
+        !known.about_to_list(&missing),
+        "a folder whose root watch was refused is not watched"
+    );
+    assert!(known.was_refused(), "the refusal is recorded");
+    drop(watcher);
+}
+
+#[test]
 fn a_folder_that_appears_later_is_watched_with_what_lies_below_it() {
     let (dir, mut watcher, changes) = read_folder_fixture("appears");
     let known = watcher.watch_as_read(&dir);

@@ -37,7 +37,10 @@ and tells the `KnownFolders` it gets back of each folder before it lists it:
 - on Linux each told folder is watched by itself,
   so the watcher reads no folder,
   and a folder that appears later is watched with everything below it;
-- on macOS and Windows the tree is registered in one request and the first `about_to_list` waits for it;
+- on macOS and Windows the tree is registered in one request (FSEvents and `ReadDirectoryChangesW`),
+  so a folder below the watched root is watched already and `about_to_list` answers true while that watch stands;
+  when the root watch was refused,
+  it answers false;
 - no "everything" report follows the registration,
   because every listing is made under a watch that already stands.
 

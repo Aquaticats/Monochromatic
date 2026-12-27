@@ -297,8 +297,12 @@ impl Watched {
                 return true;
             }
         }
-        // Where the watcher takes a whole tree at once, the root's registration covers every folder below it.
-        if !ONE_FOLDER_AT_A_TIME && folder.starts_with(&self.root) {
+        // Windows (`ReadDirectoryChangesW`) and the Mac (FSEvents) take the whole tree in one registration,
+        // so the root's watch covers every folder below it while its registration stands.
+        if !ONE_FOLDER_AT_A_TIME
+            && !self.refused.load(Ordering::Acquire)
+            && folder.starts_with(&self.root)
+        {
             return true;
         }
         return folder == self.root || self.folders.contains(folder);
