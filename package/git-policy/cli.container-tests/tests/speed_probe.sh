@@ -26,21 +26,23 @@ print(f"{h:032x}")' "$1"
 make_repo() {
   local repo="$1" files="$2" branches="$3" worktrees="$4"
   mkdir -p "$repo"
+  local gitenv=(env -i PATH=/usr/bin:/bin HOME="$SCRATCH/home-setup" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$SCRATCH/gitconfig" GIT_AUTHOR_NAME=Fixture GIT_AUTHOR_EMAIL=fixture@example.invalid GIT_COMMITTER_NAME=Fixture GIT_COMMITTER_EMAIL=fixture@example.invalid)
+  mkdir -p "$SCRATCH/home-setup"
   (
     cd "$repo"
-    PATH=/usr/bin:/bin git init --quiet --initial-branch=main
-    PATH=/usr/bin:/bin git config user.name Fixture
-    PATH=/usr/bin:/bin git config user.email fixture@example.invalid
+    "${gitenv[@]}" git init --quiet --initial-branch=main
+    "${gitenv[@]}" git config user.name Fixture
+    "${gitenv[@]}" git config user.email fixture@example.invalid
     for i in $(seq 1 "$files"); do
       printf 'line %s\n' "$i" > "file-$(printf '%05d' "$i")"
     done
-    PATH=/usr/bin:/bin git add -A
-    PATH=/usr/bin:/bin git commit --quiet --message=files
+    "${gitenv[@]}" git add -A
+    "${gitenv[@]}" git commit --quiet --message=files
     for i in $(seq 1 "$branches"); do
-      PATH=/usr/bin:/bin git branch "branch-$i"
+      "${gitenv[@]}" git branch "branch-$i"
     done
     for i in $(seq 1 "$worktrees"); do
-      PATH=/usr/bin:/bin git worktree add --quiet --detach "$SCRATCH/wt-$(basename "$repo")-$i" HEAD
+      "${gitenv[@]}" git worktree add --quiet --detach "$SCRATCH/wt-$(basename "$repo")-$i" HEAD
     done
   )
 }
