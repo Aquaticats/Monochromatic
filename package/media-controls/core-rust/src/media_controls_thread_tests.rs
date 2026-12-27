@@ -45,8 +45,7 @@ impl Controls for StandIn {
         state: &PlaybackState,
     ) -> playwire::Result<()> {
         if let Some(gate) = &self.gate {
-            gate.recv_timeout(A_HANG)
-                .expect("the test opens the gate");
+            gate.recv_timeout(A_HANG).expect("the test opens the gate");
         }
         self.saw
             .send(Saw::Told(state.clone()))

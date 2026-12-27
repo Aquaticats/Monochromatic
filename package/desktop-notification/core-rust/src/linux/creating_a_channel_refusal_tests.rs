@@ -4,11 +4,11 @@
 //! leaves half of anything or stops the notification.
 
 use std::os::unix::fs::PermissionsExt;
-use std::sync::mpsc;
 use std::path::{
     Path,
     PathBuf,
 };
+use std::sync::mpsc;
 use std::time::{
     Duration,
     Instant,
@@ -121,10 +121,14 @@ fn a_lock_another_writer_holds_is_waited_for_no_longer_than_the_longest_wait() {
     let took = ended
         .recv_timeout(A_HANG)
         .expect("the post ends at the longest wait while another writer holds the lock");
-    let bus = handle.join().expect("the post's thread ends");
+    let shared_bus = handle.join().expect("the post's thread ends");
 
     assert!(took >= longest_wait, "{took:?}");
-    hold_to_the_limit(took, longest_wait * 10, "a post waiting for another writer's lock");
+    hold_to_the_limit(
+        took,
+        longest_wait * 10,
+        "a post waiting for another writer's lock",
+    );
     assert!(
         no_channel_file_or_leftover(&person),
         "without its switch the channel does not exist yet"
@@ -135,7 +139,7 @@ fn a_lock_another_writer_holds_is_waited_for_no_longer_than_the_longest_wait() {
     // The other writer is done, and the next post creates the channel.
     drop(held);
     std::fs::remove_file(&path).expect("the lock is given up");
-    post(&bus, person.folders(), &channel);
+    post(&shared_bus, person.folders(), &channel);
     assert!(person.channel_file(&channel.name).exists());
     assert_eq!(
         person.switches(),

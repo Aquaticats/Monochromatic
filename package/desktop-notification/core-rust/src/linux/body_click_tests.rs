@@ -15,6 +15,7 @@ use crate::linux::freedesktop::{
 use crate::linux::poster::Poster;
 use crate::linux::private_bus::PrivateBus;
 use crate::linux::progress::ProgressNotification;
+use crate::time_limits_for_tests::A_HANG;
 use crate::what_every_system_shares::body_clicks::hear_body_clicks;
 use crate::what_every_system_shares::notice::{
     AfterPress,
@@ -26,7 +27,6 @@ use crate::what_every_system_shares::notice::{
     Urgency,
 };
 use crate::what_every_system_shares::press::on_press;
-use crate::time_limits_for_tests::A_HANG;
 use crate::what_every_system_shares::progress_view::{
     PauseWords,
     ProgressEnd,
@@ -108,9 +108,7 @@ fn a_click_on_a_notification_without_buttons_is_heard() {
         vec!["default", "Open"]
     );
     invoke(&service, shown.id(), "default");
-    clicks
-        .recv_timeout(A_HANG)
-        .expect("the click is heard");
+    clicks.recv_timeout(A_HANG).expect("the click is heard");
 }
 
 /// A click on the body presses no button,
@@ -137,9 +135,7 @@ fn a_click_on_the_body_presses_no_button() {
         )
         .expect("posted");
     invoke(&service, shown.id(), "default");
-    clicks
-        .recv_timeout(A_HANG)
-        .expect("the click is heard");
+    clicks.recv_timeout(A_HANG).expect("the click is heard");
     assert!(presses.try_recv().is_err(), "the click pressed no button");
 }
 
@@ -204,13 +200,9 @@ fn a_click_on_the_progress_notification_is_heard_and_pauses_nothing() {
         vec!["pause", "Pause", "default", "Open"]
     );
     invoke(&service, 1, "default");
-    let signal = signals
-        .recv_timeout(A_HANG)
-        .expect("the signal arrives");
+    let signal = signals.recv_timeout(A_HANG).expect("the signal arrives");
     assert_eq!(shown.read(&signal), None);
-    clicks
-        .recv_timeout(A_HANG)
-        .expect("the click is heard");
+    clicks.recv_timeout(A_HANG).expect("the click is heard");
 }
 
 /// A failed job is withdrawn and says why in a notification of its own;

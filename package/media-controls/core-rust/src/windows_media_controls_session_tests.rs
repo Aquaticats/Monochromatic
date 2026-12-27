@@ -103,6 +103,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 /// ```
 use windows::core::w;
 
+use crate::time_limits_for_tests::A_HANG;
 /// Import the words the app and this crate exchange.
 ///
 /// In TS you'd write (pseudocode):
@@ -114,7 +115,6 @@ use crate::{
     MediaControlsThread,
     NowPlaying,
 };
-use crate::time_limits_for_tests::A_HANG;
 
 /// The variable that says this run of the test program is the player;
 /// its value begins every title.

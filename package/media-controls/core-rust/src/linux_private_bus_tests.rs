@@ -365,10 +365,10 @@ fn plain_refreshes_move_the_position_and_send_no_signal() {
     let told_last = from + Duration::from_secs(100);
     player.publish(1, "Title", told_last, true);
     let mut announced = false;
-    let deadline = Instant::now() + A_HANG;
-    while Instant::now() < deadline {
+    let wait_end = Instant::now() + A_HANG;
+    while Instant::now() < wait_end {
         let member = signals
-            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+            .recv_timeout(wait_end.saturating_duration_since(Instant::now()))
             .expect("a signal arrives");
         if member == "Seeked" {
             announced = true;
@@ -379,17 +379,20 @@ fn plain_refreshes_move_the_position_and_send_no_signal() {
     let _ = settled(&signals);
     player.publish(1, "Title", told_last + Duration::from_secs(50), true);
     let mut seen_forward = false;
-    let deadline = Instant::now() + A_HANG;
-    while Instant::now() < deadline {
+    let forward_end = Instant::now() + A_HANG;
+    while Instant::now() < forward_end {
         let member = signals
-            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+            .recv_timeout(forward_end.saturating_duration_since(Instant::now()))
             .expect("a signal arrives");
         if member == "Seeked" {
             seen_forward = true;
             break;
         }
     }
-    assert!(seen_forward, "the jump forward by fifty seconds was not announced");
+    assert!(
+        seen_forward,
+        "the jump forward by fifty seconds was not announced"
+    );
     let _ = settled(&signals);
     let again = told_last + Duration::from_secs(20);
     player.publish(1, "Title", again, true);
@@ -397,10 +400,10 @@ fn plain_refreshes_move_the_position_and_send_no_signal() {
     player.publish(1, "Title", again - Duration::from_millis(1200), true);
     // One for the jump to `again`, one for the jump back.
     let mut seeked = 0;
-    let deadline = Instant::now() + A_HANG;
+    let back_end = Instant::now() + A_HANG;
     while seeked < 2 {
         let member = signals
-            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+            .recv_timeout(back_end.saturating_duration_since(Instant::now()))
             .expect("the jump to again and the jump back are announced");
         if member == "Seeked" {
             seeked += 1;

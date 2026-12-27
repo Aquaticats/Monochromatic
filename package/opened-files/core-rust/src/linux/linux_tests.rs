@@ -416,12 +416,7 @@ fn a_path_with_a_space_a_quote_and_a_letter_outside_ascii_round_trips_through_th
     assert_eq!(delivered.paths, vec![path]);
     let non_utf8 = PathBuf::from("/music").join(std::ffi::OsStr::from_bytes(b"caf\xe9.flac"));
     assert!(matches!(
-        hand_over_on(
-            &bus.address,
-            APP,
-            std::slice::from_ref(&non_utf8),
-            A_HANG
-        ),
+        hand_over_on(&bus.address, APP, std::slice::from_ref(&non_utf8), A_HANG),
         Started::HandedOver
     ));
     let delivered_non_utf8 = receiver.recv_timeout(A_HANG).expect("the open arrives");
@@ -445,9 +440,7 @@ fn one_call_with_many_songs_arrives_whole_and_in_order() {
         hand_over_on(&bus.address, APP, &songs, A_HANG),
         Started::HandedOver
     ));
-    let delivered = receiver
-        .recv_timeout(A_HANG)
-        .expect("the open arrives");
+    let delivered = receiver.recv_timeout(A_HANG).expect("the open arrives");
     assert_eq!(delivered.paths.len(), songs.len());
     assert_eq!(delivered.paths.first(), songs.first());
     assert_eq!(
@@ -471,7 +464,7 @@ fn a_start_without_a_bus_goes_on_alone() {
 #[test]
 fn a_holder_that_does_not_answer_ends_at_the_bound_and_the_start_goes_on_alone() {
     let bus = start_bus();
-    let _owner = fake_owner(&bus.address, APP);
+    let owner = fake_owner(&bus.address, APP);
     let song = vec![PathBuf::from("/music/a.flac")];
     let (ended_tx, ended_rx) = mpsc::channel();
     let address = bus.address.clone();
@@ -489,12 +482,17 @@ fn a_holder_that_does_not_answer_ends_at_the_bound_and_the_start_goes_on_alone()
         elapsed >= STALL_BOUND / 2,
         "the call did not wait for the bound: {elapsed:?}"
     );
+    assert_eq!(
+        owner.method_timeout(),
+        Some(A_HANG),
+        "the stand-in holder still answers while the start gives up"
+    );
 }
 
 #[test]
 fn a_holder_that_does_not_answer_activate_ends_at_the_bound_and_the_start_goes_on_alone() {
     let bus = start_bus();
-    let _owner = fake_owner(&bus.address, APP);
+    let owner = fake_owner(&bus.address, APP);
     let (ended_tx, ended_rx) = mpsc::channel();
     let address = bus.address.clone();
     let handle = std::thread::spawn(move || {
@@ -510,6 +508,11 @@ fn a_holder_that_does_not_answer_activate_ends_at_the_bound_and_the_start_goes_o
     assert!(
         elapsed >= STALL_BOUND / 2,
         "the activation did not wait for the bound: {elapsed:?}"
+    );
+    assert_eq!(
+        owner.method_timeout(),
+        Some(A_HANG),
+        "the stand-in holder still answers while the start gives up"
     );
 }
 
@@ -798,12 +801,7 @@ fn the_public_entry_holds_the_name_from_the_session_bus_of_the_environment_and_s
     assert_eq!(child.answer(), "holding");
     let song = PathBuf::from("/music/handed over ü.flac");
     assert!(matches!(
-        hand_over_on(
-            &bus.address,
-            CHILD_APP,
-            std::slice::from_ref(&song),
-            A_HANG
-        ),
+        hand_over_on(&bus.address, CHILD_APP, std::slice::from_ref(&song), A_HANG),
         Started::HandedOver
     ));
     assert_eq!(child.answer(), format!("path {}", song.display()));

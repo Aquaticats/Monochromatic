@@ -128,9 +128,7 @@ fn ended(shown: &Shown) -> bool {
 fn a_plain_notification_carries_the_identity_and_the_two_hints_and_asks_nothing_first() {
     let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications(Duration::ZERO);
-    let shown = poster(&bus, A_HANG)
-        .post(&plain(), None)
-        .expect("posted");
+    let shown = poster(&bus, A_HANG).post(&plain(), None).expect("posted");
     assert_eq!(shown.id(), 1);
     assert_eq!(shown.listener_finished(), None);
     assert_eq!(
@@ -276,9 +274,7 @@ fn a_critical_notification_is_sent_as_the_urgency_byte_two() {
         urgency: Urgency::Critical,
         ..plain()
     };
-    poster(&bus, A_HANG)
-        .post(&notice, None)
-        .expect("posted");
+    poster(&bus, A_HANG).post(&notice, None).expect("posted");
     assert_eq!(calls.lock().expect("not poisoned")[0].urgency, Some(2));
 }
 
@@ -320,14 +316,20 @@ fn a_missing_a_refusing_and_a_silent_server_are_errors_within_the_bound() {
     let silent = PrivateBus::start();
     let (_slow, _slow_calls) = silent.serve_notifications(DBUS_STEP_BOUND * 10);
     let expected: [(fn(&NotificationError) -> bool, bool); 3] = [
-        (|error| return matches!(error, NotificationError::NoService(_)), false),
-        (|error| return matches!(error, NotificationError::Other(_)), false),
-        (|error| return matches!(error, NotificationError::NoAnswer(_)), true),
+        (
+            |error| return matches!(error, NotificationError::NoService(_)),
+            false,
+        ),
+        (
+            |error| return matches!(error, NotificationError::Other(_)),
+            false,
+        ),
+        (
+            |error| return matches!(error, NotificationError::NoAnswer(_)),
+            true,
+        ),
     ];
-    for (bus, (is_the_reason, waited)) in [&missing, &refusing, &silent]
-        .into_iter()
-        .zip(expected)
-    {
+    for (bus, (is_the_reason, waited)) in [&missing, &refusing, &silent].into_iter().zip(expected) {
         let mut line = poster(bus, DBUS_STEP_BOUND);
         let started = Instant::now();
         let Err(error) = line.post(&plain(), None) else {

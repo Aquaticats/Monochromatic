@@ -6,7 +6,6 @@
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use crate::time_limits_for_tests::A_HANG;
 use crate::linux::poster::Poster;
 use crate::linux::progress::ProgressNotification;
 use crate::linux::recording_server::{
@@ -14,6 +13,7 @@ use crate::linux::recording_server::{
     Calls,
     PrivateBus,
 };
+use crate::time_limits_for_tests::A_HANG;
 use crate::what_every_system_shares::notice::{
     AfterPress,
     AppIdentity,

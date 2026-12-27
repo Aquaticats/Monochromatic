@@ -199,10 +199,7 @@ pub(super) fn poster(
     return Poster::on_bus(
         identity,
         Box::new(move || {
-            return connect(
-                zbus::connection::Builder::address(address.as_str()),
-                A_HANG,
-            );
+            return connect(zbus::connection::Builder::address(address.as_str()), A_HANG);
         }),
     )
     .with_channel_folders(folders);

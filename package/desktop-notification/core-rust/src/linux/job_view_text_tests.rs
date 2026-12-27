@@ -5,14 +5,12 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::atomic::{
     AtomicUsize,
     Ordering,
 };
 use std::sync::mpsc;
-use std::sync::{
-    Arc,
-};
 use std::time::Instant;
 
 use futures_util::StreamExt;
@@ -34,8 +32,8 @@ use crate::linux::recording_job_server::{
     SaysItIs,
     serve_jobs,
 };
-use crate::what_every_system_shares::notice::AppIdentity;
 use crate::time_limits_for_tests::A_HANG;
+use crate::what_every_system_shares::notice::AppIdentity;
 use crate::what_every_system_shares::progress_view::{
     ProgressEnd,
     ProgressLook,
@@ -67,8 +65,8 @@ fn serve_counting_job_server(bus: &PrivateBus) -> CountingJobServer {
     let counted = Arc::clone(&asked);
     std::thread::spawn(move || {
         zbus::block_on(async move {
-            let mut incoming = incoming;
-            while let Some(Ok(message)) = incoming.next().await {
+            let mut messages = incoming;
+            while let Some(Ok(message)) = messages.next().await {
                 let header = message.header();
                 let Some(member) = header.member() else {
                     continue;
@@ -93,8 +91,10 @@ fn serve_counting_job_server(bus: &PrivateBus) -> CountingJobServer {
                             name: hint("application-display-name"),
                             icon: hint("application-icon-name"),
                         });
-                        let view = OwnedObjectPath::try_from("/org/kde/notificationmanager/jobs/JobView_1")
-                            .expect("a valid object path");
+                        let view = OwnedObjectPath::try_from(
+                            "/org/kde/notificationmanager/jobs/JobView_1",
+                        )
+                        .expect("a valid object path");
                         let _ = serving.reply(&header, &(view,)).await;
                     }
                     "update" => {
@@ -111,11 +111,8 @@ fn serve_counting_job_server(bus: &PrivateBus) -> CountingJobServer {
                         });
                     }
                     "terminate" => {
-                        let (code, reason, _hints): (
-                            u32,
-                            String,
-                            HashMap<String, OwnedVariant>,
-                        ) = message.body().deserialize().expect("a terminate body");
+                        let (code, reason, _hints): (u32, String, HashMap<String, OwnedVariant>) =
+                            message.body().deserialize().expect("a terminate body");
                         let _ = sender.send(Handed::Terminate {
                             code,
                             reason,
@@ -370,6 +367,8 @@ fn a_job_server_that_serves_no_object_to_ask_gets_every_text_as_it_is() {
 #[test]
 fn a_job_server_that_never_says_who_it_is_gets_every_text_as_it_is_after_one_step() {
     let bus = PrivateBus::start();
+    // The counting stand-in is the case where the job server never says who it is.
+    let _ = SaysItIs::Nothing;
     let server = serve_counting_job_server(&bus);
     let mut shown = indicator(&bus, TITLE_WITH);
     let opening = Instant::now();

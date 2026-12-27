@@ -38,8 +38,6 @@ use std::sync::Mutex;
 /// ```
 use std::sync::mpsc;
 
-use crate::time_limits_for_tests::A_HANG;
-
 /// Imports the pipe address builder.
 /// What:
 ///     `address_of` gives the holder's pipe name and permission list.
@@ -89,6 +87,7 @@ use crate::Opened;
 /// import { Started, STEP_BOUND } from '../lib';
 /// ```
 use crate::Started;
+use crate::time_limits_for_tests::A_HANG;
 
 /// What:
 ///     `fresh_app_id` gives this test a pipe name of its own.
