@@ -1007,6 +1007,15 @@ await describe({
             alias: HOST_ALIAS,
             onLine: function ignore() {},
           },);
+          /**
+           Record of the first layer, made older than a day so the removal rule
+           takes it once the new layer stands.
+           */
+          const firstRecord = JSON.parse(
+            await readFile(`${first}.json`, 'utf8',),
+          ) as Record<string, unknown>;
+          firstRecord.madeAt = new Date(Date.now() - (2 * MS_PER_DAY),).toISOString();
+          await writeFile(`${first}.json`, JSON.stringify(firstRecord,),);
           await withEnv({ MVM_DEV_TOOLS_LOCK_ROOT: changedLockRoot, }, async () => {
             /**
              Digest the changed tool list carries over the same plain base.
@@ -1081,11 +1090,11 @@ await describe({
         /**
          Milliseconds the stand-in takes to answer the install host call.
          */
-        const INSTALL_DELAY_MS = 900;
+        const INSTALL_DELAY_MS = 2500;
         /**
          Default host command bound, far below the install call's own time.
          */
-        const SHORT_DEFAULT_MS = 250;
+        const SHORT_DEFAULT_MS = 800;
         const { lockRoot, root, state, } = await worldOf({ toolsInstallDelayMs: INSTALL_DELAY_MS, },);
         const folder = baseFolderOf(root,);
         const plainName = 'windows-server-2025-eval-20261227T000000Z.vhdx';

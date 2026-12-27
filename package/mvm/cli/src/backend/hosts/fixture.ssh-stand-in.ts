@@ -2213,6 +2213,39 @@ async function runPowerShellScript({
         ?? '',
       root: state,
     },);
+    if (script.includes('$mvmScriptBytes = ',)) {
+      /**
+       Host path the outer script writes the pushed install script to.
+       */
+      const pushedPath = quotedAfter({
+        marker: '$mvmScriptPath = ',
+        script,
+      },);
+      /**
+       Pushed install script bytes, base64 text.
+       */
+      const pushedBytes = quotedAfter({
+        marker: '$mvmScriptBytes = ',
+        script,
+      },);
+      await mkdir(
+        pushedPath.slice(
+          0,
+          Math.max(
+            pushedPath.lastIndexOf('/'),
+            pushedPath.lastIndexOf('\\'),
+          ),
+        ),
+        { recursive: true, },
+      );
+      await writeFile(
+        pushedPath,
+        Buffer.from(
+          pushedBytes,
+          'base64',
+        ),
+      );
+    }
     /**
      What the guest script answered.
      */
