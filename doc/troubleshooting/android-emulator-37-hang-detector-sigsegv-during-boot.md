@@ -24,6 +24,17 @@ The unit ran under two minutes,
 and its memory peak was about 1 GiB,
 far below its limit.
 
+## Another launch on 2026-12-26
+
+An own systemd user unit launched Android Emulator 37.3.10 (build 16970787)
+headful with `-gpu host`,
+`-memory 4096 -cores 4` and a private Pixel 9 Pro Fold AVD copy;
+`adb` never showed the device.
+The journal said `ERROR | detected a hanging thread 'QEMU2 main loop'. No response for 15000 ms`
+and `ERROR | detected a hanging thread 'QEMU2 CPU0 thread'. No response for 15000 ms`,
+then `uniffi-closed-emulator.service: Main process exited, code=dumped, status=11/SEGV`.
+The stack trace named `android::crashreport::CrashReporter::GenerateDumpAndDie` in `libandroid-webrtc.so`.
+
 ## Root cause
 
 The emulator ended itself.

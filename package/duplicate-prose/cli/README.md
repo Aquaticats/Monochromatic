@@ -541,6 +541,14 @@ A group ends in one of three ways:
   while the source is still compared.
 - The repeat is deliberate and a person dismisses it.
 
+Where a link takes the place of a text,
+somebody who does not follow it still learns what the thing does,
+when it acts and what to type.
+The link replaces reasons,
+edge cases,
+internals and measurements,
+never a step a person follows.
+
 A person dismisses a group in `duplicate-prose.ignore.txt` at the repository root,
 one identifier per line,
 with `#` before the reason:
