@@ -361,6 +361,86 @@ fn a_removal_killed_after_its_first_snapshot_finishes_by_the_plain_repeat() {
 }
 
 #[test]
+fn a_removal_killed_after_its_first_snapshot_moves_a_new_file_aside_and_finishes() {
+    if !guest() {
+        return;
+    }
+    let name: &str = "slot-entries-killed-file";
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let added = fixture.run_add(name);
+    assert!(
+        added.status.success(),
+        "the add finishes: {}",
+        String::from_utf8_lossy(added.stderr.as_slice())
+    );
+    let slot: PathBuf = fixture.slot(name);
+    let clone: String = fixture.clone(name);
+    let snapshot: String = format!("{clone}@first");
+    let made = fixture.zfs(&["snapshot", snapshot.as_str()]);
+    assert!(made.status.success(), "the clone's snapshot is made");
+    assert!(fixture.unmount(name), "the fixture unmounts the clone");
+    let record = fixture.binding(name).expect("the add wrote its binding");
+    let _killed = a_wrapper_killed_at(
+        &fixture,
+        "after-first-snapshot",
+        &[
+            "worktree",
+            "remove",
+            "--",
+            slot.to_str().expect("a text path"),
+        ],
+    );
+    let plan_path: PathBuf = the_real_plan_path(&fixture, &record);
+    assert!(
+        plan_path.exists(),
+        "the killed removal wrote its plan at {}",
+        plan_path.display()
+    );
+    assert!(
+        fixture.dataset_stands(clone.as_str()),
+        "the killed removal left the clone standing"
+    );
+    std::fs::write(slot.join("late.txt").as_path(), b"written after the kill")
+        .expect("a person's file written into the bare slot after the kill");
+    let removed = fixture.run_wrapper_at_with_handler(
+        fixture.root.as_path(),
+        &[
+            "worktree",
+            "remove",
+            "--",
+            slot.to_str().expect("a text path"),
+        ],
+    );
+    let said: String = String::from_utf8_lossy(removed.stderr.as_slice()).into_owned();
+    assert!(
+        removed.status.success(),
+        "the repeat moves the new file aside and finishes: {said}"
+    );
+    let kept: PathBuf = the_kept_folder_named_in(&fixture, &said);
+    assert_eq!(
+        std::fs::read(kept.join("late.txt").as_path()).expect("the late file is kept"),
+        b"written after the kill"
+    );
+    assert!(
+        !fixture.dataset_stands(clone.as_str()),
+        "the repeat destroyed the clone: {said}"
+    );
+    assert!(!plan_path.exists(), "the repeat ends the plan: {said}");
+    assert!(
+        fixture.binding(name).is_none(),
+        "the repeat ends the binding record: {said}"
+    );
+    assert!(
+        !fixture.common().join("worktrees").join(name).exists(),
+        "the repeat removes the Git registration: {said}"
+    );
+    assert!(!slot.exists(), "the repeat removes the slot folder: {said}");
+    fixture.clear_one_slot(name);
+}
+
+#[test]
 fn a_resumed_plan_with_new_work_in_a_remounted_clone_refuses_without_force() {
     if !guest() {
         return;
@@ -523,6 +603,9 @@ fn a_removal_of_a_plan_whose_clone_is_gone_finishes(
         assert_ne!(changed, plan_text);
         std::fs::write(plan_path.as_path(), changed).expect("the plan's head word changes");
     }
+    let late: PathBuf = slot.join("late.txt");
+    std::fs::write(late.as_path(), b"written after the clone went")
+        .expect("a person's file written into the bare slot after the clone went");
     let removed = fixture.run_wrapper_at_with_handler(
         fixture.root.as_path(),
         &[
@@ -537,6 +620,11 @@ fn a_removal_of_a_plan_whose_clone_is_gone_finishes(
         removed.status.success(),
         "the unforced removal finishes: {said}"
     );
+    let kept: PathBuf = the_kept_folder_named_in(&fixture, &said);
+    assert_eq!(
+        std::fs::read(kept.join("late.txt").as_path()).expect("the late file is kept"),
+        b"written after the clone went"
+    );
     assert!(!slot.exists(), "the removal takes the slot folder: {said}");
     assert!(
         !fixture.common().join("worktrees").join(name).exists(),
@@ -546,6 +634,7 @@ fn a_removal_of_a_plan_whose_clone_is_gone_finishes(
         fixture.binding(name).is_none(),
         "the removal takes the binding record: {said}"
     );
+    assert!(!plan_path.exists(), "the removal takes the plan: {said}");
 }
 
 #[test]

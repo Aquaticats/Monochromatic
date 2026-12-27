@@ -95,7 +95,12 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     IntentReading,
     MountOperation,
 };
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::LiveGate;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::{
+    BeforeRequests,
+    LiveGate,
+    Verdict,
+    verdict_line,
+};
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::is_a_given_up_clone;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     binding_name,
@@ -108,6 +113,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_entries_below_an_unmounted_clone::{
     SetAsideOutcome,
     SetAsideRefusal,
+    entries_except_the_pointer,
     mount_a_clone_at_its_slot,
     set_aside_entries_below_unmounted_clone,
 };
@@ -177,6 +183,8 @@ pub enum RemovalReads<'a> {
         pool: &'a dyn RemovalPoolReads,
         /// The reader that proves one clone's absence.
         probe: &'a dyn DatasetReader,
+        /// The compatibility gate the absence proof asks before it reads the pool.
+        gate: &'a dyn BeforeRequests,
     },
     /// A pool that cannot be read,
     /// with the reason its reader answered.
@@ -463,96 +471,6 @@ pub fn the_removal_with(
     if !whole_clone {
         return None;
     }
-    let mut set_aside_line: Option<String> = None;
-    if request.target.is_dir() && matches!(&at.state, SlotRouteState::KnownUnmountedClone { .. }) {
-        let recorded = match read_the_recorded_binding(request.common_dir, slot.as_str()) {
-            Ok(recorded) => recorded,
-            Err(stop) => {
-                return Some(BoundSlotRemovalAnswer {
-                    stderr: format!("{}\n", stop.message()),
-                    code: REFUSED_EXIT_CODE,
-                });
-            }
-        };
-        let checkout: &Path = request.common_dir.parent().unwrap_or(request.common_dir);
-        let _recovery_claim = match take_the_removals_claim(request.common_dir, slot.as_str()) {
-            Ok(claim) => claim,
-            Err(stop) => {
-                return Some(BoundSlotRemovalAnswer {
-                    stderr: format!(
-                        "The bare slot folder below the unmounted clone `{slot}` was not touched, because this removal could not take the slot's claim: {}\n",
-                        stop.message()
-                    ),
-                    code: REFUSED_EXIT_CODE,
-                });
-            }
-        };
-        match set_aside_entries_below_unmounted_clone(
-            checkout,
-            request.common_dir,
-            slot.as_str(),
-            recorded.slot_path.as_path(),
-        ) {
-            Ok(SetAsideOutcome::NothingToMove) => {}
-            Ok(SetAsideOutcome::Moved {
-                folder,
-            }) => {
-                if let Err(said) = mount_a_clone_at_its_slot(
-                    request.common_dir,
-                    recorded.clone_dataset.as_str(),
-                    recorded.clone_guid,
-                    recorded.slot_path.as_path(),
-                ) {
-                    return Some(BoundSlotRemovalAnswer {
-                        stderr: format!(
-                            "The entries that lay in the bare slot folder below the unmounted clone `{slot}` were moved to {}, where every one of them is kept until you remove that folder. The clone could not be mounted: {said} Nothing was removed. Ways forward: run `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` to try the mount again, then inspect your files under that folder before trying removal again.\n",
-                            folder.display()
-                        ),
-                        code: REFUSED_EXIT_CODE,
-                    });
-                }
-                at = crate::extra_working_folders_for_one_project::reading_the_state_and_link_of_a_worktree_clone::the_slot_at_with(
-                    request.common_dir,
-                    slot.as_str(),
-                    request.target,
-                    readings.sources.mounts,
-                    readings.sources.intents,
-                );
-                unmounted_clone = matches!(&at.state, SlotRouteState::KnownUnmountedClone { .. });
-                set_aside_line = Some(format!(
-                    "The entries that lay in the bare slot folder below the unmounted clone `{slot}` were moved to {}, where every one of them is kept until you remove that folder.\n",
-                    folder.display()
-                ));
-                if !matches!(&at.state, SlotRouteState::MountedManagedClone { .. }) {
-                    return Some(BoundSlotRemovalAnswer {
-                        stderr: format!(
-                            "{}The clone `{slot}` still does not read as mounted at its slot after the mount request answered, so nothing was removed. Ways forward: run `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` from the main checkout, and inspect your files under the folder named above.\n",
-                            set_aside_line.as_deref().unwrap_or("")
-                        ),
-                        code: REFUSED_EXIT_CODE,
-                    });
-                }
-            }
-            Err(refusal) => {
-                let said: String = match refusal {
-                    SetAsideRefusal::InUse {
-                        why,
-                    } => format!(
-                        "Nothing was moved in the bare slot folder below the unmounted clone `{slot}`, because a process still works there: {why} Nothing was removed. Ways forward: end those processes, then run `git worktree remove -- {slot}` or `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again."
-                    ),
-                    SetAsideRefusal::Refused {
-                        said,
-                    } => format!(
-                        "Nothing was moved in the bare slot folder below the unmounted clone `{slot}`: {said} Nothing was removed. Ways forward: fix what refused the read or rename, then run `git worktree remove -- {slot}` or `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again."
-                    ),
-                };
-                return Some(BoundSlotRemovalAnswer {
-                    stderr: format!("{said}\n"),
-                    code: REFUSED_EXIT_CODE,
-                });
-            }
-        }
-    }
     let clone_being_removed: Option<&str> = match &at.state {
         SlotRouteState::MountedManagedClone {
             clone_dataset,
@@ -575,6 +493,138 @@ pub fn the_removal_with(
         ),
         None => false,
     };
+    // What: whether the slot folder is a bare underlay a person may have written into, with no clone mounted over it.
+    // Why:  a pending removal or a known unmounted clone must move those entries aside before anything is destroyed,
+    //  or the settle would refuse a folder a person filled.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bareUnmounted = target.isDirectory() && !mountedAtSlot && (state.kind === 'known-unmounted-clone' || state.kind === 'pending-removal');
+    // ```
+    let bare_unmounted_clone: bool = request.target.is_dir()
+        && !mounted_at_slot
+        && matches!(
+            &at.state,
+            SlotRouteState::KnownUnmountedClone { .. } | SlotRouteState::PendingRemoval { .. }
+        );
+    let mut set_aside_line: Option<String> = None;
+    if bare_unmounted_clone {
+        let known_unmounted: bool = matches!(&at.state, SlotRouteState::KnownUnmountedClone { .. });
+        let recorded = match read_the_recorded_binding(request.common_dir, slot.as_str()) {
+            Ok(recorded) => recorded,
+            Err(stop) => {
+                return Some(BoundSlotRemovalAnswer {
+                    stderr: format!("{}\n", stop.message()),
+                    code: REFUSED_EXIT_CODE,
+                });
+            }
+        };
+        // What: the entries in the bare slot folder other than its `.git` pointer.
+        // Why:  a folder with nothing to move needs no claim written and stays untouched, so a refusal or a scripted
+        //  answer changes no byte of the slot's records.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const entries = entriesExceptThePointer(recorded.slotPath);
+        // if (entries.length === 0) continue;
+        // ```
+        let entries: Vec<std::ffi::OsString> = match entries_except_the_pointer(
+            recorded.slot_path.as_path(),
+        ) {
+            Ok(names) => names,
+            Err(said) => {
+                return Some(BoundSlotRemovalAnswer {
+                    stderr: format!(
+                        "Nothing was moved in the bare slot folder below the unmounted clone `{slot}`: {said} Nothing was removed. Ways forward: fix what refused the read or rename, then run `git worktree remove -- {slot}` or `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again.\n"
+                    ),
+                    code: REFUSED_EXIT_CODE,
+                });
+            }
+        };
+        if !entries.is_empty() {
+            let checkout: &Path = request.common_dir.parent().unwrap_or(request.common_dir);
+            let _recovery_claim = match take_the_removals_claim(request.common_dir, slot.as_str()) {
+                Ok(claim) => claim,
+                Err(stop) => {
+                    return Some(BoundSlotRemovalAnswer {
+                        stderr: format!(
+                            "The bare slot folder below the unmounted clone `{slot}` was not touched, because this removal could not take the slot's claim: {}\n",
+                            stop.message()
+                        ),
+                        code: REFUSED_EXIT_CODE,
+                    });
+                }
+            };
+            match set_aside_entries_below_unmounted_clone(
+                checkout,
+                request.common_dir,
+                slot.as_str(),
+                recorded.slot_path.as_path(),
+            ) {
+                Ok(SetAsideOutcome::NothingToMove) => {}
+                Ok(SetAsideOutcome::Moved {
+                    folder,
+                }) => {
+                    set_aside_line = Some(format!(
+                        "The entries that lay in the bare slot folder below the unmounted clone `{slot}` were moved to {}, where every one of them is kept until you remove that folder.\n",
+                        folder.display()
+                    ));
+                    if known_unmounted {
+                        if let Err(said) = mount_a_clone_at_its_slot(
+                            request.common_dir,
+                            recorded.clone_dataset.as_str(),
+                            recorded.clone_guid,
+                            recorded.slot_path.as_path(),
+                        ) {
+                            return Some(BoundSlotRemovalAnswer {
+                                stderr: format!(
+                                    "The entries that lay in the bare slot folder below the unmounted clone `{slot}` were moved to {}, where every one of them is kept until you remove that folder. The clone could not be mounted: {said} Nothing was removed. Ways forward: run `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` to try the mount again, then inspect your files under that folder before trying removal again.\n",
+                                    folder.display()
+                                ),
+                                code: REFUSED_EXIT_CODE,
+                            });
+                        }
+                        at = crate::extra_working_folders_for_one_project::reading_the_state_and_link_of_a_worktree_clone::the_slot_at_with(
+                            request.common_dir,
+                            slot.as_str(),
+                            request.target,
+                            readings.sources.mounts,
+                            readings.sources.intents,
+                        );
+                        unmounted_clone =
+                            matches!(&at.state, SlotRouteState::KnownUnmountedClone { .. });
+                        if !matches!(&at.state, SlotRouteState::MountedManagedClone { .. }) {
+                            return Some(BoundSlotRemovalAnswer {
+                                stderr: format!(
+                                    "{}The clone `{slot}` still does not read as mounted at its slot after the mount request answered, so nothing was removed. Ways forward: run `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` from the main checkout, and inspect your files under the folder named above.\n",
+                                    set_aside_line.as_deref().unwrap_or("")
+                                ),
+                                code: REFUSED_EXIT_CODE,
+                            });
+                        }
+                    }
+                }
+                Err(refusal) => {
+                    let said: String = match refusal {
+                        SetAsideRefusal::InUse {
+                            why,
+                        } => format!(
+                            "Nothing was moved in the bare slot folder below the unmounted clone `{slot}`, because a process still works there: {why} Nothing was removed. Ways forward: end those processes, then run `git worktree remove -- {slot}` or `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again."
+                        ),
+                        SetAsideRefusal::Refused {
+                            said,
+                        } => format!(
+                            "Nothing was moved in the bare slot folder below the unmounted clone `{slot}`: {said} Nothing was removed. Ways forward: fix what refused the read or rename, then run `git worktree remove -- {slot}` or `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again."
+                        ),
+                    };
+                    return Some(BoundSlotRemovalAnswer {
+                        stderr: format!("{said}\n"),
+                        code: REFUSED_EXIT_CODE,
+                    });
+                }
+            }
+        }
+    }
     let with_set_aside = |message: String| -> String {
         return match &set_aside_line {
             Some(line) => format!("{line}{message}\n"),
@@ -830,6 +880,37 @@ fn proved_clone_absence(
     clone_dataset: &str,
     clone_guid: DatasetGuid,
 ) -> ProvedCloneAbsence {
+    // What: the compatibility gate every account-side pool read asks before its first request.
+    // Why:  the absence proof opens the kernel's ZFS device, so a gate that refused must answer here and be named,
+    //  rather than the proof opening the device and reporting a pool read failure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const gate = reads.kind === 'live' ? liveGate : reads.gate;
+    // const verdict = gate.verdict();
+    // ```
+    let gate: &dyn BeforeRequests = match reads {
+        RemovalReads::Live => &LiveGate,
+        RemovalReads::ScriptedWithProbe {
+            gate,
+            ..
+        } => *gate,
+        RemovalReads::Scripted(_pool) => {
+            return ProvedCloneAbsence::Unproved(String::from(
+                "this control's pool answers no dataset absence read",
+            ));
+        }
+        RemovalReads::Unreadable(reason) => {
+            return ProvedCloneAbsence::Unproved(String::from(*reason));
+        }
+    };
+    let verdict: Verdict = gate.verdict();
+    if let Verdict::Refused(_refusal) = &verdict {
+        return ProvedCloneAbsence::Unproved(format!(
+            "the ZFS compatibility gate refused before any pool request, so the clone's absence was not proved: {}",
+            verdict_line(&verdict)
+        ));
+    }
     let live: Option<ZfsDatasetReader> = match reads {
         RemovalReads::Live => match ZfsDatasetReader::open() {
             Ok(reader) => Some(reader),
@@ -837,9 +918,6 @@ fn proved_clone_absence(
         },
         _other => None,
     };
-    if let RemovalReads::Unreadable(reason) = reads {
-        return ProvedCloneAbsence::Unproved(String::from(*reason));
-    }
     let probe: &dyn DatasetReader = match reads {
         RemovalReads::Live => match &live {
             Some(reader) => reader as &dyn DatasetReader,
@@ -847,15 +925,15 @@ fn proved_clone_absence(
                 return ProvedCloneAbsence::Unproved(String::from("the pool device is not open"));
             }
         },
+        RemovalReads::ScriptedWithProbe {
+            probe,
+            ..
+        } => *probe,
         RemovalReads::Scripted(_pool) => {
             return ProvedCloneAbsence::Unproved(String::from(
                 "this control's pool answers no dataset absence read",
             ));
         }
-        RemovalReads::ScriptedWithProbe {
-            probe,
-            ..
-        } => *probe,
         RemovalReads::Unreadable(reason) => {
             return ProvedCloneAbsence::Unproved(String::from(*reason));
         }

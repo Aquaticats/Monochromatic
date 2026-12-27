@@ -171,7 +171,7 @@ fn make_kept_folder(checkout: &Path) -> Result<PathBuf, String> {
 /// ```ts
 /// const names = listing.filter((name) => name !== '.git');
 /// ```
-fn entries_except_the_pointer(slot_path: &Path) -> Result<Vec<OsString>, String> {
+pub(crate) fn entries_except_the_pointer(slot_path: &Path) -> Result<Vec<OsString>, String> {
     let listing = std::fs::read_dir(slot_path).map_err(|error| {
         return format!(
             "the bare slot folder {} could not be read ({error})",
