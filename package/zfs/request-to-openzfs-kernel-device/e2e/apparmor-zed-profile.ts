@@ -74,6 +74,17 @@ export const ZED_CONTROL_VARIABLE = 'CLI_GIT_ZFS_APPARMOR_CONTROL';
 export const ZED_CONTROL_WITHOUT_ORIGIN_SNAPSHOT_RULES = 'without-origin-snapshot-rules';
 
 /**
+ The gut checkouts the suite makes: the add suite's fixture and the origin snapshot arm's checkout.
+ */
+export const ZED_GUEST_CHECKOUT_PATH_PATTERN =
+  '{/home/zfs-step-10-fixture/monochromatic-git-checkout,/home/frozenlooker/Monochromatic}';
+
+/**
+ The account homes the suite's checkouts belong to: root, the delegated account and the origin arm's accounts.
+ */
+export const ZED_GUEST_ACCOUNT_HOME_PATTERN = '{/root,/home/ubuntu,/home/frozenlooker}';
+
+/**
  Fill the local rules for one guest's checkout and account.
 
  @param rules - the repository template text with `__CHECKOUT_PATH__` and `__ACCOUNT_HOME__`
@@ -164,7 +175,7 @@ export function refuseZedDenialsLines(): readonly string[] {
     // the log of this suite's refusals.
     `if dmesg --time-format=iso | grep 'apparmor="DENIED".*profile="zed"' | grep --quiet .; then`,
     `  dmesg --time-format=iso | grep 'apparmor="DENIED".*profile="zed"' | tail --lines=40 | sed -E 's/.*operation="([^"]*)".*profile="([^"]*)".*name="([^"]*)".*denied_mask="([^"]*)".*/AppArmor refused \\1 on \\3 for \\2: \\4/' >&2`,
-    '  echo "the zed profile refused access during the suite; the rules in package/git-policy/cli/asset/apparmor/zed.local are missing a right" >&2',
+    '  echo "the zed profile refused access during the suite; the rules in package/git-policy/cli/doc/apparmor-zed-local-rules are missing a right" >&2',
     '  exit 1',
     'fi',
   ];

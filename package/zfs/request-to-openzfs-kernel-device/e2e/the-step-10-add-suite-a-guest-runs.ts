@@ -37,6 +37,8 @@ import { worktreeAddModuleStep, } from './which-loaded-module-a-worktree-add-che
 import { installZfsAddTestsBuild, } from './what-the-add-tests-build-installs.ts';
 import { detachedGuest, } from './running-a-detached-step-on-the-guest.ts';
 import {
+  ZED_GUEST_ACCOUNT_HOME_PATTERN,
+  ZED_GUEST_CHECKOUT_PATH_PATTERN,
   fillZedLocalRules,
   installZedProfileLines,
   refuseZedDenialsLines,
@@ -145,8 +147,8 @@ export async function step10Pool({
     `zfs list -o name,mountpoint,mounted,canmount -r ${  STEP10_POOL}`,
     ...installZedProfileLines(fillZedLocalRules({
       rules: zedLocalRulesTemplate(),
-      checkoutPath: STEP10_CHECKOUT_PATH,
-      accountHome: '/root',
+      checkoutPath: ZED_GUEST_CHECKOUT_PATH_PATTERN,
+      accountHome: ZED_GUEST_ACCOUNT_HOME_PATTERN,
     }),),
   ].join('\n');
   await guest({
