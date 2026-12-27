@@ -1237,12 +1237,18 @@ run the real Git unchanged.
   A filled clone whose mount is gone is not treated as the bare folder below its slot:
   a Git command typed in its folder first checks whether the bare folder holds entries besides `.git`;
   if it does,
-  the command refuses in one line naming those files,
+  the command looks at the mount again before refusing;
+  a mount that landed meanwhile answers as usual,
+  and otherwise it refuses in one line naming those files,
   saying none is lost,
   and naming `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>`,
   which moves them aside whole and mounts the clone.
-  Otherwise it takes the slot's claim as a removal does,
-  looks at the mount once the claim is held,
+  Otherwise it takes the slot's claim as a removal does and reads its binding record again;
+  if the record is gone or names another clone,
+  it says in one line that the worktree was removed while the command waited,
+  asks root for nothing and leaves no record.
+  When the record still names the clone,
+  it looks at the mount once the claim is held,
   takes a plan that witnessed nothing out of effect first,
   asks for the mount back under a fresh nonce,
   waits for that request's receipt within a bound so root's refusal returns at once with its step and reason,
@@ -1251,7 +1257,8 @@ run the real Git unchanged.
   it goes on once the clone is mounted,
   whoever's request it was,
   takes the claim and asks for itself once the holder ends,
-  refuses at once when a plan names the clone and the same holder holds the claim at two looks one second apart,
+  refuses in one line naming that other command and the standing destruction plan
+  when a plan names the clone and the same holder holds the claim at two looks one second apart,
   and names what it waits for after a few seconds.
   A command that finds the clone already mounted compares the device its working folder stands on with the mount,
   one stat only when its folder lies in the slot,
