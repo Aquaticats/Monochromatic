@@ -144,6 +144,12 @@ A file that several people or worktrees share cannot know who uses it and where 
   nothing is set and the terminal says which one is missing.
 - Messages show the text of the file and never what was inserted,
   except for the folder of the project.
+- The line that would allow a value has a gap for each inserted variable,
+  such as `app_<what USER may be>`,
+  and never `.*`.
+  Copied as it is,
+  it allows nothing,
+  so the person has to think about what belongs there.
 - A value is worked out on entering.
   A later change of the inserted variable counts after the next `cd` into the project.
 
@@ -172,7 +178,12 @@ and Claude agreed).
   so an appended one takes effect.
   In a list of folders the first one counts,
   so the person's own stay in front.
-  Who needs the front writes `"${PROJECT}/lib:${PKG_CONFIG_PATH}"`.
+- Who needs the front inserts the variable,
+  as in `"${PROJECT}/lib:${PKG_CONFIG_PATH}"`,
+  and then has to write a pattern for the whole value.
+  The owner wants that effort:
+  "because prepending is arguably more risky here
+  and this would make writing more intentional and knowledge-driven."
 
 ## What `folder-variables doctor` says
 
