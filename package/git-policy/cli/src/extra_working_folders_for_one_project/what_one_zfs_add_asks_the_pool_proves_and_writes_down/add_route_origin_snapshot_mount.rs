@@ -218,8 +218,16 @@ fn ask_for_the_mount(
     match receipt.outcome {
         ReceiptOutcome::Done => {}
         _ => {
+            // What: the person's line carries the root half's own reason when it gave one.
+            // Why:  the act and path that failed, the system's words and AppArmor's rules are in the receipt's said text, and only the detail used to hold it.
+            let reason: String = match receipt.said.as_deref() {
+                Some(said) if !said.is_empty() => {
+                    format!("the root half refused the origin snapshot mount request: {said}")
+                }
+                _ => String::from("the root half refused the origin snapshot mount request"),
+            };
             return Ok(MountAskEnd::Today {
-                reason: String::from("the root half refused the origin snapshot mount request"),
+                reason,
                 detail: format!(
                     "the root half answered the origin snapshot mount request for {} with `{}`{}, so this add goes on in today's order: the capture is taken before the snapshot",
                     record.origin_snapshot,

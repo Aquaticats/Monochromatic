@@ -216,9 +216,9 @@ fn run_at_with_the_step(
             crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadyState::Ready,
             String::new(),
         ),
-        Err(said) => (
+        Err(refusal) => (
             crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadyState::NotReady,
-            said,
+            refusal,
         ),
     };
     match readiness.publish(&record_of(
