@@ -67,9 +67,11 @@ The prompt speed workflow separately passed all 5 timing tests.
 The test of the unavailable PowerShell hook for `before-enter` stayed skipped.
 Four interactive tests failed in the first `before-enter` suite.
 The full suite passed all 183 on a rerun with the same source.
-The cause of the first failures remains unknown.
+The [investigation][timing] reproduced those failures by delaying correct replies to the shells.
+The original run did not record where the delay occurred or whether each command eventually ran.
 
 [before-release]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-before-enter-v0.1.0-alpha.14
+[timing]: ../../package/before-enter/cli/doc/when-the-shell-tests-time-out-after-a-question.md
 [prompt-release]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-async-prompt-v0.1.0-alpha.13
 [before]: ../../package/before-enter/cli/README.md#rewrite-templates
 [prompt]: ../../package/async-prompt/cli/README.md#the-account-mask-and-how-to-change-it
