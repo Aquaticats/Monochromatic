@@ -83,12 +83,18 @@ const SCRIPT_MODE = 0o755;
 /**
  The three bytes that open the Matroska `MuxingApp` element in the fixture.
  */
-const MUXING_APP_OPEN: Buffer = Buffer.from('M\u0080\u008D', 'latin1',);
+const MUXING_APP_OPEN: Buffer = Buffer.from(
+  'M\u0080\u008D',
+  'latin1',
+);
 
 /**
  The two bytes that open a voided element of the same length as the voided bytes.
  */
-const VOIDED_OPEN: Buffer = Buffer.from('\u00EC\u008E', 'latin1',);
+const VOIDED_OPEN: Buffer = Buffer.from(
+  '\u00EC\u008E',
+  'latin1',
+);
 
 /**
  How many bytes the voided `MuxingApp` element covers, its own opening bytes included.
@@ -161,7 +167,10 @@ export async function buildFfprobeLibrary(
     at,
     at + MUXING_APP_BYTES,
   );
-  refused.set(VOIDED_OPEN, at,);
+  refused.set(
+    VOIDED_OPEN,
+    at,
+  );
   await Promise.all([
     writeFile(
       join(

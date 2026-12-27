@@ -8,10 +8,17 @@ import { readFile, } from 'node:fs/promises';
 
 import { runCommand, } from './command.ts';
 import { expect, } from './errors.ts';
-import { processIsAlive, standInPidFrom, waitForStandInPid, } from './ffprobe-stand-in.ts';
+import {
+  processIsAlive,
+  standInPidFrom,
+  waitForStandInPid,
+} from './ffprobe-stand-in.ts';
 import { pathExists, } from './files.ts';
 import { pollUntilDeadline, } from './poll.ts';
-import { STATE_POLL_MS, STATE_TIMEOUT_MS, } from './timing.ts';
+import {
+  STATE_POLL_MS,
+  STATE_TIMEOUT_MS,
+} from './timing.ts';
 
 /**
  Reads the app's exit code recorded by the wrapper.

@@ -138,7 +138,7 @@ export async function runFfprobeSession(context: RunContext,): Promise<void> {
   /**
    Directory of the desktop app, which holds the fixture the refused copy is made from.
    */
-  const appDir = context.config.appDir;
+  const { appDir, } = context.config;
   await buildFfprobeLibrary({
     appDir,
     library,
