@@ -5617,6 +5617,34 @@ Git and OpenSSH are built from source in the pinned releases,
 and the full set of Ubuntu packages is installed on Ubuntu,
 or of pacman packages on CachyOS.
 
+On the Mac the UTM base carries the same recipe for Arm (`devToolsRecipeOf` with `architecture: 'arm64'`):
+Node,
+pnpm,
+Pants,
+the linter,
+`cargo-shadow`,
+`cargo-nextest`,
+static Podman,
+git-lfs,
+rustup and the Rust toolchain use their `linux-arm64` or `aarch64` artifacts,
+with the same Ubuntu package list.
+The base records the recipe digest and the moment it was made.
+A base older than a day of an unchanged recipe is used at once while a fresh one is baked beside it in the background unit `mvm-utm-dev-tools-base-bake.service`,
+with output under a name of its own under `/Volumes/MacData/mvm/base-<moment>-<digest>`;
+the old base leaves once the fresh one is ready and no machine note stands on it.
+Removal takes only bases past a day and older bases of the same recipe,
+so a younger base of another checkout's recipe stays until its day ends and two checkouts never evict each other's fresh bases.
+Removal and a machine's final base look happen under the Mac's hold,
+a machine whose chosen base left before the copy chooses a standing base again,
+and a call with nothing to remove takes no extra wait.
+A call starting while a base bake holds the Mac's hold waits up to four minutes and prints a line naming the base bake and its about four minutes.
+Only a missing,
+damaged or other-recipe base makes a call wait,
+with a line saying why and that making a base takes about four minutes.
+The Mac holds the maker's base and a run's machine together,
+and the fixed unit name and the host hold let only one base be made at a time.
+`mvm --backend utm run-commit` prepares its guest with the Arm recipe so it skips the install when the base's manifest matches.
+
 The recipe's Git stands at `/usr/local/bin/git` and at `/usr/bin/git`.
 On Ubuntu the recipe diverts `/usr/bin/git` locally with `dpkg-divert` to `/usr/bin/git.distrib`,
 then links `/usr/bin/git` to `/opt/mvm-dev-tools/git/bin/git`.

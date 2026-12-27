@@ -81,6 +81,7 @@ export async function utmRunCommit({
    The core's answer, naming utm.
    */
   const outcome = await runCommitWithPorts({
+    architecture: 'arm64',
     args: {
       ...(memoryGiB === undefined ? {} : { memoryGiB, }),
       ...(name === undefined ? {} : { name, }),
