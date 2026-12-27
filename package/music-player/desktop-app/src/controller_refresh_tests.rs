@@ -127,6 +127,26 @@ impl Rig {
     }
 
     /// What:
+    /// `open_and_measure` opens the folder and waits until each song of `names` has its first true peak.
+    /// Why:
+    /// songs are measured side by side and end in any order.
+    /// A test that counts decodes afterwards has to start from all of them:
+    /// after waiting for one song alone,
+    /// the first measure of another could still arrive and be taken for a second one.
+    fn open_and_measure(
+        &mut self,
+        names: &[&str],
+    ) {
+        self.open();
+        for name in names {
+            assert!(
+                self.wait_for_peaks(name, 1),
+                "{name} was measured after the folder was opened"
+            );
+        }
+    }
+
+    /// What:
     /// `pump` hands the controller every sweep report that arrived since the last call,
     /// as the engine's loop does.
     /// Why:
