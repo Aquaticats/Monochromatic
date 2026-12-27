@@ -361,7 +361,7 @@ fn is_a_checkout_folder(folder: &Path) -> bool {
 /// }
 /// ```
 pub(crate) fn path_folders_a_new_terminal_begins_with(
-    variable: &impl Fn(&str) -> Option<OsString>,
+    variable: &impl Fn(&str) -> Option<OsString>
 ) -> Vec<PathBuf> {
     let Some(raw): Option<OsString> = variable("PATH") else {
         return Vec::new();

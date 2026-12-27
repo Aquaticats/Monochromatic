@@ -247,7 +247,11 @@ fn opens_a_block(trimmed: &str) -> bool {
 /// const closesABlock = (trimmed: string): boolean => ['fi', 'end', '}', 'fi;', 'end;'].includes(trimmed);
 /// ```
 fn closes_a_block(trimmed: &str) -> bool {
-    return trimmed == "fi" || trimmed == "end" || trimmed == "}" || trimmed == "fi;" || trimmed == "end;";
+    return trimmed == "fi"
+        || trimmed == "end"
+        || trimmed == "}"
+        || trimmed == "fi;"
+        || trimmed == "end;";
 }
 
 /// What:
@@ -402,7 +406,10 @@ fn old_path_line_findings(
             if trimmed.starts_with('#') {
                 continue;
             }
-            let found: Option<&str> = OLD_PATH_FILES.iter().copied().find(|old| trimmed.contains(old));
+            let found: Option<&str> = OLD_PATH_FILES
+                .iter()
+                .copied()
+                .find(|old| return trimmed.contains(old));
             let Some(old) = found else {
                 continue;
             };

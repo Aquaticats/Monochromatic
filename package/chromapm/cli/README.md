@@ -32,7 +32,9 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
   while `forbid` takes that allowance back.
 - `init` puts the hook that follows a checkout's folders on `PATH` into the shells' start files,
   or prints it for one shell,
-  and `doctor` reports a shell without that line or a start-file line that loads an old `.cache/path` file.
+  and `doctor` reports a shell without that line,
+  a line whose `chromapm` a new terminal cannot find,
+  or a start-file block that loads an old `.cache/path` file.
 - `setup` writes the two user units that start one store's cleanup pass.
 
 Every command that reads a plan,

@@ -205,11 +205,7 @@ fn put_newest_chromapm_copy(fixture: &shell_hooks::Fixture) -> PathBuf {
 /// const personBinLink = (fixture: Fixture) => join(fixture.home, '.local/bin/chromapm');
 /// ```
 fn person_bin_link(fixture: &shell_hooks::Fixture) -> PathBuf {
-    return fixture
-        .home
-        .join(".local")
-        .join("bin")
-        .join("chromapm");
+    return fixture.home.join(".local").join("bin").join("chromapm");
 }
 
 /// What:
@@ -329,9 +325,7 @@ fn run_without_a_prompt(
             "-NoLogo",
             "-NoProfile",
             "-Command",
-            &format!(
-                ". '{profile}'; Set-Location -LiteralPath '{project}'; project-tool"
-            ),
+            &format!(". '{profile}'; Set-Location -LiteralPath '{project}'; project-tool"),
         ]);
         return command
             .env_clear()
@@ -617,7 +611,10 @@ fn init_names_a_foreign_file_at_the_link_and_doctor_reports_the_missing_program(
         both_streams(&done)
     );
     let metadata = fs::symlink_metadata(&link).expect("inspect the foreign file");
-    assert!(metadata.file_type().is_file(), "the foreign file stays a file");
+    assert!(
+        metadata.file_type().is_file(),
+        "the foreign file stays a file"
+    );
     assert_eq!(
         fs::read_to_string(&link).expect("read the foreign file"),
         "not our link\n"
@@ -831,7 +828,10 @@ fn doctor_names_the_whole_old_path_block_and_names_init_only_without_the_line() 
         .lines()
         .find(|line| return line.contains(".cache/path.fish"))
         .expect("the old fish line is named");
-    assert!(old_fish_line.contains("can be taken out"), "{old_fish_line}");
+    assert!(
+        old_fish_line.contains("can be taken out"),
+        "{old_fish_line}"
+    );
     assert!(
         old_fish_line.contains("chromapm init"),
         "a shell without its line is told to run init: {old_fish_line}"

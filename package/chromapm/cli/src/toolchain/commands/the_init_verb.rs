@@ -249,7 +249,8 @@ fn make_the_link(
     env: &EnvMap,
     variable: &impl Fn(&str) -> Option<OsString>,
 ) -> Result<(), ToolchainError> {
-    let outcome: LinkOutcome = link_the_newest_copy_into_the_persons_bin_folder(home, env, variable)?;
+    let outcome: LinkOutcome =
+        link_the_newest_copy_into_the_persons_bin_folder(home, env, variable)?;
     return match outcome {
         LinkOutcome::ChromapmAlreadyOnPath => Ok(()),
         LinkOutcome::Linked {
