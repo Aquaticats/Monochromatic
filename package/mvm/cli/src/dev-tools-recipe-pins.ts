@@ -363,9 +363,21 @@ export async function devToolsPinsOf({
    Release of each lock row, x64 from the toolchain pins and other architectures
    from the lock itself.
    */
+  /**
+   Node release of the chosen architecture.
+   */
   const node = (architecture === 'x64') ? pins.node : lockReleaseOf('node',);
+  /**
+   pnpm release of the chosen architecture.
+   */
   const pnpm = (architecture === 'x64') ? pins.pnpm : lockReleaseOf('pnpm',);
+  /**
+   Pants release of the chosen architecture.
+   */
   const pants = (architecture === 'x64') ? pins.pants : lockReleaseOf('pants',);
+  /**
+   Linter release of the chosen architecture.
+   */
   const linter = (architecture === 'x64') ? pins.linter : lockReleaseOf('cargo:monochromatic-lint',);
   return {
     architecture,

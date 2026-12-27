@@ -5,6 +5,8 @@
  @module
  */
 
+import type { DevToolsArchitecture, } from './dev-tools-recipe-systems.ts';
+
 //region Root and marker
 
 /**
@@ -47,8 +49,6 @@ export const DEV_TOOLS_RUSTUP_INIT_PATH = '/root/rustup-init';
 //endregion Root and marker
 
 //region Tool folders
-
-import type { DevToolsArchitecture, } from './dev-tools-recipe-systems.ts';
 
 /**
  Folder holding the Node release.

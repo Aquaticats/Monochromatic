@@ -88,11 +88,17 @@ export function devToolsRecipeTemplateOf({
   readonly system?: DevToolsSystem;
 },): string {
   /**
+   Rust release the toolchain folder names.
+   */
+  const rustRelease = pins.rust.release;
+  /**
+   Rust target triple the toolchain folder names.
+   */
+  const rustTarget = pins.rust.target;
+  /**
    Toolchain's own executable folder.
    */
-  const toolchainBin = `${DEV_TOOLS_RUSTUP_HOME}/toolchains/${pins.rust
-    .release}-${pins.rust
-    .target}/bin`;
+  const toolchainBin = `${DEV_TOOLS_RUSTUP_HOME}/toolchains/${rustRelease}-${rustTarget}/bin`;
   /**
    Destination fields of the compiled Git archive, when given.
    */

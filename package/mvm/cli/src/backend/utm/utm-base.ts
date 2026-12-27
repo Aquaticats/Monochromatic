@@ -113,14 +113,18 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
         bundle,
         folder,
       },);
-      if ((settled.kind === 'ready')
-        && (!utmBaseNeedsRebuild({
-          baseRecipeDigest: settled.record.recipeDigest,
-          madeAt: settled.record.madeAt,
+      if (settled.kind === 'ready') {
+        /**
+         Record of the base that already stands.
+         */
+        const record = settled.record;
+        if (!utmBaseNeedsRebuild({
+          baseRecipeDigest: record.recipeDigest,
+          madeAt: record.madeAt,
           nowMs: Date.now(),
           recipeDigest: recipe.digest,
-        },))) {
-        return settled.record;
+        },))
+          return record;
       }
       if (settled.kind === 'ready') {
         // A base older than a day or baked with another recipe is replaced: the old folder goes before the new disk is made.

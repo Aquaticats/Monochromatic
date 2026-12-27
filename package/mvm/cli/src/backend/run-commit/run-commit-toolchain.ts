@@ -159,7 +159,12 @@ export async function runCommitPreparationScriptOf({
         pins,
       },)
       : []),
-    ...(needsWorkspace ? workspaceLinesOf({ architecture, home, },) : []),
+    ...(needsWorkspace
+      ? workspaceLinesOf({
+        architecture,
+        home,
+      },)
+      : []),
   ];
 }
 

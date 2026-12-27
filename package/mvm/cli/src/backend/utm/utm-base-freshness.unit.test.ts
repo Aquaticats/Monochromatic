@@ -36,7 +36,7 @@ await describe({
         expect(utmBaseNeedsRebuild({
           baseRecipeDigest: 'recipe-a',
           madeAt: MADE_AT,
-          nowMs: MADE_AT_MS + UTM_BASE_MAX_AGE_MS - 1,
+          nowMs: (MADE_AT_MS + UTM_BASE_MAX_AGE_MS) - 1,
           recipeDigest: 'recipe-a',
         },),).toBe(false,);
       },
