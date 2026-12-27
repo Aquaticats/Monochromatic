@@ -205,6 +205,7 @@ export {
 export {
   PANTS_PROGRAM,
   pantsExportCodegenArgsOf,
+  pantsExportCodegenArgsOfTasks,
   pantsForwardedEnvironmentOf,
   pantsTargetAddressOf,
   pantsTargetKindOf,

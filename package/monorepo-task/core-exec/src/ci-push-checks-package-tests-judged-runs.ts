@@ -9,8 +9,10 @@
 
 import { packageUnitTestTaskOf, } from './ci-push-checks-package-tests-targets.ts';
 import { filePartCommandOf, } from './ci-push-checks-package-test-files-run.ts';
+import { completedTaskMillisecondsOf, } from './ci-push-checks-package-tests-joint-call.ts';
 import {
   failingLinesOf,
+  PANTS_RAN_NOTHING,
   partRedReasonOf,
   redReasonOf,
   typeCheckRedReasonOf,
@@ -55,6 +57,14 @@ export type RunTools = {
   readonly runTestTask: (request: {
     readonly folder: string;
     readonly task: string;
+  },) => Promise<PackageTestRun>;
+  /**
+   Runs several of a package's other test, check, verify or lint tasks together in one Pants call.
+   */
+  readonly runTestTasks: (request: {
+    readonly folder: string;
+    readonly tasks: readonly string[];
+    readonly cwd: string;
   },) => Promise<PackageTestRun>;
   /**
    Reads the moment, in milliseconds since the epoch.
@@ -178,6 +188,93 @@ async function judgedTestTaskOf({
 }
 
 /**
+ Runs a package's other tasks together in one Pants call, reading each task's time from Pants' own completed line. A
+ call that is red, or that printed no completed line for one of its addresses, runs each task once more alone so the
+ culprit is named with its own output and its time is measured on its own.
+
+ @param folder - the package
+
+ @param tasks - the task references to run together
+
+ @param tools - what the shard checks with
+
+ @returns each task judged, in the order given
+
+ @throws When the tools have no joint runner
+
+ @example
+ ```ts
+ await judgedJointTasksOf({ folder: 'package/a/core', tasks: ['//package/a/core:test:scripts'], tools });
+ ```
+ */
+async function judgedJointTasksOf({
+  folder,
+  tasks,
+  tools,
+}: {
+  readonly folder: string;
+  readonly tasks: readonly string[];
+  readonly tools: RunTools;
+},): Promise<readonly JudgedRun[]> {
+  /**
+   What the joint call left.
+   */
+  const run = await tools.runTestTasks({
+    folder,
+    tasks,
+    cwd: tools.cwd,
+  },);
+  /**
+   Milliseconds each task took, from Pants' own completed lines.
+   */
+  const times = completedTaskMillisecondsOf({
+    output: run.output,
+    tasks,
+  },);
+  /**
+   Whether every task printed a completed line and the call passed.
+   */
+  const passed = (run.stoppedAfterMilliseconds === undefined)
+    && (run.status === 0)
+    && (!run.output.includes(PANTS_RAN_NOTHING,))
+    && tasks.every(function ran(task: string,): boolean {
+      return times.has(task,);
+    },);
+  if (passed) {
+    return tasks.map(function passedTask(task: string,): JudgedRun {
+      /**
+       Milliseconds Pants reported for the task.
+       */
+      const milliseconds = times.get(task,)
+        ?? 0;
+      tools.print(`task-time ${task} ${String(milliseconds,)}`,);
+      return judgedRunOf({
+        run: {
+          status: 0,
+          output: '',
+        },
+        reason: '',
+        task,
+      },);
+    },);
+  }
+  /**
+   Each task run again alone, in order, so a red one is named with its own output.
+   */
+  const runs: JudgedRun[] = [];
+  /* oxlint-disable eslint/no-await-in-loop -- each task runs alone so its own output names it. */
+  for (const task of tasks) {
+    runs.push(await judgedTestTaskOf({
+      folder,
+      task,
+      tools,
+    },),);
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
+  return runs;
+}
+
+/**
  Runs one part of one package's unit test files and judges it, naming its files and the command that runs them again.
 
  @param folder - the package
@@ -259,6 +356,8 @@ async function judgedPartOf({
 
  @param lintTasks - its other lint tasks
 
+ @param serialTaskReasons - the tasks that run alone, by task reference
+
  @param tools - what the shard checks with
 
  @param unitTestFiles - the part's files when this runs one part of the package's unit test files
@@ -291,6 +390,7 @@ export async function judgedRunsOf({
   windowTestTask,
   testTasks,
   lintTasks,
+  serialTaskReasons = new Map(),
   tools,
   unitTestFiles,
   otherWork = true,
@@ -303,6 +403,7 @@ export async function judgedRunsOf({
   readonly windowTestTask: string;
   readonly testTasks: readonly string[];
   readonly lintTasks?: readonly string[];
+  readonly serialTaskReasons?: ReadonlyMap<string, string>;
   readonly tools: RunTools;
   readonly unitTestFiles?: readonly string[];
   readonly otherWork?: boolean;
@@ -354,8 +455,40 @@ export async function judgedRunsOf({
     }
   }
   if (testsFirst) await checkTypes();
-  /* oxlint-disable eslint/no-await-in-loop -- the lint tasks share the checkout's build outputs, so they run one after another. */
-  for (const task of otherWork ? (lintTasks ?? []) : []) {
+  /**
+   The lint tasks and other test tasks this run works through.
+   */
+  const workLints = otherWork ? (lintTasks ?? []) : [];
+  const workTests = otherWork ? testTasks : [];
+  /**
+   The tasks kept out of the joint call, and those it may run beside each other.
+   */
+  const serialLintTasks = workLints.filter(function isSerial(task: string,): boolean {
+    return serialTaskReasons.has(task,);
+  },);
+  const serialTestTasks = workTests.filter(function isSerial(task: string,): boolean {
+    return serialTaskReasons.has(task,);
+  },);
+  const parallelLintTasks = workLints.filter(function isParallel(task: string,): boolean {
+    return !serialTaskReasons.has(task,);
+  },);
+  const parallelTestTasks = workTests.filter(function isParallel(task: string,): boolean {
+    return !serialTaskReasons.has(task,);
+  },);
+  /**
+   The tasks one Pants call runs together, at the lint position when it holds a lint task, or after the window test when
+   only test tasks may share a call.
+   */
+  const jointTasks = [...parallelLintTasks, ...parallelTestTasks,];
+  const jointAtLint = (jointTasks.length >= 2) && (parallelLintTasks.length > 0);
+  const jointAtTest = (jointTasks.length >= 2) && (parallelLintTasks.length === 0);
+  /**
+   The tasks run one at a time.
+   */
+  const singleLintTasks = jointAtLint ? serialLintTasks : workLints;
+  const singleTestTasks = (jointAtLint || jointAtTest) ? serialTestTasks : workTests;
+  /* oxlint-disable eslint/no-await-in-loop -- the tasks kept alone share the checkout's build outputs, so they run one after another. */
+  for (const task of singleLintTasks) {
     runs.push(await judgedTestTaskOf({
       folder,
       task,
@@ -363,6 +496,11 @@ export async function judgedRunsOf({
     },),);
   }
   /* oxlint-enable eslint/no-await-in-loop */
+  if (jointAtLint) runs.push(...await judgedJointTasksOf({
+    folder,
+    tasks: jointTasks,
+    tools,
+  },),);
   if (otherWork && (windowTestTask !== '')) {
     /**
      What the window test left.
@@ -374,8 +512,13 @@ export async function judgedRunsOf({
       task: windowTestTask,
     },),);
   }
-  /* oxlint-disable eslint/no-await-in-loop -- the tasks share the checkout's build outputs, so they run one after another. */
-  for (const task of otherWork ? testTasks : []) {
+  if (jointAtTest) runs.push(...await judgedJointTasksOf({
+    folder,
+    tasks: jointTasks,
+    tools,
+  },),);
+  /* oxlint-disable eslint/no-await-in-loop -- the tasks kept alone share the checkout's build outputs, so they run one after another. */
+  for (const task of singleTestTasks) {
     runs.push(await judgedTestTaskOf({
       folder,
       task,

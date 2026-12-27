@@ -208,6 +208,35 @@ export function pantsExportCodegenArgsOf({ task, }: { readonly task: string; },)
 }
 
 /**
+ The argument list that runs several codegen tasks of one package through Pants in one call.
+
+ Every task passed here must be a codegen target: a `run_shell_command` target runs through `run` alone, so the package
+ tests check keeps such a task out of the joint call.
+
+ @param tasks - the task references to run together
+
+ @returns the arguments after the `pants` program
+
+ @throws {@link Error} When no task is given
+
+ @example
+ ```ts
+ pantsExportCodegenArgsOfTasks({ tasks: ['//package/a/b:test:x', '//package/a/b:lint:y'] });
+ // ['--no-pantsd', 'export-codegen', '//package/a/b:test.x', '//package/a/b:lint.y']
+ ```
+ */
+export function pantsExportCodegenArgsOfTasks({ tasks, }: { readonly tasks: readonly string[]; },): readonly string[] {
+  if (tasks.length === 0) throw new Error('a Pants call needs at least one task',);
+  return [
+    '--no-pantsd',
+    'export-codegen',
+    ...tasks.map(function addressOf(task: string,): string {
+      return pantsTargetAddressOf({ task, },);
+    },),
+  ];
+}
+
+/**
  The Pants arguments and environment one task line needs.
 
  @param words - one task line's words, whose first is the task reference
