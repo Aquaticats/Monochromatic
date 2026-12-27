@@ -149,6 +149,8 @@ and 4 lost their mend in a later change.
   all on or beside
   [the page](../troubleshooting/symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md).
   Whether somebody else has reported the same meanwhile is looked up again on the day of posting.
+  [Issue 7330](https://github.com/Aquaticats/Monochromatic/issues/7330) reminds the owner to post;
+  the 32-bit FLAC report is added there when its cause is proven.
 - After 0.2.1-alpha.4:
   UniFFI comes from its makers again and no longer from a copy of our own.
   The owner on 2026-12-26:
