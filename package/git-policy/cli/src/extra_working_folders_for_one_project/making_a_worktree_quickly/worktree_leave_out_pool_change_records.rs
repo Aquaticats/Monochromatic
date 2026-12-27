@@ -165,8 +165,8 @@ pub(crate) fn changes_from_pool_records_until(
         let batch: &[u64] = &objects[at..end];
         at = end;
         let asks_later: Vec<(bool, u64)> = batch.iter().map(|&object| (true, object)).collect();
-        work.pool_requests += asks_later.len() as u64;
-        work.objects_asked += asks_later.len() as u64;
+        work.pool_requests += asks_later.len();
+        work.objects_asked += asks_later.len();
         let later_answers = facts.facts_many(asks_later.as_slice());
         let mut later_facts_of: Vec<Option<PoolObjectFacts>> = Vec::with_capacity(batch.len());
         for answer in later_answers {
@@ -198,8 +198,8 @@ pub(crate) fn changes_from_pool_records_until(
         }
         let asks_earlier: Vec<(bool, u64)> =
             present.iter().map(|&index| (false, batch[index])).collect();
-        work.pool_requests += asks_earlier.len() as u64;
-        work.objects_asked += asks_earlier.len() as u64;
+        work.pool_requests += asks_earlier.len();
+        work.objects_asked += asks_earlier.len();
         let earlier_answers = facts.facts_many(asks_earlier.as_slice());
         let mut earlier_of: Vec<Option<PoolObjectFacts>> = Vec::with_capacity(present.len());
         for answer in earlier_answers {
