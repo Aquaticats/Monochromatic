@@ -114,10 +114,6 @@ Being worked on:
   Nobody waits less for it,
   since the app's own unit tests are the longest leg.
   Whether the split by task still fits is the question after that.
-- **A red Rust crate names its first red test alone**,
-  because `cargo nextest run` stops there:
-  run 52059526475 ran 508 of the 832 tests of `ide/app` and named one of fifteen red ones.
-  `fix/monorepo-task-core-exec-a-red-crate-names-every-red-test` lets the job run a red crate to its end.
 - **The narrowed checks have not run yet**:
   no pull request has yet run with the checks narrowed for a version-only pull request
   or a new package-list entry,
