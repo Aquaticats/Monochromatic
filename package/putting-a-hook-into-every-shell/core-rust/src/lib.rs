@@ -8,6 +8,8 @@
 //! each using only files listed before it:
 //!
 //! - `lines_for_a_person.rs`
+//! - `setting_the_terminal_for_keys.rs`
+//! - `a_files_access_list_on_windows.rs`
 //! - `writing_a_file_in_one_step.rs`
 //! - `reading_a_hidden_value.rs`
 //! - `choosing_from_a_list.rs`
@@ -17,12 +19,15 @@
 //! - `changing_a_start_file.rs`
 //! - `settings_files_of_shells.rs`
 //! - `installed_shells_and_their_offers.rs`
+//! - `modes_without_a_question.rs`
 //! - `offering_to_every_shell.rs`
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // index.ts
 //! export * from './lines_for_a_person';
+//! export * from './setting_the_terminal_for_keys';
+//! export * from './a_files_access_list_on_windows';
 //! export * from './writing_a_file_in_one_step';
 //! export * from './reading_a_hidden_value';
 //! export * from './choosing_from_a_list';
@@ -32,16 +37,26 @@
 //! export * from './changing_a_start_file';
 //! export * from './settings_files_of_shells';
 //! export * from './installed_shells_and_their_offers';
+//! export * from './modes_without_a_question';
 //! export * from './offering_to_every_shell';
 //! ```
 
 /// Writes lines for the person or for the log of the system.
 pub mod lines_for_a_person;
 
+/// Sets the terminal to read single keys without showing them,
+/// and answers how wide the terminal is.
+mod setting_the_terminal_for_keys;
+
+/// Copies the access list of a file onto another file on Windows.
+#[cfg(windows)]
+mod a_files_access_list_on_windows;
+
 /// Replaces a start file in one step.
 pub mod writing_a_file_in_one_step;
 
-/// Reads a value from the terminal without showing it.
+/// Reads a value from the terminal without showing it on Unix.
+#[cfg(unix)]
 pub mod reading_a_hidden_value;
 
 /// A list in the terminal in which a person ticks what they want.
@@ -67,5 +82,21 @@ pub mod settings_files_of_shells;
 /// and the changes of a list.
 pub mod installed_shells_and_their_offers;
 
+/// The modes that write or remove the hook without a question.
+pub mod modes_without_a_question;
+
 /// The list of shells and the modes without a question.
 pub mod offering_to_every_shell;
+
+/// A folder for one test,
+/// which is built only for testing.
+/// Why:
+/// Every test has a folder of its own,
+/// and it is removed when the test ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mkdtempDisposable } from 'node:fs/promises';
+/// ```
+#[cfg(test)]
+mod a_folder_for_one_test;

@@ -86,15 +86,21 @@ use crate::a_tool_with_a_hook::Tool;
 use crate::settings_files_of_shells::SettingsFile;
 
 /// What:
-/// The shells.
+/// The modes that write or remove the hook without a question.
 /// Why:
-/// The tool says which ones have a hook.
+/// They stand in a file of their own and are offered from here,
+/// so a caller finds every mode under one name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Shell } from './the_shells.ts';
+/// export { everyShell, noShell, explainTheLine, takeTheLinesBack } from './modes_without_a_question.ts';
 /// ```
-use crate::the_shells::Shell;
+pub use crate::modes_without_a_question::{
+    every_shell,
+    explain_the_line,
+    no_shell,
+    take_the_lines_back,
+};
 
 /// What:
 /// The installed shells,
@@ -184,7 +190,16 @@ pub fn offer_to_every_shell(
     let offered: String = fs::read_to_string(&record).unwrap_or_default();
     let mut files: Vec<(SettingsFile, bool)> = Vec::new();
     let mut entries: Vec<Entry> = Vec::new();
-    for file in files_of_installed_shells(tool, home, variable) {
+    let installed: Vec<SettingsFile> = match files_of_installed_shells(tool, home, variable) {
+        Ok(found) => found,
+        Err(problem) => {
+            return Err(format!(
+                "{}: the start file of a shell cannot be found: {problem}",
+                tool.name
+            ));
+        }
+    };
+    for file in installed {
         let has_it: bool = match file.has_the_line(tool) {
             Ok(answer) => answer,
             Err(problem) => {
@@ -228,188 +243,6 @@ pub fn offer_to_every_shell(
 }
 
 /// What:
-/// Adds the line to every shell of this computer that has a hook for the tool,
-/// without asking.
-/// Why:
-/// Agents,
-/// scripts and installations put the hook there in every shell.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function everyShell(tool: Tool, home: string, variable: (name: string) => string | undefined): number
-/// ```
-pub fn every_shell(
-    tool: &Tool,
-    home: &Path,
-    variable: &impl Fn(&str) -> Option<OsString>,
-) -> Result<i32, String> {
-    let files: Vec<SettingsFile> = files_of_installed_shells(tool, home, variable);
-    if files.is_empty() {
-        return Err(format!(
-            "there is no {} here whose settings could be changed",
-            shell_words(tool)
-        ));
-    }
-    let mut changed: usize = 0;
-    let mut failed: usize = 0;
-    for file in files {
-        let has_it: bool = match file.has_the_line(tool) {
-            Ok(answer) => answer,
-            Err(problem) => {
-                failed += 1;
-                remark(&format!(
-                    "{}: {} cannot be changed: {problem}; it is about this line: {}",
-                    tool.name,
-                    file.shown(home),
-                    file.line(tool)
-                ));
-                continue;
-            }
-        };
-        if has_it {
-            continue;
-        }
-        match file.add_the_line(tool) {
-            Ok(()) => {
-                changed += 1;
-                say(&format!(
-                    "{}: new terminals load its hook.",
-                    file.shown(home)
-                ));
-            }
-            Err(problem) => {
-                failed += 1;
-                remark(&format!(
-                    "{}: {} cannot be changed: {problem}; it is about this line: {}",
-                    tool.name,
-                    file.shown(home),
-                    file.line(tool)
-                ));
-            }
-        }
-    }
-    if changed > 0 {
-        say("Terminals that are open now stay as they are.");
-    } else if failed == 0 {
-        say("Your shells stay as they were.");
-    }
-    return Ok(i32::from(failed > 0));
-}
-
-/// What:
-/// Takes the line out of every start file of the tool's shells.
-/// Why:
-/// `--no-shell` and removing the tool leave no line behind.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function noShell(tool: Tool, home: string, variable: (name: string) => string | undefined): number
-/// ```
-pub fn no_shell(
-    tool: &Tool,
-    home: &Path,
-    variable: &impl Fn(&str) -> Option<OsString>,
-) -> Result<i32, String> {
-    let mut failed: usize = 0;
-    for shell in &tool.shells {
-        let file: SettingsFile = SettingsFile::of(*shell, home, variable);
-        let removed: io::Result<bool> = match file.has_the_line(tool) {
-            Ok(true) => file.remove_the_line(tool).map(|()| return true),
-            other => other,
-        };
-        match removed {
-            Ok(true) => say(&format!("The line in {} is gone.", file.shown(home))),
-            Ok(false) => {}
-            Err(problem) => {
-                failed += 1;
-                remark(&format!(
-                    "{}: {} cannot be changed: {problem}; it is about this line: {}",
-                    tool.name,
-                    file.shown(home),
-                    file.line(tool)
-                ));
-            }
-        }
-    }
-    return Ok(i32::from(failed > 0));
-}
-
-/// What:
-/// Says what the line for a shell is and where it belongs.
-/// Why:
-/// `TOOL init fish` prints a script for fish.
-/// Whoever types it by hand wants something else.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function explainTheLine(tool: Tool, shell: Shell, home: string, variable: (name: string) => string | undefined): number
-/// ```
-pub fn explain_the_line(
-    tool: &Tool,
-    shell: Shell,
-    home: &Path,
-    variable: &impl Fn(&str) -> Option<OsString>,
-) -> i32 {
-    let file: SettingsFile = SettingsFile::of(shell, home, variable);
-    say(&format!(
-        "This is for {}, which reads it from this line in {}:",
-        shell.name(),
-        file.shown(home)
-    ));
-    say(&format!("  {}", file.line(tool)));
-    say(&format!("To have it put there, type: {} init", tool.name));
-    return 0;
-}
-
-/// What:
-/// Takes the lines out of all start files and forgets what was offered.
-/// Why:
-/// Nothing of an uninstalled program should be left in them.
-/// They would do no harm,
-/// so a file that cannot be changed is only named.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function takeTheLinesBack(tool: Tool, home: string, variable: (name: string) => string | undefined): void
-/// ```
-pub fn take_the_lines_back(
-    tool: &Tool,
-    home: &Path,
-    variable: &impl Fn(&str) -> Option<OsString>,
-) {
-    for shell in &tool.shells {
-        let file: SettingsFile = SettingsFile::of(*shell, home, variable);
-        let removed: io::Result<bool> = match file.has_the_line(tool) {
-            Ok(true) => file.remove_the_line(tool).map(|()| return true),
-            other => other,
-        };
-        match removed {
-            Ok(true) => say(&format!("The line in {} is gone.", file.shown(home))),
-            Ok(false) => {}
-            Err(problem) => remark(&format!(
-                "{}: a line that does nothing any more may be left in {}: {problem}",
-                tool.name,
-                file.shown(home)
-            )),
-        }
-    }
-    for record in [
-        record_of_offers(tool, home, variable),
-        sentence_record(tool, home, variable),
-    ] {
-        if let Err(problem) = fs::remove_file(&record)
-            && problem.kind() != io::ErrorKind::NotFound
-        {
-            remark(&format!(
-                "{}: {} is left over: {problem}",
-                tool.name,
-                record.display()
-            ));
-        }
-    }
-}
-
-/// What:
 /// The one sentence for an agent or script that uses a tool without a hooked shell.
 /// Why:
 /// It is not asked a question and gets the command that needs none.
@@ -442,7 +275,17 @@ pub fn offer_when_no_shell_has_it(
     variable: &impl Fn(&str) -> Option<OsString>,
 ) {
     for shell in &tool.shells {
-        let file: SettingsFile = SettingsFile::of(*shell, home, variable);
+        let file: SettingsFile = match SettingsFile::of(*shell, home, variable) {
+            Ok(found) => found,
+            Err(problem) => {
+                remark(&format!(
+                    "{}: the start file of {} cannot be found: {problem}",
+                    tool.name,
+                    shell.name()
+                ));
+                continue;
+            }
+        };
         if let Ok(true) = file.has_the_line(tool) {
             return;
         }

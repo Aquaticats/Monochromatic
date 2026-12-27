@@ -20,18 +20,6 @@
 use std::fs;
 
 /// What:
-/// The type for an owned path.
-/// Its sibling `Path` only borrows one.
-/// Why:
-/// The start file of the file test is inside a folder of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: a path is a string.
-/// ```
-use std::path::PathBuf;
-
-/// What:
 /// A folder for one test,
 /// which is deleted when the test ends.
 /// Why:
@@ -41,7 +29,7 @@ use std::path::PathBuf;
 /// ```ts
 /// import { mkdtempDisposable } from 'node:fs/promises';
 /// ```
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use crate::a_folder_for_one_test::fixture;
 
 /// What:
 /// The functions under test.
@@ -110,11 +98,7 @@ fn demo_tool(shell: Shell) -> Tool {
 #[test]
 fn text_of_windows_keeps_its_line_ends_and_mark() {
     let tool = demo_tool(Shell::Bash);
-    let block: String = format!(
-        "{}\r\n{}\r\n",
-        tool.comment,
-        line_for(&tool, Shell::Bash)
-    );
+    let block: String = format!("{}\r\n{}\r\n", tool.comment, line_for(&tool, Shell::Bash));
     for before in [
         "\u{feff}one\r\ntwo\r\n".to_owned(),
         "\u{feff}one\r\n\r\n# two\r\nthree\r\n".to_owned(),
@@ -172,7 +156,9 @@ fn a_line_in_front_of_before_enter_stays_behind_the_mark() {
     );
     let added: String = add_the_line(&other, shell, &before);
     assert!(added.starts_with('\u{feff}'), "{added:?}");
-    let other_at: usize = added.find(&other.comment).expect("the other comment is there");
+    let other_at: usize = added
+        .find(&other.comment)
+        .expect("the other comment is there");
     let before_enter_at: usize = added
         .find(&before_tool.comment)
         .expect("the before-enter comment is there");
@@ -184,7 +170,7 @@ fn a_line_in_front_of_before_enter_stays_behind_the_mark() {
 /// come back exactly after a line was added and taken out again.
 #[test]
 fn a_file_on_disk_gives_back_the_same_bytes() {
-    let home: PathBuf = fixture("changing-a-start-file-windows-text");
+    let home = fixture("changing-a-start-file-windows-text");
     let file = SettingsFile {
         shell: Shell::Bash,
         path: home.join(".bashrc"),
@@ -195,7 +181,10 @@ fn a_file_on_disk_gives_back_the_same_bytes() {
     fs::write(&file.path, &before).expect("writes");
     file.add_the_line(&tool).expect("adds");
     let with_line: Vec<u8> = fs::read(&file.path).expect("reads");
-    assert_eq!(&with_line[..BYTE_ORDER_MARK_BYTES.len()], &BYTE_ORDER_MARK_BYTES);
+    assert_eq!(
+        &with_line[..BYTE_ORDER_MARK_BYTES.len()],
+        &BYTE_ORDER_MARK_BYTES
+    );
     let added: String = String::from_utf8(with_line.clone()).expect("is text");
     assert!(added.starts_with("\u{feff}one\r\n# two\r\nthree\r\n"));
     assert!(added.contains(&format!(

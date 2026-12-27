@@ -43,14 +43,15 @@ use std::fs;
 use std::io;
 
 /// What:
-/// Who may use a file.
+/// Who may use a file on Unix.
 /// Why:
-/// That stays as it was.
+/// That stays as it was when the file is replaced.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: `statSync(path).mode`.
 /// ```
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 
 /// What:
@@ -132,7 +133,7 @@ use crate::writing_a_file_in_one_step::{
 };
 
 /// What:
-/// Who may use a file that is made here.
+/// Who may use a file that is made here on Unix.
 /// Why:
 /// It is what shells and editors use for theirs.
 ///
@@ -140,6 +141,7 @@ use crate::writing_a_file_in_one_step::{
 /// ```ts
 /// const USUAL = 0o644;
 /// ```
+#[cfg(unix)]
 const USUAL: u32 = 0o644;
 
 /// What:
@@ -171,10 +173,12 @@ pub struct SettingsFile {
 impl SettingsFile {
     /// What:
     /// Where a shell looks for its start file.
-    /// `variable` gives the value of a variable.
+    /// `variable` gives the value of a variable,
+    /// and a failure says that the system could not name the folder.
     /// Why:
     /// Fish,
-    /// zsh and PowerShell move their folders through variables.
+    /// zsh and PowerShell move their folders through variables,
+    /// and on Windows the system names the Documents folder.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -184,11 +188,11 @@ impl SettingsFile {
         shell: Shell,
         home: &Path,
         variable: impl Fn(&str) -> Option<OsString>,
-    ) -> SettingsFile {
-        return SettingsFile {
+    ) -> io::Result<SettingsFile> {
+        return Ok(SettingsFile {
             shell,
-            path: shell.start_file(home, variable),
-        };
+            path: shell.start_file(home, variable)?,
+        });
     }
 
     /// What:
@@ -336,17 +340,62 @@ impl SettingsFile {
             Err(problem) if problem.kind() == io::ErrorKind::NotFound => self.path.clone(),
             other => other?,
         };
-        let mode: u32 = match fs::metadata(&real) {
-            Ok(details) => details.permissions().mode() & 0o7777,
-            Err(_) => USUAL,
-        };
+        let access: Access = access_of(&real)?;
         let temporary: PathBuf = real.with_extension(format!("{}.hook-new", std::process::id()));
-        let access: Access = Access {
-            mode,
-            group: None,
-        };
         return write_in_one_step(&real, &temporary, text.as_bytes(), access);
     }
+}
+
+/// What:
+/// Who may use the file at `path` on Unix,
+/// and the usual rights when it is not there yet.
+/// Why:
+/// The rights of a person's start file stay when it is replaced.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function accessOf(path: string): Access {
+///   const stat = statSync(path, { throwIfNoEntry: false });
+///   return { mode: (stat?.mode ?? 0o644) & 0o7777 };
+/// }
+/// ```
+#[cfg(unix)]
+fn access_of(path: &Path) -> io::Result<Access> {
+    // What:
+    // `fs::metadata` reads the mode of the file,
+    // and a file that is not there takes the usual rights.
+    // Why:
+    // A new file gets the usual rights,
+    // and an error other than a missing file is told.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return { mode: statSync(path).mode & 0o7777 }; }
+    // catch (e) { if (e.code === 'ENOENT') return { mode: 0o644 }; throw e; }
+    // ```
+    let mode: u32 = match fs::metadata(path) {
+        Ok(details) => details.permissions().mode() & 0o7777,
+        Err(problem) if problem.kind() == io::ErrorKind::NotFound => USUAL,
+        Err(problem) => return Err(problem),
+    };
+    return Ok(Access {
+        mode,
+        group: None,
+    });
+}
+
+/// What:
+/// The Windows value that carries no mode and no group.
+/// Why:
+/// `write_in_one_step` keeps the access list of the existing file itself on Windows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function accessOf(path: string): Access { return {}; }
+/// ```
+#[cfg(not(unix))]
+fn access_of(_path: &Path) -> io::Result<Access> {
+    return Ok(Access {});
 }
 
 /// What:

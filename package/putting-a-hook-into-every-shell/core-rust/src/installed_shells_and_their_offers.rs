@@ -46,14 +46,15 @@ use std::fs;
 use std::io;
 
 /// What:
-/// Who may use a file.
+/// Who may use a file on Unix.
 /// Why:
-/// A folder holds a program only when the program may be started.
+/// A folder holds a program only when the program may be started on Unix.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: `statSync(path).mode`.
 /// ```
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 
 /// What:
@@ -118,51 +119,210 @@ use crate::lines_for_a_person::{
 use crate::settings_files_of_shells::SettingsFile;
 
 /// What:
-/// Whether a program is in one of the folders named by `folders`.
+/// The two systems on which a program on `PATH` is looked for differently.
+/// `Unix` covers Linux and macOS;
+/// its sibling `Windows` looks for program endings such as `.exe`.
+/// Why:
+/// A test on Linux must be able to check the rule of Windows as a plain value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OperatingSystem = 'unix' | 'windows';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum OperatingSystem {
+    /// What:
+    /// Unix and macOS,
+    /// where a program is a file that may be started.
+    /// Why:
+    /// This is the rule this machine's tests run under.
+    Unix,
+    /// What:
+    /// Windows,
+    /// where a program carries an ending such as `.exe` or `.cmd`.
+    /// Why:
+    /// The endings are named by `PATHEXT` on Windows.
+    Windows,
+}
+
+/// What:
+/// The system this binary was built for.
+/// Why:
+/// The rule is chosen once here,
+/// while the tests can still name either system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const operatingSystemOfThisProcess = (): OperatingSystem => process.platform === 'win32' ? 'windows' : 'unix';
+/// ```
+pub(crate) fn operating_system_of_this_process() -> OperatingSystem {
+    if cfg!(windows) {
+        return OperatingSystem::Windows;
+    }
+    return OperatingSystem::Unix;
+}
+
+/// What:
+/// The folders in a value of `PATH` as the named system writes them.
+/// Why:
+/// Unix separates folders with `:` and Windows with `;`,
+/// and a test on Linux has to split a Windows value the Windows way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const foldersOn = (system: OperatingSystem, value: string): string[] => value.split(system === 'windows' ? ';' : ':');
+/// ```
+fn folders_on(
+    operating_system: OperatingSystem,
+    value: &OsString,
+) -> Vec<PathBuf> {
+    if operating_system == operating_system_of_this_process() {
+        return std::env::split_paths(value).collect();
+    }
+    let separator: char = match operating_system {
+        OperatingSystem::Unix => ':',
+        OperatingSystem::Windows => ';',
+    };
+    let text: String = value.to_string_lossy().into_owned();
+    let mut folders: Vec<PathBuf> = Vec::new();
+    for folder in text.split(separator) {
+        if !folder.is_empty() {
+            folders.push(PathBuf::from(folder));
+        }
+    }
+    return folders;
+}
+
+/// What:
+/// The endings Windows tries after a program name that has none.
+/// `PATHEXT` of the person names them,
+/// and `.exe` is tried as well as Windows itself does.
+/// Why:
+/// PowerShell is `pwsh.exe` on Windows,
+/// and a computer can also hold programs with other endings such as `.cmd`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const programNamesOnWindows = (name: string, endings: string | undefined): string[]
+/// ```
+fn program_names_on_windows(
+    name: &str,
+    endings: Option<OsString>,
+) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    if name.contains('.') {
+        names.push(name.to_owned());
+        return names;
+    }
+    let mut endings_text: String = String::from(".exe");
+    if let Some(given) = endings
+        && !given.is_empty()
+    {
+        endings_text = given.to_string_lossy().into_owned();
+    }
+    for ending in endings_text.split(';') {
+        let trimmed: &str = ending.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        names.push(format!("{name}{}", trimmed.to_ascii_lowercase()));
+    }
+    let with_exe: String = format!("{name}.exe");
+    if !names.iter().any(|candidate| return candidate == &with_exe) {
+        names.push(with_exe);
+    }
+    return names;
+}
+
+/// What:
+/// Whether a program of this name is in one of the folders of `PATH`.
+/// `folders` is the value of `PATH` and `endings` the value of `PATHEXT`.
 /// Why:
 /// A shell that is not on this computer is not offered.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function programIsThere(name: string, folders: string | undefined): boolean
+/// function programIsThereOn(system: OperatingSystem, name: string, folders: string | undefined, endings: string | undefined): boolean
 /// ```
-fn program_is_there(
+fn program_is_there_on(
+    operating_system: OperatingSystem,
     name: &str,
     folders: Option<OsString>,
+    endings: Option<OsString>,
 ) -> bool {
     let Some(found) = folders else {
         return false;
     };
-    for folder in std::env::split_paths(&found) {
-        let candidate: PathBuf = folder.join(name);
-        if is_a_program(&candidate) {
-            return true;
-        }
-        if cfg!(windows) && is_a_program(&folder.join(format!("{name}.exe"))) {
-            return true;
+    let names: Vec<String> = match operating_system {
+        OperatingSystem::Unix => vec![name.to_owned()],
+        OperatingSystem::Windows => program_names_on_windows(name, endings),
+    };
+    for folder in folders_on(operating_system, &found) {
+        for candidate in &names {
+            if is_a_program_on(operating_system, &folder.join(candidate)) {
+                return true;
+            }
         }
     }
     return false;
 }
 
 /// What:
-/// Whether there is a file here that may be started.
+/// Whether there is a file here that the named system may start.
 /// Why:
-/// A text with the same name is not a program.
+/// On Unix a text with the same name is not a program,
+/// while Windows knows a program by its ending.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const isAProgram = (path: string): boolean =>
+/// const isAProgramOn = (system: OperatingSystem, path: string): boolean =>
 ///   statSync(path, { throwIfNoEntry: false })?.isFile() === true &&
-///   (process.platform === 'win32' || (mode & 0o111) !== 0);
+///   (system === 'windows' || (mode & 0o111) !== 0);
 /// ```
-fn is_a_program(path: &Path) -> bool {
-    return match fs::metadata(path) {
-        Ok(details) => {
-            details.is_file() && (cfg!(windows) || details.permissions().mode() & 0o111 != 0)
-        }
-        Err(_) => false,
+fn is_a_program_on(
+    operating_system: OperatingSystem,
+    path: &Path,
+) -> bool {
+    let Ok(details) = fs::metadata(path) else {
+        return false;
     };
+    if !details.is_file() {
+        return false;
+    }
+    return match operating_system {
+        OperatingSystem::Windows => true,
+        OperatingSystem::Unix => is_executable(&details),
+    };
+}
+
+/// What:
+/// Whether a file on Unix carries a mark that lets somebody start it.
+/// Why:
+/// Unix starts a text with that mark and refuses one without it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isExecutable = (details: Stats): boolean => (details.mode & 0o111) !== 0;
+/// ```
+#[cfg(unix)]
+fn is_executable(details: &fs::Metadata) -> bool {
+    return details.permissions().mode() & 0o111 != 0;
+}
+
+/// What:
+/// The answer for a Windows build,
+/// which has no mode bits to ask.
+/// Why:
+/// A Windows build compiles the Unix rule as a value for tests,
+/// and every file there counts as startable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isExecutable = (_details: Stats): boolean => true;
+/// ```
+#[cfg(not(unix))]
+fn is_executable(_details: &fs::Metadata) -> bool {
+    return true;
 }
 
 /// What:
@@ -216,6 +376,7 @@ pub(crate) fn sentence_record(
 /// What:
 /// The settings files of the shells that are on this computer,
 /// among those the tool has a hook for.
+/// A failure says that the system could not name the folder of one shell.
 /// Why:
 /// A tick for a shell that nobody has would mean nothing.
 ///
@@ -227,16 +388,37 @@ pub(crate) fn files_of_installed_shells(
     tool: &Tool,
     home: &Path,
     variable: &impl Fn(&str) -> Option<OsString>,
-) -> Vec<SettingsFile> {
+) -> io::Result<Vec<SettingsFile>> {
     let folders: Option<OsString> = variable("PATH");
+    let endings: Option<OsString> = variable("PATHEXT");
+    let operating_system: OperatingSystem = operating_system_of_this_process();
     let mut files: Vec<SettingsFile> = Vec::new();
     for shell in &tool.shells {
-        if program_is_there(shell.name(), folders.clone()) {
-            files.push(SettingsFile::of(*shell, home, variable));
+        if program_is_there_on(
+            operating_system,
+            shell.name(),
+            folders.clone(),
+            endings.clone(),
+        ) {
+            files.push(SettingsFile::of(*shell, home, variable)?);
         }
     }
-    return files;
+    return Ok(files);
 }
+
+/// What:
+/// The tests of this file,
+/// which are built only for testing.
+/// Why:
+/// They are kept in a file of their own beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // installed_shells_and_their_offers.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "installed_shells_and_their_offers_tests.rs"]
+mod tests;
 
 /// What:
 /// The names of the tool's shells as words in a sentence.

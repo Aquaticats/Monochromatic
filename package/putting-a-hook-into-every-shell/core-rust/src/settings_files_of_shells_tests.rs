@@ -21,14 +21,16 @@
 use std::fs;
 
 /// What:
-/// Who may use a file and links.
+/// Who may use a file and links on Unix.
 /// Why:
-/// Both have to stay as they are.
+/// Both have to stay as they are,
+/// and Windows makes links only with special rights.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { chmodSync, symlinkSync } from 'node:fs';
 /// ```
+#[cfg(unix)]
 use std::os::unix::fs::{
     PermissionsExt,
     symlink,
@@ -55,7 +57,7 @@ use std::path::Path;
 /// ```ts
 /// import { mkdtempDisposable } from 'node:fs/promises';
 /// ```
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use crate::a_folder_for_one_test::fixture;
 
 /// What:
 /// The type under test and the shells.
@@ -80,6 +82,26 @@ fn demo_tool(shells: &[Shell]) -> Tool {
     );
 }
 
+/// What:
+/// A start file inside the folder of one test.
+/// Why:
+/// These tests are about the file's bytes,
+/// and on Windows the real PowerShell profile lies outside every test folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fileIn = (home: string, shell: Shell): SettingsFile => ({ shell, path: join(home, shell.name()) });
+/// ```
+fn file_in(
+    home: &Path,
+    shell: Shell,
+) -> SettingsFile {
+    return SettingsFile {
+        shell,
+        path: home.join(shell.name()),
+    };
+}
+
 /// Adding the line and removing it again leaves every kind of file as it was.
 #[test]
 fn a_file_is_as_before_afterwards() {
@@ -94,7 +116,7 @@ fn a_file_is_as_before_afterwards() {
             "the last line has no line break",
         ] {
             let home = fixture("settings");
-            let file = SettingsFile::of(shell, &home, |_| return None);
+            let file = file_in(&home, shell);
             if !before.is_empty() {
                 fs::create_dir_all(file.path.parent().expect("is in a folder")).expect("makes");
                 fs::write(&file.path, before).expect("writes");
@@ -188,7 +210,7 @@ fn lines_written_by_hand_count_as_there() {
     ] {
         for (shell, line) in lines {
             let home = fixture("settings-written-by-hand");
-            let file = SettingsFile::of(shell, &home, |_| return None);
+            let file = file_in(&home, shell);
             fs::create_dir_all(file.path.parent().expect("is in a folder")).expect("makes");
             let before = format!("one\n{line}\ntwo\n");
             fs::write(&file.path, &before).expect("writes");
@@ -215,7 +237,7 @@ fn lines_written_by_hand_count_as_there() {
 fn comments_and_other_shells_do_not_count() {
     let home = fixture("settings-comments");
     let tool = demo_tool(&[Shell::Bash, Shell::Zsh]);
-    let file = SettingsFile::of(Shell::Bash, &home, |_| return None);
+    let file = file_in(&home, Shell::Bash);
     for other in [
         "# eval \"$(demo init bash)\"\n",
         "eval \"$(demo init zsh)\"\n",
@@ -225,8 +247,17 @@ fn comments_and_other_shells_do_not_count() {
     }
 }
 
+/// What:
 /// A link stays a link,
 /// and the file behind it keeps who may use it.
+/// Why:
+/// A person keeps a start file in their own folder behind a link.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(lstatSync(file.path).isSymbolicLink()).toBe(true);
+/// ```
+#[cfg(unix)]
 #[test]
 fn a_link_and_its_rights_stay() {
     let home = fixture("settings-behind-a-link");
@@ -234,7 +265,7 @@ fn a_link_and_its_rights_stay() {
     fs::write(&real, "one\n").expect("writes");
     fs::set_permissions(&real, fs::Permissions::from_mode(0o600)).expect("sets");
     let tool = demo_tool(&[Shell::Zsh]);
-    let file = SettingsFile::of(Shell::Zsh, &home, |_| return None);
+    let file = file_in(&home, Shell::Zsh);
     symlink(&real, &file.path).expect("links");
     file.add_the_line(&tool).expect("adds");
     assert!(
@@ -259,7 +290,7 @@ fn a_link_and_its_rights_stay() {
 fn before_enter_stays_last() {
     for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
         let home = fixture("settings-before-enter");
-        let file = SettingsFile::of(shell, &home, |_| return None);
+        let file = file_in(&home, shell);
         fs::create_dir_all(file.path.parent().expect("is in a folder")).expect("makes");
         let before_tool = Tool::new(
             "before-enter",
@@ -307,7 +338,7 @@ fn before_enter_stays_last() {
 fn a_file_that_cannot_be_written_is_an_error() {
     let home = fixture("settings-cannot-write");
     let tool = demo_tool(&Shell::ALL);
-    let file = SettingsFile::of(Shell::Bash, &home, |_| return None);
+    let file = file_in(&home, Shell::Bash);
     fs::create_dir_all(&file.path).expect("makes a folder in the file's place");
     let problem = file
         .add_the_line(&tool)
@@ -341,7 +372,7 @@ fn a_line_inside_of_a_block_stays_and_is_named() {
     for shell in [Shell::Bash, Shell::Zsh] {
         let tool = demo_tool(&[shell]);
         let home = fixture("settings-block");
-        let file = SettingsFile::of(shell, &home, |_| return None);
+        let file = file_in(&home, shell);
         let block: String = format!(
             "if [ -n \"$HOME\" ]; then\n    eval \"$(demo init {})\"\nfi\n",
             shell.name()
