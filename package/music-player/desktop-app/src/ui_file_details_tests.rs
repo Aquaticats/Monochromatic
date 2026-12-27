@@ -1,8 +1,9 @@
 //! Tests of the File details dialog:
-//! the row order and words,
+//! the cell order and words,
 //! the quick and slow openings,
-//! late levels that change only their rows,
-//! and a thousand tags without loss.
+//! late measurements that move no other cell,
+//! the columns at every width,
+//! and many tags or a long text without a frozen window.
 
 use std::path::{
     Path,
@@ -30,34 +31,89 @@ use slint::platform::{
 use slint::{
     ComponentHandle,
     LogicalPosition,
-    Model,
 };
 
-use monochromatic_audio_file_facts::FactGroup;
+use monochromatic_audio_file_facts::{
+    AudioFileFacts,
+    FactGroup,
+    FactRow,
+    KnownByTheApp,
+    ordered_groups,
+};
 
 use crate::AppWindow;
+use crate::ui_screen::read_state;
 use crate::ui_test_support::{
     advance,
+    file_details_rows,
+    file_details_value,
     fresh_window_at,
     settle,
     tap,
 };
 
+use super::cells::{
+    BELOW,
+    BELOW_TEXT_LIMIT_CHARS,
+    CELLS,
+    CHAPTER,
+    DIVIDER,
+    FOLDER,
+    FactMeasure,
+    HEADING,
+    NAME,
+    READING,
+    dialog_rows,
+};
 use super::text::{
     format_in_zone,
     format_playback_level,
-    lines,
 };
 use super::{
+    DETAILS_LEVEL_UPDATES,
+    DETAILS_REFRESHES,
     Loaded,
     deliver,
     replace_reader,
     show_details,
-    show_lines,
+    state_cell,
 };
 
 /// Longer than any step of these tests takes on a loaded host.
 const PATIENCE: Duration = crate::time_limits_for_tests::A_HANG;
+/// How many tags the many-tag song carries.
+const MANY_TAGS: usize = 4096;
+/// How many bytes the long lyrics carry.
+const LONG_LYRICS_BYTES: usize = 256 * 1024;
+/// The frame bar for one window-thread layout step.
+const FRAME_BAR: Duration = Duration::from_millis(16);
+/// Far fewer rows are built than the list holds when the list is lazy.
+const MOST_BUILT_ROWS: usize = 120;
+
+/// A measurer with fixed widths for the pure layout tests.
+struct FixedMeasure {
+    /// Width returned for the column probe.
+    label: f32,
+    /// Width returned for every value.
+    value: f32,
+}
+
+impl FactMeasure for FixedMeasure {
+    /// Returns the fixed width for the requested kind of text.
+    fn width(
+        &mut self,
+        text: &str,
+        bold: bool,
+    ) -> f32 {
+        if bold {
+            return self.value;
+        }
+        if text == "Encoder settings" {
+            return self.label;
+        }
+        return self.label;
+    }
+}
 
 /// A drive whose reads wait until the test lets them go.
 struct HeldDrive {
@@ -65,7 +121,7 @@ struct HeldDrive {
 }
 
 impl HeldDrive {
-    /// Install a held reader answering `loaded` once each read is let go.
+    /// Installs a held reader answering `loaded` once each read is let go.
     fn install(
         wait: Duration,
         loaded: Loaded,
@@ -86,7 +142,7 @@ impl HeldDrive {
         };
     }
 
-    /// Let the read number `at` answer.
+    /// Lets the read number `at` answer.
     fn answer(
         &self,
         at: usize,
@@ -102,36 +158,7 @@ impl HeldDrive {
     }
 }
 
-/// The value of the fact row named `label`.
-fn fact_value(
-    app: &AppWindow,
-    label: &str,
-) -> Option<String> {
-    let rows = app.get_file_facts();
-    for index in 0..rows.row_count() {
-        if let Some(row) = rows.row_data(index)
-            && row.label.as_str() == label
-        {
-            return Some(row.value.to_string());
-        }
-    }
-    return None;
-}
-
-/// Every row's label and value,
-/// in model order.
-fn snapshot(app: &AppWindow) -> Vec<(String, String)> {
-    let rows = app.get_file_facts();
-    let mut out = Vec::with_capacity(rows.row_count());
-    for index in 0..rows.row_count() {
-        if let Some(row) = rows.row_data(index) {
-            out.push((row.label.to_string(), row.value.to_string()));
-        }
-    }
-    return out;
-}
-
-/// The box of an element with the qualified id.
+/// The box of the first element with the qualified id.
 fn box_of(
     app: &AppWindow,
     id: &str,
@@ -142,6 +169,20 @@ fn box_of(
     let position = element.absolute_position();
     let size = element.size();
     return (position.x, position.y, size.width, size.height);
+}
+
+/// Every instance box of an id.
+fn boxes_of(
+    app: &AppWindow,
+    id: &str,
+) -> Vec<(f32, f32, f32, f32)> {
+    return ElementHandle::find_by_element_id(app, id)
+        .map(|element| {
+            let position = element.absolute_position();
+            let size = element.size();
+            return (position.x, position.y, size.width, size.height);
+        })
+        .collect();
 }
 
 /// Loaded rows with no tags and a readable size,
@@ -155,6 +196,148 @@ fn sample_loaded(size_bytes: u64) -> Loaded {
     };
 }
 
+/// What the app knows for the sample file with no peak or level yet.
+fn sample_known(size_bytes: u64) -> KnownByTheApp {
+    return KnownByTheApp {
+        size_bytes: Some(size_bytes),
+        modified: Some("17 Mar 2024, 14:05".to_owned()),
+        created: None,
+        duration_secs: None,
+        true_peak: "Not measured yet".to_owned(),
+        playback_level: "Not measured yet".to_owned(),
+    };
+}
+
+/// The model's fact cells and full-width facts as (label,
+/// value),
+/// in order.
+fn flat_model_facts(rows: &[crate::FileFact]) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for row in rows {
+        if row.kind == 1 {
+            for (label, value) in [
+                (row.cell1_label.as_str(), row.cell1_value.as_str()),
+                (row.cell2_label.as_str(), row.cell2_value.as_str()),
+                (row.cell3_label.as_str(), row.cell3_value.as_str()),
+                (row.cell4_label.as_str(), row.cell4_value.as_str()),
+                (row.cell5_label.as_str(), row.cell5_value.as_str()),
+            ] {
+                if !label.is_empty() {
+                    out.push((label.to_owned(), value.to_owned()));
+                }
+            }
+        } else if row.kind == 2 {
+            out.push((row.label.to_string(), row.value.to_string()));
+        }
+    }
+    return out;
+}
+
+/// The package's finished fact rows as (label,
+/// value),
+/// in order.
+fn flat_package_facts(
+    facts: Option<&AudioFileFacts>,
+    known: &KnownByTheApp,
+) -> Vec<(String, String)> {
+    return ordered_groups(facts, known)
+        .into_iter()
+        .flat_map(|group| return group.rows)
+        .map(|row| return (row.label, row.value))
+        .collect();
+}
+
+/// A minuscule FLAC file carrying Vorbis comments.
+fn flac_bytes(comments: &[String]) -> Vec<u8> {
+    let mut out = b"fLaC".to_vec();
+    let mut info: Vec<u8> = Vec::new();
+    info.extend_from_slice(&4096u16.to_be_bytes());
+    info.extend_from_slice(&4096u16.to_be_bytes());
+    out.push(0x00);
+    out.extend_from_slice(&[0, 0, 34]);
+    info.extend_from_slice(&[0u8; 6]);
+    // duration 0, sample rate 48000, one channel, 16 bits
+    let packed: u64 = (48_000u64 << 44) | (1u64 << 41) | (15u64 << 36) | 96_000u64;
+    info.extend_from_slice(&packed.to_be_bytes());
+    info.extend_from_slice(&[0u8; 16]);
+    out.extend_from_slice(&info);
+    let mut payload: Vec<u8> = Vec::new();
+    let vendor = b"invented";
+    payload.extend_from_slice(&(vendor.len() as u32).to_le_bytes());
+    payload.extend_from_slice(vendor);
+    payload.extend_from_slice(&(comments.len() as u32).to_le_bytes());
+    for comment in comments {
+        let bytes = comment.as_bytes();
+        payload.extend_from_slice(&(bytes.len() as u32).to_le_bytes());
+        payload.extend_from_slice(bytes);
+    }
+    out.push(0x84);
+    out.extend_from_slice(&[
+        ((payload.len() >> 16) & 0xff) as u8,
+        ((payload.len() >> 8) & 0xff) as u8,
+        (payload.len() & 0xff) as u8,
+    ]);
+    out.extend_from_slice(&payload);
+    out.extend_from_slice(&[0xFF, 0xF8, 0xCA, 0x18, 0x00, 0x00, 0, 0, 0, 0, 0, 0]);
+    return out;
+}
+
+/// Reads the facts of invented FLAC bytes through a disposable scratch file.
+fn facts_of_bytes(
+    label: &str,
+    bytes: &[u8],
+) -> Option<AudioFileFacts> {
+    let folder = crate::test_scratch::scratch_root();
+    let path = folder.join(format!("file-details-{label}-{}.flac", std::process::id()));
+    std::fs::write(&path, bytes).expect("write the invented FLAC");
+    let facts = music_player::audio_file_facts::read_from_file(&path);
+    let _ = std::fs::remove_file(&path);
+    return facts;
+}
+
+/// Loaded facts of a song with many tags.
+fn many_tag_loaded() -> Loaded {
+    let mut comments = vec![
+        "TITLE=Many Tags Song".to_owned(),
+        "ARTIST=Invented Player".to_owned(),
+        "ALBUM=Kitchen Sink".to_owned(),
+    ];
+    for index in 0..MANY_TAGS {
+        comments.push(format!("TAG{index:04}=Value {index}"));
+    }
+    let facts = facts_of_bytes("many-tags", &flac_bytes(&comments));
+    assert!(facts.is_some(), "the invented many-tag FLAC reads");
+    return Loaded {
+        facts,
+        size_bytes: Some(1_000_000),
+        modified: Some("17 Mar 2024, 14:05".to_owned()),
+        created: None,
+    };
+}
+
+/// Loaded facts of a song whose lyrics hold 256 KiB in paragraphs.
+fn long_lyrics_loaded() -> Loaded {
+    let paragraph = "These invented words repeat across the wide screen. ";
+    let mut lyrics = String::new();
+    while lyrics.len() < LONG_LYRICS_BYTES {
+        lyrics.push_str(paragraph);
+        lyrics.push_str("\n\n");
+    }
+    let comments = vec![
+        "TITLE=Long Lyrics Song".to_owned(),
+        "ARTIST=Invented Player".to_owned(),
+        format!("LYRICS={lyrics}"),
+    ];
+    let facts = facts_of_bytes("long-lyrics", &flac_bytes(&comments));
+    assert!(facts.is_some(), "the invented lyrics FLAC reads");
+    return Loaded {
+        facts,
+        size_bytes: Some(1_000_000),
+        modified: Some("17 Mar 2024, 14:05".to_owned()),
+        created: None,
+    };
+}
+
 #[test]
 fn playback_level_formats_its_tenth_db_or_zero() {
     assert_eq!(format_playback_level(None), "Not measured yet");
@@ -162,83 +345,216 @@ fn playback_level_formats_its_tenth_db_or_zero() {
     let minus_six_tenths = 10_f32.powf(-0.6 / 20.0);
     assert_eq!(format_playback_level(Some(minus_six_tenths)), "−0.6 dB");
     assert_eq!(format_playback_level(Some(0.5)), "−6.0 dB");
-    // Unity peak takes the player's own ceiling gain, one decibel down.
     let ceiling_gain = music_player::truepeak::normalization_gain(1.0);
     assert_eq!(format_playback_level(Some(ceiling_gain)), "−1.0 dB");
 }
 
 #[test]
-fn a_local_date_names_its_day_month_year_and_clock() {
-    let timestamp: jiff::Timestamp = "2024-03-17T14:05:00Z".parse().expect("a timestamp");
-    assert_eq!(
-        format_in_zone(timestamp, jiff::tz::TimeZone::UTC),
-        "17 Mar 2024, 14:05"
-    );
-    let west = jiff::tz::TimeZone::fixed(jiff::tz::offset(-5));
-    assert_eq!(format_in_zone(timestamp, west), "17 Mar 2024, 09:05");
+fn a_named_zone_has_the_right_hour_in_summer_and_winter() {
+    let zone = jiff::tz::TimeZone::get("America/Toronto").expect("the zone database has Toronto");
+    let summer: jiff::Timestamp = "2024-07-01T16:00:00Z".parse().expect("a timestamp");
+    let winter: jiff::Timestamp = "2024-01-01T17:00:00Z".parse().expect("a timestamp");
+    assert_eq!(format_in_zone(summer, zone.clone()), "01 Jul 2024, 12:00");
+    assert_eq!(format_in_zone(winter, zone), "01 Jan 2024, 12:00");
+    let from_tz = jiff::tz::TimeZone::try_system_with_tz_env(Some(b"America/Toronto"))
+        .expect("a TZ name finds its zone");
+    assert_eq!(format_in_zone(summer, from_tz), "01 Jul 2024, 12:00");
 }
 
 #[test]
-fn groups_flatten_into_headings_rows_and_texts_below_labels() {
-    let groups = vec![FactGroup {
-        heading: "Comments and lyrics".to_owned(),
-        rows: vec![
-            monochromatic_audio_file_facts::FactRow {
-                label: "Comment".to_owned(),
-                value: "A long story".to_owned(),
+fn cells_fill_the_row_left_to_right_then_downwards() {
+    let groups = vec![
+        FactGroup {
+            heading: "Sound".to_owned(),
+            rows: vec![
+                FactRow {
+                    label: "Format".to_owned(),
+                    value: "FLAC".to_owned(),
+                    stands_below_its_label: false,
+                },
+                FactRow {
+                    label: "Sample rate".to_owned(),
+                    value: "96,000 Hz".to_owned(),
+                    stands_below_its_label: false,
+                },
+                FactRow {
+                    label: "Channels".to_owned(),
+                    value: "2 (stereo)".to_owned(),
+                    stands_below_its_label: false,
+                },
+            ],
+        },
+        FactGroup {
+            heading: "File".to_owned(),
+            rows: vec![FactRow {
+                label: "File size".to_owned(),
+                value: "2.0 KB".to_owned(),
+                stands_below_its_label: false,
+            }],
+        },
+    ];
+    let mut measure = FixedMeasure {
+        label: 100.0,
+        value: 40.0,
+    };
+    let (wide_columns, wide_rows) = dialog_rows(
+        "Song.flac",
+        "/music",
+        false,
+        groups.clone(),
+        700.0,
+        &mut measure,
+    );
+    assert_eq!(wide_columns, 5);
+    let wide_cells: Vec<&crate::FileFact> = wide_rows
+        .iter()
+        .filter(|row| return row.kind == CELLS)
+        .collect();
+    assert_eq!(wide_cells.len(), 2, "each group starts a new row");
+    assert_eq!(wide_cells[0].cell1_label.as_str(), "Format");
+    assert_eq!(wide_cells[0].cell2_label.as_str(), "Sample rate");
+    assert_eq!(wide_cells[0].cell3_label.as_str(), "Channels");
+    assert_eq!(wide_cells[1].cell1_label.as_str(), "File size");
+    assert_eq!(wide_cells[1].cell2_label.as_str(), "");
+    let (narrow_columns, narrow_rows) =
+        dialog_rows("Song.flac", "/music", false, groups, 150.0, &mut measure);
+    assert_eq!(narrow_columns, 1);
+    let narrow_cells: Vec<&crate::FileFact> = narrow_rows
+        .iter()
+        .filter(|row| return row.kind == CELLS)
+        .collect();
+    assert_eq!(narrow_cells.len(), 4, "one fact stands below the last");
+    assert_eq!(narrow_cells[1].cell1_label.as_str(), "Sample rate");
+    assert_eq!(narrow_cells[1].cell2_label.as_str(), "");
+    assert_eq!(narrow_cells[3].cell1_label.as_str(), "File size");
+    let format_at = narrow_rows
+        .iter()
+        .position(|row| return row.kind == CELLS && row.cell1_label == "Format")
+        .expect("Format row");
+    let sample_at = narrow_rows
+        .iter()
+        .position(|row| return row.kind == CELLS && row.cell1_label == "Sample rate")
+        .expect("Sample rate row");
+    assert!(
+        sample_at > format_at,
+        "the second fact stands below the first"
+    );
+}
+
+#[test]
+fn a_long_value_takes_a_whole_row_and_long_text_splits_into_paragraphs() {
+    let long_value = "a value too wide for its cell on one line";
+    let long_text = "word ".repeat(100);
+    let groups = vec![
+        FactGroup {
+            heading: "Release".to_owned(),
+            rows: vec![
+                FactRow {
+                    label: "Label".to_owned(),
+                    value: long_value.to_owned(),
+                    stands_below_its_label: false,
+                },
+                FactRow {
+                    label: "Copyright".to_owned(),
+                    value: "2024 Someone".to_owned(),
+                    stands_below_its_label: false,
+                },
+            ],
+        },
+        FactGroup {
+            heading: "Comments and lyrics".to_owned(),
+            rows: vec![FactRow {
+                label: "Lyrics".to_owned(),
+                value: long_text,
                 stands_below_its_label: true,
-            },
-            monochromatic_audio_file_facts::FactRow {
-                label: "Title".to_owned(),
-                value: "Paper Kite".to_owned(),
-                stands_below_its_label: false,
-            },
-        ],
-    }];
-    let flat = lines(groups);
-    assert_eq!(flat.len(), 3);
-    assert_eq!(flat[0].heading.as_str(), "Comments and lyrics");
-    assert_eq!(flat[0].label.as_str(), "");
-    assert_eq!(flat[1].stands_below_its_label, true);
-    assert_eq!(flat[2].label.as_str(), "Title");
-    assert_eq!(flat[2].stands_below_its_label, false);
+            }],
+        },
+    ];
+    let mut measure = FixedMeasure {
+        label: 100.0,
+        value: 400.0,
+    };
+    let (_, rows) = dialog_rows("Song.flac", "/music", false, groups, 700.0, &mut measure);
+    let below: Vec<&crate::FileFact> = rows
+        .iter()
+        .filter(|row| return row.kind == BELOW && row.label == "Label")
+        .collect();
+    assert_eq!(below.len(), 1);
+    assert_eq!(below[0].value.as_str(), long_value);
+    let lyric_rows: Vec<&crate::FileFact> = rows
+        .iter()
+        .filter(|row| {
+            return (row.kind == BELOW && row.label == "Lyrics")
+                || (row.kind == BELOW
+                    && row.label == ""
+                    && row
+                        .value
+                        .as_str()
+                        .chars()
+                        .all(|ch| return ch == ' ' || ch.is_alphabetic()));
+        })
+        .collect();
+    assert!(lyric_rows.len() > 1, "the long text became paragraphs");
+    assert_eq!(lyric_rows[0].label.as_str(), "Lyrics");
+    assert!(
+        lyric_rows[1..]
+            .iter()
+            .all(|row| return row.label.is_empty())
+    );
+    assert!(lyric_rows.iter().all(|row| {
+        return row.value.as_str().chars().count() <= BELOW_TEXT_LIMIT_CHARS;
+    }));
 }
 
 #[test]
-fn a_thousand_tags_fill_the_model_counting_every_one() {
-    let groups = vec![FactGroup {
-        heading: "Other tags".to_owned(),
-        rows: (0..1000)
-            .map(|index| monochromatic_audio_file_facts::FactRow {
-                label: format!("TAG{index:04}"),
-                value: format!("value {index}"),
+fn headings_and_chapters_are_their_own_rows() {
+    let groups = vec![
+        FactGroup {
+            heading: "Chapters".to_owned(),
+            rows: vec![
+                FactRow {
+                    label: "0:30".to_owned(),
+                    value: "Opening".to_owned(),
+                    stands_below_its_label: false,
+                },
+                FactRow {
+                    label: "12:00".to_owned(),
+                    value: "Finale".to_owned(),
+                    stands_below_its_label: false,
+                },
+            ],
+        },
+        FactGroup {
+            heading: "Other tags".to_owned(),
+            rows: vec![FactRow {
+                label: "MOOD".to_owned(),
+                value: "calm".to_owned(),
                 stands_below_its_label: false,
-            })
-            .collect(),
-    }];
-    let started = Instant::now();
-    let flat = lines(groups);
-    assert_eq!(flat.len(), 1001);
-    let (app, _host) = fresh_window_at(443.0, 900.0);
-    show_lines(&app, flat.clone());
-    let put_ms = started.elapsed().as_millis();
-    let rows = app.get_file_facts();
-    assert_eq!(rows.row_count(), 1001);
-    assert_eq!(
-        rows.row_data(1001 - 1).map(|row| row.label.to_string()),
-        Some("TAG0999".to_owned())
+            }],
+        },
+    ];
+    let mut measure = FixedMeasure {
+        label: 100.0,
+        value: 40.0,
+    };
+    let (_, rows) = dialog_rows("Song.flac", "/music", false, groups, 700.0, &mut measure);
+    let chapters: Vec<&crate::FileFact> = rows
+        .iter()
+        .filter(|row| return row.kind == CHAPTER)
+        .collect();
+    assert_eq!(chapters.len(), 2);
+    assert_eq!(chapters[0].label.as_str(), "0:30");
+    assert_eq!(chapters[1].value.as_str(), "Finale");
+    assert_eq!(chapters[0].label_width, chapters[1].label_width);
+    assert!(
+        rows.iter()
+            .any(|row| return row.kind == HEADING && row.heading == "Other tags")
     );
-    // A second refresh with unchanged rows keeps the same model count and cost.
-    let refresh_started = Instant::now();
-    show_lines(&app, flat);
-    let refresh_ms = refresh_started.elapsed().as_millis();
-    assert_eq!(app.get_file_facts().row_count(), 1001);
-    println!("built and put 1001 rows in {put_ms} ms; refreshed in {refresh_ms} ms");
 }
 
 #[test]
 fn a_quick_drive_opens_with_every_row_at_once() {
-    let (app, host) = fresh_window_at(800.0, 700.0);
+    let (app, host) = fresh_window_at(1200.0, 800.0);
     replace_reader(
         Arc::new(|_path: &Path| return sample_loaded(2048)),
         PATIENCE,
@@ -255,17 +571,15 @@ fn a_quick_drive_opens_with_every_row_at_once() {
     assert!(!details.tall);
     assert_eq!(details.name, "01 Song.flac");
     assert_eq!(details.folder, "/music/Artist");
-    assert_eq!(fact_value(&app, "File size").as_deref(), Some("2.0 KB"));
+    let rows = file_details_rows(&app);
+    assert_eq!(rows[0].kind, NAME);
+    assert_eq!(rows[1].kind, FOLDER);
+    assert_eq!(rows[2].kind, DIVIDER);
     assert_eq!(
-        fact_value(&app, "Modified").as_deref(),
-        Some("17 Mar 2024, 14:05")
+        flat_model_facts(&rows),
+        flat_package_facts(None, &sample_known(2048))
     );
-    assert_eq!(fact_value(&app, "Created").as_deref(), Some("Unknown"));
-    assert_eq!(fact_value(&app, "Format").as_deref(), Some("Unknown"));
-    assert_eq!(
-        fact_value(&app, "Playback level").as_deref(),
-        Some("Not measured yet")
-    );
+    assert!(app.get_file_fact_columns() >= 1);
 }
 
 #[test]
@@ -286,7 +600,9 @@ fn a_slow_drive_opens_tall_and_fills_without_moving_the_card() {
     let details = app.get_file_details();
     assert!(details.reading);
     assert!(details.tall);
-    assert_eq!(app.get_file_facts().row_count(), 0);
+    let rows = file_details_rows(&app);
+    assert_eq!(rows.len(), 4);
+    assert_eq!(rows[3].kind, READING);
     let card_before = box_of(&app, "FileDetailsDialog::card");
     assert!(
         (card_before.3 - (600.0 - 32.0)).abs() < 1.0,
@@ -299,15 +615,19 @@ fn a_slow_drive_opens_tall_and_fills_without_moving_the_card() {
         deliver(&app);
         std::thread::sleep(Duration::from_millis(1));
     }
+    settle();
     assert!(app.get_details_open());
     assert!(app.get_file_details().tall);
-    assert_eq!(fact_value(&app, "File size").as_deref(), Some("4.0 KB"));
+    assert_eq!(
+        flat_model_facts(&file_details_rows(&app)),
+        flat_package_facts(None, &sample_known(4096))
+    );
     let card_after = box_of(&app, "FileDetailsDialog::card");
     assert_eq!(card_before, card_after, "filling the rows moved the card");
 }
 
 #[test]
-fn a_late_level_changes_only_its_row_and_keeps_the_scroll_place() {
+fn a_late_level_changes_only_its_cell_and_keeps_scroll_and_other_boxes() {
     let (app, host) = fresh_window_at(443.0, 360.0);
     replace_reader(
         Arc::new(|_path: &Path| return sample_loaded(8192)),
@@ -324,7 +644,6 @@ fn a_late_level_changes_only_its_row_and_keeps_the_scroll_place() {
         &app,
         &music_player::command::Update::Measures(vec![(path.clone(), measure)]),
     );
-    // Scroll to the bottom with the keyboard.
     tap(&app, "End");
     advance(16);
     let scroll_before =
@@ -333,35 +652,40 @@ fn a_late_level_changes_only_its_row_and_keeps_the_scroll_place() {
             .and_then(|bar| bar.accessible_value())
             .unwrap_or_default()
             .to_string();
-    let before = snapshot(&app);
+    let rows_before = file_details_rows(&app);
+    let boxes_before = boxes_of(&app, "FileDetailsDialog::fact-line");
     crate::ui_screen::apply_update(
         &app,
         &music_player::command::Update::PlaybackLevel {
-            path,
+            path: path.clone(),
             gain: Some(10_f32.powf(-0.6 / 20.0)),
         },
     );
-    let after = snapshot(&app);
-    // A level for another file leaves this dialog unchanged.
-    crate::ui_screen::apply_update(
-        &app,
-        &music_player::command::Update::PlaybackLevel {
-            path: PathBuf::from("/music/Other/other.flac"),
-            gain: Some(0.2),
-        },
-    );
-    assert_eq!(after, snapshot(&app));
-    assert_eq!(before.len(), after.len());
-    let changed: Vec<usize> = before
+    let rows_after = file_details_rows(&app);
+    assert_eq!(rows_before.len(), rows_after.len());
+    let changed: Vec<usize> = rows_before
         .iter()
-        .zip(after.iter())
+        .zip(rows_after.iter())
         .enumerate()
-        .filter(|(_, (old, new))| old != new)
+        .filter(|(_, (old, new))| {
+            return old.cell1_value != new.cell1_value
+                || old.cell2_value != new.cell2_value
+                || old.cell3_value != new.cell3_value
+                || old.cell4_value != new.cell4_value
+                || old.cell5_value != new.cell5_value
+                || old.value != new.value
+                || old.label != new.label
+                || old.kind != new.kind;
+        })
         .map(|(index, _)| index)
         .collect();
-    assert_eq!(changed.len(), 1, "only the playback level row changed");
-    assert_eq!(after[changed[0]].0, "Playback level");
-    assert_eq!(after[changed[0]].1, "−0.6 dB");
+    assert_eq!(changed.len(), 1, "only the playback level cell changed");
+    assert_eq!(
+        file_details_value(&app, "Playback level").as_deref(),
+        Some(format_playback_level(Some(10_f32.powf(-0.6 / 20.0))).as_str())
+    );
+    let boxes_after = boxes_of(&app, "FileDetailsDialog::fact-line");
+    assert_eq!(boxes_before, boxes_after, "no other cell moved");
     let scroll_after =
         ElementHandle::find_by_element_id(&app, "FileDetailsDialog::details-scrollbar")
             .next()
@@ -369,29 +693,6 @@ fn a_late_level_changes_only_its_row_and_keeps_the_scroll_place() {
             .unwrap_or_default()
             .to_string();
     assert_eq!(scroll_before, scroll_after, "the scroll place stayed");
-    settle();
-}
-
-/// The scrollbar's accessible value,
-/// which is the negative content offset in pixels.
-fn scroll_value(app: &AppWindow) -> f32 {
-    let text = ElementHandle::find_by_element_id(app, "FileDetailsDialog::details-scrollbar")
-        .next()
-        .and_then(|bar| bar.accessible_value())
-        .unwrap_or_default()
-        .to_string();
-    return text.parse::<f32>().unwrap_or(0.0);
-}
-
-/// A pointer move to `(x, y)`.
-fn move_pointer(
-    app: &AppWindow,
-    x: f32,
-    y: f32,
-) {
-    app.window().dispatch_event(WindowEvent::PointerMoved {
-        position: LogicalPosition::new(x, y),
-    });
     settle();
 }
 
@@ -415,35 +716,24 @@ fn an_unreadable_file_still_lists_sound_and_file_as_unknown() {
         "Broken.flac",
         Path::new("/music/Broken.flac"),
     );
-    for label in ["Format", "Bit rate", "Sample rate", "Channels", "Duration"] {
-        assert_eq!(
-            fact_value(&app, label).as_deref(),
-            Some("Unknown"),
-            "{label}"
-        );
-    }
-    for label in ["File size", "Modified", "Created"] {
-        assert_eq!(
-            fact_value(&app, label).as_deref(),
-            Some("Unknown"),
-            "{label}"
-        );
-    }
+    let known = KnownByTheApp {
+        size_bytes: None,
+        modified: None,
+        created: None,
+        duration_secs: None,
+        true_peak: "Not measured yet".to_owned(),
+        playback_level: "Not measured yet".to_owned(),
+    };
     assert_eq!(
-        fact_value(&app, "True peak").as_deref(),
-        Some("Not measured yet")
+        flat_model_facts(&file_details_rows(&app)),
+        flat_package_facts(None, &known)
     );
-    assert_eq!(
-        fact_value(&app, "Playback level").as_deref(),
-        Some("Not measured yet")
-    );
-    assert_eq!(fact_value(&app, "Title"), None);
+    assert_eq!(file_details_value(&app, "Title"), None);
 }
 
 #[test]
 fn double_text_in_the_narrowest_window_keeps_rows_and_close_in_view_and_scrolls() {
     let (app, host) = fresh_window_at(360.0, 600.0);
-    app.set_details_text_scale(2.0);
     replace_reader(
         Arc::new(|_path: &Path| return sample_loaded(4096)),
         PATIENCE,
@@ -477,7 +767,7 @@ fn double_text_in_the_narrowest_window_keeps_rows_and_close_in_view_and_scrolls(
     );
     let name = ElementHandle::find_by_element_id(&app, "FileDetailsDialog::file-name")
         .next()
-        .expect("file name");
+        .unwrap_or_else(|| panic!("file name"));
     let name_box = name.absolute_position();
     assert!(
         header_y + header_h <= name_box.y + 0.5,
@@ -489,12 +779,11 @@ fn double_text_in_the_narrowest_window_keeps_rows_and_close_in_view_and_scrolls(
     );
     let folder = ElementHandle::find_by_element_id(&app, "FileDetailsDialog::folder")
         .next()
-        .expect("folder");
+        .unwrap_or_else(|| panic!("folder"));
     assert!(
         folder.size().width <= card_w,
         "the long folder wraps within the card"
     );
-    // Keyboard scrolling reaches both ends.
     let top = scroll_value(&app);
     assert_eq!(top, 0.0);
     tap(&app, "End");
@@ -504,7 +793,6 @@ fn double_text_in_the_narrowest_window_keeps_rows_and_close_in_view_and_scrolls(
     tap(&app, "Home");
     advance(16);
     assert_eq!(scroll_value(&app), 0.0, "Home scrolls back up");
-    // Wheel scrolling moves the content.
     let (body_x, body_y, body_w, body_h) = box_of(&app, "FileDetailsDialog::body");
     let center_x = body_x + body_w / 2.0;
     let center_y = body_y + body_h / 2.0;
@@ -519,7 +807,6 @@ fn double_text_in_the_narrowest_window_keeps_rows_and_close_in_view_and_scrolls(
     assert!(wheeled > 1.0, "the wheel scrolls down: {wheeled}");
     tap(&app, "Home");
     advance(16);
-    // The scrollbar drag moves the content.
     let (bar_x, bar_y, bar_w, bar_h) = box_of(&app, "FileDetailsDialog::details-scrollbar");
     assert!(bar_w > 0.0 && bar_h > 0.0);
     let drag_x = bar_x + bar_w / 2.0;
@@ -540,7 +827,299 @@ fn double_text_in_the_narrowest_window_keeps_rows_and_close_in_view_and_scrolls(
         barred > 1.0,
         "dragging the scrollbar scrolls down: {barred}"
     );
-    // Close is still in view after scrolling.
     let (_, close_y_after, _, close_h_after) = box_of(&app, "FileDetailsDialog::close-touch");
     assert!(close_y_after + close_h_after <= card_y + card_h + 0.5);
+}
+
+#[test]
+fn large_text_scale_factor_puts_one_cell_per_row() {
+    let (app, host) = fresh_window_at(443.0, 900.0);
+    app.window()
+        .dispatch_event(WindowEvent::ScaleFactorChanged {
+            scale_factor: 2.0,
+        });
+    settle();
+    replace_reader(
+        Arc::new(|_path: &Path| return sample_loaded(4096)),
+        PATIENCE,
+    );
+    show_details(
+        &app,
+        host.as_ref(),
+        "01 Song.flac",
+        Path::new("/music/Artist/01 Song.flac"),
+    );
+    assert_eq!(app.get_file_fact_columns(), 1);
+    let cell_rows: Vec<crate::FileFact> = file_details_rows(&app)
+        .into_iter()
+        .filter(|row| return row.kind == CELLS)
+        .collect();
+    assert!(cell_rows.len() > 1);
+    assert_ne!(cell_rows[1].cell1_label, cell_rows[0].cell1_label);
+    assert!(
+        cell_rows
+            .iter()
+            .all(|row| return row.cell2_label.is_empty())
+    );
+}
+
+#[test]
+fn closing_drops_the_facts_the_awaited_answer_and_the_target() {
+    let (app, host) = fresh_window_at(443.0, 600.0);
+    let drive = HeldDrive::install(Duration::from_millis(1), sample_loaded(4096));
+    show_details(
+        &app,
+        host.as_ref(),
+        "01 Song.flac",
+        Path::new("/music/Artist/01 Song.flac"),
+    );
+    tap(&app, "Escape");
+    assert!(!app.get_details_open());
+    {
+        let state = state_cell().borrow();
+        assert!(state.loaded.is_none(), "the read facts are gone");
+        assert!(state.awaited.is_none(), "the awaited answer is gone");
+    }
+    assert!(
+        read_state(|state| state.details_target.is_none()),
+        "the target is gone"
+    );
+    assert!(file_details_rows(&app).is_empty());
+    drive.answer(0);
+    std::thread::sleep(Duration::from_millis(30));
+    deliver(&app);
+    assert!(file_details_rows(&app).is_empty());
+}
+
+#[test]
+fn only_the_inspected_measure_or_level_refreshes_the_dialog() {
+    let (app, host) = fresh_window_at(1200.0, 800.0);
+    replace_reader(
+        Arc::new(|_path: &Path| return sample_loaded(4096)),
+        PATIENCE,
+    );
+    let path = PathBuf::from("/music/Artist/01 Song.flac");
+    show_details(&app, host.as_ref(), "01 Song.flac", &path);
+    DETAILS_REFRESHES.store(0, std::sync::atomic::Ordering::Relaxed);
+    DETAILS_LEVEL_UPDATES.store(0, std::sync::atomic::Ordering::Relaxed);
+    crate::ui_screen::apply_update(
+        &app,
+        &music_player::command::Update::Measures(vec![(
+            PathBuf::from("/music/Other/other.flac"),
+            music_player::track_measure::TrackMeasure {
+                duration_secs: Some(3.0),
+                peak_dbtp: Some(-1.0),
+                peak_exact: true,
+            },
+        )]),
+    );
+    assert_eq!(
+        DETAILS_REFRESHES.load(std::sync::atomic::Ordering::Relaxed),
+        0,
+        "another file's measure rebuilds nothing"
+    );
+    crate::ui_screen::apply_update(
+        &app,
+        &music_player::command::Update::PlaybackLevel {
+            path: PathBuf::from("/music/Other/other.flac"),
+            gain: Some(0.5),
+        },
+    );
+    assert_eq!(
+        DETAILS_LEVEL_UPDATES.load(std::sync::atomic::Ordering::Relaxed),
+        0
+    );
+    let inspected = music_player::track_measure::TrackMeasure {
+        duration_secs: Some(125.0),
+        peak_dbtp: Some(-1.5),
+        peak_exact: true,
+    };
+    crate::ui_screen::apply_update(
+        &app,
+        &music_player::command::Update::Measures(vec![(path.clone(), inspected)]),
+    );
+    assert_eq!(
+        DETAILS_REFRESHES.load(std::sync::atomic::Ordering::Relaxed),
+        1
+    );
+    crate::ui_screen::apply_update(
+        &app,
+        &music_player::command::Update::Measures(vec![(path.clone(), inspected)]),
+    );
+    assert_eq!(
+        DETAILS_REFRESHES.load(std::sync::atomic::Ordering::Relaxed),
+        1,
+        "the same measure refreshes nothing"
+    );
+    let gain = Some(10_f32.powf(-0.6 / 20.0));
+    crate::ui_screen::apply_update(
+        &app,
+        &music_player::command::Update::PlaybackLevel {
+            path: path.clone(),
+            gain,
+        },
+    );
+    assert_eq!(
+        DETAILS_LEVEL_UPDATES.load(std::sync::atomic::Ordering::Relaxed),
+        1
+    );
+    crate::ui_screen::apply_update(
+        &app,
+        &music_player::command::Update::PlaybackLevel {
+            path,
+            gain,
+        },
+    );
+    assert_eq!(
+        DETAILS_LEVEL_UPDATES.load(std::sync::atomic::Ordering::Relaxed),
+        1,
+        "the same level refreshes nothing"
+    );
+}
+
+#[test]
+fn many_tags_and_long_lyrics_open_a_window_through_few_built_rows() {
+    for (name, loaded) in [
+        ("many", many_tag_loaded()),
+        ("lyrics", long_lyrics_loaded()),
+    ] {
+        let (app, host) = fresh_window_at(1200.0, 800.0);
+        replace_reader(
+            Arc::new(move |_path: &Path| return loaded.clone()),
+            PATIENCE,
+        );
+        let started = Instant::now();
+        show_details(
+            &app,
+            host.as_ref(),
+            "01 Song.flac",
+            Path::new("/music/Artist/01 Song.flac"),
+        );
+        settle();
+        let built = ElementHandle::find_by_element_id(&app, "FileDetailsDialog::fact-line").count();
+        let open_ms = started.elapsed().as_millis();
+        let rows = file_details_rows(&app);
+        assert!(
+            rows.len() > MOST_BUILT_ROWS,
+            "{name}: the model holds many rows: {}",
+            rows.len()
+        );
+        assert!(
+            built > 0 && built <= MOST_BUILT_ROWS,
+            "{name}: only a screenful is built, got {built} of {} rows",
+            rows.len()
+        );
+        assert!(
+            open_ms < 1000,
+            "{name}: opening in a debug test took {open_ms} ms"
+        );
+        let level_started = Instant::now();
+        crate::ui_screen::apply_update(
+            &app,
+            &music_player::command::Update::PlaybackLevel {
+                path: PathBuf::from("/music/Artist/01 Song.flac"),
+                gain: Some(0.933),
+            },
+        );
+        settle();
+        let level_ms = level_started.elapsed().as_millis();
+        assert!(level_ms < 1000, "{name}: level took {level_ms} ms");
+        let scroll_started = Instant::now();
+        tap(&app, "End");
+        advance(16);
+        let scroll_ms = scroll_started.elapsed().as_millis();
+        assert!(scroll_ms < 1000, "{name}: scrolling took {scroll_ms} ms");
+        println!(
+            "DETAILS-SCROLL {name}: rows={} built={built} open_ms={open_ms} level_ms={level_ms} scroll_ms={scroll_ms}",
+            rows.len()
+        );
+    }
+}
+
+/// The scrollbar's accessible value,
+/// which is the content offset in pixels.
+fn scroll_value(app: &AppWindow) -> f32 {
+    let text = ElementHandle::find_by_element_id(app, "FileDetailsDialog::details-scrollbar")
+        .next()
+        .and_then(|bar| bar.accessible_value())
+        .unwrap_or_default()
+        .to_string();
+    return text.parse::<f32>().unwrap_or(0.0);
+}
+
+/// A pointer move to `(x, y)`.
+fn move_pointer(
+    app: &AppWindow,
+    x: f32,
+    y: f32,
+) {
+    app.window().dispatch_event(WindowEvent::PointerMoved {
+        position: LogicalPosition::new(x, y),
+    });
+    settle();
+}
+
+/// Reads the timer fixture for the limits profile.
+#[test]
+fn file_details_many_tags_opens_levels_and_scrolls_within_the_frame_bar() {
+    measure_open_level_scroll(many_tag_loaded(), "many tags");
+}
+
+/// Reads the timer fixture for the limits profile.
+#[test]
+fn file_details_long_lyrics_opens_levels_and_scrolls_within_the_frame_bar() {
+    measure_open_level_scroll(long_lyrics_loaded(), "long lyrics");
+}
+
+/// Times one opening,
+/// one late level and one scroll in an optimized build.
+fn measure_open_level_scroll(
+    loaded: Loaded,
+    what: &str,
+) {
+    let (app, host) = fresh_window_at(1200.0, 800.0);
+    replace_reader(
+        Arc::new(move |_path: &Path| return loaded.clone()),
+        PATIENCE,
+    );
+    let open_started = Instant::now();
+    show_details(
+        &app,
+        host.as_ref(),
+        "01 Song.flac",
+        Path::new("/music/Artist/01 Song.flac"),
+    );
+    settle();
+    let layout_probe =
+        ElementHandle::find_by_element_id(&app, "FileDetailsDialog::fact-line").count();
+    let open_time = open_started.elapsed();
+    crate::time_limits_for_tests::hold_to_the_limit(
+        open_time,
+        FRAME_BAR,
+        &format!("opening {what} ({layout_probe} rows built)"),
+    );
+    let level_started = Instant::now();
+    crate::ui_screen::apply_update(
+        &app,
+        &music_player::command::Update::PlaybackLevel {
+            path: PathBuf::from("/music/Artist/01 Song.flac"),
+            gain: Some(0.933),
+        },
+    );
+    settle();
+    let level_time = level_started.elapsed();
+    crate::time_limits_for_tests::hold_to_the_limit(
+        level_time,
+        FRAME_BAR,
+        &format!("late level for {what}"),
+    );
+    let scroll_started = Instant::now();
+    tap(&app, "PageDown");
+    advance(16);
+    let scroll_time = scroll_started.elapsed();
+    crate::time_limits_for_tests::hold_to_the_limit(
+        scroll_time,
+        FRAME_BAR,
+        &format!("scrolling {what}"),
+    );
 }

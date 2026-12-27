@@ -408,15 +408,20 @@ export component AppWindow inherits Window {
     callback folder-write-notice-learn-more(string);
     in property <FileDetails> file-details;
     in property <[FileFact]> file-facts;
-    // Multiplier for the dialog's text; 2.0 reproduces the 200 percent capture.
-    in property <float> details-text-scale: 1.0;
+    in property <int> file-fact-columns: 1;
     in-out property <bool> details-open;
     callback details-closed();
+    callback details-layout-changed();
     changed details-open => {
         if (root.details-open) {
             details-panel.reset(Focus.ring-visible);
         } else {
             root.details-closed();
+        }
+    }
+    changed width => {
+        if (root.details-open) {
+            root.details-layout-changed();
         }
     }
     callback menu-request(int);
@@ -1132,7 +1137,7 @@ export component AppWindow inherits Window {
         visible: root.details-open;
         details: root.file-details;
         facts: root.file-facts;
-        text-scale: root.details-text-scale;
+        columns: root.file-fact-columns;
         dismiss => { root.details-open = false; }
     }
 

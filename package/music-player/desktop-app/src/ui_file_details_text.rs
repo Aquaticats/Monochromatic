@@ -2,14 +2,10 @@
 //! dates,
 //! playback level,
 //! true peak,
-//! and the flattening of the shared package's groups into one row model.
+//! and the app-known values.
 
-/// Imports the facts package's group and app-knowledge types.
-use monochromatic_audio_file_facts::{
-    FactGroup,
-    KnownByTheApp,
-    ordered_groups,
-};
+/// Imports the facts package's app-knowledge type.
+use monochromatic_audio_file_facts::KnownByTheApp;
 /// Imports the peak formatting the app already uses.
 use music_player::track_measure::{
     MINUS_SIGN,
@@ -17,8 +13,6 @@ use music_player::track_measure::{
     format_peak_dbtp,
 };
 
-/// Imports the generated flat row type.
-use crate::FileFact;
 /// Imports the screen state that holds measures and the watched path.
 use crate::ui_screen_view::ScreenState;
 
@@ -103,41 +97,4 @@ pub(super) fn known_for(
         true_peak: true_peak_text(measure.as_ref()),
         playback_level: format_playback_level(screen.details_playback_level),
     };
-}
-
-/// Turns the package's groups into one flat model of heading,
-/// row and below-label lines.
-pub(super) fn lines(groups: Vec<FactGroup>) -> Vec<FileFact> {
-    let mut out: Vec<FileFact> = Vec::new();
-    for group in groups {
-        if !group.heading.is_empty() {
-            out.push(FileFact {
-                heading: group.heading.as_str().into(),
-                label: "".into(),
-                value: "".into(),
-                stands_below_its_label: false,
-            });
-        }
-        for row in group.rows {
-            out.push(FileFact {
-                heading: "".into(),
-                label: row.label.as_str().into(),
-                value: row.value.as_str().into(),
-                stands_below_its_label: row.stands_below_its_label,
-            });
-        }
-    }
-    return out;
-}
-
-/// The lines of the current opening with the app's latest measures.
-pub(super) fn current_lines(
-    screen: &ScreenState,
-    facts: Option<&monochromatic_audio_file_facts::AudioFileFacts>,
-    size_bytes: Option<u64>,
-    modified: &Option<String>,
-    created: &Option<String>,
-) -> Vec<FileFact> {
-    let known = known_for(screen, size_bytes, modified, created);
-    return lines(ordered_groups(facts, &known));
 }

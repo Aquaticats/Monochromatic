@@ -48,6 +48,7 @@ use crate::ui_test_support::{
     RecordingHost,
     advance,
     chord,
+    file_details_value,
     focus_label,
     fresh_window_at,
     load_library,
@@ -1041,29 +1042,31 @@ impl crate::ui_menu::FileEffects for FakeEffects {
 
 /// What:
 /// `toast_texts` lists the texts of the toasts on screen.
+/// What:
+/// `package_duration` returns the package's Duration word for an app duration.
+fn package_duration(secs: Option<f64>) -> String {
+    let known = monochromatic_audio_file_facts::KnownByTheApp {
+        size_bytes: None,
+        modified: None,
+        created: None,
+        duration_secs: secs,
+        true_peak: String::new(),
+        playback_level: String::new(),
+    };
+    return monochromatic_audio_file_facts::ordered_groups(None, &known)
+        .into_iter()
+        .flat_map(|group| return group.rows)
+        .find(|row| return row.label == "Duration")
+        .map(|row| return row.value)
+        .unwrap_or_default();
+}
+
 fn toast_texts(app: &AppWindow) -> Vec<String> {
     return app
         .get_feedback_items()
         .iter()
         .map(|item| return item.text.to_string())
         .collect();
-}
-
-/// What:
-/// `fact_value` gives the value of the File details row named `label`.
-fn fact_value(
-    app: &AppWindow,
-    label: &str,
-) -> Option<String> {
-    let rows = app.get_file_facts();
-    for index in 0..rows.row_count() {
-        if let Some(row) = rows.row_data(index)
-            && row.label.as_str() == label
-        {
-            return Some(row.value.to_string());
-        }
-    }
-    return None;
 }
 
 /// What:
@@ -1174,9 +1177,12 @@ fn file_details_stay_open_on_the_requested_row_and_follow_its_measurements() {
         details.folder,
         path.parent().expect("a folder").display().to_string()
     );
-    assert_eq!(fact_value(&app, "Duration").as_deref(), Some("Unknown"));
     assert_eq!(
-        fact_value(&app, "True peak").as_deref(),
+        file_details_value(&app, "Duration").as_deref(),
+        Some(package_duration(None).as_str())
+    );
+    assert_eq!(
+        file_details_value(&app, "True peak").as_deref(),
         Some("Not measured yet")
     );
     // Feed the same updates as the background analysis, first estimated and then exact.
@@ -1190,10 +1196,13 @@ fn file_details_stay_open_on_the_requested_row_and_follow_its_measurements() {
             &app,
             &music_player::command::Update::Measures(vec![(path.clone(), measure)]),
         );
-        assert_eq!(fact_value(&app, "Duration").as_deref(), Some("2:05"));
+        assert_eq!(
+            file_details_value(&app, "Duration").as_deref(),
+            Some(package_duration(Some(125.0)).as_str())
+        );
         let suffix = if exact { "" } else { " (sampled)" };
         assert_eq!(
-            fact_value(&app, "True peak").as_deref(),
+            file_details_value(&app, "True peak").as_deref(),
             Some(format!("−1.5 dBTP{suffix}").as_str())
         );
     }
@@ -1317,13 +1326,14 @@ fn file_details_close_button_and_backdrop_dismiss_without_playing_a_track() {
             left_click(&app, x + width / 2.0, y + height / 2.0);
         }
         assert!(!app.get_details_open());
-        assert!(
-            !host
-                .sent_texts()
-                .iter()
-                .any(|text| text == "play" || text == "toggle" || text == "select 0"),
-            "closing file details plays nothing: {:?}",
-            host.sent_texts()
+        let path = read_state(|state| return state.paths[0].clone());
+        assert_eq!(
+            host.sent_texts(),
+            [
+                format!("watch-details {}", path.display()),
+                "watch-details none".to_owned()
+            ],
+            "the dialog watches its file and stops when it closes"
         );
     }
 }

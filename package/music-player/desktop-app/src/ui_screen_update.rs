@@ -221,14 +221,27 @@ pub(crate) fn apply_update(
         } => {
             // Only the open dialog for this file takes its own level.
             if read_screen().details_target.as_deref() == Some(path.as_path()) {
-                write_screen().details_playback_level = *gain;
-                crate::ui_file_details::refresh_details(app);
+                let changed = {
+                    let mut screen = write_screen();
+                    if screen.details_playback_level != *gain {
+                        screen.details_playback_level = *gain;
+                        true
+                    } else {
+                        false
+                    }
+                };
+                if changed {
+                    crate::ui_file_details::refresh_playback_level(app);
+                }
             }
         }
         Update::Measures(measures) | Update::CachedMeasures(measures) => {
-            let shown_changed = {
+            let (shown_changed, details_changed) = {
                 let mut state = write_screen();
+                let target = state.details_target.clone();
+                let before = target.as_deref().and_then(|path| state.measures.get(path));
                 apply_measures(&mut state.measures, measures);
+                let after = target.as_deref().and_then(|path| state.measures.get(path));
                 let mut shown_changed = state.measures_touch_selected_page(measures);
                 // An installed decoder can disappear while its old measurements remain available.
                 if let Update::Measures(current) = update {
@@ -239,10 +252,12 @@ pub(crate) fn apply_update(
                         }
                     }
                 }
-                shown_changed
+                (shown_changed, before != after)
             };
             // The inspected path can still be visible in the dialog after a change of page.
-            crate::ui_file_details::refresh_details(app);
+            if details_changed {
+                crate::ui_file_details::refresh_details(app);
+            }
             if shown_changed {
                 crate::ui_screen_throttle::project_soon(app);
             }

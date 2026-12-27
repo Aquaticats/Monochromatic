@@ -51,7 +51,7 @@ anyhow = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
 directories = { workspace = true }
 # Formats file dates in the person's own time zone (src/ui_file_details.rs). The catalog already holds jiff.
-jiff = { workspace = true, default-features = false, features = ["std", "tz-system"] }
+jiff = { workspace = true, default-features = false, features = ["std", "tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo"] }
 # Same Slint release family as slint: the Shuffle label is split and balanced through the
 # parley font context Slint lays it out in, so measured widths match drawn widths (issue 6942).
 # Exact pinned in the catalog because the public sharedparley API moves with Slint releases.

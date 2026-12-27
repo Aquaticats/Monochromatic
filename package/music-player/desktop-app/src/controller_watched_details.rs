@@ -32,7 +32,8 @@ impl Controller {
             self.watched_details = None;
             return;
         };
-        let gain = self.level_of(&watched, false);
+        // known_gain is the one source: the facts already took every drained decision over.
+        let gain = self.known_gain(&watched);
         self.watched_details = Some(watched.clone());
         self.emit(Update::PlaybackLevel {
             path: watched,
@@ -40,21 +41,18 @@ impl Controller {
         });
     }
 
-    /// The watched file's gain when `measures` names it,
-    /// preferring the newest sweep measurement or the known cache as asked.
+    /// The watched file's gain when `measures` names it.
+    /// Why:
+    /// a sweep report drains its measurements into the facts before this reads the known gain.
     pub(crate) fn watched_level_in(
         &self,
         measures: &[(PathBuf, TrackMeasure)],
-        prefer_measured: bool,
     ) -> Option<(PathBuf, Option<f32>)> {
         let found = self.watched_details.as_ref().filter(|candidate| {
             return measures.iter().any(|(path, _)| return path == *candidate);
         });
         let watched = found?;
-        return Some((
-            watched.to_path_buf(),
-            self.level_of(watched, prefer_measured),
-        ));
+        return Some((watched.to_path_buf(), self.known_gain(watched)));
     }
 
     /// Send a watched level that arrived with a sweep report.
@@ -84,19 +82,5 @@ impl Controller {
             path: path.to_path_buf(),
             gain: Some(gain),
         });
-    }
-
-    /// The gain of `path` from the drained facts or the newest measured decision.
-    fn level_of(
-        &self,
-        path: &Path,
-        prefer_measured: bool,
-    ) -> Option<f32> {
-        let measured = self.music_folder_start.measured_gain(path);
-        let known = self.known_gain(path);
-        if prefer_measured {
-            return measured.or(known);
-        }
-        return known.or(measured);
     }
 }

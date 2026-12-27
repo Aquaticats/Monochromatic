@@ -4,8 +4,12 @@
 //! keeps the card still on a slow one,
 //! and keeps later measured peaks and playback levels current.
 
-/// Imports the facts package's stored facts type.
-use monochromatic_audio_file_facts::AudioFileFacts;
+/// Imports the facts package's stored facts and group types.
+use monochromatic_audio_file_facts::{
+    AudioFileFacts,
+    FactGroup,
+    ordered_groups,
+};
 /// Imports the command that tells the engine which file details is open.
 use music_player::command::Command;
 /// Imports the Slint model and window handle traits.
@@ -37,20 +41,30 @@ use crate::ui_screen::{
     read_screen,
     write_screen,
 };
-/// Imports the window and the generated row types.
+/// Imports the window and the generated row details.
 use crate::{
     AppWindow,
     FileDetails,
-    FileFact,
 };
 
-/// The pure text and row model of the dialog (`src/ui_file_details_text.rs`).
+/// The row-of-cells layout (`src/ui_file_details_cells.rs`).
+#[path = "ui_file_details_cells.rs"]
+mod cells;
+/// The Slint font-context measure (`src/ui_file_details_measure.rs`).
+#[path = "ui_file_details_measure.rs"]
+mod measure;
+/// The pure text and app-known values (`src/ui_file_details_text.rs`).
 #[path = "ui_file_details_text.rs"]
 mod text;
-/// Imports what the dialog asks of that text.
+/// Imports what the dialog asks of those modules.
+use self::cells::{
+    BELOW,
+    CELLS,
+};
 use self::text::{
-    current_lines,
     format_local_time,
+    format_playback_level,
+    known_for,
 };
 
 /// What one worker read:
@@ -107,72 +121,168 @@ thread_local! {
     })));
 }
 
+/// Counts measure refreshes made for the open dialog in tests.
+#[cfg(test)]
+pub(crate) static DETAILS_REFRESHES: std::sync::atomic::AtomicUsize =
+    std::sync::atomic::AtomicUsize::new(0);
+
+/// Counts playback-level cell updates made for the open dialog in tests.
+#[cfg(test)]
+pub(crate) static DETAILS_LEVEL_UPDATES: std::sync::atomic::AtomicUsize =
+    std::sync::atomic::AtomicUsize::new(0);
+
 /// This thread's state cell.
 fn state_cell() -> &'static RefCell<State> {
     return STATE.with(Clone::clone);
 }
 
-/// Writes the lines into the model,
-/// changing only rows whose text changed when the shape is unchanged.
-fn show_lines(
-    window: &AppWindow,
-    new_lines: Vec<FileFact>,
-) {
-    let model = window.get_file_facts();
-    let same_shape = model.row_count() == new_lines.len()
-        && new_lines.iter().enumerate().all(|(index, line)| {
-            return model.row_data(index).is_some_and(|old| {
-                return old.heading == line.heading
-                    && old.label == line.label
-                    && old.stands_below_its_label == line.stands_below_its_label;
-            });
-        });
-    if !same_shape {
-        window.set_file_facts(model_of(new_lines));
-        return;
-    }
-    for (index, line) in new_lines.into_iter().enumerate() {
-        let changed = model.row_data(index).is_some_and(|old| {
-            return old.value != line.value;
-        });
-        if changed {
-            model.set_row_data(index, line);
-        }
-    }
-}
-
-/// The lines of the open dialog from its loaded facts.
-fn lines_for_dialog(
-    screen: &crate::ui_screen_view::ScreenState,
-    loaded: &Loaded,
-) -> Vec<FileFact> {
-    return current_lines(
-        screen,
-        loaded.facts.as_ref(),
+/// Builds the package groups of the current facts with the app's latest values.
+fn current_groups() -> Option<Vec<FactGroup>> {
+    let state = state_cell().borrow();
+    let loaded = state.loaded.as_ref()?;
+    let screen = read_screen();
+    let known = known_for(
+        &screen,
         loaded.size_bytes,
         &loaded.modified,
         &loaded.created,
     );
+    return Some(ordered_groups(loaded.facts.as_ref(), &known));
+}
+
+/// Rebuilds the list model at the window's current width.
+fn build_model(
+    window: &AppWindow,
+    reading: bool,
+) {
+    let details = window.get_file_details();
+    let groups = if reading {
+        Vec::new()
+    } else {
+        current_groups().unwrap_or_default()
+    };
+    let (columns, rows) = measure::rows_for_window(
+        window,
+        details.name.as_str(),
+        details.folder.as_str(),
+        reading,
+        groups,
+    );
+    window.set_file_fact_columns(i32::try_from(columns).unwrap_or(1));
+    window.set_file_facts(model_of(rows));
+}
+
+/// Updates one fact's value inside the existing model rows.
+fn update_fact_value(
+    window: &AppWindow,
+    label: &str,
+    value: &str,
+) {
+    let model = window.get_file_facts();
+    for index in 0..model.row_count() {
+        let Some(mut row) = model.row_data(index) else {
+            continue;
+        };
+        if row.kind == CELLS {
+            let mut found = false;
+            for slot in 0..5 {
+                let (cell_label, cell_value, set) = match slot {
+                    0 => (row.cell1_label.clone(), row.cell1_value.clone(), 0),
+                    1 => (row.cell2_label.clone(), row.cell2_value.clone(), 1),
+                    2 => (row.cell3_label.clone(), row.cell3_value.clone(), 2),
+                    3 => (row.cell4_label.clone(), row.cell4_value.clone(), 3),
+                    _ => (row.cell5_label.clone(), row.cell5_value.clone(), 4),
+                };
+                if cell_label.as_str() != label {
+                    continue;
+                }
+                if cell_value.as_str() == value {
+                    return;
+                }
+                match set {
+                    0 => row.cell1_value = value.into(),
+                    1 => row.cell2_value = value.into(),
+                    2 => row.cell3_value = value.into(),
+                    3 => row.cell4_value = value.into(),
+                    _ => row.cell5_value = value.into(),
+                }
+                found = true;
+                break;
+            }
+            if found {
+                model.set_row_data(index, row);
+                return;
+            }
+        } else if row.kind == BELOW && row.label.as_str() == label {
+            if row.value.as_str() == value {
+                return;
+            }
+            row.value = value.into();
+            model.set_row_data(index, row);
+            return;
+        }
+    }
 }
 
 /// What:
 /// Fill in the measure of the inspected track,
-/// including later analysis results and their playback level.
+/// including later analysis results.
 /// Why:
 /// Measurements arrive by path even when playback or the queue moves elsewhere.
 pub(crate) fn refresh_details(window: &AppWindow) {
     if !window.get_details_open() {
         return;
     }
-    let new_lines = {
-        let state = state_cell().borrow();
-        let Some(loaded) = state.loaded.as_ref() else {
-            return;
-        };
-        let screen = read_screen();
-        lines_for_dialog(&screen, loaded)
+    let Some(groups) = current_groups() else {
+        return;
     };
-    show_lines(window, new_lines);
+    #[cfg(test)]
+    DETAILS_REFRESHES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    for group in groups {
+        if group.heading != "Sound" {
+            continue;
+        }
+        for row in group.rows {
+            if matches!(row.label.as_str(), "Bit rate" | "Duration" | "True peak") {
+                update_fact_value(window, &row.label, &row.value);
+            }
+        }
+    }
+}
+
+/// Updates only the playback level cell from the watched decision gain.
+pub(crate) fn refresh_playback_level(window: &AppWindow) {
+    if !window.get_details_open() {
+        return;
+    }
+    let level = format_playback_level(read_screen().details_playback_level);
+    #[cfg(test)]
+    DETAILS_LEVEL_UPDATES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    update_fact_value(window, "Playback level", &level);
+}
+
+/// Rebuilds the rows when the window width or text scale changes.
+pub(crate) fn layout_changed(window: &AppWindow) {
+    if !window.get_details_open() {
+        return;
+    }
+    build_model(window, window.get_file_details().reading);
+}
+
+/// Drops the read facts and target when the dialog closes.
+pub(crate) fn dialog_closed(window: &AppWindow) {
+    {
+        let mut state = state_cell().borrow_mut();
+        state.awaited = None;
+        state.loaded = None;
+    }
+    {
+        let mut screen = write_screen();
+        screen.details_target = None;
+        screen.details_playback_level = None;
+    }
+    window.set_file_facts(model_of(Vec::new()));
+    window.set_file_fact_columns(1);
 }
 
 /// Reads the metadata and every fact of one file on the worker thread.
@@ -221,14 +331,11 @@ fn deliver(window: &AppWindow) {
     if !window.get_details_open() {
         return;
     }
-    {
-        let mut state = state_cell().borrow_mut();
-        state.loaded = Some(loaded);
-    }
+    state_cell().borrow_mut().loaded = Some(loaded);
     let mut details = window.get_file_details();
     details.reading = false;
     window.set_file_details(details);
-    refresh_details(window);
+    build_model(window, false);
     tracing::debug!("file details facts arrived");
 }
 
@@ -271,17 +378,6 @@ fn ask(
     };
 }
 
-/// The lines of a quick opening,
-/// after `show_details` stored what it read.
-fn quick_lines() -> Vec<FileFact> {
-    let state = state_cell().borrow();
-    let Some(loaded) = state.loaded.as_ref() else {
-        return Vec::new();
-    };
-    let screen = read_screen();
-    return lines_for_dialog(&screen, loaded);
-}
-
 /// What:
 /// Open on the requested row and read its facts away from the window thread.
 /// Why:
@@ -310,8 +406,7 @@ pub(super) fn show_details(
         reading,
         tall: reading,
     });
-    let new_lines = if reading { Vec::new() } else { quick_lines() };
-    window.set_file_facts(model_of(new_lines));
+    build_model(window, reading);
     window.set_details_open(true);
     if reading {
         tracing::info!("file details reading");

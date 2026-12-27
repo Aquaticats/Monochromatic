@@ -370,24 +370,6 @@ pub(crate) struct MusicFolderStart {
 /// What:
 /// the methods of `impl MusicFolderStart` used while controller music folder runs.
 impl MusicFolderStart {
-    /// The gain of the newest measured decision for `path`,
-    /// when it has not been drained yet.
-    /// Why:
-    /// a file details update can arrive in the same turn as its measurement.
-    pub(crate) fn measured_gain(
-        &self,
-        path: &Path,
-    ) -> Option<f32> {
-        if let Ok(list) = self.measured.lock() {
-            for (found, _, decision) in list.iter().rev() {
-                if found.as_path() == path {
-                    return Some(decision.gain);
-                }
-            }
-        }
-        return None;
-    }
-
     /// Build the empty state.
     pub(crate) fn new() -> MusicFolderStart {
         // What:     One shared list receives every track the sweep measures.
