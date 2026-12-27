@@ -27,6 +27,7 @@ import {
 
 import {
   computerMark,
+  INITIAL_PID_NAMESPACE_LINK,
   createAsksEachPlaceInTurnBackend,
   createProviderRecordStore,
   endWithProcessArgOfCreate,
@@ -70,11 +71,18 @@ const RECYCLED_START = '999900';
 const ABSENT_PID = 9_898;
 
 /**
+ Namespace identity of a process in another PID namespace.
+ */
+const OTHER_NAMESPACE = 'pid:[999999]';
+
+/**
  A mutable fake process table one record store reads.
  */
 type ProcessTable = {
   readonly alive: Set<number>;
+  readonly namespaces: Map<number, string>;
   readonly starts: Map<number, string>;
+  readonly statFailures: Set<number>;
 };
 
 /**
@@ -197,9 +205,11 @@ function createStandIn(kind: 'beam' | 'gcloud' | 'libvirt' | 'windows-sandbox',)
  */
 async function recordWorld({
   alive = new Set<number>([GIVEN_PID,]),
+  namespaces = new Map<number, string>([[process.pid, INITIAL_PID_NAMESPACE_LINK,], [GIVEN_PID, INITIAL_PID_NAMESPACE_LINK,],]),
   starts = new Map<number, string>([[GIVEN_PID, GIVEN_START,],]),
 }: {
   readonly alive?: Set<number>;
+  readonly namespaces?: Map<number, string>;
   readonly starts?: Map<number, string>;
 } = {},): Promise<{
   readonly [Symbol.asyncDispose]: () => Promise<void>;
@@ -219,7 +229,9 @@ async function recordWorld({
    */
   const table: ProcessTable = {
     alive,
+    namespaces,
     starts,
+    statFailures: new Set<number>(),
   };
   /**
    Record store over the folder and table.
@@ -230,13 +242,18 @@ async function recordWorld({
       isAlive: function isAlive(pid: number,): boolean {
         return table.alive.has(pid,);
       },
+      processNamespaceOf: async function processNamespaceOf(pid: number,) {
+        return table.namespaces.get(pid,) ?? '';
+      },
       processStartOf: async function processStartOf(pid: number,) {
+        if (table.statFailures.has(pid,))
+          return { found: false as const, gone: false, };
         /**
          Start time in the fake process table.
          */
         const start = table.starts.get(pid,);
         return (start === undefined)
-          ? { found: false as const, }
+          ? { found: false as const, gone: true, }
           : { found: true as const, start, };
       },
     },
@@ -353,6 +370,7 @@ await describe({
         expect(creating?.owner,).toBe('run',);
         expect(creating?.pid,).toBe(GIVEN_PID,);
         expect(creating?.processStart,).toBe(GIVEN_START,);
+        expect(creating?.processNamespace,).toBe(INITIAL_PID_NAMESPACE_LINK,);
         expect(creating?.computer,).toBe(await computerMark(),);
         expect(creating?.provider,).toBe('beam',);
         expect(creating?.providerName,).toBe('mvm-dev-01',);
@@ -501,6 +519,84 @@ await describe({
         expect(beam.calls.destroy,).toEqual(['dev-01',],);
         expect(beam.machines.has('dev-01',),).toBe(false,);
         expect(await world.records.read('dev-01',),).toBe(NO_PROVIDER_RECORD,);
+      },
+    },),
+    it({
+      name: 'keeps the machine when the owner lives in another process namespace',
+      fn: async () => {
+        await using world = await recordWorld();
+        world.table.namespaces.set(GIVEN_PID, OTHER_NAMESPACE,);
+        const beam = createStandIn('beam',);
+        const backend = processOwnedBackend({
+          backend: beam.backend,
+          kind: 'beam',
+          records: world.records,
+        },);
+        await backend.create({
+          endWithProcess: GIVEN_PID,
+          name: 'dev-01',
+        },);
+        world.table.alive.delete(GIVEN_PID,);
+        world.table.starts.delete(GIVEN_PID,);
+        await workOnEndedRunMachines({
+          backend,
+          kind: 'beam',
+          records: world.records,
+        },);
+        expect(beam.calls.destroy,).toEqual([],);
+        expect(beam.machines.has('dev-01',),).toBe(true,);
+        expect(recordOf(await world.records.read('dev-01',),).processNamespace,).toBe(OTHER_NAMESPACE,);
+      },
+    },),
+    it({
+      name: 'keeps a record without a namespace when read from inside another process namespace',
+      fn: async () => {
+        await using world = await recordWorld();
+        world.table.namespaces.delete(GIVEN_PID,);
+        const beam = createStandIn('beam',);
+        const backend = processOwnedBackend({
+          backend: beam.backend,
+          kind: 'beam',
+          records: world.records,
+        },);
+        await backend.create({
+          endWithProcess: GIVEN_PID,
+          name: 'dev-01',
+        },);
+        expect(recordOf(await world.records.read('dev-01',),).processNamespace,).toBeUndefined();
+        world.table.namespaces.set(process.pid, OTHER_NAMESPACE,);
+        world.table.alive.delete(GIVEN_PID,);
+        await workOnEndedRunMachines({
+          backend,
+          kind: 'beam',
+          records: world.records,
+        },);
+        expect(beam.calls.destroy,).toEqual([],);
+        expect(beam.machines.has('dev-01',),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'keeps the machine when the owner stat read fails with EMFILE',
+      fn: async () => {
+        await using world = await recordWorld();
+        const beam = createStandIn('beam',);
+        const backend = processOwnedBackend({
+          backend: beam.backend,
+          kind: 'beam',
+          records: world.records,
+        },);
+        await backend.create({
+          endWithProcess: GIVEN_PID,
+          name: 'dev-01',
+        },);
+        world.table.statFailures.add(GIVEN_PID,);
+        await workOnEndedRunMachines({
+          backend,
+          kind: 'beam',
+          records: world.records,
+        },);
+        expect(beam.calls.destroy,).toEqual([],);
+        expect(beam.machines.has('dev-01',),).toBe(true,);
       },
     },),
     it({

@@ -19,6 +19,7 @@ import {
 export type RecordOwnerIdentity = {
   readonly pid: number;
   readonly processStart: string;
+  readonly processNamespace?: string;
   readonly computer?: string;
 };
 
@@ -100,6 +101,7 @@ export function providerRecordOf({
     ...(note === undefined ? {} : { note, }),
     ...(owner === undefined ? {} : { owner, }),
     pid: identity.pid,
+    ...((identity.processNamespace === undefined) || (identity.processNamespace === '') ? {} : { processNamespace: identity.processNamespace, }),
     processStart: identity.processStart,
     ...(project === undefined ? {} : { project, }),
     provider,

@@ -21,6 +21,7 @@
 import { join, } from 'node:path';
 
 import { computerMark, } from './computer-mark.ts';
+import { ownerProcessIsAlive, } from './process-owner.ts';
 import { DEFAULT_RECORD_IO, } from './provider-record-io.ts';
 import {
   isProviderRecord,
@@ -205,6 +206,7 @@ export function createProviderRecordStore({
     async identity(pid = process.pid,): Promise<{
       readonly pid: number;
       readonly processStart: string;
+      readonly processNamespace: string;
       readonly computer: string
     }> {
       if ((pid !== process.pid) && (!io.isAlive(pid,))) {
@@ -219,6 +221,7 @@ export function createProviderRecordStore({
       return {
         computer: await computerMark(),
         pid,
+        processNamespace: await io.processNamespaceOf(pid,),
         processStart: start.found ? start.start : '',
       };
     },
@@ -268,17 +271,12 @@ export function createProviderRecordStore({
       }
     },
     async ownerIsAlive(record: ProviderRecord,): Promise<boolean> {
-      if (!io.isAlive(record.pid,))
-        return false;
-      /**
-       Current start time of the process holding the record.
-       */
-      const start = await io.processStartOf(record.pid,);
-      if (!start.found)
-        return false;
-      if (record.processStart === '')
-        return true;
-      return start.start === record.processStart;
+      return await ownerProcessIsAlive({
+        io,
+        pid: record.pid,
+        ...(record.processNamespace === undefined ? {} : { processNamespace: record.processNamespace, }),
+        processStart: record.processStart,
+      },);
     },
     pathOf(name: string,): string {
       return providerRecordPath({

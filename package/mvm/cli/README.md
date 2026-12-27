@@ -2856,6 +2856,19 @@ The option may stand beside `--delete-after`:
 whichever comes first ends the machine,
 Google Cloud or Amazon's own deadline or the sweep after the process.
 `mvm destroy` still ends the machine and removes its record at once.
+A machine whose owner cannot be proved gone is left to its provider's own end:
+the sweep treats a read of the owner's `/proc/<pid>/stat` that failed for any
+reason other than `ENOENT` or `ESRCH` as alive,
+an owner in another process namespace as alive,
+and a namespace link this process cannot read as alive for a record that carries one,
+and a record without a namespace as alive when this process is not in the
+computer's first PID namespace;
+the provider then ends the machine by its own rule,
+such as Google Cloud's
+run duration,
+Beam's idle pause and lifetime,
+or the lifetime of a Beam
+container.
 The option belongs to the command line only:
 the MCP `create_vm` tool has no rule for whose process a tool argument's
 number names,
