@@ -2471,8 +2471,9 @@ jobs:
 # push and never on the daily run. Unlike the firewall job, its step leaves the runner's firewall as it is.
     if: ${{ !cancelled() && needs.plan.outputs.check-windows-crate-tests-runs == 'true' }}
     runs-on: windows-latest
-# The timeout is set from the measured time of the first run of this job.
-    timeout-minutes: 30
+# The job took 2 minutes 56 seconds, 2 minutes 16 of them in the test step for both crates built cold, in run
+# 52144856549 on 2026-12-27.
+    timeout-minutes: 15
 # This checkout asks for the files only after its fetch, and the action tries no such request again.
     env:
       GIT_HTTP_LOW_SPEED_LIMIT: '0'
