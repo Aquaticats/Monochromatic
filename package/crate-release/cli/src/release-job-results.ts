@@ -84,6 +84,30 @@ export function parseJobResults(text: string): JobResults {
 }
 
 /**
+ Whether jobs of the run were cancelled and none failed. GitHub cancels a job at its time limit and then calls the whole
+ run cancelled, not failed (run 52137633786), so nothing would show it red.
+
+ @param needs - how the jobs ended
+
+ @returns true when at least one job was cancelled and no job failed
+
+ @example
+ ```ts
+ wasCancelledWithoutAFailure({ detect: { result: 'success' }, 'create-release': { result: 'cancelled' } });
+ ```
+ */
+export function wasCancelledWithoutAFailure(needs: JobResults): boolean {
+  /**
+   How each job ended.
+   */
+  const results = Object.values(needs)
+    .map(function resultOf({ result }) {
+      return result;
+    });
+  return results.includes('cancelled') && (!results.includes('failure'));
+}
+
+/**
  Why the run has not published, empty when every job it planned passed.
 
  @param needs - how the jobs ended
