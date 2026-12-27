@@ -42,6 +42,7 @@ on:
         - monochromatic-dependency-catalog
         - monochromatic-browserslist
         - monochromatic-xml-edit
+        - monochromatic-folder-variables
         - monochromatic-podman-shadow
         - monochromatic-duplicate-prose
         - monochromatic-search-shadow

@@ -35,6 +35,7 @@ import type { RunConfig, } from './config.ts';
 import type { RunContext, } from './context.ts';
 import { runAutoPlaySession, } from './auto-play-session.ts';
 import { runDialogSession, } from './dialog-session.ts';
+import { runFfprobeSession, } from './ffprobe-session.ts';
 import {
   CheckFailureError,
   expect,
@@ -152,6 +153,10 @@ const SESSION_RUNNERS: SessionRunners<RunContext> = new Map([
   [
     'merged',
     runMergedSession
+  ],
+  [
+    'ffprobe',
+    runFfprobeSession
   ],
 ],);
 

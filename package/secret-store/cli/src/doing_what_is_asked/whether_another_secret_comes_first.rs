@@ -80,7 +80,8 @@ use crate::places_on_this_computer::where_everything_is::COMMAND;
 /// Why:
 /// `secret doctor` shows it.
 /// fish has a command for this,
-/// and other shells set the variable.
+/// PowerShell has a spelling of its own for the variable,
+/// and each shell reads another file when it starts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -93,16 +94,18 @@ pub fn wrong_order(
     let command: &Path = Path::new(COMMAND);
     let right: &Path = command.parent()?;
     let folder: PathBuf = what_comes_first(search_path, command, programs_can_change)?;
-    let line: String = if Path::new(shell).ends_with("fish") {
-        format!(
-            "~/.config/fish/config.fish: fish_add_path --path --prepend --move {}",
-            right.display()
-        )
-    } else {
-        format!(
-            "the file that your shell reads when it starts, such as ~/.bashrc: PATH=\"{}:$PATH\"",
-            right.display()
-        )
+    let name: Option<&str> = Path::new(shell)
+        .file_name()
+        .and_then(|file| return file.to_str());
+    let first: std::path::Display<'_> = right.display();
+    let line: String = match name {
+        Some("fish") => {
+            format!("~/.config/fish/config.fish: fish_add_path --path --prepend --move {first}")
+        }
+        Some("pwsh") => format!("the file named by $PROFILE: $env:PATH = \"{first}:$env:PATH\""),
+        Some("bash") => format!("~/.bashrc: PATH=\"{first}:$PATH\""),
+        Some("zsh") => format!("~/.zshrc: PATH=\"{first}:$PATH\""),
+        _ => format!("the file that your shell reads when it starts: PATH=\"{first}:$PATH\""),
     };
     return Some(format!(
         "PATH: {} comes before {}, and any of your programs can put a false secret there, which would get what you type; to change that, add this at the end of {line}",

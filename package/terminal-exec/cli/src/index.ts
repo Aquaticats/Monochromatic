@@ -9,8 +9,8 @@
  
  @example
  ```sh
- terminal-exec bash -l
- terminal-exec --title="My Shell" --dir=. -- bash
+ terminal-exec htop
+ terminal-exec --title="My Shell" --dir=.
  ```
  
  @module

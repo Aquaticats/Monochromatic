@@ -3,8 +3,10 @@
 package dev.monochromatic.musicplayer.wiring
 
 import android.content.Context
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -241,6 +243,33 @@ class VolumeSettingWiringTest {
         assertEquals("a page up", 11, percentAfter(Key.PageUp))
         assertEquals("End", 100, percentAfter(Key.MoveEnd))
         assertEquals(1.0f, engine.lastVolume, 0f)
+    }
+
+    /** Sends the slider [action] the way a screen reader does, and returns the percentage that is saved afterwards. */
+    private fun percentAfterScreenReader(action: Int): Int {
+        /** The slider as Android's accessibility service numbers it: the view it is drawn in, and its id there. */
+        val node = slider().fetchSemanticsNode()
+        val view = (node.root as ViewRootForTest).view
+        composeTestRule.runOnUiThread {
+            assertTrue("the slider takes action $action", view.accessibilityNodeProvider.performAction(node.id, action, null))
+        }
+        composeTestRule.waitForIdle()
+        return SessionStore.loadAppVolumePercent(context)
+    }
+
+    /** The steps of a screen reader leave both ends, and each step changes the saved percentage. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theStepsOfAScreenReaderLeaveBothEnds() {
+        showHost()
+        composeTestRule.openSettings()
+        val oneStepDown = percentAfterScreenReader(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
+        assertTrue("a step back from 100% lowers it: $oneStepDown", oneStepDown in 1..99)
+        assertEquals("a step forward goes back", 100, percentAfterScreenReader(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))
+        setPercent(0f)
+        val oneStepUp = percentAfterScreenReader(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+        assertTrue("a step forward from 0% raises it: $oneStepUp", oneStepUp in 1..99)
+        assertEquals("a step back is silence again", 0, percentAfterScreenReader(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD))
+        assertEquals(0f, engine.lastVolume, 0f)
     }
 
     /** A tap at the left end of the slider sets zero percent and shows it is silent. */

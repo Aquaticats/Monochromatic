@@ -5,8 +5,7 @@ read by the coordinating session,
 checked by nobody else.
 It used a small app of its own on an emulator with Android 37.2.
 Its scratch folder named here expires;
-what the design needs from it stands in
-[the design](../planning/music-player-cache-in-the-music-folder.md).
+what the design needs from it stands in [the design](../planning/music-player-cache-in-the-music-folder.md).
 
 ## Answers
 
