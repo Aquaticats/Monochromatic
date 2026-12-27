@@ -338,6 +338,45 @@ so a release waits for the slower of its builds and its tests.
   the checks in two legs of about 16 minutes,
   and takes 22 minutes at most itself.
 
+## Measured on the ARM64 legs
+
+Dry run [52097101947](https://github.com/Aquaticats/Monochromatic/actions/runs/52097101947) of `ide-release.yml`
+(2026-12-27,
+commit `bfebc13b638`) passed every job with both legs:
+tests (x64) 5 min 43 s,
+tests (arm64) 13 min 43 s,
+build (x64) 6 min 18 s,
+build (arm64) 18 min 25 s,
+checksums 11 s and release 8 s;
+the whole run took 19 min 56 s.
+Both tests legs ended before the longest build:
+the arm64 tests ended 4 min 41 s before build (arm64),
+so the tests added no delay past the builds.
+Dry run [52092514942](https://github.com/Aquaticats/Monochromatic/actions/runs/52092514942) of the same workflow
+before the prerequisite fix failed its arm64 tests leg after 12 min 54 s with
+`Cannot build "ide" on a "arm64" host`,
+while the x64 tests leg,
+8 min 9 s,
+passed.
+
+The music-player dry run [52092564024](https://github.com/Aquaticats/Monochromatic/actions/runs/52092564024)
+(2026-12-27) skipped the `tests` job because the released version was `0.2.1-alpha.4`
+(an alpha runs no test suite),
+so its ARM64 tests leg has no timing yet.
+`build-flatpak` failed independently:
+the patch `zbus-6.8.0-send-begin-after-the-replies.patch` did not apply.
+Replaying the action steps for the music player on an ARM64 Ubuntu 24.04 machine on Google Cloud showed that
+`apt-get install libkf6config-bin` fails there:
+KDE Frameworks 6 is not in Ubuntu 24.04 at all,
+while the x64 `ubuntu-latest` runner is Ubuntu 26.04 and has it.
+The tests of `package/desktop-notification/core-rust` that call `kreadconfig6` and `kwriteconfig6` therefore
+cannot run on `ubuntu-24.04-arm`.
+That is unfinished:
+either the ARM64 leg needs `ubuntu-26.04-arm`,
+or those tests must be left out of the ARM64 leg
+by the repository mechanism,
+and the player ARM64 test replay still needs running with `XDG_RUNTIME_DIR` set.
+
 ## What the push checks pass, and what nobody runs
 
 Read from the steps and logs of push run 51727000959 (commit `34f848695519`,
