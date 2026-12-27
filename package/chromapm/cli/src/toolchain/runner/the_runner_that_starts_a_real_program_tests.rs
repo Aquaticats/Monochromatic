@@ -111,21 +111,7 @@ fn the_working_directory_is_honoured() {
 /// this one starts the fixture with nothing changed.
 #[test]
 fn the_shipped_runner_names_a_program_whose_answer_passes_the_bound() {
-    let output =
-        std::process::Command::new(std::env::current_exe().expect("the test binary's own path"))
-            .arg("--exact")
-            .arg(THE_PROGRAM_THAT_DOES_NOT_ANSWER_IN_TIME)
-            .arg("--ignored")
-            .arg("--nocapture")
-            .arg("--test-threads=1")
-            .output()
-            .expect("start the fixture the shipped runner waits for");
-    assert!(
-        output.status.success(),
-        "the fixture's own wait ended with an answer: {:?} {}",
-        output.status,
-        String::from_utf8_lossy(&output.stderr)
-    );
+    let output = the_shipped_runner_fixture_output(THE_PROGRAM_THAT_DOES_NOT_ANSWER_IN_TIME);
     let printed: String = String::from_utf8_lossy(&output.stderr).to_string();
     assert!(
         printed.contains(&format!(
@@ -207,10 +193,8 @@ fn a_missing_child_test_name_is_refused() {
     let payload = outcome.expect_err("a missing child test name is refused");
     let message: String = crate::test_scratch::what_a_panic_said(payload);
     assert!(
-        message.contains(&format!(
-            "the child test {missing} ran no single passing test"
-        )),
-        "the refusal names the test that ran no single passing test: {message}"
+        message.contains(&format!("the child test {missing} ran no test")),
+        "the refusal names the test that ran no test: {message}"
     );
 }
 
