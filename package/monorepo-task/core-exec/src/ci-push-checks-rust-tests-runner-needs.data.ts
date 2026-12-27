@@ -94,6 +94,14 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its window tests start the built program in the nested compositor and read the text of its window through the accessibility registry, those about a slow file delay one system call of the server with strace, and its link speed test runs the picker and the smallest Slint window (slint-viewer) in a hidden KWin',
   },
   {
+    folder: 'package/chromapm/cli',
+    needs: [
+      'apt:fish',
+      'apt:zsh',
+    ],
+    reason: 'its tests start bash, fish and zsh with the shell hooks it writes',
+  },
+  {
     folder: 'package/desktop-notification/core-rust',
     needs: ['apt:libkf6config-bin',],
     reason: 'its tests read and write plasmanotifyrc with kreadconfig6 and kwriteconfig6 of KDE',
@@ -115,6 +123,14 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/file-enforcer/core-rust',
     needs: ['apt:fish',],
     reason: 'its tests start fish',
+  },
+  {
+    folder: 'package/folder-variables/cli',
+    needs: [
+      'apt:fish',
+      'apt:zsh',
+    ],
+    reason: 'its tests type into fish and zsh',
   },
   {
     folder: 'package/fs-id/cli',

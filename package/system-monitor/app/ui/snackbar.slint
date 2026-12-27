@@ -1,7 +1,7 @@
 import { Arranging } from "arranging.slint";
 import { Theme } from "theme.slint";
 
-// Says at the bottom of the window what a person did just now, and takes it back. It follows the snackbar of Material
+// Says at the bottom of the window what a person did just now, and takes it back if it was a change. It follows the snackbar of Material
 // Design 3 in what it does: one short sentence, one action, nothing that has to be answered, and it leaves by itself.
 // It never takes the keyboard away from the graphs. Undo is also in the menu and on Ctrl+Z, before and after.
 export component Snackbar inherits Rectangle {
@@ -44,7 +44,9 @@ export component Snackbar inherits Rectangle {
     }
     undo := TouchArea {
         x: parent.width - self.width;
-        width: max(root.target, undo-text.preferred-width + 32px);
+        // A message about something that changed nothing has nothing to take back.
+        visible: Arranging.can-take-message-back;
+        width: self.visible ? max(root.target, undo-text.preferred-width + 32px) : 0px;
         height: root.target;
         mouse-cursor: pointer;
         accessible-role: button;
