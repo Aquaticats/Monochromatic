@@ -455,14 +455,26 @@ await describe({
           },
         },),
         it({
-          name: 'dismisses the file details dialog before continuing to the next view',
+          name: 'waits for the File details shown line, scrolls down for a second picture and dismisses the dialog',
           fn: async () => {
             const steps = mainDeviceSteps();
+            const logged = steps.findIndex(function isDetailsWait(step,) {
+              return (step.does === 'waitForLog')
+                && (step.marker === 'file details shown');
+            },);
             const shot = steps.findIndex(function isDetails(step,) {
               return (step.does === 'shot') && (step.view === 'details');
             },);
-            expect(shot,).toBeGreaterThanOrEqual(0,);
-            expect(steps[shot + 1],).toEqual({ does: 'tap', label: text('Close',), },);
+            expect(logged,).toBeGreaterThanOrEqual(0,);
+            expect(logged,).toBeLessThan(shot,);
+            const scrolled = steps.findIndex(function isDetailsScrolled(step,) {
+              return (step.does === 'shot') && (step.view === 'details-scrolled');
+            },);
+            expect(scrolled,).toBeGreaterThan(shot,);
+            expect(steps.slice(shot, scrolled,).some(function scrolls(step,): boolean {
+              return step.does === 'swipeUp';
+            },),).toBe(true,);
+            expect(steps[scrolled + 1],).toEqual({ does: 'tap', label: text('Close',), },);
           },
         },),
         it({
@@ -487,6 +499,7 @@ await describe({
               'licenses',
               'permissions',
               'details',
+              'details-scrolled',
               'paused',
               'search-none',
               'wrapped',

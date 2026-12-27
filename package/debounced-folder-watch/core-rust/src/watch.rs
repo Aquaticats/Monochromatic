@@ -695,16 +695,18 @@ fn watch_loop(
                 } else {
                     RecursiveMode::Recursive
                 };
-                match watcher.watch(&root, mode) {
+                let root_watched = match watcher.watch(&root, mode) {
                     Ok(()) => {
-                        tracing::info!(root = %root.display(), "watching the folder as it is read")
+                        tracing::info!(root = %root.display(), "watching the folder as it is read");
+                        true
                     }
                     Err(error) => {
                         refused.store(true, Ordering::Release);
-                        tracing::warn!(root = %root.display(), error = %error, "watch failed")
+                        tracing::warn!(root = %root.display(), error = %error, "watch failed");
+                        false
                     }
-                }
-                as_read = Some(Watched::new(opening, root, appeared, refused));
+                };
+                as_read = Some(Watched::new(opening, root, appeared, refused, root_watched));
                 count_handled(&registered);
                 continue;
             }
@@ -714,8 +716,7 @@ fn watch_loop(
                 done,
             } => {
                 let mut folder_is_watched = false;
-                if crate::as_read::ONE_FOLDER_AT_A_TIME
-                    && let Some(current) = as_read.as_mut()
+                if let Some(current) = as_read.as_mut()
                     && current.opening == opening
                 {
                     folder_is_watched = current.folder_is_read(&mut watcher, folder);

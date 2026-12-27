@@ -9,6 +9,7 @@
  The Rust path dependencies shared by every player binary.
  */
 const PLAYER_LIBRARIES = [
+  'package/audio-file-facts/core-rust/',
   'package/file-read-ahead/core-rust/',
   'package/music-player/paired-text/',
   'package/music-player/search-core/',
@@ -33,6 +34,8 @@ export const DESKTOP_INPUTS: readonly string[] = [
   'package/disk-stored-names/core-rust/',
   'package/opened-files/core-rust/',
   'package/trash-and-put-back/core-rust/',
+  'package/show-in-file-manager/core-rust/',
+  'package/speed-comparison-in-turns/core-rust/',
   ...PLAYER_LIBRARIES,
 ];
 
