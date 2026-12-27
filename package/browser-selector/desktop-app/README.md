@@ -40,8 +40,7 @@ a small client that loads nothing beyond the C library.
 
 A link always opens a picker.
 The client makes the server program the picker on its own (`--picker-on-its-own`,
-followed by the arguments)
-in its own place,
+followed by the arguments) in its own place,
 and says why in one line on standard error,
 when:
 
@@ -78,7 +77,7 @@ so a client that left while its file was looked at leaves no window behind.
 The server keeps the pages its next window needs in memory while it waits,
 by two ways that each fit their own process's lock limit:
 
-- **The server locks its own private pages.**
+- The server locks its own private pages.
   After the last window closes it locks every present page that `/proc/self/pagemap` marks as anonymous or
   privately written:
   the heap,
@@ -96,24 +95,21 @@ by two ways that each fit their own process's lock limit:
   so each pass walks down from `[stack]` while a mapping ends exactly where the run begins.
   The stack guard gap (`stack_guard_gap`,
   256 pages in `mm/mmap.c`,
-  enforced in `expand_downwards` in `mm/vma.c`)
-  keeps any other mapping from standing directly below it.
+  enforced in `expand_downwards` in `mm/vma.c`) keeps any other mapping from standing directly below it.
   Linux's `acct_stack_growth` (`mm/vma.c`) asks `mlock_future_ok` (`mm/mmap.c`)
   whether a growing locked stack would pass `RLIMIT_MEMLOCK`,
   and a refusal ends the process with SIGSEGV.
   Leaving that lowest page unlocked keeps the growing part unlocked and at most one page not held.
   On a rented machine with eight fonts these pages came to 1,816 kB after the first window.
-  On the owner's computer on 2026-12-25 the first pass locked 6,266,880 private bytes and the second
-  282,624 more,
+  On the owner's computer on 2026-12-25 the first pass locked 6,266,880 private bytes and the second 282,624 more,
   beside the client's 921,600:
   917,504 bytes were left of the 8,388,608-byte lock limit.
   When private memory outgrows the limit the server writes the shortfall once and holds what it may.
-- **A helper holds file pages.**
+- A helper holds file pages.
   The server starts small helper programs of its own,
   `monochromatic-browser-selector-file-pages-holder`,
   beside the client and the server.
-  After each closed window the server tells a helper over a pipe which parts of which files to lock
-  by device,
+  After each closed window the server tells a helper over a pipe which parts of which files to lock by device,
   inode,
   path,
   offset and length.
@@ -135,7 +131,7 @@ by two ways that each fit their own process's lock limit:
   never shared memory,
   the window's picture buffer or a memfd.
   The client's 921,600 bytes are left out because the server already locks them.
-- **The client's program file.**
+- The client's program file.
   The server maps the file beside its own (`monochromatic-browser-selector`),
   read-only and shared,
   and locks the mapping for the server's life.
@@ -146,8 +142,7 @@ by two ways that each fit their own process's lock limit:
   the C library and libgcc_s are not locked:
   every program on the desktop maps them.
   When an install replaces the client's file,
-  the server releases the old mapping and takes the new file over
-  without a failed request.
+  the server releases the old mapping and takes the new file over without a failed request.
 
 After the first window on the rented machine with eight fonts the measured server held 22,260 kB:
 12,480 kB of its program file,
@@ -158,8 +153,7 @@ Its file pages other than the client's came to about 20.4 MB in about 160 ranges
 so three helpers of 8 MiB hold them;
 the cap of eight helpers leaves room for another computer's more fonts.
 The private memory and the helpers' file pages together took the next window,
-after its memory was
-reclaimed until nothing more went,
+after its memory was reclaimed until nothing more went,
 from 383 major faults to none on the measured machine.
 
 The helper sleeps in a read on its pipe,
@@ -169,8 +163,7 @@ however the server ends.
 It starts no thread,
 sets no timer,
 and inherits no other file:
-its open files are its two pipes and
-`/dev/null`,
+its open files are its two pipes and `/dev/null`,
 not the listening socket and not the Wayland connection.
 Its program links as few libraries as it can.
 The server finds its own program file through `/proc/<server>/exe`,
@@ -398,13 +391,11 @@ pants --no-pantsd export-codegen //package/browser-selector/desktop-app:lint
 `test` runs the unit tests and the tests of what the programs do without a window,
 among them that the built client names no library beyond the C library's own,
 and that the helper alone leaves out a wrong inode and a missing file,
-holds less when its lock is
-refused,
+holds less when its lock is refused,
 and ends when its pipe closes.
 `test.memory-taken` runs the real server and its helpers in a control group of their own,
 reclaims the group's memory until nothing more goes,
-and judges the major page faults of the next
-window against a small bound set from the measurement (8,
+and judges the major page faults of the next window against a small bound set from the measurement (8,
 allowing a page a later window newly touched;
 the remainder is named in the test);
 it needs root,
@@ -548,8 +539,7 @@ The control runs against itself and a spread over 1.25 says nothing.
 
 The bounds are 1.5 times the ratio on GitHub's machine,
 where the test runs (run 51885606682):
-0.5115 for the first link (0.341)
-and 0.114 for a link with a running server (0.076).
+0.5115 for the first link (0.341) and 0.114 for a link with a running server (0.076).
 Five measurements of the same code on a rented Google Cloud `n4-highcpu-4` (4 vCPUs,
 8 GiB) in `asia-east2-a` on 2026-12-26 were lower:
 0.317 to 0.325 and 0.044 to 0.053.
