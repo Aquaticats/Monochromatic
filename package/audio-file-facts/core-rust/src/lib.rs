@@ -83,14 +83,14 @@ pub mod uniffi_ffi;
 #[cfg(feature = "uniffi")]
 uniffi::setup_scaffolding!();
 
-/// Tests over small invented sound files.
-#[cfg(test)]
-#[path = "file_fixtures_tests.rs"]
-mod file_fixtures_tests;
 /// Tests of FFmpeg answers turned into the package's facts.
 #[cfg(test)]
 #[path = "ffprobe_facts_tests.rs"]
 mod ffprobe_facts_tests;
+/// Tests over small invented sound files.
+#[cfg(test)]
+#[path = "file_fixtures_tests.rs"]
+mod file_fixtures_tests;
 /// Builders of invented MP4 and Matroska files for the tests.
 #[cfg(test)]
 mod invented_container_builders;

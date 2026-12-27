@@ -51,7 +51,9 @@ pub(crate) fn read_facts_with_program(
         .stderr(Stdio::null());
     #[cfg(windows)]
     {
+        /// Windows command extension for process creation flags.
         use std::os::windows::process::CommandExt;
+        /// Creation flag suppressing the console window.
         use windows::Win32::System::Threading::CREATE_NO_WINDOW;
         command.creation_flags(CREATE_NO_WINDOW.0);
     }

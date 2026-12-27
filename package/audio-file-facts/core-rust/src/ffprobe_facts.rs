@@ -34,11 +34,12 @@ pub fn facts_from_ffprobe_json(
         match candidate.get("codec_type").and_then(Value::as_str) {
             Some("audio") if audio_stream.is_none() => audio_stream = Some(candidate),
             Some("video") => {
-                let attached = candidate
-                    .get("disposition")
-                    .and_then(|disposition| return disposition.get("attached_pic"))
-                    .and_then(Value::as_u64)
-                    .unwrap_or(0);
+                let mut attached = 0;
+                if let Some(disposition) = candidate.get("disposition")
+                    && let Some(pic) = disposition.get("attached_pic")
+                {
+                    attached = pic.as_u64().unwrap_or(0);
+                }
                 if attached == 0 {
                     has_moving_picture = true;
                 }
@@ -207,7 +208,12 @@ fn container_name(
     names: &str,
     extension: Option<&str>,
 ) -> String {
-    let first = names.split(',').next().unwrap_or("").trim().to_ascii_lowercase();
+    let first = names
+        .split(',')
+        .next()
+        .unwrap_or("")
+        .trim()
+        .to_ascii_lowercase();
     return match first.as_str() {
         "matroska" | "webm" => {
             let is_webm = first == "webm"

@@ -99,11 +99,6 @@ pub(crate) fn installed_ffmpeg() -> Option<PathBuf> {
     return lookup::installed_ffmpeg();
 }
 
-/// Resolve the `ffprobe` executable once per file facts read.
-pub(crate) fn installed_ffprobe() -> Option<PathBuf> {
-    return lookup::installed_ffprobe();
-}
-
 /// The executable and the input are separate OS arguments,
 /// including for non-UTF-8 names.
 struct Input {
