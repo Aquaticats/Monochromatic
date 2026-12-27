@@ -294,40 +294,51 @@ which costs bounded reads rather than reading every file whole.
 
 ## What does not work
 
-- **Finding the current conversation as `<environment id>.jsonl`.**
-  After `/clear` that file is the cleared conversation,
-  it does not change,
-  and it does not hold the new call's id
-  (`probe-seven-what-the-server-recorded.txt`,
-  call 2;
-  `probe-eight-what-the-server-recorded.txt`,
-  call 3).
-- **Following `derived-from` to match the environment id.**
-  After the second `/clear`,
-  the newest file's `derived-from` record names only the conversation just cleared and not the environment's id,
-  while its records still carry the environment's id as `session_id`
-  (`probe-eight-what-the-server-recorded.txt`,
-  call 3).
-- **Waiting for the server to restart after `/clear`.**
-  One server process served every call of probes seven and eight,
-  with a rising server age
-  ([the fork probe record][fork record],
-  Probe seven and Probe eight).
-- **Comparing the environment id with `sessionId`.**
-  In the new file `sessionId` is the new file's own name,
-  while the environment id is `session_id`
-  ([the fork probe record][fork record],
-  Probe seven).
-- **Reading every session file of the project folder whole.**
-  That exhausted a 4 GB heap after 24 seconds on the measured folder,
-  which held 170 files totaling 17,927,777,321 bytes
-  ([the fork probe record][fork record],
-  "The sizes of real session files,
-  and what reading them whole costs").
-- **Reading every recently changed session file of every project.**
-  Probe seven's first run recorded nothing because the server read those files and stopped on a large one
-  ([the fork probe record][fork record],
-  Probe seven).
+### Finding the current conversation as `<environment id>.jsonl`
+
+After `/clear` that file is the cleared conversation,
+it does not change,
+and it does not hold the new call's id
+(`probe-seven-what-the-server-recorded.txt`,
+call 2;
+`probe-eight-what-the-server-recorded.txt`,
+call 3).
+
+### Following `derived-from` to match the environment id
+
+After the second `/clear`,
+the newest file's `derived-from` record names only the conversation just cleared and not the environment's id,
+while its records still carry the environment's id as `session_id`
+(`probe-eight-what-the-server-recorded.txt`,
+call 3).
+
+### Waiting for the server to restart after `/clear`
+
+One server process served every call of probes seven and eight,
+with a rising server age
+([the fork probe record][fork record],
+Probe seven and Probe eight).
+
+### Comparing the environment id with `sessionId`
+
+In the new file `sessionId` is the new file's own name,
+while the environment id is `session_id`
+([the fork probe record][fork record],
+Probe seven).
+
+### Reading every session file of the project folder whole
+
+That exhausted a 4 GB heap after 24 seconds on the measured folder,
+which held 170 files totaling 17,927,777,321 bytes
+([the fork probe record][fork record],
+"The sizes of real session files,
+and what reading them whole costs").
+
+### Reading every recently changed session file of every project
+
+Probe seven's first run recorded nothing because the server read those files and stopped on a large one
+([the fork probe record][fork record],
+Probe seven).
 
 ## Upstream filing decision
 

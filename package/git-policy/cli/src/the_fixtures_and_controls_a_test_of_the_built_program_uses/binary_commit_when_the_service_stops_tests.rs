@@ -1330,8 +1330,7 @@ fn a_request_line_whose_newline_never_arrived_is_refused_and_lands_nothing() {
 
 /// How long the shared runtime's workers are held:
 /// twice the wait a start is given,
-/// which is the longest a commit
-/// waited for a quiet service before this control.
+/// which is the longest a commit waited for a quiet service before this control.
 const WORKERS_HELD: Duration = Duration::from_secs(START_WAIT.as_secs() * 2);
 
 /// What:

@@ -5,12 +5,12 @@ Written 2026-11-20T05:00:00-05:00 in `.claude/worktrees/zfs-step-5-second-execut
 from `main`'s `dd752b10cf`),
 for `doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 step 5.
-**Unapproved and not final:**
+Unapproved and not final:
 the owner has not reviewed it,
 and nothing here was merged.
 
-**Note,
-2026-11-25:**
+Note,
+2026-11-25:
 the second executable this record built was removed by the owner's answer "One program only,
 ever" (`doc/decision/cli-git-zfs-one-program-only-the-root-modes-join-the-wrapper.md`),
 and the root modes are modes of `monochromatic-git-policy-cli` now,

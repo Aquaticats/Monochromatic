@@ -1,7 +1,7 @@
 # What a ZFS dataset at `~/Monochromatic` changes for pnpm and other checkout tools
 
-**Non-final draft by an agent,
-unapproved.**
+Non-final draft by an agent,
+unapproved.
 Measured on 2026-11-18 at local offset `-05:00`:
 alternating offline installs of the repository lockfile on the host,
 syscall traces and file inventories in disposable checkouts,
@@ -371,8 +371,8 @@ The guest does not measure the future host layout.
   with CAFS and `links` together,
   global imports do not lose reflinks.
 
-**Ranking:
-shared home store > in-tree store > separate cache store.**
+Ranking:
+shared home store > in-tree store > separate cache store.
 Home wins over in-tree because there is no observed recurring package-payload copy into the checkout to remove,
 and home keeps the agreed common store without putting its churn into the checkout's origin and worktree snapshots.
 In-tree beats separate cache if fresh-clone readiness is worth a store change:

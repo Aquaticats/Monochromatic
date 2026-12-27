@@ -6,7 +6,7 @@
 
 #### Application-Level Caching
 
-**Status**:
+Status:
 High priority,
 performance multiplier
 
@@ -19,7 +19,7 @@ performance multiplier
 
 #### HTTP Caching
 
-**Status**:
+Status:
 High priority,
 network performance
 
@@ -32,7 +32,7 @@ network performance
 
 #### Build Caching
 
-**Status**:
+Status:
 High priority,
 development experience
 

@@ -15,8 +15,8 @@ moved verbatim on 2026-11-23:
 - wg lifecycle branch `cd83212379`,
   whose five privileged tasks never ran:
   typed,
-  **"You run them now.
-  sudo passwordless."**
+  "You run them now.
+  sudo passwordless."
   So the coordinating session runs the five tasks with `sudo` and merges when they pass.
 
 From lines 46000 to 46006 of the old handover

@@ -471,65 +471,73 @@ project or key of a machine is in this file or in any commit of this branch.
 
 ## What this round did not verify, and why
 
-- **The wrapper's own `reset --hard` arm of the checkout-workers control.**
-  The control states both checkouts that can make a worktree,
-  the person's `worktree add` and the wrapper's `reset --hard` after a rung's `--no-checkout` add.
-  Every run of it this round (the red one,
-  the three fixture roots,
-  and the two runs after the merges) reached the person's add,
-  which each run printed,
-  and none reached the wrapper's own reset:
-  a rung that ends after its `--no-checkout` add is what leaves that shape,
-  and no fixture root of these arms made one end there.
-  The second arm is stated and unexercised.
-- **The empty subvolume a btrfs destination parent can receive.**
-  On all three roots,
-  btrfs,
-  ext4 and XFS,
-  the checkout that made the worktree was the person's own `worktree add`,
-  which each run printed,
-  so on the btrfs root the wrapper made no empty subvolume at the destination
-  (`prepare_subvolume_destination` returns nothing unless the destination's parent reads as btrfs and its own
-  `BTRFS_IOC_SUBVOL_CREATE` succeeds).
-  Why it made none there I did not read from the run:
-  the `MONOCHROMATIC_VERBOSE` I set for that arm reached the test process and not the wrapper's children,
-  whose environment a fixture clears (`hermetic` in `binary_support.rs`),
-  so that log holds no debug line.
-  What would have read it is one debug line in that arm's log,
-  and the arm has none.
-- **Which tree each call was made on,
-after the last merge.**
-  The five ran on the tree of this branch's last merge of `origin/main`,
-  `601f750291`,
-  whose log is `merged4-five.log`.
-  The check and the clippy ran on the tree before that merge,
-  `26177dd569`,
-  and the two trees' `src/` is byte-identical
-  (`git diff --name-only 26177dd569 HEAD -- package/git-policy/cli/src` names no file),
-  so the compile those tasks did is the compile of this branch's release code.
-  That rests on the diff and not on a second run,
-  and it is said here rather than called a run.
-- **This workstation.**
+### The wrapper's own `reset --hard` arm of the checkout-workers control
+
+The control states both checkouts that can make a worktree,
+the person's `worktree add` and the wrapper's `reset --hard` after a rung's `--no-checkout` add.
+Every run of it this round (the red one,
+the three fixture roots,
+and the two runs after the merges) reached the person's add,
+which each run printed,
+and none reached the wrapper's own reset:
+a rung that ends after its `--no-checkout` add is what leaves that shape,
+and no fixture root of these arms made one end there.
+The second arm is stated and unexercised.
+
+### The empty subvolume a btrfs destination parent can receive
+
+On all three roots,
+btrfs,
+ext4 and XFS,
+the checkout that made the worktree was the person's own `worktree add`,
+which each run printed,
+so on the btrfs root the wrapper made no empty subvolume at the destination
+(`prepare_subvolume_destination` returns nothing unless the destination's parent reads as btrfs and its own
+`BTRFS_IOC_SUBVOL_CREATE` succeeds).
+Why it made none there I did not read from the run:
+the `MONOCHROMATIC_VERBOSE` I set for that arm reached the test process and not the wrapper's children,
+whose environment a fixture clears (`hermetic` in `binary_support.rs`),
+so that log holds no debug line.
+What would have read it is one debug line in that arm's log,
+and the arm has none.
+
+### Which tree each call was made on, after the last merge
+
+The five ran on the tree of this branch's last merge of `origin/main`,
+`601f750291`,
+whose log is `merged4-five.log`.
+The check and the clippy ran on the tree before that merge,
+`26177dd569`,
+and the two trees' `src/` is byte-identical
+(`git diff --name-only 26177dd569 HEAD -- package/git-policy/cli/src` names no file),
+so the compile those tasks did is the compile of this branch's release code.
+That rests on the diff and not on a second run,
+and it is said here rather than called a run.
+
+### This workstation
+
 Nothing of this crate was compiled here,
 so the five were not run on this ZFS root,
-  by the project's decision.
-  What the arms above show is what a root that can reflink,
-  one that can snapshot and one
-  that can do neither give the five.
-- **The `FilesystemKind` of XFS.**
+by the project's decision.
+What the arms above show is what a root that can reflink,
+one that can snapshot and one
+that can do neither give the five.
+
+### The `FilesystemKind` of XFS
+
 The crate has no XFS kind;
 `may_clone` adds XFS by its own `statfs` probe while every limit reads the kind,
-  so an XFS root takes the safest measured limit.
-  I read that in `src/native/subvolume/fs_kind.rs` and `src/native/worktree/worktree_clone_rung_limits.rs`,
-  and the XFS arm's own
-  `NO-LIMIT CLONE CONTROL NOT RUN: ... is on Other, whose whole-tree limit is 762000000 bytes` line shows the effect.
-  Whether that is the intended answer for XFS is a question for the owner,
-  not for this round.
+so an XFS root takes the safest measured limit.
+I read that in `src/native/subvolume/fs_kind.rs` and `src/native/worktree/worktree_clone_rung_limits.rs`,
+and the XFS arm's own
+`NO-LIMIT CLONE CONTROL NOT RUN: ... is on Other, whose whole-tree limit is 762000000 bytes` line shows the effect.
+Whether that is the intended answer for XFS is a question for the owner,
+not for this round.
 
 ## Choices this brief did not decide, and what each costs
 
-- **One commit for the code mend and the two control mends,
-then one for the checkout-workers control's own shape.**
+- One commit for the code mend and the two control mends,
+then one for the checkout-workers control's own shape.
   Taken:
   the first commit holds the three route controls and the code they failed on,
   because they are one fault and one measurement;
@@ -538,8 +546,8 @@ then one for the checkout-workers control's own shape.**
   Not taken:
   one commit per control,
   which would have hidden that the three `worktree_add_source_proof` controls share one code fault.
-- **A new control for the arm the decision gives btrfs,
-rather than a branch inside the old one.**
+- A new control for the arm the decision gives btrfs,
+rather than a branch inside the old one.
   Taken:
   `a_dirty_ordinary_source_on_a_root_with_no_whole_tree_limit_is_cloned` states the btrfs answer and the old
   control states the ZFS and unmeasured answer,
@@ -550,8 +558,8 @@ rather than a branch inside the old one.**
   Not taken:
   one control asserting whichever answer the root gives,
   which would have made its own name false on one of the two roots.
-- **The gate reads the crate's own limit function,
-not a filesystem name.**
+- The gate reads the crate's own limit function,
+not a filesystem name.
   Taken:
   `binary_support_whole_tree_limit_controls.rs` asks
   `the_fewest_tracked_bytes_that_keep_the_clone_rung(filesystem_kind(fixture.root))`,
@@ -563,7 +571,7 @@ not a filesystem name.**
   Not taken:
   a btrfs check by `FilesystemKind`,
   which is the same reading with a name typed into the test.
-- **The checkout-workers fixture declines the clone rung by the changed-file cut.**
+- The checkout-workers fixture declines the clone rung by the changed-file cut.
   Taken:
   one tracked file with an uncommitted change,
   which gives a cut of zero and one path to write,
@@ -575,8 +583,8 @@ not a filesystem name.**
   Not taken:
   gating the control on a root that cannot reflink,
   which would have skipped it on ZFS (where it passes today) as well as on btrfs.
-- **The second-arm script lives in the round's scratch folder,
-not in the repository.**
+- The second-arm script lives in the round's scratch folder,
+not in the repository.
   Taken:
   `arm-two.sh` is a measurement script of this round,
   kept with the round's logs.
@@ -585,7 +593,7 @@ not in the repository.**
   Not taken:
   a `mise` task for a second fixture root,
   which would be a shipped way to run the target against a filesystem nobody decided on.
-- **`System.fs` `--no-capture` in the second-arm script only.**
+- `System.fs` `--no-capture` in the second-arm script only.
   Taken:
   the arms run nextest with `--no-capture` so the wrapper's own debug lines and each control's
   `CHECKOUT OF THE WORKTREE` line reach the log.

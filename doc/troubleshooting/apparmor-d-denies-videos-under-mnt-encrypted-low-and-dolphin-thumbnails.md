@@ -307,7 +307,7 @@ Tradeoffs and limits:
 `.out-of-scope/` was checked on 2026-12-09 and contains no exemption for AppArmor or `roddhjav/apparmor.d`.
 Nothing is filed in this turn.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Split across the two incidents.
     For `/mnt/encrypted/low`,
     no:
@@ -318,22 +318,22 @@ Nothing is filed in this turn.
     yes:
     the stock `ffmpegthumbnailer` profile omits Dolphin's `/tmp/dolphin-@{rand6}/@{rand6}.{jpg,png}` output path and
     `signal (receive) peer=dolphin` even though the stock `dolphin` profile already encodes that thumbnail path.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     For `/mnt/encrypted/low`,
     not applicable.
     For `ffmpegthumbnailer`,
     yes:
     adding the two narrow rules to `apparmor.d/profiles-a-f/ffmpegthumbnailer` is straightforward.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     For `ffmpegthumbnailer`,
     yes:
     `roddhjav/apparmor.d` ships profiles for both `dolphin` and `ffmpegthumbnailer` (`#369`,
     `add preview tools`).
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Not checked in this turn (`CONTRIBUTING.md`,
     issue templates,
     and trust or blocklist workflows on `roddhjav/apparmor.d` were not audited).
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Duplicate check on 2026-12-09:
     `gh search issues --repo roddhjav/apparmor.d ffmpegthumbnailer` returned 0 issues;
     `gh search prs --repo roddhjav/apparmor.d ffmpegthumbnailer` returned 1 merged PR (`#369`,
@@ -341,7 +341,7 @@ Nothing is filed in this turn.
     recent commits on `apparmor.d/profiles-a-f/ffmpegthumbnailer` (`8bba967187`,
     `5ed4df6916`,
     `ba186647cd`) show no Dolphin rule added yet.
-6.  **Have we prototyped a minimal fix?**
+6.  Have we prototyped a minimal fix?
     Not prototyped against an upstream `roddhjav/apparmor.d` clone in this turn;
     only the local `/etc/apparmor.d/local/ffmpegthumbnailer` rule was tested on this host.
 

@@ -18,7 +18,7 @@ and how each piece is shown to work.
 
 ## Pieces, in order
 
-1.  **The rule.**
+1.  The rule.
     A new crate,
     `package/windows-firewall/rule-core-rust`,
     without any Windows code.
@@ -31,7 +31,7 @@ and how each piece is shown to work.
     and which Windows rules must exist for a set of rules.
     Shown by:
     tests on Linux.
-2.  **Finding what a word means.**
+2.  Finding what a word means.
     Numbers,
     file names,
     paths and folders to exact files,
@@ -42,19 +42,19 @@ and how each piece is shown to work.
     with the sources passed in.
     Shown by:
     tests with the names measured on the owner's PC.
-3.  **The screens.**
+3.  The screens.
     One place that writes all text,
     in the same crate.
     Shown by:
     every screen of the recording as a test.
-4.  **Windows.**
+4.  Windows.
     Reading and changing rules,
     signatures,
     the refusal log and listening programs,
     taken from `core-rust` where it works today.
     Shown by:
     tests on a real Windows.
-5.  **The commands and the service.**
+5.  The commands and the service.
     The service keeps folders and updates covered,
     removes answers that ended,
     and gives the signed-in person the list without a permission window.
@@ -65,7 +65,7 @@ and how each piece is shown to work.
     Shown by:
     the fake click test of design G,
     on Windows 11 too.
-7.  **Taking over.**
+7.  Taking over.
     Existing folder rules are read once and kept.
     Then the old code goes.
     The old version has the same service name,

@@ -1746,7 +1746,7 @@ which uses exactly that proof.
 
 The two paths below follow from the rule above.
 
-**The head-present path.**
+The head-present path.
 
 1. Read the plan,
    or find it by the folder's listing (section 5).
@@ -1790,7 +1790,7 @@ The two paths below follow from the rule above.
    destroy,
    write the outcome.
 
-**The head-gone path.**
+The head-gone path.
 
 1. Read the plan.
    No lineage proof runs,
@@ -3753,7 +3753,7 @@ The binding design's "The record's end" cites the fourteen-step list at `8cc31f5
 design's two headings,
 with the same numbers as the points below.
 
-1.  **Folder family.**
+1.  Folder family.
     All three now share the parent `<common>/monochromatic-git-policy-cli/`,
     and differ only in the inner name:
     this design `clone-destruction-plans/`,
@@ -3766,7 +3766,7 @@ with the same numbers as the points below.
     with the binding record's inner folder as option B;
     the top-level alternative the earlier revision weighed there is gone,
     because the binding design withdrew it.
-2.  **Key.**
+2.  Key.
     This design keys by the clone's dataset GUID,
     the binding record by the slot and the origin cleanup record by the origin snapshot's name.
     No record fixes a uniform key,
@@ -3775,7 +3775,7 @@ with the same numbers as the points below.
     `originSnapshot=` and `slot=` fields.
     This design's choice is Choice 2,
     with both siblings' choices beside it.
-3.  **Encoding of names and the shape of the file.**
+3.  Encoding of names and the shape of the file.
     This design agrees with the binding record and not with the origin cleanup record.
     The plan writes a `#` version line first,
     `key=value` lines in one fixed order,
@@ -3793,7 +3793,7 @@ with the same numbers as the points below.
     No project record decides the file shape;
     this design follows the slot store's `#` line,
     and the attempt lines stay positional with the name last after `name=`.
-4.  **The moment of the origin carrier (X1).**
+4.  The moment of the origin carrier (X1).
     This design reads the origin cleanup record and never writes it;
     the record is published at the list's step 6,
     which is that design's V4 option A at `f17455b786`:
@@ -3804,7 +3804,7 @@ with the same numbers as the points below.
     so this design's order depends on that choice;
     if the project vetoes it,
     this design's step 6 and that design's reopen together.
-5.  **Whether a blocked origin keeps the slot (X2).**
+5.  Whether a blocked origin keeps the slot (X2).
     Decided by the proposal's "Settling frees the slot but requires recovery without its Git entry" (lines 1462 to
     1463) and "settling does not wait for the origin" (lines 469 to 470).
     The binding record now removes its three files at the list's step 12,
@@ -3814,13 +3814,13 @@ with the same numbers as the points below.
     This is no longer a difference between the three,
     and this design's end waits for the list's step 12,
     not for the origin's cleanup.
-6.  **The serializer of two removals.**
+6.  The serializer of two removals.
     All three take the per-slot claim (A2,
     F15):
     the origin cleanup record now names the claim the binding design defines as the one a removal takes,
     and the binding design's claim file is that object.
     The proposal's per-slot-claim sentence (lines 909 to 910) and the claim file decide.
-7.  **Durability.**
+7.  Durability.
     The three share one rule by position,
     and all three rank it first:
     the origin cleanup design's V14 adopts option C and names this design's Choice 5 and the binding design's V6
@@ -3829,7 +3829,7 @@ with the same numbers as the points below.
     the binding's own writes are the flushed ones,
     and its V19 now ranks the by-position rule first too.
     This design's Choice 5 states the rule in that wording and cites it.
-8.  **What a reader does with a bad entry.**
+8.  What a reader does with a bad entry.
     Partial,
     foreign and oversized:
     all three refuse and change nothing.
@@ -3841,7 +3841,7 @@ with the same numbers as the points below.
     and whether to move a record aside or drop it is decided by the seven answers' "A record that cannot be read",
     which section 5 states.
     No other record decides it.
-9.  **Who removes staging names.**
+9.  Who removes staging names.
     This design removes one only when a plan with that GUID stands and its `owner` is gone (Choice 11);
     the binding record removes one only when no live claim stands;
     the origin cleanup record removes none and reports them.
@@ -3849,7 +3849,7 @@ with the same numbers as the points below.
     Three rules,
     each listed in its own document;
     this design does not edit theirs.
-10. **Listing on the command path.**
+10. Listing on the command path.
     This design stats its folder before every forwarded command and lists it only when it exists (Choice 9);
     the origin cleanup record's look runs in the five worktree commands,
     as the seven answers decide;
@@ -3857,12 +3857,12 @@ with the same numbers as the points below.
     The store's "no listing per sweep" is about a sweep and a folder that always exists,
     so it does not decide.
     This design's Choice 9 names the pointer alternative it dropped.
-11. **Who `doctor` runs as.**
+11. Who `doctor` runs as.
     This design assumes the account (A6);
     the origin cleanup record says the account,
     and the binding record says root may read and gives no root mode.
     This design agrees with both.
-12. **What ends each record and who removes it.**
+12. What ends each record and who removes it.
     The origin cleanup design's list places the tail:
     the origin record is removed by its own absence proof at its step 10 (or stands blocked),
     this plan is removed at its step 13,
@@ -3878,14 +3878,14 @@ with the same numbers as the points below.
     and the origin cleanup record now says the pass leaves a plan whose head is not `gone`,
     which is section 5's rule;
     the two agree there.
-13. **Whether a removal has a record of its own.**
+13. Whether a removal has a record of its own.
     This design says the `unmount` property is the intent and the plan is the record (Choice 6);
     the binding record says what identifies the removal's state is the plan's presence and the live facts,
     which agrees with this design;
     the proposal's "removal record" words (lines 884 to 885 and 940) do not name a second file.
     No project record decides,
     and Choice 6 lists the option of a record beside the registration.
-14. **Bounds and caps.**
+14. Bounds and caps.
     This design's bound is the exact sum of named field bounds with no rounding and no count cap (F11,
     section 2,
     Choice 10).

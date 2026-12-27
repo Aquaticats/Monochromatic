@@ -79,8 +79,7 @@ as the session already does for `dbus-daemon`.
   then passes it to the user's speech service.
 
 - Testers drive Orca with real keys,
-  through the session's `key` command and a compositor-served
-  `org.freedesktop.a11y.KeyboardMonitor`,
+  through the session's `key` command and a compositor-served `org.freedesktop.a11y.KeyboardMonitor`,
   and with a command that calls Orca's D-Bus interface.
 - `speech --since N --quiet-ms M` returns the utterances after sequence number `N`
   once nothing new has arrived for `M` milliseconds,
@@ -157,8 +156,7 @@ the refusals are gone.
 ## Design details from the reviews
 
 Reviewed on 2026-12-22 by `claude-fable-5-2` (same vendor,
-a second pass)
-and by `qwen4-max` through Pi (independent).
+a second pass) and by `qwen4-max` through Pi (independent).
 
 - The accessibility bus gets its own configuration with a private socket;
   the stock `accessibility.conf` listens in `/tmp`.
@@ -208,8 +206,7 @@ and by `qwen4-max` through Pi (independent).
 - Browser tests cover Chromium and Firefox;
   Electron is covered as an app toolkit.
 - Besides new lines on the control socket,
-  the session serves the W3C
-  [AT Driver](https://w3c.github.io/at-driver/) draft over WebSocket.
+  the session serves the W3C [AT Driver](https://w3c.github.io/at-driver/) draft over WebSocket.
 
 ## Proposed in the confirmation round
 
@@ -251,8 +248,7 @@ a host check added during implementation refused the second session.
   In screen reader sessions,
   first focus was first scheduled once per window,
   100 ms after its first buffer commit,
-  and later the same day replaced by a wait for the named accessible toplevel with a
-  one-second fallback bound;
+  and later the same day replaced by a wait for the named accessible toplevel with a one-second fallback bound;
   see
   [`doc/troubleshooting/gtk4-dialog-title-is-not-announced-by-orca-when-focus-arrives-with-the-first-buffer.md`](../troubleshooting/gtk4-dialog-title-is-not-announced-by-orca-when-focus-arrives-with-the-first-buffer.md).
 - Orca 51 speaks SSML with its own `<mark name="0:3"/>` index marks,
@@ -261,10 +257,8 @@ a host check added during implementation refused the second session.
   see
   [`doc/troubleshooting/orca-ssml-index-marks-remain-in-recorded-speech.md`](../troubleshooting/orca-ssml-index-marks-remain-in-recorded-speech.md).
 - Inside a rootless podman container on kernel 7.3.9,
-  bubblewrap `--unshare-user --unshare-pid --proc /proc` is refused with
-  `VFS: Mount too revealing.`;
-  the session probes that mount and otherwise keeps `--unshare-user` and `--unshare-pid`
-  without a private `/proc`;
+  bubblewrap `--unshare-user --unshare-pid --proc /proc` is refused with `VFS: Mount too revealing.`;
+  the session probes that mount and otherwise keeps `--unshare-user` and `--unshare-pid` without a private `/proc`;
   see
   [`doc/troubleshooting/bubblewrap-cannot-mount-proc-inside-a-rootless-container.md`](../troubleshooting/bubblewrap-cannot-mount-proc-inside-a-rootless-container.md).
 - Slint and Qt 6 real-Orca tests run on 2026-12-22 with a Slint picker fixture derived from

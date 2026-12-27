@@ -7131,11 +7131,11 @@ Afterwards `pacman-key --init` and `pacman-key --populate archlinux cachyos` end
 with no refusal in the audit log,
 and `pacman` installed a package with the new keyring.
 
-- **What it opens:**
+- What it opens:
   `gpg-agent` run by the owner of `/etc/pacman.d/gnupg` may write everything in that folder,
   on the host too,
   where root owns it.
-- **To undo it:**
+- To undo it:
   put back `pacman-key.before-containers-2026-12-23` and `gpg-agent.before-containers-2026-12-23`,
   both in `/etc/apparmor.d/local/`,
   and reload both profiles.
@@ -7158,9 +7158,9 @@ owner /mnt/encrypted/temp/agent/** rwl,
 
 Afterwards `ssh-keygen` made a key there with status 0.
 
-- **What it opens:**
+- What it opens:
   `ssh-keygen` run by this account may write everything of this account in the agents' scratch folder on that drive.
-- **To undo it:**
+- To undo it:
   put back `/etc/apparmor.d/local/ssh-keygen.before-the-second-drives-scratch-2026-12-23` and reload the profile.
 
 ## `git` in the container that tests the wrapper beside the newest Git, loaded 2026-12-24T00:04:56-05:00
@@ -7186,11 +7186,11 @@ owner /fixture/** mix,
 
 Afterwards the same 12 tests passed in the same container.
 
-- **What it opens:**
+- What it opens:
   Git may write below `/fixture` and start the hooks and filters that stand there.
   No such folder exists on this machine,
   so the rules reach only containers that have one.
-- **To undo it:**
+- To undo it:
   put back `/etc/apparmor.d/local/git.before-the-fixture-folder-2026-12-24` and reload the profile.
 
 ## The ssh terminal tests built on the second drive, loaded 2026-12-24T06:17:01-05:00
@@ -7230,10 +7230,10 @@ Those for `sshd-session` and `git_ssh` repeat the rules these files have for `~/
 no denial of them was seen here.
 Afterwards all four tests passed.
 
-- **What it opens:**
+- What it opens:
   `sshd` and `ssh` run by this account may read and write this account's files in the agents' build folders on that drive,
   and `ssh` under Git may start a program named `relay` in a fixture there.
-- **To undo it:**
+- To undo it:
   put back the four `/etc/apparmor.d/local/<file>.before-the-second-drives-builds-2026-12-24` files
   and reload `sshd`,
   `sshd-session`,
@@ -7266,11 +7266,11 @@ Afterwards a push with such a script ended with 0,
 `git init` in a new folder of `/tmp` did too,
 and no new denial of `git` was logged.
 
-- **What it opens:**
+- What it opens:
   `git` run by this account may start this account's files in agent scratch,
   which then run under the same profile,
   and may read and write this account's files in `/tmp`.
-- **To undo it:**
+- To undo it:
   put back `/etc/apparmor.d/local/git.before-scripts-in-scratch-2026-12-24` and reload `git`.
 
 ## One kept SSH connection of `mvm` to a Google machine, loaded 2026-12-24T14:00:02-05:00
@@ -7297,10 +7297,10 @@ owner @{run}/user/@{uid}/mvm-gcloud-ssh/ rw,
 owner @{run}/user/@{uid}/mvm-gcloud-ssh/* rwl -> @{run}/user/@{uid}/mvm-gcloud-ssh/*,
 ```
 
-- **What it opens:**
+- What it opens:
   `ssh` run by this account may make,
   link and remove files in that one folder.
-- **To undo it:**
+- To undo it:
   put back `/etc/apparmor.d/local/ssh.before-mvms-kept-connection-2026-12-24` and reload the profile.
 
 ## Perl for `git send-email`, loaded 2026-12-24T17:01:50-05:00
@@ -7316,9 +7316,9 @@ of 2026-11-25 this line was appended to `/etc/apparmor.d/local/git` and the prof
 include <abstractions/perl>
 ```
 
-- **What it opens:**
+- What it opens:
   programs under the `git` profile may read Perl's modules and start `perl` under the same profile.
-- **To undo it:**
+- To undo it:
   put back `/etc/apparmor.d/local/git.before-send-email-2026-12-24` and reload `git`.
 
 ## `systemd-tmpfiles` may lock the scratch tree of the second drive, loaded 2026-12-24T18:50:52-05:00
@@ -7344,10 +7344,10 @@ of 2026-11-25 this line was appended and the profile reloaded:
 /mnt/encrypted/temp/{,**} rwk,
 ```
 
-- **What it opens:**
+- What it opens:
   `systemd-tmpfiles` may read,
   remove and lock below that one folder.
-- **To undo it:**
+- To undo it:
   put back `/etc/apparmor.d/local/systemd-tmpfiles.before-the-second-drive-2026-12-24` and reload the profile.
 
 ## `gh` may use the agent scratch folder of the second drive, loaded 2026-12-24T20:11:50-05:00
@@ -7368,9 +7368,9 @@ the same download then worked:
 owner /mnt/encrypted/temp/agent/{,**} rw,
 ```
 
-- **What it opens:**
+- What it opens:
   GitHub CLI may read and write the account's own files below that one folder.
-- **To undo it:**
+- To undo it:
   put back `/etc/apparmor.d/local/gh.before-the-second-drive-2026-12-24` and reload the profile.
 
 ## `ssh-keygen` may write the key Beam's command makes, loaded 2026-12-25T02:26:38-05:00
@@ -7391,10 +7391,10 @@ of 2026-11-25 this line was appended and the profile reloaded:
 owner @{HOME}/.beam/ssh/{,**} rwl,
 ```
 
-- **What it opens:**
+- What it opens:
   `ssh-keygen` may make,
   replace and link the account's own files below that one folder.
-- **To undo it:**
+- To undo it:
   put back `/etc/apparmor.d/local/ssh-keygen.before-beams-own-key-2026-12-25` and reload the profile.
 
 ## `ssh-keygen` and `ssh` may use `mvm`'s Amazon key and the agents' throwaway keys, loaded 2026-12-25T04:13:17-05:00
@@ -7433,10 +7433,10 @@ owner @{HOME}/.local/share/mvm/aws/known_hosts{,.*} rwl,
 owner @{HOME}/temp/agent/** rwkl,
 ```
 
-- **What it opens:**
+- What it opens:
   both programs may use the account's own files in the agents' scratch,
   and `mvm`'s key folder for Amazon.
-- **To undo it:**
+- To undo it:
   put back `/etc/apparmor.d/local/ssh.before-the-amazon-key-2026-12-25`
   and `/etc/apparmor.d/local/ssh-keygen.before-the-amazon-key-2026-12-25`,
   and reload both profiles.
@@ -7467,11 +7467,11 @@ owner @{HOME}/.local/share/mvm/hetzner/* rw,
 owner @{HOME}/.local/share/mvm/hetzner/{,*} r,
 ```
 
-- **What it opens:**
+- What it opens:
   `ssh-keygen` may write and `ssh` may read the account's own files in that one folder.
   `ssh` needs no write there,
   because the backend keeps no host keys (`UserKnownHostsFile=/dev/null`).
-- **To undo it:**
+- To undo it:
   put back `/etc/apparmor.d/local/ssh.before-the-hetzner-key-2026-12-25`
   and `/etc/apparmor.d/local/ssh-keygen.before-the-hetzner-key-2026-12-25`,
   and reload both profiles.
@@ -7493,9 +7493,9 @@ of 2026-11-25:
 @{run}/udev/data/+hid:* r,
 ```
 
-- **What it opens:**
+- What it opens:
   Helium may read the udev record of every HID device.
-- **To undo it:**
+- To undo it:
   delete the line and its comment and reload the profile.
 
 The tests and the search are in [the security-key record](apparmor-stops-helium-from-finding-a-security-key.md).
@@ -7515,13 +7515,13 @@ owner /home/linuxbrew/.linuxbrew{,/**} rwlk -> /home/linuxbrew/.linuxbrew{,/**},
 owner /var/tmp/** rwlk -> /var/tmp/**,
 ```
 
-- **What it opens:**
+- What it opens:
   Git may read,
   write,
   lock and link the account's own files in both folders.
   Homebrew builds from source in `/var/tmp`;
   no refusal there was met.
-- **To undo it:**
+- To undo it:
   put back `/etc/apparmor.d/local/git.before-homebrew-2026-12-26` and reload the profile.
 
 The diagnosis is in
@@ -7549,14 +7549,14 @@ owner @{HOME}/.local/share/mvm/{utm,hyper-v,windows-sandbox}/ rw,
 owner @{HOME}/.local/share/mvm/{utm,hyper-v,windows-sandbox}/** rw,
 ```
 
-- **What it opens:**
+- What it opens:
   `ssh` may write `mvm`'s connection files and read the keys of these machines,
   and `ssh-keygen` may write those keys,
   only in `mvm`'s own folders.
-- **What was seen after it:**
+- What was seen after it:
   `mvm --backend utm list` and `mvm --backend hyper-v list` answered from a shell with its ordinary runtime folder
   (1.2 s and 2.3 s).
-- **To undo it:**
+- To undo it:
   put back `/etc/apparmor.d/local/ssh.before-mvms-host-computers-2026-12-26`
   and `/etc/apparmor.d/local/ssh-keygen.before-mvms-host-computers-2026-12-26`,
   and reload both profiles.
@@ -7584,16 +7584,16 @@ capability fowner,
 capability fsetid,
 ```
 
-- **What it opens:**
+- What it opens:
   the helper,
   which already runs as root,
   may write in both folders,
   mount and unmount below the first,
   and set owner and mode of files.
-- **What was seen after it:**
+- What was seen after it:
   the next `git worktree add` was a ZFS clone again,
   and the audit log held no new refusal of the profile.
-- **To undo it:**
+- To undo it:
   put back `/etc/apparmor.d/local/zed.before-the-origin-snapshots-2026-12-26` and reload the profile.
 
 Diagnosis:

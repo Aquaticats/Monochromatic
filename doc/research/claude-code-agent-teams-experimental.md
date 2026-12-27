@@ -46,7 +46,7 @@ not from recall.
    same date,
   with the exact queries given in the "What users report" section.
 
-**Source quality note:**
+Source quality note:
 the binary and the official documentation are primary.
 The changelog is primary but curated by Anthropic,
 so absence of an entry is not absence of a change,
@@ -58,7 +58,7 @@ no report was reproduced,
 and maintainer triage status was not checked.
 No claim in this note rests on a secondary blog or aggregator.
 
-**Reproduction limit:**
+Reproduction limit:
 no team was run.
 Every claim about the binary is static reading of minified bundle text.
 
@@ -97,7 +97,7 @@ its observed fallback is `true`,
 and the CLI argument does not bypass it.
 This investigation did not observe the flag's live source or value.
 
-**That gating is not what distinguishes the feature.**
+That gating is not what distinguishes the feature.
 The bundle contains 342 distinct `rt("tengu_...")` gate lookups covering features that are generally available,
 so remote flag evaluation is how Claude Code ships everything,
 not a marker of preview status.
@@ -307,7 +307,7 @@ creates the inbox with `writeExclusive`,
 and logs `"Failed to write to inbox for ..."` on failure.
 The documentation confirms the layout as `~/.claude/teams/{team-name}/inboxes/{agent-name}.json`.
 
-**Interpretation caveat:**
+Interpretation caveat:
 an error string proves that a condition is represented and handled.
 It does not prove that the condition is frequent,
 severe,
@@ -346,10 +346,10 @@ which is 190 days.
 Counting `## ` headings in the changelog,
 160 releases shipped after 2.1.32.
 
-**These entries describe defects Anthropic reports as fixed,
+These entries describe defects Anthropic reports as fixed,
 in releases preceding the v2.1.233 binary examined here.
 They are evidence of sustained stabilization work,
-not of current behavior.**
+not of current behavior.
 Grouped by what broke:
 
 - Memory retention:
@@ -395,7 +395,7 @@ and left `team_name` "still accepted but ignored".
 The documentation still carries a compatibility note about that change.
 That release is 62 days before this note.
 
-**No baseline was measured.**
+No baseline was measured.
 Nothing here compares this churn rate against another preview feature
 or against a generally available one,
 so the counts describe activity without establishing that the activity is unusual.
@@ -414,7 +414,7 @@ with the exact query strings:
 - `repo:anthropics/claude-code is:issue in:title "agent team"`: 410.
 - `repo:anthropics/claude-code is:issue is:open in:title teammate`: 63.
 
-**Data quality note:**
+Data quality note:
 the unrestricted queries match comment text as well as titles,
 overlap each other heavily,
 and have no denominator,

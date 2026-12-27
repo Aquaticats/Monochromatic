@@ -1,8 +1,7 @@
 # Brief for the second design round of wfwc
 
 The first round's three finalists showed things no program could know.
-Read [how other firewalls do it](how-other-firewalls-do-it.md)
-and the section "Owner's decisions about names,
+Read [how other firewalls do it](how-other-firewalls-do-it.md) and the section "Owner's decisions about names,
 lockdown,
 enable and disable" in [the shortlist](shortlist.md) first.
 [The first brief](brief.md) still holds where this one says nothing else.
@@ -69,8 +68,7 @@ enable and disable" in [the shortlist](shortlist.md) first.
     and a rule named "Java" that Windows made blocks it.
 4.  Keep Acrobat off the internet.
     It was never refused,
-    but Windows' own App Paths list leads to
-    `C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe`.
+    but Windows' own App Paths list leads to `C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe`.
 5.  Undo within a minute,
     and undo too late.
 6.  Change one of two rules both named "File sharing".

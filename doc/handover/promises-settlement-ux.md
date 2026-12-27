@@ -326,8 +326,8 @@ the cited lesson source confirms it.
 The remaining direct question is how much literal Yum-Bot behavior to retain
 without changing the already authored reply-shaped settlement fixture.
 
-1.  **Honest,
-    Promise-first factory with bounded Yum-Bot inspiration (recommended).**
+1.  Honest,
+    Promise-first factory with bounded Yum-Bot inspiration (recommended).
     Keep the manual `Promise.withResolvers()` experiment and its values.
     Use factory artwork and a drawn control surface,
     but call the belt outcome history,
@@ -336,37 +336,37 @@ without changing the already authored reply-shaped settlement fixture.
     Stop describing physical catching,
     laser destruction,
     and game timing grades as implemented.
-    **Pros:**
+    Pros:
     preserves the meaningful reply-shaped values and first-settlement-wins teaching
     without inventing a physical operation that produces `"Hello Ada"`.
-    **Cons:**
+    Cons:
     no longer follows the source game's causal choreography;
     some artwork may need replacement to avoid implying physical actions.
-2.  **Separate faithful game illustration from the unchanged Promise experiment.**
+2.  Separate faithful game illustration from the unchanged Promise experiment.
     Show normal/defective cues,
     immediate belt placement or destruction,
     and action grades in a clearly separate game panel;
     keep the manual resolver experiment independent.
-    **Pros:**
+    Pros:
     neither causal model needs to pretend to be the other.
-    **Cons:**
+    Cons:
     adds a second system and more teaching surface to a Promise-focused lesson.
-3.  **Physical pudding plus Promise ticket (requires new contract approval).**
+3.  Physical pudding plus Promise ticket (requires new contract approval).
     The pudding is a supplied job and the Promise a durable delivery/processing ticket;
     later resolver probes target the ticket,
     not the pudding.
-    **Pros:**
+    Pros:
     can preserve game choreography and repeated resolver calls in distinct layers.
-    **Cons:**
+    Cons:
     the current `"Hello Ada"`/`Error("No reply")` outcomes and manual-service boundary do not describe that ticket;
     changing them changes the lesson,
     not just its visuals.
-4.  **Promise of correct game-turn execution (requires new contract approval).**
+4.  Promise of correct game-turn execution (requires new contract approval).
     Both correct Hand and correct Laser fulfill;
     wrong or missed actions reject.
-    **Pros:**
+    Pros:
     aligns the face's game-performance grade with the Promise contract.
-    **Cons:**
+    Cons:
     reverses the current Hand=fulfill/Laser=reject teaching setup and introduces
     timing/classification into a Promise lesson.
 

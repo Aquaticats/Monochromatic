@@ -63,8 +63,7 @@ use monochromatic_time_growth_with_input_size::assert_time_grows_linearly;
 use std::collections::HashMap;
 /// Imports the hide-from-the-optimiser function.
 /// What:
-///     `black_box(value)` returns its argument while telling the compiler to assume the value
-///     is observed,
+///     `black_box(value)` returns its argument while telling the compiler to assume the value is observed,
 /// so the timed work is not removed as unused.
 /// Why:
 ///     A decoded address nobody reads could be skipped and look infinitely fast.

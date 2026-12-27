@@ -63,11 +63,11 @@ and the stage directory restored wrapped Git.
 
 Three failure modes are separate defects with separate evidence:
 
-- **Stall:**
+- Stall:
   installation after staging is quadratic in the ignored entry count.
-- **Blocking while live:**
+- Blocking while live:
   commands in other linked worktrees wait on the owner's settlement lock and give up after about one second.
-- **Blocking after death:**
+- Blocking after death:
   recovery rejects the dead owner's own partial work,
   and a failed installation never removes its journal,
   so every later command replays the failure.
@@ -457,24 +457,33 @@ at the cost of leaving it pending.
 
 ## What does not work
 
-- **Raising the lock timeout alone.**
-  The owner's installation would still take time proportional to the square of the entry count,
-  and unrelated commands would wait longer instead of failing.
-  The accepted design instead removes the timeout only for proven-live owners,
-  after making installation linear and letting unrelated commands skip recovery.
-- **Deleting only `settlement.lock`.**
-  It races a live owner;
-  after the owner is dead the lock is already reclaimed as stale,
-  and recovery still fails on the journal.
-- **Removing the destination worktree on the pre-fix build.**
-  Recovery then fails in `realpath` of the missing destination instead.
-- **Batching the full-record rewrites.**
-  Rewriting the whole journal once per batch still writes on the order of `n²/b` bytes;
-  only appending keeps the cost linear.
-- **An earlier kill test that fired as soon as the journal appeared.**
-  It usually landed before any destination entry existed,
-  so it passed even with recovery's directory acceptance removed;
-  the test now waits for the first installed entry.
+### Raising the lock timeout alone
+
+The owner's installation would still take time proportional to the square of the entry count,
+and unrelated commands would wait longer instead of failing.
+The accepted design instead removes the timeout only for proven-live owners,
+after making installation linear and letting unrelated commands skip recovery.
+
+### Deleting only `settlement.lock`
+
+It races a live owner;
+after the owner is dead the lock is already reclaimed as stale,
+and recovery still fails on the journal.
+
+### Removing the destination worktree on the pre-fix build
+
+Recovery then fails in `realpath` of the missing destination instead.
+
+### Batching the full-record rewrites
+
+Rewriting the whole journal once per batch still writes on the order of `n²/b` bytes;
+only appending keeps the cost linear.
+
+### An earlier kill test that fired as soon as the journal appeared
+
+It usually landed before any destination entry existed,
+so it passed even with recovery's directory acceptance removed;
+the test now waits for the first installed entry.
 
 ## Upstream filing artifact
 
@@ -485,21 +494,21 @@ Cli-git is owned by this repository,
 `.out-of-scope/` has no matching exemption,
 and the fix lands here.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No external upstream exists;
     the defects are in this repository's worktree-copy journaling,
     recovery,
     and lock usage.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     The owned implementation was fixed.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes;
     linked-worktree ignored-state copying is a documented feature in `package/git-policy/cli/README.md`.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     This is the owning repository.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     The fix and regression tests are committed.
-6.  **Have we prototyped a minimal compatible fix?**
+6.  Have we prototyped a minimal compatible fix?
     Yes;
     the regression tests fail before it and pass after,
     and each guard was shown to fail its tests when removed.

@@ -227,28 +227,33 @@ fail when none of the three exists.
 
 ## Suspicions not confirmed
 
-- **`test.instrumented.device` hiding a failure beyond finding 1.**
-  I read `package/music-player/android-app/bin/instrumented-runner.ts`:
-  `checkInstrumentationResult` rejects missing required classes,
-  assumption skips,
-  failures and zero executed cases (lines 319-372);
-  the `catch`/`finally` rethrows `primaryError` (lines 696-748);
-  and `BUILD:249` is a `run_shell_command` propagating the child status through `run-task-with-forwarded-arguments.ts`.
-  The only failure-hiding path I confirmed is the `export-codegen` no-op in finding 1 (and the class filter letting a caller check 1 class instead of the 7 in `FULL_SUITE_CLASSES`).
-  What would settle it:
-  run the task on a device whose `am instrument` returns a failing test and compare exit statuses;
-  then run `pants --no-pantsd export-codegen //package/music-player/android-app:test.instrumented.device`.
-- **The guard for wrong Pants goals never runs in CI.**
-  `pants-goal-target-compatibility.unit.test.ts` lives in `package/monorepo-task/core-exec`,
-  and I did not find `core-exec:test.unit` among the fast-subset tasks or the push-checks steps I read.
-  What would settle it:
-  the full list of `TASKS` entries in `.github/workflows/push-checks.yml` compared with that package address;
-  I did not print every heavy-job step.
-- **The 8 cargo-shadow tests on current main.**
-  The count comes from the package README (measured 2026-11-27 and updated later);
-  I did not run the suite (a full release nextest run would violate the read-only and no-synthetic-load rules).
-  What would settle it:
-  one push-check run's log for the `cargo-shadow-suite` step on the commit being audited.
+### `test.instrumented.device` hiding a failure beyond finding 1
+
+I read `package/music-player/android-app/bin/instrumented-runner.ts`:
+`checkInstrumentationResult` rejects missing required classes,
+assumption skips,
+failures and zero executed cases (lines 319-372);
+the `catch`/`finally` rethrows `primaryError` (lines 696-748);
+and `BUILD:249` is a `run_shell_command` propagating the child status through `run-task-with-forwarded-arguments.ts`.
+The only failure-hiding path I confirmed is the `export-codegen` no-op in finding 1 (and the class filter letting a caller check 1 class instead of the 7 in `FULL_SUITE_CLASSES`).
+What would settle it:
+run the task on a device whose `am instrument` returns a failing test and compare exit statuses;
+then run `pants --no-pantsd export-codegen //package/music-player/android-app:test.instrumented.device`.
+
+### The guard for wrong Pants goals never runs in CI
+
+`pants-goal-target-compatibility.unit.test.ts` lives in `package/monorepo-task/core-exec`,
+and I did not find `core-exec:test.unit` among the fast-subset tasks or the push-checks steps I read.
+What would settle it:
+the full list of `TASKS` entries in `.github/workflows/push-checks.yml` compared with that package address;
+I did not print every heavy-job step.
+
+### The 8 cargo-shadow tests on current main
+
+The count comes from the package README (measured 2026-11-27 and updated later);
+I did not run the suite (a full release nextest run would violate the read-only and no-synthetic-load rules).
+What would settle it:
+one push-check run's log for the `cargo-shadow-suite` step on the commit being audited.
 
 ## What I did not get to
 

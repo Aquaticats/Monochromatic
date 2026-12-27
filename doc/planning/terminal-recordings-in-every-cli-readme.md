@@ -18,21 +18,21 @@ without installing it.
 
 ## Decided by the owner
 
-- **Recorder**:
+- Recorder:
   asciinema,
   driven by a committed scenario rather than typed by hand.
-- **Key presses**:
+- Key presses:
   `node-pty` types into the recorded shell.
-- **Where the CLI runs**:
+- Where the CLI runs:
   a throwaway environment.
   A Podman container with invented files and names is the default,
   and a disposable virtual machine through `mvm` serves a CLI that needs its own kernel or Windows.
-- **Where recordings live**:
+- Where recordings live:
   in this repository only,
   never uploaded to asciinema.org.
-- **Reduced motion**:
+- Reduced motion:
   must be supported.
-- **Which packages**:
+- Which packages:
   those with commands that people run.
   Hooks,
   servers,
@@ -41,10 +41,10 @@ without installing it.
   test programs and windowed apps are out,
   except for a command in such a package that a person types,
   such as `spawn-claude`.
-- **What is shown**:
+- What is shown:
   one short recording per main task,
   beside the text about that task.
-- **Other README edits**:
+- Other README edits:
   fix each command or output that recording proves wrong,
   and add a short opening on what the tool does and how to run it where that is missing.
 - **Known defects are shown as they are**.
@@ -63,7 +63,7 @@ without installing it.
   Asked on 2026-12-22 whether its README may show the tool's real warning,
   which names programs such as Steam and ChatGPT,
   the owner answered "yes".
-- **Where recordings and checks may run**:
+- Where recordings and checks may run:
   the owner said on 2026-12-22,
   "you are authorized to use mvm and paid cloud resources,
   and containers are preferred."
@@ -71,7 +71,7 @@ without installing it.
   and a virtual machine through `mvm`,
   a paid one in the cloud included,
   is for a tool that a container cannot show.
-- **Virtual machines on GitHub**:
+- Virtual machines on GitHub:
   a hosted `ubuntu-latest` runner can start one with hardware virtualization.
   In a [test on 2026-12-22](https://github.com/Aquaticats/Monochromatic/actions/runs/51139721012) it had `/dev/kvm`,
   and QEMU booted the runner's own kernel with KVM,
@@ -80,27 +80,27 @@ without installing it.
   Whether that works is open:
   no complete guest system has been run there yet,
   and the recorder cannot start one yet.
-- **Outdated recordings**:
+- Outdated recordings:
   a scheduled GitHub Actions workflow replays the scenarios and reports those whose output changed.
   A person or agent then remakes and reviews them.
   The owner on 2026-12-21:
   "please make it on gh CI."
-- **A CLI that calls an outside service,
-  needs an account or publishes something**:
+- A CLI that calls an outside service,
+  needs an account or publishes something:
   the real CLI talks to a small local stand-in that returns invented answers,
   and the README says the answers are sample data.
-- **Every image is clickable**
+- Every image is clickable
   and opens its recording in an asciinema player the project hosts,
   so a reader can pause,
   seek,
   change the speed and copy text.
-- **The player's host**:
+- The player's host:
   one static page on this repository's GitHub Pages,
   using the `asciinema-player` library.
   Each link names a recording,
   and the page loads that `.cast` from this repository's `main` branch,
   accepting only files of this repository.
-- **Order of work**:
+- Order of work:
   a pilot of `watch-restart` (simple),
   `async-prompt` (key presses) and `wg-quicker` (network rights,
   see "What the pilot programs need").
@@ -134,14 +134,14 @@ without installing it.
   picked by the same `<picture>` element as the still image.
 - **The replay runs weekly** and opens an issue that names the outdated recordings.
 - **The player never starts by itself** for a reader who has reduced motion on.
-- **Privacy**:
+- Privacy:
   asciinema itself runs inside the throwaway environment,
   with an invented user,
   host name and home folder,
   and with no folder or variable of the host.
   Each `.cast` and `.svg` is scanned for private data,
   and someone views it before it is committed.
-- **What counts as changed output**:
+- What counts as changed output:
   the text of the whole session is compared,
   with declared masks over clocks,
   durations,
@@ -149,7 +149,7 @@ without installing it.
   and with chosen checkpoints for a full-screen program.
   Two replays of unchanged code must match,
   and a deliberate change must be reported.
-- **Sample hardware**:
+- Sample hardware:
   a CLI that needs real hardware,
   such as `set-max-cpu-temp`,
   runs against labelled sample data,
@@ -205,7 +205,7 @@ Images made from pixels were made with a frame cap of 15 per second.
 - The same media query inside the SVG did not stop the animation in that test,
   so the design does not rely on it.
 - GitHub serves SVG files under a policy that allows inline styles.
-- **Not tested**:
+- Not tested:
   a live README page on GitHub,
   and browsers other than Chromium.
 
@@ -356,7 +356,7 @@ and
 "Since wfwc is partly a GUI tool,
 its readme can embed true video."
 
-- **How it is made**:
+- How it is made:
   by `package/terminal-recording/windows-desktop-video`.
   A committed TypeScript scenario starts an `mvm` guest of the image `windows-desktop` without network,
   puts the program into it,
@@ -369,7 +369,7 @@ its readme can embed true video."
   30 pictures per second,
   1024 by 768,
   and 206 KB for 25 seconds.
-- **How a README shows it**:
+- How a README shows it:
   GitHub removes a `<video>` that names a file of the repository,
   and plays a file of its own attachment store whose address stands alone on a line,
   also in angle brackets;
@@ -381,9 +381,9 @@ its readme can embed true video."
   [Issue #7260](https://github.com/Aquaticats/Monochromatic/issues/7260) holds the published copies;
   a new recording gets a new comment there,
   and its address replaces the old one in the README.
-- **Reduced motion**:
+- Reduced motion:
   GitHub's player starts only when the reader presses play.
-- **How the weekly check notices an outdated video**:
+- How the weekly check notices an outdated video:
   its runner has no Windows guest,
   so it reads text and not the picture.
   The scenario lists the sentences that a viewer reads in the video,
@@ -393,7 +393,7 @@ its readme can embed true video."
   whose screens stand in its source as exact text.
   A changed layout,
   an added line or another look of a window is not noticed.
-- **What the video of `wfwc` needs**:
+- What the video of `wfwc` needs:
   - The three programs `wfwc.exe`,
     `wfwc-svc.exe` and `wfwc-popup.exe` in one folder of the guest,
     built as [its README](../../package/windows-firewall/command-app/README.md) says.
@@ -429,7 +429,7 @@ its readme can embed true video."
       and `wfwc undo` takes it back.
 - **Clicks** go through the mouse of the virtual machine.
   The window of `wfwc` refuses clicks made by a program and accepts these.
-- **The first picture**:
+- The first picture:
   a player shows it until someone presses play,
   so each scenario names a picture that tells something,
   and the video opens with it for one frame.
@@ -462,18 +462,18 @@ its readme can embed true video."
 - **Images made of pixels** (GIF,
   WebP and AVIF) for terminal recordings:
   larger in every measured recording.
-- **Recording a Windows tool over SSH**:
+- Recording a Windows tool over SSH:
   it needs an SSH service in the guest,
   and it cannot show a window.
-- **A still image in place of the animated one**:
+- A still image in place of the animated one:
   nothing moves in the README.
-- **`aquati.cat` as the player's host**:
+- `aquati.cat` as the player's host:
   it ties a repository tool to the blog's publishing.
-- **An own asciinema server**:
+- An own asciinema server:
   a service to run and back up,
   and a second place that holds the recordings.
-- **tmux for key presses**:
+- tmux for key presses:
   it redraws the screen itself,
   so the recording would hold its output instead of the CLI's.
-- **`portable-pty` for key presses**:
+- `portable-pty` for key presses:
   it would need a Rust helper beside the TypeScript scenarios.

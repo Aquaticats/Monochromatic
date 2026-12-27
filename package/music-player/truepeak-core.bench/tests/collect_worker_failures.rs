@@ -2,8 +2,7 @@
 //!  the collector fails nonzero when a decode worker panics or when measured plus failed
 //!  tracks do not cover the corpus.
 //! Why:
-//!  detached workers and an unchecked count let a panic or a zero-worker run print
-//!  `collected 0/N` and exit 0,
+//!  detached workers and an unchecked count let a panic or a zero-worker run print `collected 0/N` and exit 0,
 //!  leaving an incomplete corpus that looked complete.
 
 use std::env;
@@ -166,8 +165,7 @@ fn an_invalid_bin_seconds_or_workers_argument_fails_the_run() {
 }
 
 /// What:
-///  a run with zero workers measures no track and must fail instead of reporting
-///  `collected 0/N` as success.
+///  a run with zero workers measures no track and must fail instead of reporting `collected 0/N` as success.
 #[test]
 fn a_zero_worker_run_fails_when_tracks_are_unmeasured() {
     let directory = scratch("collect_zero_workers");

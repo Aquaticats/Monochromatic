@@ -24,19 +24,19 @@ And two more computers when this one and the clouds are full.
 
 ## What is settled
 
-- **Windows computer:**
+- Windows computer:
   Windows Sandbox with Microsoft's `winapp`,
   in the signed-in session,
   minimized;
   Hyper-V machines beside it,
   with Linux and with Windows.
-- **Mac:**
+- Mac:
   UTM first,
   then what UTM is built from,
   a program of our own only for what is left open;
   guests are Linux,
   macOS and Windows for Arm.
-- **What holds for every provider:**
+- What holds for every provider:
   only what `mvm` made is ever ended;
   a machine goes as soon as it is idle;
   containers before machines where a container can do the job.
@@ -125,7 +125,7 @@ no address stands anywhere in `mvm`.
 The quickest single Windows machine:
 one at a time.
 
-- **Make:**
+- Make:
   a scheduled task in the signed-in session starts the sandbox with `wsb start` under an identity `mvm` chose,
   and every `winapp` call names that identity (`--expect-sandbox`).
   Without it `winapp` takes over whatever sandbox is open,
@@ -133,23 +133,23 @@ one at a time.
   and changes it.
 - **A sandbox that is open already** is somebody's:
   `create` says that the place is taken and touches nothing.
-- **Commands,
+- Commands,
   both streams,
   exit code,
   files both ways,
-  a picture of the screen:**
+  a picture of the screen:
   `winapp`.
   The first call takes about 19 seconds,
   later ones under a second,
   a picture two.
 - `winapp` opens a window and has no option against it;
   `mvm` minimizes it at once.
-- **Network off:**
+- Network off:
   `winapp` cannot reach such a sandbox.
   `wsb` alone gives exit codes and files,
   no streams and no picture;
   `mvm` says that before it makes one.
-- **End:**
+- End:
   the sandbox,
   the helper programs it left on the host,
   the shared folders and `winapp`'s own folder.
@@ -162,7 +162,7 @@ For several machines at once,
 for machines that stay,
 and for Linux.
 
-- **Bases:**
+- Bases:
   one finished disk for each system,
   write-protected and never started again:
   a change to it would destroy every machine on top.
@@ -176,7 +176,7 @@ and for Linux.
   ([the trial](mvm-on-the-windows-computer-and-the-mac-evidence.md#two-linux-machines-on-one-hyper-v-base)).
   Hyper-V itself refuses a machine made directly on the write-protected base,
   and refuses to delete the base while a child runs.
-- **Test Windows has a clock.**
+- Test Windows has a clock.
   The Windows here is Microsoft's evaluation edition,
   for testing:
   it wants to be activated over the network within 10 days and works for 180.
@@ -185,21 +185,21 @@ and for Linux.
   So the base keeps the date it was made,
   `create` renews one older than 30 days,
   and refuses one that has run out.
-- **Windows inside:**
+- Windows inside:
   PowerShell Direct,
   which goes through Hyper-V itself and works with the network off.
-- **Linux inside:**
+- Linux inside:
   SSH through a small relay in PowerShell on the host,
   as in the trial.
   `hvc ssh`,
   Microsoft's way without a network,
   does not work with the Ubuntu we use unless the base is prepared for it;
   it can replace the relay later.
-- **Picture of the screen:**
+- Picture of the screen:
   Hyper-V's own thumbnail,
   which works from the first second of an installation.
   For a Linux machine without a screen it shows the text console.
-- **Without a network:**
+- Without a network:
   the console of a Linux machine is a named pipe on its first serial port,
   which needs nothing prepared in the image.
 
@@ -212,7 +212,7 @@ unapproved and non-final.
 The measurements and commands behind it stand in
 [the evidence](mvm-on-the-windows-computer-and-the-mac-evidence.md#run-commit-in-a-windows-machine-2026-12-27).
 
-**State 2026-12-27:**
+State 2026-12-27:
 steps 1 and 2 are done,
 so output now comes live and several words arrive unchanged through the native argument text of the Windows `exec` path.
 Step 3 has landed on branch `feat/mvm-cli-a-commit-runs-in-a-windows-machine-under-hyper-v`:
@@ -274,8 +274,7 @@ and ends the machine.
 #### The whole way once by hand
 
 - Without Git or Node baked in,
-  PortableGit 2.56.1.windows.2 and Node v26.15.1
-  came from their publishers inside the guest.
+  PortableGit 2.56.1.windows.2 and Node v26.15.1 came from their publishers inside the guest.
   Node's zip took 18.1 s to download and 8.8 s to expand;
   PortableGit's download and expand finished inside a 101 s span
   whose split was not timed.
@@ -286,8 +285,7 @@ and ends the machine.
   and `git checkout --force --detach <commit>` with `core.longpaths=true` took 172.2 s.
   The checkout left a clean working tree at the fetched commit.
 - `node --version` printed `v26.15.1`.
-  `node --test package/ide/app/bin/test-name-part.test.ts` passed its two tests in 356 ms
-  with no dependency install,
+  `node --test package/ide/app/bin/test-name-part.test.ts` passed its two tests in 356 ms with no dependency install,
   because that test imports only Node built-ins and a relative TypeScript file.
 - A file written in the guest came back through `mvm pull` byte for byte.
 - The machine was gone in 3.9 s,
@@ -334,7 +332,7 @@ They belong to providers that keep a checkout between runs.
 
 Two shapes fit the port:
 
-- **One phase list with two forms:**
+- One phase list with two forms:
   the shared core keeps one ordered list of steps and renders POSIX shell or PowerShell.
   For it:
   one place holds the checkout order and the status rules.
@@ -344,7 +342,7 @@ Two shapes fit the port:
   paths and failure rules differ in every step,
   and Windows still needs its own words and paths,
   so the abstraction mostly forwards differences.
-- **A small Windows script behind the same port:**
+- A small Windows script behind the same port:
   the core keeps the preflight,
   lock,
   teardown,
@@ -365,8 +363,7 @@ and the one-list abstraction costs more than the duplication it prevents.
 
 #### The shell a person's command runs in
 
-Today the Windows `exec` path runs Windows PowerShell 5.1 through `powershell.exe`
-with a script encoded as base64,
+Today the Windows `exec` path runs Windows PowerShell 5.1 through `powershell.exe` with a script encoded as base64,
 or `cmd.exe /c` when the line names `cmd`.
 Both streams arrive while the command runs.
 `pwsh` is absent,
@@ -427,8 +424,7 @@ The simplest base that makes a run work has:
 The measured fetch and checkout alone took 141.8 s and 172.2 s on a two-processor guest.
 Tools in the base remove the download and configuration time,
 not the network fetch or the write of 58,484 files to NTFS with Defender watching.
-So a run's command cannot start within one or two minutes from an empty base
-by baking tools alone:
+So a run's command cannot start within one or two minutes from an empty base by baking tools alone:
 reaching that needs a warm repository cache in the base,
 a Defender exclusion for the run folder,
 or a kept prepared checkout,
@@ -518,8 +514,7 @@ Nothing here waits for the owner:
   maps Windows `--pull` paths with a Windows basename,
   raises the host deadline,
   and refuses a base without the recipe before creating anything.
-- A real-machine run on `x13-win` with `node --version` and
-  `node --test package/ide/app/bin/test-name-part.test.ts`:
+- A real-machine run on `x13-win` with `node --version` and `node --test package/ide/app/bin/test-name-part.test.ts`:
   exit 0,
   the expected output,
   a pulled file byte for byte,
@@ -544,28 +539,28 @@ Since the owner gave the permission at the screen that evening,
 UTM takes commands over SSH
 ([the trial](mvm-on-the-windows-computer-and-the-mac-evidence.md#utm-by-command-with-the-permission-given)).
 
-- **UTM:**
+- UTM:
   list,
   start without a window,
   address,
   stop,
   and delete with the files,
   for Linux machines that stand in its list.
-- **Ours for Linux:**
+- Ours for Linux:
   the machine's folder on the external drive,
   its entry in UTM's list,
   copies with an identity of their own,
   the deadline,
   and what a cut-off create left.
   UTM's own create and copy always write to the internal disk.
-- **SSH for Linux and macOS:**
+- SSH for Linux and macOS:
   commands and files;
   UTM has neither for machines on Apple's framework.
-- **Ours for macOS and Windows for Arm:**
+- Ours for macOS and Windows for Arm:
   the start too,
   with Apple's framework and with UTM's QEMU,
   because UTM opens a window for macOS.
-- **A question at the screen stops every UTM command until somebody answers it.**
+- A question at the screen stops every UTM command until somebody answers it.
   macOS asks once for each program that is new to it.
   `mvm` therefore calls UTM only in the ways that were allowed:
   over SSH,
@@ -573,21 +568,21 @@ UTM takes commands over SSH
   A command to UTM that does not come back within its time says that a question may stand at the screen,
   and nothing answers it by itself.
 
-- **Everything lies on the external drive,**
+- Everything lies on the external drive,
   below one folder of `mvm`.
   When the drive is not there,
   `mvm` says so and makes nothing on the internal disk.
-- **One starter for each machine:**
+- One starter for each machine:
   a Linux machine is started by UTM only,
   a macOS or Windows machine by our program only,
   which holds the machine's folder while it runs and refuses a second start.
   UTM is not given such a folder:
   two programs on one disk destroy it.
-- **To look at a machine,**
+- To look at a machine,
   the program opens a window of its own when somebody is signed in.
   That is also the way to a picture of a macOS screen,
   which does not exist without a window.
-- **Picture of the screen:**
+- Picture of the screen:
   a macOS machine's helper opens an off-screen borderless `VZVirtualMachineView` window only when a picture is asked for,
   captures that view into a PNG without any host screen recording permission and closes the window afterwards;
   with no console session signed in it runs without any AppKit window and refuses the picture in one sentence naming that nobody is signed in;
@@ -596,7 +591,7 @@ UTM takes commands over SSH
   and its guest reads `/dev/fb0` into a PNG over SSH,
   while a machine without a framebuffer is refused in one clear sentence naming its serial console (`mvm exec`) instead of writing an empty picture;
   a Windows for Arm machine's screen comes from QEMU's monitor socket.
-- **Linux:**
+- Linux:
   a cloud image and SSH.
   A machine answers nine seconds after its start,
   and a copy is made in less than a tenth of a second,
@@ -604,7 +599,7 @@ UTM takes commands over SSH
   The base must not tie its network to one hardware address,
   or a copy gets no address.
   UTM needs somebody signed in.
-- **macOS:**
+- macOS:
   the installer (24 GB) takes 19 minutes to load and 8 to install,
   and is removed once the base stands;
   the base takes 27 GB.
@@ -615,7 +610,7 @@ UTM takes commands over SSH
   whether it works without is not known.
   Apple allows two macOS machines at once,
   for testing and development.
-- **Windows for Arm:**
+- Windows for Arm:
   UTM's QEMU,
   started by our program,
   with SSH inside;
@@ -625,7 +620,7 @@ UTM takes commands over SSH
   `mvm` activates nothing:
   whether a licence covers such machines is for the owner to say.
   Installing it without a click is still to be shown.
-- **One machine at a time,**
+- One machine at a time,
   because 16 GB of memory are shared with the owner's work.
 
 ## Passwords and keys
@@ -668,31 +663,31 @@ They cost nothing,
 so by price alone every job would go there first.
 They are also the computers the owner works on.
 
-- **A:
+- A:
   for what nobody else offers (macOS,
   a Windows screen,
   Arm),
-  and for the rest only when this computer and every cloud are full.**
+  and for the rest only when this computer and every cloud are full.
   For it:
   they stay quiet as long as there is another place,
   and no job fails for want of one.
   Against it:
   on a full night they do get work.
-- **B:
-  only for what nobody else offers.**
+- B:
+  only for what nobody else offers.
   For it:
   quieter still.
   Against it:
   on a full night jobs wait while two computers idle.
-- **C:
-  only when a call names them.**
+- C:
+  only when a call names them.
   For it:
   nothing ever starts there by itself.
   Against it:
   a job for macOS fails until somebody names the Mac.
-- **D:
+- D:
   like any other place,
-  at price zero.**
+  at price zero.
   For it:
   the cheapest.
   Against it:
@@ -718,21 +713,21 @@ and an install through `winget` does not help.
   nothing else gets a permission.
   Against it:
   one command by hand.
-- **B:
-  the owner allows `mvm`'s folder there.**
+- B:
+  the owner allows `mvm`'s folder there.
   For it:
   later helpers of `mvm` would be covered.
   Against it:
   whatever lies in that folder may connect anywhere.
-- **C:
-  `mvm` puts `winapp` into a folder that is allowed already.**
+- C:
+  `mvm` puts `winapp` into a folder that is allowed already.
   For it:
   no change at the firewall;
   the trial worked so.
   Against it:
   it uses a permission that was given for something else.
-- **D:
-  without `winapp`:**
+- D:
+  without `winapp`:
   `wsb` and a helper of ours in a shared folder.
   For it:
   no connection at all.
@@ -748,17 +743,17 @@ and C still gives the tool the owner chose which D does not.
 
 ### Whether UTM or our small program makes the machines on the Mac
 
-- **A:
-  our program drives Apple's framework and UTM's QEMU.**
+- A:
+  our program drives Apple's framework and UTM's QEMU.
   For it:
   no click,
   nothing on the internal disk,
   one place that knows which machine runs.
   Against it:
   a few hundred lines of Swift that are ours to keep.
-- **B:
+- B:
   UTM does all it can,
-  our program the rest.**
+  our program the rest.
   For it:
   less of our own;
   machines show up in UTM's window.

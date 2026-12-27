@@ -532,8 +532,7 @@ fn a_shell_without_a_person_loads_the_hook_in_silence_in_pwsh() {
 /// A quote,
 /// a backtick,
 /// a dollar sign,
-/// a line break and non-ASCII text
-/// reach a program through a rule's env value as text and run nothing.
+/// a line break and non-ASCII text reach a program through a rule's env value as text and run nothing.
 #[test]
 fn an_env_value_reaches_pwsh_as_text_and_runs_nothing_in_pwsh() {
     if !pwsh_ready("an_env_value_reaches_pwsh_as_text_and_runs_nothing_in_pwsh") {

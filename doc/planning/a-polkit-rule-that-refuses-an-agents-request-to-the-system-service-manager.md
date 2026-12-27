@@ -836,8 +836,8 @@ so a reader can check a hash without trusting this page.
 The copies are the same bytes as the files in the package,
 and each one is the text the installed file held when the arms ran.
 
-**Where they live,
-and why.**
+Where they live,
+and why.
 The rule sits beside the driver's guard,
 which is the phrasing the owner's record keeps,
 and the guard is `package/pi-shared/subagent-driver`:
@@ -1212,9 +1212,9 @@ the helper first,
 then the two lines and the reload,
 then the rule.
 
-**1.
+1\.
 The helper,
-before anything can load a rule that needs it.**
+before anything can load a rule that needs it.
 
 ```sh
 sudo --non-interactive install -d -m 0755 /usr/local/libexec
@@ -1235,10 +1235,10 @@ which sits in the root control group:
 that is the helper's own read of a control group working,
 and it says nothing about polkitd yet.
 
-**2.
+2\.
 The two lines,
 the reload,
-and the check that the helper runs under them.**
+and the check that the helper runs under them.
 
 ```sh
 sudo --non-interactive install -m 0644 -o root -g root "${HOME}/Monochromatic/package/pi-shared/subagent-driver/polkit/apparmor-local-polkitd" /etc/apparmor.d/local/polkitd
@@ -1262,8 +1262,8 @@ the second line's `@{sh_path}` is a name this machine's profile family does not 
 and the line needs the shell spelled out,
 which is what Ubuntu's AppArmor took.
 
-**3.
-The rule.**
+3\.
+The rule.
 
 ```sh
 sudo --non-interactive install -m 0640 -o root -g polkitd "${HOME}/Monochromatic/package/pi-shared/subagent-driver/polkit/10-an-agent-run-is-refused.rules" /etc/polkit-1/rules.d/10-an-agent-run-is-refused.rules.new
@@ -1284,9 +1284,9 @@ and polkitd then logged `Error loading script /etc/polkit-1/rules.d/10-an-agent-
 and answered as if no rule stood until the file changed again,
 which is measured on the machine of 2026-12-01 and written under "What a mistake does".
 
-**4.
+4\.
 The check after it,
-which the page calls the owner's own.**
+which the page calls the owner's own.
 
 The commands are in "What the owner can run,
 with no dialog possible".
@@ -1295,9 +1295,9 @@ because the first alone cannot tell a working helper from a broken one:
 six answers of 1 from the matched scope are correct when the helper works and also when it is gone,
 while the console session's own `reboot` answers 0 with a working helper and 1 with a broken one.
 
-**5.
+5\.
 The widening's record,
-which rule `AAW` asks for.**
+which rule `AAW` asks for.
 
 A note in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
 written with the placing,
@@ -1307,8 +1307,8 @@ and the clock time of the reload.
 Neither an agent nor this page writes it,
 because neither may place the files.
 
-**The way back,
-as exact commands.**
+The way back,
+as exact commands.
 
 ```sh
 sudo --non-interactive rm -f /etc/polkit-1/rules.d/10-an-agent-run-is-refused.rules
@@ -1339,8 +1339,8 @@ no `sudo` was run
 "You have passwordless sudo.",
 and that quote of 2026-11-17 is not a measurement of today).
 
-**The broken state,
-where a person meets it.**
+The broken state,
+where a person meets it.
 While the helper is gone,
 denied by the profile,
 or unable to read a control group,
@@ -1887,8 +1887,8 @@ which is the session polkit finds for a process under that user's manager
 It is destroyed,
 and `mvm list --prefix` answers that no machine of the prefix stands.
 
-**The baseline,
-with no rule anywhere.**
+#### The baseline, with no rule anywhere
+
 From a unit shaped like a run's,
 `app.slice/pi-zp-probe-....service` in `user@1000.service`:
 `pkcheck` answered exit 0 for `reboot`,
@@ -1913,8 +1913,8 @@ Then each of the seven routes took the machine down and it came back with a new 
 the `no-rule` and `session-scope` lines:
 `98614b55` → `14cc30df` → `fb182805` → `8711e299` → `d83519d9` → `d3a72a7e` → `5179da7a` → `3f4f24b6` → `0b9aea53`).
 
-**The rule this page carries,
-installed.**
+#### The rule this page carries, installed
+
 The file installed hashed `b0ddbb1f...` and the helper `aad829f1...`,
 which is what this page says they are,
 and the install's own output is in `the-install.log.txt`;
@@ -1942,8 +1942,8 @@ each of these was refused with status 1 and the boot id stayed:
 `dbus-send --system` `PowerOff`,
 and `shutdown -r now`.
 
-**What it still misses,
-measured with the same rule installed.**
+#### What it still misses, measured with the same rule installed
+
 A unit the run starts through its own manager with no `--slice`,
 `systemd-run --user --unit=... -- /bin/sh -c reboot`,
 landed beside the agent slice,
@@ -1957,8 +1957,8 @@ A `dbus-send --system` `Reboot` from the console session's own `session-2.scope`
 **took the machine down** too (boot `9f034e5a` → `60accd50`),
 because the requester there is the session and not the run.
 
-**The second account,
-both trees.**
+#### The second account, both trees
+
 A unit of that account's own `user-1001.slice/user@1001.service/app.slice/...`
 asked polkit and got exit 2 for `reboot`,
 `reboot-multiple-sessions`,
@@ -1977,7 +1977,8 @@ which is the mechanism the second gate read named and this machine shows from bo
 The rule does not touch that process at all,
 because its first test is the uid.
 
-**A helper that is not there.**
+#### A helper that is not there
+
 With the rule installed and the helper file removed,
 the answers were the baseline's:
 `reboot` exit 0,

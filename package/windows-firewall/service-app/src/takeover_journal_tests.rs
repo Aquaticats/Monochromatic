@@ -2,8 +2,7 @@
 
 /// What:
 ///     `ServiceData` is the stored service state record,
-///     and `SignatureCacheEntry` is one
-///     remembered program signature in its cache.
+///     and `SignatureCacheEntry` is one remembered program signature in its cache.
 /// Why:
 ///     `sample_journal` stores a `ServiceData` in the journal and then empties its
 ///     `signature_cache` with an empty `Vec<SignatureCacheEntry>` for the round-trip check.
@@ -32,8 +31,7 @@ use crate::takeover_fingerprint::FileFingerprint;
 ///     `TakeoverJournal` the record of phases
 ///     and prepared values,
 ///     `TakeoverPhase` the phase names,
-///     and `parse_journal` reads JSON text
-///     into a journal.
+///     and `parse_journal` reads JSON text into a journal.
 /// Why:
 ///     `sample_journal` builds a `TakeoverJournal` at `JOURNAL_VERSION` for a chosen `TakeoverPhase`,
 ///     and the controls parse journal text with `parse_journal` and check the error on bad text.
@@ -63,8 +61,7 @@ use crate::takeover_report::TakeoverPlan;
 /// What:
 ///     `ServiceConfiguration` holds one service setup,
 ///     `ServiceFailureActionsSetting` its failure policy and `ServiceActionSetting` one failure action;
-///     `SERVICE_FAILURE_RESET_SECONDS` and `SERVICE_START_AUTO` are the reset period and
-///     automatic start constants.
+///     `SERVICE_FAILURE_RESET_SECONDS` and `SERVICE_START_AUTO` are the reset period and automatic start constants.
 /// Why:
 ///     `sample_journal` stores a full `ServiceConfiguration` with automatic start,
 ///     one `ServiceActionSetting` and its `ServiceFailureActionsSetting` for the round trip.
@@ -272,8 +269,7 @@ fn unfinished_phases_are_recognised() {
 #[test]
 fn plan_unfinished_follows_the_record_and_marker_cuts() {
     /// What:
-    ///     `plan_unfinished_for_phase` says whether a plan is unfinished given a phase and the
-    ///     layout marker;
+    ///     `plan_unfinished_for_phase` says whether a plan is unfinished given a phase and the layout marker;
     ///     `InstallMarker` names that marker:
     ///     missing,
     ///     `TakingOver`,

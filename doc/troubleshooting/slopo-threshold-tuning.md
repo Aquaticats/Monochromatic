@@ -514,16 +514,16 @@ It would add a shallow interface while coupling opening and closing boundary pol
 
 ### Upstream filing decision
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
    No.
   Both threshold behavior and hash-based dismissal are documented Slopo workflows.
-- **Can upstream fix it?**
+- Can upstream fix it?
    No defect was identified.
   A semantic refactoring verdict cannot be derived from cosine similarity alone.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
    Yes.
   `README.md:89-94` explicitly expects reviewers to dismiss non-actionable clusters by hash.
-- **Would the repository welcome a contribution?**
+- Would the repository welcome a contribution?
    No restriction was found,
   but the repository contains no `CONTRIBUTING.md`,
    issue template,

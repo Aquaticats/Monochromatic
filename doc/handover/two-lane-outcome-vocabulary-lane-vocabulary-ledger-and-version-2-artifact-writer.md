@@ -62,8 +62,8 @@ and the delivery fixture's anchor became `not-applicable` where it used to be `d
 
 ## The decision taken while the user was away
 
-**A fifth outcome member,
-`not-applicable`.**
+A fifth outcome member,
+`not-applicable`.
 Adopted rather than asked,
 because the evidence determines one answer (QGR);
 recorded here and in the planning doc so it can be reversed on sight.
@@ -79,19 +79,19 @@ a row asserting the two lanes chose different wordings where one of them never h
 
 Both reviewers ranked the options A > B > C independently and for the same reason:
 
--   **A,
-    the fifth member.**
+-   A,
+    the fifth member.
     Chosen.
--   **B,
-    report anchors as `unfilled`.**
+-   B,
+    report anchors as `unfilled`.
     Rejected:
     `unfilled` means the lane tried and produced nothing,
     which is a rate worth measuring,
     and folding these in would make the repair lane's decline rate equal the count of gaps in the archive,
     a constant of the document that measures nothing about the lane.
     `#105` wants exactly that rate.
--   **C,
-    keep `decided ''`.**
+-   C,
+    keep `decided ''`.
     Rejected:
     it is the defect.
 
@@ -238,7 +238,7 @@ Both were the session's own defect class at the newest boundary,
 and both are now committed (`b2478473d`,
 tests strengthened in `da426b2a2`).
 
-**The identity binding was forgeable.**
+The identity binding was forgeable.
 The builder computed one identity from `prepared` and stamped it onto BOTH ledgers before comparing them,
 so the comparison's unequal-identity refusal could never fire there:
 what it proved was
@@ -256,8 +256,8 @@ It also checks each raw result's slice count,
 which no ledger check can see:
 a structurally valid driver result could pair one lane's result with the other's rows.
 
-**The freeze was half a freeze,
-and the comment claimed the whole thing.**
+The freeze was half a freeze,
+and the comment claimed the whole thing.
 Assignment into the frozen types fails when a live union gains a MEMBER.
 It does not fail when a live record gains a FIELD:
 excess property checking applies to object literals,

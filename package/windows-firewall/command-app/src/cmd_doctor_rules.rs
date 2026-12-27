@@ -89,8 +89,7 @@ use crate::other_rules::whole_program_blocking_rules;
 /// What:
 ///     `crate::setup_plan::SetupState` is what setup found on this PC.
 /// Why:
-///     The older-version and background-service checks read its flags without
-///     inspecting the machine again.
+///     The older-version and background-service checks read its flags without inspecting the machine again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -142,8 +141,7 @@ use wfwc_rule_core::{
 /// ```
 use wfwc_service_messages::OtherRule;
 /// What:
-///     `wfwc_service_messages::PROTOCOL_VERSION` is the one service message version this build
-///     reads and writes.
+///     `wfwc_service_messages::PROTOCOL_VERSION` is the one service message version this build reads and writes.
 /// Why:
 ///     A running service built from another version refuses or answers differently,
 ///     so the service check compares its reply against this constant.

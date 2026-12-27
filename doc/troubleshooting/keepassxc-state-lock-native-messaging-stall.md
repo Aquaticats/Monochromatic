@@ -267,21 +267,21 @@ On 2026-11-24,
 `gh search issues 'QLockFile AppArmor' --owner keepassxreboot --limit 20` and the
 matching `gh search prs` query returned no matches.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No. The local state-file rule omitted `k`;
     Qt's native `flock` call and KeePassXC's settings synchronization are normal behavior.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     No upstream code change is needed for this incident.
     The consumer-side AppArmor rule fixes the boundary.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     KeePassXC supports browser integration and Qt supports native locking,
     but that does not make the local policy omission an upstream defect.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Not evaluated for filing because the first constraint fails.
     No contribution policy claim is made.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     No fix request is recommended for this local policy error.
-6.  **Have we prototyped a compatible fix?**
+6.  Have we prototyped a compatible fix?
     The consumer-side policy change was applied and verified against the real GUI and extension.
     No upstream source prototype is needed.
 

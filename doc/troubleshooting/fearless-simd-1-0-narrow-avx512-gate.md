@@ -70,11 +70,11 @@ on 2026-09-22.
 
 ## Verification
 
-- **Version and provenance:**
+- Version and provenance:
   pinned tag and commit named under Root cause.
   The published 1.0 crates.io archive checksum was not verified in this source-only assessment.
-- **Source catalog,
-  works:**
+- Source catalog,
+  works:
   the incumbent's narrow three-feature guard selects its existing
   `#[target_feature(enable = "avx512f,avx512bw,avx512vbmi")]` function
   (`package/forbidden-strings/core/src/dfa/sheng.rs:281-302`).
@@ -82,13 +82,13 @@ on 2026-09-22.
   while `src/generated/avx512.rs:17687-17700` converts it to `__m512i` for any `S: Simd`.
   This is a source-supported load-only design,
   not a compiled consumer experiment.
-- **Source catalog,
-  does not preserve equivalent dispatch:**
+- Source catalog,
+  does not preserve equivalent dispatch:
   replacing the narrow gate with `Level::new().as_avx512()` cannot select `Avx512` on a CPU missing any feature
   listed at `fearless_simd/src/lib.rs:286-330`.
   Calling `Avx512::assume_supported()` after only the three-feature check is not a safe workaround.
-- **Minimal compile-time harness,
-  not executed:**
+- Minimal compile-time harness,
+  not executed:
   with `fearless_simd = "=1.0.0"` in a disposable Cargo package,
   compile the following function under Rust 1.89 or later:
 
@@ -105,7 +105,7 @@ on 2026-09-22.
   The source contract predicts that a safe call cannot prove the extra target features.
   The harness is a future check,
   **not** evidence of a particular compiler diagnostic.
-- **Execution status:**
+- Execution status:
   no crate was installed,
   compiled,
   or run.
@@ -157,20 +157,20 @@ for `AVX512 VBMI token` and `Ice Lake dispatch` returned no matches on 2026-09-2
 1.  **Upstream fault?
     No.** The token describes an intentional Ice Lake feature tier,
     and this report does not establish a bug or a violated API promise.
-2.  **Could upstream change the API?
-    Yes in principle.**
+2.  Could upstream change the API?
+    Yes in principle.
     A separate narrow token would require upstream design and auditing;
     the feasibility has not been assessed.
-3.  **Is this exact narrow tier supported?
-    No evidence.**
+3.  Is this exact narrow tier supported?
+    No evidence.
     The documented token names Ice Lake instead.
-4.  **Are contributions welcome?
-    Yes in general.**
+4.  Are contributions welcome?
+    Yes in general.
     `README.md:87-89` welcomes pull requests.
     `fearless_simd/SECURITY.md:17-20` bans entirely AI-generated security reports;
     this is not a security report and no such filing is proposed.
-5.  **Would they likely change it?
-    Unknown.**
+5.  Would they likely change it?
+    Unknown.
     No maintainer request or decision on this exact tier was found in the searched terms.
 6.  **Minimal fix prototyped?
     No.** The first and third constraints fail,

@@ -55,8 +55,7 @@ mod choosing_a_row;
 /// The client's file kept in memory while the server runs.
 ///
 /// What:
-///     `#[path = "..."] mod name;` makes the named file a module of this test program under that
-///     module name.
+///     `#[path = "..."] mod name;` makes the named file a module of this test program under that module name.
 /// Why:
 ///     The file's name says it is for Linux and the module's name does not.
 ///

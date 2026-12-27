@@ -350,28 +350,28 @@ A maintainer explained that same-lockfile verification can reuse cached results.
 [pnpm pull request 12326](https://github.com/pnpm/pnpm/pull/12326)
 then added the visible cached-verdict message reproduced here.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No.
     Strict rejection enforces repository policy,
     while cached success is valid reuse keyed by current parsed lockfile content and acceptable policy.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes in general,
     and upstream already fixed the formerly silent cache reuse by displaying cached verdict age.
     No remaining defect is identified here.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     pnpm source tests cover same-path and cross-worktree content-hash hits,
     stricter-policy misses,
     and cached-verdict rendering.
-4.  **Would the repository welcome our contribution?**
+4.  Would the repository welcome our contribution?
     Yes for a demonstrated defect with tests and a changeset.
     `CONTRIBUTING.md`,
     `.github/pull_request_template.md`,
     and `.github/ISSUE_TEMPLATE/bug-report.yaml` request those artifacts and contain no AI-assistance ban.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Not applicable to current behavior because no defect remains.
     Related cache and reporter fixes have already merged.
-6.  **Have we prototyped a minimal compatible fix?**
+6.  Have we prototyped a minimal compatible fix?
     No prototype is appropriate because constraint one fails and the installed behavior matches upstream design.
 
 There is nothing additive to post on issue 12324.

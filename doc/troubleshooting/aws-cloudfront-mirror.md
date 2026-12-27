@@ -304,8 +304,8 @@ or 4096 bits,
 plus ECDSA `prime256v1` (P-256).
 `EC_secp384r1` (P-384) is not on the supported list.
 
-**Correction,
-2026-12-15T17:35:00-05:00**:
+Correction,
+2026-12-15T17:35:00-05:00:
 the cited AWS page now says CloudFront supports 256-bit and 384-bit ECDSA keys
 and to use `prime256v1` or `secp384r1`.
 The 2026-05-09 `InvalidViewerCertificate` failure remains recorded as observed;
@@ -447,8 +447,8 @@ RFC 2181 section 10.5.1 narrows the exception to DNSSEC sibling records (the `SI
 with later equivalents).
 CAA is not on that exception list.
 
-**Correction,
-2026-12-15T17:35:00-05:00**:
+Correction,
+2026-12-15T17:35:00-05:00:
 RFC 2181 has no section 10.5.1 and no section 10.5;
 the rule is section 10.1,
 which allows an alias name,
@@ -473,8 +473,8 @@ Remove the CAA record at `aws.aquati.cat` before adding the CNAME:
 1.  Delete `aws.aquati.cat. IN CAA 0 issue "amazon.com"`.
 2.  Add `aws.aquati.cat. IN CNAME <distribution>.cloudfront.net.`.
 
-**Better solution,
-measured 2026-10-09**:
+Better solution,
+measured 2026-10-09:
 the conflict only exists for a real CNAME.
 Njalla's `ANAME` type is a flattening alias that answers A and AAAA with no CNAME on the wire,
 and it does coexist with CAA at the same name.
@@ -1576,8 +1576,8 @@ Default policy:
 do not file.
 The audit trail is the point.
 
-**Correction,
-2026-12-15T17:35:00-05:00**:
+Correction,
+2026-12-15T17:35:00-05:00:
 the canonical troubleshooting-doc check has six constraints.
 The walks in this section omitted the contribution-welcome constraint;
 it is supplied as step 4 in each walk,
@@ -1592,13 +1592,13 @@ Issues 1 (RFC 7838 forces multi-SAN cert for cross-origin Alt-Svc),
 6 (RFC 8659 CNAME-following keeps chain safe) are RFC-mandated behaviors,
 not bugs.
 
-**Correction,
-2026-12-15T17:35:00-05:00**:
+Correction,
+2026-12-15T17:35:00-05:00:
 issue 6 is retracted (see the Issue 6 heading).
 Its CNAME-following mechanism is not RFC-mandated safe behavior and is not standing guidance;
 the leaf CAA and hostname move recorded at the top of this document replaced it.
 
-1.  **Upstream's fault?**
+1.  Upstream's fault?
     No. RFCs 7838,
      8659,
      1912,
@@ -1606,24 +1606,24 @@ the leaf CAA and hostname move recorded at the top of this document replaced it.
      ACM,
      Njalla,
      and CloudFront each implement the specs correctly.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Not applicable;
      the RFC is the spec.
-3.  **Supporting the use case?**
+3.  Supporting the use case?
     Not applicable;
      the use case is fully supported,
      just constrained by the specs.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Not applicable;
      no contribution is proposed,
      because the RFCs define the behavior.
-5.  **Will they fix it?**
+5.  Will they fix it?
     Not applicable.
-6.  **Minimal-fix prototype?**
+6.  Minimal-fix prototype?
     Not applicable.
 
-**Decision:
-no upstream report.**
+Decision:
+no upstream report.
 The "fix" is to understand the spec
 and route around it (issue 1:
 drop Alt-Svc;
@@ -1634,8 +1634,8 @@ remove subdomain CAA before adding CNAME;
 issue 6:
 trust the CNAME-following walk).
 
-**Correction,
-2026-12-15T17:35:00-05:00**:
+Correction,
+2026-12-15T17:35:00-05:00:
 the issue 6 remedy in this decision is retracted;
 do not trust the CNAME-following walk.
 
@@ -1650,36 +1650,36 @@ none of which apply when the cause is an unsupported key algorithm
 UX defect,
 not a behavior defect.
 
-1.  **Upstream's fault?**
+1.  Upstream's fault?
     Yes.
      Error message is genuinely misleading.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes;
      one-line change to the error string in the `CreateDistribution` validation path to name the unsupported
     algorithm or list the supported set.
-3.  **Supporting the use case?**
+3.  Supporting the use case?
     Yes.
      Single-name ACM cert + CloudFront distribution is a documented,
      common combination.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     No source contribution is proposed;
      a Re:
     Post feedback item is the user-feedback channel,
      not a code contribution.
-5.  **Will they fix it?**
+5.  Will they fix it?
     Unknown.
      AWS service teams do iterate on error message wording,
      but this specific message has been in the field for years across multiple algorithm changes (RSA → ECDSA,
      P-256 introduction).
      Low signal that a fix is queued.
-6.  **Minimal-fix prototype?**
+6.  Minimal-fix prototype?
     Not feasible;
      the validation code is closed-source.
      A user-facing prototype would be a Re:
     Post feedback item with the misleading message and the actual cause.
 
-**Decision:
-do not file as a bug.**
+Decision:
+do not file as a bug.
 Already-existing internal diagnosis is enough;
 AWS does not provide a tracker that accepts UX feedback at a granularity finer than Re:
 Post.
@@ -1711,8 +1711,8 @@ when the ARN, region, validity, and chain are all valid but the key
 algorithm is not in the supported set.
 ````
 
-**Correction,
-2026-12-15T17:35:00-05:00**:
+Correction,
+2026-12-15T17:35:00-05:00:
 the supported-set sentence in this retained draft is superseded by the live AWS page,
 which lists both `prime256v1` and `secp384r1`.
 
@@ -1723,30 +1723,30 @@ so re-requests for the same `(account, domain)` reuse the existing CNAME.
 This is consistent and useful,
 but not documented in a single canonical AWS doc.
 
-1.  **Upstream's fault?**
+1.  Upstream's fault?
     Yes,
      narrowly:
      docs gap.
      Behavior is reasonable;
      documentation does not call it out.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes;
      one paragraph in the ACM DNS validation docs.
-3.  **Supporting the use case?**
+3.  Supporting the use case?
     Yes;
      re-requesting after a failed cert is a common path.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     A docs feedback-widget suggestion is the route;
      no code contribution is proposed.
-5.  **Will they fix it?**
+5.  Will they fix it?
     Unknown.
      Docs feedback through the page's feedback widget is the standard route.
-6.  **Minimal-fix prototype?**
+6.  Minimal-fix prototype?
     Docs-only change;
      the prototype is the one-paragraph addition.
 
-**Decision:
-low-priority docs feedback only.**
+Decision:
+low-priority docs feedback only.
 Future investigators can find the diagnosis here;
 AWS docs feedback widget is the route if filed.
 Do not file as a bug.
@@ -1755,25 +1755,25 @@ Do not file as a bug.
 
 The 2026-09-07 reassessment supersedes the original upstream attribution.
 
-1.  **Upstream's fault?**
+1.  Upstream's fault?
     No upstream defect established.
     The active policies forward a hostname that the configured origin does not serve correctly;
     the policy-pair fixture correction restored matching content without changing TLS.
     No CloudFront handshake capture was obtained.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Not assessed without an established defect;
     extending the API enum is not a proven requirement for automatic TLS 1.3.
-3.  **Supporting the use case?**
+3.  Supporting the use case?
     Yes according to AWS's origin TLS 1.3 announcement.
-4.  **Would upstream welcome this contribution?**
+4.  Would upstream welcome this contribution?
     No contribution is proposed;
     contribution-policy auditing is deferred until there is additive defect evidence.
-5.  **Will upstream fix it?**
+5.  Will upstream fix it?
     No forecast:
     AWS describes support as already available.
     Search found the existing [AWS feature request][origin-feature-request] and [Caddy #7445][caddy-cloudfront-issue];
     the latter was read with all comments and describes a separate SNI incident.
-6.  **Minimal-fix prototype?**
+6.  Minimal-fix prototype?
     A consumer-side policy correction passed fixture testing.
     This establishes a configuration remedy,
     not an upstream defect requiring a source patch.

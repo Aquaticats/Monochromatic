@@ -171,8 +171,7 @@ pub struct ZoomMeasures {
 ///  or a split margin:
 ///  one for safe provenance and one for the rest.
 /// Why:
-///  the report picks a rule per table row or a provenance split without
-///  passing a closure,
+///  the report picks a rule per table row or a provenance split without passing a closure,
 ///  which the closure rule reports.
 #[derive(Clone, Copy, Debug)]
 pub enum MarginRule {

@@ -6,9 +6,7 @@
 //!  `PresentMessage`,
 //!  `GetVersion`,
 //!  `GetAtspiVersion`,
-//!  `Quit`)
-//!  and one `org.gnome.Orca1.<Module>` interface per registered module at
-//!  `/org/gnome/Orca1/Service/<Module>`,
+//!  `Quit`) and one `org.gnome.Orca1.<Module>` interface per registered module at `/org/gnome/Orca1/Service/<Module>`,
 //!  whose command methods take one `notify_user` boolean.
 
 /// Imports the command union shared with the rest of the protocol.

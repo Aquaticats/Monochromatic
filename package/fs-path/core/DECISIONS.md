@@ -322,16 +322,14 @@ Rejected shapes:
 
 ## Neutral normalize keeps the trailing slash node keeps (2026-12-16)
 
-`normalize` returned `.` for a relative path whose segments cancelled and
-ended with `/` (`./`,
+`normalize` returned `.` for a relative path whose segments cancelled and ended with `/` (`./`,
 `a/../`),
 where `node:path/posix` returns `./`;
 `join` inherited the difference for the same inputs.
 The neutral build now returns `./` when the resolved relative path is empty
 and the input ended in `/`,
 keeping `/` for rooted paths.
-The differential corpus grew by the trailing-slash and cancelling cases and
-fails without the change (five red).
+The differential corpus grew by the trailing-slash and cancelling cases and fails without the change (five red).
 
 ## A relative root-discovery cwd resolves against the process working directory (2026-12-16)
 
@@ -339,8 +337,7 @@ fails without the change (five red).
 so `dirname` stopped at `.`;
 a marker at the process working directory returned `.`
 and a marker above it was missed with a false `RootNotFoundError`.
-Both `findRoot` and `findRootCached` now resolve the start directory through
-`#posix-path` `resolve` before walking,
+Both `findRoot` and `findRootCached` now resolve the start directory through `#posix-path` `resolve` before walking,
 so the result and `RootNotFoundError.startDir` are absolute
 and the memo key follows `process.chdir`.
 Absolute spellings stay as given,
@@ -348,13 +345,11 @@ preserving logical `/home` paths.
 
 ## A TOML table header matches [monorepo] with inner whitespace (2026-12-16)
 
-The mise monorepo matcher compared a trimmed line against the literal
-`[monorepo]`,
+The mise monorepo matcher compared a trimmed line against the literal `[monorepo]`,
 so TOML-equivalent `[ monorepo ]` and `[monorepo ]` were walked past.
 The line is now parsed into the table name between the brackets and compared
 after trimming TOML whitespace,
 while `[[monorepo]]`,
 `[monorepo.tools]`,
 a quoted value,
-and trailing text
-still do not match.
+and trailing text still do not match.

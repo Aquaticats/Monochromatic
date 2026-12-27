@@ -58,9 +58,9 @@ which is the text the third gate read read.
 Two questions decide the rest,
 and one of them is not this page's to build at all.
 
-**Before any work on this proposal starts:
+Before any work on this proposal starts:
 Question 5 and Question 6,
-and no others.**
+and no others.
 Question 5 is what "not built for a day" reads,
 and Question 6 is what floors that reading.
 Every other question about the bar is about a rule whose reading those two decide,
@@ -76,9 +76,9 @@ Questions 1,
 or what the owner has already said,
 and a first build takes that narrower answer as proposed while the broader one waits.
 
-**Before the cleanup service is switched on:
+Before the cleanup service is switched on:
 Question 2,
-whether or not this proposal is ever built.**
+whether or not this proposal is ever built.
 The owner has already decided to switch the unit on once the fix of issue 6676 is installed and a dry run is repeated
 (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 "then enable and start the unit with all five cleanups").
@@ -86,15 +86,15 @@ Switching it on arms the retired-toolchain arm the tool ships today,
 which is the fact this page's first screen states,
 so Question 2's answer changes what the tool does at that moment with no build of this page's proposal involved.
 
-**Questions that follow from an earlier answer,
-and are not asked twice.**
+Questions that follow from an earlier answer,
+and are not asked twice.
 Question 6 follows Question 5,
 because it floors the time Question 5 names.
 Question 8 follows Question 7,
 because it is about the number Question 7 sets.
 Questions 9 and 11 each have a narrower answer that is today's behaviour or nothing at all.
 
-**Questions that can wait.**
+Questions that can wait.
 Question 13,
 whose subject was measured nowhere;
 Question 12,
@@ -106,7 +106,7 @@ both unbuilt;
 and Question 8,
 which is additive and whose dry-run form is how Question 7's number would be measured over the real folder.
 
-**The answers a first build may take as proposed while the owner has not spoken.**
+The answers a first build may take as proposed while the owner has not spoken.
 One planner after the sweep and before the cap,
 one day,
 the shared build folder,
@@ -224,25 +224,25 @@ Each finding's own verdict and reason stand in the third read's record at the en
   The correction changes no option:
   the fact that a live workspace's tree goes once its nightly is unpinned is the same,
   and what changes is only how many of them go at the first pass.
-- **The toolchain step was missing from the first screen.**
+- The toolchain step was missing from the first screen.
   The same pass asks the same pin question of `rustup` and uninstalls a dated nightly nothing pins,
   with no seven-day idle clock after the last pin leaves.
   It changes Question 2:
   option B's claim that a build naming a retired nightly "keeps its cache" is withdrawn,
   and option A's cost is corrected from "a cold tree" to "a toolchain rustup no longer has".
-- **The service's state and the owner's recorded decision on switching it on were missing.**
+- The service's state and the owner's recorded decision on switching it on were missing.
   `cargo-shadow-lean.service` is `disabled` and `inactive` at 2026-11-29T07:07:08-05:00,
   and the owner has already answered that it is switched on once the fix of issue 6676 is installed.
   It changes Question 2's place in the order:
   it must be answered before the service starts,
   whether or not this proposal is ever built.
-- **Five ledger-only counts and the claim behind Question 2 B were not measured.**
+- Five ledger-only counts and the claim behind Question 2 B were not measured.
   The 12,035 and 12,078 ledger-only trees were never read to see which workspace they name,
   and the repository's own counts bound how many can belong to a tracked workspace.
   It changes Question 2's A-over-B reason and Question 13's example:
   both now state the bound and say the ledgers were not read.
-- **"The folder reached 3.2 TiB with these two rules as its only unit rules;
-  ... which is what it did to 3.2 TiB."**
+- "The folder reached 3.2 TiB with these two rules as its only unit rules;
+  ... which is what it did to 3.2 TiB."
   Neither rule has finished a pass over this folder.
   The only runs this page knows of are the dry run the owner's record names before the unit was installed,
   whose totals were 318 container images of 693,
@@ -253,33 +253,33 @@ Each finding's own verdict and reason stand in the third read's record at the en
   It changes Question 3:
   option C's con and its example are withdrawn,
   and A over C rests on what a cap bounds rather than on a rule that was tried and failed.
-- **Question 13's option B could not work as stated.**
+- Question 13's option B could not work as stated.
   The shadow writes the ledger before it starts cargo,
   so at that moment it cannot know whether the run built anything.
   It changes Question 13:
   B is replaced by an option about the tree pass removing a tree that holds only a ledger,
   and the question is marked as one that can wait.
-- **Question 5 B's transition did not say what happens to deletion.**
+- Question 5 B's transition did not say what happens to deletion.
   It changes Question 5:
   B is now two options,
   one with a paused first bar and one without,
   and the ranking says which of them the figures carry.
-- **Question 8 B bundled a dry-run override with a real-run override.**
+- Question 8 B bundled a dry-run override with a real-run override.
   It changes Question 8:
   B is now B1 (dry runs only) and B2 (both),
   with "both,
   in this order" reachable.
-- **Question 10's options C and D contradict the owner's words.**
+- Question 10's options C and D contradict the owner's words.
   The owner asked for removal "under cargo's own lock".
   It changes Question 10:
   both options are kept and each now says it departs from that answer.
-- **Three sentences said the tool keeps a live workspace's cache.**
+- Three sentences said the tool keeps a live workspace's cache.
   It is false of the shipped sweep,
   the caps and the retired-toolchain arm.
   It changes Question 2 B,
   Question 13 and the failure list:
   each now says "the tree pass keeps a tree whose workspace exists while its nightly is pinned".
-- **Question 9 A's cost was quoted without the record's reason.**
+- Question 9 A's cost was quoted without the record's reason.
   The record says the cascade was "less than a cold build because the rebuilt units kept their incremental sessions"
   (`doc/troubleshooting/cargo-and-a-build-folder-a-cleanup-by-age-has-partly-emptied.md:516-519`).
   It changes Question 9:
@@ -534,8 +534,8 @@ the four files a checkout pins it in are read at
 and a pin file the pass could not read keeps every dated nightly rather than retiring one
 (`retired_toolchains.rs:48-58`).
 
-**The same pass takes a second step under this one,
-and it acts first.**
+The same pass takes a second step under this one,
+and it acts first.
 A run takes five mechanisms in a fixed order,
 and the toolchains step is second,
 before the trees and before the units
@@ -560,8 +560,8 @@ the tool uninstalls that nightly at the next run,
 and deletes its trees seven idle days later,
 which is what the trees step does with a tree nothing pins any more.
 
-**The service that runs these passes is off,
-and the owner has already decided to switch it on.**
+The service that runs these passes is off,
+and the owner has already decided to switch it on.
 `systemctl --user is-enabled cargo-shadow-lean.service` answers `disabled`,
 and `is-active` answers `inactive`,
 at 2026-11-29T07:07:08-05:00.
@@ -733,7 +733,7 @@ It stands,
 with what it printed,
 in `doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age-figures/`:
 
-- **17,174 trees.**
+- 17,174 trees.
 - 4,445 in Cargo's own template shape,
   every one holding a profile directory.
 - 12,514 under `toolchain/nightly-2026-11-16/`,
@@ -762,8 +762,8 @@ against 256,
 72 and 2 at the read's listing),
 which is `build-base-names-2026-11-29.txt` in that folder.
 
-**The folder is account-wide,
-and the pins are one repository's.**
+The folder is account-wide,
+and the pins are one repository's.
 `unit_profiles` and the tree pass read `~/.cargo/build`,
 which every repository's builds write into,
 while the pin set the toolchain step and the retired arm judge comes from this repository's checkouts and rustup's settings
@@ -1107,7 +1107,7 @@ a rebuilt unit is young for a bar and old again after it.
 Two are measured and recorded;
 two come from the earlier text's reading of the sources.
 
-1. **A build running while the deletion lands.**
+1. A build running while the deletion lands.
    The measurement record's arm 4:
    a deletion that did not take the lock removed the unit folders of three dependencies
    that the running build had already judged `Fresh`,
@@ -1120,7 +1120,7 @@ two come from the earlier text's reading of the sources.
    The deletion in that arm removed whole unit folders,
    so this failure is not one a unit-granular removal avoids;
    what avoids it is the lock of decision 10.
-2. **A build script's output folder gone while its fingerprint stays.**
+2. A build script's output folder gone while its fingerprint stays.
    Arm 3D:
    cargo does not re-run a build script whose fingerprint still matches,
    so every later build fails with "couldn't find file `<build-dir>/.../out/generated_constant.rs`"
@@ -1131,7 +1131,7 @@ two come from the earlier text's reading of the sources.
    and in the old layout the fingerprint directory is the first path claimed,
    so a half-claimed unit leaves outputs without a fingerprint,
    which is the state arm 3B measured cargo to rebuild from (`DirtyReason::FreshBuild`).
-3. **A tree the wrapper copied from another.**
+3. A tree the wrapper copied from another.
    The wrapper clones a workspace's build state and keeps every file's time
    (`package/git-policy/cli/src/native/repair/package_repair_tree_clone.rs:1-20`,
    "modes and times kept",
@@ -1155,7 +1155,7 @@ two come from the earlier text's reading of the sources.
    and nothing tells the person who made it.
    The second-pass read of `0.1.5-alpha.20` found the neighbouring case for whole trees:
    a copy's lead can still name a file inside its origin.
-4. **A test binary a runner is about to start.**
+4. A test binary a runner is about to start.
    `cargo nextest` lists the test executables and then starts them,
    holding no build lock between runs,
    and the cleaner's process scan sees only what is held now.
@@ -1355,22 +1355,22 @@ and 109 units and 0.07 GiB under `toolchain/nightly-2026-11-28/`.
 
 What a bar removes over those units:
 
-- **One day:**
+- One day:
   removes 28,819 units,
   25.48 GiB.
   Keeps 1,212 units,
   1.51 GiB.
-- **Three days:**
+- Three days:
   removes 26,610 units,
   23.52 GiB.
   Keeps 3,421 units,
   3.48 GiB.
-- **Seven days:**
+- Seven days:
   removes 23,560 units,
   20.58 GiB.
   Keeps 6,471 units,
   6.41 GiB.
-- **Thirty days:**
+- Thirty days:
   removes nothing,
   at this folder's ages.
 
@@ -1426,22 +1426,22 @@ or a directory it could not open).
 
 What a bar removes over those units:
 
-- **One day:**
+- One day:
   removes 132,030 units,
   147.03 GiB.
   Keeps 23,274 units,
   28.39 GiB.
-- **Three days:**
+- Three days:
   removes 10,277 units,
   10.39 GiB.
   Keeps 145,027 units,
   165.03 GiB.
-- **Seven days:**
+- Seven days:
   removes 6,705 units,
   7.27 GiB.
   Keeps 148,599 units,
   168.15 GiB.
-- **Thirty days:**
+- Thirty days:
   removes nothing.
 
 Thirty days is a row of that table and not an option of decision 7;
@@ -1459,7 +1459,7 @@ where 5,861 units and 5.49 GiB of the three-day removals sit in 6 such trees.
 
 ### What the three samples are, and what they are not
 
-- **Share of the folder's trees:**
+- Share of the folder's trees:
   the denominator is 16,800,
   the reading the samples were taken from,
   and the folder held 17,174 at the next one;
@@ -1467,7 +1467,7 @@ where 5,861 units and 5.49 GiB of the three-day removals sit in 6 such trees.
   sample 2 is 79 (0.47 percent),
   sample 3 is 479 (2.85 percent),
   and the three together are 705 (4.2 percent).
-- **Share of the folder's bytes:**
+- Share of the folder's bytes:
   the three samples' unit bytes are 215.38 GiB,
   which is 6.6 percent of the 3,276.8 GiB the dataset reported used.
   That 3,276.8 GiB is 3.2 TiB times 1024,
@@ -1477,7 +1477,7 @@ where 5,861 units and 5.49 GiB of the three-day removals sit in 6 such trees.
   final artifacts under target directories,
   and the lock files,
   so the share of the folder's *unit* bytes that the samples cover was not measured.
-- **The samples overlap.**
+- The samples overlap.
   Sample 1 reads the `00` and `01` shards of every toolchain folder,
   and samples 2 and 3 read their toolchain folders whole,
   so those two samples' shards 00 and 01 are inside sample 1 as well.
@@ -1485,7 +1485,7 @@ where 5,861 units and 5.49 GiB of the three-day removals sit in 6 such trees.
   0.12 + 0.07 GiB,
   so the 215.38 GiB double-counts at most 0.19 GiB.
   How many trees the three share was not counted.
-- **What cannot be said from them:**
+- What cannot be said from them:
   what a bar would remove from the folder.
   No scan covered the folder,
   sample 1 is one hash bucket with nothing beside it to estimate a spread,
@@ -1495,7 +1495,7 @@ where 5,861 units and 5.49 GiB of the three-day removals sit in 6 such trees.
   or their shares of copied trees.
   What the samples do say is what each bar removes inside each of three named sets of trees,
   and those are the figures every statement about the bars in this page uses.
-- **What the samples do not say either:**
+- What the samples do not say either:
   what a removed unit costs to rebuild in the tree it left.
   The only rebuild figures are the measurement record's toy workspace (factors of 5 to 9 for a dependency cascade,
   27 to 32 for a build whose outputs went and whose fingerprints stayed,
@@ -1503,7 +1503,7 @@ where 5,861 units and 5.49 GiB of the three-day removals sit in 6 such trees.
   36 to 41 for one small real crate)
   and its 135-package crate (85 to 103 seconds cold against about a third of a second warm,
   both cold builds having waited on another session's package-cache lock).
-- **One comparison the samples make:**
+- One comparison the samples make:
   inside sample 3,
   a one-day bar removes 147.03 GiB,
   a three-day bar 10.39 GiB and a seven-day bar 7.27 GiB,
@@ -1512,7 +1512,7 @@ where 5,861 units and 5.49 GiB of the three-day removals sit in 6 such trees.
   Those are the yields of the bars in those two sets of trees.
   A yield is not a benefit:
   nothing measured says what the removed units would have been used for.
-- **How `lean`'s own sweep compares:**
+- How `lean`'s own sweep compares:
   the earlier round's script applies one sample-wide sweep rule:
   keep the newest compiler of the whole sample,
   remove every older-compiler unit invoked before the seven-day grace
@@ -1589,8 +1589,8 @@ The tree is a clone made about seventeen hours before the scan,
 from an origin built on 2026-11-19.
 Two consequences:
 
-- **The tree this page uses as its example is a copy,
-  and its units are nine days old at the scan.**
+- The tree this page uses as its example is a copy,
+  and its units are nine days old at the scan.
   A one-day,
   three-day and seven-day bar all remove its units at the first pass after the copy,
   which is failure 3 of the four,
@@ -1639,7 +1639,7 @@ whether the tree rule the tool already has stays is decision 2.
 
 #### A. One unit, whole, in both layouts
 
-**How it works.**
+How it works.
 A unit's fingerprint directory,
 its `out/` directory and its `run/` directory leave together in the new layout;
 in the old layout its `.fingerprint/<package>-<hash>/` directory,
@@ -1650,15 +1650,15 @@ and its removal already claims every path of a unit into the trash under one loc
 `lean_unit_removal.rs:189-308`;
 the claim is one atomic rename per path that never replaces,
 `lean_removal/claim_into_trash.rs:128-160`).
-**What it changes for good.**
+What it changes for good.
 A unit is the smallest thing cargo can rebuild alone,
 and its two halves never separate,
 so failure 2 cannot be produced by a removal at all.
-**What it gives up.**
+What it gives up.
 Nothing a rebuild cannot restore:
 the cost of any wrong removal is one unit's compile and the units above it,
 and a unit is smaller than most of the space a pass wants back.
-**Example from this machine.**
+Example from this machine.
 The 1,857 units of tree `00/9f3e5b99417829` are 1,857 removals of one path each in the new layout;
 removing one takes one claim.
 A claim that the deletion then cannot finish is reported rather than silently split
@@ -1667,11 +1667,11 @@ A claim that the deletion then cannot finish is reported rather than silently sp
 and in the new layout that means the one path the claim moved:
 a new-layout unit cannot be half claimed,
 because it is one path.
-**Pros.**
+Pros.
 It is what the owner asked for,
 in both layouts the folder actually holds,
 and the protocol already exists with its proof in its own log lines.
-**Cons.**
+Cons.
 A unit is smaller than most of the space:
 in sample 3 the largest single unit is a fraction of the 175.42 GiB,
 so a pass moves many thousands of entries,
@@ -1679,20 +1679,20 @@ each with a claim and a log line.
 
 #### B. A whole tree, when the tree's newest entry is older than the bar
 
-**How it works.**
+How it works.
 Remove the tree directory when the tree,
 not a unit,
 is older than the bar.
 An age bar could call the tree pass with a bar in place of its idle period.
-**What it changes for good.**
+What it changes for good.
 The removal is one claim per tree and the report is one line per tree.
-**What it gives up.**
+What it gives up.
 The cache of every unit in that tree,
 including the ones a build used this morning,
 and the tree pass's rule that a tree whose workspace exists is kept
 (which is asked after its retired-toolchain arm,
 decision 2).
-**Example from this machine.**
+Example from this machine.
 Sample 1's 147 trees hold 27.00 GiB in units,
 and 46 of them hold a unit older than a day
 (that 46 is the earlier round's script's set of trees holding an old unit,
@@ -1708,9 +1708,9 @@ which reads each unit's fingerprint directory too and can only spare more trees.
 Beyond the age,
 the rule can take no unit younger than the bar.
 Which of those trees have live workspaces is not in the sample.
-**Pros.**
+Pros.
 Cheap in claims and in log lines.
-**Cons.**
+Cons.
 It contradicts the owner's words,
 removes units a build would have used,
 and replaces the tree pass's evidence rules with a directory timestamp that a copy also moves.
@@ -1748,7 +1748,7 @@ because a bar's planner and the tree rule are two rules over the same bytes.
 
 #### A. Keep the tree rule as it ships
 
-**How it works.**
+How it works.
 A tree is removed whole when its own newest write is seven days old and one of three things holds:
 the dated nightly it is filed under is one no checkout pins,
 its workspace is gone,
@@ -1773,10 +1773,10 @@ claims the tree into a trash directory and deletes it
 and a tree that has a profile directory holding no Cargo lock file is skipped rather than removed
 (`profile_without_a_lock_file`,
 `package/cargo-shadow/cli/src/lean_build_trees/profile_directories.rs:193-207`).
-**What it changes for good.**
+What it changes for good.
 Nothing;
 this is the rule the tool runs today.
-**What it gives up.**
+What it gives up.
 The units of a live workspace whose nightly has moved on.
 That is today's 12,514 trees under `nightly-2026-11-16` and 133 under `nightly-2026-11-28`,
 the day the last pin of each moves.
@@ -1789,7 +1789,7 @@ as `cargo +nightly-2026-11-16` does,
 meets a toolchain rustup no longer has,
 because the toolchains step of the same pass uninstalls it at the first run after the last pin leaves
 (see the first screen).
-**Example from this machine.**
+Example from this machine.
 At 2026-11-29T07:27:52-05:00 seven of this repository's 23 checkouts pin `nightly-2026-11-16` and one pins `nightly-2026-11-28`,
 so neither folder is retired and nothing goes.
 The reading at 2026-11-29T05:53:59-05:00 found **at most 144** of the 12,514 already past seven days by the tree's own directories;
@@ -1797,12 +1797,12 @@ the tool's own activity measure reads more timestamps than the counting script d
 so the pass finds at most that many idle.
 Those go at the first pass after the last pin moves,
 and the rest within seven days of their own last writes.
-**Pros.**
+Pros.
 It is written,
 tested and reported already,
 it is the only rule in the tool that removes a tree at all,
 and after a nightly moves it removes bytes no ordinary build will read.
-**Cons.**
+Cons.
 It removes a live workspace's tree,
 which is not what the rest of the tool does;
 its clock is armed by an ordinary act,
@@ -1811,16 +1811,16 @@ and nothing in the journal or the report distinguishes that removal from a works
 
 #### B. Keep the tree rule, without its retired-toolchain arm
 
-**How it works.**
+How it works.
 The same rule with the first arm removed:
 a tree goes when its workspace is gone (seven days) or nothing identifies it (twenty-one days),
 and a tree under a nightly nothing pins stays while its workspace exists.
 Its units are then reached only by the units pass,
 and a tree that holds nothing but a ledger holds no units at all.
-**What it changes for good.**
+What it changes for good.
 A checkout moving to a new nightly no longer arms a removal of its old tree,
 so the tool removes a tree only for a workspace that is really gone.
-**What it gives up.**
+What it gives up.
 Everything the retired arm removes and no other arm does:
 the 12,514 trees under `nightly-2026-11-16`,
 12,035 of them holding nothing but the ledger,
@@ -1834,32 +1834,32 @@ and a build that names the retired nightly finds nothing to build with.
 What B keeps is bytes and directories nothing ordinary reads again,
 and no rule of the tree pass bounds them.
 The units pass reaches the built one only once a bar exists (decision 3).
-**Example from this machine.**
+Example from this machine.
 The 479 built trees of sample 3 hold 175.42 GiB of units;
 under A those leave within seven days of the last pin moving,
 under B they stay as long as their workspaces do,
 which for the checkouts that exist (23 at 2026-11-29T07:27:52-05:00) is until each checkout is removed from this repository,
 unless a bar removes their units first.
-**Pros.**
+Pros.
 It keeps the tree pass's evidence rule for a tree whose nightly is not yet unpinned,
 and it is the only option here that removes a tree only when the workspace it names is really gone.
-**Cons.**
+Cons.
 The folder keeps one nightly's worth of dead trees per nightly that any checkout has left behind,
 which is 12,647 trees at this reading,
 and nothing says when they go.
 
 #### C. Drop the tree rule, and let the units pass be the only rule
 
-**How it works.**
+How it works.
 Delete the tree rule.
 A tree is never removed whole;
 the units pass empties a tree whose workspace is gone,
 and the tree's directories and its ledger file stay.
-**What it changes for good.**
+What it changes for good.
 Nothing in the tool can remove a tree at all,
 so no reading of a workspace,
 a ledger or a toolchain stands between a person's folder and a deletion.
-**What it gives up.**
+What it gives up.
 Every tree whose workspace is gone,
 and the directories of every ledger-only tree,
 because the units pass needs a profile directory and a lock file and a ledger-only tree has neither.
@@ -1867,17 +1867,17 @@ At this reading that is 12,035 ledger-only trees under `nightly-2026-11-16`,
 43 under `nightly-2026-11-28`,
 40 under `nightly-2026-11-29`,
 and every empty tree any finished work leaves behind.
-**Example from this machine.**
+Example from this machine.
 A round's worktree that is removed leaves its tree in the folder;
 today the tree rule removes it seven days later once its workspace is confirmed gone,
 and under C it stays,
 with its ledger,
 and nothing reports it.
-**Pros.**
+Pros.
 The smallest rule surface of the three:
 nothing decides about a tree,
 so nothing can decide wrongly about one.
-**Cons.**
+Cons.
 The folder keeps everything,
 which is the state the owner suspended a rule over;
 and a tree that is emptied by the units pass is a directory tree with a ledger and nothing else,
@@ -1911,7 +1911,7 @@ because a number for a rule that does not exist is not a question yet.
 
 #### A. The age bar is a third planner in the units pass
 
-**How it works.**
+How it works.
 `OlderCompilerSweep` and `SizeCap` already run in one loop over the same profile directories
 (`sweep_and_cap`,
 `package/cargo-shadow/cli/src/lean_run_steps.rs:91-175`).
@@ -1922,14 +1922,14 @@ so the cap sizes what the bar leaves.
 The two calls it would sit beside are in the loop's body,
 the sweep first and the cap second
 (`package/cargo-shadow/cli/src/lean_run_steps.rs:106-132`),
-**What it changes for good.**
+What it changes for good.
 One pass,
 one protocol,
 one recorded position,
 and the bar and the sweep answer different questions on the same directory:
 the sweep removes units of a compiler the directory no longer uses,
 and the bar removes units nothing has used for a bar.
-**What it gives up.**
+What it gives up.
 One more planner per profile directory.
 What that costs is known from the code and is not a lock cycle for every directory:
 `apply_removals` plans before it takes any lock and returns when the plan is empty
@@ -1940,32 +1940,32 @@ not the count);
 what every planner always costs is one lock-free read of the profile directory's unit list
 (`read_profile`),
 and the cap also sizes every unit's bytes on top of that.
-**Example from this machine.**
+Example from this machine.
 Sample 3:
 the earlier round's script's sweep rule selects 6,705 units (7.27 GiB) and a seven-day bar selects the same 6,705;
 a one-day bar selects 132,030,
 of which the script's rule would keep 125,325.
 Sample 2:
 neither selects anything.
-**Pros.**
+Pros.
 The sweep keeps working where it is the only rule that does,
 which for units is never on these samples but for incremental directories is real (decision 11),
 and the bar covers what the sweep cannot reach (a folder whose compiler has not changed in a month).
-**Cons.**
+Cons.
 The units pass grows by a planner and by one more read of every unit's fingerprint head per profile directory.
 
 #### B. The bar replaces the older-compiler sweep
 
-**How it works.**
+How it works.
 One rule in the units pass:
 remove by age,
 whatever compiler wrote the unit,
 and keep the size caps.
 The sweep is deleted.
-**What it changes for good.**
+What it changes for good.
 One rule to read in the log,
 and one number to explain.
-**What it gives up.**
+What it gives up.
 The one thing the sweep removes that a bar over units does not:
 the incremental directories written before the newest compiler's first unit
 (`lean_sweep_plan.rs:87-92`).
@@ -1979,25 +1979,25 @@ Sample 3 shows it:
 a seven-day bar selects exactly the 6,705 units the sweep's own rule selects.
 It also stops reading the `rustc` field of the fingerprint,
 which the sweep uses and the cap does not.
-**Example from this machine.**
+Example from this machine.
 The 479 built trees under `toolchain/nightly-2026-11-16/` hold the units the sweep would remove after a toolchain change;
 the bar over those same directories removes what is old instead,
 which on sample 3 at one day is a larger set (132,030 units against 6,705).
-**Pros.**
+Pros.
 Fewer rules,
 and one number instead of two.
-**Cons.**
+Cons.
 It deletes a rule that still removes something (incremental state) and keeps one that needs its number re-chosen at every toolchain change.
 
 #### C. Keep the two rules the units pass has, and add no age bar
 
-**How it works.**
+How it works.
 Nothing new in the units pass:
 the older-compiler sweep and the size caps stay,
 and no planner reads an age.
-**What it changes for good.**
+What it changes for good.
 Nothing.
-**What it gives up.**
+What it gives up.
 Any bound by age.
 What does bound a profile directory today is one cap per profile directory,
 24 GiB in a host tree and 12 GiB in a checkout's own `target/`
@@ -2012,7 +2012,7 @@ legacy included (`lean_run/unit_profile_listing.rs:44-65`),
 so the sweep and the 24 GiB host cap judge them,
 and sample 1 holds 29,665 of its 30,031 units in such trees.
 The gap is that a cap bounds one profile directory and nothing bounds the count of them.
-**Example from this machine.**
+Example from this machine.
 Neither of these rules has finished a pass over this folder.
 The only runs this page has any record of are the dry run the owner's record names,
 whose mechanisms reached the container images and no run record and no toolchain
@@ -2023,9 +2023,9 @@ whose units pass reached about 700 of several thousand profile directories in 40
 So the 3.2 TiB is not evidence that these two rules were tried and left it;
 it is what the folder is with nothing having run over all of it.
 The tool's dry run over the earlier round's fixture base removed nothing under the caps.
-**Pros.**
+Pros.
 No new rule at all.
-**Cons.**
+Cons.
 A folder of 17,174 trees grows by every build in every live workspace that stays under its cap,
 and nothing in these two rules is a bound on the count of directories.
 
@@ -2047,7 +2047,7 @@ the units pass has never finished here.
   B trades that for one fewer rule and gains no removal,
   since its bar already removes every unit the sweep would.
 
-**One code reading joins this decision to decision 2.**
+One code reading joins this decision to decision 2.
 A removal by the bar is a rename out of a tree's `build/<package>/` directory,
 and the tree pass reads a tree's idleness as the newest write among the tree directory,
 its profile directories,
@@ -2082,59 +2082,59 @@ and no earlier text of this page asked whether the bar should reach the checkout
 
 #### A. The bar reaches only the shared build folder
 
-**How it works.**
+How it works.
 The age planner is given the profile directories of the shared folder alone;
 the checkouts' own `target/` directories keep the sweep and their 12 GiB cap,
 as today.
-**What it changes for good.**
+What it changes for good.
 A deletion by age stays outside the working trees a person commits in,
 and the rule applies where the 3.2 TiB sits and where the owner's words point.
-**What it gives up.**
+What it gives up.
 A bound by age on the checkouts' directories.
 They are bounded per profile directory at 12 GiB and nothing bounds their count:
 this repository has 23 checkouts at 2026-11-29T07:27:52-05:00,
 so up to about 276 GiB if every one of them sat at its cap.
 Whether any of them does was not measured.
-**Example from this machine.**
+Example from this machine.
 The largest in-tree profile directory the cap was set from held 7.35 GiB in 2026-11-07
 (`package/nested-wayland-session/cli/target/debug`,
 `lean_policy.rs:72-79`),
 which is under the 12 GiB cap,
 so the cap evicts nothing there today.
-**Pros.**
+Pros.
 The rule is spent where the bytes are,
 and a person's own working tree is never touched by it.
-**Cons.**
+Cons.
 A checkout's `target/` can sit just under 12 GiB for every checkout and no age rule sees it.
 
 #### B. The bar reaches both
 
-**How it works.**
+How it works.
 The age planner is given every directory `unit_profiles` returns:
 the checkouts' `target/` directories and the shared folder,
 each judged by the bar and then by its own cap.
-**What it changes for good.**
+What it changes for good.
 One rule bounds every profile directory a build writes,
 wherever it is.
-**What it gives up.**
+What it gives up.
 A deletion inside a checkout's working tree,
 where the build it could strand is the person's own `cargo build` in that checkout.
 The lock is the same file name,
 so a cooperating build is still excluded (decision 10),
 but a build that bypasses the shadow's configuration writes no `mtime-on-use` touch,
 so under decision 5 B its units keep their build times there and the age reads "last built" (the unsafe direction).
-**Example from this machine.**
+Example from this machine.
 This repository's checkouts (23 at 2026-11-29T07:27:52-05:00) each hold a `target/` directory;
 none was counted or sized in this work,
 so what this option would remove today is unknown.
-**Pros.**
+Pros.
 No profile directory a build writes is outside a bound by age.
-**Cons.**
+Cons.
 It puts the rule inside directories a person works in,
 and its object was never measured.
 
-**Ranking:
-not ordered.**
+Ranking:
+not ordered.
 Every sample this page has counts the shared build folder and nothing else;
 none counted a checkout's `target/` directory,
 its units or its ages,
@@ -2151,7 +2151,7 @@ This decision fixes the timestamp every later decision measures.
 
 #### A. The unit's own last write, as cargo leaves it
 
-**How it works.**
+How it works.
 Read the modification time of `invoked.timestamp` where cargo wrote one,
 and of the first `*.json` file,
 sorted by name,
@@ -2162,18 +2162,18 @@ which is exactly what `lean`'s reader does today
 No change to cargo's configuration,
 no new file written anywhere,
 no change to the reader.
-**What it changes for good.**
+What it changes for good.
 Nothing.
 The timestamp means what it means today:
 the finish of the last build that wrote the unit,
 within a few milliseconds.
-**What it gives up.**
+What it gives up.
 "Not used" is not knowable,
 so the bar cannot tell a unit a build used an hour ago from one nothing has touched since it was built.
 On sample 3 that is 5.25 GiB of units sitting in the 39 trees written to within a day,
 and 5.49 GiB in 6 such trees of sample 1,
 with the caveat that a copied tree counts among those trees.
-**Example from this machine.**
+Example from this machine.
 In a tree whose directories are newer than its units,
 a one-day bar removes 5.25 GiB of sample 3's units and 5.49 GiB of sample 1's,
 and those are floors,
@@ -2187,12 +2187,12 @@ its fingerprint files are dated 2026-11-19,
 so a one-day bar removes it,
 and so does a seven-day bar,
 although the tree is a copy made on 2026-11-28 and no build has run in it since.
-**Pros.**
+Pros.
 Reads correctly on every tree of this machine today,
 including the 12,514 of the folder's trees that hold nothing but a ledger,
 against no configuration and no new file;
 the tool already implements it.
-**Cons.**
+Cons.
 It measures `last built`,
 and the owner's words name `not built`,
 so in a tree in daily use it removes the units a build used this morning and the build pays for it every day.
@@ -2200,7 +2200,7 @@ It also cannot tell a copy from an untouched original.
 
 #### B. The unit's last use, through cargo's `mtime-on-use` experiment
 
-**How it works.**
+How it works.
 Set the `mtime-on-use` experiment for the builds the shadow starts,
 and read the modification time of the unit's fingerprint hash file,
 `<fingerprint>/<kind>-<name>`,
@@ -2246,8 +2246,8 @@ Measured:
 a fresh build with the experiment on updates exactly one file,
 the unit's fingerprint hash file,
 and leaves everything else in the unit alone.
-**The first bar after the experiment is switched on reads last build,
-not last use.**
+The first bar after the experiment is switched on reads last build,
+not last use.
 Cargo touches that file only when a build runs under the experiment,
 so every file already in the folder carries its build's time until a touching build runs.
 A unit compiled a week ago and read by a build yesterday is not touched by yesterday's build,
@@ -2258,7 +2258,7 @@ exactly as under A.
 For one bar's length after the switch,
 B is A in every tree;
 for builds that bypass the shadow's configuration it is A for good.
-**So this option pauses deletion by age for one whole bar after the switch.**
+So this option pauses deletion by age for one whole bar after the switch.
 Until a bar has passed since the experiment was configured,
 the age planner removes nothing at all,
 and a dry run in that period is what shows what it would remove.
@@ -2270,7 +2270,7 @@ A builder who reads the option differently can take the variant with no pause,
 and that variant is one line of the option's text,
 not a separate design:
 it is what happens if the pause is left out.
-**What it changes for good.**
+What it changes for good.
 The hash file's modification time means "last used",
 which makes the folder's own evidence answer the question a cleaner needs,
 for `lean` and for any other tool,
@@ -2285,7 +2285,7 @@ so after this change their grace reads last use too,
 not last build,
 which removes less and is therefore safe,
 but is a change to shipped behaviour.
-**What it gives up.**
+What it gives up.
 The property that a build writes nothing when everything is fresh:
 every build now writes one file for every fresh unit it checks,
 which is one small write per unit per build.
@@ -2303,20 +2303,20 @@ a unit such a build used can still be removed while in use.
 And the pause costs one whole bar:
 for a bar after the switch the age planner removes nothing,
 so the folder keeps whatever it held at the switch for that long.
-**Example from this machine.**
+Example from this machine.
 In the toy workspace,
 `cargo build` with the experiment off wrote nothing at all,
 and with it on wrote `fingerprint/bin-toy-app` and nothing else.
 The toolchain sample 2 measured holds 13,086 units;
 under B every one of them gains one write every time a build uses it.
-**Pros.**
+Pros.
 It answers the question a cleaner has,
 how recently a unit was used,
 with cargo's own mechanism,
 at cargo's own documented purpose for that mechanism;
 it needs no new file from any repository tool;
 and in a tree in daily use the units a build used are the units it keeps.
-**Cons.**
+Cons.
 It depends on an experiment being honoured by this machine's nightly cargo,
 and configured for every build the shadow starts;
 the reader changes;
@@ -2347,27 +2347,27 @@ so it follows decision 5 and applies to the file decision 5 reads.
 
 #### A. No floor
 
-**How it works.**
+How it works.
 The age is the timestamp decision 5 names,
 and nothing else.
-**What it changes for good.**
+What it changes for good.
 Nothing.
-**What it gives up.**
+What it gives up.
 A copied tree is judged by its origin's times,
 so the first pass after a copy removes the units the copy was made to keep.
-**Example from this machine.**
+Example from this machine.
 Tree `00/9f3e5b99417829` is a copy made at 2026-11-28 03:30:44 from an origin built on 2026-11-19.
 Every bar of one day or more removes its 1,857 units at the first pass after the copy.
-**Pros.**
+Pros.
 One number per file,
 and the reading a person can check with `ls -l`.
-**Cons.**
+Cons.
 A copy is indistinguishable from an untouched original,
 which is failure 3 in its cheapest form.
 
 #### B. The newer of that timestamp and the file's status-change time
 
-**How it works.**
+How it works.
 Read the same file's status-change time as well,
 and take the newer of the two as the unit's time.
 Measured twice on this machine's ZFS,
@@ -2423,13 +2423,13 @@ The fixture made each state with ordinary file operations:
   That is the same split my `stat` of the example tree found,
   and it is why the directory measure of "written to within a day" counts a copy.
 
-**What it changes for good.**
+What it changes for good.
 A copied tree's units are young for one bar after the copy,
 because the copy's status-change times are the copy's,
 and a build that runs in the copy then makes them young for the next bar by itself.
 A person reading the folder gains a second time to look at,
 which is the pair that tells a copy from a write.
-**What it gives up.**
+What it gives up.
 The plain reading that an old unit is old:
 a unit whose files had a metadata change since their build reads young,
 so the bar keeps it and the folder keeps its bytes for one more bar.
@@ -2447,19 +2447,19 @@ which produces the one time the sweep and the caps judge against their seven-day
 `lean_size_caps.rs:107,123`),
 a floored time keeps those rules' units for a bar longer too,
 which is safe and is a change to shipped behaviour.
-**Example from this machine.**
+Example from this machine.
 The example tree's `zerovec` unit:
 under A its files read 2026-11-19 and every bar removes it;
 under B its files read 2026-11-28 03:30:45,
 seventeen hours before the scan,
 and a one-day bar keeps it,
 a three-day and seven-day bar keep it too.
-**Pros.**
+Pros.
 It protects the case this machine actually produces,
 the copied tree,
 at no extra system call,
 and it is the only reading of the two that can tell a copy from an untouched original.
-**Cons.**
+Cons.
 It is blind to a snapshot,
 which keeps the origin's inodes;
 it makes any metadata change on a survivor look like a write;
@@ -2534,11 +2534,11 @@ each with `[double-spawn] failed to exec ... No such file or directory`).
 
 #### A. One day
 
-**How it works.**
+How it works.
 Remove a unit whose time is more than 24 hours old.
-**What it changes for good.**
+What it changes for good.
 The folder stays near one day's worth of builds per tree.
-**What it gives up.**
+What it gives up.
 The warm cache of the previous working day.
 In sample 3 that is 147.03 GiB of the 175.42 GiB;
 in sample 1 it is 25.48 GiB of the 27.00 GiB;
@@ -2553,16 +2553,16 @@ It is also below the seven-day grace that protects a test binary from being remo
 (`doc/planning/lean-build-dirs.md:1089-1094`),
 so it takes the unit of a test binary built a day,
 three days or six days ago.
-**Example from this machine.**
+Example from this machine.
 Tree `00/9f3e5b99417829`,
 a copy made on 2026-11-28 from an origin built on 2026-11-19,
 loses all 1,857 of its units at the first pass after the copy,
 under this bar and under every longer one.
-**Pros.**
+Pros.
 The most space of any bar that keeps a build finished today warm;
 it is the number the owner named;
 and every unit a build wrote today stays.
-**Cons.**
+Cons.
 On sample 3 it removes 147.03 GiB where three days removes 10.39 GiB;
 it removes units in trees whose directories were written to within a day in both samples;
 it is the shortest protection a test binary can have from a bar;
@@ -2570,14 +2570,14 @@ and it is the one bar that deletes the previous working day's builds.
 
 #### B. Three days
 
-**How it works.**
+How it works.
 The same rule with a 72-hour bar.
-**What it changes for good.**
+What it changes for good.
 A tree compiled on Friday survives the weekend.
-**What it gives up.**
+What it gives up.
 136.64 GiB of sample 3's units and 1.96 GiB of sample 1's,
 against a one-day bar.
-**Example from this machine.**
+Example from this machine.
 Sample 3:
 10.39 GiB removed instead of 147.03 GiB,
 and no unit removed from a tree written within a day.
@@ -2585,11 +2585,11 @@ Sample 1:
 23.52 GiB removed,
 and 5.49 GiB of it in 6 trees written to within a day,
 which the one-day bar also removes.
-**Pros.**
+Pros.
 It keeps every unit a build wrote in the last three days,
 which covers a weekend,
 and in sample 3 it removes no unit in a tree whose directories were written within a day.
-**Cons.**
+Cons.
 It is a departure from the day the owner named;
 it still leaves the folder at 165.03 GiB of units in sample 3;
 it takes the unit of a test binary built one to three days ago,
@@ -2600,48 +2600,48 @@ so most worktrees here are left alone longer than three days and lose their unit
 
 #### C. Seven days
 
-**How it works.**
+How it works.
 The same rule with a week's bar,
 the grace period every other mechanism in `lean` already uses (`GRACE_SECONDS` in `lean_policy.rs:36`).
-**What it changes for good.**
+What it changes for good.
 One number in the tool instead of two,
 and the bar is the same period as the grace the sweep and the caps already apply.
-**What it gives up.**
+What it gives up.
 139.76 GiB of sample 3's units and 4.90 GiB of sample 1's,
 against a one-day bar.
-**Example from this machine.**
+Example from this machine.
 Sample 3:
 7.27 GiB removed;
 sample 1:
 20.58 GiB removed;
 sample 2:
 nothing.
-**Pros.**
+Pros.
 It matches the tool's other periods,
 so a person can predict it,
 and it keeps a tree built once a week warm,
 and a test binary built a week ago safe from removal between its build and its run.
-**Cons.**
+Cons.
 It leaves 168.15 GiB of units in sample 3,
 so a folder of 3.2 TiB keeps the growth the owner suspended the 24-hour rule over.
 
-**Ranking:
-withdrawn.**
+Ranking:
+withdrawn.
 The samples order none of these three against the others for this folder,
 and the ranking this page's first text gave is not carried by them:
 
-- **A against B:**
+- A against B:
   the samples give a yield (147.03 GiB against 10.39 GiB on sample 3) and no benefit,
   because nothing measured says what the removed units would have been used for;
   and the figure the first text leaned on,
   that three days "removes no unit from a tree written within a day on either sample",
   is false for sample 1,
   where 5,861 units and 5.49 GiB of the three-day removals sit in 6 such trees.
-- **B against C:**
+- B against C:
   the samples order their yields (10.39 GiB against 7.27 GiB on sample 3) and cannot order their costs,
   which are the recompiles of units between the bar and the seven-day grace,
   measured nowhere.
-- **Every bar against the owner's day:**
+- Every bar against the owner's day:
   A *is* the owner's day,
   and B and C depart from it.
   The two axes the record does order run against each other:
@@ -2663,34 +2663,34 @@ not by a run of the tool.
 
 #### A. One number in the tool, and no per-run override
 
-**How it works.**
+How it works.
 The bar is a constant,
 like `GRACE_SECONDS`,
 and every pass uses it:
 the service's,
 a person's dry run,
 and a person's real run.
-**What it changes for good.**
+What it changes for good.
 One number,
 and a pass's report and a dry run's report can be compared directly.
-**What it gives up.**
+What it gives up.
 A person who wants another bar's removals over the real folder has two ways left,
 both of them outside a run of the tool:
 change the constant and build again,
 or scan the folder read-only with a script of their own,
 as the earlier round did for this page's three samples.
-**Example from this machine.**
+Example from this machine.
 The service's pass and a hand-run dry run over sample 3 would print the same removals;
 with the constant at three days,
 a dry run of a one-day pass is not expressible.
-**Pros.**
+Pros.
 Nothing about a pass's evidence depends on remembering which number was passed.
-**Cons.**
+Cons.
 The tool itself offers no way to see another bar's removals without a release.
 
 #### B. A stated number, and an override for a dry run only
 
-**How it works.**
+How it works.
 The constant is the service's number,
 and `--age-days <n>` overrides it for one run that removes nothing,
 which is a dry run.
@@ -2698,12 +2698,12 @@ A real run,
 and the service's,
 always use the constant,
 and the run's report names the number it used either way.
-**What it changes for good.**
+What it changes for good.
 A person can see what another bar would remove over the real folder,
 and over the pass's own list of directories,
 without a build and without a script of their own,
 and no run that deletes can name a number the service does not use.
-**What it gives up.**
+What it gives up.
 A dry run and a real run can still be compared,
 because each names its number,
 but the same number lives in two places:
@@ -2727,19 +2727,19 @@ Nor can a run's lines be added up:
 `apply_removals` plans each planner against the folder as it stands,
 so the sweep's line and the bar's line name overlapping sets
 (`lean_run_steps.rs:107-132`).
-**Example from this machine.**
+Example from this machine.
 `cargo-shadow lean run --dry-run --only units --age-days 1 --deadline-minutes 1800` over the folder,
 against the service's pass,
 would give the one-day figure for the share of the folder it reached in that time,
 and the next run would reach a different share.
-**Pros.**
+Pros.
 It delivers a bar's removals from the tool,
 over the folder as it stands today,
 without a build,
 and it costs one option and one report field;
 a real run's number is still one number,
 so no deletion happens at a number nobody chose.
-**Cons.**
+Cons.
 It is a second place a number lives;
 a folder-wide answer is hours of reading in several runs,
 not one command;
@@ -2747,26 +2747,26 @@ and a person who wants a real run at another number still has to change the cons
 
 #### C. A stated number, and an override for a dry run and for a real run
 
-**How it works.**
+How it works.
 The same flag,
 honoured by a real run as well:
 `--age-days <n>` decides what that run removes.
 The report and the record name the number used.
-**What it changes for good.**
+What it changes for good.
 A person can delete by a bar other than the service's without a build,
 which is the only way to compare two bars on bytes that actually come back.
-**What it gives up.**
+What it gives up.
 Any guarantee that a deletion happened at the number the service uses:
 a hand run at one day removes what the service's seven-day pass would have kept.
 It also makes the flag a deletion switch,
 so a mistyped number is a deletion and not a report.
-**Example from this machine.**
+Example from this machine.
 A person who passed `--age-days 1` on a real run over sample 3 would remove 147.03 GiB where the service's own number would have kept it.
-**Pros.**
+Pros.
 Every bar's removal is available from the tool,
 over the real folder,
 without a release.
-**Cons.**
+Cons.
 The number in the report and the number in the service no longer agree by construction,
 and a real run at another number is a deletion nobody reviewed.
 
@@ -2805,7 +2805,7 @@ without a name match.
 It reads the JSONs the build already wrote,
 and no cargo query.
 
-**The relation does not always stay inside one profile directory.**
+The relation does not always stay inside one profile directory.
 `prepare_units` makes one layout for the host and one for each target kind
 (`src/compiler/build_runner/mod.rs:417-448`),
 each its own `<build>/[<triple>/]<profile>` directory with its own `.cargo-build-lock`
@@ -2826,17 +2826,17 @@ and this is a mechanism each of them needs.
 
 #### A. Remove on the bar's evidence alone, and let the units above rebuild
 
-**How it works.**
+How it works.
 The bar removes a unit whose time is older than the bar,
 whatever depends on it.
 The next build in that tree finds the dependency gone,
 rebuilds it,
 and rebuilds the units above it because their dependency's information changed.
-**What it changes for good.**
+What it changes for good.
 Nothing;
 one rule,
 read from one file per unit.
-**What it gives up.**
+What it gives up.
 The warm units above every removed unit,
 every time a bar removes a unit they depend on.
 The measurement record's arm 2 measured exactly this:
@@ -2852,35 +2852,35 @@ decision 11 B,
 which lets the bar remove incremental state too,
 takes the sessions away and leaves the nearer figure,
 arm 1's 29 to 35 times warm.
-**Example from this machine.**
+Example from this machine.
 The `zerovec` unit of tree `00/9f3e5b99417829` is nine days old and nothing above it in that tree is younger,
 so it goes under any bar,
 and so do the units above it;
 in a tree in daily use the same removal costs the closure above `zerovec` a recompile it would not otherwise have paid.
-**Pros.**
+Pros.
 Needs no index and no second read of any JSON;
 never leaves a half relation;
 and the rebuild is what cargo does correctly by itself.
-**Cons.**
+Cons.
 It removes precisely the units that are most reused (the registry crates nothing rewrites),
 and it charges their recompile to every tree the bar touches,
 5 to 9 times warm for a dependency cascade in the toy workspace.
 
 #### B. Remove a unit only when no unit within the bar depends on it
 
-**How it works.**
+How it works.
 Read every unit's fingerprint JSON in the profile directory,
 index each unit by the fingerprint hash its hash file holds,
 and resolve each recorded dependency by the dependency hash the tuple carries.
 A unit older than the bar is removed only if no unit that depends on it,
 directly or through others,
 is within the bar.
-**What it changes for good.**
+What it changes for good.
 Under a last-build reading (decision 5 A),
 the units a build would reuse stay:
 the units that would be rebuilt because of their removal are exactly the ones that stay warm,
 so the cascade of option A does not arise from a removal this rule allows.
-**What it gives up.**
+What it gives up.
 The bytes in a tree in daily use:
 an old registry unit with a young dependant is kept until every dependant is older than the bar too,
 which in a live tree is never.
@@ -2888,15 +2888,15 @@ Under a last-use reading (decision 5 B) it gives up almost nothing and delivers 
 a build that uses a unit touches its hash file,
 and it touches every unit of its dependency closure,
 so an old unit with a young dependant is a unit no build has used while using that dependant.
-**Example from this machine.**
+Example from this machine.
 In tree `00/9f3e5b99417829` every unit of the copy is nine days old,
 so nothing above `zerovec` is within the bar and B removes it exactly as A does;
 in a tree a build touched this morning under a last-build reading,
 `zerovec` is kept while the app's own unit is young.
-**Pros.**
+Pros.
 It answers the owner's question in the direction of not making builds cold,
 and it is read from files that already exist.
-**Cons.**
+Cons.
 It is unbuilt.
 The read is one JSON per unit per profile directory,
 which no planner does today,
@@ -2907,30 +2907,30 @@ Its byte gain over A is nil under a last-use reading and unmeasured under a last
 
 #### C. Remove a unit together with the units that depend on it
 
-**How it works.**
+How it works.
 The same relation as B,
 used the other way:
 when an old unit goes,
 every unit that depends on it,
 directly or through others,
 goes in the same claim.
-**What it changes for good.**
+What it changes for good.
 Nothing stale is left behind,
 and the folder's byte count drops by the closure and not by one unit.
-**What it gives up.**
+What it gives up.
 The young units the bar exists to keep:
 the dependants of an old unit are the units a recent build wrote,
 and they are removed although their own times are within the bar.
 The rebuild cost is the same as A's,
 since those units are recompiled next time either way.
-**Example from this machine.**
+Example from this machine.
 In tree `00/9f3e5b99417829` the closure above `zerovec` is the whole tree's unit set,
 so C would empty the tree's units in one pass where A removes all of them anyway;
 in a live tree,
 C removes this morning's units because an old registry crate is under them.
-**Pros.**
+Pros.
 One pass leaves no stale dependant and no young dependant without its dependency.
-**Cons.**
+Cons.
 It removes units that are within the bar,
 which is the one thing a bar is for keeping;
 it makes the removal set depend on a graph read across two profile directories at once,
@@ -2974,7 +2974,7 @@ they amend the owner's words rather than fill what those words left open.
 
 #### A. The profile directory's lock files, taken without waiting, and a busy directory skipped
 
-**How it works.**
+How it works.
 Exactly what `lean` does today:
 open every one of `.cargo-build-lock`,
 `.cargo-lock` and `.cargo-artifact-lock` that exists in the profile directory,
@@ -2995,10 +2995,10 @@ so a dry run's answer is an upper bound on what a real pass would remove.
 The lock is taken only when a planner has something to remove in that directory:
 `apply_removals` reads and plans first and returns when the plan is empty
 (`lean_unit_removal.rs:332-345`).
-**What it changes for good.**
+What it changes for good.
 Nothing;
 it is the shipped protocol.
-**What it gives up.**
+What it gives up.
 A busy profile directory waits for the next cycle of the pass.
 That is a whole cycle,
 not the rest of this one:
@@ -3018,7 +3018,7 @@ the only figure this page has is the plan's measurement of 2026-11-10,
 and the units pass also lists the target directories of the checkouts,
 which no sample counted.
 A profile that builds continuously is therefore never cleaned.
-**Example from this machine.**
+Example from this machine.
 The toy probe:
 while a process held `flock` on `debug/.cargo-build-lock`,
 a build printed `Blocking waiting for file lock on build directory` and finished after the release with nothing broken.
@@ -3031,12 +3031,12 @@ which is the second read of the directory,
 the sweep of an earlier run's trash,
 and every claim,
 and not only the last rename.
-**Pros.**
+Pros.
 It answers the record's arm 4 completely for cooperating builds,
 needs no new protocol,
 and a container's cargo is excluded through the same lock file,
 probed on 2026-11-04.
-**Cons.**
+Cons.
 A profile that is always building is never cleaned;
 a build that meets the lock waits for the whole claim loop;
 and a directory with something to remove is locked once per planner that has something there,
@@ -3047,27 +3047,27 @@ a planner with an empty plan takes no lock.
 
 #### B. The same locks, taken with a bounded wait
 
-**How it works.**
+How it works.
 Try as A,
 and when the lock is busy,
 wait up to a stated bound for it,
 then classify and remove.
-**What it changes for good.**
+What it changes for good.
 No directory is skipped for being busy.
-**What it gives up.**
+What it gives up.
 The cleaner now queues behind builds,
 and each queued cleaner is itself a waiter in `/proc/locks`,
 which is the state the shipped probe refuses as a build about to start.
 A cleaner that waits also holds the pass's deadline while it waits,
 and a pass that waits is a pass that is not removing.
-**Example from this machine.**
+Example from this machine.
 A build of a 135-package crate took 85 to 103 seconds from cold and 0.345 s warm
 (the measurement record).
 A bound shorter than a cold build turns every wait into a skip with extra delay;
 a bound longer than it makes the service's five-hour pass wait behind other sessions' builds.
-**Pros.**
+Pros.
 Nothing is skipped for being busy.
-**Cons.**
+Cons.
 It buys a directory the cycle after this one would have reached anyway,
 and it spends the pass's own bound on waiting.
 How much that costs depends on today's cycle length,
@@ -3080,12 +3080,12 @@ the 9.9-hour figure is a measurement of 2026-11-10 over that day's 68,755 profil
 **This option departs from the owner's words**,
 which ask for removal "under cargo's own lock".
 
-**How it works.**
+How it works.
 Remove without taking the lock,
 relying on the `/proc` scan and on the checks the protocol makes before and after the claim.
-**What it changes for good.**
+What it changes for good.
 Nothing.
-**What it gives up.**
+What it gives up.
 The record's arm 4 is exactly this,
 and it failed a build:
 the deletion ran while a build had already judged three units fresh,
@@ -3095,7 +3095,7 @@ with no process scan and no lock;
 what it shows is that a deletion with no lock can strand a running build,
 and that a process scan observes what is held now,
 which is not what a build has already decided.
-**Example from this machine.**
+Example from this machine.
 Same arm:
 the running build printed `Fresh zmij`,
 `Fresh itoa`,
@@ -3104,10 +3104,10 @@ and then the build failed,
 printing one line each for `zmij`,
 `itoa` and `memchr`,
 of the form `extern location for ... does not exist at <build-dir>/.../out/lib<name>-<unit-hash>.rmeta`.
-**Pros.**
+Pros.
 None on this machine:
 the lock costs one `open` and one `flock` per lock file per directory.
-**Cons.**
+Cons.
 It reintroduces a failure already measured,
 and the process scan cannot see a unit a build has judged and will link later.
 
@@ -3116,26 +3116,26 @@ and the process scan cannot see a unit a build has judged and will link later.
 **This option departs from the owner's words**,
 which ask for removal "under cargo's own lock".
 
-**How it works.**
+How it works.
 Do not lock;
 instead read `/proc/locks` and the process table,
 and remove only when no lock is held anywhere in the tree and no process names it,
 re-reading both immediately before each claim.
-**What it changes for good.**
+What it changes for good.
 The cleaner never queues and never blocks a build.
-**What it gives up.**
+What it gives up.
 The window between the last read and the claim,
 which cannot be closed without the lock.
 How wide that window is was not measured.
 A build that starts inside it links against files the cleaner is moving.
-**Example from this machine.**
+Example from this machine.
 The lock is a single `flock` on a file that already exists,
 so D saves one system call per lock file per directory (70 profile directories in sample 1,
 566 in sample 3),
 and risks the exact state arm 4 measured.
-**Pros.**
+Pros.
 No effect on build latency at all.
-**Cons.**
+Cons.
 An unclosable race for a saving of one system call per lock file per directory.
 
 **Ranking:
@@ -3199,70 +3199,70 @@ so this page makes no claim about which of them a bar would reach.
 
 #### A. Leave it, and decide the report line under decision 12
 
-**How it works.**
+How it works.
 The bar removes units and nothing else.
 What the report says about what stayed is decision 12's,
 not this one,
 so this option is one answer:
 leave incremental state out.
-**What it changes for good.**
+What it changes for good.
 Nothing.
-**What it gives up.**
+What it gives up.
 A bar over the bytes that,
 in sample 2,
 are twice the folder's units:
 26.92 GiB against 12.96 GiB.
 What still bounds them is the 24 GiB cap on each of those 43 profile directories,
 and the sweep after a compiler change.
-**Example from this machine.**
+Example from this machine.
 Sample 2:
 12.96 GiB of units and 26.92 GiB of incremental state in the 79 trees it read,
 the state in 445 directories across 43 profile directories.
 Average per profile directory is about 0.63 GiB,
 well under the 24 GiB cap,
 so the cap removes nothing there today.
-**Pros.**
+Pros.
 No new rule,
 and the record's arm 3C measured that losing an incremental folder costs nothing at that moment
 (the next build printed `Fresh` for every unit and finished in 53 ms).
-**Cons.**
+Cons.
 The largest single category of bytes in the current toolchain's folder is bounded only per directory,
 and its cost when it is lost is deferred to the next recompile,
 which nothing measured.
 
 #### B. Extend the bar to an incremental directory whose own write is older than the bar
 
-**How it works.**
+How it works.
 The same planner,
 one more entry kind:
 an incremental directory whose modification time is older than the bar is claimed with the units.
 `lean`'s planner interface already returns incremental directories beside units (`Removals`),
 and the sweep and the cap both use that field.
-**What it changes for good.**
+What it changes for good.
 The bar bounds both categories with one number.
-**What it gives up.**
+What it gives up.
 The next recompile of a crate in a tree that is otherwise used is slower,
 which is the cost arm 3C could not see at the moment of deletion.
 It also risks arm 3C's neighbours:
 the record's arm 5 deleted 18 files inside incremental sessions that were newer than its marker,
 and nothing observable changed,
 but that is one tree's evidence.
-**Example from this machine.**
+Example from this machine.
 Sample 2's 26.92 GiB in 445 directories,
 whose ages were not measured,
 so what this rule would remove there today is unknown and is what a dry run would show.
-**Pros.**
+Pros.
 One number,
 two categories,
 and the biggest bytes in the newest folder.
-**Cons.**
+Cons.
 An incremental session is not a unit and has no fingerprint,
 so age is its only evidence,
 and its deletion cost is deferred rather than immediate,
 which makes a wrong removal invisible until a later recompile.
 
-**Ranking:
-not ordered.**
+Ranking:
+not ordered.
 The two options differ in a cost this page has no measurement of:
 B's price is the recompile of a session it removed,
 which arm 3C saw as nothing and arm 5 did not measure,
@@ -3280,7 +3280,7 @@ what a person can learn about a pass after it ran.
 
 #### A. The journal line only, as today, and no line for what was skipped
 
-**How it works.**
+How it works.
 Each removal writes one line to standard error,
 which under the service lands in `journalctl --user --unit=cargo-shadow-lean.service`:
 the unit or directory,
@@ -3292,16 +3292,16 @@ and the proof.
 Directories a pass skipped,
 and the incremental state it left,
 are not named.
-**What it changes for good.**
+What it changes for good.
 Nothing.
-**What it gives up.**
+What it gives up.
 A record that outlives the journal's retention and that a person can read without a `journalctl` bound
 (the rule that bounds every journal read is in `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`,
 "Bound every read of the journal",
 and it is there because one unbounded read took over eight minutes).
 And any answer to the question a person asks of a full directory,
 since a skipped directory and an untouched incremental directory leave no line at all.
-**Example from this machine.**
+Example from this machine.
 The lines the tool writes today are built from this format string in `lean_unit_removal.rs`:
 `removed unit {} ({} paths, compiler {}, last invoked {}): {}; proof: {}`,
 filled with the unit's label,
@@ -3311,10 +3311,10 @@ its last invocation time,
 the rule that removed it,
 and the proof.
 Sample 3's one-day bar writes 132,030 such lines and not one of them says a directory was skipped.
-**Pros.**
+Pros.
 It exists,
 and it carries the proof of every removal.
-**Cons.**
+Cons.
 A pass that removes 132,030 units writes 132,030 lines,
 which is not something a person reads,
 nothing says which bar removed what across passes,
@@ -3322,7 +3322,7 @@ and a directory the pass left full is silent.
 
 #### B. A per-pass record in the tool's state directory, with what the pass left
 
-**How it works.**
+How it works.
 Write one file per pass under the state directory `lean` already uses for its progress,
 with the pass's start and end,
 the bar,
@@ -3334,33 +3334,33 @@ at 0600,
 and a retention of the last few passes.
 A dry run writes a record too,
 marked as one.
-**What it changes for good.**
+What it changes for good.
 A person can answer four questions from the record alone,
 what went,
 when,
 why,
 and what stayed,
 and can set a real pass's removals beside the dry run's over the same range.
-**What it gives up.**
+What it gives up.
 Disk in the state directory,
 and one more file shape a later version must keep or migrate.
-**Example from this machine.**
+Example from this machine.
 The decision record's dry run before the service was switched on was kept only as a terminal transcript,
 and it named what it would have removed:
 1,382 of 16,646 trees judged and 37 that a real pass would have removed (21.15 GiB).
 A record per pass would have kept that comparison readable a day later.
-**Pros.**
+Pros.
 It is the smallest thing that answers "what went,
 what stayed,
 and why" after the fact,
 and it makes a dry run comparable to the pass that follows it.
-**Cons.**
+Cons.
 A new file shape to keep,
 and 132,030 lines per pass is a file a person still cannot read.
 
 #### C. A per-pass record whose first section is a per-tree summary
 
-**How it works.**
+How it works.
 B's record,
 whose first section is per tree and per rule (units,
 bytes,
@@ -3369,20 +3369,20 @@ the reason,
 the bytes left and why),
 and whose second section holds the per-unit lines,
 capped at a stated count per tree.
-**What it changes for good.**
+What it changes for good.
 A single file per pass that a person can open,
 and that a diff between two passes can be read in.
-**What it gives up.**
+What it gives up.
 The completeness of the per-unit lines when the cap is reached,
 which the record must say it reached.
-**Example from this machine.**
+Example from this machine.
 Sample 3's one-day pass would name 436 trees and 132,030 units;
 per tree the summary is a line each,
 which is a page,
 and the per-unit lines are a sample with a stated cap.
-**Pros.**
+Pros.
 It answers both questions at a size a person can read.
-**Cons.**
+Cons.
 Two shapes in one file,
 and a cap a reader must notice.
 
@@ -3420,7 +3420,7 @@ a tree whose ledger names a workspace is `Workspace::Known`
 and `qualifies` keeps it while that workspace exists,
 except under a retired toolchain,
 where its first arm decides first (decision 2 A).
-**Which workspaces these trees name was not read.**
+Which workspaces these trees name was not read.
 This work was not allowed to read inside a tree,
 so no ledger-only tree's file was opened,
 and the page does not claim that any of them belongs to a checkout of this repository.
@@ -3437,29 +3437,29 @@ and none of those was counted.
 
 #### A. Leave both as they are
 
-**How it works.**
+How it works.
 The shadow keeps leaving a ledger wherever a shadowed cargo runs,
 and the units pass keeps listing every tree.
-**What it changes for good.**
+What it changes for good.
 Nothing.
-**What it gives up.**
+What it gives up.
 A directory and a small file for every workspace a shadowed cargo ran in,
 and one listing per tree per pass,
 which is 17,174 listings at this reading and is not measured as a cost.
-**Example from this machine.**
+Example from this machine.
 The 12,035 ledger-only trees under `nightly-2026-11-16` are kept while their workspaces exist,
 which under decision 2 A lasts until that nightly is retired;
 and a `cargo metadata` in a workspace nothing builds in leaves one more.
-**Pros.**
+Pros.
 No new rule,
 and under decision 2 A the retired-toolchain arm already clears a whole nightly's worth of them.
-**Cons.**
+Cons.
 Under decision 2 B or C nothing bounds them,
 and they are the majority of the trees any pass walks.
 
 #### B. Let the tree pass remove a tree that holds only a ledger, once it is idle
 
-**How it works.**
+How it works.
 A new arm in the tree pass,
 or a fourth reason to remove a tree:
 a tree that holds nothing but the ledger file,
@@ -3470,29 +3470,29 @@ so it costs a rebuild nothing:
 the next shadowed `cargo` in that workspace writes the folder and the ledger again.
 No other rule changes,
 and the shadow's own writes are untouched.
-**What it changes for good.**
+What it changes for good.
 A record of a workspace is no longer kept for the workspace's whole life,
 and the tree pass gains a rule that reaches trees nothing identifies,
 which today wait twenty-one days
 (`UNIDENTIFIED_TREE_IDLE_SECONDS`,
 `lean_policy.rs:43-48`).
-**What it gives up.**
+What it gives up.
 The ledger is the evidence the tree pass reads for a built tree as well,
 so the rule has to be written as "nothing but a ledger" and not as "a tree without a profile directory":
 a tree whose profile directory was emptied by the units pass would otherwise lose its evidence,
 though its ledger is written again by the next run.
 A build in that workspace also pays one folder creation and one ledger write.
-**Example from this machine.**
+Example from this machine.
 The 12,078 ledger-only trees under the two older nightlies,
 and the 40 under `nightly-2026-11-29`,
 would go at the first pass after their own idle period,
 and a `cargo metadata` in a live workspace would leave one more that goes the same way.
 Which workspaces they name was not read:
 see this decision's opening paragraph and "What was not measured".
-**Pros.**
+Pros.
 It removes the directories nothing needs without touching the shadow's own write,
 and it is the only option here that bounds them under decision 2 B or C.
-**Cons.**
+Cons.
 It is a new rule in the tree pass,
 the pass whose record a person reads when a working folder is gone,
 and the cost it saves,
@@ -3501,7 +3501,7 @@ was never measured.
 
 #### C. Stop leaving a ledger where nothing was built
 
-**How it works.**
+How it works.
 A different write,
 at a different moment:
 the shadow writes the ledger after the child `cargo` ends and only if that run wrote something into the tree.
@@ -3510,10 +3510,10 @@ today the shadow writes the ledger *before* it starts the child
 (`leave_ledger(&folder, &root);` then `command.env(BUILD_DIR_VARIABLE, &folder);`,
 `package/cargo-shadow/cli/src/lean_keyed_folder.rs:339-340`),
 so at that moment it cannot know whether the run will build anything.
-**What it changes for good.**
+What it changes for good.
 Future runs in a workspace that builds nothing leave no tree at all,
 so the folder stops gaining such trees.
-**What it gives up.**
+What it gives up.
 Everything already there:
 the 12,078 and 40 ledger-only trees keep the ledgers they have,
 so this option removes no existing directory,
@@ -3523,14 +3523,14 @@ unless cargo itself creates the folder,
 which the shadow cannot tell from outside.
 And a tree that it did create would then be a tree nothing identifies,
 removed twenty-one days after its last write.
-**Example from this machine.**
+Example from this machine.
 A `cargo metadata` in a workspace nothing builds in leaves one tree today;
 under C it leaves none,
 and the 12,078 already there stay exactly as they are.
-**Pros.**
+Pros.
 The shadow's ledger becomes a record of a build and not of a run,
 which is what the tree pass assumes it is.
-**Cons.**
+Cons.
 It changes the program that every build goes through,
 it reaches no existing tree,
 and its saving is unmeasured in the same way option B's is.
@@ -3751,9 +3751,9 @@ whose files keep the origin's modification times from a build of 2026-11-19.
 The question is whether the cleanup removes one build unit,
 or a whole tree.
 
-**A.
+A.
 One unit,
-in both of the layouts this folder holds.**
+in both of the layouts this folder holds.
 It removes the unit's fingerprint directory,
 its `out/` directory and its `run/` directory together,
 and in cargo's older layout the `.fingerprint/<package>-<hash>`,
@@ -3769,9 +3769,9 @@ Example:
 the copy is 1,857 units,
 so 1,857 removals of one path each.
 
-**B.
+B.
 A whole tree,
-once the tree's newest entry is older than the day.**
+once the tree's newest entry is older than the day.
 It removes the tree directory when nothing in it was written for a day,
 one claim and one log line per tree instead of thousands.
 It changes nothing for good and stores nothing.
@@ -3787,15 +3787,15 @@ are spared;
 that is less than the 25.48 GiB the unit rule removes,
 so it is not a byte gain.
 
-**Ranking:
-A > B.**
+Ranking:
+A > B.
 A removes what the owner named,
 and it is the object that keeps every unit a build still used under the reading this page recommends for what an age means;
 B takes no more bytes than A while reaching units whose own times are within the day through a tree's older ones.
 B's only gain is claims and log lines,
 which is effort saved and not a reason to rank it first.
 
-**What this answer settles or makes moot.**
+What this answer settles or makes moot.
 B answers the next question by itself:
 a cleanup that removes trees by age has replaced the tree rule,
 so Question 2's options A and B would contradict it.
@@ -3824,8 +3824,8 @@ or 133 under `nightly-2026-11-28`.
 At most 144 of the 12,514 are already past those seven days.
 The owner's answer of 2026-11-28 leaves this rule's fate open in so many words.
 
-**A.
-Keep it as it ships.**
+A.
+Keep it as it ships.
 It removes a tree when its workspace is gone (seven days),
 when its dated nightly is pinned by no checkout (seven days,
 asked first),
@@ -3839,9 +3839,9 @@ Example:
 the 479 built trees under `nightly-2026-11-16` hold sample 3's 175.42 GiB,
 and they leave within seven days of the last pin moving.
 
-**B.
+B.
 Keep it,
-without the retired-toolchain part.**
+without the retired-toolchain part.
 A tree goes only when its workspace is gone (seven days) or nothing identifies it (twenty-one days).
 Nothing is stored and nothing changes.
 It gives up everything the retired part removes and no other part does:
@@ -3855,8 +3855,8 @@ Example:
 the 12,035 ledger-only trees under `nightly-2026-11-16` stay until the checkout each names is removed from this repository,
 unless a bar removes their units first.
 
-**C.
-Drop the tree rule.**
+C.
+Drop the tree rule.
 A tree is never removed;
 the units pass empties a tree whose workspace is gone,
 and its directories and ledger stay.
@@ -3871,8 +3871,8 @@ Example:
 a round's worktree that is removed leaves its tree,
 and under C it stays with its ledger and nothing reports it.
 
-**Ranking:
-A > B > C.**
+Ranking:
+A > B > C.
 A removes the bytes a nightly move leaves behind and no ordinary build reads again,
 where B keeps 12,647 trees and sample 3's 175.42 GiB until each checkout is removed,
 or until a bar removes their units if Question 3 answers A;
@@ -3882,7 +3882,7 @@ B removes everything C removes and the trees whose workspace is gone as well,
 so C's only gain is that no rule reads a workspace,
 at the cost of every empty tree in the folder.
 
-**What this answer settles or makes moot.**
+What this answer settles or makes moot.
 This is the one question whose answer changes what the tool does the moment the cleanup service is switched on.
 A makes Question 3's bar a second rule over bytes the tree pass may remove first,
 and in sample 3 it removes all of them within seven days of the last pin moving.
@@ -3897,9 +3897,9 @@ The units pass today runs two rules over each profile directory:
 the sweep and the caps,
 as the terms above describe them.
 
-**A.
+A.
 Add the day as a third rule,
-after the sweep and before the cap.**
+after the sweep and before the cap.
 It runs where the other two already run,
 on the same directories,
 in the same pass,
@@ -3911,8 +3911,8 @@ Example:
 sample 3's seven-day bar selects exactly the 6,705 units the sweep's own rule selects,
 and a one-day bar selects 132,030.
 
-**B.
-Replace the sweep with the day.**
+B.
+Replace the sweep with the day.
 One rule over units,
 whatever compiler wrote them,
 and the caps stay.
@@ -3927,8 +3927,8 @@ three or seven days removes every unit the sweep would.
 Example:
 sample 3's sweep set and a seven-day bar's set are the same 6,705 units.
 
-**C.
-Keep the two rules and add no age rule.**
+C.
+Keep the two rules and add no age rule.
 Nothing new runs.
 Nothing is stored and nothing changes.
 It gives up any bound by age:
@@ -3939,8 +3939,8 @@ Example:
 no rule has ever run over all of this folder,
 so its growth is not something these two were tried on and failed.
 
-**Ranking:
-A > C > B.**
+Ranking:
+A > C > B.
 A adds the one rule C lacks,
 and C's cap bounds one directory while its sweep needs a toolchain change.
 C keeps the sweep,
@@ -3948,7 +3948,7 @@ which is the only rule that removes older-compiler incremental state (26.92 GiB 
 where B trades that away for one fewer rule and gains no unit removal,
 since its bar already removes every unit the sweep would.
 
-**What this answer settles or makes moot.**
+What this answer settles or makes moot.
 C makes Questions 4,
 7,
 8,
@@ -3970,8 +3970,8 @@ and each checkout's own `target/` directory,
 which the same loop visits with the 12 GiB cap.
 A new age rule in that loop reaches both unless it is told not to.
 
-**A.
-The shared folder only.**
+A.
+The shared folder only.
 The age rule is given the shared folder's profile directories;
 the checkouts keep the sweep and their 12 GiB cap.
 Nothing is stored.
@@ -3983,8 +3983,8 @@ Example:
 the largest in-tree profile directory the cap was set from held 7.35 GiB in 2026-11-07,
 so the cap evicts nothing there today.
 
-**B.
-Both.**
+B.
+Both.
 The age rule is given every directory the pass already lists,
 each judged by the day and then by its own cap.
 Nothing is stored.
@@ -3997,9 +3997,9 @@ Example:
 none of the 23 checkouts' `target/` directories was counted or sized in this work,
 so what this option would remove is unknown.
 
-**Ranking:
+Ranking:
 not ordered,
-because nothing measured option B's object.**
+because nothing measured option B's object.
 Every sample on this page counts the shared folder and nothing else,
 so neither what B would remove nor what A gives up was measured.
 What would order them is a count and an age of the checkouts' `target/` directories,
@@ -4008,7 +4008,7 @@ The owner's words name "cargo's build folder",
 which is A;
 answering B departs from them.
 
-**What this answer settles or makes moot.**
+What this answer settles or makes moot.
 Nothing later turns on it except the reach of the rule the bar's number and its lock are asked about,
 which are the same either way.
 It is one of the two answers a first build takes narrowly (A) while the broader one waits.
@@ -4022,9 +4022,9 @@ which cargo writes when the build finishes.
 Cargo has an experiment that instead touches one file of a unit each time a build uses the unit,
 which would let the same rule read "not used for a day".
 
-**A.
+A.
 The last build,
-as the tool reads it today.**
+as the tool reads it today.
 It reads the modification time of `invoked.timestamp` where cargo wrote one and of the fingerprint JSON otherwise.
 Nothing is stored,
 no configuration changes,
@@ -4039,9 +4039,9 @@ the `zerovec` unit of the copy reads 2026-11-19,
 so every bar of a day or more removes it,
 although no build has run in that copy since it was made.
 
-**B.
+B.
 The last use,
-through cargo's `mtime-on-use` experiment.**
+through cargo's `mtime-on-use` experiment.
 Cargo touches the unit's fingerprint hash file on every build that uses the unit,
 and the reader then reads that file's modification time instead.
 It changes for good what the folder's evidence means:
@@ -4062,8 +4062,8 @@ in the toy workspace,
 a fresh build with the experiment off wrote nothing at all,
 and with it on wrote one file.
 
-**Ranking:
-B > A.**
+Ranking:
+B > A.
 B measures the fact a cleaner needs,
 and A measures a proxy that is wrong where this folder is used most,
 in a tree a build wrote to after it built the units;
@@ -4071,7 +4071,7 @@ B's price is one small write per used unit per build plus one bar in which nothi
 and A's advantage is that it needs no configuration and pauses nothing,
 which is effort saved and not a reason to rank it first.
 
-**What this answer settles or makes moot.**
+What this answer settles or makes moot.
 It fixes which file an age is read from,
 and so it decides the next question's subject:
 what floors that reading.
@@ -4086,8 +4086,8 @@ The kernel also keeps a status-change time on each file,
 which no tool can set,
 and a copy's files get the copy's.
 
-**A.
-No floor.**
+A.
+No floor.
 The day is the time the question above names,
 and nothing else.
 Nothing is stored and nothing changes.
@@ -4098,8 +4098,8 @@ Example:
 the copy was made on 2026-11-28 from an origin built on 2026-11-19,
 and every bar of a day or more removes its 1,857 units.
 
-**B.
-The newer of that time and the file's status-change time.**
+B.
+The newer of that time and the file's status-change time.
 The reader takes whichever is later.
 It changes for good that a copied tree's units are young for one day after the copy,
 and it gives a person a second time to read:
@@ -4114,8 +4114,8 @@ the same `zerovec` unit under B reads 2026-11-28 03:30:45,
 seventeen hours before the scan,
 so a day keeps it.
 
-**Ranking:
-B > A.**
+Ranking:
+B > A.
 A removes a copy's units at the first pass after the copy,
 and this folder holds copies;
 B keeps them for one day at the cost of one field of a `stat` the reader already makes,
@@ -4123,7 +4123,7 @@ and A's advantage,
 that an old unit always reads old,
 is exactly what B gives up on purpose.
 
-**What this answer settles or makes moot.**
+What this answer settles or makes moot.
 Nothing later turns on it except the meaning of the sweep's and the caps' grace,
 which it also floors.
 It is the second of the two answers a first build needs before it can read an age at all.
@@ -4161,8 +4161,8 @@ this machine's worktrees were idle,
 at one moment on 2026-11-07,
 a median of 5.4 days and 6.9 days at the 75th percentile.
 
-**A.
-One day.**
+A.
+One day.
 Removes a unit more than 24 hours old.
 It changes for good that the folder stays near a day's builds per tree.
 It gives up the warm cache of the previous working day,
@@ -4170,8 +4170,8 @@ and it is below the seven-day protection a test binary has today.
 Example:
 the copy loses all 1,857 units at the first pass after it is made.
 
-**B.
-Three days.**
+B.
+Three days.
 The same rule at 72 hours.
 Nothing is stored.
 It gives up the units a build wrote two or three days ago,
@@ -4179,8 +4179,8 @@ and it still removes the unit of a test binary built one to three days ago.
 Example:
 sample 3 keeps 165.03 GiB of units instead of 28.39 GiB.
 
-**C.
-Seven days.**
+C.
+Seven days.
 The same rule at a week,
 which is the grace the sweep and the caps already use.
 Nothing is stored.
@@ -4191,8 +4191,8 @@ Example:
 sample 3 removes 7.27 GiB,
 and a test binary built six days ago is kept.
 
-**Ranking:
-withdrawn.**
+Ranking:
+withdrawn.
 The samples order what each day removes and keeps inside three sets of trees,
 and they cannot order what any of them delivers,
 because nothing measured says what the removed units would have been used for,
@@ -4208,7 +4208,7 @@ which turns the idle statistic above from a proxy into a rate of use.
 Until one of them exists,
 the owner's own preference between a shorter bar and a longer one is what decides.
 
-**What this answer settles or makes moot.**
+What this answer settles or makes moot.
 It sets the number the next question is about overriding,
 and it is the number a real run and the service's pass use.
 
@@ -4218,9 +4218,9 @@ However the question above is answered,
 the tool holds one number at a time.
 This asks whether a person may pass another number to one run.
 
-**A.
+A.
 One number in the tool,
-and no per-run option.**
+and no per-run option.
 The number is a constant,
 and the service,
 a dry run and a real run all use it.
@@ -4232,9 +4232,9 @@ Example:
 with the constant at three days,
 a dry run of a one-day pass is not expressible.
 
-**B1.
+B1.
 A stated number,
-and an option a dry run may use.**
+and an option a dry run may use.
 `--age-days <n>` overrides the constant for one run that removes nothing.
 A real run and the service's pass always use the constant,
 and every report names the number it used.
@@ -4250,9 +4250,9 @@ so each one covers only the range it reached.
 Example:
 `cargo-shadow lean run --dry-run --only units --age-days 1 --deadline-minutes 1800` would give the one-day figure for the share of the folder it reached.
 
-**B2.
+B2.
 The same option,
-honoured by a real run too.**
+honoured by a real run too.
 Everything B1 does,
 and a real run also removes by the number it was given.
 It changes for good that a person can delete by another bar without a build.
@@ -4262,15 +4262,15 @@ and a mistyped number is a deletion.
 Example:
 a real run at one day over sample 3 would remove 147.03 GiB where the service's own number would have kept it.
 
-**Ranking:
-B1 > B2 > A.**
+Ranking:
+B1 > B2 > A.
 B1 delivers the measurement B2 delivers and keeps every deletion at the service's own number,
 where B2 buys the same measurement with deletions at numbers no service pass uses.
 B2 delivers the figure A cannot,
 at the price of an unreviewed deletion,
 and A delivers only a number that cannot be examined by the tool's own means.
 
-**What this answer settles or makes moot.**
+What this answer settles or makes moot.
 It decides how Question 7's number is examined over the real folder,
 and nothing else turns on it.
 
@@ -4282,9 +4282,9 @@ A unit's fingerprint records the units it was built from,
 so a pass can tell that removing one unit makes the units above it rebuild.
 The question is whether it should care.
 
-**A.
+A.
 Remove on the day's evidence alone,
-and let the units above rebuild.**
+and let the units above rebuild.
 One rule,
 one file read per unit.
 Nothing is stored.
@@ -4299,8 +4299,8 @@ Example:
 in the copy nothing is newer than `zerovec`,
 so it goes and the units above it rebuild.
 
-**B.
-Remove a unit only when no unit within the day depends on it.**
+B.
+Remove a unit only when no unit within the day depends on it.
 It reads every unit's fingerprint JSON in the directory,
 indexes units by the hash their own hash file holds,
 and resolves each recorded dependency by the hash the dependency record carries,
@@ -4319,8 +4319,8 @@ in a tree a build touched this morning,
 under a last-use reading it delivers almost nothing,
 because a build touches every unit of the chain.
 
-**C.
-Remove the unit together with the units above it.**
+C.
+Remove the unit together with the units above it.
 The same relation used the other way.
 Nothing is stored.
 It gives up the units the day exists to keep:
@@ -4329,8 +4329,8 @@ and they go although their own times are within the day.
 Example:
 in a live tree it removes this morning's units because an old registry crate sits under them.
 
-**Ranking:
-A > B > C.**
+Ranking:
+A > B > C.
 A bounds a tree in daily use,
 where the folder grows,
 and under a last-use reading B removes nearly the same set at the price of a JSON read per unit and two directories locked at once;
@@ -4340,7 +4340,7 @@ B keeps every unit within the day and C removes them,
 and C's byte gain does not change the rebuild cost,
 which is the same recompile either way.
 
-**What this answer settles or makes moot.**
+What this answer settles or makes moot.
 It decides whether the bar needs a second read of every unit,
 and so what the planner costs.
 It is one of the two answers a first build takes narrowly (A) while the broader one waits.
@@ -4353,10 +4353,10 @@ or not.
 The owner's words ask for removal "under cargo's own lock" and leave open which lock and how a build meets it,
 so the two options that take no lock say where they stand.
 
-**A.
+A.
 The profile directory's lock files,
 taken without waiting,
-and a busy directory skipped.**
+and a busy directory skipped.
 Exactly what the tool does today:
 open each of `.cargo-build-lock`,
 `.cargo-lock` and `.cargo-artifact-lock` that exists,
@@ -4375,9 +4375,9 @@ a build meeting the cleaner's lock,
 waits for the second read,
 the trash sweep and every claim.
 
-**B.
+B.
 The same locks,
-with a bounded wait.**
+with a bounded wait.
 When the lock is busy,
 wait up to a stated time,
 then classify and remove.
@@ -4389,9 +4389,9 @@ Example:
 a cold build of a 135-package crate takes 85 to 103 seconds,
 so a shorter bound turns every wait into a skip.
 
-**C.
+C.
 No lock,
-with the process scan alone as the proof.**
+with the process scan alone as the proof.
 This option departs from the owner's words,
 which ask for a lock.
 It removes without the lock,
@@ -4403,9 +4403,9 @@ Example:
 that arm used a marker file and `find`,
 with no process scan and no lock.
 
-**D.
+D.
 No lock,
-and the lock table read immediately before each claim.**
+and the lock table read immediately before each claim.
 This option departs from the owner's words as well.
 It reads `/proc/locks` and the process table and re-reads both immediately before each claim.
 Nothing is stored.
@@ -4415,8 +4415,8 @@ for a saving of one system call per lock file per directory.
 Example:
 sample 1's 70 profile directories and sample 3's 566 would each save that call and keep the risk.
 
-**Ranking:
-A > B > D > C.**
+Ranking:
+A > B > D > C.
 A and B take the same lock and A spends no pass time waiting;
 the price of a skip is one cycle,
 while the price of a wait is the pass's own bound,
@@ -4430,7 +4430,7 @@ that narrowing was not measured,
 so neither ranks above B,
 whose proof is the lock.
 
-**What this answer settles or makes moot.**
+What this answer settles or makes moot.
 It decides the proof every removal carries in the journal,
 which is what Question 12's record would show.
 It is one of the two answers a first build takes narrowly (A) while the broader one waits.
@@ -4446,8 +4446,8 @@ the caps evict incremental directories oldest first when a profile directory pas
 and the sweep removes the ones written before the newest compiler's first unit.
 Neither bounds it in total.
 
-**A.
-Leave it.**
+A.
+Leave it.
 The day removes units only.
 Nothing is stored.
 It gives up 26.92 GiB in sample 2,
@@ -4459,8 +4459,8 @@ about 0.63 GiB each,
 well under the cap,
 so the cap removes none of it today.
 
-**B.
-Extend the day to an incremental directory whose own write is older than it.**
+B.
+Extend the day to an incremental directory whose own write is older than it.
 The same rule,
 one more kind of entry;
 the planner interface already returns incremental directories beside units.
@@ -4472,14 +4472,14 @@ Example:
 sample 2's 445 directories were not aged,
 so what this rule would remove there is what a dry run would show.
 
-**Ranking:
-not ordered.**
+Ranking:
+not ordered.
 The two differ in a cost this page has no measurement of,
 and Question 7 withdrew its ranking for the same reason.
 What would order them is the age of sample 2's incremental directories and one recompile after a removal,
 neither of which was taken.
 
-**What this answer settles or makes moot.**
+What this answer settles or makes moot.
 It decides whether the cascade cost in Question 9 is the record's 5 to 9 or its 29 to 35,
 and nothing else turns on it.
 It is the answer a first build takes narrowly (A).
@@ -4488,10 +4488,10 @@ It is the answer a first build takes narrowly (A).
 
 #### Question 12. What a person can read after a pass, and what the pass says it left
 
-**A.
+A.
 The journal line only,
 as today,
-and no line for a skipped directory or left incremental state.**
+and no line for a skipped directory or left incremental state.
 Each removal writes one line to standard error,
 which under the service lands in the journal,
 with the proof of each removal.
@@ -4502,9 +4502,9 @@ Example:
 sample 3's one-day pass writes 132,030 lines,
 and not one says a directory was skipped.
 
-**B.
+B.
 A per-pass record in the tool's state directory,
-with what the pass left.**
+with what the pass left.
 One file per pass,
 with the day,
 the rules,
@@ -4520,8 +4520,8 @@ Example:
 the dry run the owner's record names before the service was installed was kept only as a terminal transcript,
 naming 1,382 of 16,646 trees judged and 37 that would be removed (21.15 GiB).
 
-**C.
-B's record with a per-tree summary first.**
+C.
+B's record with a per-tree summary first.
 The first section is per tree and per rule,
 the second the per-unit lines under a stated cap.
 Nothing more is stored.
@@ -4530,14 +4530,14 @@ which the record must say.
 Example:
 sample 3's one-day pass becomes a page of per-tree lines and a capped sample.
 
-**Ranking:
-C > B > A.**
+Ranking:
+C > B > A.
 C keeps B's coverage and adds the per-tree summary without which 132,030 lines answer nothing,
 for one stated cap;
 B is the first thing here that outlives the journal and the first that says what a pass left,
 and A can answer neither.
 
-**What this answer settles or makes moot.**
+What this answer settles or makes moot.
 Nothing else turns on it,
 and no first build depends on it:
 A is what ships today.
@@ -4556,8 +4556,8 @@ Which workspaces those trees name was not read:
 against 12,078 ledger-only trees under the two older nightlies,
 means at most 897 of them can belong to a tracked workspace of this repository's 23 checkouts.
 
-**A.
-Leave both as they are.**
+A.
+Leave both as they are.
 The shadow keeps writing the file and the units pass keeps listing every tree.
 Nothing is stored and nothing changes.
 It gives up a directory and a small file per workspace a shadowed cargo ran in,
@@ -4567,9 +4567,9 @@ Example:
 the 12,035 ledger-only trees under `nightly-2026-11-16` are kept while their workspaces exist,
 which under Question 2's option A lasts until that nightly is retired.
 
-**B.
+B.
 Let the tree pass remove a tree that holds only a ledger,
-once it is idle.**
+once it is idle.
 A new arm in the tree pass:
 a tree that holds nothing but the ledger file,
 and whose own newest write is older than the idle period,
@@ -4585,8 +4585,8 @@ and a build in that workspace pays one folder creation and one ledger write.
 Example:
 the 12,078 ledger-only trees under the two older nightlies and the 40 under `nightly-2026-11-29` would go at the first pass after their own idle period.
 
-**C.
-Stop leaving a ledger where nothing was built.**
+C.
+Stop leaving a ledger where nothing was built.
 The shadow writes the ledger after the child `cargo` ends,
 and only if that run wrote something into the tree.
 That is a different write at a different moment:
@@ -4602,8 +4602,8 @@ a `cargo metadata` in a workspace nothing builds in leaves one tree today;
 under C it leaves none,
 and the trees already there stay as they are.
 
-**Ranking:
-B > A > C.**
+Ranking:
+B > A > C.
 B removes the directories A keeps,
 and it does so without changing the shadow or the evidence a built tree is judged by,
 where A's gain is that no rule reads a ledger for a tree holding nothing else.
@@ -4613,7 +4613,7 @@ while C changes the write every build goes through;
 C's advantage is future trees that are never made,
 which nothing measured and no bar shows.
 
-**What this answer settles or makes moot.**
+What this answer settles or makes moot.
 Nothing else turns on it.
 The cost it weighs was measured nowhere,
 so it can wait until that cost exists,
@@ -4875,8 +4875,8 @@ so it is a second pass and not an independent review,
 and its text was written at 2026-11-28T23:08:59-05:00.
 Its counts are **7 High**,
 **11 Medium** and **14 Low**.
-**Two later revisions have applied them,
-and this section is left as it was written.**
+Two later revisions have applied them,
+and this section is left as it was written.
 So "this revision" below means the revision that read examined,
 which stood at `main` `df4efcf731` and then `c3bff2f326`,
 and not the one dated at this page's head:
@@ -4887,7 +4887,7 @@ The questions of this page have not been put to the owner.
 ### Verdict
 
 
-**The page is not ready to be put to the owner.**
+The page is not ready to be put to the owner.
 The structure is sound,
 what it says about cargo is right (thirty-eight cited ranges fetched and held),
 and the four earlier High findings are closed.
@@ -4896,9 +4896,9 @@ missing or bundled statement,
 and eleven ranking reasons need repair.
 
 Counts:
-**High 7,
+High 7,
 Medium 11,
-Low 14.**
+Low 14.
 I graded by the brief's own rule:
 High is a false,
 missing or bundled statement,
@@ -4927,8 +4927,8 @@ with residue noted under each.
 ### The four earlier High findings
 
 
-**(a) The units another unit links against:
-closed.**
+#### (a) The units another unit links against: closed
+
 Decision 3 exists,
 has three options with how each works,
 what it stores,
@@ -4948,10 +4948,8 @@ not a reopening:
 its premise about profile directories is false for builds that name a target (High 4),
 and its A-over-B reason assumes the other answer to decision 1 (Medium 2).
 
-**(b) The example tree,
-the withdrawn sentence,
-the status-change rule:
-closed.**
+#### (b) The example tree, the withdrawn sentence, the status-change rule: closed
+
 The section "A copied tree,
 and the tree this page stands on" is accurate against my `stat`;
 the withdrawn sentence is quoted and corrected;
@@ -4963,8 +4961,8 @@ Residue:
 but the tree directory's birth time says that for any tree (Low 8);
 the rate of metadata changes on organically built units was not looked at (Low 14).
 
-**(c) Reading a unit's last use:
-closed.**
+#### (c) Reading a unit's last use: closed
+
 Decision 1 B now says what the reader reads today (`invoked.timestamp`,
 else the first `*.json` by name,
 `lean_unit_reader.rs:147-163`,
@@ -4978,8 +4976,8 @@ Residue:
 the first bar after switch-on still reads last build (High 3),
 and the reader's `invoked` also feeds the sweep and the caps (Medium 1).
 
-**(d) The bar:
-closed.**
+#### (d) The bar: closed
+
 Question 6 has no recommendation,
 restates each bar's removals and keeps from the samples,
 and says in plain words that any bar
@@ -5813,8 +5811,8 @@ then what changed.
 Three findings are held and left open,
 and each says what closing it needs.
 
-**High 1:
-held.**
+#### High 1: held
+
 The retired-toolchain arm is asked first and does remove a live workspace's tree,
 so every sentence that promised otherwise is corrected,
 in decision 1,
@@ -5832,8 +5830,8 @@ sample 2 now says which nightly was pinned when it was read,
 and the fate of the rule is decision 2,
 which the owner's answer of 2026-11-28 left open and this page's earlier texts dropped.
 
-**High 2:
-held.**
+#### High 2: held
+
 The questions section is rewritten:
 thirteen questions in five groups of at most four,
 each readable alone,
@@ -5850,8 +5848,8 @@ a ledger file,
 incremental state,
 a status-change time.
 
-**High 3:
-held.**
+#### High 3: held
+
 Decision 5 B now states that the first day after the experiment is switched on reads exactly as option A does,
 because cargo touches the file only in a build that runs under the experiment,
 and it says that the switch has to be followed by a bar,
@@ -5860,8 +5858,8 @@ in which the bar removes nothing A would not.
 The ranking no longer presents 5.25 GiB as what B saves,
 only as what A and B both remove.
 
-**High 4:
-held.**
+#### High 4: held
+
 Decision 9 has a paragraph on the layouts:
 `prepare_units` makes a host layout and one per target kind,
 a unit's fingerprint directory follows its kind,
@@ -5872,8 +5870,8 @@ The same option's Cons no longer say "match by crate name":
 the dependency tuple carries the dependency's own fingerprint hash,
 which is what a unit's hash file holds.
 
-**High 5:
-held.**
+#### High 5: held
+
 Decision 8 B no longer claims to be the only way to get a bar's removals:
 a read-only script is named as the other,
 it is how this page's own figures were taken,
@@ -5886,8 +5884,8 @@ and the fact that two planners' lines name overlapping sets and cannot be added 
 The circular order is gone:
 the bar's number no longer rests on this option.
 
-**High 6:
-held.**
+#### High 6: held
+
 The tree rule's fate is its own decision (2),
 and decision 1 is about what a removal takes and says nothing about trees.
 The duplicate options are gone:
@@ -5901,8 +5899,8 @@ as one option about whether a rule exists.
 Whether a bar exists (3) is asked before the bar's number (7) and its override (8),
 so an answer of "no bar" no longer contradicts a later answer about the number.
 
-**High 7:
-held.**
+#### High 7: held
+
 Whether the bar reaches each checkout's own `target/` directory is decision 4,
 with two options,
 the mechanism of each,
@@ -5910,14 +5908,14 @@ what each gives up,
 and no ranking,
 because no sample counted those directories.
 
-**Medium 1:
-held.**
+#### Medium 1: held
+
 Decisions 5 B and 6 B state that the reader produces the one time the sweep and the caps judge against their seven-day grace,
 so a last-use reading or a floored one changes shipped behaviour there too,
 which keeps more units.
 
-**Medium 2:
-held.**
+#### Medium 2: held
+
 Decision 9's ranking now names the reading it rests on:
 under a last-use reading,
 B removes nearly the same set as A,
@@ -5926,8 +5924,8 @@ so B buys that with a JSON read per unit and two directories locked,
 and under a last-build reading B keeps old units that young dependants need.
 Decision 9 also no longer says it needs decisions 5 and 6 only for its numbers.
 
-**Medium 3:
-held.**
+#### Medium 3: held
+
 Decision 1 B's figures are recomputed from its own rule:
 a tree is removed only when its newest entry is older than the day,
 so the 6 trees of sample 1 whose directories were written within a day are spared,
@@ -5938,8 +5936,8 @@ not a measurement of `last_activity`,
 and the 46 trees are labelled the earlier script's set of trees holding an old unit,
 which is not the rule.
 
-**Medium 4:
-held.**
+#### Medium 4: held
+
 Decision 10 A now says a skipped directory waits a whole cycle,
 and cites the count that makes it so,
 and it flags the tool's own summary line,
@@ -5950,16 +5948,16 @@ The D over C reason no longer says C checks nothing before the claim;
 it says both have a window and that D's was not measured.
 "Microseconds wide" was not measured and is gone.
 
-**Medium 5:
-held.**
+#### Medium 5: held
+
 Decision 3 A says the lock is taken only when a planner has something to remove in that directory,
 cites the early return,
 calls two lock cycles per directory an upper bound,
 and names what every planner always costs:
 one lock-free read of the unit list per directory.
 
-**Medium 6:
-held.**
+#### Medium 6: held
+
 Decision 3 C no longer says legacy trees have no unit rule.
 It says `unit_profiles` lists every tree's profile directories,
 both layouts,
@@ -5968,8 +5966,8 @@ so the sweep and the 24 GiB host cap judge them,
 and sample 1 holds 29,665 of its 30,031 units in such trees.
 What is true and now stated is that a cap bounds one profile directory and nothing bounds their count.
 
-**Medium 7:
-held.**
+#### Medium 7: held
+
 Decision 7's intro gives the idle statistic as one moment's reading (2026-11-07,
 342 worktrees,
 median 5.4 days,
@@ -5979,15 +5977,15 @@ and reads it consistently:
 a day is well below the median,
 seven days is just above the 75th percentile.
 
-**Medium 8:
-held.**
+#### Medium 8: held
+
 Decision 3 B states that the sweep removes a unit of an older compiler only when it is older than the seven-day grace,
 so every bar this page offers removes every unit the sweep would,
 and that what B really gives up is the sweep's incremental removal.
 Decision 3 A's "the only rule that does" now says it is never true of units on these samples and is real for incremental state.
 
-**Medium 9:
-held.**
+#### Medium 9: held
+
 Decision 11 opens by naming what bounds incremental state today,
 the cap's oldest-first eviction and the sweep's incremental clause,
 gives the cap's values against sample 2's figures,
@@ -5995,21 +5993,21 @@ and says the total is unbounded while each directory is not.
 Its ranking is withdrawn rather than ordered by caution,
 by the same standard decision 7 uses.
 
-**Medium 10:
-held.**
+#### Medium 10: held
+
 Decision 5 A calls its 5.25 and 5.49 GiB floors rather than counts and says what the measure understates as well as what it overstates,
 decision 7 A says at most,
 and names its measure as trees whose directories were written to within a day,
 and decision 5's ranking says both bars remove those figures and that their difference is elsewhere.
 
-**Medium 11:
-held.**
+#### Medium 11: held
+
 Decision 7's intro gives both axes the record orders,
 the bar's removals and the exposure of a test binary built before its run,
 and each option's Cons names the exposure it carries.
 
-**Low 1:
-held.**
+#### Low 1: held
+
 The citations are read at `main`:
 `profile_dirs_of` and `profile_dirs_read` are cited in `profile_directories.rs`,
 `workspace_of` and `ledger_of` in `lean_build_trees.rs` at their present lines,
@@ -6017,15 +6015,15 @@ and `qualifies` as `tree_qualification.rs:102-198`.
 The earlier claim that `profile_dirs_of` returns nothing for a tree without a lock file is replaced by the present test:
 a ledger-only tree holds neither a lock file nor any of the five directories cargo writes inside a profile directory.
 
-**Low 2:
-held.**
+#### Low 2: held
+
 The "A yes leaves undecided" construction is gone.
 Where an option leaves something open,
 the option's own text says so,
 and no list of open items restates the option or asks the cleaner to report on a build it cannot see.
 
-**Low 3:
-held.**
+#### Low 3: held
+
 Each recompile factor is labelled with the arm that measured it:
 5 to 9 (arm 2,
 a dependency cascade),
@@ -6038,74 +6036,74 @@ one small real crate),
 and roughly 250 to 300 for the 135-package crate,
 whose two cold builds both waited on another session's lock.
 
-**Low 4:
-held.**
+#### Low 4: held
+
 The samples' overlap is stated with the figure the page's layout split gives it (at most 0.19 GiB),
 the tree overlap is called uncounted,
 and the 6.6 percent is qualified as resting on a rounded `df` reading.
 
-**Low 5:
-held.**
+#### Low 5: held
+
 Decision 5 B names all three spellings and cargo's book's own words for the environment variable,
 says the configuration spelling reaches every cargo on the machine that reads that file,
 says the environment spelling stays with the child as `CARGO_BUILD_BUILD_DIR` already does,
 and says the earlier probe used the `-Z` form.
 
-**Low 6:
-held.**
+#### Low 6: held
+
 The two examples that presumed a three-day service bar are rewritten,
 and the service has no bar at all while this page is unapproved.
 
-**Low 7:
-held.**
+#### Low 7: held
+
 The sweep's incremental clause is given with `first_of_newest.min(grace_start)`,
 `Refusal::PartlyRemoved` is described as the deletion step's refusal,
 the dry run's figure is given as 37 trees that a real pass would have removed,
 the claim about the rules bounding journal reads now cites the file that holds the rule,
 and the tool's summary line is flagged as a wording this page contradicts.
 
-**Low 8:
-held.**
+#### Low 8: held
+
 The answer now begins with the tree directory's own birth time,
 which says when any tree was made,
 and states what is special about a copy:
 its files' modification times are older than their status-change and birth times.
 
-**Low 9:
-held.**
+#### Low 9: held
+
 The plan's exclusive-bytes figure is marked as taken on btrfs,
 before the base was this ZFS dataset,
 and the dataset's `nosnap` name is stated to be a name,
 with no snapshot listed.
 
-**Low 10:
-held.**
+#### Low 10: held
+
 The bar's options and its question now list the same three numbers,
 thirty days is labelled a sample row and not an option,
 and "no bar" is decision 3's C,
 where it is a question about whether a rule exists.
 
-**Low 11:
-held.**
+#### Low 11: held
+
 Decision 12's option C is headed by what it is,
 a per-pass record whose first section is a per-tree summary,
 and the journal line's fate under B and C is stated where the option is.
 
-**Low 12:
-held.**
+#### Low 12: held
+
 Old decision 9 A and old decision 11 A each bundled doing nothing with a report line.
 Both are now one choice,
 and the report lines they carried are in decision 12,
 which is the decision about what a person reads.
 
-**Low 13:
-held.**
+#### Low 13: held
+
 "What was not measured" now says the 624 and 10 unreadable units stay under any bar,
 because the reader refuses a unit whose first JSON field is not the `rustc` number,
 and a refused unit is reported and never removed.
 
-**Low 14:
-held and left open.**
+#### Low 14: held and left open
+
 The possibility that a metadata change makes a live unit read young is now stated as a possibility and not a rate,
 and decision 6 B's Cons and "What was not measured" both say so.
 Closing it needs a read of some organically built units' status-change times against their modification times over a week or two.
@@ -6279,7 +6277,7 @@ The heading names the document so that a later reader knows whose voice the quot
 > out;
 > this needs the walk the brief forbids me).
 
-**Held.**
+Held.
 The counting script's own header calls its measure "a lower bound on what that function reads,
 so a tree this counts as older than the idle period may still be kept",
 and this revision found that line in the file.
@@ -6342,7 +6340,7 @@ a live workspace's tree goes once its nightly is unpinned.
 >   2,
 >   3,
 >   8 and 10 without a definition at first use.
-> - **Forward references that break "each group can be answered without the next"**:
+> - Forward references that break "each group can be answered without the next":
 >   Question 4 B (3139-3142) reads "under Question 5's option B its units read 'last built'" (group 2,
 >   not yet seen);
 >   Question 11 A (3525-3526) defers to Question 12 (group 5).
@@ -6362,7 +6360,7 @@ a live workspace's tree goes once its nightly is unpinned.
 >   and say what the copy is at its first use;
 > move or restate Question 4 B's and Question 11 A's forward references.
 
-**Held.**
+Held.
 Every use the read names was found where it says.
 What changed:
 the questions section opens with three paragraphs of terms that define the three samples with their dates and sizes,
@@ -6444,7 +6442,7 @@ and each question now ends with what its answer settles or makes moot.
 > or the tool's own `lean run --dry-run --only trees --why-tree <path>` over a sample,
 > which the brief forbade me to run.
 
-**Held.**
+Held.
 This revision ran the repository's own count and got 39 tracked workspace roots per checkout,
 and the checkouts number 23 at its own reading,
 so at most 897 of the 12,078 ledger-only trees can belong to a tracked workspace of this repository.
@@ -6458,7 +6456,7 @@ together with the fact that the ledgers were not read.
 > "Each group can be answered without the next".
 > Evidence,
 > each checked in the question text.
-> - **Question 1 B decides Question 2.**
+> - Question 1 B decides Question 2.
 >   Question 1 B "replaces the tree pass's evidence rules (does the workspace
 >   exist,
 >   is the toolchain pinned) with a directory timestamp" (2963-2965).
@@ -6475,7 +6473,7 @@ together with the fact that the ledgers were not read.
 >   **Question 3 C ("no age rule") moots Questions 4 to 11** (all about the bar);
 >   the page says it only of Question 7 ("this decision assumes decision 3 answered yes",
 >   1888-1890).
-> - **Question 2's ranking presumes Question 3 C.**
+> - Question 2's ranking presumes Question 3 C.
 >   "B keeps ...
 >   sample 3's 175.42 GiB until each checkout is removed" (3044-3045, 1345) is true only if no age rule exists.
 >   With any age rule (Question 3 A or B),
@@ -6487,7 +6485,7 @@ together with the fact that the ledgers were not read.
 >   and the byte claim in 2's ranking holds only under 3 C;
 >   the page says (1208 and 1358) that 3 assumes 2's answer,
 >   and not that 2's ranking assumes 3's.
-> - **Question 1's ranking presumes Question 5 B.**
+> - Question 1's ranking presumes Question 5 B.
 >   "A removes what the owner named and keeps every unit a build
 >   used" (2977;
 >   1188 "still used").
@@ -6517,7 +6515,7 @@ together with the fact that the ledgers were not read.
 
 ### Medium
 
-**Held.**
+Held.
 Both unsaid bindings the read found were real:
 Question 2's ranking presumed Question 3's option C,
 and Question 1's presumed Question 5's option B.
@@ -6584,7 +6582,7 @@ and Question 10's options C and D say in their own text that they depart from th
 > one sentence on the first screen,
 > and a corrected cost sentence in Question 2 A and B.
 
-**Held.**
+Held.
 This revision read `RUN_ORDER` at `mechanisms_and_options.rs:76-82`,
 `retire_nightlies` and `judge` in `lean_rustup_toolchains.rs`,
 and `RealRustup` in `lean_run/toolchain_step.rs`,
@@ -6621,7 +6619,7 @@ and the tree-rule decision no longer says a build that names a retired nightly f
 > What settles it:
 > two sentences on the first screen.
 
-**Held.**
+Held.
 This revision ran both commands at 2026-11-29T07:07:08-05:00 and got `disabled` and `inactive`,
 and read the answer in the decision record.
 What changed:
@@ -6678,7 +6676,7 @@ this page's head puts Question 2 on that path.
 > How sure:
 > high (each range printed in `keep/probe-tool-citations-ranges.txt`).
 
-**Held.**
+Held.
 This revision checked every one of the six against the file in its worktree and found the same offsets,
 and the two per-profile calls at `lean_run_steps.rs:107-132`.
 What changed:
@@ -6716,7 +6714,7 @@ so a script checks each of them for a token the claim depends on.
 > say the rules have barely run on the folder,
 > or cite a journal line of a completed units pass.
 
-**Held.**
+Held.
 The tool's own doc says what the read says (`mechanisms_and_options.rs:66-73`),
 and the service is disabled.
 What changed:
@@ -6758,7 +6756,7 @@ and the ranking's reason rests on what a cap bounds instead.
 > say "no deletion by age until a whole bar has passed after the switch",
 > or put the pause to the owner as its own choice.
 
-**Held.**
+Held.
 The sentence was a slip and the pause was unstated.
 What changed:
 option B now says deletion by age pauses for one whole bar after the switch,
@@ -6791,7 +6789,7 @@ the ranking's cost sentence and Question 5 B carry it.
 > What settles it:
 > one line under Question 10 that C and D depart from "under cargo's own lock".
 
-**Held.**
+Held.
 What changed:
 the lock decision's opening says which lock is asked about and that C and D amend the owner's words,
 and each of the two options says so before it says how it works;
@@ -6836,7 +6834,7 @@ Question 10's head repeats it.
 > or replace it with the idle-ledger-only-tree option;
 > mark the question as one that can wait until the cost is measured.
 
-**Held.**
+Held.
 This revision read `leave_ledger` and `apply_keyed_build_dir` at `lean_keyed_folder.rs:228-246` and `:339-340` and confirmed the order the read describes.
 What changed:
 the option is replaced by the third option the read named,
@@ -6891,7 +6889,7 @@ The ranking is B > A > C and the question is marked as one that can wait.
 > which of the samples' bytes the tree rule removes anyway,
 > and that seven days is the shipped sweep's own set in these samples.
 
-**Held.**
+Held.
 What changed:
 Question 7's lead states both facts,
 and says that sample 2's "nothing" is a first-day fact.
@@ -6924,7 +6922,7 @@ and says that sample 2's "nothing" is a first-day fact.
 > What settles it:
 > one clause each.
 
-**Held.**
+Held.
 What changed:
 Question 4 names a count and an age of the checkouts' `target/` directories,
 Question 7 names a folder-wide scan at each number and a record of the gap between two builds of one tree,
@@ -6953,7 +6951,7 @@ and Question 11 names the age of sample 2's incremental directories and one reco
 > What settles it:
 > split B into B1 (dry runs only) and B2 (both).
 
-**Held.**
+Held.
 What changed:
 the option is split into B1,
 an override a dry run may use,
@@ -6983,7 +6981,7 @@ and the ranking is B1 > B2 > A with the reason for each adjacent pair in what ea
 > What settles it:
 > "the tree pass keeps a tree whose workspace exists while its nightly is pinned".
 
-**Held.**
+Held.
 What changed:
 the tree-rule decision's option B pros now say what is true of it,
 and the ledger question's ranking no longer says it keeps a live workspace's tree.
@@ -7015,7 +7013,7 @@ A grep for the phrase finds it nowhere in this page's own text.
 > carry the record's clause,
 > and say Question 11 B raises the cost.
 
-**Held.**
+Held.
 The record's line is at `doc/troubleshooting/cargo-and-a-build-folder-a-cleanup-by-age-has-partly-emptied.md:516-519` and says exactly what the read says.
 What changed:
 Question 9 A carries the clause and says that where incremental state goes too the nearer figure is arm 1's 29 to 35,
@@ -7052,7 +7050,7 @@ and Question 11's "settles or makes moot" line says it decides which figure appl
 
 ### Low
 
-**Held.**
+Held.
 What changed:
 every script behind a count this page keeps,
 and what it printed,
@@ -7080,7 +7078,7 @@ and "What this page's figures rest on" says which file carries which figure.
 > none on the rule (a floating name pins no dated folder);
 > the sentence is simply wrong.
 
-**Held.**
+Held.
 This revision read that line and got the same value.
 What changed:
 the phrase is gone,
@@ -7098,7 +7096,7 @@ and the paragraph on the folder's shapes says that a folder whose name is not a 
 > So 249 should read 05:54:19,
 > and the one reading is labelled with three different times.
 
-**Held.**
+Held.
 The committed output says `2026-11-29T10:54:19.912Z`.
 What changed:
 the count reads `2026-11-29T05:54:19-05:00` where it stands,
@@ -7142,7 +7140,7 @@ and the output beside the page is the one that says so.
 > - The shares at 930-945 divide by 16,800 (the 11-28 count) next to a folder of 17,174,
 >   without saying so at the figure.
 
-**Held.**
+Held.
 Every one of the arithmetic slips was found where the read says.
 What changed:
 12,007 for the 2026-11-28 reading,
@@ -7163,7 +7161,7 @@ and the shares' 16,800 denominator stated at the figure.
 > `memchr`.
 > The page's quotation reads as three lines about `zmij`.
 
-**Held.**
+Held.
 What changed:
 both places now say the build printed one line each for `zmij`,
 `itoa` and `memchr`,
@@ -7175,7 +7173,7 @@ in the record's own form.
 > The page does not contain "btrfs" (797-802 give the figure with no filesystem).
 > The plan's figure is from `btrfs filesystem du` (`lean-build-dirs.md:101-105`).
 
-**Held.**
+Held.
 What changed:
 the figure's paragraph now says it was taken with `btrfs filesystem du` before this base was a ZFS dataset,
 and that whether ZFS block cloning shares extents the same way was not measured.
@@ -7191,7 +7189,7 @@ and that whether ZFS block cloning shares extents the same way was not measured.
 > "Each tree goes seven days after its own last write,
 > or at the first pass if it is already older" is the rule.
 
-**Held.**
+Held.
 What changed:
 the first screen and Question 2 say each tree goes seven days after its own last write,
 or at the first pass after the pin moves if it is already older.
@@ -7212,7 +7210,7 @@ or at the first pass after the pin moves if it is already older.
 > sample 3's units were written by that older cargo.
 > Say which toolchain's cargo the source is.
 
-**Held.**
+Held.
 What changed:
 "What this page's figures rest on" names which toolchain's cargo the source is,
 that four cited files are identical between the two newer commits,
@@ -7229,7 +7227,7 @@ and that sample 3's units came from the older one.
 > it is a bounded listing inside each tree,
 > not none.
 
-**Held.**
+Held.
 What changed:
 the sentence now says the script lists each tree to three directories deep and reads nothing below a profile directory.
 #### Low 9: two ranking sentences hold a standard the page withdraws elsewhere
@@ -7241,7 +7239,7 @@ the sentence now says the script lists each tree to three directories deep and r
 > "B's rule keeps every old unit that has a young dependant and so removes almost nothing there",
 > is an inference the page's Cons mark unmeasured ("unmeasured under a last-build one").
 
-**Held.**
+Held.
 What changed:
 the rank of D over C says it rests on the one thing D delivers and not on a measured width,
 and says neither ranks above B because a window nobody measured is not a proof.
@@ -7259,7 +7257,7 @@ which this page did not measure.
 > I could not tell how many such trees exist (the ledgers say,
 > and the brief forbade reading them).
 
-**Held.**
+Held.
 This revision read `list_checkouts` at `lean_checkouts.rs:67-93` and the pin set at `pins.rs:309-366`.
 What changed:
 a paragraph on the folder's shapes says the folder is account-wide while the pin set is one repository's,
@@ -7285,7 +7283,7 @@ and that how many trees of other repositories live in it was not measured.
 > 1358);
 > this is the way they touch.
 
-**Held.**
+Held.
 What changed:
 the age-rule decision ends with that reading as a paragraph of its own,
 saying what it delays and that it was read from the code and not probed,
@@ -7308,7 +7306,7 @@ and "What was not measured" says so as well.
 > 3525-3526).
 > Question by question,
 > and I give the finding each rests on:
-> - **Question 1.**
+> - Question 1.
 >   Nearly alone;
 >   "the profile directory's lock",
 >   "the tree pass",
@@ -7321,7 +7319,7 @@ and "What was not measured" says so as well.
 >   no byte gain;
 >   effort is named as not a reason),
 >   but its "keeps every unit a build used" is true only under Question 5 B.
-> - **Question 2.**
+> - Question 2.
 >   Not alone ("sample 3",
 >   "ledger",
 >   "the shadow",
@@ -7333,38 +7331,38 @@ and "What was not measured" says so as well.
 >   presumes Question 3 C (High 4),
 >   and leaves out the toolchain uninstall (Medium 1).
 >   B over C is sound.
-> - **Question 3.**
+> - Question 3.
 >   Alone in vocabulary except "sample 3" and "fingerprint head".
 >   A over C leans on a sentence that the sweep and the caps were tried and left 3.2 TiB (Medium 4);
 >   C over B is sound.
-> - **Question 4.**
+> - Question 4.
 >   Needs Question 5 B.
 >   The ranking is withdrawn and says what is unmeasured,
 >   not what would order the options (Medium 9).
 >   The owner's words settle A,
 >   and the page says B departs.
-> - **Question 5.**
+> - Question 5.
 >   Mostly alone (it explains `mtime-on-use` well);
 >   "the copy" and "sample" are undefined.
 >   B over A is in delivered terms,
 >   with the 5.25 and 5.49 GiB honestly as floors;
 >   the transition is the gap (Medium 5).
-> - **Question 6.**
+> - Question 6.
 >   Alone (it defines a copy and a status-change time) and says it takes Question 5's file.
 >   B over A is in delivered terms and the loss (a `chmod` reads young;
 >   a snapshot is missed) is stated.
-> - **Question 7.**
+> - Question 7.
 >   Not alone ("the page's samples").
 >   The ranking is withdrawn with a reason;
 >   what would order the options is not said (Medium 9);
 >   the figures overlap other questions (Medium 8).
 >   The departure from the owner's day is stated plainly twice (2926-2928,
 >   3258-3262).
-> - **Question 8.**
+> - Question 8.
 >   Alone;
 >   B over A is in delivered terms;
 >   B bundles two choices (Medium 10).
-> - **Question 9.**
+> - Question 9.
 >   Not alone ("the record's arm 2").
 >   A over B rests,
 >   under a last-use reading,
@@ -7374,20 +7372,20 @@ and "What was not measured" says so as well.
 >   and the page presents it as the reason.
 >   Under a last-build reading it rests on an unmeasured claim (Low 9);
 >   A's cost figure omits a condition (Medium 12).
-> - **Question 10.**
+> - Question 10.
 >   Words such as "claim",
 >   "second read" and "waiter" are not defined at first use.
 >   Two options depart from the owner's words unsaid (Medium 6).
-> - **Question 11.**
+> - Question 11.
 >   Not alone ("arm 3C",
 >   "arm 5");
 >   refers forward to Question 12;
 >   the ranking is not ordered with no word on what would order (Medium 9).
-> - **Question 12.**
+> - Question 12.
 >   Alone;
 >   C over B over A is in delivered terms (what survives the journal;
 >   what a person can read).
-> - **Question 13.**
+> - Question 13.
 >   Alone in vocabulary (it explains the ledger and the shadow);
 >   B's stated consequences do not follow from the code and the premise is unmeasured (Medium 7,
 >   High 3).
@@ -7466,9 +7464,9 @@ and "What was not measured" says so as well.
 >   and its dry-run form is the way to measure Question 7).
 > Must be answered,
 >   in order of what depends on it:
-> - **Question 2,
+> - Question 2,
 >   before the cleanup service is switched on,
->   whether or not this proposal is built.**
+>   whether or not this proposal is built.
 >   The owner has already decided to switch the unit on once the fix is
 >   installed (Medium 2).
 >   That makes the retired arm live;
@@ -7476,8 +7474,8 @@ and "What was not measured" says so as well.
 >   by their names several are older integration or review rounds),
 >   so the arming can come with the next round's cleanup of worktrees.
 >   Question 2 is the one question whose answer changes what the tool already does.
-> - **Questions 5 and 6,
->   before deletion by age is enabled on the real folder.**
+> - Questions 5 and 6,
+>   before deletion by age is enabled on the real folder.
 >   They decide what "not built for a day" reads,
 >   and the first pass over the real folder at a day would,
 >   on the page's own samples,
@@ -7546,7 +7544,7 @@ and "What was not measured" says so as well.
 
 #### Its verdict
 
-> **The thirteen questions are not ready to be put to the owner.**
+> The thirteen questions are not ready to be put to the owner.
 > The structure is sound (an object,
 > then a reading,
 > then the number,
@@ -7627,21 +7625,21 @@ and "What was not measured" says so as well.
 > - **Whether `mtime-on-use` in a configuration file behaves as the book says on this cargo**,
 >   and what a fresh build does to any file's status-change time:
 >   no build was allowed.
-> - **The service's journal**:
+> - The service's journal:
 >   not read (it would settle Medium 4);
 >   no unit was started.
-> - **The rest of the tool beyond what the page cites**:
+> - The rest of the tool beyond what the page cites:
 >   `lean_proc_scan.rs`,
 >   `lean_removal/deletion_walk.rs`,
 >   the Podman and records mechanisms were not read;
 >   only the pass order and their names were.
-> - **The README,
->   the plan and the other crates' sources**:
+> - The README,
+>   the plan and the other crates' sources:
 >   read only where a passage cited them or where I looked for an earlier statement of the retired arm
 >   (`README.md:1448,1576,1673-1690`,
 >   `doc/handover/cargo-shadow-lean-build-folders.md:492`,
 >   `doc/planning/lean-build-dirs.md:846`).
-> - **The revising round's `report.md`**:
+> - The revising round's `report.md`:
 >   not read.
 > - **Quote checks and rendering of the page** (the repository's own tools for them):
 >   not run (no `mise` task allowed).

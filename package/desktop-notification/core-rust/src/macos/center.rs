@@ -87,8 +87,7 @@ pub enum Arrival {
 /// What:
 ///     A `struct` is a record with named fields.
 ///     `String` is a text this value owns;
-///     its sibling `&str`
-///     is a borrowed view of someone else's text.
+///     its sibling `&str` is a borrowed view of someone else's text.
 /// Why:
 ///     A request is kept after the call that made it,
 ///     so it owns its texts.

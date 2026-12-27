@@ -1,8 +1,7 @@
 # Targeted evidence: winbelt-core 0.4.0
 
 Status:
-agent-written on 2026-12-20 by the targeted-evidence run
-`pi-target-evidence-job-object-winbelt-core-1`;
+agent-written on 2026-12-20 by the targeted-evidence run `pi-target-evidence-job-object-winbelt-core-1`;
 read-only against the candidate;
 incomplete,
 not approved by the owner,
@@ -18,8 +17,7 @@ no ranking and no recommendation,
 and it does not edit the vet report.
 All claims below rest on repository source,
 the published crate archive,
-or GitHub and crates.io API responses read on 2026-12-20
-from a Linux x86-64 host.
+or GitHub and crates.io API responses read on 2026-12-20 from a Linux x86-64 host.
 No runtime Windows behaviour was measured.
 
 ## Candidate identity and provenance
@@ -30,8 +28,7 @@ No runtime Windows behaviour was measured.
   source repository [`LexianLix/WinBelt`](https://github.com/LexianLix/WinBelt),
   workspace version `0.4.0`.
 - Clone:
-  made with `gh repo clone LexianLix/WinBelt <scratch>/winbelt-core -- --depth 1`
-  into the run's scratch folder;
+  made with `gh repo clone LexianLix/WinBelt <scratch>/winbelt-core -- --depth 1` into the run's scratch folder;
   this document cites no scratch path.
   Clone HEAD:
   commit `a6d42a71b9577446c22da7bdbaccac6d4f6a40e0`,
@@ -40,8 +37,7 @@ No runtime Windows behaviour was measured.
   Access date:
   2026-12-20.
 - Release tag:
-  `v0.4.0` is a lightweight tag pointing at commit
-  `7f37175f7e6b77919ded7342727c003956134391`,
+  `v0.4.0` is a lightweight tag pointing at commit `7f37175f7e6b77919ded7342727c003956134391`,
   dated 2026-12-20T13:57:06Z;
   GitHub release `v0.4.0` was published 2026-12-20T14:00:35Z.
 - crates.io publish:
@@ -51,19 +47,16 @@ No runtime Windows behaviour was measured.
   The same crate has versions `0.3.1` and `0.3.0`,
   both also published on 2026-12-20.
 - Published archive check:
-  `https://static.crates.io/crates/winbelt-core/winbelt-core-0.4.0.crate`
-  was downloaded and its SHA-256 recomputed as
+  `https://static.crates.io/crates/winbelt-core/winbelt-core-0.4.0.crate` was downloaded and its SHA-256 recomputed as
   `7c708616795cf0a3f3ca339ba4fa5d41a18ef7ebe846286ff853ff73aaf5c86f`,
   matching the crates.io checksum.
-  The archive's `.cargo_vcs_info.json` records
-  `git.sha1 = "ab2dbb99233461b416256b50141ddfda308d38b8"`
+  The archive's `.cargo_vcs_info.json` records `git.sha1 = "ab2dbb99233461b416256b50141ddfda308d38b8"`
   and `path_in_vcs = "crates/winbelt-core"`.
 - Source mapping:
   commit `ab2dbb992334` is one commit after tag `v0.4.0`,
   and the GitHub compare between tag `v0.4.0` and `ab2dbb992334`
   changes only `packaging/scoop/winbelt.json` and `packaging/winget/WinBelt.yaml`.
-  The compare from tag `v0.4.0` to clone HEAD `a6d42a71b957`
-  changes those two packaging files,
+  The compare from tag `v0.4.0` to clone HEAD `a6d42a71b957` changes those two packaging files,
   plus `README.md`,
   `README.zh-CN.md` and `assets/winbelt-demo.gif`.
   No path under `crates/winbelt-core` changed.
@@ -83,8 +76,7 @@ No runtime Windows behaviour was measured.
   `crates/winbelt-core`,
   `crates/winbelt-shell`,
   `crates/winbelt-sandbox`,
-  `crates/winbelt-desktop` and
-  `crates/winbelt-cli`.
+  `crates/winbelt-desktop` and `crates/winbelt-cli`.
   The candidate crate is the workspace library crate `crates/winbelt-core`,
   whose manifest is `crates/winbelt-core/Cargo.toml:1-17`.
 
@@ -104,11 +96,9 @@ No runtime Windows behaviour was measured.
   and the normalized published `Cargo.toml` inside the archive has `license = "MIT"`.
   GitHub repository metadata also reports `MIT`.
 - Compatibility:
-  MIT is a permissive licence compatible with this repository's
-  `LGPL-3.0-or-later` code when combined as a dependency.
+  MIT is a permissive licence compatible with this repository's `LGPL-3.0-or-later` code when combined as a dependency.
 - Packaging observation:
-  the published `winbelt-core-0.4.0.crate` contains
-  `Cargo.lock`,
+  the published `winbelt-core-0.4.0.crate` contains `Cargo.lock`,
   `Cargo.toml`,
   `Cargo.toml.orig`,
   `.cargo_vcs_info.json` and the eight files under `src/`;
@@ -123,8 +113,7 @@ No runtime Windows behaviour was measured.
   `encoding_rs.workspace = true`,
   `serde.workspace = true`,
   `thiserror.workspace = true`,
-  `toml.workspace = true` and
-  `windows.workspace = true`.
+  `toml.workspace = true` and `windows.workspace = true`.
   Versions and features come from the workspace manifest `Cargo.toml:20-70`:
   `encoding_rs` `0.8`,
   `serde` `1.0` with `derive`,
@@ -132,19 +121,16 @@ No runtime Windows behaviour was measured.
   `toml` `0.8`,
   and `windows` `0.61` with 28 Win32 feature flags
   (`Cargo.toml:39-70`).
-- The published archive's normalized `Cargo.toml` keeps the full workspace
-  `windows` feature list,
+- The published archive's normalized `Cargo.toml` keeps the full workspace `windows` feature list,
   including UI,
   graphics,
   COM,
   registry,
   security and storage features beyond the job-object path.
-- Published `Cargo.lock` pins the direct dependencies as
-  `encoding_rs` `0.8.44`,
+- Published `Cargo.lock` pins the direct dependencies as `encoding_rs` `0.8.44`,
   `serde` `1.0.230`,
   `thiserror` `2.0.21`,
-  `toml` `0.8.23` and
-  `windows` `0.61.3`,
+  `toml` `0.8.23` and `windows` `0.61.3`,
   and resolves 39 packages in total.
   The Windows stack includes `windows-collections` `0.2.0`,
   `windows-core` `0.61.2`,
@@ -154,10 +140,8 @@ No runtime Windows behaviour was measured.
   `windows-link` `0.1.3`,
   `windows-numerics` `0.2.0`,
   `windows-result` `0.3.4`,
-  `windows-strings` `0.4.2` and
-  `windows-threading` `0.1.0`.
-  The `toml` and `serde` stack adds parser and proc-macro crates such as
-  `toml_edit`,
+  `windows-strings` `0.4.2` and `windows-threading` `0.1.0`.
+  The `toml` and `serde` stack adds parser and proc-macro crates such as `toml_edit`,
   `toml_datetime`,
   `toml_write`,
   `winnow`,
@@ -165,12 +149,10 @@ No runtime Windows behaviour was measured.
   `serde_derive`,
   `proc-macro2`,
   `quote`,
-  `syn` `2.0.119` and
-  `syn` `3.0.10`.
+  `syn` `2.0.119` and `syn` `3.0.10`.
 - Same-author dependencies:
   none identified in the published manifest or lockfile.
-  The candidate author is `LexianLix` and the workspace author list is
-  `LexianLix` and `WinBelt Contributors`.
+  The candidate author is `LexianLix` and the workspace author list is `LexianLix` and `WinBelt Contributors`.
 - Build and lifecycle surface:
   the crate has no `build.rs`,
   no proc-macro target,
@@ -181,10 +163,8 @@ No runtime Windows behaviour was measured.
   `rust-catalog.toml:163` sets the `windows` floor to `>=0.101.0`;
   `rust-catalog.toml:142` sets the `toml` floor to `>=1.2.3`;
   `rust-catalog.toml:129` sets the `serde` floor to `>=1.0.230`.
-  `rg -n 'encoding_rs|thiserror|winbelt|encoding' rust-catalog.toml`
-  returned no match.
-  Taking `winbelt-core` would therefore need catalog entries for
-  `encoding_rs` and `thiserror`,
+  `rg -n 'encoding_rs|thiserror|winbelt|encoding' rust-catalog.toml` returned no match.
+  Taking `winbelt-core` would therefore need catalog entries for `encoding_rs` and `thiserror`,
   would put `windows` `0.61` below the catalog floor,
   would put `toml` `0.8` below the catalog floor,
   and would add a crate absent from the catalog.
@@ -195,15 +175,13 @@ No runtime Windows behaviour was measured.
 
 The entire job-object implementation is `crates/winbelt-core/src/job.rs`
 (149 lines).
-Imports at `crates/winbelt-core/src/job.rs:4-14` bring in
-`CreateJobObjectW`,
+Imports at `crates/winbelt-core/src/job.rs:4-14` bring in `CreateJobObjectW`,
 `SetInformationJobObject`,
 `AssignProcessToJobObject`,
 `TerminateJobObject`,
 `CloseHandle`,
 `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`,
-`JobObjectExtendedLimitInformation` and
-`OpenProcess` with `PROCESS_SET_QUOTA` and `PROCESS_TERMINATE`.
+`JobObjectExtendedLimitInformation` and `OpenProcess` with `PROCESS_SET_QUOTA` and `PROCESS_TERMINATE`.
 
 ### Creation and kill-on-close
 
@@ -240,26 +218,22 @@ Imports at `crates/winbelt-core/src/job.rs:4-14` bring in
 
 - `ProcessJob::new` creates an anonymous job with
   `CreateJobObjectW(None, None)` at `crates/winbelt-core/src/job.rs:42-45`.
-- `flags` starts as `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` at
-  `crates/winbelt-core/src/job.rs:48`.
+- `flags` starts as `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` at `crates/winbelt-core/src/job.rs:48`.
   That flag is always set;
   `JobLimits` only adds optional memory,
   active-process and CPU caps
   (`crates/winbelt-core/src/job.rs:50-95`).
-- `SetInformationJobObject` with `JobObjectExtendedLimitInformation`
-  writes the extended limits and flags at
+- `SetInformationJobObject` with `JobObjectExtendedLimitInformation` writes the extended limits and flags at
   `crates/winbelt-core/src/job.rs:61-66`.
   On failure it closes the job handle at line 67 before returning the error.
-- Optional CPU rate control uses `JobObjectCpuRateControlInformation`
-  at `crates/winbelt-core/src/job.rs:74-95`,
+- Optional CPU rate control uses `JobObjectCpuRateControlInformation` at `crates/winbelt-core/src/job.rs:74-95`,
   likewise closing the handle on failure.
 - No breakaway flag is set.
   A search of `crates/winbelt-core` for `BREAKAWAY`,
   `CREATE_SUSPENDED`,
   `PROC_THREAD_ATTRIBUTE_JOB_LIST`,
   `STARTUPINFOEX`,
-  `CreateProcess` and
-  `GetCurrentProcess` returned no match.
+  `CreateProcess` and `GetCurrentProcess` returned no match.
 
 ### Assignment, termination and close
 
@@ -318,8 +292,7 @@ impl Drop for ProcessJob {
 
 - `assign_raw_handle` calls `AssignProcessToJobObject` with a raw process handle
   (`crates/winbelt-core/src/job.rs:101-111`).
-- `assign_pid` opens the target process with
-  `PROCESS_SET_QUOTA | PROCESS_TERMINATE`,
+- `assign_pid` opens the target process with `PROCESS_SET_QUOTA | PROCESS_TERMINATE`,
   calls `AssignProcessToJobObject`,
   and closes the opened process handle
   (`crates/winbelt-core/src/job.rs:113-130`).
@@ -329,8 +302,7 @@ impl Drop for ProcessJob {
   (`crates/winbelt-core/src/job.rs:143-148`).
   With `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` set at creation,
   closing the last job handle ends the processes in the job.
-- Children of an assigned process join the job by default on Windows when no
-  breakaway limit is set.
+- Children of an assigned process join the job by default on Windows when no breakaway limit is set.
   The crate sets no breakaway flag and exposes no flag to set one.
 
 ### Whether the caller itself can be contained
@@ -339,33 +311,27 @@ impl Drop for ProcessJob {
   It exposes `ProcessJob::new`,
   `assign_raw_handle`,
   `assign_pid`,
-  `terminate` and
-  a `Drop` implementation.
+  `terminate` and a `Drop` implementation.
 - The caller can assign itself through `assign_pid(std::process::id())`
-  (`crates/winbelt-core/src/job.rs:113-130`) or through
-  `assign_raw_handle` with its own process handle
+  (`crates/winbelt-core/src/job.rs:113-130`) or through `assign_raw_handle` with its own process handle
   (`crates/winbelt-core/src/job.rs:101-111`).
-  There is no `assign_current_process` helper and no call to
-  `GetCurrentProcess` in the crate.
+  There is no `assign_current_process` helper and no call to `GetCurrentProcess` in the crate.
   On Windows an assigned process's future children inherit the job by default,
   so a worker that creates `ProcessJob`,
   assigns itself before spawning children,
   and keeps the `ProcessJob` alive can contain its own child tree.
   This is a source-level capability;
   no Windows runtime test was run.
-- The crate also does not close the start-to-assignment race for a child it did
-  not start:
+- The crate also does not close the start-to-assignment race for a child it did not start:
   the API accepts an already-running process by handle or PID,
   and does not offer `CREATE_SUSPENDED` or creation-time job enrollment.
   The workspace's own consumers show the pattern:
   `crates/winbelt-shell/src/executor.rs:429-447` creates `ProcessJob`,
   spawns the command,
   then calls `job.assign_raw_handle(child.as_raw_handle())` after spawn.
-  The same spawn-then-assign order appears in
-  `crates/winbelt-sandbox/src/mcp_wrap.rs:70-72`,
+  The same spawn-then-assign order appears in `crates/winbelt-sandbox/src/mcp_wrap.rs:70-72`,
   `crates/winbelt-sandbox/src/sandbox.rs:376-420`,
-  `crates/winbelt-sandbox/src/appcontainer.rs:516-563` and
-  `crates/winbelt-sandbox/src/pty_bg.rs:511-551`.
+  `crates/winbelt-sandbox/src/appcontainer.rs:516-563` and `crates/winbelt-sandbox/src/pty_bg.rs:511-551`.
   A worker that assigns itself before spawning any child avoids that window
   for itself,
   at the cost of the process running briefly before assignment.
@@ -380,13 +346,11 @@ impl Drop for ProcessJob {
   `encoding`,
   `job`,
   `lock`,
-  `path` and
-  `process`.
+  `path` and `process`.
 - Beyond `job`,
   the crate ships:
   `capture.rs` bounded concurrent capture with UTF-8 boundary handling;
-  `config.rs` loading of `winbelt.toml` from the working directory and
-  `%USERPROFILE%\.winbelt\config.toml`;
+  `config.rs` loading of `winbelt.toml` from the working directory and `%USERPROFILE%\.winbelt\config.toml`;
   `encoding.rs` console codepage switching and UTF-8,
   UTF-16LE,
   GB18030 and Windows-1252 decoding;
@@ -428,10 +392,8 @@ impl Drop for ProcessJob {
   the crate contains no credential handling and no network client.
   `config.rs:40-65` reads configuration files from the working directory and
   the user profile only when `WinBeltConfig::load` is called;
-  `lock.rs:32-78` walks a target directory up to a caller-supplied file cap
-  only when its lock API is called;
-  `process.rs:330-393` terminates processes only when its kill function is
-  called.
+  `lock.rs:32-78` walks a target directory up to a caller-supplied file cap only when its lock API is called;
+  `process.rs:330-393` terminates processes only when its kill function is called.
   None of those modules is called by the job module.
   The `job` module itself performs only Win32 job and process-handle calls.
 
@@ -451,14 +413,12 @@ impl Drop for ProcessJob {
   drop-kill or limit behaviour.
   It found only source comments and the timeout paths.
 - CLI integration tests in `crates/winbelt-cli/tests/e2e.rs:487-502`
-  and `crates/winbelt-cli/tests/streaming.rs:112-128`
-  exercise `winbelt exec --timeout` returning code 124,
+  and `crates/winbelt-cli/tests/streaming.rs:112-128` exercise `winbelt exec --timeout` returning code 124,
   which passes through the `ProcessJob` timeout path in the workspace shell.
   They do not assert that descendants were ended by the job,
   nor do they test host exit or host kill.
 - CI:
-  `.github/workflows/ci.yml:13-31` defines one `windows-latest` job that runs
-  `cargo fmt --all -- --check`,
+  `.github/workflows/ci.yml:13-31` defines one `windows-latest` job that runs `cargo fmt --all -- --check`,
   `cargo clippy --workspace --all-targets -- -D warnings`,
   `./scripts/test-installer.ps1`,
   and `cargo test --workspace -- --nocapture`.
@@ -468,16 +428,13 @@ impl Drop for ProcessJob {
   for tags.
   A searched repository tree has no fuzz,
   mutation or coverage configuration;
-  `rg --files`
-  found no path matching `fuzz`,
+  `rg --files` found no path matching `fuzz`,
   `mutant`,
   `mutation` or `coverage`.
 - CI run sample:
   the GitHub workflow-runs API returned fifteen runs on 2026-12-20,
-  with twelve successes and three failures early in the day
-  on commits `f3c8afc85da1` and `02b0c7b9afad`.
-  The run for clone HEAD `a6d42a71b957` and the run for published commit
-  `ab2dbb992334` both concluded `success`.
+  with twelve successes and three failures early in the day on commits `f3c8afc85da1` and `02b0c7b9afad`.
+  The run for clone HEAD `a6d42a71b957` and the run for published commit `ab2dbb992334` both concluded `success`.
 - Source quality:
   `job.rs` checks the Win32 results,
   closes the job handle on `SetInformationJobObject` failure,
@@ -490,21 +447,18 @@ impl Drop for ProcessJob {
 ## Maintenance sample
 
 - Repository age and activity:
-  the GitHub repository was created 2026-12-20T12:59:04Z and last pushed
-  2026-12-20T14:13:03Z.
+  the GitHub repository was created 2026-12-20T12:59:04Z and last pushed 2026-12-20T14:13:03Z.
   All thirteen commits in the sampled history are dated 2026-12-20.
   The only contributor returned by the contributors API is `LexianLix`,
   with thirteen contributions.
   Maintainer concentration is complete in this sample.
 - Issues:
-  `gh api "repos/LexianLix/WinBelt/issues?state=all&per_page=100"`
-  returned an empty list.
+  `gh api "repos/LexianLix/WinBelt/issues?state=all&per_page=100"` returned an empty list.
   There are no issues created or updated in the last 12 months,
   no open bugs,
   no security reports and no unanswered reports to inspect.
 - Pull requests:
-  `gh api "repos/LexianLix/WinBelt/pulls?state=all&per_page=100"`
-  returned an empty list.
+  `gh api "repos/LexianLix/WinBelt/pulls?state=all&per_page=100"` returned an empty list.
   There are no pull requests to inspect,
   no external fixes,
   no review history and no merge-latency sample.
@@ -513,11 +467,9 @@ impl Drop for ProcessJob {
 - Releases and publishes:
   GitHub releases `v0.3.0`,
   `v0.3.1`,
-  `v0.3.2` and
-  `v0.4.0` were all published on 2026-12-20.
+  `v0.3.2` and `v0.4.0` were all published on 2026-12-20.
   crates.io has `0.3.0`,
-  `0.3.1` and
-  `0.4.0` for `winbelt-core`,
+  `0.3.1` and `0.4.0` for `winbelt-core`,
   all published on 2026-12-20.
   `CHANGELOG.md` records `0.4.0` on 2026-12-20.
   The latest crates.io publish came from commit `ab2dbb992334`,
@@ -579,8 +531,7 @@ impl Drop for ProcessJob {
 - H4 inspectable source,
   compatible licence and mapped provenance:
   pass.
-  Source is public in the repository and the published archive matches its
-  commit and crates.io checksum;
+  Source is public in the repository and the published archive matches its commit and crates.io checksum;
   the licence is MIT,
   compatible with `LGPL-3.0-or-later`;
   no prebuilt artifact is needed for the library.

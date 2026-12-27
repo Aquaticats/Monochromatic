@@ -1,8 +1,8 @@
 # The gate image takes the pinned browserslist data from its base image
 
-**Non-final,
+Non-final,
 by an agent,
-unapproved.**
+unapproved.
 It records one round's measurements of the gate image of this package,
 the removal of the layer that downloaded the pinned browserslist data into it,
 and the control that now holds the image to serving an offline `file-enforcer check`.

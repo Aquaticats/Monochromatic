@@ -79,10 +79,8 @@ use rustix::io::fcntl_setfd;
 /// `pipe_fd` is the inherited descriptor number whose link target is looked up;
 /// `name_prefix` is the file-name prefix the hook gave that pipe.
 /// Why:
-/// The hook creates named pipes without starting background processes so `$!`
-/// stays unchanged,
-/// and the paths must not stay in the runtime folder after the
-/// worker holds the pipes.
+/// The hook creates named pipes without starting background processes so `$!` stays unchanged,
+/// and the paths must not stay in the runtime folder after the worker holds the pipes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

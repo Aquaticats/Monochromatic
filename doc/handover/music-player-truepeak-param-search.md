@@ -23,13 +23,13 @@ Platform adapters should only supply decoded audio access and playback integrati
 
 The shared policy has three conceptual outcomes for a track:
 
-- **Short enough for exact normalization**:
+- Short enough for exact normalization:
   duration is at or below `window_seconds * window_count`.
   Scan the whole track and compute exact gain from the full true peak.
-- **Probably does not need full scan**:
+- Probably does not need full scan:
   probe windows are enough for the policy to approximate gain safely for the current target envelope.
   Apply probe-derived approximate gain.
-- **Needs full scan**:
+- Needs full scan:
   probe evidence is not safe enough for the target envelope.
   Scan the whole track and apply exact gain.
 

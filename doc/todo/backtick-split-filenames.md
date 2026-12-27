@@ -7,7 +7,8 @@ and `semantic-line-breaks` used to break after every break-point character whate
 so the autofix split them mid-token:
 `AGENTS.md` became `AGENTS.` at the end of a line with `md` starting the next.
 
-**The cause is fixed.**
+### The cause is fixed
+
 The rule now breaks only where a written word ends,
 so the character after the break-point character has to be a space,
 a tab,
@@ -20,7 +21,8 @@ A dot inside `AGENTS.md`,
 `package/cli/markdown-lint/src/semantic-break-points.ts` carries the guard;
 `semantic-line-breaks.unit.test.ts` pins each of those five shapes.
 
-**The artifacts remain.**
+### The artifacts remain
+
 Every place the old fixer ran still holds a split token,
 and nothing removes one except editing it.
 Backticking is still the style rule (`AGENTS.md` WRP) because an inline code span is skipped by every prose rule,
@@ -105,8 +107,8 @@ The detection commands return no filename-shaped fragments across tracked Markdo
 
 ## Reading the diagnostic: the reported position used to be the paragraph
 
-**Fixed,
-and recorded because the failure mode generalises.**
+Fixed,
+and recorded because the failure mode generalises.
 `semantic-line-breaks` used to anchor its diagnostic at the text node,
 so it reported the first line of the paragraph containing the violation,
 with a column that could sit past the end of that line.
@@ -134,7 +136,7 @@ That found the real line in three rounds after roughly a dozen rounds of editing
 The rule now anchors each diagnostic at the offset the break goes in,
 so the reported line is the offending line.
 The general lesson survives the fix:
-**a diagnostic anchored at a container reports the container,
-and a reader will edit what it names.**
+a diagnostic anchored at a container reports the container,
+and a reader will edit what it names.
 When a rule's violation is one character inside a long node,
 anchoring at the node is a defect in the rule rather than a detail of its output.

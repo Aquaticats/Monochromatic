@@ -53,9 +53,9 @@ and that is what the options differ on.
 ### Options
 
 A.
-**Per slice,
+Per slice,
 inside the translate lane,
-on every slice it renders.**
+on every slice it renders.
     -   For:
 every rendering is audited before anything downstream reads it,
 and the findings arrive while that slice's context is still in hand,
@@ -67,9 +67,9 @@ and puts an instrument whose production error rate is unmeasured inside the path
 output rather than beside it.
 
 B.
-**Standalone,
+Standalone,
 over settled version 2 artifacts,
-after a pass.**
+after a pass.
     -   For:
 nothing in the producing path changes,
 so a bad audit run cannot cost a pass.
@@ -81,8 +81,8 @@ it cannot influence what ships without a second pass,
 and it re-reads text the pass already had in memory.
 
 C.
-**Standalone over a SAMPLE of settled artifacts,
-not all of them.**
+Standalone over a SAMPLE of settled artifacts,
+not all of them.
     -   For:
 the cheapest way to get a RATE rather than a verdict,
 which is what an instrument in shadow mode is for.
@@ -92,8 +92,8 @@ it says nothing about any particular entry,
 so it cannot settle a question about one.
 
 D.
-**Leave it unwired,
-and run it by hand when investigating.**
+Leave it unwired,
+and run it by hand when investigating.
     -   For:
 costs nothing,
 and the sensitivity arms already show it works when pointed at something.

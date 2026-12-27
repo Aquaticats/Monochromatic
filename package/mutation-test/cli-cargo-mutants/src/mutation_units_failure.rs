@@ -18,8 +18,7 @@ use std::fmt;
 use crate::mutation_arguments_error::CargoMutantsToolingError;
 
 /// What:
-///  `MutationUnitsError` separates a reviewable tooling refusal from an unexpected
-///  host or program failure.
+///  `MutationUnitsError` separates a reviewable tooling refusal from an unexpected host or program failure.
 ///  The variants are a typed branch record instead of checking error classes at run time.
 /// Why:
 ///  `CargoMutantsToolingError` is printed without a stack trace,

@@ -368,8 +368,8 @@ except option 3,
 which buys back all three by moving that one name to a DNS host that supports an alias-type record,
 so the leaf can carry its own CAA.
 
-**Correction,
-measured later the same day**:
+Correction,
+measured later the same day:
 the premise is wrong.
 Njalla does have an alias-type record,
 `ANAME`,
@@ -619,7 +619,7 @@ so they should not be re-explored:
   and states that `iodef` is currently ignored.
   No parameter support is documented,
   so option 4 cannot be narrowed to one AWS account.
-- **Deleting the apex CAA records.**
+- Deleting the apex CAA records.
   An empty set all the way to the root restricts nothing,
   so every CA becomes authorized for the whole zone.
   Strictly worse than option 4.
@@ -627,7 +627,7 @@ so they should not be re-explored:
   Its only ancestor with CAA is the apex,
   so the structural problem is unchanged.
   This is the case the existing documentation generalized too far.
-- **An alias-type record at Njalla.**
+- An alias-type record at Njalla.
   Njalla's published records documentation lists A,
   AAAA,
   and SRV,
@@ -641,7 +641,7 @@ so they should not be re-explored:
   and [`doc/troubleshooting/aws-cloudfront-mirror.md`](../troubleshooting/aws-cloudfront-mirror.md)
   independently records the same finding.
   Flattening a CloudFront endpoint into static A records would also pin edge IPs that AWS rotates.
-- **Waiting for ACM to succeed on retry.**
+- Waiting for ACM to succeed on retry.
   The CAA check is deterministic against the same record set.
   Retries change nothing until DNS changes.
 

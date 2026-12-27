@@ -1,8 +1,7 @@
 //! What:
 //! The proxy quirk of the built shadow:
 //! `--http-proxy=false` is added for `run`,
-//! `create` and `build` when a proxy variable names an address on this
-//! computer,
+//! `create` and `build` when a proxy variable names an address on this computer,
 //! no proxy option was given and no Podman configuration chose the setting,
 //! and the option goes before the image or context with the container's own words untouched.
 

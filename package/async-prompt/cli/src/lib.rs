@@ -31,6 +31,7 @@
 //! export * from './hook_for_fish';
 //! export * from './hook_for_pwsh';
 //! export * from './printing_the_hook_for_a_shell';
+//! export * from './putting_the_hook_into_every_shell';
 //! export * from './reading_the_command_line';
 //! ```
 
@@ -101,6 +102,11 @@ pub mod hook_for_pwsh;
 
 /// Picks the hook text `async-prompt init` prints for one shell.
 pub mod printing_the_hook_for_a_shell;
+
+/// Offers the list of shells,
+/// writes the hook into every shell's start file,
+/// takes it out again and explains one shell's line.
+pub mod putting_the_hook_into_every_shell;
 
 /// Reads the command line of the program:
 /// describes it and turns the typed arguments into an exit code.

@@ -217,8 +217,7 @@ and the container's own unit logged only its create,
 init,
 start and attach at 03:04.
 Why no pause process existed at that time is not established either.
-A call from a nested user namespace can delete the `pause.pid` of a live pause
-process and then fail with status 125,
+A call from a nested user namespace can delete the `pause.pid` of a live pause process and then fail with status 125,
 as shown in [the pause.pid deletion page][pause-pid-deletion];
 whether that caused the missing files recorded here is not established.
 

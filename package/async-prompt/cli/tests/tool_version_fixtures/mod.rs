@@ -8,8 +8,7 @@
 //! and bounded waits.
 //! Why:
 //! No test may touch this machine's real toolchains,
-//! its home folder or the system
-//! temporary directory,
+//! its home folder or the system temporary directory,
 //! and no wait may run without a deadline.
 
 /// Import the sorted map.

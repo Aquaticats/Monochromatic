@@ -50,7 +50,7 @@ for a CI gate:
 </picture>
 </a>
 
-**Known issue**:
+Known issue:
 the line that starts with `logger file sink:` in each recording is an internal notice.
 It appears in a folder with no `node_modules` in it or above it,
 and nothing is wrong when you see it

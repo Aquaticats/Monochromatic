@@ -644,9 +644,9 @@ where the copy wins:
 
 ## What each value does now
 
-- **The whole-tree size,
+- The whole-tree size,
   762,000,000 bytes:
-  unchanged.**
+  unchanged.
   Every measured size below it lost to the deciding checkout on XFS (2.486 at 26,002,607 bytes,
   2.060 at 260,026,007 and 2.094 on the random-content twin) and on ZFS (1.933 and 1.418),
   and the one measured size above it won on both
@@ -656,20 +656,20 @@ where the copy wins:
   to the deciding comparison's,
   where it loses at both,
   and the placement of the pin is the same either way.
-- **The mean edge:
+- The mean edge:
   ZFS 2,600 to 8,001,
-  and a filesystem nobody measured 2,600 to 26,001.**
+  and a filesystem nobody measured 2,600 to 26,001.
   A clean tree copied 1.769 times the checkout's time at ZFS's old edge and 2.119 at XFS's,
   and 1.595 and 2.092 at 8,000,
   so the edges sit above those losses;
   XFS's own last loss was at 26,000,
   hence 26,001 there.
   The safest edge a filesystem nobody measured takes is now the higher of the two.
-- **The changed-path cut:
+- The changed-path cut:
   a quarter of the tracked paths to a hundredth with a floor of 500 paths on XFS,
   btrfs,
   overlayfs and any filesystem nobody measured,
-  and a quarter unchanged on ZFS.**
+  and a quarter unchanged on ZFS.
   On XFS the copy lost every counted round from 1,000 changed paths of 33,994 up,
   and on btrfs at the quarter,
   1.219;
@@ -724,27 +724,36 @@ where the copy wins:
 
 ## What this measurement does not show
 
-- **The btrfs disagreement.**
-  Two rounds of the same comparison part by about 1.8 on the 26 MB shape.
-  Something differs between the two machines or fixtures that this round did not isolate:
-  the plain arm's time for 10,002 files is 581.8 ms here and 889 ms there,
-  on four vCPUs.
-- **A second shape for every mean.**
-  The XFS edge of 26,001 rests on one tree of 10,002 paths at three means,
-  and the
-  repository's own clean tree at 25,838 bytes a file and 33,994 paths measured 0.910 of the checkout with three changes.
-  The mean is not the quantity that decides,
-  and this round did not find one that is.
-- **Overlayfs.**
-  It takes 26,001 bytes a file like XFS does,
-  and nothing here measured it.
-- **A machine of another size.**
-  Eight vCPUs made the parallel checkout 0.276 to 0.409 of plain Git on XFS;
-  a four-vCPU machine would move every deciding ratio,
-  and the fields of the shapes' content (a delta-compressed slice
-  against each file's own random bytes) moved the 260 MB dirty ratio by 0.034.
-- **A real volume.**
-  Every file system here is one file on the guest's own disk.
+### The btrfs disagreement
+
+Two rounds of the same comparison part by about 1.8 on the 26 MB shape.
+Something differs between the two machines or fixtures that this round did not isolate:
+the plain arm's time for 10,002 files is 581.8 ms here and 889 ms there,
+on four vCPUs.
+
+### A second shape for every mean
+
+The XFS edge of 26,001 rests on one tree of 10,002 paths at three means,
+and the
+repository's own clean tree at 25,838 bytes a file and 33,994 paths measured 0.910 of the checkout with three changes.
+The mean is not the quantity that decides,
+and this round did not find one that is.
+
+### Overlayfs
+
+It takes 26,001 bytes a file like XFS does,
+and nothing here measured it.
+
+### A machine of another size
+
+Eight vCPUs made the parallel checkout 0.276 to 0.409 of plain Git on XFS;
+a four-vCPU machine would move every deciding ratio,
+and the fields of the shapes' content (a delta-compressed slice
+against each file's own random bytes) moved the 260 MB dirty ratio by 0.034.
+
+### A real volume
+
+Every file system here is one file on the guest's own disk.
 
 ## Where the numbers come from
 

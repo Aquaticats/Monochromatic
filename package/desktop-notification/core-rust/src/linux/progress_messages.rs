@@ -3,7 +3,7 @@
 //! or else one freedesktop notification replaced in place,
 //! Linux only.
 //!
-//! - **Plasma job**:
+//! - Plasma job:
 //!   `org.kde.JobViewServerV2.requestView` returns the path of an `org.kde.JobViewV3` object;
 //!   `update` and `terminate` on it are `NoReply` calls,
 //!   and the server answers a button with the `suspendRequested` and `resumeRequested` signals.
@@ -16,7 +16,7 @@
 //!   `libnotificationmanager/dbus/org.kde.JobViewV3.xml`,
 //!   `org.kde.JobViewServerV2.xml`,
 //!   `jobsmodel_p.cpp` and `job_p.cpp` in `KDE/plasma-workspace`.
-//! - **freedesktop notification**:
+//! - freedesktop notification:
 //!   one `Notify` replaced in place by its returned id,
 //!   with the de-facto `value` hint as the bar.
 //!   Plasma's own server ignores that hint,

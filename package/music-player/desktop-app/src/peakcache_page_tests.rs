@@ -519,8 +519,7 @@ fn scan_with_cache(
 ///     lookup answer has been handled.
 /// Why:
 ///     Visible-row lookups return at once now,
-///     so a test that reads the emitted measures must let the controller loop
-///     pick up the answer.
+///     so a test that reads the emitted measures must let the controller loop pick up the answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

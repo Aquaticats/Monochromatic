@@ -68,14 +68,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
     RecoveryError,
     io_failure,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
-    OwnerLiveness,
-    OwnerLivenessError,
-};
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
-    TransactionOwner,
-    classify_transaction_owner_record,
-};
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::OwnerLiveness;
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::TransactionOwner;
+/// Whether the record's owner still runs,
+/// treating a probe the account may not make as alive.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal_owner_liveness::owner_liveness_of;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,
@@ -604,44 +601,6 @@ pub fn list_merge_intents(git_dir: &Path) -> Result<Vec<PathBuf>, RecoveryError>
 #[cfg(test)]
 #[path = "merge_isolation_journal_tests.rs"]
 mod tests;
-
-/// What:
-///  Whether the record's owner still runs,
-/// treating a probe the account may not make as alive.
-/// Why:
-///   Recovery must never touch a merge that may be live.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// try { return await classifyTransactionOwnerRecord(owner, path); } catch (e) { if (e.code === 'EPERM') return 'alive'; throw e; }
-/// ```
-pub(crate) fn owner_liveness_of(
-    owner: &TransactionOwner,
-    record: &Path,
-) -> Result<OwnerLiveness, RecoveryError> {
-    match classify_transaction_owner_record(owner, record) {
-        Ok(found) => return Ok(found),
-        Err(OwnerLivenessError::Probe(error)) if error.raw_os_error() == Some(libc::EPERM) => {
-            return Ok(OwnerLiveness::Alive);
-        }
-        Err(OwnerLivenessError::Probe(error)) => {
-            return Err(RecoveryError(format!(
-                "probing the owner {} of the merge record {} failed: {error}",
-                owner.owner_pid,
-                record.display()
-            )));
-        }
-        // Owner, 2026-11-04, "Refuse and name it (Recommended)": the command stops, and nothing has been changed.
-        Err(OwnerLivenessError::ForeignRecordRefused(text)) => return Err(RecoveryError(text)),
-        Err(OwnerLivenessError::Identity(error)) => {
-            return Err(RecoveryError(format!(
-                "reading the identity of the owner {} of the merge record {} failed: {error}",
-                owner.owner_pid,
-                record.display()
-            )));
-        }
-    }
-}
 
 /// What:
 ///  Whether the record's owner still runs,

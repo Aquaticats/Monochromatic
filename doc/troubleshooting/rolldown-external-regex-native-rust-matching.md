@@ -349,7 +349,7 @@ stated so the choice stays auditable:
 
 ## What does not work
 
-- **Migrating to `ExternalOptionFunction` predicates**
+- Migrating to `ExternalOptionFunction` predicates
   (the audit's proposal for issues #726,
   #817 through #822,
   #834 through #837,
@@ -380,22 +380,22 @@ Nothing to file;
 this is not an upstream defect.
 Walk of the filing constraints:
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   The split execution model is rolldown's deliberate design:
   `RegExp` entries are explicitly decomposed and recompiled natively,
   and rolldown's own docs comment in `js_callback.rs` describes the
   threadsafe-function machinery as the intended way to run JS options.
   The behaviour is the value proposition of a Rust bundler.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Not applicable;
   there is nothing to fix.
   The predicate form's cost is inherent to calling JS from Rust.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Yes;
   both forms are supported and documented in the type surface
   (`ExternalOption = StringOrRegExp | StringOrRegExp[] | ExternalOptionFunction`).
-- **Have we prototyped a minimal fix?**
+- Have we prototyped a minimal fix?
   Not applicable;
   the only change that would help this repository is on our side
   (keeping the RegExp form),

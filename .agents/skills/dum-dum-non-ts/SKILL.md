@@ -237,7 +237,7 @@ Do not restate the concept itself:
 the reader met it above,
 in this same file.
 
-**An import has no later occurrence**:
+An import has no later occurrence:
 every one gets the whole block,
 in the form of the section "Imports".
 
@@ -386,22 +386,22 @@ This is the form:
 use clap::Parser;
 ```
 
-- **Title**:
+- Title:
   what comes in,
   in plain words.
   An import from the same project starts at What,
   where one sentence already says it.
-- **What**:
+- What:
   what the library is,
   where it stands among others of its kind and what it aims at,
   then what the imported name is in it.
   Look a claim up before you write it:
   the download counts for "most used",
   the library's own documentation for what it aims at.
-- **Why**:
+- Why:
   what this file needs it for,
   and why in this form when the library offers another.
-- **TypeScript**:
+- TypeScript:
   what a TypeScript program would reach for to do the same job:
   a library that exists,
   a Node module,

@@ -939,8 +939,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 /// What:
 ///     `Java_..._nativeEngineOutputFailures` answers how many times the output stayed away long enough to be told.
 ///     `extern "system"` uses the calling convention Java expects,
-///     `<'local>` names how long the call's
-///     Java references live,
+///     `<'local>` names how long the call's Java references live,
 ///     and `jlong` is Java's 64-bit `Long` (its sibling `jint` is 32-bit).
 /// Why:
 ///     Kotlin compares the number with the one it saw last and reports a new one.
@@ -1008,8 +1007,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 }
 
 /// What:
-///     `Java_..._nativeEngineOutputFailureWasAsked` answers whether the failure last counted followed
-///     a play,
+///     `Java_..._nativeEngineOutputFailureWasAsked` answers whether the failure last counted followed a play,
 ///     a seek or a load.
 /// Why:
 ///     Kotlin answers such a failure in the app and has the system tell any other.

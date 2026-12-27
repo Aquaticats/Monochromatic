@@ -1,8 +1,7 @@
 //! What:
 //! The stand-in quirk of the built shadow:
 //! inside a private mount namespace of the test,
-//! a fixture `/usr/local` holds
-//! `lib/secret-store/crun-for-a-step-of-a-build`,
+//! a fixture `/usr/local` holds `lib/secret-store/crun-for-a-step-of-a-build`,
 //! so the fixed path this program checks exists only there.
 //! Why:
 //! The file is not written on the host;

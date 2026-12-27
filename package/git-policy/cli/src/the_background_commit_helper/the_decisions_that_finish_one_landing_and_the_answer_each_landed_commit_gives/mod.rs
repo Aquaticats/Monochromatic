@@ -10,6 +10,10 @@
 //!   the reference locks that can refuse the branch write,
 //!   the ones standing,
 //!   and whether a settlement may remove one at all.
+//! - `held_commit_settle_answers_without_moving.rs`:
+//!   the answers a held commit's settlement gives without moving the branch:
+//!   a commit that stays kept and the command that takes it,
+//!   and a record whose batch has no intent left.
 //! - `held_commit_settle.rs`:
 //!   moving the branch of a held commit once nothing stands in the way,
 //!   and finishing what the landing owes after the move.
@@ -35,6 +39,11 @@ pub mod service_land_finish;
 /// The reference locks that can refuse a held commit's branch write,
 /// and whether a settlement may remove one at all.
 pub mod held_commit_settle_what_stands_in_the_way;
+
+/// The answers a held commit's settlement gives without moving the branch:
+/// a commit that stays kept and the command that takes it,
+/// and a record whose batch has no intent left.
+mod held_commit_settle_answers_without_moving;
 
 /// Moving the branch of a held commit once nothing stands in the way,
 /// and finishing what the landing owes after the move.

@@ -517,23 +517,23 @@ not this unchecked surrogate construction.
 No duplicate was found in the inspected queries;
 source and tracker state can change.
 
-1.  **Upstream fault:
-     yes.**
+1.  Upstream fault:
+     yes.
     The unchecked conversion follows source-level acceptance of surrogate hex digits,
      not a caller's unsafe block;
     see `rust/src/readers.rs:79-113` and `rust/src/parse.rs:326-351` excerpts.
-2.  **Upstream can fix it:
-     yes.**
+2.  Upstream can fix it:
+     yes.
     The `parse_string` boundary in `rust/src/parse.rs:295-365` can replace unchecked construction and
     handle pairs and errors;
      no architectural impossibility was found.
-3.  **Supported use case:
-     yes.**
+3.  Supported use case:
+     yes.
     `rust/README.md` at the reported commit documents `jsonc::parse` and JSONC comment handling;
      `rust/src/lib.rs:33-44` exposes that API.
      The README gives a `jsonc::parse(code)` example.
-4.  **External contributions welcome:
-     soft yes.**
+4.  External contributions welcome:
+     soft yes.
     The root README invites development;
      `.github/ISSUE_TEMPLATE/BUG_REPORT.md` requests a reproduction and expects `bug, needs repro` labels.
      No root `CONTRIBUTING.md` was found at this commit and `.github/` listed `ISSUE_TEMPLATE/` and `workflows/`,
@@ -541,17 +541,17 @@ source and tracker state can change.
      [PR #204][pr-offsets] includes a substantive maintainer response to an external contributor.
      No AI-assisted filing ban was found in the checked materials;
      that is not proof no other policy exists.
-5.  **Likely fix:
-     soft yes.**
+5.  Likely fix:
+     soft yes.
     No comparable won't-fix signal was found.
     [Parser history][parse-history] and [reader history][reader-history] show work in these paths;
      `gh` tracker queries found no matching report.
     The [3.2.6 release notes][release-326] name provenance publication only;
     the [3.2.5 notes][release-325] name dependency and whitespace fixes.
     Neither states a refusal to fix surrogate handling.
-6.  **Minimal architecture-compatible prototype:
+6.  Minimal architecture-compatible prototype:
      yes,
-     isolated.**
+     isolated.
     A fresh private clone of commit `8dfb563` was origin-checked and had its push URL disabled.
      The [checked pre-fix patch](momoa-rust-unpaired-surrogate.prepatch.patch)
     and [final prototype patch](momoa-rust-unpaired-surrogate.patch) separately apply to clean source.

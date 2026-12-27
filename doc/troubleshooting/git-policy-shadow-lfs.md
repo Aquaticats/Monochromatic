@@ -229,28 +229,28 @@ and from `git-policy-auto-push-reconciliation.md`.
 
 ### Upstream filing decision
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   Git LFS places temporary files under `<git directory>/lfs/tmp`,
   which its own `git lfs env` reports as `TempDir`,
   and it offers no setting for that directory alone.
   The failure needs a store it cannot write,
   which our launch environment supplies.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Not applicable as a defect.
   A setting that moves only the temporary directory would be a feature upstream does not offer,
   and we do not need it:
   a writable store or a pre-created `tmp` already solves the failure at our boundary.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Yes,
   and the case is ordinary:
   every clean writes a temporary file into the store,
   so write access to the store is what the tool asks of any caller.
-- **Will they likely fix it?**
+- Will they likely fix it?
   Not applicable.
   Nothing is broken upstream,
   and this record asserts no leaning either way.
-- **Have we prototyped a minimal fix compatible with their architecture?**
+- Have we prototyped a minimal fix compatible with their architecture?
   Not applicable upstream.
   The minimal fix is at our boundary and is prototyped in the Verification section:
   a writable store,

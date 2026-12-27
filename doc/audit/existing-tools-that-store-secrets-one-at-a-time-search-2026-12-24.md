@@ -492,8 +492,7 @@ or put in the shortlist when a requirement is not settled.
 ### fnox 1.54.0, from the planning page
 
 - Read earlier on 2026-12-24;
-  recorded in
-  `doc/planning/the-secret-store-without-sops-reads-and-changes-one-secret-at-a-time.md`.
+  recorded in `doc/planning/the-secret-store-without-sops-reads-and-changes-one-secret-at-a-time.md`.
 - The planning page records one age-encrypted value per name in `fnox.toml`,
   with readable names.
 - Requirement 1:

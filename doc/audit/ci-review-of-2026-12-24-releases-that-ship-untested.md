@@ -13,7 +13,7 @@ Known items listed in the brief are excluded.
 
 ## 1. No crate publish runs the crate's own tests
 
-**What is wrong.**
+What is wrong.
 Every crates.io upload and every crate GitHub release is gated only by compilation.
 `cargo-publish.yml` contains no `cargo test`,
 no `cargo nextest` and no package test task,
@@ -34,21 +34,21 @@ The bump commit that `crate-release.yml:142-148` sends through the GitHub API st
 "Consequences"),
 so no CI ever sees it.
 
-**What it lets through.**
+What it lets through.
 All 19 crates reach crates.io and their GitHub releases while their unit,
 integration,
 doc and container tests are red or were never run.
 Only seven workspace test tasks run anywhere in `push-checks.yml`;
 none of them is required by the publish workflows.
 
-**Rules broken.**
+Rules broken.
 `VUB` ("compiling is not enough");
 `PKG` (a package is complete only with passing tests covering every exported path);
 `TCV`.
 `doc/decision/releases-run-in-ci.md` says "The checks compile the crate" (Status/Context),
 which is the limit this entry names.
 
-**Smallest fix.**
+Smallest fix.
 In each `*-publish-crate` job of `cargo-publish.yml`,
 before `cargo package`,
 run the crate's nextest suite (`cargo nextest run --locked --workspace`,
@@ -58,7 +58,7 @@ add the same test step beside `cargo check` so a red or unchecked crate never ge
 
 ## 2. pnpr publishes every workspace package version with no tests
 
-**What is wrong.**
+What is wrong.
 `pnpr-publish.yml:88-92` runs `//package/config/pnpr:publish`.
 `publish-steps.ts:61-74` (`buildIfDeclared`) runs only the package's `build` target;
 `publish-planned-package.ts:83-105` then packs,
@@ -69,16 +69,16 @@ A push that touches any `package.json` on main publishes every missing version o
 and the optional `rebuild_check` only packs,
 without tests either.
 
-**What it lets through.**
+What it lets through.
 The private registry serves every package version whose own tests are red or never run.
 A broken version lands in the registry as soon as a manifest changes.
 
-**Rules broken.**
+Rules broken.
 `VUB`;
 `PKG`;
 `TCV`.
 
-**Smallest fix.**
+Smallest fix.
 In `publishPlannedPackage`,
 run the package's declared test targets (at least `test.unit`,
 plus any other test target its `BUILD` names) through Pants before `publishTarball`,
@@ -87,7 +87,7 @@ The same test step belongs in `publish.dry-run` so the rebuild check exercises i
 
 ## 3. The Kotlin linter is uploaded to Maven Central without running its tests
 
-**What is wrong.**
+What is wrong.
 `kotlin-linter-publish.yml:139-143` runs `//package/linter/kotlin:verify.publication`.
 That Pants target,
 generated in `package/linter/kotlin/BUILD:75`,
@@ -100,23 +100,23 @@ No workflow runs that test task:
 The Sonatype upload at `kotlin-linter-publish.yml:239-240` uses `publishingType=AUTOMATIC`,
 and a Central release cannot be withdrawn.
 
-**What it lets through.**
+What it lets through.
 A version with failing or unchallenged detekt rules is uploaded and published to Maven Central on every version bump of `gradle.properties`.
 The bundle validation checks checksums,
 signatures and POM fields,
 not behaviour.
 
-**Rules broken.**
+Rules broken.
 `VUB`;
 `PKG`;
 `TCV`.
 
-**Smallest fix.**
+Smallest fix.
 Run `pants --no-pantsd export-codegen //package/linter/kotlin:test` in the publish job before `verify.publication` (and make it a `verify.publication` execution dependency).
 
 ## 4. The Playwright image is pushed without ever running inside the built image
 
-**What is wrong.**
+What is wrong.
 `playwright-image.yml` computes the tag (`:63`),
 builds (`:78-83`),
 pushes (`:85-93`) and attests (`:97`).
@@ -129,7 +129,7 @@ so the first push is permanent.
 No task tests the built image before publishing;
 `//package/monorepo-task/core-exec:playwright-image` only pulls or builds.
 
-**What it lets through.**
+What it lets through.
 A `playwright.Dockerfile` that builds but ships missing browsers,
 a broken `bun`,
 or missing system libraries is published under its content tag,
@@ -137,13 +137,13 @@ and the tag cannot be repaired.
 The browser suites in the root `BUILD` (lines 948 and 962) run against a locally built image,
 not against the image this workflow pushes.
 
-**Rules broken.**
+Rules broken.
 `VUB` ("compiling is not enough");
 `VB1` (check responses,
 not startup);
 `SCF` (verify the settled window and the published artifact).
 
-**Smallest fix.**
+Smallest fix.
 Before `Push the image`,
 run a smoke check inside the tagged image (for example `podman run --rm ... <image>:<tag> sh -c 'bun --version && npx playwright --version'`,
 and a browser launch);
@@ -152,7 +152,7 @@ Make the anonymous pull check blocking after the push.
 
 ## 5. The music player publishes its Linux desktop and Android artifacts without running their test suites
 
-**What is wrong.**
+What is wrong.
 The Windows and macOS legs run `cargo nextest run --locked` before building (`music-player-desktop/action.yml:69-99` and `:100-107`),
 and the Alpine legs run `unit-tests` (`music-player-alpine/action.yml`,
 "Unit tests (cargo nextest)").
@@ -167,22 +167,22 @@ and no workflow runs either.
 which understates what Windows,
 macOS and Alpine now do.
 
-**What it lets through.**
+What it lets through.
 The glibc Linux archives and both signed APKs ship while their own unit suites were red or never run.
 For Android the native engine tests and the Robolectric unit tests never gate the APK.
 
-**Rules broken.**
+Rules broken.
 `VUB`;
 `TCV`;
 the owner's "some packages don't have the correct kinds of tests".
 
-**Smallest fix.**
+Smallest fix.
 Add the same `cargo nextest run --locked --target "$TARGET"` step to the Linux desktop legs before `Build the desktop binary`.
 Run `//package/music-player/android-app:test:unit` and `:test.native` before `build:release` in the Android job.
 
 ## 6. The forbidden-strings and monochromatic-lint archives are never run or inspected before release
 
-**What is wrong.**
+What is wrong.
 Nine of the eleven binary matrices in `cargo-publish.yml` contain a `Smoke-run the binary` step and a `Verify the archive` step (for example `nws-build-binary` at `:712` and `:751`).
 `build-binary` for forbidden-strings (`:319-436`) and `ml-build-binary` for monochromatic-lint (`:2858-2970`) contain neither:
 they build,
@@ -192,24 +192,24 @@ Their `create-release` jobs check only that the expected file names exist (`forb
 `monochromatic-lint` at `:2971-3003`),
 then create an immutable release.
 
-**What it lets through.**
+What it lets through.
 A binary that links but cannot start,
 or an archive with a wrong layout,
 wrong name or a damaged member,
 is published permanently for seven targets (including macOS and both Windows targets).
 
-**Rules broken.**
+Rules broken.
 `VUB`;
 `VB1`;
 `SCF`.
 
-**Smallest fix.**
+Smallest fix.
 Copy the `Smoke-run the binary` and `Verify the archive` steps from `nws-build-binary` into these two jobs,
 with the version check for each target.
 
 ## 7. Ten shipped crate binaries are compiled by the runner's unpinned Rust, not the locked nightly
 
-**What is wrong.**
+What is wrong.
 Every `*-publish-crate` job installs the pinned toolchain through `.github/actions/rust-toolchain-setup`.
 Of the eleven `*-build-binary` jobs,
 only `gpc-build-binary` does so (`cargo-publish.yml:3209`).
@@ -228,20 +228,20 @@ Comments at `:2765` record this as a choice,
 and `package/git-policy/cli/doc/the-gate-image-and-every-release-build-with-the-locks-nightly-2026-12-02.md` records that only the wrapper was moved.
 `.github/actions/rust-toolchain-setup/action.yml` states the owner decision that a release must not be built with a compiler no gate ran.
 
-**What it lets through.**
+What it lets through.
 The archives users install are the output of a compiler that neither the crate check nor the publish job ran,
 and which changes whenever GitHub updates the runner image.
 
-**Rules broken.**
+Rules broken.
 The owner decision quoted in `.github/actions/rust-toolchain-setup/action.yml`;
 `VUB` (the tested artifact is not the published one).
 
-**Smallest fix.**
+Smallest fix.
 Add `uses: ./.github/actions/rust-toolchain-setup` to each of the ten `*-build-binary` jobs before `Add rust target`.
 
 ## 8. `pants-setup` downloads Node and pnpm without checking the checksums the lock records
 
-**What is wrong.**
+What is wrong.
 `.github/actions/pants-setup/action.yml:91-93` curls `nodejs.org` and pipes the tarball straight into `tar`,
 and `:108-112` downloads the Windows zip with no check.
 `chromapm.lock.json` holds SHA-256 values for Node under `.tools.node.artifacts.<platform>.sha256` (linux-x64,
@@ -254,17 +254,17 @@ The pnpm install (`:123`) also ignores `.tools.pnpm.artifacts.<platform>.sha256`
 The lock has no Windows Node artifact row,
 so the Windows zip has neither a lock checksum nor a check against `nodejs.org`'s `SHASUMS256.txt`.
 
-**What it lets through.**
+What it lets through.
 Every workflow,
 all ten release workflows included,
 installs the Node that runs its release programs and the pnpm that packs its packages from an unverified download.
 A compromised or truncated response is extracted and executed.
 
-**Rules broken.**
+Rules broken.
 The brief's "every download without a checksum or signature check";
 `doc/decision/chromapm-adoption.md` keeps URL and checksum in the lock as the tool's record.
 
-**Smallest fix.**
+Smallest fix.
 Download to a file,
 then check `.tools.node.artifacts[platform].sha256` with `sha256sum --check` (and `Get-FileHash` on Windows,
 adding a Windows row or checking against `SHASUMS256.txt`),
@@ -273,7 +273,7 @@ Install pnpm from the lock's verified archive instead of `npm install --global`.
 
 ## 9. `async-prompt-speed` executes a downloaded release asset without verifying it
 
-**What is wrong.**
+What is wrong.
 `async-prompt-speed.yml:63-64` runs `gh release download "$TAG"` for the previous release tarball,
 extracts it,
 and `:72-75` runs `last-release/async-prompt --version` and passes the binary as the timing baseline.
@@ -282,20 +282,20 @@ although every other release note in this repository tells consumers exactly tho
 This workflow's gate is what decides whether a new async-prompt release is made (`cargo-publish.yml:2687`,
 `ap-create-release` needs `ap-speed`).
 
-**What it lets through.**
+What it lets through.
 A tampered or replaced baseline asset runs on the runner and sets the timing bar a new release must beat.
 
-**Rules broken.**
+Rules broken.
 The brief's "every download without a checksum or signature check";
 the release notes' own verification promise.
 
-**Smallest fix.**
+Smallest fix.
 Download the release's checksum file too and run `sha256sum --check` on the archive before `tar --extract`,
 or run `gh attestation verify last-release.tar.gz --repo "$GH_REPO"`.
 
 ## 10. npm-publish runs only `test.unit`, skipping a published package's other test target
 
-**What is wrong.**
+What is wrong.
 `npm-publish.yml:41-42` runs `pants --no-pantsd export-codegen "//package/$NPM_PACKAGE:build"` and `...:test.unit`.
 For `logger/core`,
 which this workflow publishes,
@@ -309,43 +309,43 @@ The same pattern leaves the site's `test.unit` and `test.cloudfront-function` (`
 whose build job runs only `:build`,
 `test.caddy-block` (`:214`) and the sweep (`:216`).
 
-**What it lets through.**
+What it lets through.
 A package or site with a red non-unit test is published;
 the release gate silently covers fewer branches than the package's own declared tests.
 
-**Rules broken.**
+Rules broken.
 `TCV`;
 the owner's "some packages don't have the correct kinds of tests".
 
-**Smallest fix.**
+Smallest fix.
 Add `//package/logger/core:test.burst-capacity` to the npm pack job's test step (or a package test aggregate),
 and add `//package/ssg/aquati.cat:test.unit` and `:test.cloudfront-function` to the site build job before the release.
 
 ## 11. The npm publish workflow's choice list covers two of the public packages
 
-**What is wrong.**
+What is wrong.
 `npm-publish.yml:13-15` limits `package` to `fs-path/core` and `logger/core`.
 42 `package.json` files under `package/` lack `"private": true` (two of them under `dist/`),
 so the other packages cannot be targeted by this workflow:
 `workflow_dispatch` `choice` inputs reject values outside the list.
 `doc/decision/npm-publishing.md` says publishing is a hand-started run of `npm-publish.yml`.
 
-**What it lets through.**
+What it lets through.
 Any publish of those packages has to run outside this workflow,
 where none of the pack job's test,
 tarball-inspection or smoke steps exist.
 
-**Rules broken.**
+Rules broken.
 `doc/decision/npm-publishing.md` (publishing is a run of `npm-publish.yml`);
 `VUB` for the packages that bypass it.
 
-**Smallest fix.**
+Smallest fix.
 Derive the choice list from the workspace manifests (or add the remaining public packages),
 or move the tests and tarball checks into a reusable job any publish path must call.
 
 ## 12. The IDE release runs none of the IDE's test suites
 
-**What is wrong.**
+What is wrong.
 `ide-release.yml:325` builds `//package/ide/app:bundle` and the job runs the inspect and archive checks (`:385`,
 `:471`);
 it runs no `test`,
@@ -359,17 +359,17 @@ No workflow runs them either:
 and why",
 records leaving the test suites out because they recompile the debug profile and some need a GPU.
 
-**What it lets through.**
+What it lets through.
 The IDE archive ships from a commit whose test suites are red or were never run.
 The decision records the trade-off,
 but the owner's later instruction ("some packages don't have the correct kinds of tests") and `VUB` are not met.
 
-**Rules broken.**
+Rules broken.
 `VUB`;
 `PKG`;
 `TCV`.
 
-**Smallest fix.**
+Smallest fix.
 Run the non-GPU test targets (`test.bin`,
 `test.cli`,
 the pure Rust tests) in the build job before packaging,

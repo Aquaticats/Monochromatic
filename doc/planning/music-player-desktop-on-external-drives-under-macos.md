@@ -26,16 +26,16 @@ including the owner's note recorded in D152:
 
 ## What each mark means
 
-- **source**:
+- source:
   a passage in Apple's or Microsoft's documentation,
   in a published article or engineer answer on macOS,
   or in the source of a crate the app links.
   A link names the page,
   and a quote repeats its words.
-- **code**:
+- code:
   a file and line under `package/music-player/desktop-app/` or `package/music-player/truepeak-core/` in this worktree.
   Nothing marked **code** was run on a Mac in this work.
-- **trial**:
+- trial:
   only a Mac with the named drive can settle it.
   The steps are in the section **Trials on a Mac**,
   and the trial's number is written beside the claim.
@@ -206,7 +206,7 @@ including the owner's note recorded in D152:
   When it succeeds there is no Undo,
   and the row can reappear from `.Trashes`.
 
-**Corrected 2026-12-23**:
+Corrected 2026-12-23:
 with trash folders skipped (`49891c4bac7`) the deleted track did not reappear.
 A refused Finder permission shows the raw error in a box too small for it.
 The file lands in `.Trashes/501` on each image format.

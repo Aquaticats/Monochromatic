@@ -22,7 +22,7 @@ jam) are ZIP archives containing:
 
 ## canvas.fig binary layout
 
-1. **16-byte header**:
+1. 16-byte header:
     8-byte ASCII prelude,
    little-endian uint32 format version,
    little-endian uint32 schema chunk length
@@ -37,11 +37,11 @@ jam) are ZIP archives containing:
       106 in exports from October 2026)
    - bytes 12-15:
       byte length of the schema chunk that follows
-2. **Deflate-compressed schema**:
+2. Deflate-compressed schema:
     Raw deflate stream starting at byte 16
-3. **4-byte LE uint32 size prefix**:
+3. 4-byte LE uint32 size prefix:
     Size of the zstd-compressed document section
-4. **Zstd-compressed document data**:
+4. Zstd-compressed document data:
     Starts with zstd frame magic `28 b5 2f fd`
 
 ### Format version is a number, not a letter
@@ -109,7 +109,7 @@ for each definition:
 
 ### Type code encoding in schema (STOCK KIWI)
 
-- **Negative type values**:
+- Negative type values:
    primitives.
    Index = `~typeRaw` (bitwise NOT).
   - `~0` = -1 = bool,
@@ -120,7 +120,7 @@ for each definition:
      `~5` = -6 = string,
     `~6` = -7 = int64,
      `~7` = -8 = uint64
-- **Non-negative type values**:
+- Non-negative type values:
    schema definition references (0-indexed)
   - e.g. type=50 -> defs[50] = GUID
 
@@ -191,27 +191,27 @@ The rest matches exactly.
 
 ### Stock Kiwi encoding rules (verified against all 3 test files)
 
-1. **MESSAGE**:
+1. MESSAGE:
     Tagged fields with `tag(varuint)` + `value`,
     terminated by `tag=0`.
    Only present fields are encoded.
     Absent fields use their default value.
-2. **STRUCT**:
+2. STRUCT:
     All fields present in order,
     no tags,
     no terminator.
-3. **ENUM**:
+3. ENUM:
     Single `varuint` value.
-4. **bool**:
+4. bool:
     Single byte (0=false,
     non-0=true).
-5. **byte**:
+5. byte:
     Single byte.
-6. **int**:
+6. int:
     Zigzag varint (`readVarInt`).
-7. **uint**:
+7. uint:
     Varuint (`readVarUint`).
-8. **float**:
+8. float:
     **VarFloat** (custom bit-rotated encoding,
     NOT raw IEEE 754):
    - If first byte = 0x00:
@@ -221,19 +221,19 @@ The rest matches exactly.
       Read as little-endian uint32,
       then `bits = (bits << 23) | (bits >>> 9)`.
       Reinterpret as float32.
-9. **string**:
+9. string:
     Null-terminated UTF-8.
-10. **int64**:
+10. int64:
      Zigzag varint (same as int but wider range).
-11. **uint64**:
+11. uint64:
      Varuint (same as uint but wider range).
-12. **Array**:
+12. Array:
      `count(varuint)` followed by `count` values,
      each encoded per their type.
-13. **Struct reference**:
+13. Struct reference:
      Fields inline (no length prefix,
      no delimiter).
-14. **Message reference**:
+14. Message reference:
      Fields inline with tag+value pairs,
      terminated by tag=0.
 

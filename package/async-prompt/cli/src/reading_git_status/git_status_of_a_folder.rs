@@ -252,8 +252,7 @@ pub struct GitStatus {
     /// What:
     /// How many entries Starship 1.28.0 counts as modified:
     /// working-tree modifications and additions.
-    /// Working-tree deletions are counted under `deleted` and working-tree type changes
-    /// under `type_changed`,
+    /// Working-tree deletions are counted under `deleted` and working-tree type changes under `type_changed`,
     /// matching `src/modules/git_status.rs:741-744`.
     /// `usize` is used for the same reason as `staged`.
     /// Why:

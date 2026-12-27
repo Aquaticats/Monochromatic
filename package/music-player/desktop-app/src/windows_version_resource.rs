@@ -1,8 +1,7 @@
 //! The four 16-bit numbers Windows VERSIONINFO carries as the binary file version.
 //!
 //! A plain version keeps suffix 99 and `-alpha.N` takes N,
-//! so an alpha is below its version and the next patch or alpha
-//! is above both.
+//! so an alpha is below its version and the next patch or alpha is above both.
 //! The suffix matches Android's versionCode and the installer's `VersionInfoVersion`.
 
 /// The suffix a plain version carries,
@@ -15,9 +14,7 @@ pub const MAXIMUM_ALPHA_NUMBER: u16 = STABLE_SUFFIX - 1;
 
 /// Parses one 16-bit version word.
 ///
-/// @param text - the decimal word text
-/// @param name - the word's name for the error message
-/// @returns the parsed word
+/// @param text - the decimal word text @param name - the word's name for the error message @returns the parsed word
 fn parse_word(
     text: &str,
     name: &str,
@@ -40,8 +37,7 @@ fn parse_word(
 /// Parses Cargo's `CARGO_PKG_VERSION_PRE` value into an alpha number,
 /// or none for a plain version.
 ///
-/// @param pre - the Cargo prerelease text
-/// @returns the alpha number, or none for a plain version
+/// @param pre - the Cargo prerelease text @returns the alpha number, or none for a plain version
 fn alpha_number(pre: &str) -> Result<Option<u16>, String> {
     if pre.is_empty() {
         return Ok(None);
@@ -64,10 +60,8 @@ fn alpha_number(pre: &str) -> Result<Option<u16>, String> {
 
 /// Builds the four 16-bit words of the Windows file version from Cargo's package version parts.
 ///
-/// @param major - `CARGO_PKG_VERSION_MAJOR`
-/// @param minor - `CARGO_PKG_VERSION_MINOR`
-/// @param patch - `CARGO_PKG_VERSION_PATCH`
-/// @param pre - `CARGO_PKG_VERSION_PRE`, either empty or `alpha.N`
+/// @param major - `CARGO_PKG_VERSION_MAJOR` @param minor - `CARGO_PKG_VERSION_MINOR`
+/// @param patch - `CARGO_PKG_VERSION_PATCH` @param pre - `CARGO_PKG_VERSION_PRE`, either empty or `alpha.N`
 /// @returns `[major, minor, patch, suffix]`, suffix 99 for a plain version and N for an alpha
 /// @throws String when a word is not a number in range or the prerelease is not an accepted alpha
 pub fn windows_version_words(
@@ -87,8 +81,7 @@ pub fn windows_version_words(
 
 /// Packs four 16-bit words into the integer `winresource::WindowsResource::set_version_info` takes.
 ///
-/// @param words - `[major, minor, patch, suffix]`
-/// @returns the packed 64-bit version value
+/// @param words - `[major, minor, patch, suffix]` @returns the packed 64-bit version value
 pub fn packed_version(words: [u16; 4]) -> u64 {
     return (u64::from(words[0]) << 48)
         | (u64::from(words[1]) << 32)

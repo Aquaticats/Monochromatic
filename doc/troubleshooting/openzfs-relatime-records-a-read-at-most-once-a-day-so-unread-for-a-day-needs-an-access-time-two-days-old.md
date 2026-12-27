@@ -992,8 +992,8 @@ that code already carries four of the five points below,
 through its own route where its route differs,
 and the fifth is the one to keep:
 
-- **It reads nothing it judges,
-  by choosing a file no pass reads**:
+- It reads nothing it judges,
+  by choosing a file no pass reads:
   the mark is the hash file beside each fingerprint,
   which only a reusing build opens,
   and not the `*.json` head its own reader opens.
@@ -1002,7 +1002,7 @@ and the fifth is the one to keep:
 - **Its bar is two days**,
   derived from the day plus the window in which the file system records at most one read (`UNIT_AGE_BAR_SECONDS`,
   `package/cargo-shadow/cli/src/lean_policy.rs:50`).
-- **It refuses until a moment has passed**:
+- It refuses until a moment has passed:
   `AgeRule::recorded_since` is `None` on a mount that records no reads,
   which the pass reports as never recorded,
   and it waits while the bar has not passed since the moment reads were first recorded
@@ -1065,13 +1065,13 @@ the relatime arm on one of nine kinds after the file existed.
 
 ## What does not work
 
-- **Aging a file with `touch` or `utimensat` so a test can watch the twenty-four hours.**
+- Aging a file with `touch` or `utimensat` so a test can watch the twenty-four hours.
   Measured:
   the call stamps a change time of now,
   so the next read is recorded,
   which is the third report in section `What does not work`.
   The test learns the modify-time clause and never the day.
-- **A time namespace to reach the day.**
+- A time namespace to reach the day.
   Measured:
   `unshare --user --map-root-user --time --monotonic=-86400 --boottime=-86400 --fork` answered
   `failed to write to /proc/self/timens_offsets: Numerical result out of range` on this host
@@ -1086,18 +1086,18 @@ the relatime arm on one of nine kinds after the file existed.
   ([`fs/inode.c`, `current_time`, line 2441][kernel-current-time]).
   A guest whose clock a test may set is the reachable route,
   and it is the open arm.
-- **Reading a little to avoid being counted.**
+- Reading a little to avoid being counted.
   Measured:
   16 bytes moves the access time exactly as a whole file does,
   because `zpl_iter_read` calls `zpl_file_accessed` after any successful read.
-- **Racing two reads inside one tick to see an update.**
+- Racing two reads inside one tick to see an update.
   Measured,
   and it is why the harness waits:
   a stamp equal to the one already recorded is skipped ([`fs/inode.c`, line 2307][kernel-atime-needs-update]),
   and this host's coarse clock advances once per tick,
   so a second access inside the same tick leaves the access time unchanged on a mount that records every access
   (`doc/troubleshooting/openzfs-file-times-advance-in-one-millisecond-steps.md`).
-- **Reading through a snapshot to test the rule.**
+- Reading through a snapshot to test the rule.
   ZFS's own suite asserts the opposite
   ([`tests/zfs-tests/tests/functional/atime/root_relatime_on.ksh`, lines 36 to 77][zts-root-relatime],
   whose header says the access time "is updated when first read but not on second" for a file system
@@ -1108,11 +1108,11 @@ the relatime arm on one of nine kinds after the file existed.
   and the kernel gives the reason:
   `touch_atime` returns early when the superblock's write lock cannot be taken,
   which a read-only superblock refuses ([`fs/inode.c`, line 2321][kernel-touch-atime]).
-- **`mount -o strictatime` on the host to get a mount that records everything.**
+- `mount -o strictatime` on the host to get a mount that records everything.
   Not run:
   it changes a mount the owner uses,
   and this round changes nothing on this machine outside its worktree and its scratch folder.
-- **Setting the dataset's `relatime` off so that one day would be enough.**
+- Setting the dataset's `relatime` off so that one day would be enough.
   Not run,
   for the same reason,
   and it is the wrong direction:
@@ -1155,26 +1155,26 @@ for that reason.
 What remains is the page's wording,
 and the constraints are walked for that.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     For wording,
     weakly yes.
     The page states the rule correctly and completely;
     what it does not state is the consequence a reader needs before trusting an access time as an age.
     That is a documentation improvement and not a defect,
     and a reader who wants the number can derive it in one step from the page's own sentence.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes,
     in the page's own source with a sentence;
     nothing architectural stands in the way,
     and the prototype under "The draft about the page's wording" is that sentence.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Partly.
     The property is documented and tested,
     and issue #15589 is a user asking for exactly the "which files have not been accessed in the last 30
     days" judgement and being pointed at `relatime`.
     OpenZFS does not document judging staleness by access time as a supported use,
     so this constraint is a soft yes at best.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     No ban found.
     `.github/CONTRIBUTING.md`,
     `.github/PULL_REQUEST_TEMPLATE.md`,
@@ -1187,7 +1187,7 @@ and the constraints are walked for that.
     so there is no disclosure rule to follow and no ban to record.
     Man page text goes through ordinary pull requests,
     and `man/man7/zfsprops.7` appears in the file lists of such pull requests (#13614 among them).
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     No signal against and no signal for.
     The thread of #15589 already
     holds a reader saying the paragraph did not convey the effect to him and an answer naming
@@ -1195,7 +1195,7 @@ and the constraints are walked for that.
     which is where a wording change would land.
     This constraint is not a fail,
     and that thread is also why an addition has to be more than "this paragraph is unclear".
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     Yes,
     for the wording:
     the diff in section `The six constraints, one by one` is two lines in `man/man7/zfsprops.7`,
@@ -1330,7 +1330,7 @@ Run on 2026-11-29 against the tag `zfs-2.4.4` and the Linux 7.3.6 rule.
 Each item says what was observed,
 and the items that did not run say so.
 
-1.  **Reproduce on the latest release and every other maintained line.**
+1.  Reproduce on the latest release and every other maintained line.
     Not run as a reproduction:
     there is no failure to reproduce,
     only a reading of the rule.
@@ -1338,7 +1338,7 @@ and the items that did not run say so.
     the release installed here.
     Other release lines were not read,
     so whether 2.2 and 2.3 say the same in their pages is unchecked.
-2.  **Read prior art in the code the change touches.**
+2.  Read prior art in the code the change touches.
     Done:
     #13614 ("Relatime:
     set on by default",
@@ -1348,7 +1348,7 @@ and the items that did not run say so.
     merged 2024-07-28) is the mount-option path;
     #15589's thread holds the reading complaint.
     None records a decision against stating the consequence.
-3.  **Fit the target's intake.**
+3.  Fit the target's intake.
     Read:
     `.github/ISSUE_TEMPLATE/bug_report.md` requires distribution,
     kernel,
@@ -1361,29 +1361,29 @@ and the items that did not run say so.
     A field only the poster can answer:
     the checklist's statement that the contributor ran the change's tests,
     since man page text has no test beyond rendering it.
-4.  **Read what automation does to a new filing.**
+4.  Read what automation does to a new filing.
     Read:
     `.github/no-response.yml` and `.github/stale.yml` exist,
     so an idle issue is nudged or closed by automation,
     and `.github/workflows/labels.yml` labels filings by path.
     No workflow that closes filings from a trust list was found.
-5.  **Re-run the duplicate,
-    work-in-progress and trust searches on the day.**
+5.  Re-run the duplicate,
+    work-in-progress and trust searches on the day.
     Done for 2026-11-29,
     with the queries recorded in section `Readiness check`.
     They were not re-run for a later day because nothing is posted.
-6.  **Run the draft's reproduction exactly as written.**
+6.  Run the draft's reproduction exactly as written.
     There is no reproduction:
     the draft's claim is about a sentence.
     What was run is the render of the prototype,
     under "The draft about the page's wording".
-7.  **Make the reproduction runnable by others.**
+7.  Make the reproduction runnable by others.
     Not done,
     and not applicable:
     no repository,
     no workflow,
     and no failure a red run would show.
-8.  **State the verdict with its evidence.**
+8.  State the verdict with its evidence.
     The verdict is nothing to file,
     by the round's own rule
     and by the owner's authority,
@@ -1482,38 +1482,38 @@ so a reader can tell a measurement from a reading.
   [zpl_file.c:195 to 242][zpl-file-accessed],
   [zpl_super.c:84 to 97][zpl-super-dirty-inode] and [zfs_vnops_os.c:4022 to 4149][zfs-dirty-inode].
   The pool's commit timing is ZFS's transaction model and was not measured.
-- **The rule reaches the live mount's own flag**:
+- The rule reaches the live mount's own flag:
   read from [libzfs_mount_os.c:459 to 520][libzfs-atime-attr],
   [libzfs_dataset.c:2026 to 2033][libzfs-dataset-setattr],
   [zfs_ioctl.c:2805 to 2822][zfs-ioctl-namespace] and `fs/namespace.c:4634`;
   confirmed live by `statfs` printing `ST_RELATIME=True` for the build folder's root at `2026-11-29T21:00:42-05:00`.
-- **A read of 16 bytes,
+- A read of 16 bytes,
   a read of a whole file and a map each move the access time where the mount records reads,
   and `stat`,
   an open without a read,
-  and `O_NOATIME` move nothing anywhere**:
+  and `O_NOATIME` move nothing anywhere:
   measured on four mounts,
   output quoted under Verification.
-- **A directory listing moves the directory's access time and no file's**:
+- A directory listing moves the directory's access time and no file's:
   measured through `getdents64(2)` with the tick waited out,
   and read from [fs/readdir.c:117][kernel-readdir] and [zpl_file.c:97 to 113][zpl-iterate].
-- **A read after a write is always recorded**:
+- A read after a write is always recorded:
   measured (`change then read (the modify-time clause)`),
   and read from the modify-time clause at [zfs_znode_os.c:1392][znode-relatime] and [fs/inode.c:2134][kernel-relatime].
-- **`cargo-shadow`'s reader opens and reads the fingerprint head,
-  and a dry run takes the same path**:
+- `cargo-shadow`'s reader opens and reads the fingerprint head,
+  and a dry run takes the same path:
   read from `package/cargo-shadow/cli/src/lean_unit_reader.rs:185` to `252`.
   The dry-run claim rests on the reader being the pass's only source of units;
   the round building the removal owns that check.
-- **The page's sentence and the code agree**:
+- The page's sentence and the code agree:
   read from [man/man7/zfsprops.7:1697 to 1716][zfsprops-relatime] at the tag,
   from the installed page,
   and from the code quoted under Root cause.
-- **A snapshot records nothing**:
+- A snapshot records nothing:
   read from [the ZFS suite's own test][zts-root-relatime] and its [check][zts-atime-common],
   and from `touch_atime`'s write-lock check at `fs/inode.c:2321`.
   Not measured here.
-- **The host's tick and stamp behaviour**:
+- The host's tick and stamp behaviour:
   from `doc/troubleshooting/openzfs-file-times-advance-in-one-millisecond-steps.md`,
   relied on only for why the harness waits out a tick.
 

@@ -6,7 +6,7 @@ and it answers issue 6747's second incident with a check that refuses it.
 The page is kept here because the logic and the sentences it records live in the code and the README,
 not in any folder under `~/temp/agent`.
 
-**UNAPPROVED AND NON-FINAL.**
+UNAPPROVED AND NON-FINAL.
 The owner declares completion.
 What was done and checked is below;
 what is open is section 8.

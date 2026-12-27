@@ -126,18 +126,18 @@ clone in "Auto-prototype when constraints 1-5 hold or sorta-hold".
 
 ## Required sections
 
-1. **Title (`#`)**:
+1. Title (`#`):
     one-line problem statement naming the tool,
     the version,
     the surface trigger,
     and the resulting failure mode.
     See the resharp doc's title for the shape.
-2. **Symptom**:
+2. Symptom:
     what the user sees.
     Quote error strings verbatim,
     list the surface-syntax patterns that trigger them,
     and note which error variant each pattern produces when more than one exists.
-3. **Root cause**:
+3. Root cause:
     the call chain that produces the failure,
     walked step by step.
     Every claim about source code cites `path/to/file.ext:LINE` and quotes the relevant code excerpt in a fenced block.
@@ -156,7 +156,7 @@ clone in "Auto-prototype when constraints 1-5 hold or sorta-hold".
    that disproved it,
     so the next investigator does not re-derive the bad cause (the resharp doc's "earlier alternation-count reading was
    wrong" paragraph is the shape).
-4. **Verification**:
+4. Verification:
     version under test (with crates.
    io checksum,
    commit hash,
@@ -168,15 +168,15 @@ clone in "Auto-prototype when constraints 1-5 hold or sorta-hold".
     patterns that work cleanly and patterns that fail.
     When multiple error variants exist,
    split the failing catalog by variant so each failure mode is enumerated.
-5. **Verified workarounds**:
+5. Verified workarounds:
     each workaround is a runnable patch with its tradeoffs named (what semantics shift,
     what edge cases slip through).
     A workaround whose tradeoffs you have not stated is not verified.
-6. **What does not work**:
+6. What does not work:
     approaches you tried and rejected,
     with the reason each failed.
     Saves the next investigator from re-discovering dead ends.
-7. **Upstream filing decision**:
+7. Upstream filing decision:
     a new-issue draft,
     an additive-comment draft,
     or an explicit "nothing to add" note,
@@ -202,23 +202,23 @@ Default policy:
 do not file.
 Every reported issue that does not satisfy all six is treated as a publicity incident.
 
-1. **Is it really upstream's fault?
-   ** Distinguish behavior from wording from architectural restriction.
-2. **Can upstream fix it?
-   ** This fails only when upstream genuinely cannot:
+1. Is it really upstream's fault?
+   Distinguish behavior from wording from architectural restriction.
+2. Can upstream fix it?
+   This fails only when upstream genuinely cannot:
     an architectural or algebraic-core limitation that makes the fix impossible.
     A fix that is large,
     structural,
     or spread across several files still meets this constraint.
     Trace the depth to scope the prototype,
     not to decide pass/fail.
-3. **Are they supporting this use case?
-   ** Look for docs,
+3. Are they supporting this use case?
+   Look for docs,
     examples,
    tests,
     or stated value propositions covering the combination.
-4. **Would the repo welcome our contribution?
-   ** Check `CONTRIBUTING.md`,
+4. Would the repo welcome our contribution?
+   Check `CONTRIBUTING.md`,
    issue templates,
     pull request templates,
     README,
@@ -238,8 +238,8 @@ Every reported issue that does not satisfy all six is treated as a publicity inc
     source trace,
     prototype,
     and workaround checks a human verified.
-5. **Will they likely fix it?
-   ** This fails only when upstream is actively leaning no,
+5. Will they likely fix it?
+   This fails only when upstream is actively leaning no,
     shown by their docs (a documented won't-fix or stated non-goal) or direct communication (a maintainer declining a
    comparable request).
     Absence of signal is not a fail:
@@ -251,8 +251,8 @@ Every reported issue that does not satisfy all six is treated as a publicity inc
     and release deltas to inform the draft,
     not to gate it;
     cite what you find.
-6. **Have we prototyped a minimal fix compatible with their architecture?
-   ** "Minimal" means the smallest set of changes that actually solves the issue;
+6. Have we prototyped a minimal fix compatible with their architecture?
+   "Minimal" means the smallest set of changes that actually solves the issue;
     it does not constrain the fix's complexity.
     The minimal set may span several files or be intricate.
    Speculative "suggested fix" prose without code,

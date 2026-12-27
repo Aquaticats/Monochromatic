@@ -546,20 +546,20 @@ The prior design combined two complementary decisions.
 
 ### Input ranking
 
-1.  **Typed focus and mechanical target**
+1.  Typed focus and mechanical target
     - Pros:
        preserves focused review,
       closes arbitrary call instructions,
       and permits deterministic pre-dispatch validation.
     - Cons:
        adds enum and target semantics that must remain stable and mechanically defined.
-2.  **No focus input**
+2.  No focus input
     - Pros:
        narrowest public input and alignment with Anthropic's empty-input precedent.
     - Cons:
        forces the reviewer to infer scope,
       increasing irrelevant or broad review.
-3.  **Free-form focus with an intent gate**
+3.  Free-form focus with an intent gate
     - Pros:
        preserves arbitrary caller expression.
     - Cons:
@@ -573,20 +573,20 @@ no focus ranks ahead of a gate because structural absence is stronger than heuri
 
 ### Output ranking
 
-1.  **Symbolic evidence relations**
+1.  Symbolic evidence relations
     - Pros:
        no arbitrary provider prose reaches the primary model;
       local rendering and strict reference validation create deterministic output confinement.
     - Cons:
        a finite taxonomy cannot explain every novel defect,
       so the primary agent must inspect cited evidence itself.
-2.  **Bounded cited prose**
+2.  Bounded cited prose
     - Pros:
        richer and more immediately actionable findings.
     - Cons:
        an answer can still be placed inside a valid string field,
       so prevention remains model-dependent.
-3.  **Unrestricted provider text**
+3.  Unrestricted provider text
     - Pros:
        maximum expressive flexibility.
     - Cons:
@@ -846,7 +846,7 @@ Otherwise the gate has merely recreated the rejected expressiveness loss.
 
 ### Ownership protocol ranking
 
-1.  **Persisted two-phase checkpoint**
+1.  Persisted two-phase checkpoint
     - Pros:
        preserves arbitrary artifact,
       criteria,
@@ -855,13 +855,13 @@ Otherwise the gate has merely recreated the rejected expressiveness loss.
       removes fresh text parameters from the review call.
     - Cons:
        adds one tool round trip and cannot prove artifact substance or review semantics.
-2.  **Inline artifact on the Advisor call**
+2.  Inline artifact on the Advisor call
     - Pros:
        preserves natural language and needs one call.
     - Cons:
        the artifact is fresh same-call text,
       so it does not establish prior ownership and remains an instruction channel.
-3.  **Prompt-only evaluator framing**
+3.  Prompt-only evaluator framing
     - Pros:
        smallest interface change and unrestricted prose.
     - Cons:
@@ -874,20 +874,20 @@ inline text ranks ahead of prompt-only framing because it at least requires an e
 
 ### Reviewer context ranking
 
-1.  **Full objective,
+1.  Full objective,
     evidence,
     artifact,
-    and criteria**
+    and criteria
     - Pros:
        preserves every current review capability.
     - Cons:
        gives Advisor enough information to generate task-completion prose.
-2.  **Dual context with selected evidence**
+2.  Dual context with selected evidence
     - Pros:
        reduces unrelated instruction pressure.
     - Cons:
        selection can hide the exact requirement or evidence Advisor should catch.
-3.  **Blind artifact-only review**
+3.  Blind artifact-only review
     - Pros:
        makes direct optimization for the original task harder.
     - Cons:
@@ -902,17 +902,17 @@ dual context ranks ahead of blind review because it retains some objective evide
 
 ### Role adjudication ranking
 
-1.  **Offline or non-blocking shadow measurement**
+1.  Offline or non-blocking shadow measurement
     - Pros:
        builds evidence about semantic drift without withholding Advisor output.
     - Cons:
        measures behavior but does not prevent it.
-2.  **No adjudication**
+2.  No adjudication
     - Pros:
        simplest path and no false-positive suppression.
     - Cons:
        supplies no behavioral signal beyond prompt and observed incidents.
-3.  **Blocking adjudication before measurement**
+3.  Blocking adjudication before measurement
     - Pros:
        can reject likely substitution while leaving the Advisor schema unrestricted.
     - Cons:

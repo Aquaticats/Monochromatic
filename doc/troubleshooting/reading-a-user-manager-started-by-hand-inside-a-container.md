@@ -62,13 +62,12 @@ Found unit mpm-shadow-prune.path at /root/.config/systemd/user/mpm-shadow-prune.
 
 ## Root cause
 
-**The journal field.**
+The journal field.
 journald records a unit's output together with the fields the manager's stream carries.
 For a user manager started by `user@.service`,
 that is `_SYSTEMD_USER_UNIT=`;
 for a manager started by hand,
-as `machine_setup_script` in
-`package/git-policy/cli.container-tests/src/service_manager_proof_machine.rs` starts one,
+as `machine_setup_script` in `package/git-policy/cli.container-tests/src/service_manager_proof_machine.rs` starts one,
 the record holds the unit under the system fields instead.
 Read with `journalctl --output=verbose -t mpm-shadow-prune` in that container:
 
@@ -97,7 +96,7 @@ which is also the user its system manager runs as;
 what was measured is the log line in section `Root cause`,
 and nothing tells the two apart in it.
 
-**The answers that write.**
+The answers that write.
 In `systemd 262`,
 a client's question about a unit can make the manager read the unit directory,
 and its record says so:
@@ -166,15 +165,15 @@ and it answered differently.
   so two units whose names share a prefix come back together;
   a window needs both ends,
   or it reads into the next step.
-- **Keep the manager's own record.**
+- Keep the manager's own record.
   Starting it with `--log-target=console --log-level=debug` and redirecting its
   output to a file gives the reload and cache lines,
   which the unit's journal never holds.
   Tradeoff:
   the debug record is large,
   so each reading needs a line watermark taken before the step.
-- **Ask about units after measuring,
-  and only with a query that loads nothing.**
+- Ask about units after measuring,
+  and only with a query that loads nothing.
   `systemctl --user list-units` answers for the manager's loaded units,
   which is `ListUnits` and loads nothing by definition;
   this round did not measure that it adds no line to the manager's record,
@@ -324,16 +323,16 @@ which must outlast every step
 
 ## What does not work
 
-- **`--user-unit=` for such a manager.**
+- `--user-unit=` for such a manager.
   The field it selects on is not set,
   whatever the unit did.
-- **`journalctl --user` in a container whose user manager runs as uid 0.**
+- `journalctl --user` in a container whose user manager runs as uid 0.
   It answers the system manager's lines as well,
   because the selector is the user and both are uid 0 in that container.
-- **Asking a manager what it knows before measuring what it does.**
+- Asking a manager what it knows before measuring what it does.
   Every question about a named unit is a load request,
   and a list of unit files reads the directory.
-- **A `timeout` around `podman run` as the way to end a container whose first process is a system manager.**
+- A `timeout` around `podman run` as the way to end a container whose first process is a system manager.
   The bound sends `SIGTERM`,
   the manager re-executes itself,
   and the client waits for ever:
@@ -346,7 +345,7 @@ which must outlast every step
 Nothing is filed,
 and this is a walk of the filing constraints for the record:
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No. `systemd.journal-fields(7)` calls `_SYSTEMD_USER_UNIT` "the unit name in the systemd user manager (if any)"
   (host pages,
   `/usr/share/man/man7/systemd.journal-fields.7.gz`),
@@ -354,13 +353,13 @@ and this is a walk of the filing constraints for the record:
   That a manager started by hand has no such unit of its own is a **reading** of the record quoted in section `Upstream filing decision`,
   not a separate measurement;
   `--user-unit=` selecting on that field is the field working as defined.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Not without inventing an identity for a manager that has no unit of its own.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   No:
   a user manager is meant to be started by `user@.service`,
   and the hand-started manager is this repository's fixture for a container with no session.
-- **Have we prototyped a minimal fix?**
+- Have we prototyped a minimal fix?
   Not reached.
   No tracker search was run,
   because no filing is proposed.

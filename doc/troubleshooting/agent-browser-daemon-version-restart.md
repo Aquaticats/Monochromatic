@@ -165,22 +165,22 @@ and restart to prevent reusing an incompatible daemon.
 Nothing in this investigation advances that resolved thread;
 post no comment and file no new issue.
 
-1.  **Upstream fault?**
+1.  Upstream fault?
     No. The observed restart is the merged compatibility behavior.
-2.  **Can upstream change it?**
+2.  Can upstream change it?
     Technically yes,
     but a different preservation design would be a new request,
     not a fix established by this incident.
-3.  **Supported use case?**
+3.  Supported use case?
     Named sessions and optional restore are supported;
     preserving an unconfigured session across a CLI upgrade was not established as a guarantee.
-4.  **Would upstream welcome a contribution?**
+4.  Would upstream welcome a contribution?
     Not assessed,
     because this is not a demonstrated fault;
     no issue or patch is proposed.
-5.  **Likely fix?**
+5.  Likely fix?
     No signal that maintainers want to revert the merged restart behavior.
-6.  **Minimal compatible upstream fix prototyped?**
+6.  Minimal compatible upstream fix prototyped?
     No. The consumer-side version preflight was verified instead;
     the upstream fix gate is not entered because constraint 1 fails.
 

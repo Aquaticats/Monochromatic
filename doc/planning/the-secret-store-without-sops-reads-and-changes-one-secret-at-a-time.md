@@ -240,7 +240,7 @@ Windows has nothing like it.
   0.9 ms on Alpine for the service and 2.3 ms for the group right,
   4.0 ms for the service under systemd on the same busy computer.
   Starting the service anew for each request took 36.9 ms.
-- **macOS**:
+- macOS:
   a program without extra rights saw the path of the program that connected to it.
   [launchd](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/CreatingLaunchdJobs.html)
   starts such services.
@@ -285,8 +285,8 @@ DeepSeek's search is in [a research page](../research/prior-art-for-a-local-secr
 The conclusions here are Claude's,
 and not decided.
 
-- **A service,
-  not a program with an extra right.**
+- A service,
+  not a program with an extra right.
   bubblewrap,
   which many sandboxes use,
   [always sets `no_new_privs`](https://github.com/containers/bubblewrap/blob/main/README.md).
@@ -294,31 +294,31 @@ and not decided.
   the one product found that does this on Linux,
   macOS and Windows,
   uses a different check on each.
-- **Never believe what a program says about itself.**
+- Never believe what a program says about itself.
   SPIRE refused to use a program's command line,
   because ["it might be used with a false sense of security"](https://github.com/spiffe/spire/issues/5860).
   A tool that runs inside Node.js or Python can only be told apart by its command line.
   So such a tool should be started by `secret`,
   which then knows what it started,
   and asking with an app password should be for apps that are a program file of their own.
-- **Hold on to the process,
-  not its number.**
+- Hold on to the process,
+  not its number.
   polkit calls checking by process number alone
   ["now known broken"](https://polkit.pages.freedesktop.org/polkit/PolkitUnixProcess.html),
   since numbers are reused.
   The trial does exactly that.
-- **A path in a folder your programs can write to proves little.**
+- A path in a folder your programs can write to proves little.
   Microsoft says to
   ["avoid creating path conditions for standard user writable locations, such as a user profile"](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/applocker/working-with-applocker-rules).
   An entry that begins with `~/` is such a path.
-- **Never fall back to something weaker.**
+- Never fall back to something weaker.
   Chrome's protection was bypassed because it
   ["silently falls back"](https://github.com/advisories/GHSA-763x-q553-5w8v) when its service could not be reached.
-- **Hashes alone are fine for app passwords that `secret` makes itself.**
+- Hashes alone are fine for app passwords that `secret` makes itself.
   OWASP calls SHA-256
   ["enough for a high-entropy random key"](https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html),
   with at least 128 bits of randomness.
-- **A pattern also covers what is added later.**
+- A pattern also covers what is added later.
   Kubernetes warns about this for its wildcards,
   [including things "created in the future"](https://kubernetes.io/docs/concepts/security/rbac-good-practices/).
   In sudo and AppArmor a simple wildcard stops at a slash;
@@ -358,12 +358,12 @@ What worked on both systems:
 What it taught,
 on CachyOS:
 
-- **A path can be faked without administrator rights.**
+- A path can be faked without administrator rights.
   A program can give itself a private view of the disk
   and put its own file at a listed path there.
   Checking the path alone gave it the secret.
   Checking that the running file is the very file at that path stopped it.
-- **A tool started by `secret` can be attacked from below.**
+- A tool started by `secret` can be attacked from below.
   In such a private view the listed tool stayed untouched,
   but the shell that runs it was swapped,
   and the thief got the secret.
@@ -371,7 +371,7 @@ on CachyOS:
   The cost:
   `secret run` does not work inside sandboxes that use one.
   Asking with an app password still did.
-- **`secret` has to be built in one piece.**
+- `secret` has to be built in one piece.
   Built the usual way,
   another program's code could be loaded into it through the environment,
   and the service trusts `secret`.
@@ -399,7 +399,7 @@ made-up keys,
 and no network.
 Nothing here is decided.
 
-**A list of apps does not protect a secret that a listed tool gives away.**
+A list of apps does not protect a secret that a listed tool gives away.
 An unlisted program was refused when it asked `secret`.
 Then it used the listed tools as anyone would,
 and had every key:
@@ -444,7 +444,7 @@ with a stand-in in the environment of every program:
 - `tofu` was tried without a provider,
   since that needs the network.
 
-**The Bazel model removes most of that weak spot.**
+The Bazel model removes most of that weak spot.
 [Bazel](https://bazel.build/run/client-server) starts its server when a client finds none,
 stops it after a time without use,
 and replaces it when the version differs.
@@ -469,15 +469,15 @@ Tried by Claude on 2026-12-24 with made-up keys and removed again:
 macOS 27.2.1 on arm64,
 and Windows 11 IoT Enterprise LTSC.
 
-- **macOS does all of it.**
+- macOS does all of it.
   `launchd` started the go-between at the first connection.
   It stopped when idle,
   came back as the new version and after being killed,
   and served five requests at once from a stop.
   A first use took about 170 ms and later ones about 16 ms,
   with the go-between written in Node.js.
-- **Windows does it for apps that ask,
-  not for the go-between.**
+- Windows does it for apps that ask,
+  not for the go-between.
   A service starts when a program opens its named pipe:
   about 60 ms from a stop,
   1 ms while running.
@@ -486,17 +486,17 @@ and Windows 11 IoT Enterprise LTSC.
   which is what a go-between needs.
   So there the go-between has to keep running;
   the one in Node.js used 47 MiB.
-- **The key stayed closed to ordinary programs on both.**
+- The key stayed closed to ordinary programs on both.
   On Windows a program without administrator rights could not read the store,
   stop the service or replace its files.
 - **Windows names the asking program**,
   but only when the service looks as the person who asks,
   the same as on Linux.
   An unlisted copy of the same program was blocked.
-- **The service's files must be on the Mac's own disk.**
+- The service's files must be on the Mac's own disk.
   macOS did not let a system service read files on an external drive,
   and that drive ignored who owns a file.
-- **A service that fails at its start is restarted without end on macOS**
+- A service that fails at its start is restarted without end on macOS
   while a program waits for it.
   The first try did that more than 4,600 times in under five minutes
   before it was stopped,
@@ -597,7 +597,7 @@ Other secrets need the real value in the program:
   The program has to be listed.
   Any program that can start it can then get the value:
   `psql` printed its password when asked to.
-- **A stand-in must never lock anything.**
+- A stand-in must never lock anything.
   `restic` made a backup with a stand-in as its passphrase without complaint.
   From the next shell it could not be opened any more.
   So the kind of each secret has to be stated,
@@ -744,7 +744,7 @@ not decided.
 Both put a label on a program when it starts,
 and a service can ask the kernel for the label of whoever connects.
 
-- **They tell two scripts of one interpreter apart.**
+- They tell two scripts of one interpreter apart.
   A listed Python script got the secret and another one was refused,
   on both systems.
   Until now `secret` only saw `python` or `node`.
@@ -752,18 +752,18 @@ and a service can ask the kernel for the label of whoever connects.
   as `python3 script.py` it had no label of its own.
   Two Node.js scripts were told apart the same way when this was recorded for
   [the page](the-secret-store-without-sops-recorded-in-use.html#labels).
-- **SELinux keeps the app password for its app.**
+- SELinux keeps the app password for its app.
   Another program of the same person could not read the password file,
   look at it or move it.
   AppArmor cannot do that:
   it only limits programs that have a rule set,
   so any other program still read the file.
-- **A rule set that only names an app is not enough.**
+- A rule set that only names an app is not enough.
   Code planted through the environment ran with the app's label on both.
   A rule set that also restricts the app stopped that.
-- **With restricting rules,
-  every attack that was tried failed on SELinux.**
-- **AppArmor needs two more things.**
+- With restricting rules,
+  every attack that was tried failed on SELinux.
+- AppArmor needs two more things.
   Any program without a rule set could claim the app's label,
   until `kernel.apparmor_restrict_unprivileged_unconfined` was set to 1.
   A private view of the disk also gave a thief's script the label,

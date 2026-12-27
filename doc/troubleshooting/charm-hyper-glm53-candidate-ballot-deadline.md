@@ -296,31 +296,31 @@ smaller review contract and receive its own validation.
 
 ### Upstream filing decision
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No.
     Hyper delivered active streams;
     the local client aborted them at its configured deadline.
     Consumer fit failed,
     but no provider defect was established.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Not established.
     No service defect or deciding provider implementation path is known.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Partly.
     Hyper documents Anthropic Messages,
     standard parameters,
     and SSE streaming,
     but makes no latency commitment for exhaustive translation ballots.
-4.  **Would the repository welcome our contribution?**
+4.  Would the repository welcome our contribution?
     Not applicable.
     Hyper exposes support email and Discord,
     but no public service source repository or issue tracker was found.
     GitHub issue and pull-request searches for the endpoint,
     model id,
     and timeout behavior found no duplicate.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Not established because no upstream fault or requested change is identified.
-6.  **Have we prototyped a minimal upstream fix?**
+6.  Have we prototyped a minimal upstream fix?
     No.
     There is no public provider implementation to patch,
     and changing the local deadline would not establish workload completion.

@@ -23,17 +23,17 @@ and the two items the design defers to its runbook step 10.
 
 ## Report metadata
 
-- **Status**:
+- Status:
   recommendation written,
   lifecycle phase "Scored";
   not adopted.
   Adoption is a separate action,
   and the design's Part 4 runbook owns the live steps.
-- **Subject**:
+- Subject:
   `@fastly/compute-js-static-publish` (the package the design calls the "static publisher")
   and the Compute JavaScript runtime it needs,
   `@fastly/js-compute`.
-- **Scope**:
+- Scope:
   serving this site's build output on a Fastly Compute service whose content lives in a KV Store,
   at `fastly.aquati.cat`,
   replacing the VCL service whose backend is `aquati.cat:443`
@@ -41,17 +41,17 @@ and the two items the design defers to its runbook step 10.
   "The Fastly side";
   decisions file,
   fifth round).
-- **Governing skill**:
+- Governing skill:
   `.agents/skills/choosing-technology/SKILL.md`,
   commit `64138ba3ba91c8ee5d924a185c7bd0714aa98a61`,
   SHA-256 `dc75776ad89fc29bbd4308115eeba7f570276fb64e912d8da8d837eabc79960e`.
-- **Compatibility fingerprint**:
+- Compatibility fingerprint:
   `ccf293f4391e70fdab6273905b7565fcea96acd67dfa4eafa75a1b147470567b`.
   Input and the script that computes it:
   `keep/compute-the-vet-report-fingerprint.ts` in the run's scratch folder,
   which expires a day after its last change;
   the input is reproduced under "The frozen basis".
-- **Report path**:
+- Report path:
   this file,
   named by the design's Part 2 step 11 control.
   The skill's own path convention is `doc/audit/tech-<subject>-vet-<date>.md`;
@@ -60,14 +60,14 @@ and the two items the design defers to its runbook step 10.
   (`SURVEY.visible-defects-of-a-build-of-main-2026-12-02.md`,
   `DESIGN.site-update-of-2026-12.md`),
   so the design's name is kept and the deviation is stated here rather than silently taken.
-- **Active audit owner**:
+- Active audit owner:
   the coordinating session that briefed this run;
   this run did the work and signs nothing as final.
-- **Prior compatible report**:
+- Prior compatible report:
   none.
   No file under `doc/audit/` or in this package names the publisher or a Compute service
   (`rg --files -g '*vet-20*' doc/audit` and the package's own file list).
-- **Lock**:
+- Lock:
   `~/temp/agent/technology-vet-locks/lock-fastly-static-publisher-vet-2026-12-03.lock`,
   taken before the first write,
   released by the run ending.
@@ -77,17 +77,17 @@ and the two items the design defers to its runbook step 10.
 Each claim carries what it rests on,
 in the skill's own three classes:
 
-- **measured**:
+- measured:
   a command this run executed,
   with the file under "Kept evidence" that holds its output.
-- **source**:
+- source:
   a line of the publisher's or the runtime's source or documentation,
   cited by path and line,
   read in the clone named under "Clone".
-- **documentation**:
+- documentation:
   a page of the producer's or the platform's own docs,
   cited by URL and section.
-- **stand-in**:
+- stand-in:
   a value or file made for the probe,
   and said so where it is defined.
 
@@ -386,7 +386,7 @@ and whether it produced a survivor:
     and `https://www.fastlylabs.com/`,
     which now redirects to the documentation's Labs entry instead of a terms page.
 
-**Saturation**:
+Saturation:
 source class 1 (the npm registry) was searched by its own search API over the term
 `static-publisher` and its 92,038 results were read by rank;
 the two entries that are this product or its predecessor are recorded above,
@@ -411,7 +411,7 @@ not discovered.
   measured in the registry metadata).
   The runtime is Apache-2.0.
   Both are compatible with this repository's own licences.
-  **Pass.**
+  Pass.
 - The publisher's first screen says it "is provided as a Fastly Labs product.
   Visit the Fastly Labs site for terms of use."
   (source:
@@ -476,14 +476,14 @@ not discovered.
   not a file committed to the repository
   (measured:
   `git ls-files` lists no `.wasm`).
-- **Not proved**:
+- Not proved:
   that the Wasm bytes rebuild identically from that commit.
   No reproducibility check exists in either project's CI that I found,
   and this run did not attempt a bit-for-bit rebuild.
   The mapping from source to artifact is attested and single-sourced;
   byte-level reproduction is unproven.
-  **Pass on source-to-artifact mapping;
-  reproducibility unproven and stated.**
+  Pass on source-to-artifact mapping;
+  reproducibility unproven and stated.
 - Registry signatures and attestations over the install:
   `npm audit signatures` reports "audited 174 packages",
   "174 packages have verified registry signatures",
@@ -595,16 +595,16 @@ fetched 2026-12-03):
 
 Measured against this build:
 
-- **Compiled package**:
+- Compiled package:
   `bin/main.wasm` is 17,481,078 bytes (16.7 MiB) of a 100 MB limit (measured),
   roughly six times of headroom,
   and it does not change between publishes:
   content is not in the binary.
-- **Largest value**:
+- Largest value:
   2,568,176 bytes,
   under a 25 MB limit by about ten times (measured,
   `static-publisher/storage-content/`).
-- **Items per publish**:
+- Items per publish:
   708 KV items for the whole `dist/` (706 file variants,
   one index,
   one settings document),
@@ -612,11 +612,11 @@ Measured against this build:
   well under the 25 MB value limit
   (measured,
   `kvstore.json` and `storage-content/index_live.json`).
-- **Writes per publish**:
+- Writes per publish:
   708 writes against 250,000 a month,
   so about 350 publishes a month would be the ceiling,
   against the design's one publish per release.
-- **Reads per request**:
+- Reads per request:
   a handful (settings,
   index,
   the asset's metadata and body) against 5 million a month;
@@ -624,7 +624,7 @@ Measured against this build:
   **Not measured**:
   the exact per-request read count on a deployed service;
   the design's `publish:verify` and the owner's step 10 would show it.
-- **Storage**:
+- Storage:
   about 21 MB after one publish of the 22 MB `dist/`,
   against 1 GB free (measured,
   `du`).
@@ -673,20 +673,20 @@ Inside the server:
 Two classes exist,
 and the design assumes three:
 
-- **Fingerprinted files**:
+- Fingerprinted files:
   `staticItems` matches the request pathname,
   and a match is worth `max-age=31536000` only.
   It is not `public`,
   not `immutable`,
   and not configurable further.
-- **Everything else**:
+- Everything else:
   no `Cache-Control` header at all.
   There is no setting that emits `no-cache`
   for HTML,
   feeds,
   the search index,
   the manifest or robots.
-- **Errors**:
+- Errors:
   `no-store`,
   which is what the design asks for.
 
@@ -868,7 +868,7 @@ Measured from `api.github.com` on 2026-12-03:
   then dependabot 11,
   `kpfleming` 10,
   `Pomax` 5.
-  **One maintainer is the project.**
+  One maintainer is the project.
   That is a bus factor of one for a package the mirror would depend on,
   mitigated only by it being Fastly's own product and by the content's portability.
 - Security reporting is a first-party address and process (`SECURITY.md`),
@@ -900,21 +900,21 @@ and not a project with a second maintainer to fall back on.
   Funding and business model:
   public company (`FSLY`),
   revenue from delivery and security.
-  **No effect on the score beyond what C4 already holds.**
-- **Outages**:
+  No effect on the score beyond what C4 already holds.
+- Outages:
   `https://www.fastlystatus.com/history` answered 403 to this run's `curl`,
   so the status history was not inspected.
   That is a source class left unread,
   stated rather than papered over.
   Nothing in this decision rests on an outage claim.
-- **Signup friction**:
+- Signup friction:
   not applicable,
   the owner's account exists (the VCL service is live today).
-- **Security and abuse history**:
+- Security and abuse history:
   `https://www.fastly.com/security` and `https://www.fastly.com/trust`
   are reachable and describe the disclosure process;
   no breach affecting this use was found in them.
-- **Direct operational domains that matter here**:
+- Direct operational domains that matter here:
   pricing stability (the price list above,
   fetched today);
   account enforcement (nothing recorded against this account in the repository);
@@ -925,7 +925,7 @@ and not a project with a second maintainer to fall back on.
   and purge APIs,
   both documented);
   geography (no restriction recorded).
-- **What would bite**:
+- What would bite:
   the publisher is a Labs product while Compute and KV Store are not.
   If Fastly drops the publisher,
   the service can keep serving the collection it already holds,
@@ -1371,9 +1371,9 @@ against KV Store's 1 GB free.
 
 ## Recommendation
 
-**Recommend A,
+Recommend A,
 approved at `@fastly/compute-js-static-publish` 8.1.1 with `@fastly/js-compute` 4.4.2 and `@fastly/cli` 17.2.0,
-with the conditions below.**
+with the conditions below.
 
 Every hard gate passed:
 licence,
@@ -1411,9 +1411,9 @@ each of which the design or the Fastly publish task has to carry:
 
 The design's Part 2 step 11 asks for a plain verdict.
 The verdict is:
-**it passes,
+it passes,
 with the conditions above,
-and the design's promise about cache headers is wrong about what the tool can do.**
+and the design's promise about cache headers is wrong about what the tool can do.
 
 ## Disagreements with the design and the decisions file
 
@@ -1421,8 +1421,8 @@ Each is reported,
 not changed here;
 the design and the decisions file are not this run's to edit.
 
-1.  **The dependency has no name in the design,
-    and the name in circulation does not exist.**
+1.  The dependency has no name in the design,
+    and the name in circulation does not exist.
     Design Part 3 and the decisions file's sixth round say "Fastly's static publisher";
     Part 2 step 10 names only the folder `package/ssg/aquati.cat/fastly-serve/`.
     The one name in circulation,
@@ -1432,7 +1432,7 @@ the design and the decisions file are not this run's to edit.
     The dependency is `@fastly/compute-js-static-publish`,
     so the design needs the name before its control ("the pinned dependency in
     `package/ssg/aquati.cat/fastly-serve/package.json` matches it") can be checked by anyone.
-2.  **The cache headers cannot come from the publisher's configuration.**
+2.  The cache headers cannot come from the publisher's configuration.
     The design says the mirrors carry their cache policy "in the publisher's configuration for Fastly" (design,
     "The cache headers the README promises").
     Measured:
@@ -1444,37 +1444,37 @@ the design and the decisions file are not this run's to edit.
     which is a design change and returns to the owner.
     I did not test that patch;
     it is a new code path.
-3.  **`.zst` companions have to be excluded on this mirror.**
+3.  `.zst` companions have to be excluded on this mirror.
     The design says the build release holds `dist/` with its `.zst` files and that "the mirrors compress on their own",
     and separately that the publisher's `rootDir` is `dist/`.
     Published as-is,
     the 187 `.zst` files become 187 public `application/octet-stream` URLs and 187 more KV items (measured).
-4.  **No cleanup or retention step exists in the design's Fastly plan.**
+4.  No cleanup or retention step exists in the design's Fastly plan.
     Each publish adds content-hashed blobs and a collection;
     `clean --delete-expired-collections` and an expiry rule are what bound that,
     and neither appears in the design's publish or rollback steps.
-5.  **"Promote the previous collection" names a command the plan has nothing for.**
+5.  "Promote the previous collection" names a command the plan has nothing for.
     `collections promote` copies a named collection to another name.
     The design publishes straight to `live`,
     so the rollback its
     own text describes is a republish of the older build to `live` (which `publish:fastly --build <older>` does),
     not a promote.
     The wording should say so.
-6.  **A missing app deploy would make the first publish look broken.**
+6.  A missing app deploy would make the first publish look broken.
     The design's `fastly` job publishes content;
     the service and its KV binding come from a deploy step that the runbook has to do first,
     and a publish against an unbound store fails at request time,
     not at publish time.
-7.  **`manifest.webmanifest` differs from the origin.**
+7.  `manifest.webmanifest` differs from the origin.
     The origin (Caddy) sends a manifest content type;
     the mirror sends `application/octet-stream` unless the publish task adds a `contentTypes` entry.
     That is visitor-visible in a browser that refuses the manifest.
-8.  **Byte ranges are not honoured.**
+8.  Byte ranges are not honoured.
     A `Range` request gets the whole file with 200 (measured on the PDF).
     The origin honours ranges.
     This is a difference the design's sweep will not catch,
     because it fetches whole pages.
-9.  **The design's Part 5 item 6 is already answered**:
+9.  The design's Part 5 item 6 is already answered:
     the publisher does serve the not-found page to a request that accepts HTML,
     and does not to one that sends `Accept: image/*`,
     and `autoIndex` resolves `/en` to `en/index.html` (measured).

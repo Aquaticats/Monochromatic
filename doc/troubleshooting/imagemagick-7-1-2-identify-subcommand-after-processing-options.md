@@ -95,21 +95,21 @@ Searches of `ImageMagick/ImageMagick` issues and pull requests for
 `NoDecodeDelegateForThisImageFormat identify` and `identify subcommand decode delegate` returned no matching threads.
 No upstream filing is warranted:
 
-1.  **Upstream fault:**
+1.  Upstream fault:
     The behavior follows the documented CLI grammar,
     with the command name first
     and the last argument as an output filename;
     this is an invocation error.
-2.  **Fixability:**
+2.  Fixability:
     ImageMagick could add a later subcommand form,
     but none is documented as expected.
-3.  **Supported use case:**
+3.  Supported use case:
     Not established.
-4.  **Contribution policy:**
+4.  Contribution policy:
     No project contribution-policy claim is needed because there is no defect to report.
-5.  **Expected upstream response:**
+5.  Expected upstream response:
     None indicated.
-6.  **Tested upstream fix:**
+6.  Tested upstream fix:
     None.
     The diagnosis is a corrected invocation,
     not an upstream patch.

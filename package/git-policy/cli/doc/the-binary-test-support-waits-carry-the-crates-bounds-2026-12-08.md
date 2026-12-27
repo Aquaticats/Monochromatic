@@ -329,7 +329,7 @@ so their commit and their status stand in the round's own record of the call rat
 - `keep/rented-test-binary-07-whole-binary-folder.log`,
   `native:rented:test:binary` with the filter `binary::`,
   `0 tests run: 0 passed, 1561 skipped`.
-  **That filter matched nothing.**
+  That filter matched nothing.
   The executable's test target is `native_binary`,
   and the module paths inside it never carry the source folder's name (`fault_run::`,
   `support::`,
@@ -502,7 +502,7 @@ name folders this round does not touch and stand on `main` before it.
 
 ## Lines outside test files
 
-**0 added and 0 removed.**
+0 added and 0 removed.
 All 19 Rust files this round changed are compiled for tests only:
 `src/binary/binary_tests.rs` declares each of them behind a `#[path]` line of the `native_binary` test target,
 and `cargo check --all-targets` covers them without one of them reaching the release executable.
@@ -560,8 +560,8 @@ The ledger is data rather than code:
 
 ## What the round chose that the brief left open
 
-- **The bound of a command no crate constant names:
-  the shared backstop.**
+- The bound of a command no crate constant names:
+  the shared backstop.
   Eleven sites start a program the crate states no bound for:
   the step-21 fixture's own run and the mount it makes,
   the removal arm's Git query and the sweeper it stops,
@@ -584,9 +584,9 @@ The ledger is data rather than code:
   to end a hang sooner by minutes on a class of commands that never hung,
   and the narrower figure would be a wall clock a loaded host can reach,
   which is the defect issue 6479 recorded for `NATIVE_GIT_BOUND_SECONDS`.
-- **`output_of_the_wait`,
+- `output_of_the_wait`,
   a new face in `binary_support_observation_bound.rs`,
-  and `LineBound::kept_for` beside `LineBound::UNSTATED`.**
+  and `LineBound::kept_for` beside `LineBound::UNSTATED`.
   The ZFS step-21 add needs the child it started (to mount at the moment the intent appears) and both pipes.
   The round added `wait_under_bound`'s answer as an `Output` there,
   rather than write the twelve lines at the site,
@@ -600,7 +600,7 @@ The ledger is data rather than code:
   a new file,
   a `mod` line in `binary_tests.rs` and a `pub(super)` surface to keep,
   for one method.
-- **`Watch::wait` became `Watch::wait_for_an_event`.**
+- `Watch::wait` became `Watch::wait_for_an_event`.
   The guard's `.wait(` spelling is a child wait's,
   and this method is `poll(2)` on an inotify queue that already takes the caller's `timeout`.
   The way not taken:
@@ -608,7 +608,7 @@ The ledger is data rather than code:
   What that would cost:
   an entry that excuses a site for ever,
   where the rename makes the code say what it does and leaves the guard reading the shape it was written for.
-- **`native_git_output` waits `REAPING` past its line's bound.**
+- `native_git_output` waits `REAPING` past its line's bound.
   The brief says a bound comes from a constant the crate carries,
   and here the crate carries the line's bound;
   the round added the harness's own reap window,
@@ -617,7 +617,7 @@ The ledger is data rather than code:
   the bare line bound,
   which loses the sentence that names the command and the bound on four controls (measured:
   log 08 against log 10).
-- **The report is a page of this package as well as the run's `keep/`.**
+- The report is a page of this package as well as the run's `keep/`.
   The way not taken:
   `keep/` alone.
   What that costs:

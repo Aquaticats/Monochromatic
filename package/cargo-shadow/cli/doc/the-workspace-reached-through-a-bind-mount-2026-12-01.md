@@ -276,17 +276,17 @@ which is the folder a person has to mount.
 
 ### What it gives up, and the way not taken
 
-- **A bind whose file system has no mount left in the table leads nowhere.**
+- A bind whose file system has no mount left in the table leads nowhere.
   The bind holds that file system alive and shows its folders,
   so what is missing below it is missing;
   the machine's experiment above is that state,
   and a control holds the reading's answer for it.
-- **One bind deep.**
+- One bind deep.
   A bind mount that stands among the folders above where another bind leads is passed over as mounted,
   because the walk over where a bind leads asks about a second one only as a mount of a live file system.
   I can construct no state in that shape that carries a wrong removal,
   because such a bind holds its own file system alive.
-- **It keeps more than it removes in one state.**
+- It keeps more than it removes in one state.
   A workspace deleted from a folder that stands below a dataset's bare mount point,
   and shown through a bind to that folder,
   is kept while the record's line for the dataset is there:

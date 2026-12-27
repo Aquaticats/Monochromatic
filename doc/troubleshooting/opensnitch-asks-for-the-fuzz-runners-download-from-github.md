@@ -2,8 +2,7 @@
 
 ## Symptom
 
-OpenSnitch shows a prompt saying
-`run_fuzz_container is connecting to github.com on TCP port 443`.
+OpenSnitch shows a prompt saying `run_fuzz_container is connecting to github.com on TCP port 443`.
 The fuzz command waits until someone answers.
 
 ## Root cause
@@ -36,8 +35,7 @@ The test now names a proxy address nothing listens on and makes no connection to
 - [An allow rule][rule] installed as `/etc/opensnitchd/rules/000-allow-monochromatic-fuzz-runner-to-github.json`,
   root-owned,
   mode `600`.
-  It lets this program reach github.com and `*.githubusercontent.com` on port 443
-  from the checkout,
+  It lets this program reach github.com and `*.githubusercontent.com` on port 443 from the checkout,
   its worktrees and the shared Cargo build folder.
   Tradeoff:
   any program built at those paths under that name gets the same access.

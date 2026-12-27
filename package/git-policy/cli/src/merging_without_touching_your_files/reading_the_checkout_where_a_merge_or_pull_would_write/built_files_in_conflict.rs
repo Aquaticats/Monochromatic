@@ -48,8 +48,9 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::Session;
 /// The separate folder,
 /// its snapshots and its built-file reader.
-use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::built_files_in_conflict_folder::{
-    materialize_build_folder,
+use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::built_files_in_conflict_folder::materialize_build_folder;
+/// The bytes and Git mode of one built file a merge takes into its tree.
+use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::built_files_in_conflict_folder_built_file_bytes_and_mode::{
     read_built_file,
     built_file_mode,
 };

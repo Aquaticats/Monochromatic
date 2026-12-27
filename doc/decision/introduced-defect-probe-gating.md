@@ -29,31 +29,38 @@ and if so what the pipeline should do at the moment it corroborates damage.
 Ranked best first,
 with the reason deciding each adjacent pair.
 
--   **Stay in shadow mode.**
-    Chosen.
-    Preserves every correct fix,
-     and the measurement that would settle the question is already scheduled at no extra quota.
-    Costs the single corroborated region across 83 continuing to ship.
--   **Fall back to the runner-up editor candidate.**
-    Preserves a repair at no new model calls,
-     since every candidate was already produced,
-     judged,
-     and checked in that round.
-    Rejected because it still acts on an unmeasured error rate,
-     and the measurement is close enough that deciding now buys nothing waiting does not.
--   **Salvage the surviving subset.**
-    Drops the confirmed-defective operations,
-     reapplies the rest from the original target,
-     revalidates.
-    Ranked below the fallback because it costs a full extra round of judging,
-     checking,
-     probing,
-     and selection per trigger,
-    to buy the one region's worth of preserved repair seen across nine entries.
--   **Reject the whole chunk.**
-    Simplest to implement and never ships a flagged repair.
-    Ranked last because observed chunks resolve 9/9 to 17/17 accepted issues,
-     so it discards many good repairs to remove one suspect region.
+### Stay in shadow mode
+
+Chosen.
+Preserves every correct fix,
+ and the measurement that would settle the question is already scheduled at no extra quota.
+Costs the single corroborated region across 83 continuing to ship.
+
+### Fall back to the runner-up editor candidate
+
+Preserves a repair at no new model calls,
+ since every candidate was already produced,
+ judged,
+ and checked in that round.
+Rejected because it still acts on an unmeasured error rate,
+ and the measurement is close enough that deciding now buys nothing waiting does not.
+
+### Salvage the surviving subset
+
+Drops the confirmed-defective operations,
+ reapplies the rest from the original target,
+ revalidates.
+Ranked below the fallback because it costs a full extra round of judging,
+ checking,
+ probing,
+ and selection per trigger,
+to buy the one region's worth of preserved repair seen across nine entries.
+
+### Reject the whole chunk
+
+Simplest to implement and never ships a flagged repair.
+Ranked last because observed chunks resolve 9/9 to 17/17 accepted issues,
+ so it discards many good repairs to remove one suspect region.
 
 ## Why the measured evidence points at deferral
 

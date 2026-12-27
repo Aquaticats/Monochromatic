@@ -121,10 +121,8 @@ Since 2026-12-19 the committed `BUILD` files are the task source and the task ge
 The unit tests in `src/build-cache-scope.unit.test.ts` guard the committed targets:
 every checkout-writing build,
 Cargo,
-generator and build-chain target must not use a
-cross-checkout `cache_scope="success"`,
-and a stand-in package in two checkouts must write its
-built file in both.
+generator and build-chain target must not use a cross-checkout `cache_scope="success"`,
+and a stand-in package in two checkouts must write its built file in both.
 The same test checks the committed targets whose responses stay cached across checkouts.
 
 `src/no-task-lists-a-folder-while-it-is-built.unit.test.ts` guards the lists a task names.
@@ -200,5 +198,4 @@ with nothing to run beside it.
 
 Status:
 unapproved and non-final;
-updated for step 5 of [`doc/planning/the-end-of-mise.md`](../../../doc/planning/the-end-of-mise.md)
-and issue 7129.
+updated for step 5 of [`doc/planning/the-end-of-mise.md`](../../../doc/planning/the-end-of-mise.md) and issue 7129.

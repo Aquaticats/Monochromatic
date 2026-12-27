@@ -151,35 +151,43 @@ and their 25 controls passed in both runs.
 
 ## Verified workarounds
 
-- **Pair every limit with `leave_free(room)`.**
-  `leave_free` opens until `EMFILE`,
-  which fills every gap below the limit,
-  then gives `room` of them back and probes that the next open is refused.
-  It therefore makes the room exactly `room`,
-  whatever the table held before it,
-  and it reports a limit set from a stale count at the point that limit was set.
-  Its tradeoff:
-  the descriptors it holds stay open for as long as the step runs,
-  so a step that needs more room than the fill leaves must be given a larger `room`.
-- **Drop the held descriptors before `restore_limit`.**
-  `restore_limit` only raises the soft limit back,
-  so a control that restored it while still holding the fill's descriptors would keep them across the restore.
-  The sites this round mended drop them first.
-- **Set the limit from the highest descriptor number instead of the count.**
-  `highest + 1 + room` is also exact and needs no fill.
-  The cost is a second helper that reads `/proc/self/fd` for the highest number,
-  and it proves nothing about the room it set,
-  where `leave_free` refuses an `EMFILE` that did not come from the limit.
+### Pair every limit with `leave_free(room)`
+
+`leave_free` opens until `EMFILE`,
+which fills every gap below the limit,
+then gives `room` of them back and probes that the next open is refused.
+It therefore makes the room exactly `room`,
+whatever the table held before it,
+and it reports a limit set from a stale count at the point that limit was set.
+Its tradeoff:
+the descriptors it holds stay open for as long as the step runs,
+so a step that needs more room than the fill leaves must be given a larger `room`.
+
+### Drop the held descriptors before `restore_limit`
+
+`restore_limit` only raises the soft limit back,
+so a control that restored it while still holding the fill's descriptors would keep them across the restore.
+The sites this round mended drop them first.
+
+### Set the limit from the highest descriptor number instead of the count
+
+`highest + 1 + room` is also exact and needs no fill.
+The cost is a second helper that reads `/proc/self/fd` for the highest number,
+and it proves nothing about the room it set,
+where `leave_free` refuses an `EMFILE` that did not come from the limit.
 
 ## What does not work
 
-- **Counting only the open descriptors on a table with gaps.**
-  It is what this doc is about:
-  the count says nothing about the numbers.
-- **Relying on the child test process starting with a full table.**
-  The child keeps every descriptor the test binary holds without `FD_CLOEXEC`,
-  and the binary gets its own table from whatever started it,
-  which on an editor's terminal is sparse.
+### Counting only the open descriptors on a table with gaps
+
+It is what this doc is about:
+the count says nothing about the numbers.
+
+### Relying on the child test process starting with a full table
+
+The child keeps every descriptor the test binary holds without `FD_CLOEXEC`,
+and the binary gets its own table from whatever started it,
+which on an editor's terminal is sparse.
 
 ## Upstream filing decision
 

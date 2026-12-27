@@ -1,6 +1,6 @@
 # Files the aquati.cat server installs for its updates
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 These are the files the server's one-time setup fetches with `curl`,
 so nothing has to be pasted or copied over SSH:
 the owner may have only a virtual terminal on the server.

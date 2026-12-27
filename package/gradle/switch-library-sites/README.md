@@ -118,8 +118,7 @@ and ends the build as before.
   the speed test compares Gradle's own total build time from its profile report,
   five turns each with and without the script in one Gradle daemon:
   five runs on a rented Google Cloud `n2-standard-2` (2 vCPUs,
-  8 GiB) measured 0.97 to 1.03 times the build without
-  it,
+  8 GiB) measured 0.97 to 1.03 times the build without it,
   with the fastest turn 1038 to 1098 ms against 1022 to 1080 ms.
   The test's bound is 1.6.
 

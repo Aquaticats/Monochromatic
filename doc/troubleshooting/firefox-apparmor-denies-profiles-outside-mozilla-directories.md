@@ -42,8 +42,7 @@ and `@{user_config_dirs}` is `@{HOME}/@{XDG_CONFIG_DIR}`
 so neither variable follows the process `HOME` or `XDG_CONFIG_HOME` environment.
 Firefox creates `lock` and other profile files under `--profile`.
 When that path is under the build tree or scratch,
-the AppArmor denial makes Firefox report a profile lock failure as
-`Firefox is already running`.
+the AppArmor denial makes Firefox report a profile lock failure as `Firefox is already running`.
 
 The legacy `~/.mozilla/firefox` root exists only when the profile or a test created it,
 and its mere existence makes Firefox 147 and later choose the legacy root
@@ -62,8 +61,7 @@ with `--new-instance` produced the `Close Firefox` dialog and no page,
 while `/usr/bin/firefox` ran the next arm with the same binary and session.
 
 Working catalog:
-a unique throwaway profile at
-`/home/user/.config/mozilla/nws-orca-firefox-<pid>`,
+a unique throwaway profile at `/home/user/.config/mozilla/nws-orca-firefox-<pid>`,
 with temporary `HOME` in the build directory and `XDG_CONFIG_HOME` and
 `XDG_CACHE_HOME` inside the profile's allowed directory,
 opened the local `data:` page and Orca spoke `Orca Browser Page` and `Speak Target button`.
@@ -89,8 +87,7 @@ it is not the user's real profile and it does not create `~/.mozilla/firefox`.
 Another allowed location is `/tmp/firefox` (`/etc/apparmor.d/abstractions/app/firefox:121-125`),
 but repository scratch rules forbid fixtures in `/tmp`.
 
-The long-term host fix is a rule under `/etc/apparmor.d/local/firefox`
-allowing the chosen test root;
+The long-term host fix is a rule under `/etc/apparmor.d/local/firefox` allowing the chosen test root;
 that is a host policy change and was not made by this task.
 
 ## What does not work

@@ -1,8 +1,8 @@
 # The `zfs-step-22-measurements` driver's round, measured 2026-11-29
 
-**This work is unapproved and non-final.
+This work is unapproved and non-final.
 It was done and checked by an agent,
-and the owner declares completion.**
+and the owner declares completion.
 It reports what one measurement round measured,
 what it could not measure,
 and why,
@@ -568,16 +568,16 @@ the run and what it holds.
 - **No arm at a job count above one**,
   for the reason in the section on `inside-b3-16-flex`:
   the rule derives one job for this build at that size.
-- **No `image-build` step**:
+- No `image-build` step:
   the shared image's tag stood when this round started.
-- **No run is missing**:
+- No run is missing:
   each of the three arms has two runs in `summary.tsv`,
   and no arm was reduced to one.
-- **No `wait-for-room` step**:
+- No `wait-for-room` step:
   no create met a region without room,
   so `steps.tsv` holds none;
   the waits that did happen are the two for a slot.
-- **The job count above one on a bigger size**:
+- The job count above one on a bigger size:
   the page's rule derives one job for this build,
   so no arm here ran two.
   What two jobs would have cost is not measured,
@@ -688,14 +688,14 @@ What it gives up:
 None of these is a request for a decision this round could take.
 Each is named with what it would cost and the way not taken.
 
-1. **Whether a driver's own refusal should stay a refusal.**
+1. Whether a driver's own refusal should stay a refusal.
    This driver reads the host's side of a libvirt share (`e2e/step-22-arms/host-shared-log.ts`),
    so no rented machine can run it at all.
    Reading the same log through `mvm pull` instead would put an `ssh` round trip inside a poll that runs for the length of a long build,
    and nothing has measured that;
    the way not taken is to leave it as it is,
    and the cost is that this driver's arms cannot be measured on the backend every guest round now uses.
-2. **Whether a measurement round may name a job count above one for a build whose one-job peak is 6.89 GiB.**
+2. Whether a measurement round may name a job count above one for a build whose one-job peak is 6.89 GiB.
    The page's rule gives one job on `b3-16-flex`;
    the way not taken is two jobs with a larger reserve broken,
    and the cost is that no arm here shows what four vCPUs would buy.

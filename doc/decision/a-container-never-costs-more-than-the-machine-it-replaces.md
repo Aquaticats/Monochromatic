@@ -35,7 +35,7 @@ and a container goes first only where it costs the same.
 **Written by Claude**;
 no owner acceptance of these details is cited.
 
-- **Beam's containers run on the spot tier.**
+- Beam's containers run on the spot tier.
   They cost 0.28 USD only because `beam container create` has no flag for the tier
   and Beam then takes the account's default,
   `performance`.
@@ -47,14 +47,14 @@ no owner acceptance of these details is cited.
   where the company has one limit for containers and machines**,
   as Beam has:
   it has room only when the cheaper machine has it too.
-- **A dearer container elsewhere waits in the order of its price.**
+- A dearer container elsewhere waits in the order of its price.
   That is Google's Cloud Run,
   at 0.3168 USD for the same size.
   It has [a limit of its own](https://docs.cloud.google.com/run/quotas),
   so it can have room when no machine has.
 - **Every company's list is read before the first offer is asked**,
   because the cheapest is known only then.
-- **A full quota leaves out only the offers that draw on it.**
+- A full quota leaves out only the offers that draw on it.
   Google counts each machine family in each region by itself:
   C3,
   the cheapest that day,
@@ -62,10 +62,10 @@ no owner acceptance of these details is cited.
   read from the project on 2026-12-25.
   So the next region is asked at nearly the same price
   before a dearer place elsewhere.
-- **Nobody waits at a full company while another has room.**
+- Nobody waits at a full company while another has room.
   A wait the caller allows is spent when no offer is left.
-- **A job that names a container image goes to no machine.**
-- **A job that could have run in a container keeps nothing at Google when a machine takes it.**
+- A job that names a container image goes to no machine.
+- A job that could have run in a container keeps nothing at Google when a machine takes it.
   A machine's `run-commit` keeps a disk that is billed until somebody removes it,
   and the caller of a container job does not know of one.
 
@@ -85,8 +85,7 @@ and Amazon's offers go through it like the others.
 - `create` and `run` wait for every company's list before they start anything:
   on 2026-12-25 Google Cloud's took 2 to 3.5 seconds and Amazon's 15.
 - The hourly price leaves out how long a machine is prepared before the job starts.
-  In `run-commit` runs with 8 processors that day
-  Google Cloud took 84 and 129 seconds,
+  In `run-commit` runs with 8 processors that day Google Cloud took 84 and 129 seconds,
   from its stored image of the day,
   and Amazon 378 and 410,
   where every run installs all tools.

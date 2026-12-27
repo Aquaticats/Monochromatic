@@ -72,8 +72,7 @@ It keeps the present transitive rule for a package whose files or manifest the g
     the root `BUILD` or a lock reaches them all,
     or a file the job itself runs changed.
 
-The files the job itself runs are read from the commit under test by
-`ci-push-checks-package-tests-job-files.ts`.
+The files the job itself runs are read from the commit under test by `ci-push-checks-package-tests-job-files.ts`.
 They are the programs the job's steps and composite actions start,
 the programs the preparation and every package's type check and test targets start,
 the program on the job's search path,
@@ -149,8 +148,7 @@ The rest of `package/monorepo-task/core-exec` is tested like any other package.
   `ci-push-checks-package-tests-import-graph.unit.test.ts`,
   `ci-push-checks-package-tests-import-selection.unit.test.ts`,
   `ci-push-checks-package-tests-import-guard.unit.test.ts`,
-  `ci-push-checks-package-manifests-version-only.unit.test.ts` and
-  `ci-push-checks-package-tests.unit.test.ts`.
+  `ci-push-checks-package-manifests-version-only.unit.test.ts` and `ci-push-checks-package-tests.unit.test.ts`.
 
 ## What was measured on the recorded ranges
 

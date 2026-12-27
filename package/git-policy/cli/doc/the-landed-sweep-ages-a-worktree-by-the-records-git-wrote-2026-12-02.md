@@ -518,18 +518,18 @@ and this change makes no answer to it.
 
 ## What this round did not verify, and why
 
-- **No end-to-end sweep.**
+- No end-to-end sweep.
   Both controls make the sweep's state in process and call `why_the_worktree_stays` with a table they wrote.
   A real wrapped merge removing a worktree the wrapper made on btrfs was not run,
   so that claim rests on the control and the one code path it covers.
-- **The branch's `repair` reading.**
+- The branch's `repair` reading.
   This round read the `move` arm once on btrfs and no `repair`,
   and the change does not rest on either.
-- **The workstation's ZFS clone route.**
+- The workstation's ZFS clone route.
   No dataset clone was made,
   so this round cannot say what birth time such a folder carries.
   The fix removes the folder's birth time from the question on every filesystem.
-- **A real filesystem without birth times.**
+- A real filesystem without birth times.
   The state is covered by a control arming the crate's own `BirthTimes::Hidden` hook,
   and no such filesystem was read here.
 - **The whole library suite**,
@@ -537,8 +537,8 @@ and this change makes no answer to it.
 
 ## What this round chose that its brief did not decide
 
-- **One record,
-  not two.**
+- One record,
+  not two.
   The made time is the registration's birth time only.
   Not taken:
   the branch's worktree `.git` file and its `min` of the two reads.

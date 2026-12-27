@@ -1,7 +1,7 @@
 # The checkout migration and the bytes a deletion proves
 
 Status:
-**unapproved and non-final.**
+unapproved and non-final.
 Written by the round for issue 6420 on the branch
 `fix/git-policy-cli-issue-6420-the-checkout-migration-loses-no-data-in-the-four-ways-its-issue-names`,
 which was made from `main` at `0aca455570`;
@@ -15,7 +15,7 @@ and what stays open.
 
 `C` stands for `src/native/subvolume/`.
 
-1.  **An entry of the old tree whose time went backwards and whose bytes are newer.**
+1.  An entry of the old tree whose time went backwards and whose bytes are newer.
     The carry of `--remove-old` is `Run::pass_late` (`C/subvolume_run.rs:320`),
     an update-only pass called by `carry_late_writes` (`C/subvolume_rollback_carry_back.rs:101`),
     which `remove_old_tree_seamed` runs (`C/subvolume_rollback_removal.rs:105`),
@@ -28,18 +28,18 @@ and what stays open.
     and went with the old tree at exit status 0.
     `--rollback` reached the same state from the other side:
     its carry-back is an update-only pass from the checkout into the original tree (`C/subvolume_rollback_swap.rs:115`).
-2.  **A write that keeps the size and the time.**
+2.  A write that keeps the size and the time.
     The second test of that decision was `file_is_equal` (`C/subvolume_sync_copy_one_entry.rs:190`),
     which compares size,
     modification time to the nanosecond and the mode bits
     (`C/subvolume_sync_pass_state_and_checks.rs:224`).
-3.  **A write that lands in the listing window.**
+3.  A write that lands in the listing window.
     `Pass::visit` reads each child's metadata from the listing,
     and `handle_child` judges the entry by it (`C/subvolume_sync_source_child.rs:36`),
     so a write between the listing and the entry's own turn left the entry looking equal to its copy.
     Two names of one hard-linked file share an inode,
     so the same window lost the bytes under both.
-4.  **A file turned into a named pipe after the listing.**
+4.  A file turned into a named pipe after the listing.
     `Pass::copy_file` opened the source with `File::open` (`C/subvolume_sync_copy_one_entry.rs:210`),
     and opening a pipe for reading waits for a writer that may never come,
     while the last delta holds `.git/index.lock`:

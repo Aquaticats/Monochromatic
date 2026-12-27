@@ -109,8 +109,7 @@ The command through the guest agent returned the machine name.
 The active name still belonged to the template and the registry held the requested next name.
 At `31d5e3e4a2f` the ready message test failed on the serial hint.
 At `d3e76711d0c` it passed using PowerShell.
-[Registry run 50912845387](https://github.com/Aquaticats/Monochromatic/actions/runs/50912845387)
-published `0.0.177`.
+[Registry run 50912845387](https://github.com/Aquaticats/Monochromatic/actions/runs/50912845387) published `0.0.177`.
 Codex installed that package without checkout source,
 created a new Windows guest and ran its printed `Get-Date` command successfully.
 The branch scanner returned `0`,

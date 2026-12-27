@@ -160,8 +160,7 @@ pub(super) fn check_programs(
 }
 
 /// What:
-///     `check_recording` reports whether Windows records refused connections and whether
-///     the stopped list can be read.
+///     `check_recording` reports whether Windows records refused connections and whether the stopped list can be read.
 /// Why:
 ///     Without recording the stopped list stays empty,
 ///     and a service that refuses or stays silent explains why the list cannot be checked.

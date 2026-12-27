@@ -46,7 +46,7 @@ Each probe ran under `systemd-run --user --scope --slice=agent-work.slice` with 
 
 ### Finding 1 (High): `egrep` and `fgrep` never run through the shadow
 
-**Holds.**
+Holds.
 Shown by a run:
 with the real `egrep` (GNU's four-line script ending `exec grep -E "$@"`) behind the shadow's `grep` link,
 `egrep needle a.txt` prints GNU's obsolescence warning and then
@@ -67,7 +67,7 @@ Brief:
 
 ### Finding 2 (High): `rg -f - PATH` and `rg --in - PATTERN` are refused with a wrong explanation
 
-**Holds.**
+Holds.
 Shown by a run:
 `printf 'needle\n' | rg -f - a.txt`,
 `--file=- a.txt`,
@@ -86,7 +86,7 @@ together with finding 3.
 
 ### Finding 3 (Medium): value flags missing from the lists give false refusals and a missed refusal
 
-**Holds.**
+Holds.
 Shown by runs:
 `printf x | rg -G '*.txt' needle` and `printf x | rg --max-bytes 10000 needle` print nothing and exit 1 for the real `rg` and are refused with status 2 through the shadow;
 at a repository root `rg --hidden needle` is refused with status 2 and `rg --hidden --max-bytes 100000 needle` runs and prints the matches in hidden files with status 0.
@@ -106,7 +106,7 @@ and briefed together with finding 2 because both are one rewrite of how `describ
 
 ### Finding 4 (Medium): links in other worktrees dangle after this upgrade
 
-**Holds.**
+Holds.
 Shown by the lines and by a measurement,
 not by the review's own count:
 `src/cli.rs:155` (`env::current_exe()`) and `src/link.rs:220` (`symlink(executable, &link_path)`).
@@ -129,7 +129,7 @@ Brief:
 
 ### Finding 5 (Medium): a corrupt ELF named like the tool ends as a shell message with status 127
 
-**Holds.**
+Holds.
 Shown by a run:
 a file of the ELF magic followed by garbage,
 named `grep` and executable,
@@ -148,7 +148,7 @@ the exec path must produce the crate's line before any sentence about that line 
 
 ### Finding 6 (Medium): a file with an execute bit the user cannot use stops the search
 
-**Holds.**
+Holds.
 Shown by runs:
 a copy of `grep` of mode `011` behind the shadow ends the search with
 `search-shadow: could not start <path>: Permission denied (os error 13)` and status 126,
@@ -186,7 +186,7 @@ Brief:
 
 ### Finding 8 (Medium): the README says the shadow caps its own output
 
-**Holds.**
+Holds.
 Shown by a run and by a search:
 a tree of 100 files holding 20,000 matching lines,
 with no `.git`,
@@ -205,7 +205,7 @@ Brief:
 
 ### Finding 9 (Low): the real tool gets its full path as `argv[0]`
 
-**Holds.**
+Holds.
 Shown by runs:
 `grep needle no-such-file` prints `grep: no-such-file: No such file or directory` directly and `/usr/bin/grep: no-such-file: ...` through the shadow,
 both with status 2;
@@ -246,7 +246,7 @@ Brief:
 
 ### Finding 11 (Low): the refused-start line never says what to type, and misleads when the file exists
 
-**Holds.**
+Holds.
 Shown by a run:
 a 27-byte script named `grep` whose interpreter is `/nonexistent/interpreter`,
 behind the shadow,
@@ -263,7 +263,7 @@ briefed with finding 5.
 
 ### Finding 12 (Low): the README says "of any version"; `0.2.2` carries no identity
 
-**Holds.**
+Holds.
 Shown by a run with the released program:
 `gh release download monochromatic-search-shadow-v0.2.2 --pattern '*x86_64*'`,
 its binary named `rg`,
@@ -281,7 +281,7 @@ Brief:
 
 ### Finding 13 (Low): `link` rewrites a non-UTF-8 directory argument and links somewhere else
 
-**Holds.**
+Holds.
 Shown by a run:
 `search-shadow link /path/linkdir<0xFF>` printed seven `linked /path/linkdir<U+FFFD>/...` lines and exited 0,
 and the listing then held `linkdir` followed by bytes `357 277 275`,
@@ -357,43 +357,50 @@ which the #6784 brief leaves to it and names.
 
 ## Decisions this round made that the brief did not
 
-- **Grouping.**
-  The owner's decision is that every finding is filed and gets a round.
-  This round filed one issue per finding and put
-  three pairs into one brief each where one change fixes both and fixing one alone would leave the other's evidence unusable.
-  The way not taken is one brief per finding:
-  fourteen rounds,
-  two of which would change the same function and the same file respectively
-  and would each need the other's change to show their control.
-  What that costs is two rounds' merge order and a shared commit for a pair.
-- **Finding 8's scope.**
-  The issue is filed and the brief is a docs brief:
-  the README must stop claiming a cap nothing builds,
-  and must record the owner's answer as unbuilt with what building it would cost.
-  The way not taken is a brief that builds the cap:
-  it needs a child process and a pipe,
-  which the crate's own README rules out,
-  so it would change the crate's design on this round's judgement rather than the owner's.
-  What that costs is that the cap stays unbuilt,
-  and a person reading the README learns that instead of getting the cap.
-- **Where finding 4's repair belongs.**
-  The brief asks for what this crate can do and puts the toolchain side to the owner in the round's report,
-  because the plan's postinstall and the version folder's removal are the toolchain manager's,
-  and this crate's owner has not decided
-  that question.
-  The way not taken is a brief that edits `toolchain.plan.jsonc`:
-  it would decide another package's interface here.
-- **The field label the format carries.**
-  The session that started this round changed the brief format's processor-share label after the first brief was written:
-  it is `PROCESSOR:` now,
-  with the same value,
-  in every brief here.
-  A line that opens with the first three capitals of that field's older spelling and a colon is refused by the repository's
-  `forbidden-strings` check (rule `ncd-reserved-shortcodes`),
-  so a file that carries the older spelling is refused at commit
-  and again when another round merges `main` over it.
-  The way not taken is leaving the field out,
-  which the launcher that sizes a round reads it for.
+### Grouping
+
+The owner's decision is that every finding is filed and gets a round.
+This round filed one issue per finding and put
+three pairs into one brief each where one change fixes both and fixing one alone would leave the other's evidence unusable.
+The way not taken is one brief per finding:
+fourteen rounds,
+two of which would change the same function and the same file respectively
+and would each need the other's change to show their control.
+What that costs is two rounds' merge order and a shared commit for a pair.
+
+### Finding 8's scope
+
+The issue is filed and the brief is a docs brief:
+the README must stop claiming a cap nothing builds,
+and must record the owner's answer as unbuilt with what building it would cost.
+The way not taken is a brief that builds the cap:
+it needs a child process and a pipe,
+which the crate's own README rules out,
+so it would change the crate's design on this round's judgement rather than the owner's.
+What that costs is that the cap stays unbuilt,
+and a person reading the README learns that instead of getting the cap.
+
+### Where finding 4's repair belongs
+
+The brief asks for what this crate can do and puts the toolchain side to the owner in the round's report,
+because the plan's postinstall and the version folder's removal are the toolchain manager's,
+and this crate's owner has not decided
+that question.
+The way not taken is a brief that edits `toolchain.plan.jsonc`:
+it would decide another package's interface here.
+
+### The field label the format carries
+
+The session that started this round changed the brief format's processor-share label after the first brief was written:
+it is `PROCESSOR:` now,
+with the same value,
+in every brief here.
+A line that opens with the first three capitals of that field's older spelling and a colon is refused by the repository's
+`forbidden-strings` check (rule `ncd-reserved-shortcodes`),
+so a file that carries the older spelling is refused at commit
+and again when another round merges `main` over it.
+The way not taken is leaving the field out,
+which the launcher that sizes a round reads it for.
 ## What was not verified, and why
 
 - No test suite and no build of the crate was run:

@@ -1,6 +1,6 @@
 # The scope's deadline, shown in a guest against a user manager
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 The owner declares completion.
 Written by an agent in the Pi harness on 2026-11-30,
 in the worktree of the branch
@@ -61,15 +61,15 @@ ssh -i <the account's own key> -o StrictHostKeyChecking=no ubuntu@<guest> 'sh -s
 Each arm's whole output is in the log below.
 What it establishes:
 
-- **A,
-  the value the package ships.**
+- A,
+  the value the package ships.
   The launcher gives a cargo call's scope `--property=RuntimeMaxSec=1810s`
   (the call's own `CARGO_CALL_SECONDS` of 1800 s plus the ten seconds its stop may spend),
   and the manager read it back as `RuntimeMaxUSec=30min 10s`.
   So the text the code builds is a span this manager parses and holds,
   not only one this host's manager does.
-- **B,
-  a healthy run beside it.**
+- B,
+  a healthy run beside it.
   The same launcher shape with a 30 s deadline and `/bin/sleep 3`:
   the unit stood `loaded active running` with one task,
   the launcher answered 0 at 14:25:35,
@@ -77,9 +77,9 @@ What it establishes:
   twenty-six seconds before its deadline,
   with one journal line (`Started`) and no timeout in it.
   A run that ends inside its bound is ended by the manager's empty notification and the deadline never reaches it.
-- **C,
+- C,
   the state the page records,
-  ended by the deadline.**
+  ended by the deadline.
   With 40 inotify watches held by the account and `fs.inotify.max_user_watches` lowered to 16,
   the manager failed to add its watch on the new scope's control group
   (`Failed to add control inotify watch descriptor ... No space left on device`,

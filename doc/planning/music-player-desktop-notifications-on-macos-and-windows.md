@@ -415,8 +415,8 @@ Flatpak and other sandboxed Linux packages are handled by D153 and the separate 
 
 Apple documents two layers here that are easy to conflate.
 
-**Two layers,
-and what each covers.**
+##### Two layers, and what each covers
+
 BSD ownership,
 mode bits and ACLs apply on every version of macOS.
 Mandatory access control (MAC) sits beside them:
@@ -435,7 +435,8 @@ the TCC service availability table lists `SystemPolicyAllFiles` from 10.14 and t
 The app's minimum is macOS 11,
 so the 10.13 wording changes no supported case.
 
-**Ordinary permission versus FDA.**
+##### Ordinary permission versus FDA
+
 Files and Folders covers Desktop,
 Documents,
 Downloads,
@@ -498,7 +499,8 @@ Apple's WWDC19 security session lists the FDA-protected data from Mojave and say
   and a read-only file still opens if TCC and ownership allow it.
   These are file-system facts the external-drive design run covers further.
 
-**When a panel choice grants access.**
+##### When a panel choice grants access
+
 Apple's files-and-folders keys say that selecting a file in an Open or Save panel,
 dragging it onto the app,
 or opening it in Finder gives implied consent to that file,
@@ -516,7 +518,8 @@ A sandboxed app would need a security-scoped bookmark;
 this player is not sandboxed,
 so its own path keeps working without one.
 
-**Prompts and remembered choices.**
+##### Prompts and remembered choices
+
 Without implied consent,
 the first read of a protected location triggers the TCC prompt.
 The system shows it once,
@@ -533,7 +536,8 @@ The current macOS app is not notarized and carries only an ad-hoc signature,
 so grants and prompts can change after an update;
 the signing handover already records this.
 
-**What a refused read returns.**
+##### What a refused read returns
+
 BSD or ACL refusal is `EACCES` (13);
 sandbox or MAC refusal is `EPERM` (1) (thread 678819).
 With Foundation's `FileManager` both appear as a Foundation permission error,
@@ -546,7 +550,8 @@ and the current code discards even that distinction.
 so a denied root becomes "not a directory".
 `std::fs::symlink_metadata` used in `disk_view.rs` turns any non-`NotFound` error into `Missing`.
 
-**Can the app tell ordinary permission from FDA?**
+##### Can the app tell ordinary permission from FDA?
+
 By error code alone,
 it can separate POSIX or ACL denial (`EACCES`) from a TCC or sandbox denial (`EPERM`).
 It cannot separate a missing Files and Folders or removable-volume grant from a missing FDA grant:
@@ -557,7 +562,8 @@ On a volume with ownership enforced,
 a denied folder may be either layer,
 and fixing one does not prove the other.
 
-**Can it learn the state without touching guarded data?**
+##### Can it learn the state without touching guarded data?
+
 No public API returns whether an app holds a Files and Folders grant or Full Disk Access.
 Apple DTS states that TCC has no API surface (thread 678819),
 and the only supported way cited to check FDA is to create an Endpoint Security client and handle `ES_NEW_CLIENT_RESULT_ERR_NOT_PERMITTED`
@@ -572,8 +578,8 @@ and it observes filtered metadata rather than proving which layer refused.
 The only non-guarded checks are trying to read a folder the user chose and mapping `EPERM` to "permission missing here".
 Current Apple documentation adds no better query.
 
-**Is there an FDA prompt,
-and where is the pane?**
+##### Is there an FDA prompt, and where is the pane?
+
 There is no OS-generated consent prompt for FDA.
 A person adds the app by hand in System Settings > Privacy & Security > Full Disk Access
 ([Apple Support 149699](https://support.apple.com/en-us/149699)).
@@ -595,7 +601,8 @@ and Apple tells developers to handle limited access gracefully ([Apple Support 1
 Known apps keep their previous experience for now,
 and an entitlement for backup apps keeps the old full-access flow.
 
-**Restart.**
+##### Restart
+
 System Settings asks a running app to quit and reopen when FDA is granted (an archived Apple Support page for Server states this;
 [Apple Support 101745](https://support.apple.com/en-us/101745)).
 Apple DTS likewise tells developers "you'll still need to quit the app" after using the FDA link
@@ -604,7 +611,8 @@ The permissions page must say that a changed Full Disk Access takes effect after
 For an ordinary Files and Folders grant the trial must check whether a relaunch is required;
 do not promise live pickup.
 
-**Signing and launch method.**
+##### Signing and launch method
+
 TCC keys a choice to the code's designated requirement.
 A Developer ID or Apple Development identity gives build N+1 the same requirement;
 ad-hoc signing does not,
@@ -614,7 +622,8 @@ the app must have a Mach-O main executable under its bundle identifier (same thr
 The current app satisfies this with its native executable and stable `dev.mochromatic.musicplayer` identifier,
 but lacks a stable certificate until the signing work is done.
 
-**Version summary.**
+##### Version summary
+
 Files and Folders is enforced from 10.15,
 FDA from 10.14,
 app-bundle protection from 13,

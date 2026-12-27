@@ -28,10 +28,8 @@ use super::data_type::NV_UNIQUE_NAME;
 ///     `HashMap<String, usize>` maps a pair name to the position of its last pair
 ///     in `pairs` (not a `Vec` or a `BTreeMap`).
 /// Why:
-///     Looking for an earlier pair of the same name on every `push` would walk the
-///     whole list each time,
-/// so a list of many names took time with the square of its
-///     length;
+///     Looking for an earlier pair of the same name on every `push` would walk the whole list each time,
+/// so a list of many names took time with the square of its length;
 /// the map answers that lookup in about constant time.
 ///
 /// In TS you'd write (pseudocode):
@@ -343,10 +341,8 @@ impl NvList {
     /// keeping each name's last position.
     /// Why:
     ///     A caller may edit the public `pairs` list directly,
-    /// and `push` calls this
-    ///     whenever the map no longer has one entry per pair;
-    /// a duplicate removed by `push`
-    ///     also leaves later positions shifted.
+    /// and `push` calls this whenever the map no longer has one entry per pair;
+    /// a duplicate removed by `push` also leaves later positions shifted.
     pub(super) fn rebuild_pair_positions(&mut self) {
         self.pair_positions.clear();
         self.pair_positions.reserve(self.pairs.len());

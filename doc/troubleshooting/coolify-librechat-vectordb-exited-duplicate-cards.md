@@ -577,30 +577,30 @@ empty container queries,
 false exits,
 and PostgreSQL restart loops.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Partly.
     Coolify's persisted phantom-card behavior is upstream and reproduced in issue #9591.
     Historical image-change duplication was fixed by PR #5579 for issue #5353.
     The false-exit bug was upstream and is fixed by PR #8860.
     The live PostgreSQL state is still unknown,
     so no new database-exit defect is established.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes for automatic stale-record pruning.
     The status-query defect is already fixed.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     Docker Compose Services and PostgreSQL resources are first-class Coolify features,
     and LibreChat is a bundled template.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Coolify accepts external issues and pull requests.
     No checked contribution or issue-template policy prohibited an assisted,
     evidence-backed report.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     No current signal supports that conclusion for phantom cards.
     A Coolify member characterized manual deletion as expected cleanup in issue #9591,
     and the issue remains open.
     The false-exit defect has already shipped a fix.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     No.
     Constraint 5 fails for the remaining phantom-card behavior,
     so automatic prototyping is not triggered.

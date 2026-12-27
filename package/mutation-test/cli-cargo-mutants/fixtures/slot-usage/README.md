@@ -12,8 +12,7 @@ container or real gate was started to capture it.
 ## Source revision and captured modules
 
 The corpus was captured from the TypeScript sources at commit
-`392d0f685a746ea3fcd5407dd1d0f78d623cc1c1` under Node `v26.15.1` and util-linux
-`flock 2.42.4`.
+`392d0f685a746ea3fcd5407dd1d0f78d623cc1c1` under Node `v26.15.1` and util-linux `flock 2.42.4`.
 
 Captured modules:
 

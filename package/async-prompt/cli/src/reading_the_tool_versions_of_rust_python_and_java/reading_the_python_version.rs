@@ -1,8 +1,7 @@
 //! What:
 //! Reads what Starship 1.28.0's Python module shows:
 //! the version from `python --version`,
-//! `python3 --version` or `python2 --version`
-//! in that order,
+//! `python3 --version` or `python2 --version` in that order,
 //! and the active virtual environment's name from `VIRTUAL_ENV` and its `pyvenv.cfg`.
 //! Why:
 //! One command cannot give what the Python module shows:
@@ -33,8 +32,7 @@ use std::path::{
 /// Import the INI reader Starship uses for `pyvenv.cfg`.
 /// What:
 /// `rust-ini` is the INI-file library used by Starship under its crate name `ini`;
-/// `Ini::load_from_file_noescape` reads a file into sections and properties
-/// without interpreting backslashes.
+/// `Ini::load_from_file_noescape` reads a file into sections and properties without interpreting backslashes.
 /// Why:
 /// Starship calls exactly `Ini::load_from_file_noescape(venv_path.join("pyvenv.cfg"))`
 /// and reads the `prompt` key of its general section (`src/modules/python.rs:140-146`).

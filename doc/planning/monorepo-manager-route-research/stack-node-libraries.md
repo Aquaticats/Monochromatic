@@ -23,16 +23,16 @@ Nothing under `~/Monochromatic` was modified
 
 ## Conventions
 
-- **Verified (measured)**:
+- Verified (measured):
   a probe ran in this session on this host;
   the command,
   script,
   and output are named.
-- **Verified (source)**:
+- Verified (source):
   a cited source file and line in an installed package or a pinned checkout.
-- **Verified (doc)**:
+- Verified (doc):
   a cited documentation file or page.
-- **Unverified**:
+- Unverified:
   inference,
   or a claim the cited evidence does not settle.
 - `SCRATCH` abbreviates `/tmp/claude-1000/-var-home-user-Monochromatic/e28ad59c-f3f5-46e9-8c8c-59a61c331610/scratchpad`.
@@ -1480,13 +1480,13 @@ each chosen by the ranking in its section.
 Ranked by severity,
 most severe first.
 
-1.  **Per-task placement cost without FFI is still unmeasured.**
+1.  Per-task placement cost without FFI is still unmeasured.
     `systemd-run --scope` starts a process,
     talks to systemd,
     and pays the attach lock for every task;
     measuring it creates scopes,
     which this research did not do.
-2.  **No Node library reports inotify overflow.**
+2.  No Node library reports inotify overflow.
     chokidar,
     `watcher`,
     `watchpack`,
@@ -1494,34 +1494,34 @@ most severe first.
     and `@parcel/watcher` drops the signal in C++.
     The canary detects loss windows but was measured only on a fixture,
     and each detection costs a full rescan.
-3.  **The incumbent watcher is heavy and lossy at repository scale.**
+3.  The incumbent watcher is heavy and lossy at repository scale.
     41,209 watches,
     403 to 404 MiB RSS,
     226 to 231 ms of startup blocking,
     final changes within 50 ms dropped,
     and a recorded atomic-save flake in `watch-restart`.
     The daemon-side re-verification that covers the throttle is unverified.
-4.  **The alternative watcher goes blind in new subtrees.**
+4.  The alternative watcher goes blind in new subtrees.
     `@parcel/watcher` misses files in `mkdir -p` directories and moved-in trees without any event;
     its workaround multiplies subscriptions.
-5.  **Tasks cannot reopen `/dev/stdout` or `/dev/stderr`.**
+5.  Tasks cannot reopen `/dev/stdout` or `/dev/stderr`.
     Node stdio pipes are sockets;
     fixing it needs per-task log files,
     `mkfifo`,
     or FFI `pipe2`.
-6.  **Two process models do not mix.**
+6.  Two process models do not mix.
     systemd-owned scopes under a slice (no FFI) and daemon-owned delegated cgroups (FFI) need different freeze,
     kill,
     and doctor checks.
-7.  **D-Bus from JavaScript cannot pass fds.**
+7.  D-Bus from JavaScript cannot pass fds.
     Transient services need FIFOs or sockets for stdio;
     two `dbus-next` variants wedge their connection after an fd-typed call;
     the incumbent returns raw variants and non-`Error` errors;
     systemd leaves the freeze methods undocumented.
-8.  **Library-built RPC still needs daemon code for its hard parts.**
+8.  Library-built RPC still needs daemon code for its hard parts.
     `json-rpc-2.0` has no cancellation,
     and `vscode-jsonrpc` queues writes without bound (81 MiB for 100,000 notifications to a paused client).
-9.  **Maintenance signals are uneven.**
+9.  Maintenance signals are uneven.
     `hash-wasm` and `xxhash-wasm` were last released 2024-11-19,
     `fb-watchman` 2022-09-21,
     `dbus-next` 2021-10-10;

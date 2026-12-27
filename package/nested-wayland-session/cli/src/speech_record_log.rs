@@ -1,7 +1,6 @@
 //! The append-only event log shared by the recording module and its reader.
 //!
-//! The recording module runs as a child of `speech-dispatcher` and cannot write into the
-//!  session's memory.
+//! The recording module runs as a child of `speech-dispatcher` and cannot write into the session's memory.
 //! It therefore appends one line per event to a file under the private speech directory,
 //!  and `SpeechCapture` reads that file while it waits for quiet.
 //! Every line is plain ASCII with a hex-encoded text field,
@@ -374,8 +373,7 @@ fn parse_u32(
 /// ```
 pub(crate) fn encode_hex(bytes: &[u8]) -> String {
     /// What:
-    ///      `const HEX: &[u8; 16] = b"0123456789abcdef";` is the table of lowercase
-    ///  hexadecimal digits,
+    ///      `const HEX: &[u8; 16] = b"0123456789abcdef";` is the table of lowercase hexadecimal digits,
     ///  one byte per nibble value `0` to `15`.
     /// Why:
     ///       Indexing this fixed table writes each nibble without formatting an integer.
@@ -523,8 +521,7 @@ fn strip_outer_speak(text: &str) -> &str {
 /// ```
 fn remove_speechd_marks(text: &str) -> String {
     /// What:
-    ///      `const MARKER: &str = "<mark name=\"";` is the opening bytes of every
-    ///  speech-dispatcher index marker tag.
+    ///      `const MARKER: &str = "<mark name=\"";` is the opening bytes of every speech-dispatcher index marker tag.
     /// Why:
     ///       Searching for this fixed prefix finds each marker without parsing markup.
     ///
@@ -557,8 +554,7 @@ fn remove_speechd_marks(text: &str) -> String {
 /// Why:
 ///       `insert_index_marks` in `speech-dispatcher` escapes literal `&`,
 ///      `<`,
-///      and `>` when the
-///  message is not SSML;
+///      and `>` when the message is not SSML;
 ///      decoding restores the client's characters.
 ///
 /// In TS you'd write (pseudocode):

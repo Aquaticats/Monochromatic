@@ -23,8 +23,7 @@ did move pacman to the next server.
 ## Root cause
 
 The installed tool inside `docker.io/cachyos/cachyos-v4:latest` is CachyOS's pacman fork
-at version `7.1.0.r9.g54d9411-6` (`pacman --version` and `pacman -Qi pacman` in that image on
-2026-12-26).
+at version `7.1.0.r9.g54d9411-6` (`pacman --version` and `pacman -Qi pacman` in that image on 2026-12-26).
 The source behavior in this file was read from `54d94116164b0b2202c6061c4a59c6f3e70820d8`
 (`git describe --tags --long --abbrev=7` prints `v7.1.0-9-g54d9411`),
 and checked against CachyOS's fork at
@@ -99,8 +98,7 @@ snprintf(payload->fileurl, len, "%s/%s", server, payload->filepath);
 
 See [initial URL](https://github.com/CachyOS/pacman/blob/663941f641595667f4e21052ea54060414bfeec3/lib/libalpm/dload.c#L767-L774).
 An HTTP error at or above 400 calls `curl_retry_next_server`,
-which calls `payload_next_server` again and rewrites
-`payload->fileurl`,
+which calls `payload_next_server` again and rewrites `payload->fileurl`,
 so a 404 moves to the next mirror:
 
 ```c
@@ -186,8 +184,7 @@ See [download and validation order](https://github.com/CachyOS/pacman/blob/66394
 `sync_db_validate` verifies the downloaded database and its signature with `_alpm_check_pgp_helper` and
 `_alpm_process_siglist`.
 `_alpm_check_pgp_helper` sets its return to `-1` for `ALPM_SIGSTATUS_INVALID`,
-even when database signatures
-are optional:
+even when database signatures are optional:
 
 ```c
 // lib/libalpm/signing.c:858-860 at 663941f641595667f4e21052ea54060414bfeec3
@@ -227,8 +224,7 @@ if(ret) {
 
 See [database marked invalid](https://github.com/CachyOS/pacman/blob/663941f641595667f4e21052ea54060414bfeec3/lib/libalpm/be_sync.c#L130-L135).
 `alpm_db_update` then sets `ret = -1` and ends;
-there is no call to `payload_next_server` or
-`curl_retry_next_server` on this path,
+there is no call to `payload_next_server` or `curl_retry_next_server` on this path,
 and `sync_syncdbs` prints `failed to synchronize all databases`:
 
 ```c
@@ -339,16 +335,13 @@ The repository wraps `pacman` for every image built through
 `node_modules/.monochromatic/container-image-build/` and mounts it read-only at `/usr/local/bin/pacman` for the
 `podman build` run.
 `/usr/local/bin` precedes `/usr/bin` on the CachyOS image's `PATH`,
-so every `pacman` command in a
-Containerfile reaches the wrapper.
+so every `pacman` command in a Containerfile reaches the wrapper.
 The wrapper:
 
 - runs `/usr/bin/pacman` with the original arguments;
 - retries only when the arguments request a refresh (`--refresh` or a short option cluster holding `y`) and
-  pacman exited nonzero after both `failed to synchronize all databases` and
-  `: signature from "..." is invalid`;
-- moves the first active `Server` line of every `/etc/pacman.d/*mirrorlist` file after the last one before
-  retrying,
+  pacman exited nonzero after both `failed to synchronize all databases` and `: signature from "..." is invalid`;
+- moves the first active `Server` line of every `/etc/pacman.d/*mirrorlist` file after the last one before retrying,
   so the next mirror is first;
 - prints `pacman refresh failed with an invalid signature; retrying with another mirror first (retry N of 3)`
   and tries again up to three retries,
@@ -364,12 +357,10 @@ The wrapper:
 
 Tradeoffs:
 the wrapper rotates every `*mirrorlist` file in `/etc/pacman.d`,
-so other repositories move to their next
-mirror too,
+so other repositories move to their next mirror too,
 and four attempts cap a persistent failure instead of walking the whole mirror list.
 It reaches pacman only when a Containerfile calls `pacman` by name on its `PATH`;
-a Containerfile invoking
-`/usr/bin/pacman` directly bypasses it.
+a Containerfile invoking `/usr/bin/pacman` directly bypasses it.
 
 The source change is in `package/test-harness/core-matrix/src/pacman-mirror-retry.ts`,
 `package/test-harness/core-matrix/src/container-image-rebuild-on-changed-inputs.ts` and their unit tests.
@@ -377,12 +368,10 @@ The source change is in `package/test-harness/core-matrix/src/pacman-mirror-retr
 ## What does not work
 
 - `SigLevel = Optional DatabaseOptional` or `TrustAll` would accept an invalid signature;
-  it weakens the security
-  check and is not a fix.
+  it weakens the security check and is not a fix.
 - Running `pacman --sync --refresh` again without changing the mirror list hits the same first mirror again:
   pacman checks the signature after the download and has no server retry on that path,
-  and a new process
-  resets its server error counts.
+  and a new process resets its server error counts.
 - `pacman --sync --refresh --refresh` (`-Syy`) only forces a database refresh;
   it still starts at the first server.
 - Pinning or hand-picking one mirror only moves the failure to that mirror's bad days.
@@ -401,35 +390,29 @@ The 6-constraint check:
 1. Is it really upstream's fault?
    Pacman's architecture downloads database lists and signatures together,
    validates after the download,
-   and
-   has no retry to another server on invalid signatures.
+   and has no retry to another server on invalid signatures.
    It is a behavior gap in upstream and CachyOS's fork,
    not a wording problem.
 2. Can upstream fix it?
    Yes,
    by retrying the database fetch from the next server after an invalid database signature,
-   or by checking
-   the signature per server before accepting the list.
-   The wrapper here is a consumer-side workaround because
-   this repository cannot change the base image's pacman.
+   or by checking the signature per server before accepting the list.
+   The wrapper here is a consumer-side workaround because this repository cannot change the base image's pacman.
 3. Are they supporting this use case?
    Pacman already supports multiple mirrors,
    failover on HTTP errors,
    and server blacklisting,
-   so invalid
-   mirror database signatures fit the supported multi-mirror use case.
+   so invalid mirror database signatures fit the supported multi-mirror use case.
 4. Would the repo welcome our contribution?
    Not researched for a filing because the brief forbids filing and no report will be posted.
-   Pacman's Arch
-   GitLab page showed a sign-in gate for account registration on 2026-12-26.
+   Pacman's Arch GitLab page showed a sign-in gate for account registration on 2026-12-26.
 5. Will they likely fix it?
    Not researched for a filing for the same reason;
    no conclusion is claimed.
 6. Have we prototyped a minimal fix compatible with their architecture?
    A consumer-side wrapper is prototyped,
    unit-tested and proved by an image build in this repository,
-   but no
-   pacman C patch was written because filing is forbidden here.
+   but no pacman C patch was written because filing is forbidden here.
 
 Duplicate search:
 no upstream tracker search was completed because no report is filed.

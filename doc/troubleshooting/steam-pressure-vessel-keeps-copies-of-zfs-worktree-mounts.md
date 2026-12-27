@@ -171,7 +171,7 @@ and the clone's destroy met Steam's copy,
 answering `dataset is busy`.
 The mount's private bind is named as the cause at lines 73 to 77 of the same design:
 
-> **A private bind whose unmount reaches no other namespace.**
+> A private bind whose unmount reaches no other namespace.
 > This is the property that causes the Steam conflict,
 > so the new design gives it up on purpose.
 

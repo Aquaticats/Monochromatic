@@ -60,8 +60,7 @@ use forbidden_strings::CacheAccess;
 use forbidden_strings::CandidateScan;
 /// Import the one loaded ruleset a scan reuses.
 /// What:
-///     `Scanner` owns compiled rules and scans caller-owned bytes and a logical path
-///     without reading a worktree file.
+///     `Scanner` owns compiled rules and scans caller-owned bytes and a logical path without reading a worktree file.
 /// Why:
 ///     Loading happens once outside the timed closure,
 ///     so only the scan's own time is measured.

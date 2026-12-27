@@ -88,8 +88,7 @@ and the player never creates one:
 `CLONE_NEW`,
 `PROT_EXEC` or `mprotect` in `package/music-player/desktop-app/src`.
 **Trial**:
-`cat /proc/<player pid>/attr/current` on each of the four distributions
-would show `unconfined` for the running player.
+`cat /proc/<player pid>/attr/current` on each of the four distributions would show `unconfined` for the running player.
 
 On SELinux,
 exec chooses a domain through policy transition rules
@@ -108,8 +107,7 @@ administrators included,
 in the `unconfined_u` SELinux user
 ([RHEL Using SELinux, "Confined and Unconfined Users"][rhel-users]),
 whose login domain is `unconfined_t`.
-"Unconfined processes ... fall back to using DAC rules exclusively"
-([RHEL "Unconfined Processes"][rhel-unconfined]).
+"Unconfined processes ... fall back to using DAC rules exclusively" ([RHEL "Unconfined Processes"][rhel-unconfined]).
 So a plain install in a default Fedora or openSUSE SELinux session
 is stopped by SELinux on none of the operations it performs itself.
 
@@ -149,12 +147,11 @@ Flatpak apps fail to launch without an extra bubblewrap module
 So a Flatpak install adds neither AppArmor nor SELinux confinement to the player on the defaults described here,
 apart from the Ubuntu `bwrap` profile.
 
-**Trial**:
+Trial:
 run a Flatpak launch on Fedora 43 and on Ubuntu 24.04,
 after `aa-status` and `getenforce`;
 `ps -o pid,label,comm -p <player pid>` for SELinux
-and `cat /proc/<player pid>/attr/current` for AppArmor
-would record the actual domain or profile name.
+and `cat /proc/<player pid>/attr/current` for AppArmor would record the actual domain or profile name.
 
 ## What an unconfined program is still stopped by
 
@@ -245,8 +242,7 @@ which a plain install reaches through DAC and an unconfined LSM domain.
 Under a confined profile that omits the runtime socket,
 the PipeWire connect fails;
 a default build has no ALSA fallback,
-and the window shows
-"No sound output is available,
+and the window shows "No sound output is available,
 so nothing will be heard.
 Start a sound server such as PipeWire,
 or set up an ALSA sound card,
@@ -265,12 +261,10 @@ and under SELinux neither has a domain in the policy's contrib tree.
 A plain install is therefore not denied here.
 At the player's own boundary the chooser can be absent for DAC or packaging reasons,
 and the player already says so:
-`NO_DIALOG_MESSAGE` reads
-"This computer has no folder chooser for the player to open.
+`NO_DIALOG_MESSAGE` reads "This computer has no folder chooser for the player to open.
 Install zenity,
 or start the player with a folder:
-music-player /path/to/music"
-(`dialog_backend.rs:56`).
+music-player /path/to/music" (`dialog_backend.rs:56`).
 `zenity` exits 1 both on cancel and on failure to open a window (`folder_chooser.rs:130`),
 so a policy denial aimed at `zenity` would be reported like a cancel;
 no record shows such a profile.
@@ -327,8 +321,7 @@ and the file stays where it was.
 
 To name why a write failed,
 the player reads `/proc/self/mountinfo`
-(`package/music-player/desktop-app/src/folder_write_failure_facts.rs:488`)
-and `/sys/dev/block/<major>:<minor>/<name>`
+(`package/music-player/desktop-app/src/folder_write_failure_facts.rs:488`) and `/sys/dev/block/<major>:<minor>/<name>`
 (`folder_write_failure_facts.rs:533-540`).
 A plain install reads both.
 A profile or module for the player itself would have to allow `mountinfo`
@@ -387,8 +380,7 @@ and discards stderr
 
 This is where a default policy stops a plain install.
 On the workstation's `apparmor.d` collection,
-`ffmpeg` has a profile installed at `/etc/apparmor.d/ffmpeg` that allows
-`owner @{user_music_dirs}/** rw,`
+`ffmpeg` has a profile installed at `/etc/apparmor.d/ffmpeg` that allows `owner @{user_music_dirs}/** rw,`
 `owner @{user_videos_dirs}/** rw,`
 and temporary-file patterns
 (`doc/troubleshooting/apparmor-ffmpeg-profiles-cannot-use-files-of-the-repository.md:31-41`).
@@ -408,8 +400,7 @@ the probe in `Input::start` fails,
 `Candidate::open` logs one warning and returns the error
 (`decode_he_aac.rs:86-96`),
 and the caller reports the path as failed (`decode.rs:676`).
-On screen the row gets the second line "Can't be played"
-(`ui_screen_rows.rs:165-175`),
+On screen the row gets the second line "Can't be played" (`ui_screen_rows.rs:165-175`),
 a desktop notification titled "Cannot play a file" is attempted
 (`unplayable_notification_logic.rs:24-28`),
 and because stderr is null,
@@ -418,7 +409,7 @@ The same refusal on Ubuntu or openSUSE requires `ffmpeg` to carry a distro profi
 the checked distro pages do not say which programs they profile,
 so the claim for those distros is **trial** only.
 
-**Trial**:
+Trial:
 on a CachyOS session with the `apparmor.d` collection,
 copy an HE-AAC `.m4a` into `/var/tmp` or a folder outside `@{user_music_dirs}` and open it in the player,
 then repeat with the file inside `~/Music`;
@@ -431,8 +422,7 @@ and the first row should read "Can't be played".
 The dependency is built with `wayland-data-control`
 (`package/music-player/desktop-app/Cargo.toml:163-167`),
 so arboard 3.7.0 speaks the Wayland data-control protocol in process through `wl-clipboard-rs`
-(`arboard-3.7.0/src/platform/linux/wayland.rs:6-9`)
-and does not spawn `wl-copy`.
+(`arboard-3.7.0/src/platform/linux/wayland.rs:6-9`) and does not spawn `wl-copy`.
 The `apparmor.d` collection's `wl-copy` profile therefore does not apply here.
 A failure is `FileActionError::Clipboard`,
 shown on screen by `ui_menu.rs:276-280`.
@@ -476,8 +466,7 @@ A default `unconfined_t` player reads and writes all of them under the DAC fallb
 ([RHEL "Unconfined Processes"][rhel-unconfined]).
 The hidden folder created in such a folder takes that folder's label:
 when a file is created and no `type_transition` rule matches,
-"the type component defaults to the type of the parent directory"
-([SELinux Notebook, "Files"][selinux-notebook]).
+"the type component defaults to the type of the parent directory" ([SELinux Notebook, "Files"][selinux-notebook]).
 So `.monochromatic-music-player` inside a Samba share is `samba_share_t`,
 inside a `:Z` volume is `container_file_t`,
 and inside an NFS mount is `nfs_t`.
@@ -492,7 +481,7 @@ and a cross-filesystem rename the player never issues would have failed with `EX
 The temp file inherits the folder's type on creation,
 so source and target of the rename share a label.
 
-**Trial**:
+Trial:
 in a Fedora 43 guest,
 label one fixture folder `chcon -t samba_share_t` and another `container_file_t`,
 open each in the player,
@@ -511,8 +500,7 @@ while `xdg-open`,
 tree paths of the `apparmor.d` collection at `5c34009a6ea104831c9a91a578f9255dbb289fe2`).
 The player calls notification and secret-service methods over `zbus` itself,
 so distro profiles such as Ubuntu's `/etc/apparmor.d/notify-send`
-(`doc/troubleshooting/notify-send-apparmor-refuses-a-private-session-bus.md:17-23`)
-do not sit on its path.
+(`doc/troubleshooting/notify-send-apparmor-refuses-a-private-session-bus.md:17-23`) do not sit on its path.
 
 Under SELinux an exec from `unconfined_t` stays in `unconfined_t`
 unless the executed file's label has a domain transition
@@ -553,8 +541,7 @@ and includes audio,
 desktop and graphics abstractions (lines 13 to 46 of that file).
 `selinux-policy` carries `mplayer.te`,
 which confines `/usr/bin/mplayer`,
-`/usr/bin/vlc` and `/usr/bin/xine` in `mplayer_t`
-behind an `mplayer_execstack` boolean,
+`/usr/bin/vlc` and `/usr/bin/xine` in `mplayer_t` behind an `mplayer_execstack` boolean,
 and `mpd.te`,
 which confines the MPD daemon in `mpd_t` with booleans for home directories,
 CIFS and NFS
@@ -564,10 +551,10 @@ CIFS and NFS
 The options,
 with what each costs:
 
-- **Option A:
+- Option A:
   ship nothing,
   keep the player unconfined,
-  and fix what stops it.**
+  and fix what stops it.
   Pros:
   nothing new can break a music folder,
   the player already behaves predictably under denied operations,
@@ -576,8 +563,8 @@ with what each costs:
   Cons:
   the Rust parsers get no LSM confinement,
   and every future helper profile can surprise the player again.
-- **Option B:
-  ship an AppArmor profile in the player's own packages.**
+- Option B:
+  ship an AppArmor profile in the player's own packages.
   Pros:
   confines the player itself for every user who installs it.
   Cons:
@@ -610,8 +597,8 @@ with what each costs:
   `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`).
   It also needs packaging work for every plain install layout,
   and AppImage would need its own attachment.
-- **Option C:
-  contribute an AppArmor profile to the `apparmor.d` collection.**
+- Option C:
+  contribute an AppArmor profile to the `apparmor.d` collection.
   Pros:
   the collection already maintains profiles for `mpv`,
   `vlc` and `mpd`,
@@ -625,8 +612,8 @@ with what each costs:
   so acceptance is not guaranteed;
   and a profile there does nothing for users of Ubuntu's,
   Debian's or openSUSE's default profile sets.
-- **Option D:
-  contribute a SELinux module to `selinux-policy`.**
+- Option D:
+  contribute a SELinux module to `selinux-policy`.
   Pros:
   follows `mplayer.te` and `mpd.te`,
   and could give the player's cache folder its own type for confined users.
@@ -662,8 +649,7 @@ and then its list of allowed paths should start from C's tested profile.
 ## What a test in this repository would look like
 
 `mvm` offers these fixed Linux images
-([`package/mvm/cli/README.md` lines 3192 to 3218](package/mvm/cli/README.md)
-and `package/mvm/cli/src/registry.ts`):
+([`package/mvm/cli/README.md` lines 3192 to 3218](package/mvm/cli/README.md) and `package/mvm/cli/src/registry.ts`):
 `ubuntu` (Ubuntu 24.04 LTS with dev tools),
 `ubuntu-plain` (plain Ubuntu 24.04),
 `fedora` (Fedora 43 Cloud Base),
@@ -700,7 +686,7 @@ building that session is part of the test setup.
 
 The cases worth driving:
 
-- **Ubuntu 24.04 (`--image ubuntu-plain`)**:
+- Ubuntu 24.04 (`--image ubuntu-plain`):
   `aa-status` and `cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns`,
   then the plain player opening a folder,
   playing a track,
@@ -711,7 +697,7 @@ The cases worth driving:
   Expected:
   no AppArmor denial in the kernel log for the player,
   and no user-namespace error because the player creates none.
-- **Fedora 43 (`--image fedora`)**:
+- Fedora 43 (`--image fedora`):
   `getenforce` as root through the unconfined unit,
   the same flows,
   plus a fixture folder labelled `samba_share_t`,
@@ -721,18 +707,18 @@ The cases worth driving:
   no AVC denial for `unconfined_t`,
   `ls -Z` shows the cache folder carrying the parent's type,
   and rename and restore work.
-- **CachyOS with the `apparmor.d` collection (custom template)**:
+- CachyOS with the `apparmor.d` collection (custom template):
   the `ffmpeg` profile installed,
   an HE-AAC track inside and outside `@{user_music_dirs}`.
   Expected:
   the outside track fails with `apparmor="DENIED" profile="ffmpeg"` in the kernel log,
   the inside track plays.
-- **Debian and openSUSE**:
+- Debian and openSUSE:
   no guest image exists;
   the same checks would need a custom template,
   or a run on a workstation of that distribution.
 
-**Trial**:
+Trial:
 every step in this section is a plan;
 none was run for this writing.
 
@@ -740,7 +726,7 @@ none was run for this writing.
 
 Ranked by how much a user notices the missing or muted cause.
 
-1.  **Show why FFmpeg refused a track.**
+1.  Show why FFmpeg refused a track.
     `Input::start` discards FFmpeg's stderr (`decode_he_aac.rs:174-175`),
     so a permission refusal from the `ffmpeg` profile becomes only the generic failure path:
     the row reads "Can't be played" (`ui_screen_rows.rs:165-175`) and the notification says "Cannot play a file"
@@ -752,12 +738,11 @@ Ranked by how much a user notices the missing or muted cause.
     say that the system refused the decoder access to the file,
     in plain words,
     without naming AppArmor.
-2.  **Name a permission refusal when a folder or an entry answers nothing.**
+2.  Name a permission refusal when a folder or an entry answers nothing.
     A saved folder whose `metadata` answers `PermissionDenied` is still treated as "there"
     (`waiting_for_a_folder.rs:283-292`),
     and an entry under the opened folder that answers `PermissionDenied`,
-    `NotFound` or `NotADirectory` counts as "nothing is there"
-    (`drive_answer.rs:155-157`,
+    `NotFound` or `NotADirectory` counts as "nothing is there" (`drive_answer.rs:155-157`,
     `folder_listing.rs:234-242,336-342`).
     AppArmor enforce mode returns `EACCES` or `EPERM` to userspace
     ([`apparmor.d(5)` Flags][aa-man]),
@@ -768,7 +753,7 @@ Ranked by how much a user notices the missing or muted cause.
     D152 records the same silent behavior for a denied folder on macOS.
     Give those states a reason when the errno is `PermissionDenied`,
     or when the profile's own listing of the opened folder works but every child is refused.
-3.  **Keep an unreadable mount table or sysfs fact distinct.**
+3.  Keep an unreadable mount table or sysfs fact distinct.
     When `/proc/self/mountinfo` or `/sys/dev/block` cannot be read,
     the fact is `None` and the write notice becomes `AnythingElse`
     (`folder_write_failure_facts.rs:488,533`,
@@ -776,7 +761,7 @@ Ranked by how much a user notices the missing or muted cause.
     That text already appends the system's reason (`folder_write_failure.rs:145-147,253`),
     so the user is not left without words;
     only a future confined profile for the player would make this path common.
-4.  **Say when `xdg-user-dir` could not run.**
+4.  Say when `xdg-user-dir` could not run.
     Its failure falls back silently to `~/Music` (`main_startup_helpers.rs:90-108`,
     `default_library.rs:6-13,40`),
     which becomes an opened wrong folder under a future profile that omits its exec rule.

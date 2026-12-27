@@ -1,6 +1,6 @@
 # The hooks that wait by design, on 2026-12-04
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 This page lists the hook commands this repository's Claude Code plugins register,
 and the ones this workstation's Claude Code settings register,
 that by design can wait longer than two of the watcher's intervals for something outside their own processes.

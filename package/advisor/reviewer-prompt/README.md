@@ -9,8 +9,7 @@ The prompt tells the reviewer to read the serialized conversation as evidence,
 answer any focus question first,
 and avoid performing the primary task.
 
-`ADVISOR_SYSTEM_PROMPT` moved here unchanged on 2026-12-20 from
-`package/advisor/core/src/constants.ts`.
+`ADVISOR_SYSTEM_PROMPT` moved here unchanged on 2026-12-20 from `package/advisor/core/src/constants.ts`.
 The core imports it through the `/ts` subpath and re-exports it.
 The Pi and DSH adapters reach it through the core,
 and import the package directly when they need it.

@@ -434,13 +434,13 @@ The hook-started worker process remains outside the job.
 
 ### What it adds beyond the job object
 
-- **An extra spawned process**:
+- An extra spawned process:
   the job contains the child passed to `run`,
   not the caller.
   The accepted design starts one worker directly from the PowerShell hook
   and has no supervisor process,
   so this is an H5 design change for the owner.
-- **A Tokio async runtime**:
+- A Tokio async runtime:
   `run` is an `async fn` at `src/lib.rs:156`,
   the Windows backend uses `tokio::process::Command` at `windows.rs:17`,
   `tokio::time::timeout` at `src/lib.rs:196,284`,
@@ -453,7 +453,7 @@ The hook-started worker process remains outside the job.
   `windows` and,
   in the repository HEAD manifest,
   `thiserror`.
-- **A process-lifecycle framework**:
+- A process-lifecycle framework:
   deadline,
   stdin writing,
   bounded stdout/stderr capture,
@@ -462,14 +462,14 @@ The hook-started worker process remains outside the job.
   direct-child status and a 2-second cleanup budget.
   The prompt worker would need an async runtime and a cancellation path;
   the crate does not watch the PowerShell pipe itself.
-- **Not a sandbox**:
+- Not a sandbox:
   no filesystem,
   network,
   credential,
   privilege,
   CPU or memory isolation is implemented.
   The job only sets kill-on-close and reports active-process count.
-- **No PowerShell-host ownership**:
+- No PowerShell-host ownership:
   the job handle lives in the Rust process that calls `run`,
   not in the PowerShell host.
   Closing the job and ending the tree on prompt end or PowerShell host exit

@@ -237,7 +237,7 @@ with their results:
   the record and the planning page:
   `source_guard/no_self_invocation_rules_tests.rs:129` is the `ALLOWED` list with four entries,
   and `doc/planning/cli-git-no-self-invocation.md:49` to `:61` is the rule as built.
-  **Holds.**
+  Holds.
   This run adds one thing the reader did not:
   the branch's start file matches none of the guard's present rules,
   because it forks and calls `execv` instead of `current_exe` or `Command::new(`,
@@ -264,7 +264,7 @@ with their results:
 - The journal files have no other round:
   the twenty-two live prompts name none of them,
   searched for every file name of this run's rounds.
-  **Holds.**
+  Holds.
 
 ### The plan's round A3: the pid note
 
@@ -307,7 +307,7 @@ with their results:
 ### The plan's round A5: the frozen service
 
 - `A5` must follow `A4`.
-  **Holds.**
+  Holds.
 - `restart_unit` and `manager_watch_for(&ProvisionHost)` live in one file,
   and no round named the second:
   read `service/service_client_settings_and_watches.rs:20`,
@@ -349,7 +349,7 @@ with their results:
   and `B1` mends the three while `D2a` checks every referrer its search answers.
 - The claim file `B1`'s controls name:
   settled by `A0`.
-  **Holds.**
+  Holds.
 - Which client stops a unit after `D2a`:
   named,
   and it is the one stop `C2` asks of the manager's own client under a bound,

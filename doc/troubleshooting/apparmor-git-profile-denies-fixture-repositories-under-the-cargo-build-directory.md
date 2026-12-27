@@ -128,14 +128,14 @@ the rules remain in the permanent local profile and grant nothing outside that p
 Nothing to file:
 the missing grants are in this workstation's own `/etc/apparmor.d/local/git`.
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   The profile confines Git to the folders its local file names,
   as it is meant to.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Not reached,
   because the fault is not upstream's.
-- **Have we prototyped a minimal fix?**
+- Have we prototyped a minimal fix?
   The local rules are the whole fix,
   and they are loaded.
 

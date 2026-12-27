@@ -24,7 +24,7 @@ and the instruction not to wait on it.
     what it does test is the first run on this build with all three providers configured,
     the first chance at a consolidation that completes unstarved,
     and a fresh page to read.
-- **The production default had never shipped a page.**
+- The production default had never shipped a page.
   `PASS_OVERLAP` in `corpus-run/pass-overlap.ts` was 1 until the overlap dial was decided;
     every page that shipped ran at 4 through `TRANSLATION_REPAIR_SLICE_OVERLAP`.
     The overlap dial had been measured on four matched pairs on 2026-08-27 and 2026-08-28
@@ -40,7 +40,7 @@ and the instruction not to wait on it.
     fallback moved in `e50be2299`;
     record `doc/decision/translation-repair-pass-overlap.md`,
     flagged for veto.
-- **The owner's rule is always kill and relaunch.**
+- The owner's rule is always kill and relaunch.
   A source change while a pass runs means kill the pass by pid,
     build,
     and relaunch the same entry into a fresh runs dir on the new build;
@@ -56,7 +56,7 @@ and the instruction not to wait on it.
     264 calls in (148 Hyper,
     116 Synthetic),
     still in the lanes phase.
-- **The writer window was the same defect.**
+- The writer window was the same defect.
   The straggler-grace record reserved it for the owner.
     Every shipped page ran its writers at 180000 ms through `TRANSLATION_REPAIR_WRITER_GRACE_MS` while the
     round window was the owner's 120000 ms.
@@ -102,7 +102,7 @@ valid to ship (incumbent-only)`.
 Weekly Synthetic went from 32.19 to 31.40 percent and Hyper from 2722 to 2686 credits,
 which prices one stopped attempt at about 0.8 percent of the week and 36 credits.
 
-- **What the log said.**
+- What the log said.
   Eleven `MdxParseError` lines,
     eight at `3:2`,
     two at `5:2`,
@@ -120,7 +120,7 @@ which prices one stopped attempt at about 0.8 percent of the week and 36 credits
     then `ConsolidationStandingIneligibleError`.
     Translation itself had finished:
     `translated 17 slices (0 resumed): 13 changed, 0 refused by a guard`.
-- **What the source carries.**
+- What the source carries.
   Fourteen HTML comment lines,
     translator notes between paragraphs
     (a glossary and section-voice markers),
@@ -134,7 +134,7 @@ which prices one stopped attempt at about 0.8 percent of the week and 36 credits
     The three pages that shipped on 2026-09-04 carry none,
     and the one comment `keyword233` and `Toka_ls` each carry is the contributor credit,
     which preparation handles apart.
-- **The class.**
+- The class.
   `parse-document.ts` masks HTML comments to same-length whitespace before its strict MDX parse,
     because the grammar refuses `<!--` outright.
     `readSliceSkeleton` in `translate-skeleton.ts` handed the strict grammar the raw slice.
@@ -148,8 +148,8 @@ which prices one stopped attempt at about 0.8 percent of the week and 36 credits
     and the entry could never settle.
     The candidates were fine:
     142 slice-cache files carry a rendered comment.
-- **The fix,
-  `259708e79`.**
+- The fix,
+  `259708e79`.
   The slice reader masks comments the way the document reader does,
     on both sides of the comparison;
     the mask keeps offsets,
@@ -200,8 +200,8 @@ Three pictures gathered,
 all three textless by the deterministic reader,
 no model asked.
 
-- **What the page got right,
-  read beside the source and the archive.**
+- What the page got right,
+  read beside the source and the archive.
   The front matter `desc` is the source's sentence again,
     where the archive had replaced it with the page's closing line;
     the alias carries the source's 涟 beside the archive's romanizations;
@@ -214,7 +214,7 @@ no model asked.
     no bare pronoun,
     no corner bracket,
     the site's name absent from this source.
-- **The defect.**
+- The defect.
   The page carries `## Dysphoria` twice:
     for 烦躁,
     whose source comment says the English word for this title is dysphoria,
@@ -233,7 +233,7 @@ no model asked.
     The note sits under the third heading and speaks of "this title";
     carried into every slice,
     "this" pointed at every heading at once.
-- **Smaller readings.**
+- Smaller readings.
   "My mind always drifts" in the Introduction,
     a section whose own comment says it is objective narration,
     where the archive has "her mind";
@@ -243,8 +243,8 @@ no model asked.
     Wording,
     for the judges,
     and recorded.
-- **The class,
-  six.**
+- The class,
+  six.
   A positional note carried without its position.
     Fixed in `459b2007f` and `7a01c9048`:
     each comment line names "under heading X" or "before the first heading";
@@ -307,7 +307,7 @@ all fourteen comments rendered in place,
 both `PhotoScroll` shapes intact,
 "her mind" in the objective section where the 21:03 UTC page had slipped to "my".
 
-- **The headings hold.**
+- The headings hold.
   Introduction,
     Shackles,
     Dysphoria,
@@ -318,13 +318,13 @@ both `PhotoScroll` shapes intact,
     ("the passage sits under the heading 烦躁,
     which the editor comment marks as first-person"),
     which is the line the fix added doing what it was for.
-- **By design,
-  not a defect.**
+- By design,
+  not a defect.
   The alias reads `Lyna, 涟, Yulian, Nyanner` because the translate sheet's identity rule requires the
     translated name among the alias renderings when the original declares name and alias as one identity,
     which this source does;
     a ballot cites the rule by number.
-- **The seventh class.**
+- The seventh class.
   Five contractions on the page carry a straight apostrophe
     (I'd,
     can't,
@@ -347,9 +347,9 @@ both `PhotoScroll` shapes intact,
     publish,
     final-selection and critic suites;
     types clean.
-- **Wording,
+- Wording,
   for the judges,
-  recorded.**
+  recorded.
   贴贴 kept in Chinese with a gloss where the archive had "get close to someone online":
     the community-vocabulary rule was applied to a term that has an everyday English equivalent,
     and the house policy now says so with this example (`bc42fe330`).
@@ -390,14 +390,14 @@ all fourteen comments rendered in place,
 three pictures textless,
 `DESTINATIONS source=0 page=0 dropped=0`.
 
-- **The apostrophes hold.**
+- The apostrophes hold.
   Zero straight apostrophes inside words against forty curly ones,
     where the 22:10 UTC page had five against twenty-nine and the archive has none against thirty-six.
     The one straight quote left after a letter is `girls'`,
     a plural possessive,
     which the restoration's apostrophe rule skipped because a quote with a space on one side may be
     closing a quotation.
-- **The eighth class.**
+- The eighth class.
   The blockquoted component line reads `> <PhotoScroll photos={[“${path}/photos/photo3.webp”]} />`:
     the class-seven fix put every non-archive wording through the restoration,
     the restoration protected backtick spans and nothing else,
@@ -413,7 +413,7 @@ three pictures textless,
     19 of 92 sources carry a tag with a double-quoted attribute
     (`<p style="text-align: end;">` in `XingZ60` and `luxuanwen3` among them),
     so the class was waiting on every one of those.
-- **Fixed guard first.**
+- Fixed guard first.
   `2079c8c99`:
     the publisher reads the assembled page the way every document is read,
     `parseDocument`,
@@ -439,16 +439,16 @@ three pictures textless,
     0 `FAIL`;
     oxlint 0 and 0;
     types clean.
-- **The reading gains two greps.**
+- The reading gains two greps.
     `mdx-downgraded` and `would ship a page` join the refusal vocabulary,
     and the apostrophe count now reads any straight quote after a letter,
     not only one inside a word.
-- **A page from a superseded build no longer verifies.**
+- A page from a superseded build no longer verifies.
   `verify-published` against the 22:10 UTC runs dir on the class-seven build reads 0 of 1,
     because the would-ship reading moved under it;
     the tool now says what the rule says.
-- **Recorded,
-  not fixed.**
+- Recorded,
+  not fixed.
   The blank line after the front matter is dropped on every `yulianNyanner` page and on `Hangmster`,
     a splice property of the front-matter slice,
     not a rendering defect,

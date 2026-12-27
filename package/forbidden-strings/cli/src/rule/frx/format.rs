@@ -118,8 +118,7 @@ fn is_unsupported_flag(flag: &char) -> bool {
 /// Whether a character can belong to a flags slot.
 ///
 /// The flags slot is a trailing run of ASCII letters;
-/// lowercase `m` and `x`
-/// are accepted no-ops and every other letter is refused by [`first_bad_flag`].
+/// lowercase `m` and `x` are accepted no-ops and every other letter is refused by [`first_bad_flag`].
 fn is_flag_letter(flag: char) -> bool {
     return flag.is_ascii_alphabetic();
 }

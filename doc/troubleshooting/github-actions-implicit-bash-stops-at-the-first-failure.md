@@ -209,22 +209,22 @@ Its tradeoffs:
 
 ## What does not work
 
-- **`continue-on-error: true` alone**:
+- `continue-on-error: true` alone:
   it changes the step's `conclusion` and never how far its script gets,
   and the outcome it leaves behind is already `failure`.
-- **`set +e` at the top of the body**:
+- `set +e` at the top of the body:
   the later commands then run,
   and the body's status becomes the last command's,
   so the step reports `success` with failures inside it and the run goes green.
-- **`task-run ... || true` on each line**:
+- `task-run ... || true` on each line:
   the same failure one line at a time;
   nothing fails the step,
   and nothing in the log says which task failed.
-- **One step per task**:
+- One step per task:
   every task starts and each step gets its own annotation,
   but no single step id carries the verdict any more,
   so an enforcement step reading `steps.build.outcome` would have to read one step per task.
-- **`shell: bash`**:
+- `shell: bash`:
   it adds `-o pipefail` and still fails fast,
   which is the opposite of what a multi-task body needs.
 
@@ -232,23 +232,23 @@ Its tradeoffs:
 
 Nothing to add upstream.
 
-1.  **Upstream fault:**
+1.  Upstream fault:
     no.
     The behavior is documented in the shell table and in the fail-fast sentence quoted under "Root cause",
     and the runner reports the status the script gives it.
-2.  **Upstream fixability:**
+2.  Upstream fixability:
     not applicable,
     because the mechanism that avoids it already exists:
     an `if` around each command,
     or `bash {0}` as the step's shell.
-3.  **Supported use:**
+3.  Supported use:
     yes,
     because the documentation itself offers `bash {0}` as the way to take full control of the shell's parameters.
-4.  **Contribution welcome:**
+4.  Contribution welcome:
     not evaluated,
     because no contribution is proposed.
-5.  **Likely upstream action:**
+5.  Likely upstream action:
     not applicable.
-6.  **Fix prototype:**
+6.  Fix prototype:
     not applicable,
     because the fix belongs in this repository's workflow and is committed there.

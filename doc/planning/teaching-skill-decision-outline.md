@@ -38,7 +38,7 @@ not a package decision.
 - For live teaching or authoring,
   establish what the user actually requested before building a new artifact or changing an existing one.
   A live turn within an authored lesson does not silently opt out of the user's confirmed HTML default or print parity.
-- **Completion criterion:**
+- Completion criterion:
   the mode,
   deliverable,
   and mutation authority are explicit;
@@ -63,7 +63,7 @@ not a package decision.
   name a goal-critical unresolved decision and show the concrete paths selected by its possible answers.
   Researching first does not redeem an open-ended “what failure did I miss?”
   question or a teacher-owned fixture choice.
-- **Completion criterion:**
+- Completion criterion:
   the target and capabilities select the next teachable action;
   every question names a goal-critical fork that evidence cannot settle for the user.
 
@@ -88,7 +88,7 @@ question tests whether the teacher did its own research before asking the user t
   Verify source-backed claims when analogies,
   runtime ordering,
   or external tools matter.
-- **Completion criterion:**
+- Completion criterion:
   prerequisites appear before use.
   If this path needs a predecessor,
   its concrete limit is visible **before** the new abstraction or table.
@@ -122,7 +122,7 @@ The manual resolver ticket tests the operation-versus-observation boundary.
   a self-consistent replacement is not parity with the requested operation.
   Controls must perform their advertised native action;
   an event record must update at the event it claims to represent.
-- **Completion criterion:**
+- Completion criterion:
   consequential uncertainty is resolved before the action;
   the learner can then attempt the next step with available resources **and** the promised access action,
   safety check,
@@ -145,7 +145,7 @@ A receipt label alone does not prove native resolver calls or correct observer t
   Provide taught prerequisites,
   then withdraw supplied answers or scaffolding;
   keep the worked comparison accessible afterward.
-- **Completion criterion:**
+- Completion criterion:
   the lesson offers a learner-owned attempt and explanation of the destination capability,
   not just a cosmetic edit or a supplied solution.
   Offering that opportunity does not claim the learner performed it.
@@ -165,7 +165,7 @@ A receipt label alone does not prove native resolver calls or correct observer t
   A safe stop or request for help is valid when evidence is inconclusive.
   Do not infer a Promise's internal state from `Waiting…`,
   or food safety from appearance.
-- **Completion criterion:**
+- Completion criterion:
   the learner can perform the check with available means
   and has a bounded next decision for correct,
   different,
@@ -191,7 +191,7 @@ plus distinct underlying operations behind the same display.
   For a live exchange,
   establish the next learner action in the requested channel;
   do not use that mode to waive an authored artifact the user requested.
-- **Completion criterion:**
+- Completion criterion:
   every promised presentation preserves necessary code,
   examples,
   explanations,
@@ -226,7 +226,7 @@ and explanation even though its controls cannot run.
   A working reference,
   completed browser suite,
   or positive design reaction is not proof of learner mastery.
-- **Completion criterion:**
+- Completion criterion:
   each claim has evidence sufficient for **that claim**;
   naming browser tests cannot support learner mastery.
   An absent learner observation is not turned into a study or approval gate.

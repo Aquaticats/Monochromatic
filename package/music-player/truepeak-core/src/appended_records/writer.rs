@@ -253,8 +253,7 @@ pub fn write_new_file(
 }
 
 /// What:
-///     `pub fn write_new_file_unforced(..)` writes and reads back a complete new file
-///     without forcing it to the disk.
+///     `pub fn write_new_file_unforced(..)` writes and reads back a complete new file without forcing it to the disk.
 ///     `&dyn RecordFile` is a borrowed handle of whatever type implements the trait (not an owned `Box`),
 ///     and `&[Record]` a borrowed list (not an owned `Vec`).
 /// Why:

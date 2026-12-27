@@ -50,14 +50,14 @@ pick the device:
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
-**Known issue**:
+Known issue:
 tagged `[info]` log lines go to standard output,
 and in an interactive run they print after the prompt frame;
 in the device picker recording the line and the logger file sink notice of issue 7174 both land after the picker frame,
 and the next redraw leaves a second copy of the picker options and footer
 ([issue 7234](https://github.com/Aquaticats/Monochromatic/issues/7234)).
 
-**Known issue**:
+Known issue:
 a run in a folder with no `node_modules` in it or above it prints a `logger file sink:` notice,
 the same internal notice other commands built on the shared logger show,
 and nothing is wrong when you see it;

@@ -191,8 +191,7 @@ pub fn provenance_margin(
 }
 
 /// What:
-///     `fn feasible_descending(left: &Feasible, right: &Feasible) -> Ordering`
-///     orders feasible outcomes first,
+///     `fn feasible_descending(left: &Feasible, right: &Feasible) -> Ordering` orders feasible outcomes first,
 ///     then by smallest margin and smallest cost.
 /// Why:
 ///     `best_feasible` sorts with this named comparator instead of a closure.

@@ -2,8 +2,7 @@
 //! seen preconditions and undo.
 
 /// What:
-///     `super::*` brings `ServiceCore` and the changing methods of `changes.rs`
-///     into this test file,
+///     `super::*` brings `ServiceCore` and the changing methods of `changes.rs` into this test file,
 ///     private names included.
 /// Why:
 ///     The controls start a core and send changing requests through its methods.
@@ -30,8 +29,7 @@ use super::*;
 /// ```
 use crate::data::ServiceData;
 /// What:
-///     `firewall_rule_from_other` turns one other-rule message value into a plain
-///     Windows firewall rule.
+///     `firewall_rule_from_other` turns one other-rule message value into a plain Windows firewall rule.
 /// Why:
 ///     The other-rule controls compare the rule the change applied with
 ///     `firewall_rule_from_other(&seen)` and pass one as the existing Windows rule.
@@ -64,8 +62,7 @@ use crate::reconcile::FirewallPlan;
 ///     `Target` what an answer covers and `WindowsPath` a normalized Windows path.
 /// Why:
 ///     The controls build program,
-///     folder and port answer values and present rows
-///     with `Signature::Unchecked` for the changing requests.
+///     folder and port answer values and present rows with `Signature::Unchecked` for the changing requests.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,8 +84,7 @@ use wfwc_rule_core::{
 ///     `Reply` its answer,
 ///     `AnswersView` the answers list,
 ///     `OtherRule` another program's rule description,
-///     `RefusalProtocol` a refusal's TCP or UDP
-///     protocol,
+///     `RefusalProtocol` a refusal's TCP or UDP protocol,
 ///     and `SeenTarget` the observed state a change was made against.
 /// Why:
 ///     The controls send `Request` values through the core,

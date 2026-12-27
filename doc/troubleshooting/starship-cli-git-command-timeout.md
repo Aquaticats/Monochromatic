@@ -438,26 +438,35 @@ so the repository fix is preferred.
 
 ## What does not work
 
-- **Treating `hx` or `^C` as the timed process.**
-  The warning names Starship's selected `node_modules/.bin/git`,
-  and trace logging reproduces that call after the editor exits.
-- **Only consolidating Git metadata.**
-  This reduced the measured mean from 108.5 ms to 102.2 ms,
-  but 4 of 5 requests still failed under the 100 ms amplified harness.
-- **Only increasing `command_timeout`.**
-  This can hide the warning,
-  but it leaves prompt latency and resolver work unchanged and broadens the timeout for every Starship command.
-- **Adding a lightweight second launcher.**
-  This would violate cli-git's accepted single-artifact bin and authoring design,
-  duplicate dispatch boundaries,
-  and add packaging drift.
-  It was proposed during diagnosis,
-  rejected before implementation,
-  and was unnecessary after identifying the complete native-binary scan.
-- **Blaming Starship's PATH lookup.**
-  Starship intentionally resolves external commands through `PATH`,
-  and cli-git intentionally shadows `git` there.
-  The avoidable work was inside cli-git.
+### Treating `hx` or `^C` as the timed process
+
+The warning names Starship's selected `node_modules/.bin/git`,
+and trace logging reproduces that call after the editor exits.
+
+### Only consolidating Git metadata
+
+This reduced the measured mean from 108.5 ms to 102.2 ms,
+but 4 of 5 requests still failed under the 100 ms amplified harness.
+
+### Only increasing `command_timeout`
+
+This can hide the warning,
+but it leaves prompt latency and resolver work unchanged and broadens the timeout for every Starship command.
+
+### Adding a lightweight second launcher
+
+This would violate cli-git's accepted single-artifact bin and authoring design,
+duplicate dispatch boundaries,
+and add packaging drift.
+It was proposed during diagnosis,
+rejected before implementation,
+and was unnecessary after identifying the complete native-binary scan.
+
+### Blaming Starship's PATH lookup
+
+Starship intentionally resolves external commands through `PATH`,
+and cli-git intentionally shadows `git` there.
+The avoidable work was inside cli-git.
 
 ## Upstream filing artifact
 
@@ -479,22 +488,22 @@ There is nothing additive to post there about Starship behavior.
 
 The six filing constraints resolve as follows:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No.
     Starship selected `git` through `PATH`,
     invoked a documented Git query,
     enforced its configured timeout,
     and emitted the exact timeout diagnostic.
     Cli-git supplied the avoidable delay.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     No upstream correction is needed for this incident.
     Starship could add more command-selection configuration,
     but that would be a separate feature and would not remove cli-git's resolver defect for other consumers.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     Starship's Git status implementation explicitly invokes external `for-each-ref` when upstream-status segments are
     enabled.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Generally yes for real performance defects.
     Starship `CONTRIBUTING.md:15-19` explicitly says:
 
@@ -518,11 +527,11 @@ The six filing constraints resolve as follows:
     > are strictly prohibited.
 
     No contribution is proposed because constraint 1 fails.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Not applicable as an upstream defect.
     Issue #3271 was closed after environment-specific remedies,
 and the v1.26.0 source still intentionally uses `PATH` and `command_timeout` for this call.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     No Starship patch was prototyped because constraints 1 and 2 fail.
     The minimal consumer fix was instead implemented and verified in cli-git.
     The auto-prototype requirement is not triggered when the incident is not upstream's fault.

@@ -287,27 +287,36 @@ and nothing notices a regression in the sink's webkit path.
 
 ## What does not work
 
-- **Retrying.**
-  The message says "unknown transient reason",
-  but the second `getDirectory()` in the same page throws the same `UnknownError`,
-  and a fresh page in a fresh ephemeral context throws it too.
-  Nothing is transient.
-- **A larger memory bound.**
-  The refusal is identical with the container at 8 GiB of memory and 8 CPUs and with it at 2 GiB and 2 CPUs.
-  The error's "(e.g. out of memory)" wording is a fixed `UnknownError` message.
-- **`navigator.storage.persist()` first.**
-  It answers `false` in the ephemeral webkit context and changes nothing about the following `getDirectory()`.
-  Persistence of the origin's data is not what OPFS needs;
-  a directory on disk is,
-  and only the data store decides that.
-- **A different origin.**
-  The refusal is not about `http://localhost` being insecure:
-  the page reports `isSecureContext: true`,
-  `estimate()` answers with a 1 GB quota,
-  and the same origin works in the same container once the context is persistent.
-- **Passing WebKit settings through Playwright.**
-  `launchPersistentContext` is the only lever Playwright exposes over the data store;
-  the browser type's launch arguments do not carry one.
+### Retrying
+
+The message says "unknown transient reason",
+but the second `getDirectory()` in the same page throws the same `UnknownError`,
+and a fresh page in a fresh ephemeral context throws it too.
+Nothing is transient.
+
+### A larger memory bound
+
+The refusal is identical with the container at 8 GiB of memory and 8 CPUs and with it at 2 GiB and 2 CPUs.
+The error's "(e.g. out of memory)" wording is a fixed `UnknownError` message.
+
+### `navigator.storage.persist()` first
+
+It answers `false` in the ephemeral webkit context and changes nothing about the following `getDirectory()`.
+Persistence of the origin's data is not what OPFS needs;
+a directory on disk is,
+and only the data store decides that.
+
+### A different origin
+
+The refusal is not about `http://localhost` being insecure:
+the page reports `isSecureContext: true`,
+`estimate()` answers with a 1 GB quota,
+and the same origin works in the same container once the context is persistent.
+
+### Passing WebKit settings through Playwright
+
+`launchPersistentContext` is the only lever Playwright exposes over the data store;
+the browser type's launch arguments do not carry one.
 
 ## Upstream filing decision
 
@@ -341,32 +350,32 @@ The duplicate search found the behavior already documented and already reported:
 
 The six-constraint check:
 
-1.  **Upstream's fault?**
+1.  Upstream's fault?
     It is WebKit's architectural restriction for ephemeral data stores,
     surfaced through Playwright's ephemeral-by-default test contexts.
     Neither is a wording problem,
     and both are documented.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     A fix would mean an in-memory OPFS backend inside WebKit,
     which is a design change to WebKit's storage layer,
     not a bug fix.
     Playwright cannot fix it from `launchPersistentContext` alone because its
     test runner has no persistent context fixture.
-3.  **Are they supporting the use case?**
+3.  Are they supporting the use case?
     Playwright runs a persistent-context OPFS test upstream,
     and documents the limitation;
     the combination we need,
     "assert OPFS through the test runner",
     is a supported library call.
-4.  **Would the repo welcome a contribution?**
+4.  Would the repo welcome a contribution?
     Not reached:
     there is nothing additive to report.
     Its `CONTRIBUTING.md`
     and issue templates were not audited for this decision because no filing is proposed.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     The docs note is the opposite signal,
     a documented limitation.
-6.  **Prototyped minimal fix?**
+6.  Prototyped minimal fix?
     Not applicable upstream.
     The consumer-side fix (a persistent context in our fixture) is prototyped,
     measured and committed in this repository.

@@ -140,22 +140,22 @@ Penpot 2.14.3 export).
 
 Conformance checks:
 
-- **ZIP structure**:
+- ZIP structure:
    matches `manifest.json` → `files/{id}.json` →
   `files/{id}/pages/{pageId}.json` → `files/{id}/pages/{pageId}/{shapeId}.json`
-- **Manifest**:
+- Manifest:
    `type: "penpot/export-files"`,
    `version: 1`,
   `referer: "penpot"`,
    `files` array with `id`,
    `name`,
    `features`
-- **Page JSON**:
+- Page JSON:
    `id`,
    `name`,
    `background` (hex),
    `index`
-- **Shape JSON**:
+- Shape JSON:
    all core keys present (`id`,
    `name`,
    `type`,
@@ -175,11 +175,11 @@ Conformance checks:
    `fills`,
   `strokes`,
    `pageId`)
-- **Root frame**:
+- Root frame:
    zero UUID,
    0.01x0.01 dimensions,
    identity transform
-- **frameId convention**:
+- frameId convention:
    frames reference parent frame (not self),
   matching Penpot's behavior where frameId == parentId for frame shapes
 

@@ -117,17 +117,17 @@ across 3 interleaved rounds in release mode:
 
 Tested with a minimal library crate (`cdylib` and `rlib`) running a WAL round-trip test with `ON CONFLICT DO UPDATE`:
 
-- **macOS arm64 (`m1`,
+- macOS arm64 (`m1`,
   macOS 27.2.1,
-  `/Volumes/MacData`):**
+  `/Volumes/MacData`):
   cold release `cargo test` passed in `20.63 s` on SQLite `3.55.0`.
   `sqlite_source_id()` returned the static string
   `2026-12-07 14:18:39 c63252be05c68d554991a6c822b67595ea358916c16f2c27d1c611000e56a985`,
   matching the literal in `libsqlite3-sys-0.41.0/sqlite3/sqlite3.c:472`.
   The temporary directory on `m1` was deleted afterward.
-- **Android (`arm64-v8a` and `x86_64`,
+- Android (`arm64-v8a` and `x86_64`,
   `cargo-ndk` + NDK r30 `30.0.16248370`,
-  `nightly-2026-12-18`):**
+  `nightly-2026-12-18`):
   both ABIs cross-compiled cleanly in release mode:
   `aarch64-linux-android` in `27.85 s` (`467 KiB` unstripped `.so`)
   and `x86_64-linux-android` in `20.90 s` (`437 KiB` unstripped `.so`).
@@ -140,20 +140,20 @@ Tested with a minimal library crate (`cdylib` and `rlib`) running a WAL round-tr
   using `~/Android/Sdk/platform-tools/adb` with `ADB_VENDOR_KEYS`):
   `ANDROID_RUNTIME_OK sqlite=3.55.0 mode=wal rows=10000 exact=6667 wal=true shm=true integrity=ok elapsed_ms=11.8`,
   with the static `SQLITE_SOURCE_ID` and downgrade guard passing.
-- **Windows (`x86_64-pc-windows-gnu`,
-  ephemeral `mvm --backend libvirt` Windows Server 2025 VM):**
+- Windows (`x86_64-pc-windows-gnu`,
+  ephemeral `mvm --backend libvirt` Windows Server 2025 VM):
   built natively with `nightly-2026-12-18-x86_64-pc-windows-gnu` and WinLibs GCC `16.2.0` UCRT
   in `1m 09s` cold (zero `windres` needed) and ran the same 10,000-row WAL + downgrade-guard +
   read-only integrity test:
   `WINDOWS_GNU_OK sqlite=3.55.0 mode=wal rows=10000 exact=6667 wal=true shm=true integrity=ok elapsed_ms=9.6`,
   matching the static `SQLITE_SOURCE_ID`.
   The VM (`option-b-win`) was destroyed immediately after.
-- **Alpine `musl` (`alpine:3.25.1` digest from `Containerfile.alpine`,
-  Rust `1.100.1-r0`):**
+- Alpine `musl` (`alpine:3.25.1` digest from `Containerfile.alpine`,
+  Rust `1.100.1-r0`):
   `cargo test --release` compiled and passed `in_memory_round_trip` (took `1m 21s` while contending
   on a shared bind-mounted target lock with a host build).
   Bundled SQLite adds no runtime `sqlite-libs` requirement to the Alpine `runtime` stage.
-- **Linux `x86_64` `glibc`:**
+- Linux `x86_64` `glibc`:
   compiled and ran in `compat-bench` (both compatibility and benchmark passes).
 
 ## Dependency graph and build-artifact size
@@ -205,7 +205,7 @@ and `.so` from `cargo build --release --message-format=json` on `compat-bench`):
   and zero clarify blocks.
   Note that the bundled `sqlite3.c` amalgamation itself is public domain (stated in its file header);
   the license notice text should document that if desired alongside `libsqlite3-sys` (`MIT`).
-- **Workarounds and references that go away under Option B:**
+- Workarounds and references that go away under Option B:
   - `[catalogs.branches-0-4]` in `rust-catalog.toml` (lines 160 to 164).
   - `cfg_block.clarify` in both `package/music-player/desktop-app/about.toml`
     and `package/music-player/android-app/rust/about.toml`.
@@ -236,22 +236,22 @@ while turning `DecisionCache` synchronous.
 
 Items **not** verified in this check:
 
-- **Windows MSVC targets (`x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc`):**
+- Windows MSVC targets (`x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc`):
   only `x86_64-pc-windows-gnu` (UCRT) was verified natively in the `mvm` Windows Server 2025 VM.
-- **Android `arm64-v8a` on-device runtime:**
+- Android `arm64-v8a` on-device runtime:
   `arm64-v8a` cross-compiled cleanly (`467 KiB` unstripped `.so`),
   `x86_64` ran on Android `17` (`16384`-byte pages),
   and macOS `arm64` ran natively on `m1`.
   `utmctl` on `m1` failed over SSH (`OSStatus error -1743: utmctl does not work from SSH sessions or before logging in`),
   so no `arm64-v8a` Android guest was launched on `m1`.
   The real remaining check is running the integrated `musicplayer_native` JNI library against app-private `filesDir` after migration.
-- **Real Firefox `Profile Groups/*.sqlite` file:**
+- Real Firefox `Profile Groups/*.sqlite` file:
   `~/.mozilla/firefox/Profile Groups` was absent on this host.
 
 ## Recommendation
 
-**Ranking:
-Option B (`rusqlite`) > Option A (keep both) > Option C (`turso`).**
+Ranking:
+Option B (`rusqlite`) > Option A (keep both) > Option C (`turso`).
 
 - **Option B (`rusqlite`) beats Option A (keep both)** on every measured axis:
   exact SQLite format compatibility with existing `turso` `decisions.db` files,

@@ -60,8 +60,8 @@ the try/catch sees the rejection and recovers,
 but the console log is already written.
 
 Key insight:
-**try/catch around a dynamic `import()` catches the JavaScript error,
-but cannot suppress the browser's network-level error log for the failed fetch.**
+try/catch around a dynamic `import()` catches the JavaScript error,
+but cannot suppress the browser's network-level error log for the failed fetch.
 
 Affected pattern:
 any module that
@@ -174,18 +174,18 @@ js and browser targets:
 
 ## Why we do not file this upstream
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No. tsdown is correctly preserving the dynamic import the source asked for.
    Browsers are correctly refusing to fetch the `node:` scheme.
    Neither side misbehaves.
-- **Can upstream fix it?**
+- Can upstream fix it?
   They could heuristically warn when a client-target bundle contains `import('node:...')`,
    but the warning would have to permit legitimate cases (server bundles,
   isomorphic libraries) and the heuristic is noisy.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Both tsdown and the browser are doing what they are configured to do.
    The "support" here is the documentation that explains the constraint.
-- **Have we prototyped a minimal fix?**
+- Have we prototyped a minimal fix?
   No.
 
 Decision:

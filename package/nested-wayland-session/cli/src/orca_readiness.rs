@@ -1,9 +1,7 @@
 //! Watches the accessibility bus until Orca has registered its event listeners.
 //!
-//! Orca calls `org.a11y.atspi.Registry.RegisterEvent` once for each event type its scripts
-//!  listen to,
-//!  then closes the registration step with a `GetRegisteredEvents` call from the same
-//!  connection.
+//! Orca calls `org.a11y.atspi.Registry.RegisterEvent` once for each event type its scripts listen to,
+//!  then closes the registration step with a `GetRegisteredEvents` call from the same connection.
 //! The session must not start the hosted command on Orca's D-Bus name alone:
 //!  before those calls the screen reader receives no events and every speech read would be silent.
 //! A monitor connection with a `method_call` match rule observes both calls from outside,
@@ -103,8 +101,7 @@ const STATE_POLL_INTERVAL: Duration = Duration::from_millis(10);
 ///  The connection that completed listener registration with GetRegisteredEvents,
 ///  and a monitor failure if the bus closed.
 /// Why:
-///       The startup wait reads these fields from the compositor thread while the monitor
-///  thread records them.
+///       The startup wait reads these fields from the compositor thread while the monitor thread records them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -156,8 +153,7 @@ fn lock_state(state: &Mutex<OrcaReadinessState>) -> MutexGuard<'_, OrcaReadiness
 ///      `fn record_registry_call(message: &Message, registered: &mut HashSet<String>) -> Option<String>`.
 ///  On a method call to the registry interface,
 ///  `RegisterEvent` adds the sender to `registered`,
-///  and `GetRegisteredEvents` from a sender already in `registered` reports readiness with that
-///  sender's unique name.
+///  and `GetRegisteredEvents` from a sender already in `registered` reports readiness with that sender's unique name.
 /// Why:
 ///       The same connection registers every listener and then asks for the registered list,
 ///  so its name identifies both readiness and Orca's later application root entry.
@@ -288,8 +284,7 @@ impl OrcaReadinessMonitor {
     /// What:
     ///      `pub fn start(accessibility_address: &str) -> Result<Self>`.
     ///  Connects to the accessibility bus,
-    ///  calls `org.freedesktop.DBus.Monitoring.BecomeMonitor` with a `method_call` rule for the
-    ///  registry interface,
+    ///  calls `org.freedesktop.DBus.Monitoring.BecomeMonitor` with a `method_call` rule for the registry interface,
     ///  and starts the thread that reads matching messages.
     /// Why:
     ///       The connection must be monitoring before Orca starts,

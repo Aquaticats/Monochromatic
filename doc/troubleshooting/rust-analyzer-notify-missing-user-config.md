@@ -234,29 +234,35 @@ as every line a server writes to standard error
 the repository owner kept server-side file watching.
 No other handling is applied:
 
-- **A configuration directory that contains the file.**
-  Pointing the server's `XDG_CONFIG_HOME` at a private directory
-  with an empty `rust-analyzer/rust-analyzer.toml` removes the warning.
-  Tradeoff:
-  the server no longer reads the user's real rust-analyzer configuration,
-  so settings the user keeps there stop applying inside the IDE.
-- **Client-side watching.**
-  `files.watcher = "client"` removes rust-analyzer's own watcher and with it the warning.
-  Tradeoff:
-  rust-analyzer then learns about changed files only from the client.
-  The Language module reports only reloads of the displayed file
-  (`reload` in `package/ide/app/src/language/lifecycle.rs`),
-  so edits to other project files made outside the IDE would no longer reach rust-analyzer
-  until the application forwards project-wide file events.
+### A configuration directory that contains the file
+
+Pointing the server's `XDG_CONFIG_HOME` at a private directory
+with an empty `rust-analyzer/rust-analyzer.toml` removes the warning.
+Tradeoff:
+the server no longer reads the user's real rust-analyzer configuration,
+so settings the user keeps there stop applying inside the IDE.
+
+### Client-side watching
+
+`files.watcher = "client"` removes rust-analyzer's own watcher and with it the warning.
+Tradeoff:
+rust-analyzer then learns about changed files only from the client.
+The Language module reports only reloads of the displayed file
+(`reload` in `package/ide/app/src/language/lifecycle.rs`),
+so edits to other project files made outside the IDE would no longer reach rust-analyzer
+until the application forwards project-wide file events.
 
 ## What does not work
 
-- **Creating the file for the user.**
-  The path is in the user's real configuration directory.
-  The application is a reader and must not write there;
-  inside the sandbox that directory is read-only anyway.
-- **Changing the confinement recipe.**
-  The warning does not depend on confinement (see "A reading that was wrong").
+### Creating the file for the user
+
+The path is in the user's real configuration directory.
+The application is a reader and must not write there;
+inside the sandbox that directory is read-only anyway.
+
+### Changing the confinement recipe
+
+The warning does not depend on confinement (see "A reading that was wrong").
 
 ## Upstream filing decision
 

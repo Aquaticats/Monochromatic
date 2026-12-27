@@ -61,8 +61,7 @@ use std::fs;
 
 /// Import the file modes of Unix.
 /// What:
-/// `PermissionsExt` is a trait that adds numeric modes such as `0o600`
-/// to the standard library's file permissions.
+/// `PermissionsExt` is a trait that adds numeric modes such as `0o600` to the standard library's file permissions.
 /// It is under `os::unix` because Windows has no such modes.
 /// Why:
 /// One test sets a state file unreadable,

@@ -1,6 +1,6 @@
 # An explicitly offline command keeps the wrapper off the network
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 Written by the implementation writer of branch `fix/chromapm-cargo-1214`.
 What was done and checked is below;
 what is open is the worker build,

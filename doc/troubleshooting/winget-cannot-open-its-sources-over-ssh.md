@@ -110,18 +110,18 @@ No file in `.out-of-scope/` mentions `winget`.
 already reports source failures over SSH,
 so a new issue would be a duplicate.
 
-- **Upstream's fault:**
+- Upstream's fault:
   unknown;
   the cause is not established.
-- **Fixable upstream:**
+- Fixable upstream:
   unknown.
-- **Use case supported:**
+- Use case supported:
   not checked.
-- **Contributions welcome:**
+- Contributions welcome:
   not checked.
-- **Likely to be fixed:**
+- Likely to be fixed:
   unknown.
-- **Prototype:**
+- Prototype:
   none,
   because the failing step inside the source open is not identified.
 

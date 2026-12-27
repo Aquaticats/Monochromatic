@@ -388,8 +388,8 @@ which carries systemd `262.1`,
 `dbus-daemon`
 and Git.
 
-**The proof,
-twice**
+The proof,
+twice
 (`mise run //package/git-policy/cli:test:service-manager -- --units 1000 --probe-deadline 100ms …`,
 each machine holding 1,059 units),
 with the control arm running the release from `main` (`0.6.1-alpha.15`) and the other arm this branch's build:
@@ -417,7 +417,7 @@ and never a release change on a machine that release provisioned itself
 A control arm on a fresh machine therefore reproduces nothing,
 and the proof says so instead of calling such a run a pass.
 
-**A service that never greets,**
+A service that never greets,
 on this branch's build (a stand-in program that holds this worktree's socket and says nothing on it):
 the commit took **121,788 ms** and exited 1,
 asked the manager for no reload,
@@ -437,7 +437,7 @@ and,
 on 2026-11-12,
 asked for the reload that ended a desktop session.
 
-**The first commit after a release change,**
+The first commit after a release change,
 on a disposable repository in the same containers,
 against the release from `main`:
 
@@ -516,7 +516,7 @@ removes it;
 it removes it now,
 which is what keeps a worktree that is gone from leaving a file that says what the manager read.
 
-**What the repair costs a commit,**
+What the repair costs a commit,
 measured on the scripted manager with the shipped retirement wait (10 s) and,
 for the last row,
 a wait of 1 s so the control reads fast:

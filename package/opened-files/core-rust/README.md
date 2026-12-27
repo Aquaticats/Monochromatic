@@ -137,8 +137,7 @@ AppKit sends `application:openURLs:` to the running application's delegate.
 The delegate is winit's own class `WinitApplicationDelegate`,
 which in winit 0.30.13 has no such method.
 
-- `install_macos_open_handler` (Written by Claude) adds `application:openURLs:` to that class
-  with `class_addMethod`,
+- `install_macos_open_handler` (Written by Claude) adds `application:openURLs:` to that class with `class_addMethod`,
   and sets the same delegate again.
   The player calls it after Slint has made its event loop and before it runs,
   so the method receives opens before and after the window stands.
@@ -203,8 +202,7 @@ Paths keep their exact UTF-16 code units,
 so long paths and lone surrogates arrive unchanged.
 
 The owner gathers the paths that arrive in one burst:
-the first start's own paths and the later starts' requests wait for a quiet time of 100 ms after the last
-new request,
+the first start's own paths and the later starts' requests wait for a quiet time of 100 ms after the last new request,
 capped at 2 s from the first (Written by Claude).
 The gathered paths then go to the program as one `Opened`,
 sorted by case-folded UTF-16 path order;
@@ -214,8 +212,7 @@ Explorer starting one process for each selected song therefore yields one list,
 not one visit after another,
 up to twenty songs.
 
-A `DropTarget` verb instead hands every chosen file to one `IDropTarget::Drop` call
-through the COM drop target class.
+A `DropTarget` verb instead hands every chosen file to one `IDropTarget::Drop` call through the COM drop target class.
 Microsoft's [How to Employ the Verb Selection Model](https://learn.microsoft.com/en-us/windows/win32/shell/how-to-employ-the-verb-selection-model)
 gives a COM verb with `Document` a 15-item limit and with `Player` no limit,
 and recommends setting `MultiSelectModel` on every verb;
@@ -230,8 +227,7 @@ so the pipe name is gone as the first step of quitting.
 ## Other systems
 
 On every other system without Linux's bus,
-macOS's AppKit or Windows's named pipe
-the crate has no bus and no dependencies beyond `tracing`.
+macOS's AppKit or Windows's named pipe the crate has no bus and no dependencies beyond `tracing`.
 `hand_over_or_serve` returns `Started::Alone` without looking at its arguments,
 `install_macos_open_handler` does nothing,
 and `Holder`'s methods do nothing.

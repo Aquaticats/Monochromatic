@@ -461,7 +461,7 @@ from 316 samples inside the guest's own build window:
 `MemAvailable` never below 8,012,028 kB (7.64 GiB),
 and no swap written at all.
 
-**The job count the rule gives this driver is one.**
+The job count the rule gives this driver is one.
 The rule is the page's part "A larger size,
 building inside at more jobs":
 the one-job peak,
@@ -575,7 +575,7 @@ both are the Node tooling's install.
 Its container's build outlasted the create and the preparation of the same machine by 107 s,
 so the machine waited for it rather than the other way round.
 
-**The chain from the container to the guest.**
+The chain from the container to the guest.
 The container's own log names each artifact it packed with its size,
 its sha256 and its glibc floor,
 and the guest's own step logs the sha256 of the file it started:
@@ -741,7 +741,7 @@ Each is kept because its wait,
 its build and its peak are figures the owner's correction asks for,
 and because a reader of the route's cost should see what a bad half-day on the provider's side costs.
 
-**The provider's own failures.**
+The provider's own failures.
 The provider answered `OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error` through this round's afternoon,
 sometimes to one call and sometimes to every call for ten minutes,
 twice to its own delete,
@@ -789,7 +789,7 @@ added after the third of these,
 asks a step again up to 20 times a minute apart while the only failure is one of those answers,
 and each retry it made is a line of that run's `provider-retries.txt`.
 
-**The round's own defects.**
+The round's own defects.
 Five attempts ended in this round's scripts or thresholds and not in the route:
 
 - `outside-standing` run 0:

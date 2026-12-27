@@ -1,6 +1,6 @@
 # The private Cargo namespace writes its global-cache journal into the shared Cargo home
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 Written by an agent in the Pi harness,
 which named its model `writer`,
 at 2026-12-19T00:33:16-05:00.

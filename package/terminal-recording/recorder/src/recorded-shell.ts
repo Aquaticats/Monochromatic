@@ -22,6 +22,7 @@ export const RECORDED_SHELL_NAMES = [
   'bash',
   'fish',
   'zsh',
+  'pwsh',
 ] as const;
 
 /**
@@ -122,6 +123,48 @@ function zshStartupFileContent(): string {
 }
 
 /**
+ Start file of the invented pwsh shell. PowerShell runs with `XDG_CONFIG_HOME`
+ pointing at the folder holding this profile and without its logo, so this
+ file is the only staged profile PowerShell reads, and it sources the
+ scenario's own `~/.config/powershell/Microsoft.PowerShell_profile.ps1` when
+ one was placed there. It turns history suggestions and history saving off
+ while keeping PSReadLine's default colors.
+
+ @returns start file text staged as
+   `recording-pwsh/powershell/Microsoft.PowerShell_profile.ps1`
+ */
+function pwshStartupFileContent(): string {
+  return [
+    '# Invented PowerShell start-up for the recording: sets the invented prompt,',
+    '# prepares the invented runtime folder, keeps shell history out of the',
+    '# throwaway home, turns history suggestions off while keeping PSReadLine',
+    '# colors, and sources a scenario\'s own PowerShell profile when it has one.',
+    'function prompt {',
+    '  $place = $PWD.Path',
+    '  if ($place -eq $HOME) {',
+    "    $place = '~'",
+    '  } elseif ($place.StartsWith("$HOME/")) {',
+    "    $place = '~' + $place.Substring($HOME.Length)",
+    '  }',
+    `  return '${INVENTED_IDENTITY.user}@${INVENTED_IDENTITY.hostname}:' + $place + '$ '`,
+    '}',
+    'if (-not [string]::IsNullOrEmpty($env:XDG_RUNTIME_DIR) -and -not (Test-Path -LiteralPath $env:XDG_RUNTIME_DIR -PathType Container)) {',
+    '  $null = New-Item -ItemType Directory -Path $env:XDG_RUNTIME_DIR -Force',
+    '  & chmod 700 -- $env:XDG_RUNTIME_DIR',
+    '}',
+    'Import-Module PSReadLine -ErrorAction SilentlyContinue',
+    'Set-PSReadLineOption -HistorySaveStyle SaveNothing -PredictionSource None',
+    '# The staged XDG_CONFIG_HOME only finds this profile; restore the invented home config folder.',
+    'Remove-Item Env:XDG_CONFIG_HOME -ErrorAction SilentlyContinue',
+    '$scenarioProfile = "$HOME/.config/powershell/Microsoft.PowerShell_profile.ps1"',
+    'if (Test-Path -LiteralPath $scenarioProfile -PathType Leaf) {',
+    '  . $scenarioProfile',
+    '}',
+    '',
+  ].join('\n',);
+}
+
+/**
  Every shell entry by the name a scenario writes in its `shell` field.
  */
 export const RECORDED_SHELLS: Readonly<Record<RecordedShellName, RecordedShell>> = {
@@ -164,6 +207,22 @@ export const RECORDED_SHELLS: Readonly<Record<RecordedShellName, RecordedShell>>
       {
         relativePath: 'recording-zsh/.zshrc',
         content: zshStartupFileContent(),
+      },
+    ],
+  },
+  pwsh: {
+    name: 'pwsh',
+    executable: '/usr/local/bin/pwsh',
+    // XDG_CONFIG_HOME points PowerShell at the staged profile folder, so
+    // PowerShell reads the staged profile and not a person's; the profile
+    // restores the invented home config folder before sourcing the scenario's
+    // own profile. -NoLogo keeps the banner out and -Interactive reads keys.
+    command:
+      'XDG_CONFIG_HOME=/recording/input/recording-pwsh /usr/local/bin/pwsh -NoLogo -Interactive',
+    startupFiles: [
+      {
+        relativePath: 'recording-pwsh/powershell/Microsoft.PowerShell_profile.ps1',
+        content: pwshStartupFileContent(),
       },
     ],
   },

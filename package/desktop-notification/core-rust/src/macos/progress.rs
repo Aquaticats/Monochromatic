@@ -7,8 +7,7 @@
 /// Import the shared pointer.
 /// What:
 ///     `Arc` ("atomically reference counted") comes with Rust's standard library.
-/// It owns a value that
-///     several owners share,
+/// It owns a value that several owners share,
 /// also across threads;
 /// its sibling `Rc` is for one thread only.
 /// Why:
@@ -270,8 +269,7 @@ pub struct ProgressNotification {
     ///
     /// What:
     ///     `Arc<dyn Fn(..) -> bool + Send + Sync + 'static>` is a shared function:
-    ///     `Send + Sync` lets threads
-    ///     share and call it,
+    ///     `Send + Sync` lets threads share and call it,
     ///     `'static` says it borrows nothing that could go away.
     /// Why:
     ///     The press thread calls it long after `session` returned.

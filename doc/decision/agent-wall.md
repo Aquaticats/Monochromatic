@@ -34,8 +34,7 @@ A selected part of the journal is another message source.
 
 Codex recorded the decisions.
 The [Bazel client and server](https://bazel.build/run/client-server) and the
-[local Git service](../../package/git-policy/cli/README.md#L14085-L14114)
-inform the proposed lifecycle.
+[local Git service](../../package/git-policy/cli/README.md#L14085-L14114) inform the proposed lifecycle.
 An existing [per-person service](secret-store-first-version.md#L49-L58) treats an open connection as use.
 
 ## Service lifetime recorded at 2026-12-27T04:44:53-05:00

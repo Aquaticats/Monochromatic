@@ -19,7 +19,7 @@ Source:
     the task is stale
    ([line 149][L149]).
 
-2. **Mtime comparison**:
+2. Mtime comparison:
     `max(source mtimes)` vs `max(output mtimes)`.
    If sources are newer,
     the task is stale ([lines 166--175][L166]).

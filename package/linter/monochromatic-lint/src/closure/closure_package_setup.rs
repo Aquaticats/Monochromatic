@@ -3,8 +3,7 @@
 //! Why:
 //!  The variables and arguments come from the fixed preparations of the closure check,
 //!  never from the manifest,
-//!  and the preparation and the platform probes both build and read this shape
-//!  without one of them reaching the other.
+//!  and the preparation and the platform probes both build and read this shape without one of them reaching the other.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -83,8 +83,7 @@ took 322.2 s.
   and almost all of each was the time to the first visible token.
 - The deadline is twice the longest measured call,
   664.8 s;
-  `ADVISOR_CALL_DEADLINE_MS` in `package/advisor/claude-code-mcp/src/index.ts` carries it
-  with the reason beside it.
+  `ADVISOR_CALL_DEADLINE_MS` in `package/advisor/claude-code-mcp/src/index.ts` carries it with the reason beside it.
 - On the one conversation read at both efforts,
   `high` took about half the time and half the thinking of `xhigh`.
   Both reviews named the same two leading problems;

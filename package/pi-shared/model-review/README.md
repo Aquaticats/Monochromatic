@@ -22,17 +22,14 @@ Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## Structured attempt
 
-The package exports the pieces of one reviewer attempt rather than a complete
-attempt runner:
+The package exports the pieces of one reviewer attempt rather than a complete attempt runner:
 
 - `runStructuredToolRequest()` runs the initial forced-tool request and returns
   the tool arguments or the text the reviewer wrote when it omitted the tool
 - `runStructuredJsonRetries()` runs one direct-JSON request and retries once
   when the first direct-JSON response is empty
-- `structuredReviewSignal()` composes a caller cancellation signal with one
-  attempt deadline
-- `extractStructuredJson()` extracts a balanced JSON object from explanatory
-  text
+- `structuredReviewSignal()` composes a caller cancellation signal with one attempt deadline
+- `extractStructuredJson()` extracts a balanced JSON object from explanatory text
 
 The caller supplies a `StructuredReviewToolRequest`,
 a `StructuredReviewJsonRequest`,
@@ -54,15 +51,13 @@ instead of retrying a request for text the provider never sent.
 A genuinely omitted tool call still reports no tool call with the text the reviewer wrote.
 
 Complete attempt orchestration lives in the consumer:
-`runGoalReviewerAttempt()` in `package/pi-plugin/goal/src/review-attempts.ts`
-runs one using these exports.
+`runGoalReviewerAttempt()` in `package/pi-plugin/goal/src/review-attempts.ts` runs one using these exports.
 
 ## Availability fallback
 
 Fallback orchestration is owned by the consumer,
 not this package.
-`package/pi-plugin/goal/src/review-runner.ts` runs the initially selected
-candidate first,
+`package/pi-plugin/goal/src/review-runner.ts` runs the initially selected candidate first,
 activates fallback only after an attempt failure,
 runs up to two distinct fallback candidates concurrently,
 and returns the first valid verdict through `runGoalReviewerPool()`.

@@ -1,8 +1,8 @@
 # cli-git ZFS worktree implementation plan
 
-**Accepted by the owner on 2026-11-19T17:45:53-05:00,
+Accepted by the owner on 2026-11-19T17:45:53-05:00,
 answering "Accept (Recommended)" in the question tool,
-at commit `9137efc5b4`.**
+at commit `9137efc5b4`.
 Written by an agent and revised after a Sonnet gate review
 (32 findings,
 all applied in `55cab4075e`).
@@ -1258,8 +1258,7 @@ and the dispatch runs it before any mode that makes a request,
 so a refused gate enters no mode here.
 
 (Amended 2026-11-21T23:54:02-05:00 by an agent,
-from the review at
-`~/temp/agent/integration-pass-zfs-step-7-intent-receipts-readiness-2026-11-21/keep/review.md`
+from the review at `~/temp/agent/integration-pass-zfs-step-7-intent-receipts-readiness-2026-11-21/keep/review.md`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here),

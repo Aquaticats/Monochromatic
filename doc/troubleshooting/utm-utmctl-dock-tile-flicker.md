@@ -591,18 +591,18 @@ both distinct:
 and [#7014][issue-7014] (Dock stops accepting icons after an upgrade;
 maintainer could not reproduce).
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes.
     UTM decides where `utmctl` ships and what its embedded plist contains.
     macOS behaves as documented for an app without `LSUIElement`.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes,
      with a plist key (prototype in constraint 6).
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     The [scripting documentation][utm-scripting] presents `utmctl` as UTM's command-line automation interface,
     and #7848 shows users building headless automation around `utmctl start`.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Yes for an issue.
     `CONTRIBUTING.md` "AI Contribution Guidelines" accepts AI-assisted contributions.
     For pull requests it requires a human to reproduce the bug,
@@ -613,13 +613,13 @@ maintainer could not reproduce).
     No ban on AI-assisted issues was found.
     The draft discloses assistance.
     A pull request stays blocked until the user builds UTM and observes the fix in the Dock.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     No won't-fix signal.
     `utmctl/UTMCtl.swift` was last changed on 2026-08-20 (`a11e968`,
      snapshot commands),
     so the tool is maintained.
     `utmctl/Info.plist` has not changed since 2022-12-15 (`8839b60`).
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     Yes.
     Disposable clone at `v5.0.5`
     (`b6f7475be54f9cb542c46b131319454b83489ced`,

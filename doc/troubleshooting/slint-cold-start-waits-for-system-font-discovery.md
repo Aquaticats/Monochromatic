@@ -153,7 +153,7 @@ one session:
   median 112.1 percent,
   56.4 to 167.3.
 
-**The server's first window was not faster in that session.**
+The server's first window was not faster in that session.
 The new server took a median of 258 ms to send its first Wayland message and the present one 30 ms,
 and the present one then waited for its fonts.
 The new program reads fontconfig's configuration on its main thread before it connects,

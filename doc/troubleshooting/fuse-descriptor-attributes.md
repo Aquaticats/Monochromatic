@@ -378,27 +378,27 @@ so the count of its own descriptors of a lock is the same on every mount type.
 Nothing is filed.
 Walk of the filing constraints:
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No. The `d_revalidate` in the walk is by design,
   `statx(2)` documents `AT_STATX_DONT_SYNC` as "on a network filesystem,
   it may not involve a round trip",
   and the kernel offers the descriptor route that answers without a walk.
   This is behaviour of the interface,
   not a defect in it.
-- **Can upstream fix it?**
+- Can upstream fix it?
   It could add a flag that forbids dentry revalidation,
   but nothing is broken that a fix would repair,
   so this constraint is not reached.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Yes:
   `AT_STATX_DONT_SYNC` exists for callers that must not wait,
   and `pidfd_getfd(2)` exists for callers that need another process's open file.
-- **Do we have a reproduction they can run?**
+- Do we have a reproduction they can run?
   The harness in section `Upstream filing decision` is ours,
   it needs a private mount namespace,
   a `fuse-overlayfs` build and a stopped server,
   and it reproduces a documented behaviour rather than a bug.
-- **Is a filing in the public interest?**
+- Is a filing in the public interest?
   No.
   It would report a design as a bug.
 

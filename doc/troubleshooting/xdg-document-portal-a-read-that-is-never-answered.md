@@ -1,6 +1,6 @@
 # xdg-document-portal 1.18.4: a read from the FUSE mount that never answers
 
-**Written by Claude.**
+Written by Claude.
 Trial of 2026-12-26 on a rented Ubuntu 24.04 machine.
 The one recorded case is from a Flatpak player built from commit `5dd849bcfbbafc9c11d097df76be0a738702e602`;
 the later harness runs used `xdg-desktop-portal 1.18.4-1ubuntu1.24.04.1`,
@@ -27,8 +27,7 @@ but no `queue applied; the library rows are projected next` followed.
 [<0>] __x64_sys_pread64+0x98/0xd0
 ```
 
-The `pread64` was 12380 bytes at offset 0 of
-`/run/flatpak/doc/<id>/song-006.flac`,
+The `pread64` was 12380 bytes at offset 0 of `/run/flatpak/doc/<id>/song-006.flac`,
 a document lent by the portal.
 The portal's `fuse mainloop` threads were all in `fuse_dev_do_read`,
 and its main thread was in `poll()`.
@@ -140,8 +139,7 @@ so the user interface does not stay taken by a silent document portal.
     not in `poll()`,
     so it does not match the recorded stacks.
   - issue 2026 is a kernel regression from `splice` from a pipe returning `EINVAL`,
-    with a portal log line
-    `fuse: splice from pipe: Invalid argument`;
+    with a portal log line `fuse: splice from pipe: Invalid argument`;
     no such line appeared here.
   - issue 2140 says `/run/user/$UID/doc` gets unmounted after using `dbus-run-session`;
     it explains the failed mount in the unrelated `file://` run,

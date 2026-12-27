@@ -227,7 +227,7 @@ a quiet interval after a teammate build step ended:
 
 ## Verified workarounds
 
-1. **Re-run after the burst.**
+1. Re-run after the burst.
    `monochromatic-git-policy-cli` already retries for 5 s
    (`START_RETRY_BUDGET`,
    `package/git-policy/cli/src/native/push/start_retry.rs:39`);
@@ -237,13 +237,13 @@ a quiet interval after a teammate build step ended:
    no bound on the wait,
    and under sustained parallel builds the window may not come.
 
-2. **Thin the session's concurrent task load.**
+2. Thin the session's concurrent task load.
    Run heavy gates of one pipeline at a time,
    or let a teammate finish its build before starting another's.
    Tradeoff:
    wall-clock time in exchange for determinism.
 
-3. **Raise the wrapper's own limits.**
+3. Raise the wrapper's own limits.
    The wrapper's `pids.max`,
    `memory.max` and `cpu.max` are writable at runtime through its cgroup files,
    and the raise persists across commands.
@@ -256,7 +256,7 @@ a quiet interval after a teammate build step ended:
    one session can then consume the host's slice budgets;
    per-command cgroups still bound individual commands.
 
-3. **For the memory side of the same budget**
+3. For the memory side of the same budget
    (`memory.max=1 GiB` pinned,
    which fails `pthread_create` at stack allocation with the same `EAGAIN`),
    the same relief applies:
@@ -264,25 +264,29 @@ a quiet interval after a teammate build step ended:
 
 ## What does not work
 
-- **Blaming host process exhaustion.**
-  Disproved above:
-  1278 processes against `ulimit -u` 32768,
-  kernel `threads-max` 503082,
-  user slice at 5000 of 32768.
-  The host was never close.
+### Blaming host process exhaustion
 
-- **Reading only the leaf `dsh-subprocess-*` scope.**
-  Its `pids.max=75462` never binds;
-  the wrapper's 256 does.
-  The leaf reading is what produced the first "no limit is near" conclusion.
+Disproved above:
+1278 processes against `ulimit -u` 32768,
+kernel `threads-max` 503082,
+user slice at 5000 of 32768.
+The host was never close.
 
-- **Raising `ulimit -u` or the user-slice `pids.max`.**
-  Neither was the refusing budget;
-  changing them changes nothing.
+### Reading only the leaf `dsh-subprocess-*` scope
 
-- **Treating `git`'s "unable to create threaded lstat" as a git bug.**
-  It is `pthread_create` returning `EAGAIN` from the same cgroup budget;
-  git reports it accurately.
+Its `pids.max=75462` never binds;
+the wrapper's 256 does.
+The leaf reading is what produced the first "no limit is near" conclusion.
+
+### Raising `ulimit -u` or the user-slice `pids.max`
+
+Neither was the refusing budget;
+changing them changes nothing.
+
+### Treating `git`'s "unable to create threaded lstat" as a git bug
+
+It is `pthread_create` returning `EAGAIN` from the same cgroup budget;
+git reports it accurately.
 
 ## Upstream filing decision
 
@@ -290,7 +294,7 @@ Nothing to file.
 The filing constraints,
 walked on 2026-11-11:
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   The sized run wrapper is the harness working as designed
   (AGENTS.md RXI describes per-command cgroups "sized to it");
@@ -301,13 +305,13 @@ walked on 2026-11-11:
   and our own `git-policy-cli`
   (message accurate for the errno;
   its module doc already names cgroup limits).
-- **Can upstream fix it?**
+- Can upstream fix it?
   Not applicable;
   there is no defect on the constraint-1 candidates.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   The harness supports running work in sized cgroups by design;
   nothing claims unlimited task counts inside one wrapper.
-- **Have we prototyped a minimal fix?**
+- Have we prototyped a minimal fix?
   Not applicable;
   the consumer-side relief is workaround 1 and 2 above.
 

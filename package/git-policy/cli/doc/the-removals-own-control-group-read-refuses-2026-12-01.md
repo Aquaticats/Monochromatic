@@ -1,6 +1,6 @@
 # The removal's own control-group read refuses, before the unmount and after the plan
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 The owner declares completion.
 This record states what one round did,
 what it checked,

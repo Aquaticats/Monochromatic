@@ -240,11 +240,9 @@ use windows_sys::Win32::UI::Input::GetCurrentInputMessageSource;
 
 /// Import the hardware-origin constant.
 /// What:
-///     `IMO_HARDWARE` is the origin id `INPUT_MESSAGE_SOURCE` reports for input
-///     a hardware device generated.
+///     `IMO_HARDWARE` is the origin id `INPUT_MESSAGE_SOURCE` reports for input a hardware device generated.
 /// Why:
-///     `current_click_source` compares the message's origin with this constant
-///     to set `ClickSource::hardware`,
+///     `current_click_source` compares the message's origin with this constant to set `ClickSource::hardware`,
 /// which decides whether a click counts as a person's.
 ///
 /// In TS you'd write (pseudocode):
@@ -312,8 +310,7 @@ use windows_sys::Win32::UI::Input::IMDT_TOUCHPAD;
 
 /// Import the structure the call fills with device type and origin.
 /// What:
-///     `INPUT_MESSAGE_SOURCE` holds the `deviceType` and `originId` fields
-///     `GetCurrentInputMessageSource` writes.
+///     `INPUT_MESSAGE_SOURCE` holds the `deviceType` and `originId` fields `GetCurrentInputMessageSource` writes.
 /// Why:
 ///     `current_click_source` declares one on its stack as the place the call writes its answer.
 ///

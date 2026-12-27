@@ -42,8 +42,7 @@ for those the report cites the source and the syntax probe,
 and says when a finding rests on source alone.
 Windows and macOS were not run because the rules this brief carries put them out
 of scope (`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`);
-this run also chose not to rent a Windows guest through `mvm` to run F17 or the
-Windows parts of F11 to F14;
+this run also chose not to rent a Windows guest through `mvm` to run F17 or the Windows parts of F11 to F14;
 those findings rest on source alone and say so.
 Plain verdicts rest on a production-source search with `rg -l` over `.ts`,
 `.rs`,
@@ -57,8 +56,7 @@ excluding `node_modules`,
 `bundle`,
 docs,
 tests,
-fixtures and
-assets,
+fixtures and assets,
 for shell invocation,
 shell names,
 `SHELL`,
@@ -1522,8 +1520,7 @@ and the smallest mend.
   the README shows an `export PATH=...` line and `eval`/`source` for bash and fish only.
 - Tried:
   the committed bundle `bin.mjs shell --shell zsh`,
-  `--shell pwsh` and `--shell powershell`
-  each exited 2 with `unsupported shell ...; use bash or fish`;
+  `--shell pwsh` and `--shell powershell` each exited 2 with `unsupported shell ...; use bash or fish`;
   `--shell bash` and `--shell fish` printed assignments.
 - Mend:
   accept `zsh` with POSIX assignments and `pwsh` with `$env:NAME =` lines,
@@ -1554,8 +1551,7 @@ and the smallest mend.
   fish reported `'case' builtin not inside of switch block` without it,
   and pwsh `source` failed as an unknown command and `. ` did not add it.
 - Mend:
-  add `zshOutput` using zsh's own sourced-file path and `pwshOutput` using
-  `$PSScriptRoot`,
+  add `zshOutput` using zsh's own sourced-file path and `pwshOutput` using `$PSScriptRoot`,
   update the schema,
   renderer and tests,
   update the README loading lines,
@@ -1641,11 +1637,9 @@ and the smallest mend.
   leaving zsh,
   fish and pwsh histories in the image too.
 - Tried:
-  running `privateMaterialFindingsIn` over a disposable root holding
-  `.bash_history`,
+  running `privateMaterialFindingsIn` over a disposable root holding `.bash_history`,
   `.zsh_history`,
-  fish `fish_history` and pwsh
-  `ConsoleHost_history.txt`;
+  fish `fish_history` and pwsh `ConsoleHost_history.txt`;
   it reported shell-history for `.bash_history` and `.zsh_history` only.
 - Mend:
   add the fish and PowerShell history paths to both the scanner and cleanup,
@@ -1663,8 +1657,7 @@ and the smallest mend.
   `node_modules/nano-spawn/source/spawn.js:58` to `68`,
   `node_modules/nano-spawn/source/windows.js:5` to `16`.
 - Meets:
-  `task-command --shell` and `task-depends` shell queries pass `shell: true`
-  to nano-spawn,
+  `task-command --shell` and `task-depends` shell queries pass `shell: true` to nano-spawn,
   which uses `/bin/sh` on Unix and `cmd.exe` on Windows;
   fish and pwsh syntax fails,
   and the Windows fallback is an older shell,
@@ -1688,8 +1681,7 @@ and the smallest mend.
   `src/uploading_large_files/deciding_when_a_push_uploads_and_reading_a_host_key_refusal/lfs_pre_push.rs:529`,
   `README.md:9717` to `9718`.
 - Meets:
-  the refusal tells the person to start an agent with
-  `eval "$(ssh-agent)"` or `eval (ssh-agent -c)` in fish;
+  the refusal tells the person to start an agent with `eval "$(ssh-agent)"` or `eval (ssh-agent -c)` in fish;
   a pwsh user gets no command that works in PowerShell
   and PowerShell says `eval` is not recognized.
 - Tried:
@@ -1713,13 +1705,11 @@ Shared syntax probe results:
 - `${HOME}` and `${VAR:-default}` fail in fish with `Variables cannot be bracketed`,
   and in pwsh the default form yields empty text.
 - `export NAME=value` runs in bash,
-  zsh and fish and fails in pwsh with
-  `The term 'export' is not recognized`.
+  zsh and fish and fails in pwsh with `The term 'export' is not recognized`.
 - `NAME=value command` runs in bash,
   zsh and fish and fails in pwsh.
 - `NAME=$(command)` runs in bash and zsh,
-  fails in fish with
-  `Unsupported use of '='`,
+  fails in fish with `Unsupported use of '='`,
   and fails in pwsh.
 - `for x in ...; do ...; done` runs in bash and zsh,
   fails in fish with `Missing end to balance this for loop`
@@ -1798,8 +1788,7 @@ and `package/cpu-temperature/cli/README.md:82` to `84` (a unit config file).
   Their output files are `keep/shell-syntax-probe.txt`,
   `keep/tool-probe.txt`,
   `keep/tool-probe-more.txt` and `keep/extra-probes-2026-12-27T06-15.txt`.
-- The extra probes in `keep/extra-probes-2026-12-27T06-15.txt` ran the
-  `bash-poke` resolver with `SHELL=/usr/bin/fish`,
+- The extra probes in `keep/extra-probes-2026-12-27T06-15.txt` ran the `bash-poke` resolver with `SHELL=/usr/bin/fish`,
   the `mvm` scanner over a disposable image root,
   the sudo-notice reader over a fake proc tree with a pwsh parent,
   and a controlled pwsh dot-source.
@@ -1808,8 +1797,7 @@ and `package/cpu-temperature/cli/README.md:82` to `84` (a unit config file).
   on the host the `kde-open` helper aborted with a core dump.
   No window appeared or was used,
   and the controlled stand-in `xdg-open` in `extra-probes` confirmed the call.
-- `pants --no-pantsd export-codegen //:check.files` ran and exited 1 on two
-  generated files this run did not touch:
+- `pants --no-pantsd export-codegen //:check.files` ran and exited 1 on two generated files this run did not touch:
   `.agents/rules/agents-overflow-01.md` and `.agents/rules/agents-overflow-02.md`.
   The whole output is in `keep/check-files.txt`;
   both differ under the `agents-md-antigravity-overflow` rule,
@@ -1823,8 +1811,7 @@ and `package/cpu-temperature/cli/README.md:82` to `84` (a unit config file).
 - F11 to F13 ask whether Claude Code's PowerShell tool should get full checks,
   filtering and titles,
   or an explicit refusal while the Bash tools are adapted.
-- F2 asks whether `before-enter` should parse PowerShell typed lines with its
-  own grammar,
+- F2 asks whether `before-enter` should parse PowerShell typed lines with its own grammar,
   or accept fewer checks there;
   the owner's decision asks for all four shells.
 - F20 asks whether `task-command --shell` should gain shell selection
@@ -1833,16 +1820,13 @@ and `package/cpu-temperature/cli/README.md:82` to `84` (a unit config file).
   or whether the tool should print both a POSIX and a PowerShell form.
 - F1 fish background handling needs either a fish wrapper for rule programs
   or an owner limit recorded in the README.
-- F17 and the Windows parts of F11 to F14 were not run because the rules in the
-  brief put Windows out of scope,
+- F17 and the Windows parts of F11 to F14 were not run because the rules in the brief put Windows out of scope,
   and this run chose not to rent a Windows guest through `mvm`;
   they rest on source reading and need a Windows check.
 - The recordings for the five hooked tools will grow when each shell is added;
   the owner may choose which recordings stay in the READMEs.
-- The probes and their measurements are in this run's keep folder beside the
-  report at `keep/shell-syntax-probe.txt`,
+- The probes and their measurements are in this run's keep folder beside the report at `keep/shell-syntax-probe.txt`,
   `keep/tool-probe.txt`,
   `keep/tool-probe-more.txt`,
   `keep/extra-probes-2026-12-27T06-15.txt` and `keep/check-files.txt`;
-  they are not cited as evidence in place of the source lines and real-shell
-  results stated here.
+  they are not cited as evidence in place of the source lines and real-shell results stated here.

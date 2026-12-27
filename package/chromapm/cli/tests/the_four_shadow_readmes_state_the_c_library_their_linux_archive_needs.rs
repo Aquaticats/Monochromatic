@@ -16,8 +16,7 @@
 //! one keeps the claim that no archive of the tool runs on a `musl` machine,
 //! or one names a `musl` platform the other three do not.
 //! The chromapm matrix also builds the macOS arm64 archive,
-//! which has no glibc floor and is built on
-//! GitHub's arm64 macOS runner.
+//! which has no glibc floor and is built on GitHub's arm64 macOS runner.
 //! Each matrix entry is read as a target and the runner it is built on,
 //! and the runner is compared as a whole value:
 //! `ubuntu-24.04-arm` holds `ubuntu-24.04` inside itself,
@@ -1028,8 +1027,7 @@ fn the_control_accepts_a_matrix_that_carries_both_musl_targets() {
 /// The control that a matrix carrying the macOS arm64 archive on GitHub's arm64 macOS runner is no finding.
 /// Why:
 /// `chromapm` releases its macOS arm64 archive beside the Linux ones,
-/// so its matrix gaining that row is the state
-/// the control has to accept;
+/// so its matrix gaining that row is the state the control has to accept;
 /// a check that could only go red on that addition would fail the release work for doing what was decided.
 ///
 /// In TS you'd write (pseudocode):
@@ -1059,8 +1057,7 @@ fn the_control_accepts_a_matrix_that_carries_the_macos_arm64_archive() {
 /// The control that the macOS arm64 archive built on a Linux runner is a finding.
 /// Why:
 /// The macOS archive has to come from GitHub's arm64 macOS runner;
-/// a matrix entry that put the target on another
-/// runner is the state this control reports by name.
+/// a matrix entry that put the target on another runner is the state this control reports by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

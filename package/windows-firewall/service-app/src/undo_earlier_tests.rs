@@ -1,8 +1,7 @@
 //! Controls for what an answer edit records about the earlier decision.
 
 /// What:
-///     `super::*` brings `decision_of` and the earlier-decision helpers of `undo_earlier.rs`
-///     into this test file,
+///     `super::*` brings `decision_of` and the earlier-decision helpers of `undo_earlier.rs` into this test file,
 ///     private names included.
 /// Why:
 ///     The controls pass stored answers to those helpers and compare the returned earlier decision.

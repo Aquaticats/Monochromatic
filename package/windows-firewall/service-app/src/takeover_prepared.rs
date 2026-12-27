@@ -73,8 +73,7 @@ use crate::state_store::write_service_state;
 ///     and `TAKEOVER_REPORT_FILE` is the report file name `takeover-report.json`,
 ///     both from `src/takeover_files.rs`.
 /// Why:
-///     `write_prepared_files` joins both names onto the journal's data folder
-///     to write the state file and the report.
+///     `write_prepared_files` joins both names onto the journal's data folder to write the state file and the report.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -108,8 +107,7 @@ use crate::takeover_journal::{
 ///     desired rules and the old-rule lists.
 /// Why:
 ///     `state_from_computation` turns its answers,
-///     present rows and desired rules
-///     into the new `ServiceData` the prepared state file holds.
+///     present rows and desired rules into the new `ServiceData` the prepared state file holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

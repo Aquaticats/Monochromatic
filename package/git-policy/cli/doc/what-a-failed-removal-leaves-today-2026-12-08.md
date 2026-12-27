@@ -1,6 +1,6 @@
 # What a failed worktree removal leaves today
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 A round measured this;
 only the project's owner declares what a removal may delete.
 Every number here was read from the main checkout's repository on 2026-12-08,
@@ -110,9 +110,9 @@ Sizes are the sum of the files' own bytes.
 
 ### Totals
 
-- **5 folders,
+- 5 folders,
   20234.2 MiB by their files' bytes,
-  213080 files.**
+  213080 files.
 - 139751 covered by the ignore rules,
   63637 holding the bytes `origin/main` holds at the same path,
   **9692 every other file**.
@@ -166,11 +166,11 @@ maintenance 10),
 and nothing trims it.
 One speaking command decodes:
 
-- **before this step read by name:
-  2878 records** — `requeue_removals_an_earlier_release_refused` reads every record,
+- before this step read by name:
+  2878 records — `requeue_removals_an_earlier_release_refused` reads every record,
   and this step read every record a second time;
-- **after:
-  1485 records** — the requeue's 1439,
+- after:
+  1485 records — the requeue's 1439,
   and the 46 whose name begins `subvolume-delete-`,
   which is what the record names allow:
   the name separates a removal from a relink,

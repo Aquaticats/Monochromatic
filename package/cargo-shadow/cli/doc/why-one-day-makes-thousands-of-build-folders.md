@@ -160,8 +160,7 @@ The builds made three folders for the same workspace and the same compiler:
   A second build with the same environment reported `Fresh` and reused that folder.
 - `/home/user/.cargo/build/toolchain/nightly-2026-12-23/2f/0e06d2eabf6848`,
   whose `.cargo-shadow-workspace` names `$scratch/hello`,
-  and whose key `0e06d2eabf6848` is the first 16 hex digits of
-  `sha256sum` of the canonical root text.
+  and whose key `0e06d2eabf6848` is the first 16 hex digits of `sha256sum` of the canonical root text.
 - `/home/user/.cargo/build/toolchain/nightly-2026-12-23-x86_64-unknown-linux-gnu/2f/0e06d2eabf6848`,
   the same key under a second toolchain string for the same installed compiler.
   The two toolchain strings are spellings the machine uses:
@@ -179,8 +178,7 @@ All three are build folders this measurement created under the real `~/.cargo/bu
 
 Measured on 2026-12-24 with `du --max-depth=2` between 00:06 and 00:21:
 the tree held 1,189 GB,
-of it 44 GB in the folders the shadow names (`toolchain/<name>/`)
-and 1,145 GB in 2,497 folders Cargo names.
+of it 44 GB in the folders the shadow names (`toolchain/<name>/`) and 1,145 GB in 2,497 folders Cargo names.
 
 The name of a folder says which manifest it was built for,
 but only to somebody who has the path already.
@@ -190,18 +188,18 @@ merge messages and the state files,
 about 347,000 paths,
 and hashed as section 1 describes:
 
-- **Worktrees that are gone:**
+- Worktrees that are gone:
   600 folders,
   657 GB,
   from 110 worktrees.
-- **Worktrees that stand:**
+- Worktrees that stand:
   94 folders,
   82 GB.
-- **The main checkout:**
+- The main checkout:
   4 folders,
   20 GB.
   Most of its builds go to the folders the shadow names.
-- **No owner found:**
+- No owner found:
   1,799 folders,
   386 GB.
   1,062 of them are below 100 MB.
@@ -227,14 +225,14 @@ because the shadow writes its ledger only where it names the folder itself (sect
 
 ## 5. What stops the most
 
-1.  **Take the folder of a gone workspace at the next pass.**
+1.  Take the folder of a gone workspace at the next pass.
     This frees 657 GB of 1,189 GB measured here,
     and costs a build nothing,
     because no build can use such a folder.
     It needs a ledger in the folders Cargo names too.
-2.  **Name the owner of the rest.**
+2.  Name the owner of the rest.
     The same ledger answers this for every later folder.
-3.  **Fewer or smaller folders for one worktree,**
+3.  Fewer or smaller folders for one worktree,
     first those of `cli.container-tests`.
     What a build there needs was not measured yet.
 

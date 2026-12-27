@@ -61,20 +61,20 @@ the scenario's `.bashrc` sample puts a labelled stand-in `pnpm` first on `PATH`
 and starts a local stand-in registry server on `127.0.0.1:8123`;
 both return sample data.
 
-**Known issue**:
+Known issue:
 pnpm's `ERR_PNPM_STRICT_MIN_RELEASE_AGE_REQUIRES_SAVE` names no package,
 which is why this command exists
 ([issue 557](https://github.com/Aquaticats/Monochromatic/issues/557)).
 
-**Known issue**:
+Known issue:
 both recordings write tagged `[info]` log lines to standard output
 ([issue 7226](https://github.com/Aquaticats/Monochromatic/issues/7226)).
 
-**Known issue**:
+Known issue:
 the strict refusal recording prints its report inside an uncaught Node.js error with a stack trace
 ([issue 7221](https://github.com/Aquaticats/Monochromatic/issues/7221)).
 
-**Known issue**:
+Known issue:
 the shared logger's `logger file sink:` notice appears in a workspace with no `node_modules` in it or above it,
 or is absent when the command exits before the logger's check finishes
 ([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).

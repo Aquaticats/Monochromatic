@@ -756,7 +756,8 @@ Cannot fit inside a minute as measured:
 
 ## Concepts the options rest on
 
-**What the update moved.**
+### What the update moved
+
 The update's groups commit only files under their `owns` selectors
 (`daily-update-plan-paths.ts`):
 `chromapm.lock.json`,
@@ -840,7 +841,8 @@ other toolchain rows do not change these checks' commands,
 but the whole `chromapm.lock.json` sits in every check's cache key,
 so Pants invalidates all of them anyway.
 
-**Already failing.**
+### Already failing
+
 The push-check precedent keeps only the red set:
 `ci-push-checks-oxlint-record-state.ts` encodes `state=0` or `state=<count>:<folder>,...`,
 and `ci-push-checks-oxlint-package-selection.ts` selects changed packages,
@@ -864,7 +866,8 @@ Limit:
 `.cache` is not committed,
 so a deleted cache loses the record and checking every package once is the safe fallback.
 
-**Pants selection and caching.**
+### Pants selection and caching
+
 Installed Pants 2.34.0 provides `--changed-since` and `--changed-dependents=none|direct|transitive`
 (`pants help-all`,
 scope `changed`),
@@ -879,7 +882,8 @@ so a lock move changes every cacheable key;
 session-scoped and no-invalidation checks always run,
 as named above.
 
-**Separate schedules and work off the path.**
+### Separate schedules and work off the path
+
 The repository ships `package/pi-shared/subagent-driver/systemd/pi-plugins-refresh.path` and its service.
 That path unit watches the reflog of `main` with `PathChanged=`,
 so it fires on every move of `main` by any session,
@@ -906,8 +910,8 @@ Options marked unmeasured have no time figure and give no forecast.
 
 ### The check work
 
-**Option C1:
-select checks from the update's own commits.**
+Option C1:
+select checks from the update's own commits.
 
 How it works:
 after the update commits,
@@ -940,8 +944,8 @@ the 63 checks whose package has a clippy check sum to 969.3 s,
 about 485 s at the two-worker Rust pool before TypeScript checks.
 The page's earlier two-check example was wrong.
 
-**Option C2:
-Pants changed-since selection and its result cache.**
+Option C2:
+Pants changed-since selection and its result cache.
 
 How it works:
 pass `--changed-since=<before> --changed-dependents=transitive`,
@@ -962,8 +966,8 @@ but `chromapm.lock.json` changed and is in every cache key,
 so its 90.0 s failure ran again;
 Pants also never caches a failure.
 
-**Option C3:
-keep both passes as today.**
+Option C3:
+keep both passes as today.
 
 How it works:
 run all 274 checks before the update and again after it.
@@ -976,8 +980,8 @@ With `package/git-policy/cli`:
 the same check ran 125.5 s before and 90.0 s after,
 and the whole run took 43 min 46 s on 2026-12-20 and 1 h 14 min on 2026-12-18.
 
-**Option C4:
-move the selected check pass to a second unit.**
+Option C4:
+move the selected check pass to a second unit.
 
 How it works:
 the daily unit commits the update and ends;
@@ -1007,8 +1011,8 @@ its failure is already red before the update too,
 so it opens no issue under the already-red rule;
 a newly red check would get an issue after the daily unit ended.
 
-**Option C5:
-give the checks more threads.**
+Option C5:
+give the checks more threads.
 
 How it works:
 keep both passes or selected checks and render `CPUQuota` near the machine's threads,
@@ -1029,8 +1033,8 @@ so raising pools must first raise memory or measure what fits.
 How a single check scales with more jobs was not measured,
 so no forecast is offered.
 
-**Option C6:
-run the checks on Beam or Google Cloud after the commit.**
+Option C6:
+run the checks on Beam or Google Cloud after the commit.
 
 How it works:
 commit the update locally and send checks to a rented machine under the owner's standing allowance,
@@ -1048,8 +1052,8 @@ and the daily update would need a credential and network path it does not have.
 No remote check time was measured,
 so no forecast is offered.
 
-**Option C7:
-stop running type and clippy checks after the update.**
+Option C7:
+stop running type and clippy checks after the update.
 
 How it works:
 commit the locks and let push checks and agents find breaks.
@@ -1064,9 +1068,9 @@ its `zbus` move was not the cause of its failure;
 it was already red before the update and would get no issue either way,
 so it does not show what C7 hides.
 
-**Option C8:
+Option C8:
 no pass before the update;
-rerun only failing checks at the old commit.**
+rerun only failing checks at the old commit.
 
 How it works:
 run the selected after-update checks only;
@@ -1085,8 +1089,8 @@ With `package/git-policy/cli`:
 the two red checks on 2026-12-20 (both passes red) would be rerun at the old commit;
 the already-red check would be confirmed or disputed there.
 
-**Option C9:
-narrower cache keys.**
+Option C9:
+narrower cache keys.
 
 How it works:
 generate a per-package invalidation list
@@ -1102,8 +1106,8 @@ it must get the input set exactly right,
 or a real input move is cached away;
 it is unmeasured.
 
-**Option C10:
-one Pants invocation for many targets.**
+Option C10:
+one Pants invocation for many targets.
 
 How it works:
 ask Pants for many selected check targets in one command instead of 274 separate `pants --no-pantsd` processes.
@@ -1116,8 +1120,8 @@ a typical 2026-12-20 second-pass TypeScript check took 2.3 to 3.8 s,
 mostly process start,
 but the saving from one invocation was not measured.
 
-**Option C11:
-shorten the long update steps themselves.**
+Option C11:
+shorten the long update steps themselves.
 
 How it works:
 measure and cut `cargo-shadow update` (47.6 s of the 84.7 s dependency group)
@@ -1134,8 +1138,8 @@ so a shorter resolution would shorten that package's path.
 
 ### The lock update and slow non-check parts
 
-**Option U1:
-give the machine-global toolchain its own daily schedule.**
+Option U1:
+give the machine-global toolchain its own daily schedule.
 
 How it works:
 a second daily user timer at another time runs the machine-global update and install;
@@ -1152,9 +1156,9 @@ With `package/git-policy/cli`:
 its moved Cargo lock belongs to the dependency group and is unaffected;
 the removed group never touches that package.
 
-**Option U2:
+Option U2:
 split the repository toolchain,
-pnpm and Cargo locks into separate units.**
+pnpm and Cargo locks into separate units.
 
 How it works:
 one unit runs the repository toolchain group and its commit,
@@ -1177,8 +1181,8 @@ With `package/git-policy/cli`:
 its lock and manifest move in the Cargo unit,
 whose measured steps still exceed a minute before the shared tail.
 
-**Option U3:
-commit first and install tools in a follow-up unit.**
+Option U3:
+commit first and install tools in a follow-up unit.
 
 How it works:
 the daily unit resolves and commits locks;
@@ -1194,8 +1198,8 @@ With the 2026-12-20 run it removes at most the install steps of 3 s,
 4.4 s and 13 s from a 144.9 s update body,
 which still leaves more than a minute before start-up.
 
-**Option U4:
-keep the three groups in one run as today.**
+Option U4:
+keep the three groups in one run as today.
 
 How it works:
 unchanged.
@@ -1209,8 +1213,8 @@ With `package/git-policy/cli`:
 its moved lock and manifest land in the 84.7 s dependency group,
 inside the 144.9 s update body.
 
-**Option U5:
-run the independent groups concurrently.**
+Option U5:
+run the independent groups concurrently.
 
 How it works:
 start the repository toolchain,
@@ -1227,8 +1231,8 @@ still over a minute,
 and on 2026-12-18 the 225 s global group dominates;
 no concurrent run was measured.
 
-**Option U6:
-shorten the long update steps themselves.**
+Option U6:
+shorten the long update steps themselves.
 
 How it works:
 measure and cut `cargo-shadow update` (47.6 s) and `chromapm.update` (about 26 s).
@@ -1379,9 +1383,9 @@ The owner must say how far over a minute still counts as "about a minute",
 and whether checks in a second unit count as part of "one daily update,
 start to end".
 
-- **Option 1A:
+- Option 1A:
   keep the checks inside the same daily run,
-  as chosen (Recommended).**
+  as chosen (Recommended).
   Pros:
   one run,
   one notification and one exit status that includes checked breakage;
@@ -1398,9 +1402,9 @@ start to end".
   Why it ranks first:
   it is the only option that keeps the job the owner chose,
   namely a daily update start to end that reports what the move broke.
-- **Option 1B:
+- Option 1B:
   checks run in a second unit,
-  and both units count as one daily update start to end.**
+  and both units count as one daily update start to end.
   Pros:
   the lock commit can land in a short first unit and checks still report as part of the same update.
   Cons:
@@ -1410,8 +1414,8 @@ start to end".
   it changes the chosen option's words.
   Why it ranks second:
   it keeps the end-to-end reporting job but not the one-run choice.
-- **Option 1C:
-  checks run in a second unit and only the lock unit counts as the daily update.**
+- Option 1C:
+  checks run in a second unit and only the lock unit counts as the daily update.
   Pros:
   the lock unit can be measured on its own.
   Cons:
@@ -1433,8 +1437,8 @@ Adopted without asking:
 the selection itself uses the update commits and `daily-update-lock-moves.ts`.
 This question is only how far the Rust nightly row reaches.
 
-- **Option 2A:
-  a nightly move selects every Rust check (Recommended by the literal rule).**
+- Option 2A:
+  a nightly move selects every Rust check (Recommended by the literal rule).
   Pros:
   "what the update moved" includes the compiler for every crate,
   so a compiler-only break in an unchanged crate is reported;
@@ -1449,10 +1453,10 @@ This question is only how far the Rust nightly row reaches.
   Why it ranks first:
   it does the checking job faithfully,
   but it is the strongest evidence that a minute and full Rust checking cannot both hold as measured.
-- **Option 2B:
+- Option 2B:
   a nightly move by itself selects no Rust check;
   only crates whose own lock,
-  manifest or dependency moved are selected.**
+  manifest or dependency moved are selected.
   Pros:
   a normal night selects the 4 to 35 crates whose locks moved plus dependents,
   a fraction of the 67 Rust checks and far closer to a minute;
@@ -1465,40 +1469,42 @@ This question is only how far the Rust nightly row reaches.
 
 ### Question 3: How far should dependents of a moved package reach?
 
-- **Option 3A:
-  transitive workspace dependents (Recommended).**
-  Pros:
-  catches a package that depends on a moved package through another package;
-  matches the push-check selection's transitive dependency graph.
-  Cons:
-  selects more checks than direct dependents on nights a shared low-level package moves.
-  Why it ranks first:
-  it does not miss the indirect consumers that a workspace dependency change can break.
-- **Option 3B:
-  direct workspace dependents only.**
-  Pros:
-  fewer checks on a shared package move.
-  Cons:
-  a package two steps away is not checked even though its resolved dependency changed.
-  Why it ranks second:
-  cheaper than transitive but misses indirect dependents.
-- **Option 3C:
-  the moved package itself only.**
-  Pros:
-  smallest selection.
-  Cons:
-  a workspace dependent whose dependency moved is missed,
-  which is the kind of break the workspace graph is meant to catch.
-  Why it ranks last:
-  it gives up the dependents job.
+#### Option 3A: transitive workspace dependents (Recommended)
+
+Pros:
+catches a package that depends on a moved package through another package;
+matches the push-check selection's transitive dependency graph.
+Cons:
+selects more checks than direct dependents on nights a shared low-level package moves.
+Why it ranks first:
+it does not miss the indirect consumers that a workspace dependency change can break.
+
+#### Option 3B: direct workspace dependents only
+
+Pros:
+fewer checks on a shared package move.
+Cons:
+a package two steps away is not checked even though its resolved dependency changed.
+Why it ranks second:
+cheaper than transitive but misses indirect dependents.
+
+#### Option 3C: the moved package itself only
+
+Pros:
+smallest selection.
+Cons:
+a workspace dependent whose dependency moved is missed,
+which is the kind of break the workspace graph is meant to catch.
+Why it ranks last:
+it gives up the dependents job.
 
 ### Question 4: Where is "already failing" recorded?
 
 The owner's option says results recorded earlier;
 this question is where and in what form.
 
-- **Option 4A:
-  a machine-local state file in `.cache` listing the packages that failed (Recommended).**
+- Option 4A:
+  a machine-local state file in `.cache` listing the packages that failed (Recommended).
   Pros:
   follows the push-check precedent's list of failed packages and lost-record rule;
   sits beside `.cache/chromapm-daily-update-holds.json` and `.cache/chromapm-daily-update-pending-issues.json`;
@@ -1511,8 +1517,8 @@ this question is where and in what form.
   not a list of every package that passed.
   Why it ranks first:
   it matches the precedent's red-only record and existing local state.
-- **Option 4B:
-  issues in the tracker with the update's hidden comment.**
+- Option 4B:
+  issues in the tracker with the update's hidden comment.
   Pros:
   survives local cache loss and is visible off-machine.
   Cons:
@@ -1521,8 +1527,8 @@ this question is where and in what form.
   it does not give a local list of failed packages the selection can read without parsing issue bodies.
   Why it ranks second:
   it survives cache loss but needs network and is not a clean verdict record.
-- **Option 4C:
-  a static list in the repository such as `package/monorepo-task/core-exec/src/known-red-oxlint-packages.ts`.**
+- Option 4C:
+  a static list in the repository such as `package/monorepo-task/core-exec/src/known-red-oxlint-packages.ts`.
   Pros:
   reviewable in a commit and no local state to lose.
   Cons:
@@ -1530,9 +1536,9 @@ this question is where and in what form.
   the update's discovery deliberately reads declarations rather than a list of names.
   Why it ranks third:
   it is manual and stale.
-- **Option 4D:
+- Option 4D:
   keep measuring the baseline pass in the same run,
-  as today.**
+  as today.
   Pros:
   exact same-checkout attribution.
   Cons:
@@ -1543,8 +1549,8 @@ this question is where and in what form.
 
 ### Question 5: Where does the machine-global toolchain update and install run?
 
-- **Option 5A:
-  its own daily timer at another time (Recommended).**
+- Option 5A:
+  its own daily timer at another time (Recommended).
   Pros:
   removes the 26.9 s normal group from the daily path and removes the 14 min 34 s rehearsal build when tools compile;
   keeps daily freshness;
@@ -1556,8 +1562,8 @@ this question is where and in what form.
   concurrency was not measured.
   Why it ranks first:
   it takes the slow non-check work off the daily path without dropping daily updates.
-- **Option 5B:
-  resolve in the daily unit and install in a follow-up unit.**
+- Option 5B:
+  resolve in the daily unit and install in a follow-up unit.
   Pros:
   keeps the 22 s resolution in the daily update;
   takes a long install out of the path.
@@ -1566,16 +1572,16 @@ this question is where and in what form.
   a failed install can go unseen.
   Why it ranks second:
   it keeps daily resolution but leaves 22 s on the daily path and adds a failure surface.
-- **Option 5C:
-  its own weekly timer.**
+- Option 5C:
+  its own weekly timer.
   Pros:
   the slow build is rare and off the daily path.
   Cons:
   gives up the owner's 2026-11-07 "update EVERYTHING (not just rust) daily" for machine-global tools.
   Why it ranks third:
   it fits by weakening the daily requirement.
-- **Option 5D:
-  keep it in the daily unit as today.**
+- Option 5D:
+  keep it in the daily unit as today.
   Pros:
   one run and one notification and today's order.
   Cons:

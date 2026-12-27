@@ -446,7 +446,7 @@ which was already known from its name.
 Nothing to file,
 and the audit stops at the first constraint.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
      NO,
      and this ends it.
      `systemd-oomd` did exactly what it is documented to do:

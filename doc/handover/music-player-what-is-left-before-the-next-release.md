@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-27 10:27 (UTC-05:00).
+State of 2026-12-27 11:10 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -48,6 +48,12 @@ What they changed since 0.2.0 also belongs into the changelog of the next plain 
   FFmpeg and what else [`changelog/0.2.1-alpha.5.md`](../../package/music-player/changelog/0.2.1-alpha.5.md) tells.
 
 ## Before a change lands
+
+A plain version goes through the checks of the running program
+(`package/music-player/desktop-e2e`) before it is published,
+in the job `desktop-e2e` of the release workflow;
+an alpha does not (D185).
+So nobody starts them by hand before a plain version any more.
 
 The session reads the whole difference of a branch before it lands.
 A change to the desktop player runs on Windows and the Mac before it lands:
@@ -124,33 +130,10 @@ and 4 lost their mend in a later change.
 
   They are small,
   so no alpha is made for them alone (**Written by Claude**).
-- Not decided:
-  what Android,
-  and a computer without FFmpeg,
-  do with a 32-bit FLAC file.
-  Today they play it as Symphonia decodes it,
-  which is wrong for some of them
-  ([the proof](../planning/which-files-symphonia-refuses-and-ffmpeg-reads.md)).
 - An Ogg file joined from several streams plays only its first one.
   Two ways were tried and neither is worth its code,
   so it is not built for now (**Written by Claude**);
   [issue 7331](https://github.com/Aquaticats/Monochromatic/issues/7331) holds what was learned.
-- Being built on `feat/music-player-release-runs-the-desktop-app-through-its-checks`,
-  on the owner's word of 2026-12-27:
-  the release workflow puts the finished Linux program through the checks that drive the running app
-  (`package/music-player/desktop-e2e`) before it publishes a plain version.
-  An alpha leaves it out (D185).
-  Until that is on `main`,
-  the run is started by hand on a rented machine.
-  Its trial releases at GitHub ended as meant on 2026-12-27:
-  [the intact program](https://github.com/Aquaticats/Monochromatic/actions/runs/52123456538) passed every check,
-  and [one with a broken Space key](https://github.com/Aquaticats/Monochromatic/actions/runs/52125852277)
-  was stopped before anything was published.
-  On a rented machine the suite passed three times in a row.
-  Missing before it lands:
-  two repeats of the green check at GitHub,
-  and the style findings in its new files.
-  Then both trial branches and their worktrees go.
 - The owner opens issues at Symphonia
   (2026-12-26:
   "I'm still going to open issues on Symphonia,
@@ -209,8 +192,7 @@ before anything plays there.
 and it is what runs on the computer since 2026-12-27 04:06.
 
 - One write of levels opens its file once and comes at most every half minute.
-  What that saves there is measured with `measure-9.sh` in the session's folder
-  the next time songs are measured;
+  What that saves there is measured with `measure-9.sh` in the session's folder the next time songs are measured;
   at the moment every song is.
 
 ## Not before

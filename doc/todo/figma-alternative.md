@@ -5,7 +5,7 @@ a collaborative design tool built entirely in TypeScript with native DOM renderi
 
 ## Architectural constraints
 
-- **DOM/SVG rendering only**:
+- DOM/SVG rendering only:
    no Canvas,
    WebGL,
    or WebGPU
@@ -17,7 +17,7 @@ a collaborative design tool built entirely in TypeScript with native DOM renderi
   - Investigate CSS `contain`,
      `content-visibility`,
      and virtual scrolling for large documents
-- **TypeScript only**:
+- TypeScript only:
    no Clojure,
    no Rust WASM,
    no C++
@@ -29,7 +29,7 @@ a collaborative design tool built entirely in TypeScript with native DOM renderi
   - Leverages the existing Monochromatic ecosystem (module-es,
      build-css,
      design tokens)
-- **Real-time multiplayer**:
+- Real-time multiplayer:
    concurrent editing with live cursors and presence
 
 ## Major subsystems
@@ -237,23 +237,23 @@ a collaborative design tool built entirely in TypeScript with native DOM renderi
 
 ## Prior art to study
 
-- **Penpot**:
+- Penpot:
    open-source Figma alternative (Clojure/ClojureScript,
    SVG rendering),
    study architecture decisions and what works/does not
-- **Excalidraw**:
+- Excalidraw:
    open-source whiteboard with Yjs collaboration,
    clean TypeScript codebase,
    good reference for multiplayer architecture
-- **tldraw**:
+- tldraw:
    open-source infinite canvas library with multiplayer,
    well-designed shape/tool system
 - **WeaveJS** (InditexTech):
    open-source library for real-time collaborative Canvas apps
-- **Liveblocks**:
+- Liveblocks:
    recently open-sourced sync engine,
    potential collaboration infrastructure
-- **Figma engineering blog posts**:
+- Figma engineering blog posts:
    vector networks,
    multiplayer architecture,
    rendering pipeline

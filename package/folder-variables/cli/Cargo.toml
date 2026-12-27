@@ -1,6 +1,6 @@
 [package]
 name = "monochromatic-folder-variables"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.3"
 authors = ["Aquaticat"]
 categories = ["command-line-utilities"]
 edition = "2024"

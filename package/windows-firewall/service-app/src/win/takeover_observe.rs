@@ -45,8 +45,7 @@ use std::path::{
 };
 
 /// What:
-///     `OLD_WATCHES_FILE` is the older version's watch-list file name `watches.json`
-///     from `src/takeover_files.rs`.
+///     `OLD_WATCHES_FILE` is the older version's watch-list file name `watches.json` from `src/takeover_files.rs`.
 /// Why:
 ///     This module joins that name onto the service data folder to look for the older watch list
 ///     it must trust and parse.
@@ -153,8 +152,7 @@ use crate::takeover_report::{
 /// ```
 use crate::takeover_service_settings::ServiceConfiguration;
 /// What:
-///     `check_watch_file_trust` lists every reason the older watch file and data folder
-///     must not be trusted,
+///     `check_watch_file_trust` lists every reason the older watch file and data folder must not be trusted,
 ///     read from the owner,
 ///     rights and link facts of a `WatchFileTrust`.
 /// Why:

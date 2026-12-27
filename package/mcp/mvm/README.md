@@ -4,19 +4,18 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
 
 ## Tools
 
-- **list_vms**:
+- list_vms:
    lists managed VMs with their current state;
    an optional `host` names the host alias a host backend asks.
    When part of the inventory is unavailable,
    the tool returns the readable rows with `isError: true`.
    A missing name in that response does not prove the machine is gone.
-- **leftovers_vms**:
+- leftovers_vms:
    names what a backend left behind and removes nothing;
    an optional `host` names the host alias a host backend asks.
-- **create_vm**:
+- create_vm:
    creates and starts a new machine:
-   a container unless `needs_vm` declares a
-   need only a virtual machine meets,
+   a container unless `needs_vm` declares a need only a virtual machine meets,
    with `needs_vm` one of `own-kernel`,
    `kernel-modules`,
    `kvm`,
@@ -92,7 +91,7 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    and the answer names the build and any note the choice of template left,
    such as a build that failed before or a build list that could not be read
    (see [ReactOS guests](../../mvm/cli/README.md#reactos-guests)).
-- **destroy_vm**:
+- destroy_vm:
    force-stops and deletes a VM by name,
    or all managed VMs when `all` is true.
    Exactly one of the two:
@@ -104,12 +103,12 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    The identifier reading of `destroy --by id` is the CLI's alone:
    this tool takes no provider identifier,
    and a caller that needs one ends the machines of the name instead
-- **exec_in_vm**:
+- exec_in_vm:
    runs a shell command inside a running VM (guest agent for libvirt,
    SSH for hetzner);
    in a ReactOS guest the command runs as a line of a batch file under `cmd.exe`,
    so a literal percent sign is written twice
-- **list_sizes**:
+- list_sizes:
    what a create with the same arguments would take,
    and what an hour of it costs,
    without creating anything.
@@ -120,14 +119,12 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    on hetzner the server types that fit ordered by their own hourly price with the smallest marked,
    on ovh the sizes that fit ordered cheapest first by the whole hour
    OVHcloud bills with the one a create would take marked,
-   on gcloud the offered machine types ordered cheapest first by the spot rate
-   from Google Cloud's price list,
-   and on auto the priced Beam and Google Cloud offers ordered
-   cheapest first with each price,
+   on gcloud the offered machine types ordered cheapest first by the spot rate from Google Cloud's price list,
+   and on auto the priced Beam and Google Cloud offers ordered cheapest first with each price,
    region and read date named.
    Called with neither floor it prints what the default floors of 4 vCPUs and 8 GiB select,
    and its header says the floors are the default's and not the caller's
-- **run_in_vm**:
+- run_in_vm:
    creates an ephemeral VM,
    runs a shell command in it,
    then destroys it;
@@ -141,7 +138,7 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    the answer names the machine's size and notes,
    such as commands that are not root there,
    above the command's output
-- **screenshot_vm**:
+- screenshot_vm:
    saves a PNG of a libvirt guest's screen and returns the picture,
    to `file` on the host,
    or when that is left out to `screenshot.png` in the guest's own folder,
@@ -188,11 +185,9 @@ Under `auto` the provider record routes each follow-up call to the machine creat
 and callers still name `auto` on every call.
 A concrete backend keeps no record,
 so pass the same `backend` to follow-up tool calls that you used in `create_vm`.
-Under `auto` the virtual provider records the provider each create
-landed on,
+Under `auto` the virtual provider records the provider each create landed on,
 names it in its answer and its listing,
-and sweeps all three providers
-on destroy and cleanup;
+and sweeps all three providers on destroy and cleanup;
 a create tries this workstation first while its room allows it,
 then every fitting cloud offer of the kind the job needs by hourly price,
 and this workstation again at the end if only its load sent the job away:
@@ -212,27 +207,26 @@ all with the same `backend` argument on every follow-up call.
 
 ## Backends
 
-- **aws**:
+- aws:
    AWS through the `aws` command;
    any platform;
    only `sizes` is built,
    listing the machines a request may get and their hourly prices.
-- **beam**:
+- beam:
    Beam machines provisioned through the `beam` command;
    any platform,
    spot first with shared and performance on capacity refusal.
    Its published tier prices are read from `https://www.beam.cloud/pricing.md`
    or a dated copy refreshed daily;
    `MVM_PRICE_LISTS_DIR` moves that copy.
-- **gcloud**:
+- gcloud:
    Google Compute Engine through the `gcloud` command;
    any platform,
    using the existing `gcloud` login,
    spot first with standard on capacity refusal,
    quota wait and refusal,
    IAP with Cloud NAT by default.
-   Its Compute Engine prices are read from the Cloud Billing Catalog API or a
-   dated copy refreshed daily;
+   Its Compute Engine prices are read from the Cloud Billing Catalog API or a dated copy refreshed daily;
    `MVM_PRICE_LISTS_DIR` moves that copy.
    Tunables:
    `MVM_GCLOUD_PROJECT`,
@@ -241,9 +235,8 @@ all with the same `backend` argument on every follow-up call.
    `MVM_GCLOUD_NETWORK`,
    `MVM_GCLOUD_COMMAND`,
    `MVM_GCLOUD_DATA_DIR`.
-- **auto**:
-   the virtual provider that tries this workstation first while its room admits
-   the work,
+- auto:
+   the virtual provider that tries this workstation first while its room admits the work,
    then every fitting offer in every region by the prices of each provider's own list,
    the cheapest first,
    container or virtual machine,
@@ -251,28 +244,25 @@ all with the same `backend` argument on every follow-up call.
    a capacity or quota refusal moves to the next offer,
    and this workstation is tried again at the end if only its load sent the job away;
    and the all-full notification fires only when every offer refused.
-- **libvirt**:
+- libvirt:
    local QEMU/KVM.
    Linux only.
-   Its `run-commit` keeps one qcow2 template per worktree under
-   `~/.local/share/mvm/run-commit/`,
+   Its `run-commit` keeps one qcow2 template per worktree under `~/.local/share/mvm/run-commit/`,
    named with the worktree's folder or branch words and a short hash,
    and `--prefix` takes words saying the work,
-   and `leftovers` names the kept templates while `destroy --all` reports them
-   rather than deleting a warm cache;
-   the CLI's `mvm --backend libvirt remove-template <name>` removes one that no
-   machine uses.
-- **podman**:
+   and `leftovers` names the kept templates while `destroy --all` reports them rather than deleting a warm cache;
+   the CLI's `mvm --backend libvirt remove-template <name>` removes one that no machine uses.
+- podman:
    local Podman containers on this workstation.
    Linux only;
    costs nothing by the hour.
-- **beam-container**:
+- beam-container:
    Beam container sandboxes provisioned through `beam container`;
    spends real money per running second.
-- **gcloud-run**:
+- gcloud-run:
    Google Cloud Run jobs driven through the `gcloud` command;
    billed per second with a one-minute minimum per execution.
-- **hetzner**:
+- hetzner:
    Hetzner Cloud over the HTTP API;
    requires `HCLOUD_TOKEN` and an OpenSSH 9.0+ client.
    Provisions real,
@@ -375,9 +365,9 @@ see that package's README for what the revision changed.
 
 ## Requirements
 
-- **libvirt backend**:
+- libvirt backend:
    libvirt/QEMU with a user session connection (`qemu:///session`);
    Linux only.
-- **hetzner backend**:
+- hetzner backend:
    `HCLOUD_TOKEN` plus an OpenSSH 9.0+ client;
    runs on any platform.

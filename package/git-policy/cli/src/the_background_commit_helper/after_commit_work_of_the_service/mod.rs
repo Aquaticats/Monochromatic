@@ -95,13 +95,17 @@
 //! - `service_work_looks_beside_the_drain.rs`:
 //!   the two looks that run beside the repository's other work:
 //!   the set-aside clones and the unfinished adds.
+//! - `service_work_maintenance.rs`:
+//!   the automatic upkeep a landed commit runs:
+//!   Git's maintenance in a repository that may be shallow,
+//!   the kept references pruned and the removal plans passed,
+//!   and the looks started beside the drain.
 //! - `service_work_worktree_upkeep.rs`:
 //!   the worktree work a landed commit leaves:
 //!   trash,
 //!   Cargo build directories,
 //!   a removal's subvolume,
-//!   a snapshot ahead,
-//!   and the automatic upkeep.
+//!   and a snapshot ahead.
 //! - `the_memory_one_round_keeps.rs`:
 //!   the bytes one repository's drain holds at its peak,
 //!   and the measurement those bytes are rounded up from.
@@ -200,12 +204,17 @@ pub mod service_work_git_handlers;
 /// and the words each answer comes to.
 pub mod service_work_pushes;
 
+/// The automatic upkeep a landed commit runs:
+/// Git's maintenance in a repository that may be shallow,
+/// the kept references pruned and the removal plans passed,
+/// and the looks started beside the drain.
+mod service_work_maintenance;
+
 /// The worktree work a landed commit leaves:
 /// trash,
 /// Cargo build directories,
 /// a removal's subvolume,
-/// a snapshot ahead,
-/// and the automatic upkeep.
+/// and a snapshot ahead.
 pub mod service_work_worktree_upkeep;
 
 /// The service's run of one landed sweep a merge handed over,

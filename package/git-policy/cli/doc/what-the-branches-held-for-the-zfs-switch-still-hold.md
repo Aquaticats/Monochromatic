@@ -12,9 +12,9 @@ rejection or requested edits.
 
 ## What is missing and matters
 
-- **Issue 6426,
+- Issue 6426,
   branch `d12acf3d2a`,
-  commit `ce17e20c87` (F27).**
+  commit `ce17e20c87` (F27).
   A package repair's clone can delete another command's file that stands at the destination,
   a file the clone never made.
   Today `place` in
@@ -31,9 +31,9 @@ rejection or requested edits.
   with its control;
   it is not on `main`.
 
-- **Issue 6425,
+- Issue 6425,
   branch `c4f67da297`,
-  state S3.**
+  state S3.
   A review that states nothing,
   or names no built program it ran,
   is still accepted as a clean review,
@@ -45,16 +45,16 @@ rejection or requested edits.
   and no record shows a run of a thin review on `main`.
   Wrong result.
   The owner decided **"Restart once by itself ON A DIFFERENT MODEL"**,
-  **"The other of the pair;
-  Sonnet while Qwen is dry (Recommended)"**
+  "The other of the pair;
+  Sonnet while Qwen is dry (Recommended)"
   (`doc/decision/pi-subagent-driver-owner-answers-2026-11-15-to-2026-11-18.md`).
   The cheapest change is one thinness reader and one start of the second review
   on the other reviewer's provider and model,
   recorded once;
   it is not on `main`.
 
-- **Issue 6383,
-  branches `54733be64c` and `be13e799eb`.**
+- Issue 6383,
+  branches `54733be64c` and `be13e799eb`.
   Three states the guard chain adds are still missing on `main` and can lose work:
   - A written path outside the worktree,
     through a link,
@@ -94,9 +94,9 @@ rejection or requested edits.
   no file is lost there,
     and the owner's words stand.
 
-- **Issue 6401,
+- Issue 6401,
   branches `1fc759ba80` and `11829f62e5`,
-  held by the owner.**
+  held by the owner.
   The design record (`doc/planning/cli-git-commits-never-fail.md`,
   2,711 lines),
   its two review-history files (2,108 and 703 lines),
@@ -240,7 +240,7 @@ with the survey report [of issue 6426][survey-6426].
   `017696be5e`),
   and `service_client_wake.rs` waits for the take or the silence bound.
   The owner chose **"Relink in the add (Recommended)"**,
-  **"as the wake branch builds it at `a2f64e8f36`"**
+  "as the wake branch builds it at `a2f64e8f36`"
   (`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md:21-25`).
 - `commit-service-asked-to-retire-ends-within-a-bound-while-slow-work-holds-its-lane`
   (tip `bdcdbca2d6`) and its drain-ceiling sibling (tip `f350db8065`):
@@ -442,8 +442,8 @@ Page:
   (`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md:479-482`),
   which `main` still does not do because it saves the repository instead.
   The owner's general rule stands:
-  **"the exemption is from the linked-worktree rule only;
-  a discarding command there is refused with an opt-out like anywhere else"**
+  "the exemption is from the linked-worktree rule only;
+  a discarding command there is refused with an opt-out like anywhere else"
   (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md:274-278`).
 
 ### Issue 6376: the cargo-shadow lean deadline

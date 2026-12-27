@@ -73,7 +73,7 @@ so it waits until none runs.
 Two stopped containers were still there after it.
 The next worktree needs the same step again.
 
-**An agent never runs `podman system migrate`.**
+An agent never runs `podman system migrate`.
 Other agents' containers run at almost any time.
 On 2026-12-17T03:41:44-05:00 one agent ran it for a browser test
 and it sent the stop signals to the container in which another agent was measuring.

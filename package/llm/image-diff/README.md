@@ -62,7 +62,7 @@ Embed the pale green image with one provider:
 The recording shows the first eight lines of `result.json` with `sed`,
 leaving the 1024-number embedding vector out of the cast.
 
-**Known issue**:
+Known issue:
 the line that starts with `logger file sink:` appears in both recordings.
 It is an internal notice in a folder with no `node_modules` in it or above it,
 and nothing is wrong when you see it
@@ -117,8 +117,7 @@ pants --no-pantsd export-codegen //package/llm/image-diff:test.live
 
 A maintainer holding both API keys runs this suite by hand before a change to the
 provider clients or their request shapes lands,
-and when a provider announces a
-new API version;
+and when a provider announces a new API version;
 no push check runs it,
 because every run spends money.
 
@@ -173,18 +172,18 @@ const { embeddings, } = await embedBatch({
 
 ### Supported input formats
 
-- **File path**:
+- File path:
    `{ path: './photo.png' }`:
    reads from disk,
    infers format from extension
-- **URL**:
+- URL:
    `{ url: 'https://...' }`:
    passed directly to Voyage;
    fetched and base64-encoded for Gemini
-- **Base64**:
+- Base64:
    `{ base64: 'data:image/png;base64,...' }`:
    pre-encoded data URI
-- **Buffer**:
+- Buffer:
    `{ buffer: arrayBuffer, format: 'png' }`:
    raw bytes with explicit format
 

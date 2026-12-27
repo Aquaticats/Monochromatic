@@ -73,18 +73,15 @@ Nothing was wrong in either round.
 
 The throwaway repository had four tracked files,
 `a.txt` to `d.txt`.
-A warmup explicit-path commit through the wrapper started the commit service
-outside the small scope.
-Then `git commit --message=small-limit-plain -- a.txt b.txt c.txt d.txt`
-ran inside
+A warmup explicit-path commit through the wrapper started the commit service outside the small scope.
+Then `git commit --message=small-limit-plain -- a.txt b.txt c.txt d.txt` ran inside
 `systemd-run --user --scope --slice=agent-work.slice --property=TasksMax=5 --property=IOWeight=1`
 with the fixture's wrapper environment.
 
 The number was 5.
 A scan at `TasksMax=4` refused required child program starts
 (`[startRetry] starting /usr/bin/git was refused for lack of processes ...
-The start was refused 15 times over 4632 ms after the first refusal`)
-and did not land a commit.
+The start was refused 15 times over 4632 ms after the first refusal`) and did not land a commit.
 A scan at 5 was the smallest cap at which the commit landed while pack worker thread starts were refused;
 the traced scan at 7,
 6 and 5 each landed and each recorded a refused thread start.
@@ -115,10 +112,8 @@ A `tail -f` process kept `tracked.txt` open in the worktree
 while its working folder stayed outside.
 
 First the removal itself was made held.
-`git worktree remove <worktree>` exited 1 and said
-`monochromatic-git-policy-cli: refusing to remove the worktree ...:
-process <pid> has a file open in it, though its working folder is elsewhere, ...
-Nothing was removed.`
+`git worktree remove <worktree>` exited 1 and said `monochromatic-git-policy-cli: refusing to remove the worktree ...:
+process <pid> has a file open in it, though its working folder is elsewhere, ... Nothing was removed.`
 The worktree stayed,
 and the commit service log did not change.
 
@@ -150,8 +145,7 @@ and the commit service stayed quiet.
 After `tail` was stopped and `git status` ran once more,
 the held record was cleared and the service log gained a removal line,
 showing the retry was handed over only once the recorded holder was gone.
-That service removal then failed in this ordinary fixture
-with `this command runs in a repository without a worktree`;
+That service removal then failed in this ordinary fixture with `this command runs in a repository without a worktree`;
 no conclusion about the held period rests on that last line.
 
 ## Guards

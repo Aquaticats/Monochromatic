@@ -519,45 +519,45 @@ which is two.
 
 ## What this round chose that its brief did not decide
 
-- **Two whole sets of the six runs,
-  and a third tip's check and `source_guard`.**
+- Two whole sets of the six runs,
+  and a third tip's check and `source_guard`.
   `main` moved into the crate twice while the round ran
   (120 files of the crate at `d483921128`,
   and a data file the source guards read at `59ee32d372`),
   and a run counts only for the tree its call's log names.
   The way not taken is one set at `5507aa97e9` with the merges recorded and no run after them:
   it costs fewer of the machine's calls and would state the tip's test population from an older tree.
-- **The format check on the workstation,
-  not on the rented machine.**
+- The format check on the workstation,
+  not on the rented machine.
   The brief lists it among the six runs and the package's rule also fixes it in the worktree,
   `mise run //package/git-policy/cli:format:rust -- --check`;
   the way not taken is that task on the machine,
   which buys nothing here because `cargo fmt --check` reads sources and writes no build,
   and which the machine's preparation does not promise a nightly `rustfmt` for.
-- **The reds are named and left.**
+- The reds are named and left.
   The way not taken is to run the six failing controls under a filter and report a green run of them,
   which would report a whole that is not one.
-- **This page stands alone rather than as a section of an existing record.**
+- This page stands alone rather than as a section of an existing record.
   Rounds add to the crate's records all day,
   and a page of its own merges without touching theirs.
 
 ## What was not run, and why
 
-- **Nothing of this crate was compiled on the workstation.**
+- Nothing of this crate was compiled on the workstation.
   The project's decision is that its check,
   clippy and tests run on a rented machine,
   and this round typed only the machine's tasks.
-- **The controls the guide has a round run on this workstation:**
+- The controls the guide has a round run on this workstation:
   the one ZFS control a rented machine cannot run and the two mount-namespace walk controls.
   They belong to a round that changes the crate's Rust,
   and this round writes no line of it:
   every `.rs` file this branch holds came from `main` through a merge.
-- **No whole container gate,
+- No whole container gate,
   no release,
-  no mutation campaign.**
+  no mutation campaign.
   A round runs no whole container gate,
   and this round publishes nothing.
-- **The executable target and the library target at `ccce3828759`.**
+- The executable target and the library target at `ccce3828759`.
   Their runs at `c8e4e90958` are the same code,
   as the diff of that merge's `.rs` files shows.
 

@@ -9,8 +9,7 @@
 //! then ends.
 //! A later start without files finds the name taken and sends `Activate`,
 //! then ends;
-//! a start whose `Open` or `Activate` times out or is refused
-//! goes on as its own program and serves nobody.
+//! a start whose `Open` or `Activate` times out or is refused goes on as its own program and serves nobody.
 
 /// Imports the environment's string type and the byte map of a D-Bus dictionary.
 /// What:
@@ -417,8 +416,7 @@ pub struct Holder {
 /// Methods of `Holder`.
 impl Holder {
     /// What:
-    ///     `deliver_to` registers `deliver` for every later open and hands it the opens that
-    ///     arrived before,
+    ///     `deliver_to` registers `deliver` for every later open and hands it the opens that arrived before,
     ///     in arrival order.
     ///     `deliver` is any callable that takes an `Opened`,
     ///     may be called from any thread,
@@ -563,8 +561,7 @@ pub(crate) fn hand_over_or_serve(
 ///     with no play-at-once request,
 ///     for the crate's tests.
 /// Why:
-///     A test starts a private `dbus-daemon` and must never reach the session bus of the person
-///     running it,
+///     A test starts a private `dbus-daemon` and must never reach the session bus of the person running it,
 ///     and setting `DBUS_SESSION_BUS_ADDRESS` in this process would race other tests.
 ///
 /// In TS you'd write (pseudocode):

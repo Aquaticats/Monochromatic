@@ -1,9 +1,9 @@
 # Gate read of the cargo-shadow clock-flag proposal
 
-**Unapproved and non-final.
+Unapproved and non-final.
 A second pass by a Claude model,
 not an independent review.
-Finished at 2026-12-01T16:22:01-05:00.**
+Finished at 2026-12-01T16:22:01-05:00.
 
 ## What I read, and the tree I resolved citations against
 

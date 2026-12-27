@@ -79,8 +79,7 @@ defineTool({
 },);
 ```
 
-A tool asks to receive the `_meta` of the `tools/call` request that invoked it
-by setting `receivesRequestMeta: true`.
+A tool asks to receive the `_meta` of the `tools/call` request that invoked it by setting `receivesRequestMeta: true`.
 Its handler then receives the request's `_meta` object as its second argument,
 after the validated arguments.
 That object carries the protocol keys plus any client keys,
@@ -109,8 +108,7 @@ A tool `_meta` that is not a JSON object is refused when the server is construct
 
 ### Cancellation signal and side-by-side calls
 
-A tool asks to be told when its running call is cancelled by setting
-`receivesAbortSignal: true`.
+A tool asks to be told when its running call is cancelled by setting `receivesAbortSignal: true`.
 Its handler then receives an `AbortSignal` as its third argument,
 after the validated arguments and the request `_meta`:
 
@@ -152,8 +150,7 @@ defineTool({
 },);
 ```
 
-Each call of that tool starts when its request arrives instead of waiting behind an
-earlier call,
+Each call of that tool starts when its request arrives instead of waiting behind an earlier call,
 and each reply carries its own request id whatever order the calls finish in.
 A tool may set both `receivesRequestMeta` and `receivesAbortSignal`,
 and may also set `runsConcurrently`.
@@ -242,7 +239,7 @@ so the same client can connect one hour and fail the next with no local change.
 [Root cause](../../../doc/troubleshooting/claude-code-mcp-protocol-negotiation.md#root-cause) gives the gate's name
 and the source trace.
 
-**Expect `claude mcp list` to report this server as failed whenever that gate is off.**
+Expect `claude mcp list` to report this server as failed whenever that gate is off.
 Verify by driving the binary over stdio instead,
 which is what this package's own tests do.
 [The protocol-negotiation note](../../../doc/troubleshooting/claude-code-mcp-protocol-negotiation.md)

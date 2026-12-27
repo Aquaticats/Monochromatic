@@ -331,15 +331,15 @@ The repository runbook skill no longer presents direct ydotool as a manual-actio
 
 ### Broader host choices
 
-- **Disable ydotoold autostart.**
+- Disable ydotoold autostart.
   This prevents all ydotool keyboard injection and therefore all persistent ydotool key state.
   It also breaks features that intentionally depend on ydotool,
   including `package/kwin/key-helper`.
-- **Keep ydotoold and route gestures through a durable broker.**
+- Keep ydotoold and route gestures through a durable broker.
   The broker must outlive the requesting terminal or agent and must always complete release events.
   This preserves intentional injection,
   but the broker still needs validation and narrowly scoped authorization.
-- **Add a stuck-key watchdog.**
+- Add a stuck-key watchdog.
   A watchdog can reset ydotoold after a bounded hold time.
   It limits outage duration rather than preventing the bad state,
   and it conflicts with intentional long holds.
@@ -350,25 +350,25 @@ It did not disable the user's ydotool functionality globally.
 
 ## Failed or misleading approaches
 
-- **Blaming Ghostty's `escape=end_search` listing.**
+- Blaming Ghostty's `escape=end_search` listing.
   Isolated stock and user-config Ghostty probes delivered Escape.
   Firefox failing at the same time contradicted an application-local cause.
-- **Putting key-down and key-up in one ydotool command.**
+- Putting key-down and key-up in one ydotool command.
   Source and the fake-socket reproduction show that they remain separate datagrams
   with a cancellation point between them.
-- **Setting `--key-delay=0`.**
+- Setting `--key-delay=0`.
   This narrows the cancellation window but does not turn the events into one atomic gesture.
-- **Sending a release from the affected agent command.**
+- Sending a release from the affected agent command.
   The agent command is the ownership boundary that was canceled.
   Recovery must come from an independent process or daemon restart.
-- **Restarting Firefox or Ghostty.**
+- Restarting Firefox or Ghostty.
   The pressed bit lived on the kernel-visible ydotool virtual device,
   outside either application.
-- **Replacing it with xdotool on this host.**
+- Replacing it with xdotool on this host.
   The session is KDE Wayland.
   Upstream describes xdotool as an X11 XTEST tool and warns that typing and window search
   do not work correctly on Wayland.
-- **Opening a new upstream report.**
+- Opening a new upstream report.
   Upstream issue #170 already describes the same foreground-client cancellation mechanism
   and remains open.
 

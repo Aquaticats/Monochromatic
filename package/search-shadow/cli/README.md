@@ -1034,8 +1034,7 @@ A type not on that list (`overlay`,
 an unknown type) is walked.
 A Btrfs top-level mount (mount root field `/`) counts its whole tree,
 while a Btrfs subvolume mount (root field `/subvol`,
-same source) is skipped when that whole file system is already
-counted.
+same source) is skipped when that whole file system is already counted.
 A folder that is no mount point of its own,
 such as a Btrfs subvolume whose device differs from its parent's,
 stays as it is and is walked.

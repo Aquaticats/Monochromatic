@@ -3,8 +3,7 @@
 ## Symptom
 
 `pnpr-publish` runs from `2026-12-16T21:12:36Z` (run `49906124467`) through
-`2026-12-16T22:52:52Z` (run `49925332801`) report the same failure for
-`@monochromatic-dev/type-guard-core`:
+`2026-12-16T22:52:52Z` (run `49925332801`) report the same failure for `@monochromatic-dev/type-guard-core`:
 
 ```text
 npm error code E403
@@ -19,29 +18,22 @@ pnpr refused the publish with E403; retry N in 20000 ms in case the registry is 
 
 Run `49918068278` at `2026-12-16T22:13:04Z` shows the same refusal for 15 retries.
 At merge commit `aafcbdb732e` (`2026-12-16T21:12:29Z`),
-`package/config/pnpr/config.yaml` listed
-151 names including `@monochromatic-dev/type-guard-core`;
-its diff adds that one name and changes
-the count from 150 to 151.
-This branch removes only the IntelliJ theme from that list and keeps
-`@monochromatic-dev/type-guard-core`.
+`package/config/pnpr/config.yaml` listed 151 names including `@monochromatic-dev/type-guard-core`;
+its diff adds that one name and changes the count from 150 to 151.
+This branch removes only the IntelliJ theme from that list and keeps `@monochromatic-dev/type-guard-core`.
 
 Anonymous reads of `https://pnpr.c.aquati.cat` at `2026-12-16T23:04Z` show:
 
 - `GET /-/ready` returns `{"status":"ok","storage":"ok","auth":"ok"}`.
-- `GET /npm/@monochromatic-dev%2for-throw-core` returns HTTP 200 with a packument (positive
-  control).
+- `GET /npm/@monochromatic-dev%2for-throw-core` returns HTTP 200 with a packument (positive control).
 - `GET /npm/@monochromatic-dev%2ftype-guard-core` returns HTTP 404.
 - Probing all names in `config.yaml` returns HTTP 200 for 149 of them and 404 only for
   `@monochromatic-dev/type-guard-core`.
-- `GET /npm/-/org/@monochromatic-dev/package` lists 149 package names and omits
-  `@monochromatic-dev/type-guard-core`.
+- `GET /npm/-/org/@monochromatic-dev/package` lists 149 package names and omits `@monochromatic-dev/type-guard-core`.
 
 `@monochromatic-dev/intellij-plugin-islands-black` was also absent from public reads,
-but it is a
-JetBrains theme JAR that no workspace package imports,
-so this branch excludes it from pnpr and it
-is not evidence of a registry refusal.
+but it is a JetBrains theme JAR that no workspace package imports,
+so this branch excludes it from pnpr and it is not evidence of a registry refusal.
 
 ### How this incident ended
 
@@ -119,14 +111,12 @@ That push redeployed and let run `49834037041` publish
 `@monochromatic-dev/named-error-core@0.0.1` at `2026-12-16T15:35:33Z` after its E403 retries.
 Commit `aafcbdb732e` then merged the branch that added `@monochromatic-dev/type-guard-core` to
 `config.yaml` at `2026-12-16T21:12:29Z`,
-and GitHub's commit files list includes
-`package/config/pnpr/config.yaml`.
+and GitHub's commit files list includes `package/config/pnpr/config.yaml`.
 Every run after `2026-12-16T21:12:36Z` still received 403,
 and public reads at `2026-12-16T23:04Z` show the package was never published.
 
 So the running container never loaded the 151-name config from `aafcbdb732e`.
-Why Coolify did not
-redeploy or did not finish that deployment is outside this repository and is not visible without
+Why Coolify did not redeploy or did not finish that deployment is outside this repository and is not visible without
 the Coolify dashboard or host logs.
 `doc/runbook/redeploy-pnpr-registry-after-config-change.md` records the owner steps and what each screen shows.
 
@@ -147,16 +137,14 @@ which maps to HTTP 400 (`pnpr/crates/error/src/lib.rs:472`,
 [pnpr-error][]).
 The package lock and storage writes happen after `validate_publish_doc` in
 `pnpr/crates/pnpr/src/server/publishing.rs:208` to `:210` ([pnpr-publishing][]),
-so the probe
-returns before any lock or write.
+so the probe returns before any lock or write.
 
 ## Verification
 
 Version under test:
 image `ghcr.io/pnpm/pnpr:0.1.0-alpha.17@sha256:884ba0cd30b81428247f46e2d1e818fe3fbccfd54e38a13600e5ffb0a5198f4e`
 (`package/config/pnpr/Containerfile:8`),
-source `pnpm/pnpm` commit
-`f38f11ec1054255497148354ff97ef6ed2434c78`.
+source `pnpm/pnpm` commit `f38f11ec1054255497148354ff97ef6ed2434c78`.
 
 Runnable harness (anonymous reads only):
 
@@ -180,8 +168,7 @@ Catalog that works cleanly:
 - Run `49834037041` published `@monochromatic-dev/named-error-core@0.0.1` at
   `2026-12-16T15:35:33Z` after the trust list from `7a54504bed9` reached the registry.
 - Run `49918068278` published `@monochromatic-dev/config-opensnitch-ebpf-module-rebuild@0.0.1`
-  and `@monochromatic-dev/firewall-ivpn-ipv6-rule-repair@0.0.1` at `2026-12-16T22:16:38Z` and
-  `:40Z`.
+  and `@monochromatic-dev/firewall-ivpn-ipv6-rule-repair@0.0.1` at `2026-12-16T22:16:38Z` and `:40Z`.
 
 Catalog that fails:
 
@@ -192,8 +179,7 @@ Catalog that fails:
   and `49925332801` all answer that package's
   publish with `npm error code E403` after every retry in the five-minute window.
 - Run `49925332801` failed at `2026-12-16T22:57:49Z`,
-  and public reads at
-  `2026-12-16T23:04Z` still return 404 for the package.
+  and public reads at `2026-12-16T23:04Z` still return 404 for the package.
 - An unauthenticated `PUT` to
   `https://pnpr.c.aquati.cat/npm/~monochromatic-dev/@monochromatic-dev%2for-throw-core` with body
   `{}` answers `401 Authentication required for package "@monochromatic-dev/or-throw-core"`,
@@ -215,15 +201,12 @@ gh workflow run pnpr-publish.yml --repo Aquaticats/Monochromatic --ref main \
 
 Tradeoff:
 it needs the Coolify dashboard login the owner keeps;
-until the deployment loads
-`aafcbdb732e`'s config the dispatch gets the same 403 and publishes nothing.
+until the deployment loads `aafcbdb732e`'s config the dispatch gets the same 403 and publishes nothing.
 
 ### Repository-side changes in this branch
 
-- `package/config/pnpr/src/generated-config-settings.ts` excludes
-  `@monochromatic-dev/intellij-plugin-islands-black`:
-  it is a JetBrains theme JAR no workspace
-  package imports,
+- `package/config/pnpr/src/generated-config-settings.ts` excludes `@monochromatic-dev/intellij-plugin-islands-black`:
+  it is a JetBrains theme JAR no workspace package imports,
   and its manifest entry points exist only for its own tests.
   The generated `package/config/pnpr/config.yaml` drops that name.
   Tradeoff:
@@ -232,30 +215,24 @@ until the deployment loads
 - `package/config/pnpr/src/publish-preflight.ts` probes planned names before any build.
   A refused name is reported before the first build,
   the other missing packages publish first,
-  and the refused name is retried until the same five-minute redeploy window closes without building or
-  packing it.
+  and the refused name is retried until the same five-minute redeploy window closes without building or packing it.
   Tradeoff:
   a still-refused name waits in the preflight retry window,
-  and each probe
-  round requests a fresh workload token;
+  and each probe round requests a fresh workload token;
   a dry run skips the probe because it has no credential.
 
 ## What does not work
 
 - Waiting longer for the E403 to clear without a redeploy:
-  runs from `2026-12-16T21:12:36Z`
-  through `2026-12-16T22:57:49Z` each exhausted the five-minute retry window,
-  and the 150-name
-  server cannot admit the 151st name until it restarts with the new `config.yaml`.
+  runs from `2026-12-16T21:12:36Z` through `2026-12-16T22:57:49Z` each exhausted the five-minute retry window,
+  and the 150-name server cannot admit the 151st name until it restarts with the new `config.yaml`.
 - Editing `package/config/pnpr/config.yaml` by hand:
-  `mise run //package/config/pnpr:check:config`
-  rejects text that differs from the generator,
+  `mise run //package/config/pnpr:check:config` rejects text that differs from the generator,
   and the server still needs a Coolify redeploy.
 - Excluding `@monochromatic-dev/type-guard-core`:
   public packages import it,
   so it must reach npm
-  before or with their next release (`doc/handover/cli-git-rust-implementation.md:11408` to
-  `:11414`),
+  before or with their next release (`doc/handover/cli-git-rust-implementation.md:11408` to `:11414`),
   and the owner rule excludes only packages that expose nothing others import.
 
 ## Upstream filing decision
@@ -263,8 +240,7 @@ until the deployment loads
 Nothing to file upstream.
 pnpr answered exactly as its loaded `config.yaml` requires
 ([pnpr-oidc][]);
-constraint 1 of the 6-constraint check fails because the unapplied deployment is
-outside pnpr.
+constraint 1 of the 6-constraint check fails because the unapplied deployment is outside pnpr.
 `.out-of-scope/` holds no pnpr exemption,
 and nothing was posted.
 

@@ -1,7 +1,6 @@
 //! The served `org.freedesktop.Application` object and the delivery of its `Open` and `Activate` calls.
 //!
-//! The holder registers this object at the application's object path before it requests the
-//! well-known name.
+//! The holder registers this object at the application's object path before it requests the well-known name.
 //! An `Open` or `Activate` call is answered at once with an empty reply,
 //! and what it named goes into the shared [`DeliveryState`](crate::delivery::DeliveryState).
 //! The program registers a callback with `deliver_to`;

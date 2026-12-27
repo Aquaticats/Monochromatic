@@ -672,21 +672,21 @@ Tradeoffs:
 
 ## What does not work
 
-- **Waiting for OdyTTY to clear `pending_wrap` alone to keep the clock digit.**
+- Waiting for OdyTTY to clear `pending_wrap` alone to keep the clock digit.
   The prototype in section `Minimal fix prototype for OdyTTY` passes `erase_line_clears_pending_wrap`,
   and `async_prompt_sequence_blanks_last_cell` still sees row 0 end `"12345678901234567890123 "`.
   The erase still blanks the last cell because DEC STD 070 and xterm erase from the cursor column through the end of the line.
-- **Changing OdyTTY's `CSI K` at a pending wrap into a no-op like `alacritty_terminal`.**
+- Changing OdyTTY's `CSI K` at a pending wrap into a no-op like `alacritty_terminal`.
   That would keep the cell,
   but it departs from DEC STD 070 and xterm on both the cell and the flag,
   and the next printable would still wrap.
-- **Using `ESC 8` to bring the erased cell back.**
+- Using `ESC 8` to bring the erased cell back.
   The harness runs the full `ESC 7`,
   `CSI K`,
   `ESC 8` sequence and row 0 still ends in a space.
   Restoring the cursor restores position and state,
   not erased cells.
-- **Treating the blank cell as an OdyTTY bug alone.**
+- Treating the blank cell as an OdyTTY bug alone.
   DEC STD 070,
   the VT510 manual,
   and xterm's source all erase from the cursor column through the end of the line,
@@ -770,7 +770,7 @@ Run on 2026-12-21 against `ghreprimand/odytty` at default branch commit `b637d26
 
 ### The six constraints
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes for the pending-wrap flag.
     DEC STD 070 D.6.1 lists ERASE IN LINE among the controls that reset the Last Column Flag,
     and xterm's `ClearRight` calls `ResetWrap`.
@@ -779,13 +779,13 @@ Run on 2026-12-21 against `ghreprimand/odytty` at default branch commit `b637d26
     no:
     DEC STD 070 and xterm erase the last cell too,
     and the draft reports only the flag.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes.
     One assignment after the mode match in `Screen::erase_line` clears `pending_wrap` for every EL mode.
     The prototype builds,
     passes the new tests,
     and passes the existing targeted `erase_line` tests.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     `CONTRIBUTING.md` calls "terminal-compatibility findings" with a reproduction lowest-friction bug reports
     ([`CONTRIBUTING.md:60-79`][odytty-contributing]),
@@ -794,7 +794,7 @@ Run on 2026-12-21 against `ghreprimand/odytty` at default branch commit `b637d26
     "from primary specifications (vt100.net DEC ANSI state diagram,
     ECMA-48,
     xterm `ctlseqs`)" ([`SPEC.md:234-238`][odytty-spec-parser]).
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Yes.
     `CONTRIBUTING.md:60` says "OdyTTY does not require a contributor vouch."
     The bug form asks whether the reporter wants to implement the fix,
@@ -810,7 +810,7 @@ Run on 2026-12-21 against `ghreprimand/odytty` at default branch commit `b637d26
     The issue template,
     configuration,
     and pull request template were read in full.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Plausible.
     No documented won't-fix or non-goal was found,
     and no maintainer declined a comparable request.
@@ -818,7 +818,7 @@ Run on 2026-12-21 against `ghreprimand/odytty` at default branch commit `b637d26
     and commit `f3b152f98ca2` on 2026-10-08 ended wrapped lines at the right edge for rectangle and selective erases.
     No recent commits touch `erase_line`,
     and the default branch's last path commit is `9e9254c98139` on 2026-10-31.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     Yes.
     The diff in section `Minimal fix prototype for OdyTTY` is one assignment in `src/core/screen/ops.rs`.
     It fails the new assertion before the patch and passes after it.
@@ -931,8 +931,7 @@ and default branch commit `b637d26a511fe038ff21722d55f691b39113b488`:
     and fails unless the checked-out commit is `a12b66dfdc97e2789677c973ce19e1289af6c696`,
     installs the Linux build packages (`pkg-config`,
     `libfontconfig1-dev`,
-    `libfreetype6-dev`)
-    and OdyTTY's pinned Rust toolchain from `rust-toolchain.toml`,
+    `libfreetype6-dev`) and OdyTTY's pinned Rust toolchain from `rust-toolchain.toml`,
     builds the test binary in its own step,
     and runs `odytty_el_probe` in the last step.
     Two runs each failed on the `Run asserting test` step while all earlier steps succeeded:
@@ -998,8 +997,7 @@ and posted:
 - issue [ghreprimand/odytty#11](https://github.com/ghreprimand/odytty/issues/11),
   opened 2026-12-21T21:56:15Z;
 - pull request [ghreprimand/odytty#12](https://github.com/ghreprimand/odytty/pull/12),
-  opened 2026-12-21T21:56:18Z
-  from `Aquaticat/odytty` branch `fix/erase-line-clears-pending-wrap`,
+  opened 2026-12-21T21:56:18Z from `Aquaticat/odytty` branch `fix/erase-line-clears-pending-wrap`,
   commit `1d32bc0272d`,
   with `Refs #11`.
 

@@ -722,14 +722,14 @@ which is a run of `cargo-shadow lean run` and not a test.
 
 ## The issue's "Done means", read one by one
 
-1. **The read is kept in the repository beside the earlier reads,
-   its words unchanged.**
+1. The read is kept in the repository beside the earlier reads,
+   its words unchanged.
    Holds:
    `doc/second-pass-read-of-0.1.5-alpha.33-of-2026-12-02.md`,
    committed alone in `1959f7d42f`,
    and the two texts are the same string with every run of whitespace read as one space (step 1).
 
-2. **The walk that measures a unit enters nothing the walk that deletes leaves:
+2. The walk that measures a unit enters nothing the walk that deletes leaves:
    not an entry on another device,
    and not a directory that is the root of a mount;
    where the kernel cannot say,
@@ -739,7 +739,7 @@ which is a run of `cargo-shadow lean run` and not a test.
    in the private mount namespace the crate's suite already builds:
    a unit with a bind mount of a large folder below it,
    a cap the unit's own files stay under,
-   and no older unit removed.**
+   and no older unit removed.
    Holds:
    `src/lean_sizes.rs:107`,
    `:130` and `:144`;
@@ -749,10 +749,10 @@ which is a run of `cargo-shadow lean run` and not a test.
    the bind mount of the unit's own file system (found only by the kernel's answer)
    and a tmpfs (found by the device comparison).
 
-3. **Every function of the crate that walks a directory tree is listed in the round's report with what it does at a
+3. Every function of the crate that walks a directory tree is listed in the round's report with what it does at a
    mount and what a crossing leads to.
    Any other walk whose crossing can lead to a removal gets the same check and a control of the same shape;
-   one whose crossing loses nothing gets one README sentence.**
+   one whose crossing loses nothing gets one README sentence.
    Holds,
    after the second search the merge owner asked for (step 3,
    "The walks the first search missed"):
@@ -768,29 +768,29 @@ which is a run of `cargo-shadow lean run` and not a test.
    `README.md`:4010 and `:4062` for the walks of `lean run` and of the pin reading,
    `:1960` for the cgroup listing and `:587` for the crate-root walk.
 
-4. **The README says which files are read for the names that protect a Podman volume or image
+4. The README says which files are read for the names that protect a Podman volume or image
    (the main checkout only,
    which file names,
    the size bound,
    the folders left out,
-   and that a linked file is not read).**
+   and that a linked file is not read).
    Holds:
    `README.md`:3202,
    resting on the lines step 6 names.
 
-5. **The README says what a pass does on a host where the kernel cannot say whether a directory is the root of a mount:
-   every claimed tree stays in the trash and nothing is freed.**
+5. The README says what a pass does on a host where the kernel cannot say whether a directory is the root of a mount:
+   every claimed tree stays in the trash and nothing is freed.
    Holds:
    `README.md`:3998,
    resting on the claim's rename and the walk's own question.
 
-6. **The README states two limits the read lists as needing two faults:
+6. The README states two limits the read lists as needing two faults:
    an automount whose file system expires during a pass and whose daemon is then killed,
-   and a mount point this account may search and not list whose file system is away.**
+   and a mount point this account may search and not list whose file system is away.
    Holds:
    `README.md`:2863.
 
-7. **The README's own sentence on the window of issue 6856 says what the page on that window says.**
+7. The README's own sentence on the window of issue 6856 says what the page on that window says.
    Holds:
    `README.md`:2727,
    and the page's section "What this round answers" says both halves of it.
@@ -957,12 +957,12 @@ each pushed as it was made:
 
 ## What is not verified, and why
 
-- **The control's state on a real build tree of this account.**
+- The control's state on a real build tree of this account.
   No run of this tool has met a mount below a unit,
   so the state is built in a fixture only.
   What is measured is a real bind mount and a real tmpfs inside a private namespace,
   and the pass that removes nothing is the crate's own `apply_removals` with the real `SizeCap`.
-- **The cost of the mend in a real pass.**
+- The cost of the mend in a real pass.
   The report's figure is one `statx` per directory entered,
   read from the source (`ask_the_kernel` and `the_flags_the_lookup_is_made_with`);
   no pass on this account or on the machine was timed before and after,
@@ -974,11 +974,11 @@ each pushed as it was made:
   their crossing cannot remove anything outside a tree the rules judged on its own evidence,
   and building that state would be a second control the brief's size does not ask for.
   What is written about them rests on the source and on the deletion walk's own control.
-- **The suite as the task's own program reports it.**
+- The suite as the task's own program reports it.
   Quoted totals come from `cargo nextest` on the machine,
   not from `mise run //package/cargo-shadow/cli:test`,
   for the reasons above.
-- **45 versus 43 failing tests.**
+- 45 versus 43 failing tests.
   The first whole-suite run at the mend answered 45 failures where `origin/main` answers 43;
   the two extra were `scope_start_mark_tests::a_command_holds_every_descriptor_the_caller_handed_it_and_not_the_marks`
   and `a_start_without_a_channel_runs_the_command_once`,
@@ -986,7 +986,7 @@ each pushed as it was made:
   The last whole-suite run at the tip answered exactly `origin/main`'s 43,
   so the two are read as a run of
   that machine under load and not as this branch's doing.
-- **This workstation's mount-free rule.**
+- This workstation's mount-free rule.
   The first control run of this round and the suite run above made mounts
   inside private namespaces of the crate's own children,
   which is the state the crate's controls build;
@@ -1007,8 +1007,8 @@ as the page's opening says.
 What was done,
 point by point:
 
-1. **The search again,
-   with the words a walk in this crate is spelled with.**
+1. The search again,
+   with the words a walk in this crate is spelled with.
    It was run over `pending`,
    `queue`,
    `frontier`,
@@ -1032,8 +1032,8 @@ point by point:
    bytes,
    spaces,
    and a stack of open scopes.
-2. **Each walk found,
-   listed with what it does at a mount and what a crossing leads to.**
+2. Each walk found,
+   listed with what it does at a mount and what a crossing leads to.
    Four walks were added,
    as items 9 to 12 of step 3:
    the cgroup listing (`listings`,
@@ -1047,7 +1047,7 @@ point by point:
    which had been in the page's last group and is a walk of `package/` and not a fixed layout of one repository folder.
    The two the note named are 9 and 10;
    the search found the other two as well.
-3. **One README sentence for each walk whose crossing loses nothing.**
+3. One README sentence for each walk whose crossing loses nothing.
    `README.md`:1960 for the cgroup listing,
    `:4062` for the two pin walks (added to the clause list that already held the others),
    and `:587` for the crate-root walk.
@@ -1076,7 +1076,7 @@ point by point:
    and a mount inside it needs a run ended between the rename to `.done` and that removal and a mount then made there,
    which is two faults.
    The page's step 3 item 3 and step 6 say so.
-6. **`origin/main` was merged twice**:
+6. `origin/main` was merged twice:
    `cf87b5872c` into `29db637625` before anything was changed,
    and `6672c0409c` into `47996397ce` before this resume's last commit,
    which touched no file of this crate
@@ -1084,7 +1084,7 @@ point by point:
    The crate changed between the last merge of the earlier pass and this one in `src/lib.rs`,
    `mise.toml` and one test file (the round on issue 6439),
    and none of those is a file this branch changes.
-7. **The closing line for issue 6895 stands,**
+7. The closing line for issue 6895 stands,
    because every "Done means" line of the issue now holds,
    read line by line in the section above:
    the read is kept and its words are unchanged;

@@ -30,7 +30,7 @@ to the terminal so the user can see what Claude sees.
 #### `/dev/tty` (direct terminal write)
 
 - Result:
-   **garbled output**
+   garbled output
 - The write reaches the terminal content area,
    but ink repaints over it immediately.
   The hook's output gets interleaved with ink's render pass,
@@ -45,7 +45,7 @@ to the terminal so the user can see what Claude sees.
 #### stderr
 
 - Result:
-   **completely swallowed**
+   completely swallowed
 - No trace of stderr output appeared in the terminal.
   ink likely captures or redirects stderr from child processes.
 
@@ -70,9 +70,9 @@ to the terminal so the user can see what Claude sees.
    hook appends to a file,
    user watches it.
   Simple but requires manual terminal setup on every session.
-- **Named pipe (FIFO)**:
+- Named pipe (FIFO):
    same idea with slightly better ergonomics.
-- **Dedicated side-channel terminal**:
+- Dedicated side-channel terminal:
    hook writes to a specific pts.
   Fragile and platform-specific.
 
