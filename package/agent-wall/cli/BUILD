@@ -44,6 +44,7 @@ try {
   const auth = join(temporary, 'auth.json');
   writeFileSync(auth, '{"auths":{}}');
   execFileSync('podman', ['build', '--authfile', auth, '--http-proxy=false', '--no-cache',
+    '--build-context', 'time-growth=../../time-growth-with-input-size/core-rust/src',
     '--tag', 'localhost/agent-wall-test', ...base, '.'], {stdio:'inherit'});
 } finally {
   rmSync(temporary, {recursive:true, force:true});
@@ -55,7 +56,7 @@ try {
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    workspace_invalidation_sources=["Containerfile", ".containerignore", "Cargo.toml", "Cargo.lock", "src/**", "tests/**", "hosts/**", "README.md", "asset/readme/**", "LICENSES/**"],
+    workspace_invalidation_sources=["Containerfile", ".containerignore", "Cargo.toml", "Cargo.lock", "src/**", "tests/**", "hosts/**", "README.md", "asset/readme/**", "LICENSES/**", "../../time-growth-with-input-size/core-rust/src/**"],
     extra_env_vars=["PATH", "HOME", "XDG_RUNTIME_DIR"],
     log_output=True,
 )
@@ -100,7 +101,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    workspace_invalidation_sources=["Cargo.toml", "Cargo.lock", "src/**", "tests/**"],
+    workspace_invalidation_sources=["Cargo.toml", "Cargo.lock", "src/**", "tests/**", "../../time-growth-with-input-size/core-rust/src/**"],
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
     log_output=True,
 )
@@ -131,7 +132,7 @@ execFileSync('podman', [...container, 'cargo', 'clippy', '--offline', '--locked'
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    workspace_invalidation_sources=["src/**", "tests/**", "hosts/**", "../../container-limit/core/src/**"],
+    workspace_invalidation_sources=["src/**", "tests/**", "hosts/**", "../../container-limit/core/src/**", "../../time-growth-with-input-size/core-rust/src/**"],
     extra_env_vars=["PATH", "HOME", "XDG_RUNTIME_DIR", "CONTAINER_LIMIT_DISK_WEIGHT"],
     log_output=True,
 )
@@ -162,7 +163,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    workspace_invalidation_sources=["src/**", "tests/**", "hosts/**", "Containerfile", "../../container-limit/core/src/**"],
+    workspace_invalidation_sources=["src/**", "tests/**", "hosts/**", "Containerfile", "../../container-limit/core/src/**", "../../time-growth-with-input-size/core-rust/src/**"],
     extra_env_vars=["PATH", "HOME", "XDG_RUNTIME_DIR", "CONTAINER_LIMIT_DISK_WEIGHT"],
     log_output=True,
 )

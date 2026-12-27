@@ -15,18 +15,17 @@
 //! ```
 
 /// What:
-///     `#[path = "time_growth_tests.rs"] mod time_growth;` compiles the shared measurement source as a module of
-///     this test program.
+///     `mod time_growth;` with that path compiles the shared measurement source as a module of this test program.
 /// Why:
-///     The crate's test image copies only files inside this package folder,
-///     so it cannot reach the helper by a path outside the folder;
-///     `file-enforcer` generates the copy from `package/time-growth-with-input-size/core-rust/src/lib.rs`.
+///     The other crates of this repository include it by the same path.
+///     The crate's test image holds the file at that place too:
+///     its build gets the folder as a context of its own (Containerfile).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as timeGrowth from './time_growth_tests.ts';
+/// import * as timeGrowth from '../../../time-growth-with-input-size/core-rust/src/lib.ts';
 /// ```
-#[path = "time_growth_tests.rs"]
+#[path = "../../../time-growth-with-input-size/core-rust/src/lib.rs"]
 mod time_growth;
 
 /// Import the live-session roster under test.
