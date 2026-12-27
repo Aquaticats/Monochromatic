@@ -1052,7 +1052,9 @@ fn open_output<O: AudioOutput>(
     // ```ts
     // let callbackGain = control.norm.callbackForOutput(rate, channels);
     // ```
-    let mut callback_gain = control.norm.callback_for_output(rate, channels, control.volume());
+    let mut callback_gain = control
+        .norm
+        .callback_for_output(rate, channels, control.volume());
     // What:     `let callback_control = Arc::clone(control);`. `Arc::clone(control)` makes
     //           ANOTHER refcounted handle to the SAME shared `Control` block (bumps the
     //           atomic reference count; does not copy the block). `control` is already a

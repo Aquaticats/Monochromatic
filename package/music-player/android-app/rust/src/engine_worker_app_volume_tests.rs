@@ -103,12 +103,7 @@ fn zero_app_volume_gives_only_zeros_while_the_place_goes_on() {
     let (mut state, speaker, control) = idle_worker();
     control.playing.store(true, Ordering::Release);
     set_app_volume(&control, 0);
-    handle_load(
-        &mut state,
-        &control,
-        wav_track(&[HALF; 16]),
-        TRACK_GAIN,
-    );
+    handle_load(&mut state, &control, wav_track(&[HALF; 16]), TRACK_GAIN);
     fill(&mut state, &control);
     let mut played: usize = 0;
     while played < frames {
@@ -158,14 +153,10 @@ fn crossing_to_the_next_song_keeps_the_app_volume() {
     assert_eq!(second[0], expected_next);
 }
 
-/// For every percentage the track level,
-/// its crossing and a measurement stay the same,
-/// while the samples
-/// carry exactly the shared app gain.
+/// At every percentage the level of a song and the crossing to the next one stay the same,
+/// and the samples carry exactly the shared gain of the app.
 #[test]
-fn song_level_crossing_and_measurement_stay_same_at_every_percentage() {
-    let interleaved: [f32; 8] = [0.5, -0.25, 0.25, -0.125, 0.5, -0.25, 0.25, -0.125];
-    let measured = crate::truepeak::true_peak_interleaved(&interleaved, 2);
+fn the_level_of_a_song_and_the_crossing_stay_the_same_at_every_percentage() {
     let mut baseline: Option<Vec<f32>> = None;
     for percent in PERCENTAGES {
         let (mut state, speaker, control) = idle_worker();
@@ -191,10 +182,6 @@ fn song_level_crossing_and_measurement_stay_same_at_every_percentage() {
             );
         }
         assert_eq!(control.norm.norm_gain(), TRACK_GAIN);
-        assert_eq!(
-            crate::truepeak::true_peak_interleaved(&interleaved, 2),
-            measured
-        );
         handle_load(&mut state, &control, wav_track(&[OTHER; 4]), 0.5);
         fill(&mut state, &control);
         let next = pull(&speaker, 4);

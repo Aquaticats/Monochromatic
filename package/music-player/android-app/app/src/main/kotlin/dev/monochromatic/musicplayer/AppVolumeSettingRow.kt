@@ -40,7 +40,8 @@ import androidx.compose.foundation.layout.Spacer
 // ```
 import androidx.compose.foundation.layout.defaultMinSize
 
-// What:     `import androidx.compose.foundation.layout.fillMaxWidth` stretches the row and the slider to the text column.
+// What:     `import androidx.compose.foundation.layout.fillMaxWidth` stretches the row,
+//           and the slider to the text column.
 // Why:      D194 puts the slider over the width of the text column.
 //
 // In TS you'd write (pseudocode):
@@ -358,10 +359,7 @@ internal fun appVolumeSettingRow(
                     .height(VOLUME_TOUCH_TARGET)
                     .testTag(APP_VOLUME_SLIDER_TAG)
                     .onSizeChanged { size ->
-                        val nextWidth: Float = size.width / density
-                        if (nextWidth != trackWidthDp) {
-                            trackWidthDp = nextWidth
-                        }
+                        trackWidthDp = size.width / density
                     }
                     .semantics(mergeDescendants = true) {
                         contentDescription = APP_VOLUME_TITLE
@@ -372,6 +370,7 @@ internal fun appVolumeSettingRow(
                             0,
                         )
                         setProgress { requested ->
+                            /** Whole percentage a screen reader asked for. */
                             val whole: Int = requested.roundToInt().coerceIn(0, FULL_APP_VOLUME_PERCENT)
                             onVolumeChange(whole)
                             onVolumeCommit()

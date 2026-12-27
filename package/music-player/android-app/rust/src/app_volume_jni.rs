@@ -26,6 +26,19 @@ use truepeak_core::app_volume::{
     gain_of_app_volume,
 };
 
+/// Import the JNI environment handle the JVM passes to every native method.
+/// What:
+///     `EnvUnowned` is the per-call environment pointer;
+///     siblings `Env` are the borrowed wrapper only JNI calls need.
+/// Why:
+///     every JNI function takes one,
+/// even when it does no JVM call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type EnvUnowned = unknown;
+/// ```
+use jni::EnvUnowned;
 /// Import the JNI class handle and the `jfloat` / `jint` aliases.
 /// What:
 ///     `JClass` is the borrowed handle to the Java class,
@@ -42,19 +55,6 @@ use truepeak_core::app_volume::{
 /// type jfloat = number;
 /// ```
 use jni::objects::JClass;
-/// Import the JNI environment handle the JVM passes to every native method.
-/// What:
-///     `EnvUnowned` is the per-call environment pointer;
-///     siblings `Env` are the borrowed wrapper only JNI calls need.
-/// Why:
-///     every JNI function takes one,
-/// even when it does no JVM call.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type EnvUnowned = unknown;
-/// ```
-use jni::EnvUnowned;
 /// Import the JVM primitive aliases used in the signature.
 /// What:
 ///     `jfloat` is the returned 32-bit float,

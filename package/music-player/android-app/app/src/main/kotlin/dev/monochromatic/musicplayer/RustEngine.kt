@@ -1899,7 +1899,9 @@ class RustEngine(context: Context) : AudioEngine {
     // In TS you'd write (pseudocode):
     // ```ts
     // private applyVolumeGain(): void {
-    //   if (this.handle !== 0n) NativeBridge.nativeEngineSetVolume(this.handle, gainWhileDucked(this.ducked, this.appVolumeGain));
+    //   if (this.handle === 0n) return;
+    //   const gain = gainWhileDucked(this.ducked, this.appVolumeGain);
+    //   NativeBridge.nativeEngineSetVolume(this.handle, gain);
     // }
     // ```
     /** Applies [appVolumeGain] combined with [ducked] to the native engine. */

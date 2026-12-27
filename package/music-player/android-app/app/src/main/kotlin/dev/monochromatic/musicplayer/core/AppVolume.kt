@@ -101,6 +101,7 @@ fun appVolumePercentForSlider(rawPercent: Float, trackWidthDp: Float): Int {
     // ```ts
     // const clamped = Math.min(100, Math.max(0, rawPercent));
     // ```
+    /** Slider position inside its range. */
     val clamped: Float = rawPercent.coerceIn(0f, FULL_APP_VOLUME_PERCENT.toFloat())
     if (trackWidthDp <= 0f) {
         return clamped.roundToInt().coerceIn(0, FULL_APP_VOLUME_PERCENT)
@@ -112,6 +113,7 @@ fun appVolumePercentForSlider(rawPercent: Float, trackWidthDp: Float): Int {
     // ```ts
     // const x = clamped / 100 * trackWidthDp;
     // ```
+    /** Distance of the position from the left end. */
     val xDp: Float = clamped / FULL_APP_VOLUME_PERCENT.toFloat() * trackWidthDp
     if (xDp <= APP_VOLUME_ZERO_ZONE_DP) {
         return 0
@@ -123,6 +125,7 @@ fun appVolumePercentForSlider(rawPercent: Float, trackWidthDp: Float): Int {
     // ```ts
     // const usable = trackWidthDp - 12;
     // ```
+    /** Width on which the percentages above 0 lie. */
     val usableDp: Float = trackWidthDp - APP_VOLUME_ZERO_ZONE_DP
     if (usableDp <= 0f) {
         return 0
@@ -153,6 +156,7 @@ fun appVolumePercentForSlider(rawPercent: Float, trackWidthDp: Float): Int {
 // ```
 /** Returns the 0..100 slider state position for a whole [percent] on a track [trackWidthDp] wide. */
 internal fun appVolumeSliderPositionForPercent(percent: Int, trackWidthDp: Float): Float {
+    /** Percentage inside its range. */
     val clamped: Int = percent.coerceIn(0, FULL_APP_VOLUME_PERCENT)
     if (trackWidthDp <= 0f) {
         return clamped.toFloat()
@@ -160,10 +164,12 @@ internal fun appVolumeSliderPositionForPercent(percent: Int, trackWidthDp: Float
     if (clamped == 0) {
         return 0f
     }
+    /** Width on which the percentages above 0 lie. */
     val usableDp: Float = trackWidthDp - APP_VOLUME_ZERO_ZONE_DP
     if (usableDp <= 0f) {
         return 0f
     }
+    /** Distance of the thumb from the left end. */
     val xDp: Float = APP_VOLUME_ZERO_ZONE_DP +
         clamped / FULL_APP_VOLUME_PERCENT.toFloat() * usableDp
     return (xDp / trackWidthDp * FULL_APP_VOLUME_PERCENT.toFloat()).coerceIn(0f, FULL_APP_VOLUME_PERCENT.toFloat())
