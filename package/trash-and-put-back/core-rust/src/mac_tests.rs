@@ -144,10 +144,7 @@ fn there_and_back(
     } else {
         written
     };
-    let same_name = match composed_path(&track) {
-        Some(composed) => composed,
-        None => track.clone(),
-    };
+    let same_name = composed_path(&track);
     let trashed = move_to_trash(&track).expect("the track is moved to the trash");
     assert!(!same_name.exists(), "the track left its folder");
     let place = trashed

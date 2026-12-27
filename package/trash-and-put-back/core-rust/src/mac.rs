@@ -238,23 +238,18 @@ fn move_failure(
 }
 
 /// What:
-///     `fn composed_path(path) -> Option<PathBuf>` writes the path in the composed Unicode form macOS stores names in,
-///     or answers none when the path has no text or does not change.
+///     `fn composed_path(path) -> PathBuf` writes the path in the composed Unicode form macOS stores names in.
 /// Why:
 ///     On FAT `read_dir` gives every name decomposed,
 ///     and Foundation's trash call and the rename both answer "no such file" for that form;
 ///     the composed form works.
-fn composed_path(path: &Path) -> Option<PathBuf> {
+fn composed_path(path: &Path) -> PathBuf {
     let Some(text) = path.to_str() else {
-        return None;
+        return path.to_path_buf();
     };
     let name = NSString::from_str(text);
     let composed = name.precomposedStringWithCanonicalMapping();
-    let composed_path = PathBuf::from(composed.to_string());
-    if composed_path == path {
-        return None;
-    }
-    return Some(composed_path);
+    return PathBuf::from(composed.to_string());
 }
 
 /// Whether `path` itself is there,
@@ -458,9 +453,9 @@ pub(crate) fn put_back(trashed: &Trashed) -> Result<(), PutBackFailure> {
         return Ok(());
     };
     if matches!(failure, PutBackFailure::NotInTrash) && path_is_there(place) {
-        if let (Some(composed_place), Some(composed_original)) =
-            (composed_path(place), composed_path(&trashed.original))
-        {
+        let composed_place = composed_path(place);
+        let composed_original = composed_path(&trashed.original);
+        if composed_place != *place || composed_original != trashed.original {
             return put_back_once(&composed_place, &composed_original);
         }
     }
