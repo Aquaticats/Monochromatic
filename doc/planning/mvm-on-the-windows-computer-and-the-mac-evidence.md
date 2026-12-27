@@ -3252,3 +3252,43 @@ Measured on `x13-win` through `mvm --backend hyper-v` from this worktree.
   Checkout time varied from 160.45 s to 199.00 s across the two new runs;
   the tools step was 0 s in both because the base's manifest matched
   `ba9b700d17ab19ffa9237c827d03f353`.
+
+### Fresh plain source and bake failure report, 2026-12-27 03:07
+
+- A bake on `x13-win` made a new plain base
+  `ubuntu-24.04-amd64-20261227T023406Z.vhdx` from Canonical's current cloud image
+  (publisher digest matched the cached image),
+  then baked the dev-tools base
+  `ubuntu-24.04-amd64-20261227T025047Z-ba9b700d17ab.vhdx` from that plain base in 467 s.
+  It removed the old tool base `...014804Z-ba9b700d17ab.vhdx`
+  and kept the newest plain base.
+- After that bake,
+  `run-commit` on `x13-win` printed
+  the Linux uname,
+  commit `2ebcd36a` and
+  `digest=ba9b700d17ab19ffa9237c827d03f353`;
+  setup 166.23 s,
+  checkout 143.76 s,
+  command 0.01 s,
+  machine gone in 3 s.
+- Host state after the run:
+  only `Win11-GPUP`,
+  the newest plain base,
+  the newest tool base,
+  and the
+  existing Windows base files;
+  no `mvm-*` scheduled task and no test machine.
+- Checks on rented `windows-dev-tools`:
+  `BUILD=0`,
+  `TYPES=0`,
+  `OXLINT=0` with
+  `Found 0 warnings and 0 errors`,
+  `[PASS] base-image.unit.test.ts: 9 tests`,
+  `[PASS] base-image-dev-tools.unit.test.ts: 6 tests`,
+  `[PASS] hyper-v.unit.test.ts: 9 tests`.
+- Controls cover a plain base being made when the publisher's digest differs or none stands,
+  sparing the newest plain base,
+  removing older plain and old tool bases,
+  keeping a base of another recipe younger than a day,
+  preferring a tool base of this recipe over a younger plain base,
+  and the guest's EFI status file and watch/parse result.

@@ -332,9 +332,12 @@ even when the plain base is younger.
 Every bake starts from the newest plain base,
 made from the Ubuntu cloud image Canonical publishes now (compared through its `SHA256SUMS`);
 a new plain base is made when none stands or the publisher offers newer bytes.
-Removing old bases spares the newest plain one and takes older plain bases and older bases with tools once no child disk names them.
-The guest writes success or failure and the last lines of its recipe log on the serial console and powers off;
-a failed recipe ends the bake at once with those lines instead of waiting for the one-hour deadline.
+Removing old bases spares the newest plain one,
+takes older plain bases and older bases with tools once no child disk names them,
+and never takes a base of another recipe younger than a day.
+The guest writes success or failure and the last lines of its recipe log into a small status file on the base disk EFI partition and powers off;
+the host reads and removes that file after the machine stops,
+so a failed recipe ends the bake at once with those lines instead of waiting for the one-hour deadline.
 `run-commit` installs the workspace dependencies only when its command names a package or a pinned tool,
 as the other backends do;
 a command that names neither starts no workspace install.
