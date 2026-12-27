@@ -53,14 +53,14 @@ pub(super) fn format_in_zone(
 
 /// Formats how much the player turns a song down from its linear decision gain.
 pub(super) fn format_playback_level(gain: Option<f32>) -> String {
-    let Some(gain) = gain else {
+    let Some(level) = gain else {
         return "Not measured yet".to_owned();
     };
     // The player never turns up and silence leaves unity gain.
-    if gain <= 0.0 || !gain.is_finite() {
+    if level <= 0.0 || !level.is_finite() {
         return "Not measured yet".to_owned();
     }
-    let db = truepeak_core::peak_dbtp(f64::from(gain));
+    let db = truepeak_core::peak_dbtp(f64::from(level));
     let tenths = (db * 10.0 + 0.5).floor() as i64;
     if tenths >= 0 {
         return "0 dB".to_owned();
@@ -71,14 +71,14 @@ pub(super) fn format_playback_level(gain: Option<f32>) -> String {
 
 /// Formats the true peak row from the app's measure.
 pub(super) fn true_peak_text(measure: Option<&TrackMeasure>) -> String {
-    let Some(measure) = measure else {
+    let Some(found) = measure else {
         return "Not measured yet".to_owned();
     };
-    let Some(peak) = measure.peak_dbtp else {
+    let Some(peak) = found.peak_dbtp else {
         return "Not measured yet".to_owned();
     };
     let value = format_peak_dbtp(peak);
-    if measure.peak_exact {
+    if found.peak_exact {
         return value;
     }
     return format!("{value} (sampled)");
@@ -108,10 +108,10 @@ pub(super) fn known_for(
 /// Turns the package's groups into one flat model of heading,
 /// row and below-label lines.
 pub(super) fn lines(groups: Vec<FactGroup>) -> Vec<FileFact> {
-    let mut lines: Vec<FileFact> = Vec::new();
+    let mut out: Vec<FileFact> = Vec::new();
     for group in groups {
         if !group.heading.is_empty() {
-            lines.push(FileFact {
+            out.push(FileFact {
                 heading: group.heading.as_str().into(),
                 label: "".into(),
                 value: "".into(),
@@ -119,7 +119,7 @@ pub(super) fn lines(groups: Vec<FactGroup>) -> Vec<FileFact> {
             });
         }
         for row in group.rows {
-            lines.push(FileFact {
+            out.push(FileFact {
                 heading: "".into(),
                 label: row.label.as_str().into(),
                 value: row.value.as_str().into(),
@@ -127,7 +127,7 @@ pub(super) fn lines(groups: Vec<FactGroup>) -> Vec<FileFact> {
             });
         }
     }
-    return lines;
+    return out;
 }
 
 /// The lines of the current opening with the app's latest measures.

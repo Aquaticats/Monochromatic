@@ -28,14 +28,14 @@ impl Controller {
         &mut self,
         path: Option<PathBuf>,
     ) {
-        let Some(path) = path else {
+        let Some(watched) = path else {
             self.watched_details = None;
             return;
         };
-        let gain = self.level_of(&path, false);
-        self.watched_details = Some(path.clone());
+        let gain = self.level_of(&watched, false);
+        self.watched_details = Some(watched.clone());
         self.emit(Update::PlaybackLevel {
-            path,
+            path: watched,
             gain,
         });
     }
@@ -47,11 +47,16 @@ impl Controller {
         measures: &[(PathBuf, TrackMeasure)],
         prefer_measured: bool,
     ) -> Option<(PathBuf, Option<f32>)> {
-        let path = self
-            .watched_details
-            .as_ref()
-            .filter(|watched| measures.iter().any(|(found, _)| found == *watched))?;
-        return Some((path.to_path_buf(), self.level_of(path, prefer_measured)));
+        let found = self.watched_details.as_ref().filter(|candidate| {
+            return measures.iter().any(|(path, _)| return path == *candidate);
+        });
+        let Some(watched) = found else {
+            return None;
+        };
+        return Some((
+            watched.to_path_buf(),
+            self.level_of(watched, prefer_measured),
+        ));
     }
 
     /// Send a watched level that arrived with a sweep report.

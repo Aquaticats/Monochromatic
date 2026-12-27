@@ -229,9 +229,9 @@ fn a_thousand_tags_fill_the_model_counting_every_one() {
         Some("TAG0999".to_owned())
     );
     // A second refresh with unchanged rows keeps the same model count and cost.
-    let started = Instant::now();
+    let refresh_started = Instant::now();
     show_lines(&app, flat);
-    let refresh_ms = started.elapsed().as_millis();
+    let refresh_ms = refresh_started.elapsed().as_millis();
     assert_eq!(app.get_file_facts().row_count(), 1001);
     println!("built and put 1001 rows in {put_ms} ms; refreshed in {refresh_ms} ms");
 }

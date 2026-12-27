@@ -212,11 +212,11 @@ fn deliver(window: &AppWindow) {
             state.awaited = None;
             return;
         }
-        let Ok(loaded) = answers.try_recv() else {
+        let Ok(answer) = answers.try_recv() else {
             return;
         };
         state.awaited = None;
-        loaded
+        answer
     };
     if !window.get_details_open() {
         return;
@@ -298,14 +298,14 @@ pub(super) fn show_details(
     write_screen().details_playback_level = None;
     host.send(Command::WatchFileDetails(Some(path.to_path_buf())));
     let folder = path.parent().unwrap_or(path).display().to_string();
-    let name = crate::ui_menu::file_name_of(name);
+    let file_name = crate::ui_menu::file_name_of(name);
     let quick = ask(window, path);
     let reading = quick.is_none();
     if let Some(loaded) = quick {
         state_cell().borrow_mut().loaded = Some(loaded);
     }
     window.set_file_details(FileDetails {
-        name: name.as_str().into(),
+        name: file_name.as_str().into(),
         folder: folder.as_str().into(),
         reading,
         tall: reading,
