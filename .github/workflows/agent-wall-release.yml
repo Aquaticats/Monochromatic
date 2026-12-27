@@ -31,23 +31,33 @@ jobs:
         working-directory: package/agent-wall/cli
         run: |
           # Use the baseline x86_64 image for the distributed executable.
-          sudo podman build --pull=always --http-proxy=false --tag localhost/agent-wall-release .
-      - name: Test the release and extracted adapters with loopback providers
-        id: release
-        working-directory: package/agent-wall/cli
+          cp .containerignore .dockerignore
+          docker build --pull --file Containerfile --tag agent-wall-release .
+      - name: Check the TypeScript clients in isolation
         run: |
-          set -euo pipefail
-          sudo podman run --name wall --network=none --http-proxy=false --cap-drop=ALL \
-            --security-opt=no-new-privileges localhost/agent-wall-release bash -ec '
+          docker run --rm --network=none --cap-drop=ALL --security-opt=no-new-privileges \
+            agent-wall-release bash -ec '
               tsc --noEmit --strict --skipLibCheck --target esnext --module preserve \
                 --moduleResolution bundler --allowImportingTsExtensions --types node hosts/*/*.ts tests/*.ts
+            '
+      - name: Test the release and extracted adapters with loopback providers
+        # Allow the four two-minute client deadlines and the build and Rust suite
+        # measured in the first run. Also bound a child that cannot be signalled.
+        timeout-minutes: 13
+        run: |
+          docker run --init --name wall --network=none --cap-drop=ALL \
+            --security-opt=no-new-privileges agent-wall-release bash -ec '
               node tests/isolated.ts --release
               /build/release/aw --version > /build/version
             '
+      - name: Export the tested archive and checksum
+        id: release
+        run: |
+          set -euo pipefail
           mkdir --parents "$RUNNER_TEMP/publish"
-          sudo podman cp wall:/build/version "$RUNNER_TEMP/version"
-          sudo podman cp wall:/build/agent-wall-linux-x86_64.tar.gz "$RUNNER_TEMP/publish/"
-          sudo podman rm wall
+          docker cp wall:/build/version "$RUNNER_TEMP/version"
+          docker cp wall:/build/agent-wall-linux-x86_64.tar.gz "$RUNNER_TEMP/publish/"
+          docker rm wall
           version=$(sed -n 's/^aw //p' "$RUNNER_TEMP/version")
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$ ]]
           echo "version=$version" >> "$GITHUB_OUTPUT"

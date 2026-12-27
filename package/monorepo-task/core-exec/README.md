@@ -300,18 +300,13 @@ through the real `dprint` binary on a multi-line TOML 1.1 inline table and on a
 single-line inline table with a trailing comma,
 and keeps a doubled-comma case as the rejected control.
 
-`src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts` was removed on 2026-12-19.
-The owner called the premise that unit tests reading their package's build must run after it "invalid under our model"
-and chose "Remove guard and build steps (Recommended)"
-(`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
-section "Unit tests read the build,
-and a test task builds nothing").
-The packages named in its `GUARDED_PACKAGES` list no longer declare a build step on any test task.
+`src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts` was removed on 2026-12-19,
+and the packages named in its `GUARDED_PACKAGES` list no longer declare a build step on any test task
+([the owner's answer](../../../doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md#unit-tests-read-the-build-and-a-test-task-builds-nothing)).
 Unit tests import the built `dist`,
 `//:buildAndTest` builds and then tests,
 and a test task builds nothing
-(`.agents/skills/testing-practices/SKILL.md`,
-section "Test framework").
+([the testing skill](../../../.agents/skills/testing-practices/SKILL.md#test-framework)).
 A package that reads its own built output is built before its tests by the caller or by `//:buildAndTest`.
 The guard's report of how many tasks outside its list read built files without building first went with the guard.
 

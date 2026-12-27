@@ -116,7 +116,7 @@ async function exercise({ client, cwd, requests }: { client: Client; cwd: string
 
 //endregion Drive real hooks
 
-test('Codex receives a group reference on a prompt and a direct wake as tool output', async () => {
+test('Codex receives a group reference on a prompt and a direct wake as tool output', async context => {
   assert.equal(process.env.AW_INTEGRATION_TEST, '1');
   assert.equal(process.cwd(), '/work');
   assert.ok(Object.values(networkInterfaces()).flat().every(item => item?.internal));
@@ -124,6 +124,11 @@ test('Codex receives a group reference on a prompt and a direct wake as tool out
   const socket = join(cwd, 'aw.sock');
   const requests: Input[][] = [];
   const model = responses(requests);
+  // The provider must also close if preparing the client or its socket fails.
+  context.after(() => {
+    model.closeAllConnections();
+    model.close();
+  });
   model.listen(0, '127.0.0.1');
   await once(model, 'listening');
   const address = model.address();
@@ -144,11 +149,12 @@ test('Codex receives a group reference on a prompt and a direct wake as tool out
   ].join('\n'));
   copyFileSync(join(import.meta.dirname, 'hooks.json'), join(cwd, 'hooks.json'));
   const watcher = watch(cwd);
+  context.after(() => watcher.close());
   const child = spawn('codex', ['--no-daemon', 'app-server', '--listen', 'unix://' + socket], {
     cwd, stdio: ['pipe', 'inherit', 'inherit'],
     env: { ...process.env, CODEX_HOME: cwd, AW_CODEX_SOCKET: socket },
   });
-  const exited = once(child, 'exit');
+  const exited = once(child, 'close');
   const controller = new AbortController();
   child.once('exit', () => controller.abort());
   const deadline = setTimeout(() => child.kill('SIGKILL'), 60_000);
@@ -160,13 +166,12 @@ test('Codex receives a group reference on a prompt and a direct wake as tool out
     await exercise({ client, cwd, requests });
   }
   finally {
-    watcher.close();
     client?.close();
-    if (child.exitCode === null && !child.signalCode)
+    if (child.exitCode === null && !child.signalCode) {
+      child.stdin.end();
       child.kill('SIGTERM');
+    }
     await exited;
     clearTimeout(deadline);
-    model.closeAllConnections();
-    model.close();
   }
 });
