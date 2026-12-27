@@ -926,7 +926,7 @@ await describe({
               expect(declares({
                 lines: job.lines,
                 key: 'concurrency',
-              },),).toBe(!callsWorkflow && !isPlan,);
+              },),).toBe((!callsWorkflow) && (!isPlan),);
             }
           },
         },),

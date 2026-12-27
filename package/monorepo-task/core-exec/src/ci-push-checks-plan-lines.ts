@@ -107,8 +107,15 @@ export function outputLinesOf({
           slotCount,
         },)
         : undefined;
-      if (slotted !== undefined) nextSlot = slotted.nextSlot;
-      lines.push(`check-${decision.id}-matrix=${slotted?.matrix ?? decision.matrix}`,);
+      const {
+        matrix: slottedMatrix,
+        nextSlot: afterSlot,
+      } = slotted ?? {
+        matrix: decision.matrix,
+        nextSlot,
+      };
+      nextSlot = afterSlot;
+      lines.push(`check-${decision.id}-matrix=${slottedMatrix}`,);
     }
   }
   return lines;

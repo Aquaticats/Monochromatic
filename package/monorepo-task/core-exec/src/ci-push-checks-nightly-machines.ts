@@ -118,12 +118,28 @@ export function boundedRunOf({
 },): boolean {
   if (kind === 'schedule') return true;
   if (kind !== 'dispatch') return false;
-  return namedChecks.length === 0 && namedPackages.length === 0 && namedCases.length === 0;
+  if (namedChecks.length !== 0) return false;
+  if (namedPackages.length !== 0) return false;
+  return namedCases.length === 0;
 }
 
 //endregion The bound and the slots
 
 //region Slots in a matrix
+
+/**
+ The legs of one matrix while each GitHub leg is given its slot.
+ */
+type SlottedMatrixState = {
+  /**
+   The legs given so far.
+   */
+  readonly legs: readonly Readonly<Record<string, unknown>>[];
+  /**
+   The next slot number after them.
+   */
+  readonly nextSlot: number;
+};
 
 /**
  Whether a parsed JSON value is an object whose keys can be copied.
@@ -182,34 +198,37 @@ export function slottedMatrixOf({
   /**
    Each leg with its slot number, and the next slot after the last leg that took one.
    */
-  const slotted = parsed.reduce(function withSlot(
-    state: { readonly legs: readonly Record<string, unknown>[]; readonly nextSlot: number; },
-    leg: unknown,
-  ): { readonly legs: readonly Record<string, unknown>[]; readonly nextSlot: number; } {
-    if (!isObjectRecord(leg,)) {
-      throw new Error(`a matrix leg must be a JSON object: ${matrix}`,);
-    }
-    /**
-     A leg on a Namespace machine holds none of GitHub's machines, so it takes no slot.
-     */
-    const namespace = leg.namespace === true;
-    /**
-     The leg with this leg's slot, when it takes one.
-     */
-    const result: Record<string, unknown> = namespace
-      ? { ...leg, }
-      : {
-        ...leg,
-        slot: state.nextSlot % slotCount,
+  const slotted = parsed.reduce(
+    function withSlot(state: SlottedMatrixState, leg: unknown,): SlottedMatrixState {
+      if (!isObjectRecord(leg,)) {
+        throw new Error(`a matrix leg must be a JSON object: ${matrix}`,);
+      }
+      /**
+       A leg on a Namespace machine holds none of GitHub's machines, so it takes no slot.
+       */
+      const namespace = leg.namespace === true;
+      /**
+       The leg with this leg's slot, when it takes one.
+       */
+      const result: Readonly<Record<string, unknown>> = namespace
+        ? { ...leg, }
+        : {
+          ...leg,
+          slot: state.nextSlot % slotCount,
+        };
+      return {
+        legs: [
+          ...state.legs,
+          result,
+        ],
+        nextSlot: namespace ? state.nextSlot : state.nextSlot + 1,
       };
-    return {
-      legs: [...state.legs, result,],
-      nextSlot: namespace ? state.nextSlot : state.nextSlot + 1,
-    };
-  }, {
-    legs: [],
-    nextSlot: firstSlot,
-  },);
+    },
+    {
+      legs: [],
+      nextSlot: firstSlot,
+    },
+  );
   return {
     matrix: JSON.stringify(slotted.legs,),
     nextSlot: slotted.nextSlot,
