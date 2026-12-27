@@ -267,7 +267,10 @@ export type ProcessStartAnswer =
     readonly found: true;
     readonly start: string
   }
-    | { readonly found: false; readonly gone: boolean; };
+    | {
+      readonly found: false;
+      readonly gone: boolean;
+    };
 
 /**
  The file and process operations a record store uses.

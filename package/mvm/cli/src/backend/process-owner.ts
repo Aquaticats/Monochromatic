@@ -59,8 +59,12 @@ export async function readProcessStart(pid: number,): Promise<ProcessStartAnswer
      Offset after the process name, whose parentheses may hold spaces.
      */
     const close = text.lastIndexOf(')',);
-    if (close === (-1))
-      return { found: false, gone: false, };
+    if (close === (-1)) {
+      return {
+        found: false,
+        gone: false,
+      };
+    }
     /**
      Fields after the process name, starting at field 3.
      */
@@ -72,8 +76,14 @@ export async function readProcessStart(pid: number,): Promise<ProcessStartAnswer
      */
     const start = fields.at(PROCESS_START_FIELD_INDEX,);
     return (start === undefined)
-      ? { found: false, gone: false, }
-      : { found: true, start, };
+      ? {
+        found: false,
+        gone: false,
+      }
+      : {
+        found: true,
+        start,
+      };
   }
   catch (error: unknown) {
     if (!(Error.isError(error,)))
@@ -82,7 +92,10 @@ export async function readProcessStart(pid: number,): Promise<ProcessStartAnswer
      Whether the operating system proved the process does not exist.
      */
     const gone = ('code' in error) && ((error.code === 'ENOENT') || (error.code === 'ESRCH'));
-    return { found: false, gone, };
+    return {
+      found: false,
+      gone,
+    };
   }
 }
 
@@ -170,7 +183,7 @@ export function processNumberIsAlive(pid: number,): boolean {
 export type OwnerProcessIo = Pick<
   ProviderRecordIo,
   'isAlive' | 'processNamespaceOf' | 'processStartOf'
->;
+  >;
 
 /**
  Default process readings, from procfs and `process.kill`.
@@ -237,7 +250,7 @@ export async function ownerProcessIsAlive({
    */
   const start = await io.processStartOf(pid,);
   if (!start.found)
-    return start.gone !== true;
+    return !start.gone;
   if (processStart === '')
     return true;
   return start.start === processStart;
