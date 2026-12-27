@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T22:47:10-05:00.
+as of 2026-12-26T23:14:48-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -104,16 +104,23 @@ Being worked on:
   and `fix/ide-app-the-language-guard-cases-find-their-safeguards-again`.
 - **The Android unit tests' leg** takes 12 to 14 minutes
   ([where the time goes, and what would shorten it](../planning/where-the-android-unit-tests-leg-spends-its-time.md)):
-  whether the split by task still fits is the next question with the player's session,
-  which keeps the Rust parts of the build cacheable between runs
-  (`perf/monorepo-task-core-exec-the-android-checks-compile-no-unchanged-rust-crate`).
+  the player's session keeps the Rust parts of the build cacheable between runs,
+  and `perf/monorepo-task-core-exec-the-android-checks-compile-no-unchanged-rust-crate`
+  compiles none of them when nothing it reads has changed.
+  Whether the split by task still fits is the question after that.
 - **The scanner's tests use the released scanner**
   (`perf/monorepo-task-core-exec-the-scans-tests-use-the-released-scanner`).
 - **The narrowed checks have not run yet**:
   no pull request has yet run with the checks narrowed for a version-only pull request
   or a new package-list entry,
-  and the daily update first takes the plugin bundles GitHub built
-  and first renews the five measured-time lists at 04:17 UTC.
+  and no daily update has yet taken the plugin bundles GitHub built
+  or renewed the five lists of measured times from the nightly run,
+  which starts at 04:17 UTC.
+- **The one list of GitHub runs that every agent waits on** stood still for two hours on 2026-12-26,
+  because the program that writes it lay in a scratch folder and expired.
+  It runs again;
+  `feat/pi-shared-subagent-driver-one-command-asks-github-for-every-agent`
+  gives it a home in `package/pi-shared/subagent-driver`.
 
 ## Main is red and does not say why
 
