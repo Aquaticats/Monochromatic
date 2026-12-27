@@ -53,7 +53,7 @@ RUN curl --fail --location --show-error "${ASCIINEMA_URL}" --output /usr/local/b
     && chmod 0755 /usr/local/bin/asciinema \
     && asciinema --version
 
-# PowerShell 7.7.1 from the release archive, checksum verified against the
+# PowerShell from the release archive, checksum verified against the
 # chromapm lock. The runtime stays in this local image and is never committed.
 RUN curl --fail --location --show-error "${PWSH_ARCHIVE_URL}" --output /tmp/powershell.tar.gz \
     && printf '%s  %s\n' "${PWSH_ARCHIVE_SHA256}" /tmp/powershell.tar.gz | sha256sum --check --strict \
