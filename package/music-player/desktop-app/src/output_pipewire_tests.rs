@@ -56,7 +56,11 @@ fn a_small_request_still_gets_the_fill_floor_when_the_buffer_has_room() {
 #[ignore = "needs a sound server of its own, never the one of a person's session"]
 fn an_output_that_was_lost_opens_no_further_stream() {
     let home: RingHome = Arc::new(Mutex::new(Some(HeapRb::<f32>::new(96_000).split().1)));
-    let mut output = Output::new(std::thread::current(), crate::app_volume::AppVolumeTarget::full()).expect("the test's sound server answers");
+    let mut output = Output::new(
+        std::thread::current(),
+        crate::app_volume::AppVolumeTarget::full(),
+    )
+    .expect("the test's sound server answers");
     output
         .open(&home, 48_000, 2, 48_000)
         .expect("the first stream is built");

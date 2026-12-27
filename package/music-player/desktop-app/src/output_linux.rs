@@ -305,8 +305,7 @@ impl Output {
         // ```ts
         // const first = worker; // a second reference to the same worker
         // ```
-        let pipewire_attempt =
-            pipewire_backend::Output::new(worker.clone(), app_volume.clone());
+        let pipewire_attempt = pipewire_backend::Output::new(worker.clone(), app_volume.clone());
         // What:     `match pipewire_attempt { Ok(output) => ..., Err(error) => ... }` takes the result apart. `Ok`
         //           is the success variant, `Err` the failure variant.
         // Why:      Success returns at once;  failure is logged and the ALSA attempt follows.

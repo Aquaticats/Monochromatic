@@ -1222,6 +1222,10 @@ fn nothing_is_cut_or_overlaps_at_both_size_ends_in_the_narrowest_window() {
     load_library(&app);
     open_settings(&app);
     settle();
+    tap(&app, "End");
+    tap(&app, "Up");
+    tap(&app, "Up");
+    tap(&app, "Up");
     labelled(&app, "Text size").invoke_accessible_default_action();
     settle();
     advance(160);

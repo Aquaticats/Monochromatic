@@ -25,7 +25,11 @@ fn silent_ring() -> RingHome {
 /// An output with an open stream,
 /// paused.
 fn open_output(ring: &RingHome) -> Output {
-    let mut output = Output::new(std::thread::current(), crate::app_volume::AppVolumeTarget::full()).expect("the private server answers");
+    let mut output = Output::new(
+        std::thread::current(),
+        crate::app_volume::AppVolumeTarget::full(),
+    )
+    .expect("the private server answers");
     output.open(ring, RATE, 2, RATE as usize).expect("a stream");
     return output;
 }

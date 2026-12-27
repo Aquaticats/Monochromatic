@@ -726,7 +726,6 @@ impl Engine {
             drive_wait: std::sync::Arc::clone(&self.drive_wait),
         };
     }
-
 }
 
 /// What:

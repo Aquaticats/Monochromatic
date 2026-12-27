@@ -268,11 +268,8 @@ mod audio_spec;
 /// ```
 pub use self::audio_spec::AudioSpec;
 
-/// The volume of the app itself.
+// The volume of the app itself.
 mod app_volume_stage;
-
-/// The app volume stage,
-/// handed to each output callback.
 pub use self::app_volume_stage::AppVolumeStage;
 
 /// Unit tests of the app-volume output stage.

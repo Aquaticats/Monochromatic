@@ -81,12 +81,28 @@ fn open_real_output(
     return Ok(Box::new(Output::new(worker, app_volume)?));
 }
 
+/// Wraps an opener with the `'static` bound the shared pointer needs.
+/// What:
+///     `arc_of_opener` takes a closure that captures state and keeps it in an `Arc`.
+/// Why:
+///     The closure rule accepts a capturing closure whose callee requires `'static`,
+///     which `Arc::new` alone does not state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const arcOfOpener = (opener: () => SoundOutput) => opener;
+/// ```
+fn arc_of_opener<F>(opener: F) -> OpenSoundOutput
+where
+    F: Fn(Thread) -> Result<Box<dyn SoundOutput>, OutputError> + Send + Sync + 'static,
+{
+    return Arc::new(opener);
+}
+
 /// What production does once before the first output,
 /// and how it opens each.
-pub(super) fn real(
-    app_volume: crate::app_volume::AppVolumeTarget,
-) -> (fn(), OpenSoundOutput) {
-    let open: OpenSoundOutput = Arc::new(move |worker| {
+pub(super) fn real(app_volume: crate::app_volume::AppVolumeTarget) -> (fn(), OpenSoundOutput) {
+    let open = arc_of_opener(move |worker| {
         return open_real_output(worker, app_volume.clone());
     });
     return (raise_for_decode, open);

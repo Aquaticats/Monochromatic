@@ -5,10 +5,7 @@ use crate::AppVolumeStage;
 /// Imports the ring producer that feeds the callback test.
 use crate::RingProducer;
 /// Imports the ring consumer trait.
-use ringbuf::traits::{
-    Consumer,
-    Split,
-};
+use ringbuf::traits::Consumer;
 
 /// A typical test sample rate.
 const RATE: u32 = 48_000;
@@ -17,10 +14,10 @@ const RATE: u32 = 48_000;
 #[test]
 fn one_leaves_every_bit() {
     let mut samples = vec![0.0_f32, -0.0, 0.25, -0.75, 1.0, -1.0, 0.123_456_79];
-    let before: Vec<u32> = samples.iter().map(|sample| sample.to_bits()).collect();
+    let before: Vec<u32> = samples.iter().map(|sample| return sample.to_bits()).collect();
     let mut stage = AppVolumeStage::new(RATE, 1.0);
     stage.apply(&mut samples, 1, 1.0);
-    let after: Vec<u32> = samples.iter().map(|sample| sample.to_bits()).collect();
+    let after: Vec<u32> = samples.iter().map(|sample| return sample.to_bits()).collect();
     assert_eq!(after, before);
 }
 
@@ -48,7 +45,7 @@ fn a_hundredth_of_a_second_reaches_zero_across_many_blocks() {
         stage.apply(&mut block, 1, 0.0);
         left -= count;
         assert!(
-            block.iter().all(|sample| *sample >= 0.0),
+            block.iter().all(|sample| return *sample >= 0.0),
             "the gain stays between its ends"
         );
     }
@@ -81,7 +78,7 @@ fn a_stage_made_at_zero_lets_nothing_through() {
     let mut stage = AppVolumeStage::new(RATE, 0.0);
     let mut block = vec![0.75_f32; 100];
     stage.apply(&mut block, 2, 0.0);
-    assert!(block.iter().all(|sample| *sample == 0.0));
+    assert!(block.iter().all(|sample| return *sample == 0.0));
 }
 
 /// A full ring of a loud tone,
@@ -101,15 +98,17 @@ fn a_full_ring_goes_silent_in_the_block_after_the_next() {
     let mut stage = AppVolumeStage::new(RATE, 1.0);
     let block_frames = 1_024_usize;
     let mut first = vec![0.0_f32; block_frames];
-    let got = consumer.pop_slice(&mut first);
-    assert_eq!(got, block_frames);
+    let popped = consumer.pop_slice(&mut first);
+    assert_eq!(popped, block_frames);
     stage.apply(&mut first, 1, 0.0);
     let mut second = vec![1.0_f32; block_frames];
-    let got = consumer.pop_slice(&mut second);
-    assert_eq!(got, block_frames);
+    let popped_again = consumer.pop_slice(&mut second);
+    assert_eq!(popped_again, block_frames);
     stage.apply(&mut second, 1, 0.0);
     assert!(
-        second.iter().all(|sample| sample.to_bits() == 0.0_f32.to_bits()),
+        second
+            .iter()
+            .all(|sample| return sample.to_bits() == 0.0_f32.to_bits()),
         "the block after next must be only zeros once the stage is after the ring"
     );
 }

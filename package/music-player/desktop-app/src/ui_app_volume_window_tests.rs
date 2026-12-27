@@ -171,6 +171,7 @@ fn press_at(
     app.window().dispatch_event(WindowEvent::PointerMoved {
         position,
     });
+    settle();
     app.window().dispatch_event(WindowEvent::PointerPressed {
         position,
         button: PointerEventButton::Left,
@@ -243,17 +244,9 @@ fn the_volume_row_sits_under_auto_play_in_the_playback_group() {
     assert_eq!(title_x, TITLE_X_FROM_EDGE);
     let (track_x, track_y, track_w, track_h) = slider_track(&app);
     assert_eq!(track_x, TITLE_X_FROM_EDGE, "under the text column");
-    assert_eq!(
-        track_x + track_w,
-        volume_x + volume_w - SIDE_MARGIN,
-        "to the row's right margin"
-    );
+    assert_eq!(track_x + track_w, volume_x + volume_w - SIDE_MARGIN, "to the row's right margin");
     assert!(track_h >= 48.0, "the target is at least 48 high");
-    assert_eq!(
-        track_y,
-        volume_y + 58.0,
-        "slider below the two text lines"
-    );
+    assert_eq!(track_y, volume_y + 58.0, "slider below the two text lines");
     assert_eq!(
         track_y + track_h,
         volume_y + volume_h - 8.0,
@@ -433,8 +426,5 @@ fn a_saved_percentage_shows_at_once_in_the_window() {
     assert_eq!(app.get_app_volume_percent(), 40);
     assert_eq!(app.get_app_volume_text().as_str(), "40%");
     assert_eq!(volume_text(&app), "40%");
-    assert_eq!(
-        slider_touch(&app).accessible_value().as_deref(),
-        Some("40")
-    );
+    assert_eq!(slider_touch(&app).accessible_value().as_deref(), Some("40"));
 }
