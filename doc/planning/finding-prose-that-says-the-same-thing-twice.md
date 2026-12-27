@@ -445,9 +445,47 @@ On 281 pairs of a first sample they never said "mostly" and "no" about the same 
 - Pairs with only one point in common count as neither right nor wrong here.
 - `rerank-3-lite` with the same question picks nearly the same pairs for less than half the price.
 
-Both limits of 5 percent are therefore not reached with Voyage's scores alone.
-The numbers rest on 51 repeats in the second sample,
-so each can be off by several points.
+The owner was then asked whether to build a strict report with a cut-off of 0.75,
+and chose "B:
+Keep researching first".
+
+What helped most is measuring the overlap itself.
+Each statement of the shorter place is put to `rerank-3` and `rerank-2.5` with the whole other place,
+and the question is whether that place says it.
+The average,
+weighed by words,
+is the share of the shorter place that the other one says.
+A small rule weighs it together with the scores for the whole places,
+the overlap the other way round,
+the lengths and the share of common words.
+
+- Frozen with its cut-off before a third sample was drawn,
+  it showed 112 of 1200 new candidates.
+  Sonnet called 75 of them mostly the same,
+  35 one whole point in common,
+  and 2 no repeat.
+  It found 59 percent of the places that are mostly the same.
+- Trained on all three samples,
+  848 judged pairs,
+  and always tested on files it had not seen,
+  it does better at a lower cut-off.
+  "Wrong" is the share of shown pairs that say nothing twice,
+  and "found" the share of the places that are mostly the same.
+  - By Sonnet's answers on the third sample:
+    80 percent found with 6.2 percent wrong,
+    95 percent found with 13.0 percent wrong.
+  - Where both judges agree on the third sample:
+    95 percent found with 5.6 percent wrong.
+  - Where both agree on the second and third sample:
+    85 percent found with 4.3 percent wrong,
+    95 percent found with 8.9 percent wrong.
+
+So the two limits are nearly reached on the clear cases and not on the doubtful ones.
+[The rule and its cut-off](finding-prose-that-says-the-same-thing-twice-evidence/rule-frozen-before-the-fourth-sample.json)
+are frozen for a fourth sample,
+which decides whether that holds.
+Nothing of this is in the tool yet;
+only the minimum of 40 words is.
 
 ### Whether another Voyage model finds more
 
