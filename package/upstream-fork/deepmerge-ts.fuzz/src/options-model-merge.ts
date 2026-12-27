@@ -6,10 +6,8 @@
  @module
  */
 
-import {
-  recordKeys,
-  type ValueKind,
-} from './model.ts';
+import { recordKeys, } from './model.ts';
+import type { ValueKind, } from './model-value-kind.ts';
 import { SKIP, } from './options-model-choice.ts';
 
 /**

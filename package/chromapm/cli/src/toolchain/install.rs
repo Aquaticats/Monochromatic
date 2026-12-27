@@ -32,6 +32,12 @@ use super::install_managers::{
     install_pnpm,
     install_uv,
 };
+/// Imports the settlement of the link beside the versions of a tool whose variable names its folder.
+use super::the_current_link_beside_versions::{
+    CurrentLinkOutcome,
+    foreign_entry_warning,
+    settle_after_install,
+};
 /// Imports what this module uses from `super::install_rust_android`.
 use super::install_rust_android::{
     install_android_sdk,
@@ -76,6 +82,17 @@ pub fn install_tool(
     let options = &tool.declaration.options;
     if options.rust_components.is_some() || options.rust_targets.is_some() {
         install_rust_components(ctx, tool)?;
+    }
+    // What: the `current` link is settled only after the route's install finished,
+    //  so a new version becomes the link target only once its copy is complete.
+    // Why: an account's environment names this link at every moment,
+    //  and a failed install leaves the link on the version that still works.
+    if let CurrentLinkOutcome::ForeignEntry {
+        path,
+        description,
+    } = settle_after_install(&ctx.scope.toolchain_root, tool)?
+    {
+        warnings.push(foreign_entry_warning(&path, &description));
     }
     return Ok(warnings);
 }

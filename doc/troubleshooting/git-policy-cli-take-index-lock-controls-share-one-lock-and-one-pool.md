@@ -1,10 +1,10 @@
 # The take-index-lock controls shared one serial lock and one blocking pool
 
-`package/git-policy/cli`'s tests run as threads of one process under `cargo test --lib`,
-and the two controls of `landing/service_land_take_index_lock_tests.rs` were written as if each had the
-process to itself.
+The two controls of `landing/service_land_take_index_lock_tests.rs` share the run's process with its other tests
+([how the tests run](../../package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md#tests-hold-as-threads-of-one-process)),
+and were written as if each had the process to itself.
 Two facts of the whole process broke them:
-the blocking pool their markers and their two held flushes are jobs of,
+the blocking pool their markers made ahead and their two held flushes are jobs of,
 and the serial lock one control's panic left poisoned for the other.
 Issue 6569,
 measured on 2026-11-27T06:00:00-05:00 in this worktree.
@@ -138,9 +138,8 @@ neither is in the change.
 
 ## The change
 
-Every control of the module now runs its body in a child of this test binary,
-`run_the_body_in_a_child_of_its_own` (`testing/process_wide_state_child_test_support.rs`),
-where it is the only test that process runs.
+Every control of the module now runs its body in a child of its own
+([how the child helper works](../../package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md#nothing-a-test-changes-may-be-process-wide)).
 The child owns the pool its markers and flushes are jobs of,
 and the counters it reads,
 so nothing another test does can queue its jobs or move its counters.

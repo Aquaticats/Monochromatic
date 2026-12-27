@@ -8,7 +8,7 @@
  entry carries is `missing_artifact_violation`'s string
  (`pnpm/crates/resolving-npm-resolver/src/create_npm_resolution_verifier/artifact_binding.rs:36`), and the help block is
  `STRUCTURAL_HINT` (`pnpm/crates/lockfile-verification/src/errors.rs:22-26`). The code and the reason line were captured
- from a real `launcher exec -- pnpm install --lockfile-only --offline` in the fixture this round measured, whose log is kept
+ from a real `pnpm install --lockfile-only --offline` in the fixture this round measured, whose log is kept
  beside the round's report.
 
  The state the page calls the incident's own is a `v12/metadata` file that a moved version is missing from while
@@ -113,10 +113,10 @@ function groupCommands(): readonly { command: UpdateCommand; step: UpdateGroup['
 
  @param command - the command
 
- @returns true for `launcher exec -- pnpm install --lockfile-only ...`
+ @returns true for `pnpm install --lockfile-only ...`
  */
-/** The words every lockfile regeneration's label starts with, which `launcherExec` builds. */
-const REGENERATION_PREFIX = 'launcher exec -- pnpm install --lockfile-only';
+/** The words every lockfile regeneration's label starts with, which `programCommand` builds. */
+const REGENERATION_PREFIX = 'pnpm install --lockfile-only';
 
 function isLockfileRegeneration(command: UpdateCommand,): boolean {
   return command.label.startsWith(REGENERATION_PREFIX,);

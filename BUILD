@@ -5137,12 +5137,13 @@ files(
 )
 
 files(
-    name="workspace_sources_package_podman_lean",
+    name="workspace_sources_package_podman-shadow_cli",
     sources=[
         "package/disposable-test-folders/core-rust/**",
         "package/installing-a-user-unit/core-rust/**",
         "package/old-leftover-removal/core-rust/**",
         "package/parallel-work-within-a-budget/core-rust/**",
+        "package/speed-comparison-in-turns/core-rust/**",
         "package/starting-and-watching-programs/core-rust/**",
     ],
 )
@@ -7130,7 +7131,6 @@ adhoc_tool(
         "//package/plasma/systemtray-two-rows:build",
         "//package/pnpm-shadow/cli:build",
         "//package/podman-shadow/cli:build",
-        "//package/podman/lean:build",
         "//package/repository-link/check:build",
         "//package/repository-move/cli:build",
         "//package/rgffplay/cli:build",
@@ -7719,7 +7719,6 @@ adhoc_tool(
         "//package/parallel-work-within-a-budget/core-rust:test",
         "//package/pnpm-shadow/cli:test",
         "//package/podman-shadow/cli:test",
-        "//package/podman/lean:test",
         "//package/search-shadow/cli:test",
         "//package/speed-comparison-in-turns/core-rust:test",
         "//package/starting-and-watching-programs/core-rust:test",
@@ -8359,7 +8358,6 @@ adhoc_tool(
         "//package/pnpm-override/stub-throwing:lint",
         "//package/pnpm-shadow/cli:lint",
         "//package/podman-shadow/cli:lint",
-        "//package/podman/lean:lint",
         "//package/repository-link/check:lint",
         "//package/repository-move/cli:lint",
         "//package/rgffplay/cli:lint",

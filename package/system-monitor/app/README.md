@@ -7,8 +7,8 @@ It exists because KDE's System Monitor cannot show the used space of a ZFS pool
 [The numbers](../core-rust/README.md) come from a package of their own.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://monochromatic-lfs.aquaticat.workers.dev/d350caeb7b17da02f72992335e5607ebdd1a370577dd60e9ebd5463962acb32f/package/system-monitor/app/asset/readme/page-dark.avif">
-  <img src="https://monochromatic-lfs.aquaticat.workers.dev/393edaceadb4a6c8e54ad2d10e60edb94144eb1438609deadde5ad3c65e9581f/package/system-monitor/app/asset/readme/page-light.avif" alt="The window at the first start, with a graph for everything the computer reports">
+  <source media="(prefers-color-scheme: dark)" srcset="https://monochromatic-lfs.aquaticat.workers.dev/71d2b8059f901a3320095b26435538994bb8efe7a4f762f5b1480bbce7273f10/package/system-monitor/app/asset/readme/page-dark.avif">
+  <img src="https://monochromatic-lfs.aquaticat.workers.dev/121ce2ee11fc93700bcb1e80689d1e6c9fe9e485c53ebd77b4141d47527c9184/package/system-monitor/app/asset/readme/page-light.avif" alt="The window at the first start, with a graph for everything the computer reports">
 </picture>
 
 Graphs can be moved,

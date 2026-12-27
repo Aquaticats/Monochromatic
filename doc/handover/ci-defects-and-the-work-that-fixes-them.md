@@ -100,45 +100,32 @@ Being worked on:
   Decided by Claude on 2026-12-27,
   open to the owner's veto:
   a full pass over its 580 cases takes about four hours of machine time.
-- **The Android unit tests' leg** takes 12 to 14 minutes
-  ([where the time goes, and what would shorten it](../planning/where-the-android-unit-tests-leg-spends-its-time.md)):
-  the player's session keeps the Rust parts of the build cacheable between runs,
-  and `perf/monorepo-task-core-exec-the-android-checks-keep-their-unchanged-rust-build`
-  compiles none of them when nothing it reads has changed
-  (`build.native` 276 seconds and then 0.1,
-  Clippy 98 and then 0.1,
-  runs 52062749020 and 52063998829).
-  It waits for one mend:
-  its mark was honoured on a person's computer too,
-  where every later build would have kept the old library.
-  Nobody waits less for it,
-  since the app's own unit tests are the longest leg.
-  Whether the split by task still fits is the question after that.
+- **The Android job's longest leg** is the app's own unit tests
+  ([where the time goes](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).
+  Since 2026-12-27 the job neither builds nor checks the app's Rust part again while nothing in it changed,
+  so the times its three legs are cut by are to be taken again from the first run of `main` that kept it.
 - **The narrowed checks have not run yet**:
   no pull request has yet run with the checks narrowed for a version-only pull request
   or a new package-list entry,
   and no daily update has yet taken the plugin bundles GitHub built
   or renewed the five lists of measured times from the nightly run,
   which starts at 04:17 UTC.
-- **`main` is red since run 52071599303 until `deepmerge-ts` 9 is followed**:
-  the daily update of 2026-12-27 moved that library over a major version,
-  and `package/upstream-fork/deepmerge-ts.fuzz` still describes version 8;
-  `fix/upstream-fork-deepmerge-ts-fuzz-follows-version-9` follows it.
-- **A few tests turn `main` red now and then**:
-  - the tests of `rss/app` and `done/app` find a free port,
-    let it go and start their server on it,
-    and a test beside them can take it in between;
-    the server then logs `listening on undefined` (run 52071599303);
-    `fix/test-servers-listen-on-a-port-the-system-chooses` lets the system choose the port;
-  - the speed test of one very long line in `forbidden-strings/cli` (`scanning_one_very_long_line_is_linear`)
-    measured 9.7 and 8.4 times the time for four times the input in run 52061703067,
-    above its limit of 8,
-    and its cause is not known;
-    `fix/forbidden-strings-cli-the-long-line-speed-test-judges-the-scan-alone` looks for it;
-  - a test of `music-player/desktop-app` (`a_deleted_file_leaves_the_list_and_nothing_is_decoded`,
-    run 52069167487)
-    waits for the third of three songs alone before it counts what was measured;
-    the player's session has it.
+- **`deepmerge-ts` 9 brought about 110 lines that no test of `deepmerge-ts.fuzz` runs**:
+  2,081 of 2,193 since 2026-12-27,
+  against 1,768 of 1,775 for version 8.
+- **`main` is red for what other sessions landed in the night of 2026-12-27**
+  (run 52079189344),
+  and each session has its list:
+  - `package/chromapm/cli`:
+    formatting,
+    one file over the line limit,
+    and the verb `allow` in `package/wg/cli-quicker-exempt`;
+  - `package/duplicate-prose/cli`:
+    a test that reads the repository's real settings;
+  - `package/podman-shadow/cli`:
+    `proc-macro2` 1.0.112,
+    which the age rule for dependencies refuses until 17:43 UTC that day.
+- **No test is known to turn `main` red now and then** since 2026-12-27.
 
 ## Main is red and does not say why
 

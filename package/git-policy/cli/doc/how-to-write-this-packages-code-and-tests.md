@@ -181,6 +181,11 @@ or sets any other fact that belongs to the whole process runs its body in a chil
 the room and the bound are made once for a process,
 so two controls of a threaded run cannot both have theirs,
 and a run that shares one process left eight of them deadlocked holding each other's places (issue 6487).
+That helper is `run_the_body_in_a_child_of_its_own`,
+and it starts the test binary on that one test through
+`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/child_test_process.rs`,
+where it is the only test that process runs,
+and the parent's assertion is the child's one passing test.
 The setters refuse in any other process and name the starter,
 as the descriptor limit's setter does.
 The setter of the descriptor limit takes `leave_free(room)` beside it,

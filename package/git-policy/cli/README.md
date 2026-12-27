@@ -485,35 +485,18 @@ run the real Git unchanged.
   After `git worktree add` has filled a worktree and copied its ignored files,
    the wrapper repairs that state at its new location:
    a clone of the source's external Cargo build directory followed by `cargo clean --package <member>` for each workspace member,
-   and,
-   where the wrapper can reach a commit service,
-   one record that hands the two tools rewriting link layouts in place to that service:
-   `pnpm install --offline --frozen-lockfile` for the copied `node_modules`
-   and the toolchain install for toolchain launchers that still name another checkout's lock
-   (`chromapm install --frozen-lockfile`) run there after the add returns.
-  The pnpm install is offline first.
-  Only when it fails because pnpm's offline metadata mirror lacks a package
-  (`ERR_PNPM_NO_OFFLINE_META`),
-  the wrapper runs `pnpm install --frozen-lockfile` once with the network and goes on;
-  the frozen lockfile and pnpm's release-age and supply-chain checks still decide what is accepted.
-  One line on standard error and the record's `note` field say the wrapper did and name the package.
-  Any other failure of the offline install uses no network.
-  When the online install fails too,
-  the record's `lastFailure` names both failures,
-  and the worktree's next command names the missing package and `pnpm --dir <worktree> install --frozen-lockfile`.
-  Where no commit service can be reached,
-   or a service answers the wake without claiming the record,
-   the add runs those two tools itself,
-   because a worktree whose copied links were never relinked holds the source's links for your next command there.
-  Before it starts them,
-  one line on standard error says the add is relinking the worktree itself,
-  and the add returns only when they finish.
-  A service that answers the wake must claim the record within the hand-over's wait to have taken it;
-  a record the add claims instead is settled as `done` when its own run finishes.
+   and the two tools that rewrite link layouts in place,
+   `pnpm install --offline --frozen-lockfile` and `chromapm install --frozen-lockfile`,
+   through the commit service where one answers and the add itself otherwise.
+  When a pnpm install fails because pnpm's offline metadata mirror lacks a package,
+  it runs once with the network.
   A repair never fails the add:
   when a tool is missing,
   offline data is incomplete or a lock disagrees,
-   one line names the command to run (see "Repairing package-manager state in a new worktree").
+   one line names the command to run.
+  For the steps,
+  the record fields and the failures,
+  see [Repairing package-manager state in a new worktree](#repairing-package-manager-state-in-a-new-worktree).
 - Hooks.
   monochromatic-git-policy-cli supports no external hook program:
   not a traditional hook (an executable script in `.git/hooks` or in a
@@ -4867,54 +4850,31 @@ or a task of the control group the removal itself runs in
 (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_detached_child.rs`):
 after the destruction plan is written,
 the removal forks,
-and the child starts a session of its own,
-changes to a directory outside the clone,
-ignores `SIGHUP`,
-records itself as the requester,
-rereads the plan it was handed,
-ends the holders,
-makes the rest of the removal,
-files its receipt,
+and the child runs detached from the terminal and makes the act,
 while the command stops with the line naming the child,
 the answer's file and the file its lines go to,
 and what force did before it,
 and ends `1`,
 the status every removal that did not finish answers with.
+[The forced arm](SPEC.md#the-forced-arm-reached-by-two-forces-and-ending-the-holders-it-names)
+in the specification has the exact steps the child takes and what travels with the request.
 The command waits a bounded time for the child's first line,
 which names the session the child started.
 When that time runs out,
 or the line is empty,
 not text or not one this build reads,
 the child may already be making the act,
-so the command stops with a line of its own:
-it names what force did before it,
-each act in the order it was made,
-where it made any,
-it says that the act may be running,
+so the command stops with a line of its own that names what force did before it,
+says that the act may be running,
 that the child's receipt and its lines are the record of what it ended and destroyed,
 and that no `cancel-worktree-removal` is to be run until the child has ended,
-and it does not say that nothing was ended
-(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_childs_act.rs`,
-`the_line_naming_a_child_that_may_be_running`).
+and it does not say that nothing was ended.
 A line in which the child itself says that a call stopped it before it acted is the one answer no act follows,
 and it keeps the sentence that says nothing was ended.
 In that state the command leaves the slot's claim as it stands,
-so its return rewrites nothing:
-a child that has taken the claim keeps the slot,
-because its record names its own process number and the birth identity the kernel gives that process
-(read afresh,
-and never the copy the command made before it forked),
-and a removal or a cancel of the slot is refused with the child's process and the words `a forced act is in flight`;
-a child that has not taken the claim yet takes it unless another command took the slot first,
-in which case the child stops without acting;
-and a child that never comes leaves a claim that names the command that forked it,
-which the next command takes over once that command has ended,
-under the claim's own rule that an owner gone with its birth identity holds nothing
-(`src/converting_the_main_checkout/single_owner_claim_liveness.rs`,
-`live_owner`).
-The session the command was started in and every ancestor of it travel with the request,
-each by process number and start time,
-so the number the kernel gave one of them once is never taken for it again.
+so its return rewrites nothing;
+a removal or a cancel of the slot is refused with the child's process and the words `a forced act is in flight`,
+and the specification's forced-arm passage has the claim rules.
 A person reads what the act came to in the receipt the child files,
 in the lines it files beside that receipt,
 and in the plan,
@@ -6048,14 +6008,9 @@ under `.claude/worktrees/` once removes the work of setting each of them aside a
 ### Repairing package-manager state in a new worktree
 
 A copy keeps symbolic links and build state exactly as they were,
-which is wrong for tools that record where they were installed or built.
-pnpm's links climb out of the tree by a fixed number of levels to reach the shared store,
-so in a worktree at another depth they are dead,
-and Node then resolves the name through a parent `node_modules` to the source's packages without any error.
-Cargo bakes the source's paths into what it built (`CARGO_MANIFEST_DIR`,
-build script output).
-The toolchain launchers copied into `.cache/chromapm-launchers` name the lock the source holds
-(`chromapm.lock.json`).
+which is wrong for tools that record where they were installed or built;
+[Package-manager repair of a new worktree](SPEC.md#package-manager-repair-of-a-new-worktree)
+in the specification explains what each tool records and why a copied worktree resolves through the source.
 After the ladder (or Git's checkout) and the ignored-file copy,
 the wrapper repairs each tool's own state in the new worktree.
 Cargo's build state is planned and cleaned here;
@@ -6071,11 +6026,8 @@ and the add's own when none does:
   `pnpm install --frozen-lockfile`,
   and goes on.
   The frozen lockfile and pnpm's release-age and supply-chain checks still decide what is accepted.
-  One line on standard error and the record's `note` field say the wrapper did and name the package.
+  One line on standard error says the wrapper did and names the package.
   Any other offline failure starts no online install.
-  When the online install fails too,
-  the record's `lastFailure` names both failures,
-  and the notice names the missing package and `pnpm --dir <worktree> install --frozen-lockfile`.
   A later merge that changes `pnpm-lock.yaml` in a linked worktree hands the service this same relink,
   and says plainly when the service will relink it,
   when no service can take it,
@@ -6084,7 +6036,12 @@ and the add's own when none does:
   The `pnpm` is the first one on your `PATH` (in this repository the pnpm-shadow,
   whose warnings are shown only if the run fails).
   The add writes this tool in the `relink` record it hands over,
-  and the service runs it there after the add returns.
+  and the service runs it there after the add returns;
+  the specification's
+  [Package-manager repair of a new worktree](SPEC.md#package-manager-repair-of-a-new-worktree)
+  holds the exact rule,
+  the record fields,
+  the retries and the claim the add makes when no service takes the record.
 - Cargo:
   for each Cargo workspace,
    the source's external build directory is filled in after the add returns,

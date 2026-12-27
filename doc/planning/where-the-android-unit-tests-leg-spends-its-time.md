@@ -30,6 +30,58 @@ the app's build files belong to the player's session.
 
 Every number on the rest of this page is from before both.
 
+## Numbers before and after the hashFiles-kept Rust build and Clippy (2026-12-27)
+
+Three manual runs of `push-checks.yml` on
+`perf/monorepo-task-core-exec-the-android-checks-keep-their-unchanged-rust-build`
+with `checks=music-player-android-app` measured the change.
+
+The key is GitHub's own `hashFiles` over the Android job's `ANDROID_APP_RUST_INPUTS`:
+every crate folder the app's native manifest reaches through `path` entries,
+the one file `search-core` names outside them with `#[path]`,
+the root `.cargo/config.toml` and `clippy.toml`,
+`chromapm.lock.json` and the app's `BUILD`,
+with `**/target/**` excluded.
+No program of ours computes or names the key,
+and no Cargo target folder is kept.
+`build.native` skips when its `10 MB` entry of `app/src/main/jniLibs` and a mark is restored;
+`lint.clippy` skips when its `235 B` mark is restored;
+both print `RUST PART CACHED`.
+`test.native` is never skipped,
+because its tests read files outside the crates.
+
+The Cargo target folder was measured on a rented machine with 4 processors on 2026-12-27 and left out for its price.
+It was 1.5 GB after the three Rust tasks,
+392 MB compressed,
+against 7.6 MB for the two libraries.
+A fresh checkout gives every file a new time,
+so 14 crates of `build.native` were built again with the folder in place:
+139 seconds,
+against 257 without it.
+
+The cold run `52062749020` at `f735f760b79` missed both keys and saved them:
+`build.native` `4m 36.5s` (`276.5 s`),
+`test.native` `1m 55.4s` (`115.4 s`,
+`225` tests run),
+`lint.clippy` `1m 38.2s` (`98.2 s`),
+`490.1 s` together.
+It saved `10,070,097` bytes for `build.native` and `235` bytes for `lint.clippy`.
+
+The second run `52063998829` at the same commit restored both entries:
+`build.native` `0.1 s` and `lint.clippy` `0.1 s`,
+both printing `RUST PART CACHED`,
+while `test.native` took `1m 5.0s` (`65.0 s`) and still ran all `225` tests.
+
+With the save guard back to `main` only,
+a third run `52065401789` at `e20802f99c4`,
+with one changed line in `package/music-player/paired-text/src/lib.rs`,
+missed the new key (named in that run's restore step)
+and compiled again:
+`build.native` `2m 59.6s` (`179.6 s`),
+`lint.clippy` `1m 37.0s` (`97.0 s`),
+`test.native` `1m 55.8s`,
+with no entry saved.
+
 ## What was measured
 
 - Both baseline runs used GitHub's `ubuntu-latest` machine:

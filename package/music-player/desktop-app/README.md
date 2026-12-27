@@ -523,16 +523,16 @@ and `music-player` takes any number of songs and folders there.
   the deck's folder line and the system media controls name the list "Opened songs".
 - A rescan and a change told by the drive ask each remembered song once whether it is there,
   off the window's thread and on one thread for each drive,
-  grouped like the named paths so a silent drive holds up no other.
+  grouped like the named paths (`named_paths.rs`) so a silent drive holds up no other.
   A drive still answering is not asked again until its thread ends,
   and a refresh asked for meanwhile runs once when that drive ends.
   A song is gone only when the folder it lay in still answers as a folder,
   so a pulled-out drive keeps its songs and the playing song goes on;
-  a folder deleted with its songs keeps its rows until they are played.
+  a folder deleted with its songs keeps its rows until they are played (the lesser wrong).
   One without an answer stays,
   and a song put back comes back at its place in the list.
 - "Move to trash" with Undo is offered for a song of the list only where its folder may be written:
-  the drive's own thread asks each folder when the list arrives and at each refresh,
+  the drive's own thread asks each folder once when the list arrives and at each refresh,
   and the menu reads that answer without touching the disk,
   offering the entry until an answer says no.
   A move that fails still says why,
@@ -600,15 +600,12 @@ and `music-player` takes any number of songs and folders there.
   with `LSHandlerRank` `Alternate` (Written by Claude),
   so Finder's Open With and a drop on the Dock icon offer the running player;
   `src/playback_tests.rs` keeps the plist's types equal to `AUDIO_EXTENSIONS`.
-  The plist refers only to types macOS itself declares:
-  macOS already maps `.flac` to `org.xiph.flac` and `.ogg`,
-  `.oga` and `.opus` to
-  `org.xiph.ogg-audio`,
-  so no imported type is declared.
+  The plist refers only to types macOS itself declares,
+  listed under "macOS" in the [plan](../design/plan-songs-opened-from-a-file-manager.md#macos).
   After Slint makes its event loop and before the app runs,
   `songs_from_a_later_start::listen_for_files_opened_in_finder` (Written by Claude)
   adds the method to winit's delegate class through
-  [`opened-files`](../../opened-files/core-rust/README.md);
+  [`opened-files`](../../opened-files/core-rust/README.md#on-macos);
   the method hands the file addresses' path bytes to the same delivery state as on Linux,
   so a song,
   a folder,
@@ -620,28 +617,10 @@ and `music-player` takes any number of songs and folders there.
   2026-12-25,
   Written by Claude)
   built and ad-hoc signed the bundle,
-  installed it in `/Applications` and registered it with `lsregister`.
-  `open -a` while closed and while running,
-  three songs at once,
-  a folder,
-  one song from each of two folders,
-  a name with spaces,
-  an umlaut and CJK letters,
-  and `open <song>` without `-a` after the runner set the default WAV handler
-  all reached the player through `application:openURLs:`;
-  `lsregister -dump` listed the claimed audio and folder UTIs and their `Alternate` rank.
-  Two pictures from that trial are beside the plan:
-  [a song opened while closed](../design/mac-opens-songs-one-song.png) and
-  [one song from each of two folders](../design/mac-opens-songs-common-folder.png);
-  both show only the player and the invented names.
-  The runner had no sound device:
-  the log says `the sound output did not open` with `Sample rate 44100 Hz is not supported`,
-  and the window shows `No sound output` while the chosen song is still selected and
-  `now playing emitted` names it.
-  A song with `ü` in its name was chosen and then let go again:
-  macOS hands the letter over in two parts,
-  the disk stores it as one,
-  and the player compares names byte by byte.
+  installed it in `/Applications` and registered it with `lsregister`,
+  and showed `application:openURLs:` reaching the player for the cases and with the two pictures
+  in [the plan's macOS trial](../design/plan-songs-opened-from-a-file-manager.md#macos);
+  the runner had no sound device and showed `No sound output`.
   Not yet shown on the Mac:
   Finder itself with a signed and notarized bundle,
   a drop on the Dock icon,
@@ -1694,10 +1673,7 @@ but one setup file carries one architecture's program:
 the x64,
 x64 GNU and arm64 jobs each build their own setup from the same script.
 
-It stores the program under `%LOCALAPPDATA%\Programs\Music Player`,
-an uninstaller beside it,
-a Start menu shortcut,
-and registry entries under `HKCU\Software\Classes\Monochromatic.MusicPlayer.Song`,
+Its registry entries are under `HKCU\Software\Classes\Monochromatic.MusicPlayer.Song`,
 `HKCU\Software\Classes\.<audio type>\OpenWithProgids`,
 `HKCU\Software\Monochromatic\MusicPlayer` and `HKCU\Software\RegisteredApplications`.
 Windows' own records of the person's chosen default are not removed by the uninstaller.
@@ -1736,7 +1712,8 @@ rustc finds the Visual Studio installation through vswhere.
   the nightly pinned in the repository `chromapm.lock.json`,
   and `cmake` (4.x is fine).
 - No LLVM and no PATH change are needed;
-  earlier versions of this package required LLVM's `bin` on PATH for `lld-link.exe`.
+  [the linker decision](../../../doc/decision/music-player-windows-linkers.md)
+  records the earlier `lld-link.exe` pin and what was measured.
 - Run `pants --no-pantsd export-codegen //package/music-player/desktop-app:build` (release) or `:test` (needs `cargo-nextest`).
   The output is `target\release\music-player.exe`.
 
@@ -2196,9 +2173,6 @@ Space and Enter toggle it in place and save `auto_play_on_select` at once;
 it opens no editor,
 is never a selected row,
 and in the wide form the detail pane keeps the selected template's editor.
-The state is shown by the thumb position,
-the track fill (the accent when on,
-the canvas with an outline border when off) and the check or cross mark in the thumb.
 The keyboard position reaches the row as the last stop of the list (Down and End),
 with the focus ring of the group corners.
 Under 300 px of row width,
@@ -2216,10 +2190,9 @@ the embedded data is the same outline moved onto a 24 by 24 grid
 `L`,
 `Q` and `Z` commands,
 with a matching `viewbox` of 24.
-The files close each contour with a line back to its start before `Z`,
-which Slint's femtovg renderer draws as a wrong shape (the three bars of `queue_music` became one blob),
-so that redundant line is dropped;
-a test pins the form of the data.
+Each contour drops the line back to its start before `Z` for the Slint femtovg defect in
+[the femtovg note](../../../doc/troubleshooting/slint-femtovg-path-closing-line-before-z.md),
+and a test pins the form of the data.
 Their license text is `LICENSES/Apache-2.0.txt` in this package,
 next to the font license,
 and the same file sits at the repository root.
@@ -3699,9 +3672,9 @@ and is `Not measured yet` before that decision exists.
 
 The click starts the read on its own thread and the window keeps running.
 The dialog opens when the facts arrive or after 120 ms,
-whichever is first:
-in a library of 4,428 files 99.8 of 100 were read within 66 ms,
-so nearly every dialog opens with its facts.
+whichever is first
+([D188](../design/decisions.md#d188-file-details-shows-everything-there-is-about-a-song-2026-12-26t194800-0500)
+records the measurement behind 120 ms).
 When the facts arrive first the dialog opens with every row already there.
 When the wait ends first it opens as tall as the window allows and says the file is being read,
 then fills the rows without moving the card.

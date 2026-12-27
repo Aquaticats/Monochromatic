@@ -265,11 +265,25 @@ app.get(
 
 // Start server.
 /**
+ Resolved port the HTTP server listens on.
+ */
+const port = resolvePort();
+/**
  Running HTTP server instance listening on the configured port.
  */
 const _server = serve(
   app,
-  { port: resolvePort(), },
+  { port, },
 );
+
+try {
+  await _server.ready();
+}
+catch (error: unknown) {
+  throw new Error(
+    `done server could not listen on port ${String(port,)}: ${caughtValueText(error,)}`,
+    { cause: error, },
+  );
+}
 
 l.info(`Listening on ${_server.url}`,);
