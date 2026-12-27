@@ -68,6 +68,25 @@ const FAILED_STATUS = 1;
 const NOT_FOUND = 404;
 
 /**
+ The error message a call threw.
+
+ @param work - Call expected to fail
+
+ @returns The thrown value as text
+
+ @throws When the call did not throw
+ */
+async function thrownMessageOf(work: () => Promise<unknown>,): Promise<string> {
+  try {
+    await work();
+  }
+  catch (error) {
+    return String(error,);
+  }
+  throw new Error('the install was expected to fail, and did not',);
+}
+
+/**
  The HTTP status a release serves for an asset it holds.
  */
 const OK = 200;
@@ -547,7 +566,7 @@ await describe({
         },),
         it({
           name: 'ends the step naming the download when the first download is refused or a fallback download throws',
-          fn: async function downloadFailureNamesDownload() {
+          fn: async () => {
             /**
              The fixture checkout.
              */
@@ -557,11 +576,10 @@ await describe({
              */
             const named = archiveOf({ version: VERSION, },);
             /**
-             What the first download threw.
+             The refusal's message.
              */
-            let firstCaught: unknown;
-            try {
-              await installScanner({
+            const firstMessage = await thrownMessageOf(async function refusesDownload(): Promise<unknown> {
+              return await installScanner({
                 repository: REPOSITORY,
                 runnerTemp: checkout.runnerTemp,
                 cwd: checkout.cwd,
@@ -584,12 +602,8 @@ await describe({
                   // The step ends before anything is put on PATH.
                 },
               },);
-            }
-            catch (error) {
-              firstCaught = error;
-            }
-            expect(firstCaught,).toBeInstanceOf(Error,);
-            expect((firstCaught as Error).message,).toContain(`Downloading ${named.archive} from ${REPOSITORY} failed`,);
+            },);
+            expect(firstMessage,).toContain(`Downloading ${named.archive} from ${REPOSITORY} failed`,);
             /**
              A fallback release whose download throws after the checkout's version answered 404.
              */
@@ -597,19 +611,18 @@ await describe({
             /**
              How often the download was called.
              */
-            let calls = 0;
+            const downloads = { count: 0, };
             /**
-             What the fallback download threw.
+             The fallback download's message.
              */
-            let fallbackCaught: unknown;
-            try {
-              await installScanner({
+            const fallbackMessage = await thrownMessageOf(async function failsFallback(): Promise<unknown> {
+              return await installScanner({
                 repository: REPOSITORY,
                 runnerTemp: checkout.runnerTemp,
                 cwd: checkout.cwd,
                 download: async function download(): Promise<Download> {
-                  calls += 1;
-                  if (calls === 1) return { status: NOT_FOUND, };
+                  downloads.count += 1;
+                  if (downloads.count === 1) return { status: NOT_FOUND, };
                   throw new Error('fallback network down',);
                 },
                 run: async function list(request,): Promise<ProgramAnswer> {
@@ -633,12 +646,8 @@ await describe({
                   // The step ends before anything is put on PATH.
                 },
               },);
-            }
-            catch (error) {
-              fallbackCaught = error;
-            }
-            expect(fallbackCaught,).toBeInstanceOf(Error,);
-            expect((fallbackCaught as Error).message,).toContain(`Downloading ${fallback.archive} from ${REPOSITORY} failed`,);
+            },);
+            expect(fallbackMessage,).toContain(`Downloading ${fallback.archive} from ${REPOSITORY} failed`,);
           },
         },),
         it({

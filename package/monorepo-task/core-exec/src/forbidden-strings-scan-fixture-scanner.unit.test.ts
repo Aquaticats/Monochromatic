@@ -121,6 +121,25 @@ async function scannerFolders(): Promise<{
 }
 
 /**
+ The error message a call threw.
+
+ @param work - Call expected to refuse
+
+ @returns The thrown value as text
+
+ @throws When the call did not throw
+ */
+async function thrownMessageOf(work: () => Promise<unknown>,): Promise<string> {
+  try {
+    await work();
+  }
+  catch (error) {
+    return String(error,);
+  }
+  throw new Error('the call was expected to fail, and did not',);
+}
+
+/**
  The search arguments one case gives `findScanner`.
 
  @param folders - The disposable checkout and programs folders
@@ -207,23 +226,14 @@ await describe({
       fn: async function noScanner() {
         await using folders = await scannerFolders();
         /**
-         What the search threw, when it did.
+         The refusal's message.
          */
-        let caught: unknown;
-        try {
-          await findScanner(searchOf({
+        const message = await thrownMessageOf(async function refuse(): Promise<unknown> {
+          return await findScanner(searchOf({
             folders,
             path: folders.programs,
           },),);
-        }
-        catch (error) {
-          caught = error;
-        }
-        expect(caught,).toBeInstanceOf(Error,);
-        /**
-         The refusal's message.
-         */
-        const message = caught instanceof Error ? caught.message : '';
+        },);
         expect(message,).toContain('no forbidden-strings scanner',);
         expect(message,).toContain('forbidden-strings-cli-install.ts',);
         expect(message,).toContain('pants --no-pantsd export-codegen //package/forbidden-strings/cli:build',);

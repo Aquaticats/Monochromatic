@@ -10,7 +10,10 @@
  */
 
 import {
+  access,
+  constants,
   readFile,
+  stat,
 } from 'node:fs/promises';
 import {
   delimiter,
@@ -18,11 +21,8 @@ import {
 } from 'node:path';
 
 import {
-  isExecutable,
-  pathFacts,
-  runProgram,
-  withoutTrailingLineBreaks,
-} from './github-actions-step-support.ts';
+  collect,
+} from './github-actions-step-fixture-process.ts';
 
 /**
  The repository root, which the scanner crate's folder is found under.
@@ -41,6 +41,21 @@ const SCANNER_PROGRAM = 'forbidden-strings';
  The checkout's built scanner, relative to the repository root.
  */
 const BUILT_SCANNER_PATH = 'package/forbidden-strings/cli/target/release/forbidden-strings';
+
+/**
+ The answer for a path that holds no executable scanner.
+ */
+const NO_PATH_SCANNER: unique symbol = Symbol('no executable forbidden-strings scanner on PATH',);
+
+/**
+ The scanner choices this process made, so the scanner is found and reported once per test file.
+ */
+const scannerChoices = new Map<string, Promise<ScannerChoice>>();
+
+/**
+ The key of this process's one scanner choice.
+ */
+const SCANNER_CHOICE_KEY = 'forbidden-strings';
 
 /**
  Where to look for the scanner: the repository root holding its crate, and the search path.
@@ -83,8 +98,25 @@ export type ScannerChoice = {
  ```
  */
 async function executableFile(path: string,): Promise<boolean> {
-  if (!(await isExecutable(path,))) return false;
-  return (await pathFacts(path,)).isFile;
+  /**
+   Whether the path can be run.
+   */
+  const runnable = await access(
+    path,
+    constants.X_OK,
+  )
+    .then(
+      function granted() {
+        return true;
+      },
+      function refused(error: unknown,) {
+        // Any failure to reach an executable file means this search step does not find one.
+        void error;
+        return false;
+      },
+    );
+  if (!runnable) return false;
+  return (await stat(path,)).isFile;
 }
 
 /**
@@ -92,14 +124,14 @@ async function executableFile(path: string,): Promise<boolean> {
 
  @param path - The search path
 
- @returns The scanner's path, or nothing when `PATH` holds none
+ @returns The scanner's path, or {@link NO_PATH_SCANNER} when `PATH` holds none
 
  @example
  ```ts
  const found = await scannerOnPath(process.env.PATH ?? '');
  ```
  */
-async function scannerOnPath(path: string,): Promise<string | undefined> {
+async function scannerOnPath(path: string,): Promise<string | typeof NO_PATH_SCANNER> {
   /**
    The folders `PATH` lists, in search order.
    */
@@ -118,7 +150,7 @@ async function scannerOnPath(path: string,): Promise<string | undefined> {
     // oxlint-disable-next-line eslint/no-await-in-loop -- the search order stops at the first executable scanner.
     if (await executableFile(candidate,)) return candidate;
   }
-  return undefined;
+  return NO_PATH_SCANNER;
 }
 
 /**
@@ -139,27 +171,33 @@ async function scannerVersion(binary: string,): Promise<string> {
   /**
    What the scanner printed, both streams captured.
    */
-  const printed = await runProgram({
-    file: binary,
-    args: ['--version',],
+  const printed = await collect({
+    command: [
+      binary,
+      '--version',
+    ],
+    env: {
+      PATH: process.env
+        .PATH
+        ?? '',
+    },
     cwd: REPOSITORY_ROOT,
-    captureStdout: true,
-    captureStderr: true,
-    reportStartFailure: false,
   },);
   if (printed.status !== 0) {
     throw new Error(
       `The forbidden-strings scanner ${binary} ended with status ${String(printed.status,)} answering --version, and every case of this suite drives the real scanner.`,
     );
   }
-  return withoutTrailingLineBreaks(printed.stdout,);
+  return printed.stdout.trimEnd();
 }
 
 /**
  Finds the scanner a case drives: the released `forbidden-strings` on `PATH`, or the checkout's built scanner when
  `PATH` has none.
 
- @param search - The repository root and search path to look in
+ @param repositoryRoot - The repository root holding the scanner crate
+
+ @param path - The search path to look in
 
  @returns The scanner's path and version line
 
@@ -173,9 +211,7 @@ async function scannerVersion(binary: string,): Promise<string> {
  */
 export async function findScanner({
   repositoryRoot = REPOSITORY_ROOT,
-  path = process.env
-    .PATH
-    ?? '',
+  path = process.env.PATH ?? '',
 }: ScannerSearch = {},): Promise<ScannerChoice> {
   /**
    The checkout's built scanner.
@@ -188,27 +224,22 @@ export async function findScanner({
    The scanner on `PATH`, when one is executable there.
    */
   const onPath = await scannerOnPath(path,);
-  /**
-   The scanner this run drives: `PATH` first, then the checkout build.
-   */
-  const binary = onPath ?? ((await executableFile(built,)) ? built : undefined);
-  if (binary === undefined) {
-    throw new Error(
-      `The forbidden-strings scan fixture found no forbidden-strings scanner: no executable forbidden-strings is on PATH (${path === '' ? 'PATH is empty' : path}), and the checkout's built scanner ${built} is not executable. Put the released scanner on PATH, as node package/monorepo-task/core-exec/src/forbidden-strings-cli-install.ts does in CI, or build the checkout's scanner with \`pants --no-pantsd export-codegen //package/forbidden-strings/cli:build\`.`,
-    );
+  if (onPath !== NO_PATH_SCANNER) {
+    return {
+      path: onPath,
+      version: await scannerVersion(onPath,),
+    };
   }
-  return {
-    path: binary,
-    version: await scannerVersion(binary,),
-  };
+  if (await executableFile(built,)) {
+    return {
+      path: built,
+      version: await scannerVersion(built,),
+    };
+  }
+  throw new Error(
+    `The forbidden-strings scan fixture found no forbidden-strings scanner: no executable forbidden-strings is on PATH (${path === '' ? 'PATH is empty' : path}), and the checkout's built scanner ${built} is not executable. Put the released scanner on PATH, as node package/monorepo-task/core-exec/src/forbidden-strings-cli-install.ts does in CI, or build the checkout's scanner with \`pants --no-pantsd export-codegen //package/forbidden-strings/cli:build\`.`,
+  );
 }
-
-/**
- The scanner choice this process made, so the scanner path is found and reported once per test file.
-
- The reported line names the scanner and the version it printed, so a run's log says which scanner answered every case.
- */
-let chosenScanner: Promise<ScannerChoice> | undefined;
 
 /**
  Finds the scanner and reports it once.
@@ -237,8 +268,13 @@ async function chooseScanner(): Promise<ScannerChoice> {
  ```
  */
 export async function scannerBinary(): Promise<string> {
-  chosenScanner ??= chooseScanner();
-  return (await chosenScanner).path;
+  const pending = scannerChoices.get(SCANNER_CHOICE_KEY,)
+    ?? chooseScanner();
+  scannerChoices.set(
+    SCANNER_CHOICE_KEY,
+    pending,
+  );
+  return (await pending).path;
 }
 
 /**
