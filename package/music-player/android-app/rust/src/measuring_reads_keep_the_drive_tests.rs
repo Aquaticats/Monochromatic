@@ -1048,7 +1048,10 @@ fn card_changes(
     before: bool,
 ) -> usize {
     let card = Card::counting();
-    let turns = Arc::new(ReadingTurns::new(A_HANG));
+    // What:     `.with_moment(A_HANG)` keeps a turn with its reader until its song is read.
+    // Why:      with the app's own moment of a millisecond, a reader the computer leaves waiting that long
+    //           loses its turn, and the count tells of the computer and not of the order.
+    let turns = Arc::new(ReadingTurns::new(A_HANG.saturating_mul(2)).with_moment(A_HANG));
     read_songs_with(&card, file, &turns, &songs(), readers, before);
     return card.changes();
 }
