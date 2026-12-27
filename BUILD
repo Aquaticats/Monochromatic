@@ -6505,6 +6505,7 @@ files(
         "package/cargo-shadow/cli/BUILD",
         "package/catalog-specifier/core-rust/BUILD",
         "package/chromapm/cli/BUILD",
+        "package/chromapm/cli/Cargo.toml",
         "package/chromapm/cli/README.md",
         "package/chromapm/cli/src/constants.rs",
         "package/claude-code-plugin/guardrail/BUILD",

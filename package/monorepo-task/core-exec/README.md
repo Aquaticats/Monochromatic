@@ -6999,6 +6999,34 @@ because the ledger it tests reads every tracked file.
   Like every manual run,
   it records nothing the plan reads.
 
+### Checking a branch before it lands
+
+Before landing a branch,
+check it by hand with the one word `changed` in the `packages` input:
+this is the way to check a branch before it lands,
+because it selects for every check exactly the packages a push of that branch to `main` would select,
+including the packages whose tests read a changed file of another package.
+
+```sh
+# package/monorepo-task/core-exec/README.md, the push checks of a branch as a push of it would select them
+gh workflow run push-checks.yml --ref <branch> --field packages=changed
+
+# package/monorepo-task/core-exec/README.md, the same selection for two named checks only
+gh workflow run push-checks.yml --ref <branch> --field checks='rust-tests package-tests' --field packages=changed
+```
+
+`changed` reads the changed paths between the merge base of `origin/main` and the branch's head,
+then gives every check the selection rule a push to `main` uses.
+It uses no recorded pass:
+a pass recorded on `main` anchors `main`'s changes beside the branch's,
+or none at all when the branch stands behind the recorded commit,
+so the merge base alone covers this branch's changes.
+The plan's log names the merge base and each check's chosen packages and the file that chose them.
+Naming `changed` together with a package folder fails the plan with a plain sentence,
+and naming checks keeps only those checks.
+When `checks` is empty,
+every check that such a push would start runs.
+
 ### Product releases run their own tests
 
 `.github/workflows/ide-release.yml` and `.github/workflows/music-player-release.yml` have a `tests` job
