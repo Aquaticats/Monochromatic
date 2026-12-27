@@ -142,6 +142,8 @@ export type GuestShareResult = {
 
  @param standingMachines - machines this share's failed destroys left standing, appended to
 
+ @param abortSignal - the suite's archive-failure signal, when one can stop the share
+
  @returns this guest's result
  */
 async function attemptGuestShare({
@@ -426,6 +428,8 @@ async function attemptGuestShare({
  @param namesPromise - every test name the archive listed
 
  @param guestCount - how many suite guests the tests are shared over
+
+ @param abortSignal - the suite's archive-failure signal, when one can stop the share
 
  @returns the guest's log or why it never returned one, plus timings
 

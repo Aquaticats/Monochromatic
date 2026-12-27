@@ -319,6 +319,8 @@ export function rentedAddTestsBuildScript(): string {
 
  @param buildDirectory - folder the pulled files are written into and the guest steps later read
 
+ @returns what a successful build says about the machine whose cleanup did not confirm gone
+
  @throws Error when the machine fails, a pulled file is absent, or the archive is incomplete
 
  @example

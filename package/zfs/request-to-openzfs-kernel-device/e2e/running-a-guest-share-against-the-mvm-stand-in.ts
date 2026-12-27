@@ -201,6 +201,8 @@ async function writeShareWorld({
 
  @param backendKind - backend the share's guest is made on, Beam when none is named
 
+ @param accountOnly - whether this share runs only the delegated account arm
+
  @returns the share result and the stand-in's calls and remaining machines
 
  @example
