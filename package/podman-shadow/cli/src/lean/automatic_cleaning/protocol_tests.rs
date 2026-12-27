@@ -168,14 +168,7 @@ fn a_service_ends_only_when_the_last_use_is_three_hours_old() {
 
 #[test]
 fn a_call_stopped_after_any_step_keeps_the_service_alive() {
-    for stopped_at in [
-        step::CALL_TOUCHED_LAST_USE,
-        step::CALL_HOLDS_CHANGE_LOCK,
-        step::CALL_FOUND_NO_SERVICE,
-        step::CALL_FOUND_NO_START,
-        step::CALL_MARKED_START,
-        step::CALL_RELEASED_CHANGE_LOCK,
-    ] {
+    for stopped_at in [step::CALL_TOUCHED_LAST_USE, step::CALL_HOLDS_CHANGE_LOCK] {
         let folder: tempfile::TempDir = state_folder();
         let state = folder.path();
         let now: SystemTime = moment(1_000_000);
@@ -185,9 +178,7 @@ fn a_call_stopped_after_any_step_keeps_the_service_alive() {
         backdate_last_use(state, IDLE_END_SECONDS, now);
         let mut hook = |at: u8| return at == stopped_at;
         let outcome = note_a_use_and_claim_the_start(state, now, &mut hook).expect("call");
-        if stopped_at < step::CALL_FOUND_NO_SERVICE {
-            assert_eq!(outcome, ClaimOutcome::Stopped, "{stopped_at}");
-        }
+        assert_eq!(outcome, ClaimOutcome::Stopped, "{stopped_at}");
         let (ended, _) = try_to_end_the_service(
             state,
             now,
@@ -197,6 +188,25 @@ fn a_call_stopped_after_any_step_keeps_the_service_alive() {
         )
         .expect("service end");
         assert_eq!(ended, EndOutcome::Alive, "step {stopped_at}");
+    }
+    for stopped_at in [
+        step::CALL_FOUND_NO_SERVICE,
+        step::CALL_FOUND_NO_START,
+        step::CALL_MARKED_START,
+        step::CALL_RELEASED_CHANGE_LOCK,
+    ] {
+        let folder: tempfile::TempDir = state_folder();
+        let state = folder.path();
+        let now: SystemTime = moment(1_000_000);
+        let mut hook = |at: u8| return at == stopped_at;
+        let outcome = note_a_use_and_claim_the_start(state, now, &mut hook).expect("call");
+        assert_eq!(outcome, ClaimOutcome::Stopped, "{stopped_at}");
+        let later: SystemTime = now + Duration::from_secs(STARTING_TRUST_SECONDS + 1);
+        assert_eq!(
+            note_a_use_and_claim_the_start(state, later, &mut |_| return false).expect("later"),
+            ClaimOutcome::Start,
+            "step {stopped_at}"
+        );
     }
 }
 

@@ -32,7 +32,9 @@ use monochromatic_speed_comparison_in_turns::judging_the_turns::{
 
 /// Import the state steps under test.
 use podman_shadow::lean::automatic_cleaning::service_state::{
+    last_use_age,
     note_a_use_and_claim_the_start,
+    starting_is_recent,
     touch_last_use,
     try_to_hold_the_service_lifetime,
 };
@@ -153,7 +155,7 @@ fn the_comparison_fixture() -> StateCost {
     let root: &Path = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/target/test-folders"));
     std::fs::create_dir_all(root).expect("the test folder root");
     let folder: tempfile::TempDir = tempfile::tempdir_in(root).expect("a test folder");
-    let now: SystemTime = SystemTime::now();
+    let now: SystemTime = SystemTime::now() - Duration::from_secs(3_600);
     touch_last_use(folder.path(), now).expect("last use");
     return StateCost {
         folder,
@@ -193,6 +195,12 @@ fn hold_the_service_lock_while_the_subject_runs(fixture: StateCost) {
         },
     )
     .expect_within("speed: the call-side state step with a service running against recording last use");
+    let age: Duration = last_use_age(comparison.fixture.folder.path(), SystemTime::now())
+        .expect("a last use");
+    assert!(
+        age < Duration::from_secs(60),
+        "the turns did not record a use: {age:?}"
+    );
     drop(alive);
 }
 
@@ -223,4 +231,8 @@ fn a_call_without_a_service_costs_little_beside_recording_the_use() {
         },
     )
     .expect_within("speed: the call-side state step without a service against recording last use");
+    assert!(
+        starting_is_recent(comparison.fixture.folder.path(), SystemTime::now()),
+        "the turns did not mark a start"
+    );
 }
