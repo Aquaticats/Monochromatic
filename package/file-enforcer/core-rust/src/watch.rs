@@ -374,7 +374,7 @@ pub fn watch_connection(
         let received = match prefetched {
             Some(event) => event,
             None => match receiver.recv_timeout(TICK) {
-                Ok(event) => Ok(event),
+                Ok(event) => event,
                 Err(RecvTimeoutError::Timeout) => continue,
                 Err(RecvTimeoutError::Disconnected) => return,
             },
@@ -398,10 +398,9 @@ pub fn watch_connection(
             );
             let debounce_started = Instant::now();
             while debounce_started.elapsed() < MAX_DEBOUNCE {
-                let Ok(next) = receiver.recv_timeout(QUIET_PERIOD) else {
+                let Ok(next_received) = receiver.recv_timeout(QUIET_PERIOD) else {
                     break;
                 };
-                let next_received: Result<notify::Event, notify::Error> = Ok(next);
                 lost |= events_lost(&next_received);
                 for path in changed_watched_directories(&next_received, &current) {
                     forgotten.insert(path);
