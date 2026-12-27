@@ -72,6 +72,7 @@ export { rustLintSampleOf, } from './ci-push-checks-rust-sample.ts';
 export {
   RUST_LINT_SETUP_MILLISECONDS,
   RUST_LINT_SHARD_TARGET_MILLISECONDS,
+  RUST_LINT_TIMES_FASTER_ON_NAMESPACE,
   rustLintMillisecondsOf,
   rustLintShardCountOf,
   rustLintShardFoldersOf,
