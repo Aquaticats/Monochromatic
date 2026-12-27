@@ -18,17 +18,18 @@ name: ide-release
 #   immutable: assets cannot be replaced or added later, so one gh release create call carries every asset.
 # - Every release is flagged as a pre-release: the project is under active development.
 # - Tests: the release runs itself the Rust tests of package/ide/app and every crate it reaches through the composite
-#   action `.github/actions/release-rust-tests`, in the `tests` job beside the builds. Nothing is attested, tagged or
-#   published before it passed. It waits for no other run (owner, 2026-12-26: "Change both" and "No stop there";
+#   action `.github/actions/release-rust-tests`, in the `tests` job beside the builds, on x86_64 and ARM64 Linux. A red
+#   leg blocks publication like a red build. Nothing is attested, tagged or published before both legs passed. It waits
+#   for no other run (owner, 2026-12-26: "Change both" and "No stop there";
 #   doc/decision/a-product-release-runs-its-own-tests.md).
 # - Build: the repository's own task CLI runs in the repository's podman build container, as developers build the
 #   program (doc/decision/ide-releases.md says why that is the tested flow and what it costs). The Rust toolchain is the
 #   one in the container image; the task CLI supplies node, which runs the tasks.
-# - Targets: one native build per architecture, as a two-entry matrix. The tests job and the x64 build take a
-#   Namespace Ubuntu 24.04 machine of 16 processors and 32 GiB with the privileged container feature and no cache label;
-#   while the repository variable PUSH_CHECKS_ON_GITHUB_MACHINES is true they take GitHub's runners (ubuntu-latest and
-#   ubuntu-24.04). The arm64 build always takes GitHub's ubuntu-24.04-arm: a Namespace machine was no faster. The build
-#   machines are all Ubuntu 24.04 and so glibc 2.39
+# - Targets: one native build per architecture, as a two-entry matrix. The tests job has the same two legs: its x64 leg and
+#   the x64 build take a Namespace Ubuntu 24.04 machine of 16 processors and 32 GiB with the privileged container
+#   feature and no cache label; while the repository variable PUSH_CHECKS_ON_GITHUB_MACHINES is true they take GitHub's
+#   runners (ubuntu-latest and ubuntu-24.04). Both arm64 legs always take GitHub's ubuntu-24.04-arm: a Namespace machine
+#   was no faster. The build machines are all Ubuntu 24.04 and so glibc 2.39
 #   (doc/decision/ci-provider.md). The build container is the host's architecture, so the arm64 leg builds
 #   aarch64-unknown-linux-gnu with no emulation and no cross compiler. Asset names follow the music player's spelling:
 #   linux-x64 and linux-arm64. ide-v0.1.0 is x86_64 only; arm64 ships from the next version.
@@ -120,12 +121,19 @@ jobs:
   # publish need this job. It starts no other run and waits for none. A dry run does the same, so it shows what a real
   # release would do (doc/decision/a-product-release-runs-its-own-tests.md).
   tests:
+    name: tests (${{ matrix.arch }})
     needs: detect
     if: ${{ needs.detect.outputs.should_build == 'true' }}
-    # The tests build the IDE's container images, so the machine takes the privileged container feature; they read no
-    # cache a branch can write, so the machine takes no cache label. Every run stays on ubuntu-latest while the
-    # repository variable PUSH_CHECKS_ON_GITHUB_MACHINES is true, the way back of doc/decision/ci-provider.md.
-    runs-on: ${{ (vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true') && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-24.04-amd64-16x32-with-features", "namespace-features:container.privileged=true"]') }}
+    # One leg per architecture the release ships. The x64 leg reads no cache a branch can write, so on a Namespace
+    # machine it takes no cache label; while the repository variable PUSH_CHECKS_ON_GITHUB_MACHINES is true it uses
+    # ubuntu-latest, the way back of doc/decision/ci-provider.md. The arm64 leg always uses GitHub's ubuntu-24.04-arm.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - arch: x64
+        - arch: arm64
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || (vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true' && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-24.04-amd64-16x32-with-features", "namespace-features:container.privileged=true"]')) }}
     # The push checks' rust-tests job has 90 minutes: a leg stops starting crates after 50, and a crate's task may hang
     # to its own limit. This job took 33 minutes on GitHub's ubuntu-latest in trial run 51938422124 and 11 minutes on a
     # Namespace machine in dry run 52005098646 (2026-12-26).

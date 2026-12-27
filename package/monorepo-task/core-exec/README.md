@@ -3798,7 +3798,8 @@ the state token,
 the summary lines,
 the start limit and the task limits are unchanged.
 A prerequisite task that only prepares a container image is left out in a job that runs the crate on the runner itself,
-which is `rust-lint` and `rust-tests` for `package/ide/app`.
+which is `rust-lint`,
+`rust-tests` and the release workflows' `tests` job for `package/ide/app`.
 The measured-time line keeps the form `measured-time rust-lint <folder> <milliseconds>`.
 
 #### What the measured times mean for the shards
@@ -4024,7 +4025,8 @@ A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it 
 - No incremental cache and no debugging data,
   in the Cargo home's `config.toml`,
   which Pants passes on.
-- Outside `rust-lint` and `rust-tests`,
+- Outside `rust-lint`,
+  `rust-tests` and the release workflows' `tests` job,
   for `package/ide/app`,
   the terminal's container image,
   which its `lint.clippy` builds its own image from
@@ -4344,6 +4346,10 @@ The one entry this check writes is the nested compositor's release binary,
 restored only when the `hashFiles` key matches,
 saved only by a run of `main` after a fresh build,
 and pruned under the `nested-compositor-v1` family.
+The key carries the runner's operating system and architecture,
+so a leg never restores a binary built for the other
+architecture,
+and the cache pruning groups each operating system and architecture under a family of its own.
 
 #### The record
 
@@ -6793,7 +6799,9 @@ and `.github/actions/release-rust-tests/action.yml` runs the steps of the push c
 in the same order,
 saving no cache and writing no record step.
 
-- The IDE release's `tests` job and both legs of its `build` job run on Namespace machines of 16 processors and 32 GiB,
+- The IDE release's `tests` and `build` jobs have an `x64` and an `arm64` leg each.
+  The `arm64` legs run on GitHub's `ubuntu-24.04-arm`.
+  The `x64` legs run on Namespace machines of 16 processors and 32 GiB,
   Ubuntu 24.04 with the privileged container feature and no cache volume or cache label,
   and every run stays on GitHub's runner while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`.
   `.github/actions/namespace-machine-setup` prepares each machine with `caches: 'false'` and `containers: 'true'`.

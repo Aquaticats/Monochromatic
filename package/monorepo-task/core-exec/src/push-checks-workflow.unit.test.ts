@@ -2024,7 +2024,7 @@ await describe({
             /**
              The key both cache steps use.
              */
-            const keyLine = `key: nested-compositor-v1-\${{ runner.os }}-\${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}`;
+            const keyLine = `key: nested-compositor-v1-\${{ runner.os }}-\${{ runner.arch }}-\${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}`;
             /**
              The restore step and its lines without indentation.
              */

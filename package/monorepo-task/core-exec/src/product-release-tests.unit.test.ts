@@ -440,7 +440,13 @@ await describe({
              The expression that picks the tests job's machine.
              */
             const testsRunsOn = ((typeof tests['runs-on']) === 'string') ? tests['runs-on'] : '';
+            expect((tests.strategy?.matrix?.include ?? [])
+              .map(function archOf(entry: Readonly<Record<string, unknown>>,): unknown {
+                return entry.arch;
+              },),).toEqual(['x64', 'arm64',],);
+            expect(testsRunsOn,).toContain("matrix.arch == 'arm64'",);
             expect(testsRunsOn,).toContain("vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true'",);
+            expect(testsRunsOn,).toContain("'ubuntu-24.04-arm'",);
             expect(testsRunsOn,).toContain("'ubuntu-latest'",);
             expect(testsRunsOn,).toContain('nscloud-ubuntu-24.04-amd64-16x32-with-features',);
             expect(testsRunsOn,).toContain('namespace-features:container.privileged=true',);
@@ -659,6 +665,7 @@ await describe({
             expect(steps[tools]?.with?.tools,).toBe(repoSetup.with?.tools,);
             expect(steps[cache]?.with?.path,).toBe(restore.with?.path,);
             expect(steps[cache]?.with?.key,).toBe(restore.with?.key,);
+            expect(steps[cache]?.with?.key,).toContain('\${{ runner.arch }}',);
             expect(steps[evidence]?.if,).toContain('steps.rust-tests.outcome == \'failure\'',);
             expect(setup.with,).toBeUndefined();
             expect(text,).not.toContain('actions/cache/save',);
