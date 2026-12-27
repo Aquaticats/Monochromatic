@@ -667,6 +667,174 @@ fn a_slot_a_destruction_plan_names_is_the_removals_own() {
 }
 
 /// What:
+///  A pending removal whose plan records a loss and whose clone carries no mount request resumes
+///  rather than refusing as unmounted.
+/// Why:
+///  A removal killed after its first snapshot leaves the plan's standing unmount record and no request on the clone,
+///  and a later mount-back would have written a mount request the rule refuses.
+#[test]
+fn a_pending_removal_whose_clone_carries_no_request_resumes_on_the_standing_plan() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("resumed-plan-no-request");
+    let line: PlanAttempt = fixture.a_line_of_the_plan(
+        OWN_SNAPSHOT,
+        OWN_GUID,
+        OWN_CREATETXG,
+        0,
+        SnapshotOutcome::Destroyed,
+    );
+    let _plan: PathBuf = fixture.plant_a_plan(HeadWord::Present, vec![line]);
+    let mounts: ScriptedMountTable = nothing_is_mounted();
+    let intents: ScriptedIntent = no_intent_asked();
+    let sources: SlotReadingSources<'_> = SlotReadingSources {
+        mounts: &mounts,
+        intents: &intents,
+    };
+    let answer: BoundSlotRemovalAnswer = the_removal_with(
+        &TheSlotRemoval {
+            target: fixture.slot_path.as_path(),
+            common_dir: fixture.common_dir.as_path(),
+            force: RemovalForce::none(),
+            cleanliness: &AWorktreeNoControlMayRead,
+            forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
+        },
+        &TheRemovalsReadings {
+            reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
+            sources: &sources,
+        },
+    )
+    .expect("a standing plan with no mount request resumes the removal");
+    assert!(
+        !answer.stderr.contains("is unmounted from its slot"),
+        "the standing plan is not refused as unmounted: {}",
+        answer.stderr
+    );
+    assert!(
+        answer
+            .stderr
+            .contains("a whole managed clone is bound to this slot"),
+        "the removal runs rather than refusing at the slot gate: {}",
+        answer.stderr
+    );
+    remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// What:
+///  A pending removal whose plan head is requested or unknown and whose clone the pool proves gone
+///  goes on to the removal rather than refusing as unmounted.
+/// Why:
+///  The head destroy can die after the pool destroyed the clone and before the plan says gone,
+///  and then no request survives on the clone to read,
+///  so the refused request must not send the person to a cancel that cannot restore it.
+#[test]
+fn a_pending_removal_whose_head_may_be_gone_and_whose_clone_is_gone_goes_on() {
+    for head in [HeadWord::Requested, HeadWord::Unknown] {
+        let fixture: RemovalFixture =
+            RemovalFixture::healthy(&format!("pending-gone-{}", head.word()));
+        let mut gone: ScriptedPool = fixture.healthy_pool();
+        gone.identities
+            .retain(|(name, _identity)| return name.as_str() != CLONE);
+        let _plan: PathBuf = fixture.plant_a_plan(head, Vec::new());
+        let mounts: ScriptedMountTable = nothing_is_mounted();
+        let intents: ScriptedIntent = no_intent_asked();
+        let sources: SlotReadingSources<'_> = SlotReadingSources {
+            mounts: &mounts,
+            intents: &intents,
+        };
+        let probe = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::ScriptedDatasetProbe::of(&gone);
+        let answer: BoundSlotRemovalAnswer = the_removal_with(
+            &TheSlotRemoval {
+                target: fixture.slot_path.as_path(),
+                common_dir: fixture.common_dir.as_path(),
+                force: RemovalForce::none(),
+                cleanliness: &AWorktreeNoControlMayRead,
+                forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+                compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
+            },
+            &TheRemovalsReadings {
+                reads: RemovalReads::ScriptedWithProbe {
+                    pool: &gone,
+                    probe: &probe,
+                },
+                sources: &sources,
+            },
+        )
+        .expect("a pending removal whose clone is proved gone goes on to the removal");
+        assert!(
+            !answer.stderr.contains("is unmounted from its slot"),
+            "the proved-gone plan is not refused as unmounted: {}",
+            answer.stderr
+        );
+        assert!(
+            answer
+                .stderr
+                .contains("a whole managed clone is bound to this slot"),
+            "the removal runs rather than refusing at the slot gate: {}",
+            answer.stderr
+        );
+        remove(fixture.common_dir.parent().expect("the fixture root"));
+    }
+}
+
+/// What:
+///  A pending removal whose clone the pool does not prove gone refuses with the pool's unanswered read,
+///  not as an unmounted clone,
+///  and destroys nothing.
+/// Why:
+///  An exported pool or a failed read proves nothing either way,
+///  so the refusal names that question and leaves every file and record standing.
+#[test]
+fn a_pending_removal_whose_pool_does_not_answer_refuses_and_destroys_nothing() {
+    for head in [HeadWord::Requested, HeadWord::Unknown] {
+        let fixture: RemovalFixture =
+            RemovalFixture::healthy(&format!("pending-silent-{}", head.word()));
+        let plan: PathBuf = fixture.plant_a_plan(head, Vec::new());
+        let before: Vec<(String, Option<Vec<u8>>)> = the_tree(fixture.common());
+        let mounts: ScriptedMountTable = nothing_is_mounted();
+        let intents: ScriptedIntent = no_intent_asked();
+        let sources: SlotReadingSources<'_> = SlotReadingSources {
+            mounts: &mounts,
+            intents: &intents,
+        };
+        let refusal: BoundSlotRemovalAnswer = the_removal_with(
+            &TheSlotRemoval {
+                target: fixture.slot_path.as_path(),
+                common_dir: fixture.common_dir.as_path(),
+                force: RemovalForce::none(),
+                cleanliness: &AWorktreeNoControlMayRead,
+                forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+                compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
+            },
+            &TheRemovalsReadings {
+                reads: RemovalReads::Unreadable("the pool did not answer"),
+                sources: &sources,
+            },
+        )
+        .expect("a pool that does not answer refuses the removal");
+        assert_eq!(refusal.code, REFUSED_EXIT_CODE);
+        assert!(
+            refusal
+                .stderr
+                .contains("the storage pool did not answer whether the clone bound to the slot"),
+            "the refusal names the pool's unanswered question: {}",
+            refusal.stderr
+        );
+        assert!(
+            !refusal.stderr.contains("is unmounted from its slot"),
+            "the refusal does not call the clone unmounted: {}",
+            refusal.stderr
+        );
+        assert_eq!(
+            the_tree(fixture.common()),
+            before,
+            "the refusal destroyed nothing"
+        );
+        assert!(plan.exists(), "the plan stands");
+        remove(fixture.common_dir.parent().expect("the fixture root"));
+    }
+}
+
+/// What:
 ///  A `git worktree remove` that names a bound slot is refused in every spelling Git accepts,
 ///  the double force included,
 ///  because `SPEC.md` exempts none and Git's own lock hint names `-f -f`.
@@ -2397,6 +2565,7 @@ fn an_intent_request(operation: MountOperation) -> ScriptedIntent {
 #[test]
 fn a_plan_that_records_a_loss_does_not_resume_while_unmounted() {
     let fixture: RemovalFixture = RemovalFixture::healthy("resumed-plan-loss-unmounted");
+    let pool: ScriptedPool = fixture.healthy_pool();
     let line: PlanAttempt = fixture.a_line_of_the_plan(
         "worktree-own",
         OWN_GUID,
@@ -2411,6 +2580,7 @@ fn a_plan_that_records_a_loss_does_not_resume_while_unmounted() {
         mounts: &mounts,
         intents: &intents,
     };
+    let probe = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::ScriptedDatasetProbe::of(&pool);
     let refusal: BoundSlotRemovalAnswer = the_removal_with(
         &TheSlotRemoval {
             target: fixture.slot_path.as_path(),
@@ -2421,7 +2591,10 @@ fn a_plan_that_records_a_loss_does_not_resume_while_unmounted() {
             compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
         },
         &TheRemovalsReadings {
-            reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
+            reads: RemovalReads::ScriptedWithProbe {
+                pool: &pool,
+                probe: &probe,
+            },
             sources: &sources,
         },
     )

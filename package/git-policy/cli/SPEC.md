@@ -8422,7 +8422,9 @@ and `README.md`'s passage says the same in a person's words):
   because a Git command can mount a clone back after an earlier removal was killed.
   An unmounted resume goes on when the clone's standing desired-state request is still the unmount request the plan records,
   matched by nonce,
-  loss or no loss;
+  loss or no loss,
+  or when the clone carries no standing request,
+  because no later mount request was written over the plan's unmount;
   when the standing request is a mount,
   cannot be read,
   or belongs to another run,

@@ -142,6 +142,28 @@ pub(super) fn unproved_slot_sentence(
 }
 
 /// What:
+///  The sentence one refusal prints where the pool did not answer whether a pending removal's clone is gone.
+/// Why:
+///  An unreadable pool or a failed read leaves the slot and its records standing,
+///  and the refusal names the pool question rather than an unmounted clone,
+///  because the clone may already be gone from the pool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sentence = anUnprovedClonesAbsenceSentence('one', 'the pool device is absent');
+/// ```
+pub(super) fn an_unproved_clones_absence_sentence(
+    slot: &str,
+    reason: &str,
+) -> String {
+    let operand_slot: String =
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(slot.as_bytes());
+    return format!(
+        "`git worktree remove` is refused: the storage pool did not answer whether the clone bound to the slot `{slot}` still stands ({reason}), so nothing proves this removal would not lose a managed clone's slot. Nothing was removed and Git did not run. Ways forward: import or repair the pool if it is exported or not answering, then run `git worktree remove -- {operand_slot}` again."
+    );
+}
+
+/// What:
 ///  The sentence one refusal prints where the slot's add set its clone aside and its checkout did not finish.
 /// Why:
 ///  The slot holds a half-filled checkout that Git's own removal without force refuses,
