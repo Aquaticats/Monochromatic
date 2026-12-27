@@ -37,9 +37,9 @@ in one file for the whole account:
   // Everything is a regex and has to fit the whole text.
   // "in" are the folders of projects. ~ is your home folder.
   "allowed": [
-    { "name": "HCLOUD_LOCATION", "value": ["[a-z]{3}[0-9]"], "in": ["~/work/.*"] },
+    { "name": ["HCLOUD_LOCATION"], "value": ["[a-z]{3}[0-9]"], "in": ["~/work/.*"] },
     {
-      "name": "AWS_PROFILE",
+      "name": ["ACLOUDVENDOR_PROFILE", "BCLOUDVENDOR_PROFILE"],
       "value": ["production", "staging"],
       "in": ["~/work/customer-a", "~/work/customer-b"]
     }
@@ -52,16 +52,18 @@ and after leaving it is what it was before.
 
 ## How it decides
 
-- **An entry has one name and lists for the rest.**
-  The owner chose that on 2026-12-27:
-  "One name (regex),
-  regex[] for each of the rest.
-  Always regex."
-  With a list of names,
-  every name would go with every value,
-  also where nobody meant it.
-- A variable is set when one entry fits its name,
-  one of its values fits and one of its folders is that of the project.
+- **An entry is three lists of regexes:**
+  names,
+  values and folders.
+  The owner first wanted one name,
+  and changed that on 2026-12-27:
+  "you might want to have ACLOUDVENDOR_PROFILE and BCLOUDVENDOR_PROFILE all allowed the same thing
+  and this would get error prone with regex non-capturing groups."
+  Every name of an entry goes with every one of its values.
+  So names stand together only when they may have the same values,
+  and `folder-variables doctor` shows for each name what it may be.
+- A variable is set when one entry has a name,
+  a value and a folder that fit.
   Nobody is asked about a project,
   and there is no list of trusted ones.
 - **Every entry has to say in which folders it counts.**
@@ -72,7 +74,16 @@ and after leaving it is what it was before.
   by its real path,
   so a link into an allowed folder does not help a project elsewhere.
   Whoever wants a value everywhere writes `.*`.
-- What no pair allows is not set.
+- **A name can have several entries,**
+  each with values and folders of its own.
+  The owner's example is a program that may be `prod` or `abTesting` in some folders
+  and only `abTesting` or `staging` in others.
+  One entry that fits is enough,
+  so entries add up and none takes away what another allows.
+  Where the folders of two entries overlap,
+  the values of both count there,
+  and `folder-variables doctor` says which entry allowed a value.
+- What no entry allows is not set.
   The terminal says so once and shows the line that would allow exactly this name and this value.
   The program never writes that line itself.
 - Without the file of the person nothing is ever set.
@@ -94,7 +105,7 @@ and after leaving it is what it was before.
   They count only when a pair names them letter by letter,
   as those that run code.
 - **A pattern that allows more than it seems is pointed out.**
-  `folder-variables check` names a value that fits any text,
+  `folder-variables doctor` names a value that fits any text,
   and a dot in the name of a site that is not written `[.]`.
   The pair counts all the same.
 - `PATH` is not set,
@@ -102,6 +113,98 @@ and after leaving it is what it was before.
 - The nearest file from the current folder upwards counts,
   and only that one.
   So a worktree has its own.
+
+## What a value can be
+
+```jsonc
+// ~/work/some-project/.folder-variables.jsonc
+{
+  "HCLOUD_LOCATION": "nbg1",
+  "TEST_DATABASE": "app_${USER}",
+  "KUBECONFIG": "${configDir}/kubeconfig.yaml",
+  "NODE_OPTIONS": { "append": "--max-old-space-size=4096", "separator": " " }
+}
+```
+
+**Inserting**
+(the owner chose "Variables and folder" on 2026-12-27).
+A file that several people or worktrees share cannot know who uses it and where it is.
+
+- `${NAME}` is a variable as it was before the project,
+  and `${configDir}` is always the folder that holds the project's file.
+  The owner chose that name,
+  as it "avoids mistaking it for a PROJECT or some other env var",
+  and TypeScript has
+  [the same one](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-5.html)
+  for the folder of a `tsconfig.json`.
+  Other variables of the same file are not seen,
+  and nothing carries over from one project into the next.
+- There are no commands,
+  functions or default values.
+  A dollar sign means something only before a brace,
+  and `$${NAME}` stands for the text `${NAME}`.
+- **The pattern checks the finished value.**
+  Otherwise a project could copy a key into a variable that goes somewhere else.
+- When a variable to insert is not there,
+  nothing is set and the terminal says which one is missing.
+- Messages show the text of the file and never what was inserted,
+  except for the folder of the project.
+- The line that would allow a value has a gap for each inserted variable,
+  such as `app_<what USER may be>`,
+  and never `.*`.
+  Copied as it is,
+  it allows nothing,
+  so the person has to think about what belongs there.
+- A value is worked out on entering.
+  A later change of the inserted variable counts after the next `cd` into the project.
+
+**Appending**
+(the owner asked "Should we only support append but not prepend?",
+and Claude agreed).
+
+- `append` puts a text behind what is there,
+  with the `separator` between them:
+  a space,
+  a colon,
+  a comma or a semicolon.
+  When the variable was empty or not there,
+  the text stands alone,
+  because an empty part means the current folder in some lists of folders.
+- **The pattern checks only the new text.**
+  `NODE_OPTIONS` is why:
+  `--max-old-space-size` sets the memory,
+  and `--import` in the same variable runs code.
+  With `--max-old-space-size=[0-9]+` a person allows the one and not the other.
+- On leaving,
+  only that text is taken out,
+  also when something else was added meanwhile.
+- There is no `prepend`.
+  In a list of options the last one counts,
+  so an appended one takes effect.
+  In a list of folders the first one counts,
+  so the person's own stay in front.
+- Who needs the front inserts the variable,
+  as in `"${configDir}/lib:${PKG_CONFIG_PATH}"`,
+  and then has to write a pattern for the whole value.
+  The owner wants that effort:
+  "because prepending is arguably more risky here
+  and this would make writing more intentional and knowledge-driven."
+
+## What `folder-variables doctor` says
+
+The name is the one that `secret doctor` and `wfwc doctor` have,
+and that people know from `mise doctor`,
+`brew doctor` and `npm doctor`.
+It changes nothing.
+
+- What is not in order:
+  the hook is not loaded in this terminal,
+  a file cannot be read or has a mistake,
+  or a pattern allows more than it seems.
+- What the project of the current folder gets,
+  what it does not get and why.
+  A value that is not allowed is no fault,
+  because that is what the file of the person is for.
 
 ## What must hold
 

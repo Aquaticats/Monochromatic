@@ -295,7 +295,12 @@ fn chip_in(
     } else if let Some(model) = text_in(&device.join("model")) {
         (model, chip, Owner::Board)
     } else if starts_like(&name, &BOARD_CHIPS) {
-        ("Motherboard".to_string(), chip, Owner::Board)
+        // The whole word leaves no room for the value in a graph of the first size.
+        (
+            "Board".to_string(),
+            format!("On the motherboard, sensor chip {name}"),
+            Owner::Board,
+        )
     } else if let Some(connection) = connection_of(&place) {
         (connection.clone(), chip, Owner::Network(connection))
     } else if starts_like(&name, &WIFI_CHIPS) {

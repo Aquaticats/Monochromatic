@@ -152,6 +152,8 @@ open -g -a /Applications/UTM.app ${posixQuote(bundle,)}
 
  @param cpus - processors the copy gets
 
+ @param display - whether the copy's bundle carries one display device
+
  @param folder - attempt folder the maker records its process in
 
  @param key - the copy's own keypair, private key path and public key line
@@ -178,6 +180,7 @@ export async function makeUtmMachine({
   baseBundle,
   bundle,
   cpus,
+  display = false,
   folder,
   key,
   macAddress,
@@ -190,6 +193,7 @@ export async function makeUtmMachine({
   readonly baseBundle: string;
   readonly bundle: string;
   readonly cpus: number;
+  readonly display?: boolean;
   readonly folder: string;
   readonly key: {
     readonly privateKeyPath: string;
@@ -220,6 +224,7 @@ ssh_pwauth: false
   const plist = utmConfigPlist({
     cpus,
     diskPath: 'disk.raw',
+    display,
     efiVariableStorePath: 'efi_vars.fd',
     macAddress,
     memoryMiB,

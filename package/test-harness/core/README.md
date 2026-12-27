@@ -63,7 +63,8 @@ and refuses an element with nothing opaque behind it.
 is for tests that start a server:
 `addressPrintedAfter` reads its output up to the line that names the address,
 keeps reading afterwards,
-and fails with everything printed when the server ends first.
+fails with everything printed when the server ends first,
+and names the line it read when what follows the words is no address.
 
 ## A web page's first answer against an empty page
 

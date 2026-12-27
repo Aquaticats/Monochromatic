@@ -63,39 +63,42 @@ await describe({
       },
     },),
     it({
-      name: 'defect: an into call whose root merge goes to mergeOthers silently leaves the target unchanged',
-      // Excluded region: into plans never set mergeRecords to false or maxDepth to 0 (src/options-arbitraries.ts).
-      // Cause: customizedDeepmergeInto in src/deepmerge-into.ts wraps the target as { value: target }; mergeOthersInto
-      // in src/defaults/general.ts only reassigns wrapper.value, and the wrapper is dropped.
+      name: 'defect: a partial metaDataUpdater call drops the previous step parents',
+      // Not generated: option plans never call utils.metaDataUpdater directly.
+      // Cause: updateHierarchyMeta in src/utils.ts returns only key, values, result and hierarchy when
+      // mergeInfo.parents is undefined, though API.md says parents is only overwritten on a full merge step.
       fn: async () => {
         /**
-         Target of `mergeRecords: false`; `deepmergeCustom` gives `{ b: 2 }`.
+         Metadata seen at the nested key and the partial update it returned.
          */
-        const recordsOff: Record<string, unknown> = { a: 1, };
-        target.deepmergeIntoCustom({ mergeRecords: false, },)(recordsOff, { b: 2, },);
-        expect(recordsOff,).toEqual({ a: 1, },);
-        expect(target.deepmergeCustom({ mergeRecords: false, },)({ a: 1, }, { b: 2, },),).toEqual({ b: 2, },);
-
+        const observed: unknown[] = [];
         /**
-         Target of `maxDepth: 0`.
+         Merge whose nested record merge calls utils.metaDataUpdater partially.
          */
-        const depthZero: Record<string, unknown> = { a: 1, };
-        target.deepmergeIntoCustom({ maxDepth: 0, },)(depthZero, { b: 2, },);
-        expect(depthZero,).toEqual({ a: 1, },);
-
-        /**
-         Array target of `mergeArrays: false`.
-         */
-        const arraysOff = [1,];
-        target.deepmergeIntoCustom({ mergeArrays: false, },)(arraysOff, [2,],);
-        expect(arraysOff,).toEqual([1,],);
-
-        /**
-         FastUnsafe target of `mergeRecords: false`.
-         */
-        const fastOff: Record<string, unknown> = { a: 1, };
-        target.deepmergeIntoFastUnsafeCustom({ mergeRecords: false, },)(fastOff, { b: 2, },);
-        expect(fastOff,).toEqual({ a: 1, },);
+        const merge = target.deepmergeCustom({
+          mergeRecords: function capture(_values, utils, meta,) {
+            if ((meta !== undefined) && (Reflect.get(meta, 'key',) === 'child')) {
+              observed.push(meta, utils.metaDataUpdater(meta, {
+                key: 'probe',
+                result: 2,
+                values: [1,],
+              },),);
+            }
+            return utils.actions.defaultMerge;
+          },
+        },);
+        merge({ parent: { child: { a: 1, }, }, }, { parent: { child: { b: 2, }, }, },);
+        const before = observed[0] as object;
+        const updated = observed[1] as object;
+        expect(Reflect.get(before, 'parents',),).toEqual([
+          { child: { a: 1, }, },
+          { child: { b: 2, }, },
+        ],);
+        expect(Reflect.get(updated, 'parents',),).toBeUndefined();
+        expect(Reflect.get(updated, 'key',),).toBe('probe',);
+        expect(Reflect.get(updated, 'values',),).toEqual([1,],);
+        expect(Reflect.get(updated, 'result',),).toBe(2,);
+        expect(Reflect.get(updated, 'hierarchy',),).toBe(Reflect.get(before, 'hierarchy',),);
       },
     },),
     it({
@@ -117,9 +120,9 @@ await describe({
       },
     },),
     it({
-      name: 'intent question: a container in only one input, or at maxDepth, never reaches its custom merge function',
-      // Pinned by the model: one value, or depth >= maxDepth, goes to mergeOthers (src/options-model.ts, mergeAt).
-      // Cause: mergeUnknowns in src/deepmerge.ts calls mergeOthers for a single value and at the depth limit.
+      name: 'documented: a container in only one input goes to mergeOthers, and at maxDepth same-kind values go to onMaxDepth',
+      // API.md: a single non-cyclic value uses mergeOthers without consulting maxDepth; same-kind values
+      // at the cap use onMaxDepth or throw. Pinned by src/options-model-core.ts.
       fn: async () => {
         /**
          De-duplicating array merge, a typical custom mergeArrays.
@@ -134,19 +137,27 @@ await describe({
         expect(dedupe({ a: [1, 1,], }, { b: [2, 2,], },),).toEqual({ a: [1, 1,], b: [2, 2,], },);
 
         /**
-         Kinds mergeOthers received, recorded to show it gets containers.
+         Kinds onMaxDepth and mergeOthers received at the cap and beside it.
          */
-        const seen: string[] = [];
+        const capped: string[] = [];
+        const mergedOthers: string[] = [];
         target.deepmergeCustom({
           maxDepth: 1,
           mergeOthers: function record(values: readonly unknown[], utils: ActionUtils,) {
-            seen.push(values.map(function kindName(value,) {
+            mergedOthers.push(values.map(function kindName(value,) {
+              return Array.isArray(value,) ? 'array' : typeof value;
+            },).join(',',),);
+            return utils.actions.defaultMerge;
+          },
+          onMaxDepth: function handle(values: readonly unknown[], utils: ActionUtils,) {
+            capped.push(values.map(function kindName(value,) {
               return Array.isArray(value,) ? 'array' : typeof value;
             },).join(',',),);
             return utils.actions.defaultMerge;
           },
         },)({ r: { x: 1, }, l: [1,], }, { r: { y: 2, }, },);
-        expect(seen,).toEqual(['object,object', 'array',],);
+        expect(capped,).toEqual(['object,object',],);
+        expect(mergedOthers,).toEqual(['array',],);
       },
     },),
     it({

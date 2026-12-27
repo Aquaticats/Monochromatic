@@ -29,7 +29,7 @@ import {
   childrenOf,
   isContainer,
 } from './alias-walk.ts';
-import { kindOf, } from './model.ts';
+import { kindOf, } from './model-value-kind.ts';
 
 /**
  Verdict of one check.

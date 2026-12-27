@@ -13,6 +13,22 @@
 //! // duplicate-prose-command.test.ts: build a fixture repo and a stand-in file-enforcer on PATH
 //! ```
 
+/// Import the reader of JSON with comments.
+/// What:
+///     `parse_jsonc_as` belongs to this repository's own library for JSON with comments and trailing commas.
+///     It turns such a text into any type that can be read from JSON.
+/// Why:
+///     The repository's settings carry a reason above each entry as a comment,
+///     which `serde_json` refuses,
+///     and one test reads the paired names out of them.
+///     The program reads its settings with this same function,
+///     so the test and the program see the same names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseJsoncAs } from '@monochromatic-dev/jsonc-edit-core-ts';
+/// ```
+use monochromatic_jsonc_edit::parse_jsonc_as;
 /// Import the JSON value reader for checking printed lines.
 /// What:
 ///     `serde_json::Value` reads each stdout line and lets a test inspect `path`,
@@ -383,6 +399,82 @@ const EMPTY_OUTPUTS: &str = ":";
 /// const REPOSITORY_SETTINGS = readFileSync('../../../../duplicate-prose.config.jsonc', 'utf8');
 /// ```
 const REPOSITORY_SETTINGS: &str = include_str!("../../../../duplicate-prose.config.jsonc");
+
+/// What:
+///     `fn files_the_paired_names_need() -> Vec<String>` reads the pairs out of `REPOSITORY_SETTINGS`
+///     and gives one file for each name in them.
+///     A name that ends in `/` stands for a folder,
+///     so its file is `page.mdx` inside that folder.
+///     The texts are `String`,
+///     which owns its characters,
+///     and not `&str`,
+///     which only borrows them,
+///     because the path inside a folder is put together here.
+/// Why:
+///     The program refuses settings that name a file Git does not track,
+///     so a fixture with the repository's settings has to hold every name in them.
+///     Reading the names from the settings keeps the test right when somebody adds a pair.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function filesThePairedNamesNeed(): string[] {
+///   return parseJsonc(REPOSITORY_SETTINGS).neverComparedPairs
+///     .flat()
+///     .map((name) => name.endsWith('/') ? `${name}page.mdx` : name);
+/// }
+/// ```
+fn files_the_paired_names_need() -> Vec<String> {
+    // What:     `parse_jsonc_as(...)` gives `Result<Value, _>`: the parsed settings or an error.
+    //           `.expect("...")` takes the settings out and stops the test with that text on an error.
+    // Why:      Settings that cannot be read are a mistake in the repository, and the test should say so.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const settings: unknown = parseJsonc(REPOSITORY_SETTINGS);
+    // ```
+    let settings: Value =
+        parse_jsonc_as(REPOSITORY_SETTINGS).expect("the repository settings can be read");
+    // What:     `Vec::new()` makes an empty growable list; `mut` allows adding to it.
+    // Why:      It collects one file for each name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const files: string[] = [];
+    // ```
+    let mut files: Vec<String> = Vec::new();
+    // What:     `.as_array()` gives `Some(list)` when the JSON value is a list and `None` when it is not.
+    // Why:      Each entry of the list is one pair.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const pair of settings.neverComparedPairs) {
+    // ```
+    for pair in settings["neverComparedPairs"]
+        .as_array()
+        .expect("the settings list pairs")
+    {
+        // Each pair is a list of two names.
+        for name in pair.as_array().expect("a pair is a list of names") {
+            // `.as_str()` borrows the text of a JSON string and gives `None` for any other value.
+            let listed: &str = name.as_str().expect("a name in a pair is text");
+            if listed.ends_with('/') {
+                // What:     `format!("{listed}page.mdx")` builds a new owned text, like a template literal.
+                //           The `!` marks a macro, which is code that writes code while the program is built.
+                // Why:      Git tracks files and no folders, so the folder needs a page to exist for Git.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // files.push(`${listed}page.mdx`);
+                // ```
+                files.push(format!("{listed}page.mdx"));
+            } else {
+                // `String::from(listed)` copies the borrowed text into one the list owns.
+                files.push(String::from(listed));
+            }
+        }
+    }
+    return files;
+}
 
 /// What:
 ///     A fixture config with one pattern and one pair,
@@ -794,17 +886,13 @@ fn agent_skills_are_scanned_and_generated_copies_are_left_to_the_generated_list(
         ".factory/skills/css/SKILL.md",
         format!("{}\n", enough_words("factory")).as_str(),
     );
-    // The repository settings name these files and the folders of these pages in pairs,
-    // so the fixture tracks them as empty Markdown.
-    let paired: [&str; 5] = [
-        "AGENTS.md",
-        "doc/philosophy/agents.md",
-        "package/ssg/aquati.cat/src/content/ca/page.mdx",
-        "package/ssg/aquati.cat/src/content/en/page.mdx",
-        "package/ssg/aquati.cat/src/content/zh/page.mdx",
-    ];
-    for path in paired {
-        fixture.write(path, "");
+    // The program refuses settings that name an untracked file,
+    // so the fixture tracks every name of the settings' pairs as an empty file.
+    // A name stands in several pairs, and writing or adding its file again changes nothing.
+    let paired: Vec<String> = files_the_paired_names_need();
+    // `&paired` lends the list to the loop, so the second loop can read it again.
+    for path in &paired {
+        fixture.write(path.as_str(), "");
     }
     fixture.stand_in(
         "printf '%s\\n' '{\"type\":\"outputs\",\"code\":\"generated-path\",\"path\":\".claude/skills/css/SKILL.md\",\"wholeFile\":true}' '{\"type\":\"outputs\",\"code\":\"generated-path\",\"path\":\".factory/skills/css/SKILL.md\",\"wholeFile\":true}'",
@@ -817,8 +905,8 @@ fn agent_skills_are_scanned_and_generated_copies_are_left_to_the_generated_list(
         ".claude/skills/css/SKILL.md",
         ".factory/skills/css/SKILL.md",
     ]);
-    for path in paired {
-        fixture.git(&["add", "--", path]);
+    for path in &paired {
+        fixture.git(&["add", "--", path.as_str()]);
     }
     let path: OsString = fixture.path_with_stand_in();
     let output: Output = fixture.run(path.as_os_str());

@@ -74,12 +74,68 @@ use super::what_every_verb_prints::{
     warn_older_locks,
 };
 
+/// Imports the plan reader,
+/// so the folder list is built from the plan the checkout holds now.
+use super::super::plan::read_plan;
+/// Imports the scope kind,
+/// so the machine-global scope skips the checkout's folder list.
+use super::super::scope::ScopeKind;
+/// Imports the folder list builder and writer from `super::super::the_folders_a_checkout_adds_to_path`.
+use super::super::the_folders_a_checkout_adds_to_path::{
+    folders_for_plan,
+    write_list_if_changed,
+};
+/// Imports the allowed-list writer from `super::super::the_lists_a_person_allowed`.
+use super::super::the_lists_a_person_allowed::allow_list;
 /// Imports the write that leaves the marker a finished install announces itself by.
 use super::super::the_marker_an_install_leaves::leave_the_marker;
 
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
+/// What:
+/// Writes the checkout's folder list when it changed and copies that list to this checkout's allowed copy.
+/// Why:
+/// `chromapm install` is a person's command on this checkout,
+/// so it both writes the list the shell hooks read and copies the exact bytes it just wrote;
+/// a list that came with a downloaded project never comes through here until a person runs it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeAndAllowTheFoldersList(scope: Scope, env: EnvMap): void {
+///   if (scope.kind !== 'repo') return
+///   const plan = readPlan(scope.kind, scope.planFile)
+///   const folders = foldersForPlan(scope, plan)
+///   const written = writeListIfChanged(scope, folders)
+///   allowList(env, scope.home, scope.root, written.bytes)
+///   reportLine(...)
+/// }
+/// ```
+fn write_and_allow_the_folders_list(
+    scope: &Scope,
+    env: &EnvMap,
+) -> Result<(), crate::toolchain::error::ToolchainError> {
+    if scope.kind != ScopeKind::Repo {
+        return Ok(());
+    }
+    let plan = read_plan(scope.kind, &scope.plan_file)?;
+    let folders = folders_for_plan(scope, &plan)?;
+    let written = write_list_if_changed(scope, &folders)?;
+    allow_list(env, &scope.home, &scope.root, &written.bytes)?;
+    if written.changed {
+        crate::notices::report_line(&format!(
+            "chromapm install: wrote the folders list {}",
+            shown_in_a_sentence(&written.file)
+        ));
+    } else {
+        crate::notices::report_line(&format!(
+            "chromapm install: folders list {} unchanged",
+            shown_in_a_sentence(&written.file)
+        ));
+    }
+    return Ok(());
+}
 
 /// What:
 /// Runs `install` with the arguments `matches` in `scope` and returns the exit code.
@@ -215,6 +271,17 @@ pub(super) fn install_verb(
                 shown_in_a_sentence(&scope.exposure_dir)
             ));
             crate::notices::report(&format_sync_report(&sync_report));
+            // What: the checkout's folder list and the allowance of the bytes this run wrote.
+            // Why: a project without tools still needs the list a shell hook reads after `cd`,
+            //  and a person's `chromapm install` is what allows the list on this computer.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // try { writeAndAllowTheFoldersList(scope, env) } catch (error) { return report(error) }
+            // ```
+            if let Err(error) = write_and_allow_the_folders_list(scope, env) {
+                return report(&error);
+            }
             // What: the marker an install leaves in its store once the install step has ended.
             // Why: the owner chose on 2026-12-04 that a path unit starts the cleanup pass when an install leaves this
             //  file, and that `install` starts nothing itself

@@ -409,6 +409,18 @@ Every machine gets a keypair of its own under `~/.local/share/mvm/utm/keys/<uuid
 `destroy --all`,
 `leftovers` and `--delete-after` work for it.
 
+`create --screen on` gives a Linux machine's bundle one display device;
+without it the bundle has none,
+as Linux guests get no screen by default.
+`mvm --backend utm screenshot <name> <file>` gives a PNG of a Linux machine's screen:
+its guest turns `/dev/fb0` into a PNG over SSH (32-bit BGRA,
+24-bit BGR or 16-bit RGB565 framebuffer),
+and mvm checks the PNG's signature and end chunk and writes it locally.
+A Linux machine without a display device or guest framebuffer is refused with one sentence naming the serial console (`mvm exec <name> -- <command>`) instead of writing an empty picture.
+UTM opens an on-screen window for a Linux machine with a display when it starts it;
+no setting of the bundle or of `utmctl start` kept that window closed,
+so the display is only added when the create asks for `--screen on`.
+
 `mvm --backend utm --host <alias> run-commit -- <command>` runs one command line
 in a checkout of the worktree's pushed commit on a fresh Linux machine made for that run,
 with `--vcpus` and `--memory` passed to `create` (which refuses a machine over half the Mac's available memory),
@@ -460,10 +472,19 @@ the helper gives the machine Apple's Virtualization framework network device,
 and `VZVirtualMachineConfiguration` offers a virtio socket device (`VZVirtioSocketDevice`) that something running in the guest would have to answer,
 which no helper does in macOS,
 so with the network device removed nothing here runs a command or copies a file inside it yet.
-`mvm --backend utm screenshot` does not take pictures of macOS machines yet:
-mvm's helper opens no window,
-and Apple's framework shows a screen in a `VZVirtualMachineView` (`Virtualization.framework` header `VZVirtualMachineView.h`),
-with no call that reads pixels a view did not show.
+`mvm --backend utm screenshot <name> <file>` gives a PNG of a macOS machine's screen:
+its helper opens an off-screen borderless `VZVirtualMachineView` window only when mvm leaves `screenshot.request` in the attempt folder,
+captures that view (`cacheDisplay`) and closes the window afterwards,
+so no host Screen Recording permission or dialog is needed and no window of the helper appears inside the screen;
+mvm checks the PNG's signature and end chunk and removes the request files from the Mac afterwards.
+When no console session is signed in as the machine starts
+(`CGSessionCopyCurrentDictionary` has no console session),
+the helper runs without any AppKit window and the picture is refused with one sentence saying nobody is signed in there;
+`MVM_MACOS_HELPER_NO_SESSION=1` makes the helper play that state for tests.
+A helper that is not running,
+does not answer in time,
+reports a capture failure,
+or leaves a cut-off PNG writes no file and the refusal quotes what was said.
 Not built yet for macOS machines:
 `--image` other than `macos`,
 `windows` or `ubuntu`,
@@ -5742,6 +5763,11 @@ A call starting while a base bake holds the Mac's hold waits up to four minutes 
 Only a missing,
 damaged or other-recipe base makes a call wait,
 with a line saying why and that making a base takes about four minutes.
+A base build killed in the middle,
+original or beside-named,
+is finished by the next command that needs a base:
+UTM stops and forgets its machine before the attempt folder goes,
+so a leftover row cannot outlive its folder.
 The Mac holds the maker's base and a run's machine together,
 and the fixed unit name and the host hold let only one base be made at a time.
 `mvm --backend utm run-commit` prepares its guest with the Arm recipe so it skips the install when the base's manifest matches.

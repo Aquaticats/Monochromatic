@@ -6,8 +6,22 @@
  @module
  */
 
+import {
+  stat,
+} from 'node:fs/promises';
+import {
+  join,
+  relative,
+  sep,
+} from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { errorCodeOf, } from './error-code-of.ts';
 import { isRecord, } from './read-pi-fields.ts';
+
+/**
+ How many tab-separated fields one built-file stamp holds: its path, size, modification time and inode.
+ */
+const STAMP_FIELD_COUNT = 4;
 
 //region The record of the last refresh
 
@@ -30,6 +44,12 @@ export type BuiltFilesStamp = {
    Each plugin's name against the fingerprint of the built file the refresh left, so a later reader can tell one build from another.
    */
   readonly files: Readonly<Record<string, string>>;
+
+  /**
+   Each plugin's name against the path, size, modification time and inode of its built file when the refresh ended, so a start can
+   ask one cheap question by stat alone and skip the walk and hashing when every file is still the one this record left.
+   */
+  readonly stamps?: Readonly<Record<string, string>>;
 };
 
 /**
@@ -74,6 +94,10 @@ export function readsAsBuiltFilesStamp({ text, }: { readonly text: string },): {
    The fingerprints the record names.
    */
   const {files} = parsed;
+  /**
+   The metadata stamps the record names, of another version of this record or none at all.
+   */
+  const {stamps} = parsed;
   if (((typeof head) !== 'string') || ((typeof refreshedAt) !== 'string')
     || (!isRecord(files,))) {
     return {};
@@ -87,11 +111,230 @@ export function readsAsBuiltFilesStamp({ text, }: { readonly text: string },): {
       fingerprints[name] = fingerprint;
     }
   }
+  /**
+   The metadata stamps as a map of plugin name to stamp text, when the record carries one.
+   */
+  const metadataStamps: Record<string, string> = {};
+  if (isRecord(stamps,)) {
+    for (const [name, stamp] of Object.entries(stamps,)) {
+      if ((typeof stamp) === 'string') {
+        metadataStamps[name] = stamp;
+      }
+    }
+  }
   return { stamp: {
     head,
     refreshedAt,
     files: fingerprints,
+    ...((isRecord(stamps,)) ? { stamps: metadataStamps, } : {}),
   }, };
+}
+
+/**
+ One plugin's built file as the record names it: the plugin's name and the file a build wrote.
+ */
+export type BuiltFileOfAPlugin = {
+  /**
+   The plugin's folder below the checkout, which the record keys on.
+   */
+  readonly name: string;
+
+  /**
+   The built file's absolute path.
+   */
+  readonly builtFile: string;
+};
+
+/**
+ The metadata stamp of one built file: its path below the checkout, size, modification time and inode.
+
+ @param mainCheckout - the checkout the built file belongs to
+
+ @param builtFile - the built file's absolute path
+
+ @returns the stamp, absent when no ordinary file is there
+
+ @example
+ ```ts
+ const { stamp } = await builtFileStampOf({ mainCheckout: '/repo', builtFile: '/repo/package/x/dist/index.mjs', });
+ ```
+ */
+async function builtFileStampOf({
+  mainCheckout,
+  builtFile,
+}: {
+  readonly mainCheckout: string;
+  readonly builtFile: string;
+},): Promise<{ readonly stamp?: string }> {
+  try {
+    /**
+     The built file's metadata, which needs no opening of the file.
+     */
+    const found = await stat(
+      builtFile,
+      { bigint: true, },
+    );
+    if (!found.isFile()) {
+      return {};
+    }
+    /**
+     The file's path below the checkout, with forward slashes whatever the platform's separator is.
+     */
+    const path = relative(
+      mainCheckout,
+      builtFile,
+    )
+      .split(sep,)
+      .join('/',);
+    return { stamp: `${path}\t${String(found.size,)}\t${String(found.mtimeNs,)}\t${String(found.ino,)}`, };
+  }
+  catch (error) {
+    if (errorCodeOf(error,) === 'ENOENT') {
+      return {};
+    }
+    throw error;
+  }
+}
+
+/**
+ The metadata stamps of every plugin's built file.
+
+ @param mainCheckout - the checkout the built files belong to
+
+ @param plugins - the plugins whose built files are stamped
+
+ @returns each plugin's name against its built file's stamp, at most one entry per plugin
+
+ @throws whatever a look gave other than a missing built file
+
+ @example
+ ```ts
+ const stamps = await builtFileStampsOf({ mainCheckout: '/repo', plugins, });
+ ```
+ */
+export async function builtFileStampsOf({
+  mainCheckout,
+  plugins,
+}: {
+  readonly mainCheckout: string;
+  readonly plugins: readonly BuiltFileOfAPlugin[];
+},): Promise<Record<string, string>> {
+  /**
+   What every plugin's built file answered.
+   */
+  const answers = await Promise.all(plugins.map(async function stampOf(plugin,) {
+    return {
+      name: plugin.name,
+      ...(await builtFileStampOf({
+        mainCheckout,
+        builtFile: plugin.builtFile,
+      },)),
+    };
+  },));
+  /**
+   The stamps, keyed by plugin name, with a missing built file left out.
+   */
+  const stamps: Record<string, string> = {};
+  for (const answer of answers) {
+    if (answer.stamp !== undefined) {
+      stamps[answer.name] = answer.stamp;
+    }
+  }
+  return stamps;
+}
+
+/**
+ Says whether every built file the record names still has the metadata stamp the record wrote.
+
+ @param mainCheckout - the checkout the built files belong to
+
+ @param stamps - the stamps the record holds, absent when it holds none
+
+ @param names - the plugin names the record's fingerprints name
+
+ @returns whether every named plugin has a stamp and its built file matches it now
+
+ @example
+ ```ts
+ const same = await builtFilesMatchStamps({ mainCheckout: '/repo', stamps, names: ['package/pi-plugin/x',], });
+ ```
+ */
+export async function builtFilesMatchStamps({
+  mainCheckout,
+  stamps,
+  names,
+}: {
+  readonly mainCheckout: string;
+  readonly stamps?: Readonly<Record<string, string>>;
+  readonly names: readonly string[];
+},): Promise<boolean> {
+  if (stamps === undefined) {
+    return false;
+  }
+  /**
+   The plugins the record's stamps cover.
+   */
+  const stampedNames = Object.keys(stamps,);
+  if (stampedNames.length !== names.length) {
+    return false;
+  }
+  /**
+   Whether each named plugin's built file still matches its stamp.
+   */
+  const matches = await Promise.all(names.map(async function matchesOne(name,) {
+    /**
+     The stamp the record holds for that plugin.
+     */
+    const stamp = stamps[name];
+    if (stamp === undefined) {
+      return false;
+    }
+    /**
+     The stamp's fields: path, size, modification time and inode.
+     */
+    const fields = stamp.split('\t',);
+    if (fields.length !== STAMP_FIELD_COUNT) {
+      return false;
+    }
+    /**
+     The four fields of one stamp: path, size, modification time and inode.
+     */
+    const [path, size, mtime, inode,] = fields;
+    if (path === undefined) {
+      return false;
+    }
+    if (size === undefined) {
+      return false;
+    }
+    if (mtime === undefined) {
+      return false;
+    }
+    if (inode === undefined) {
+      return false;
+    }
+    try {
+      /**
+       The built file's metadata now.
+       */
+      const found = await stat(
+        join(
+          mainCheckout,
+          path,
+        ),
+        { bigint: true, },
+      );
+      return found.isFile()
+        && (String(found.size,) === size)
+        && (String(found.mtimeNs,) === mtime)
+        && (String(found.ino,) === inode);
+    }
+    catch (error) {
+      // A built file that is gone or cannot be stat-ed is one the cheap question cannot prove unchanged.
+      void caughtValueText(error,);
+      return false;
+    }
+  },));
+  return matches.every(Boolean,);
 }
 
 /**

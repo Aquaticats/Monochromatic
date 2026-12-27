@@ -1,3 +1,4 @@
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { memoizeAsync, } from '@monochromatic-dev/kv-store-memoize/ts';
 import {
   defineHandler,
@@ -182,5 +183,15 @@ const server = serve(
   app,
   { port: PORT, },
 );
+
+try {
+  await server.ready();
+}
+catch (error: unknown) {
+  throw new Error(
+    `rss server could not listen on port ${String(PORT,)}: ${caughtValueText(error,)}`,
+    { cause: error, },
+  );
+}
 
 l.info(`listening on ${server.url}`,);

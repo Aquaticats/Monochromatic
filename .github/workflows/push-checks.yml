@@ -1959,6 +1959,28 @@ jobs:
   music-player-android-app:
     name: Android music player and Kotlin linter checks (${{ matrix.shard }}/${{ matrix.shards }})
     needs: plan
+# The Rust inputs of build.native and lint.clippy: every crate Cargo resolves by path from the app's native crate, the one
+# file outside them their sources name, Cargo's and Clippy's configuration and the tools' lock rows. Build outputs such as
+# app/src/main/jniLibs, rust/target and app/build stay out, and test.native is not keyed.
+    env:
+      ANDROID_APP_RUST_INPUTS: |-
+        .cargo/config.toml
+        chromapm.lock.json
+        clippy.toml
+        package/audio-file-facts/core-rust/**
+        package/file-read-ahead/core-rust/**
+        package/music-player/android-app/BUILD
+        package/music-player/android-app/rust/**
+        package/music-player/desktop-app/src/scale_library_tests.rs
+        package/music-player/paired-text/**
+        package/music-player/search-core/**
+        package/music-player/sound-output-recovery/**
+        package/music-player/truepeak-core/**
+        package/sound-engine/core-rust/**
+        package/speed-comparison-in-turns/core-rust/**
+        package/time-growth-with-input-size/core-rust/**
+        package/waiting-in-tests/core-rust/**
+        !**/target/**
 # Every host check of the Android app, in a job of its own, because no other job has an Android SDK, a JDK and a cross
 # compiler. The plan divides the app's tasks over two matrix legs of about equal time (ci-push-checks-android-app-shards.ts):
 # `test.unit.app` takes one leg alone, and the other runs the rest, with `test.instrumented.build` carrying its
@@ -2027,6 +2049,28 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           TOOLS: ${{ matrix.tools }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-toolchain.ts
+# The build outputs build.native makes, plus its mark: a cache hit lets build.native skip its cross-compile and leaves the
+# libraries in place for the APK build. hashFiles names the key, with no program of ours in it.
+      - name: Restore the Android app's Rust build
+        id: android-rust-build-restore
+        if: ${{ !cancelled() && needs.plan.outputs.check-music-player-android-app-runs == 'true' }}
+        continue-on-error: true
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: |
+            package/music-player/android-app/app/src/main/jniLibs
+            package/music-player/android-app/app/build/android-app-rust-part-build.native.txt
+          key: music-player-android-rust-v1-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles(env.ANDROID_APP_RUST_INPUTS) }}
+# The mark lint.clippy left: a cache hit skips compiling the same crates for Clippy, and the task prints the cached-pass
+# line its evidence reads.
+      - name: Restore the Android app's Clippy mark
+        id: android-rust-clippy-restore
+        if: ${{ !cancelled() && needs.plan.outputs.check-music-player-android-app-runs == 'true' }}
+        continue-on-error: true
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: package/music-player/android-app/app/build/android-app-rust-part-lint.clippy.txt
+          key: music-player-android-rust-v1-clippy-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles(env.ANDROID_APP_RUST_INPUTS) }}
 # Before the app's checks on the leg that holds the linter, so that the linter's verdict is in the log early and a job
 # that reaches its time limit has given it. The linter runs on the detekt leg so both share the linter Gradle build.
       - name: Test the Kotlin linter
@@ -2084,6 +2128,23 @@ jobs:
         with:
           path: ~/.gradle/caches/build-cache-1
           key: ${{ steps.gradle-build-cache-key.outputs.key }}
+# Only a run of main saves, only on the leg whose task ran build.native, and only when the restore missed: the save uses
+# the key the restore asked for, so a build that adds files cannot change it.
+      - name: Save the Android app's Rust build
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.plan.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' && steps.music-player-android-app.outputs.rust-build == 'true' && steps.android-rust-build-restore.outputs.cache-primary-key != '' && steps.android-rust-build-restore.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: |
+            package/music-player/android-app/app/src/main/jniLibs
+            package/music-player/android-app/app/build/android-app-rust-part-build.native.txt
+          key: ${{ steps.android-rust-build-restore.outputs.cache-primary-key }}
+# Only a run of main saves, only on the leg whose task ran lint.clippy, and only when the restore missed.
+      - name: Save the Android app's Clippy mark
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.plan.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' && steps.music-player-android-app.outputs.rust-clippy == 'true' && steps.android-rust-clippy-restore.outputs.cache-primary-key != '' && steps.android-rust-clippy-restore.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: package/music-player/android-app/app/build/android-app-rust-part-lint.clippy.txt
+          key: ${{ steps.android-rust-clippy-restore.outputs.cache-primary-key }}
       - name: record music-player-android-app ci-push-checks-music-player-android-app-v1 part=${{ matrix.shard }}/${{ matrix.shards }} state=0
         if: ${{ !cancelled() && (needs.plan.outputs.check-music-player-android-app-record == 'on-success' || github.event_name == 'workflow_dispatch') && needs.plan.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' }}
         run: echo The Android music player checks passed at this commit
