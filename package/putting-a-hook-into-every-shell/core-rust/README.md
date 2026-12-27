@@ -7,15 +7,21 @@ EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 Unapproved and non-final.
 Written by the Writer pool model (id `writer`,
 provider `rate-limit-fallback`) on 2026-12-27 from the start-file code of `secret`.
+Extended for Windows by the same model on 2026-12-27.
 Checked by the package's `lint`,
-`lint.clippy` and `test` tasks through Pants,
+`lint.clippy`,
+`lint.clippy.windows` and `test` tasks through Pants,
 whose tests write start files in a home folder of their own and start real fish,
 bash,
-zsh and pwsh.
+zsh and pwsh on Linux.
+The Windows code compiles and passes Clippy for `x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc`,
+and no test was run on a real Windows yet:
+the Windows-only tests are compiled for that target and were not executed,
+and the machine the owner has for Windows could not be asked.
 Open:
 `secret` has no PowerShell hook yet,
 the other four tools do not call this package yet,
-and the Windows branch of PowerShell's profile path is written but was not run on Windows.
+and reading a hidden value stays for Unix alone.
 
 Puts a tool's hook into the start file of every shell it has a hook for.
 Fish,
@@ -81,6 +87,16 @@ and one line.
   `~/.bashrc`,
   `~/.zshrc` and the file that PowerShell calls `$PROFILE`,
   each where the variables of the person put it.
+  On Windows that file is the one Windows names as the Documents folder,
+  which OneDrive can move away from the home folder,
+  and Windows PowerShell programs are looked for as `pwsh.exe` and with the endings of `PATHEXT`.
+- A file whose lines end with `\r\n` keeps them,
+  and a byte order mark at its start stays at its start;
+  what is added uses the line ends the file has,
+  and removing gives back the same bytes on every system.
+- On Windows a file has no mode and no group.
+  A replaced file keeps its access list instead,
+  and a link is followed to the real file as on Unix.
 - A line for the same tool that a person once wrote by hand counts as there,
   so nothing is loaded twice.
   The forms that count are the ones our READMEs give:
@@ -105,6 +121,12 @@ and one line.
 bash and zsh here until it has a PowerShell hook.
 A tool says which shells it has a hook for,
 so `pwsh` stands in the package's own tests with the other three.
+
+Reading a hidden value (`reading_a_hidden_value`) is built on Unix alone,
+because only `secret` reads one and it runs on Linux.
+The list of shells reads keys through `setting_the_terminal_for_keys`,
+which has the Windows branch,
+and the hidden value uses the same terminal switch there.
 
 ## Use
 
@@ -131,6 +153,8 @@ no_shell(&tool, home, &variable)?;
 
 `home` is the folder of the person and `variable` answers one variable of this program,
 as `std::env::var_os` does.
+The start file of PowerShell on Windows is not built from `home`:
+Windows itself is asked for the Documents folder.
 The caller decides whose files those are;
 `secret` passes the folder of whoever asked for its installation,
 as it did before this package existed.

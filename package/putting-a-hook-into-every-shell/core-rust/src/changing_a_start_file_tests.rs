@@ -126,19 +126,22 @@ fn text_of_windows_keeps_its_line_ends_and_mark() {
 }
 
 /// A file that holds only a byte order mark gets its block behind it,
-/// and not in front of it.
+/// and the mark is no line of its own.
 #[test]
 fn a_mark_alone_stays_at_the_start() {
     let tool = demo_tool(Shell::Bash);
     let before: &str = "\u{feff}";
     let added: String = add_the_line(&tool, Shell::Bash, before);
-    assert!(added.starts_with('\u{feff}'), "{added:?}");
+    assert!(
+        added.starts_with(&format!("\u{feff}{}\n", tool.comment)),
+        "{added:?}"
+    );
     assert!(is_the_line_there(&tool, Shell::Bash, &added));
     assert_eq!(remove_the_line(&tool, Shell::Bash, &added), before);
 }
 
 /// A line added before before-enter stays behind the byte order mark,
-/// and taking it out gives back the same bytes.
+/// and the comment of before-enter stays directly above its line.
 #[test]
 fn a_line_in_front_of_before_enter_stays_behind_the_mark() {
     let shell = Shell::Bash;
@@ -150,12 +153,15 @@ fn a_line_in_front_of_before_enter_stays_behind_the_mark() {
     );
     let other = demo_tool(shell);
     let before: String = format!(
-        "\u{feff}one\r\n{}\r\n{}\r\n",
+        "\u{feff}{}\r\n{}\r\n",
         before_tool.comment,
         line_for(&before_tool, shell)
     );
     let added: String = add_the_line(&other, shell, &before);
-    assert!(added.starts_with('\u{feff}'), "{added:?}");
+    assert!(
+        added.starts_with(&format!("\u{feff}{}\r\n", other.comment)),
+        "{added:?}"
+    );
     let other_at: usize = added
         .find(&other.comment)
         .expect("the other comment is there");

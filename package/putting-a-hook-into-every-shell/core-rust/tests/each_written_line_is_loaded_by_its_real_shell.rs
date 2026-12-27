@@ -61,6 +61,19 @@ use a_shell_in_a_test_folder::{
 };
 
 /// What:
+/// The standard library's part for reading and writing.
+/// Why:
+/// The Windows test reads the profile before the line is added
+/// and puts the bytes back however the test ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `Error`.
+/// ```
+#[cfg(windows)]
+use std::io;
+
+/// What:
 /// The parts under test.
 /// Why:
 /// The test adds the line and then asks the shell what it did with it.
@@ -141,6 +154,113 @@ fn each_written_line_is_loaded_by_its_real_shell() {
         let missing: String = a_shell_in_a_test_folder::run_shell(shell.name(), &home, &hidden_bin);
         assert_eq!(missing, "", "{shell:?} without the tool: {missing}");
     }
+}
+
+/// What:
+/// The bytes the profile had before a test changed it.
+/// Why:
+/// The profile belongs to the account the test runs as,
+/// and its bytes come back however the test ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ProfileBytes { [Symbol.dispose]() { writeFileSync(path, before); } }
+/// ```
+#[cfg(windows)]
+struct ProfileBytes {
+    /// What:
+    /// The profile path whose bytes are put back.
+    /// Why:
+    /// The value that goes away writes to the same file the test changed.
+    path: PathBuf,
+    /// What:
+    /// The bytes the profile had before,
+    /// or `None` when it did not exist.
+    /// Why:
+    /// A test that fails leaves the profile as it found it.
+    before: Option<Vec<u8>>,
+}
+
+/// What:
+/// Puts the profile bytes back when the test ends.
+/// Why:
+/// A failing assertion must not leave the account with a changed profile.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// [Symbol.dispose]() { if (this.before === undefined) unlinkSync(this.path); else writeFileSync(this.path, this.before); }
+/// ```
+#[cfg(windows)]
+impl Drop for ProfileBytes {
+    /// What:
+    /// Writes the original bytes back,
+    /// or removes the profile when it did not exist before.
+    /// Why:
+    /// The test is the only writer of this profile.
+    fn drop(&mut self) {
+        let written: io::Result<()> = match &self.before {
+            Some(bytes) => fs::write(&self.path, bytes),
+            None => match fs::remove_file(&self.path) {
+                Err(problem) if problem.kind() == io::ErrorKind::NotFound => Ok(()),
+                other => other,
+            },
+        };
+        assert!(
+            written.is_ok(),
+            "the profile {} must be put back: {:?}",
+            self.path.display(),
+            written.err()
+        );
+    }
+}
+
+/// What:
+/// On Windows the line is added to the profile that PowerShell 7 names in `$PROFILE`,
+/// found there and removed again,
+/// leaving the bytes the file had.
+/// Why:
+/// That is what a person's own PowerShell start file must survive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const file = SettingsFile.of(Shell.Pwsh, home, none);
+/// expect(file.path.toLowerCase()).toBe(profileThatPwshNames(home).toLowerCase());
+/// file.addTheLine(tool); expect(file.hasTheLine(tool)).toBe(true); file.removeTheLine(tool); expect(read(file.path)).toEqual(before);
+/// ```
+#[cfg(windows)]
+#[test]
+fn the_profile_that_pwsh_names_gets_the_line_and_loses_it_again() {
+    let home = fixture("pwsh-real-profile");
+    let file = SettingsFile::of(Shell::Pwsh, &home, |_| return None).expect("names the start file");
+    let named: String = profile_that_pwsh_names(&home);
+    assert_eq!(
+        file.path.display().to_string().to_lowercase(),
+        named.to_lowercase(),
+        "pwsh names its profile as {named}"
+    );
+    let before: Option<Vec<u8>> = match fs::read(&file.path) {
+        Ok(bytes) => Some(bytes),
+        Err(problem) if problem.kind() == io::ErrorKind::NotFound => None,
+        Err(problem) => panic!("cannot read {}: {problem}", file.path.display()),
+    };
+    let _restored = ProfileBytes {
+        path: file.path.clone(),
+        before: before.clone(),
+    };
+    let tool = sample_tool(&[Shell::Pwsh]);
+    if let Some(folder) = file.path.parent() {
+        fs::create_dir_all(folder).expect("makes the profile folder");
+    }
+    file.add_the_line(&tool).expect("adds the line");
+    assert!(file.has_the_line(&tool).expect("reads"));
+    file.remove_the_line(&tool).expect("removes the line");
+    assert!(!file.has_the_line(&tool).expect("reads"));
+    let expected: Vec<u8> = before.clone().unwrap_or_default();
+    assert_eq!(
+        fs::read(&file.path).expect("reads the profile"),
+        expected,
+        "the profile must hold the bytes it had"
+    );
 }
 
 /// What:
