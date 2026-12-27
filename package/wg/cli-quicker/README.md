@@ -29,7 +29,7 @@ it names the programs whose traffic uses the tunnel,
 and ends with the exact key to change that (`ExemptMark = 100`),
 so a person can read it and act on it.
 
-**Known issues**:
+Known issues:
 the lines that start with `logger file sink:` are an internal notice
 ([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
 The `logger internal error: file sink batch append failed: EACCES` line
@@ -64,7 +64,7 @@ A mistyped interface name is refused before anything runs:
 </picture>
 </a>
 
-**Known issue**:
+Known issue:
 the minified source before the message and the stack trace are
 [issue 7173](https://github.com/Aquaticats/Monochromatic/issues/7173).
 
@@ -221,8 +221,7 @@ the fwmark and the rules that name the table.
 A claim is what keeps a table out of another tunnel's reach in the window between `wg set fwmark` and
 the first `ip rule add`:
 a lifecycle killed there leaves a table the kernel shows as free,
-and without the claim the next tunnel
-took it,
+and without the claim the next tunnel took it,
 both tunnels then shared one table,
 and the `down` of the dead one deleted the live one's rules.
 A start that finds another lifecycle allocating fails its step with the conflict and rolls back,
@@ -234,11 +233,9 @@ whose `not fwmark` rule sits at the next preference.
 for the address families the claim records,
 and never another tunnel's:
 the shape of a suppression rule names no interface and no table,
-so a delete by shape removes whichever
-rule of that shape has the lowest preference,
+so a delete by shape removes whichever rule of that shape has the lowest preference,
 which used to be another tunnel's,
-and its local-network
-traffic then went into the tunnel.
+and its local-network traffic then went into the tunnel.
 A tunnel an earlier build set up has no claim,
 and its rules can only be found from the live fwmark by shape.
 Once any tunnel of this build is running,
@@ -612,8 +609,7 @@ When several rules give the same answer,
 the line names one of them.
 
 A rule file that cannot be read (the daemon's rules are mode `0600` and root-owned,
-so a user run reports `not known` and names the file)
-also makes every answer `not known`;
+so a user run reports `not known` and names the file) also makes every answer `not known`;
 the command never starts `sudo` to read them,
 so run it as root with `sudo wg-quicker opensnitch-rules answer ...` when you need the real rules read.
 A rule file the daemon would fail to parse,
@@ -917,8 +913,7 @@ where it ended within a millisecond when measured;
 a holder that outlasts the kill is reported with its program number and the lock path,
 so the record of a lock that is still held names what holds it.
 A refusal clears the readiness timer before it is reported,
-so a claim that refuses ends the process at once
-instead of holding it open for the rest of the ten seconds.
+so a claim that refuses ends the process at once instead of holding it open for the rest of the ten seconds.
 
 ## Taking the tunnel down
 
