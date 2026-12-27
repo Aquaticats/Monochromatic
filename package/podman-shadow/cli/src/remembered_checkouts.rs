@@ -192,17 +192,18 @@ pub fn main_checkout_of(start: &Path) -> Option<PathBuf> {
 }
 
 /// What:
-/// `fn touched_today(record: &Path, now: SystemTime) -> bool` says whether the record file was written within
+/// `pub fn touched_today(record: &Path, now: SystemTime) -> bool` says whether the record file was written within
 /// the last day.
 /// Why:
 /// A record is touched at most once a day,
-/// so repeated calls only read its date and write nothing.
+/// so repeated calls only read its date and write nothing,
+/// and a call in a checkout remembered today asks the manager nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const touchedToday = (record: string, now: Date): boolean => { try { const age = now - statSync(record).mtime; return age >= 0 && age < 86400_000; } catch { return false; } };
+/// export const touchedToday = (record: string, now: Date): boolean => { try { const age = now - statSync(record).mtime; return age >= 0 && age < 86400_000; } catch { return false; } };
 /// ```
-fn touched_today(
+pub fn touched_today(
     record: &Path,
     now: SystemTime,
 ) -> bool {
@@ -219,15 +220,15 @@ fn touched_today(
 }
 
 /// What:
-/// `fn write_record(record: &Path, checkout: &Path) -> Result<(), String>` writes one record whole in one step.
+/// `pub fn write_record(record: &Path, checkout: &Path) -> Result<(), String>` writes one record whole in one step.
 /// Why:
 /// A staged file in the same folder and a rename leaves no half-written record for a pass to read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function writeRecord(record: string, checkout: string): void { mkdirSync(dirname(record), { recursive: true }); const temp = writeTemp(dirname(record), Buffer.from(checkout)); renameSync(temp, record); }
+/// export function writeRecord(record: string, checkout: string): void { mkdirSync(dirname(record), { recursive: true }); const temp = writeTemp(dirname(record), Buffer.from(checkout)); renameSync(temp, record); }
 /// ```
-fn write_record(
+pub fn write_record(
     record: &Path,
     checkout: &Path,
 ) -> Result<(), String> {

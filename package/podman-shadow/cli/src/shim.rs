@@ -80,10 +80,8 @@ use crate::podman_words::{
     ScannedCommand,
     read_command,
 };
-/// Import the checkout remembering and state folder helpers.
-use crate::remembered_checkouts::remember_checkout;
-/// Import the question whether a call works on the person's own storage.
-use crate::storage_of_the_person::call_works_on_the_persons_own_storage;
+/// Import the checkout remembering step of a call on the person's own storage.
+use crate::remembered_call_on_the_persons_storage::remember_call_in_this_process;
 /// Import the agent refusal of account-wide system commands.
 use crate::system_commands::refusal_for_system_command;
 /// Import the runtime layout and account facts.
@@ -295,11 +293,10 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
     }
     if let Some(words) = &text_refs
         && leaves_something_behind(words)
-        && call_works_on_the_persons_own_storage(words)
         && let Some(state) = crate::lean::pass::state_directory()
         && let Ok(current) = env::current_dir()
     {
-        let _ = remember_checkout(&state, &current);
+        let _ = remember_call_in_this_process(&state, &current, words);
     }
     print_notices(&notices);
     let resolved_real: PathBuf = match fs::canonicalize(&real) {

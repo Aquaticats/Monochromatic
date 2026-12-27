@@ -74,6 +74,8 @@ pub mod podman_calls_that_leave_things;
 pub mod podman_option_scans;
 /// Reads the words of a podman call up to its command.
 pub mod podman_words;
+/// Remembers the checkout of a call that works on the person's own storage.
+pub mod remembered_call_on_the_persons_storage;
 /// Remembers and reads the main checkouts in which podman was called.
 pub mod remembered_checkouts;
 /// The shadow mode that applies the quirks and starts podman.

@@ -36,6 +36,15 @@ use std::time::{
 /// Why:
 /// The answer is only a fallback to the usual places when it misses,
 /// and the call of podman must not wait on a silent manager.
+/// It rests on a real measurement of the question on 2026-12-27 in a container of this machine
+/// (the CachyOS image,
+/// systemd as the container's first process,
+/// the user manager of the container's git user):
+/// twenty questions over `/run/user/<uid>/systemd/private` took 0.853 to 1.713 ms,
+/// median 0.887 ms
+/// (`keep/manager-timing.log` of the run's scratch folder).
+/// 200 ms is over a hundred times the slowest of them,
+/// and a silent manager delays one call by no more than a fifth of a second.
 const ANSWER_LIMIT: Duration = Duration::from_millis(200);
 
 /// The D-Bus object path of the user manager.
@@ -391,14 +400,27 @@ fn read_line(
 }
 
 /// What:
+/// `LOGIN_SETTLE: Duration = Duration::from_millis(1)` is the pause after the D-Bus `BEGIN` line before the call.
+/// Why:
+/// systemd's private socket passes the login line to its parser and drops bytes that arrived in the same read;
+/// measured on 2026-12-27 in a container with systemd as its first process,
+/// sending `BEGIN` and the call in one write timed out after one second,
+/// while two writes with the pause answered in 0.803 to 1.678 ms.
+/// It costs one pause only when the manager is asked,
+/// which is once per checkout per day,
+/// and it lies inside the same 200 ms bound.
+const LOGIN_SETTLE: Duration = Duration::from_millis(1);
+
+/// What:
 /// `fn authenticate(stream: &mut UnixStream, uid: u32, deadline: Instant) -> bool` performs the D-Bus
 /// EXTERNAL login.
 /// Why:
-/// The private manager socket requires the caller's own user id before messages.
+/// The private manager socket requires the caller's own user id before messages,
+/// and the pause after `BEGIN` lets the manager read the login line before any message arrives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function authenticate(stream: UnixStream, uid: number, deadline: number): boolean { send `\0AUTH EXTERNAL <hex uid>\r\n`, require `OK`, send `BEGIN\r\n`; }
+/// function authenticate(stream: UnixStream, uid: number, deadline: number): boolean { send `\0AUTH EXTERNAL <hex uid>\r\n`, require `OK`, send `BEGIN\r\n`, wait `LOGIN_SETTLE`; }
 /// ```
 fn authenticate(
     stream: &mut UnixStream,
@@ -422,6 +444,9 @@ fn authenticate(
     if stream.write_all(b"BEGIN\r\n").is_err() || stream.flush().is_err() {
         return false;
     }
+    // What: `sleep` waits one millisecond after the login line.
+    // Why: the manager drops a message that arrives in the same read as `BEGIN`.
+    std::thread::sleep(LOGIN_SETTLE);
     return true;
 }
 
@@ -513,18 +538,21 @@ fn query(
 }
 
 /// What:
-/// `pub fn ask_the_accounts_manager(uid: u32) -> Option<ManagerXdgFolders>` asks the user manager of `uid`
-/// over its private socket.
+/// `pub fn ask_the_accounts_manager_at(socket: &Path, uid: u32) -> Option<ManagerXdgFolders>` asks the user
+/// manager that listens on `socket` for the XDG folders in its environment.
 /// Why:
-/// The caller needs the manager's own XDG values to compare with the process's environment.
+/// The caller needs the manager's own XDG values to compare with the process's environment,
+/// and the tests point this at a socket of their own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function askTheAccountsManager(uid: number): ManagerXdgFolders | undefined { const env = query(`/run/user/${uid}/systemd/private`, uid); ... }
+/// export function askTheAccountsManagerAt(socket: string, uid: number): ManagerXdgFolders | undefined { const entries = query(socket, uid); ... }
 /// ```
-pub fn ask_the_accounts_manager(uid: u32) -> Option<ManagerXdgFolders> {
-    let socket: PathBuf = PathBuf::from(format!("/run/user/{uid}/systemd/private"));
-    let entries: Vec<String> = query(&socket, uid)?;
+pub fn ask_the_accounts_manager_at(
+    socket: &Path,
+    uid: u32,
+) -> Option<ManagerXdgFolders> {
+    let entries: Vec<String> = query(socket, uid)?;
     let mut folders: ManagerXdgFolders = ManagerXdgFolders::default();
     for entry in entries {
         let Some((name, value)) = entry.split_once('=') else {
@@ -543,6 +571,21 @@ pub fn ask_the_accounts_manager(uid: u32) -> Option<ManagerXdgFolders> {
         }
     }
     return Some(folders);
+}
+
+/// What:
+/// `pub fn ask_the_accounts_manager(uid: u32) -> Option<ManagerXdgFolders>` asks the user manager of `uid`
+/// over its private socket.
+/// Why:
+/// The caller needs the manager's own XDG values to compare with the process's environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function askTheAccountsManager(uid: number): ManagerXdgFolders | undefined { return askTheAccountsManagerAt(`/run/user/${uid}/systemd/private`, uid); }
+/// ```
+pub fn ask_the_accounts_manager(uid: u32) -> Option<ManagerXdgFolders> {
+    let socket: PathBuf = PathBuf::from(format!("/run/user/{uid}/systemd/private"));
+    return ask_the_accounts_manager_at(&socket, uid);
 }
 
 /// The tests of the D-Bus reply reader.

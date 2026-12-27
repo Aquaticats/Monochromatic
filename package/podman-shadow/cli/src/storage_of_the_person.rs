@@ -213,17 +213,18 @@ fn account_home_of(uid: u32) -> Option<PathBuf> {
 }
 
 /// What:
-/// `fn this_process_facts() -> StorageFacts` reads the effective user id,
+/// `pub fn this_process_facts() -> StorageFacts` reads the effective user id,
 /// environment,
 /// account home and user namespace of this process.
 /// Why:
-/// The production path needs no injection.
+/// The production path needs no injection,
+/// and the remembering step reads the same facts when it asks cheap checks before the manager.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const thisProcessFacts = (): StorageFacts => ({ effectiveUid: geteuid(), environment: Object.entries(process.env), accountHome: getpwuid(geteuid())?.dir, inInitialUserNamespace: inTheFirstUserNamespace() });
+/// export const thisProcessFacts = (): StorageFacts => ({ effectiveUid: geteuid(), environment: Object.entries(process.env), accountHome: getpwuid(geteuid())?.dir, inInitialUserNamespace: inTheFirstUserNamespace() });
 /// ```
-fn this_process_facts() -> StorageFacts {
+pub fn this_process_facts() -> StorageFacts {
     // SAFETY: geteuid has no preconditions.
     let uid: u32 = unsafe { libc::geteuid() };
     let environment: Vec<(OsString, OsString)> = std::env::vars_os().collect();
@@ -395,6 +396,33 @@ pub fn judge_storage(
 }
 
 /// What:
+/// `pub fn call_works_on_the_persons_own_storage_with(arguments: &[&str], facts: &StorageFacts, ask_manager: &mut dyn FnMut(u32) -> Option<ManagerXdgFolders>) -> bool`
+/// answers whether one call works on the person's own storage,
+/// asking the manager through `ask_manager` only when the cheap checks pass.
+/// Why:
+/// The tests count how often the manager is asked without changing this machine's environment;
+/// `&mut dyn FnMut(u32) -> Option<ManagerXdgFolders>` is a lent function that may change what it holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function callWorksOnThePersonsOwnStorageWith(arguments: string[], facts: StorageFacts, askManager: (uid: number) => ManagerXdgFolders | undefined): boolean {
+///   if (!cheapStorageChecksHold(arguments, facts)) return false;
+///   return xdgFoldersMatchTheManager(facts, askManager(facts.effectiveUid));
+/// }
+/// ```
+pub fn call_works_on_the_persons_own_storage_with(
+    arguments: &[&str],
+    facts: &StorageFacts,
+    ask_manager: &mut dyn FnMut(u32) -> Option<ManagerXdgFolders>,
+) -> bool {
+    if !cheap_storage_checks_hold(arguments, facts) {
+        return false;
+    }
+    let manager: Option<ManagerXdgFolders> = ask_manager(facts.effective_uid);
+    return xdg_folders_match_the_manager(facts, manager.as_ref());
+}
+
+/// What:
 /// `pub fn call_works_on_the_persons_own_storage(arguments: &[&str]) -> bool` answers whether one call of
 /// `podman` works on the person's own storage.
 /// Why:
@@ -405,17 +433,14 @@ pub fn judge_storage(
 /// ```ts
 /// export function callWorksOnThePersonsOwnStorage(arguments: string[]): boolean {
 ///   const facts = thisProcessFacts();
-///   if (!cheapStorageChecksHold(arguments, facts)) return false;
-///   return xdgFoldersMatchTheManager(facts, askTheAccountsManager(facts.effectiveUid));
+///   return callWorksOnThePersonsOwnStorageWith(arguments, facts, askTheAccountsManager);
 /// }
 /// ```
 pub fn call_works_on_the_persons_own_storage(arguments: &[&str]) -> bool {
     let facts: StorageFacts = this_process_facts();
-    if !cheap_storage_checks_hold(arguments, &facts) {
-        return false;
-    }
-    let manager: Option<ManagerXdgFolders> = ask_the_accounts_manager(facts.effective_uid);
-    return xdg_folders_match_the_manager(&facts, manager.as_ref());
+    return call_works_on_the_persons_own_storage_with(arguments, &facts, &mut |uid| {
+        return ask_the_accounts_manager(uid);
+    });
 }
 
 /// The tests of the storage question.

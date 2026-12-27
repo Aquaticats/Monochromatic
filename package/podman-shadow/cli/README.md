@@ -202,7 +202,13 @@ podman-shadow lean --repository ~/Monochromatic service-install
 
 A call of `podman` that can leave something behind remembers the main checkout of the folder it runs in:
 the folder found by walking upward to `.git`,
-and from a worktree by its `commondir` file to the main checkout.
+and from a worktree by its `commondir` file to the main checkout when that common folder is named `.git`.
+A worktree of a bare repository has the repository itself as its common folder,
+which holds no sources,
+so its own folder is remembered.
+A submodule has no `commondir` file,
+so the folder that holds its `.git` file is remembered.
+A `.git` file that names its `gitdir` through relative paths is followed as Git writes it.
 Commands that can leave something behind include `run`,
 `create`,
 `build`,
@@ -227,12 +233,38 @@ A call is not remembered when:
   `XDG_CONFIG_HOME`,
   `XDG_STATE_HOME` or `XDG_RUNTIME_DIR` differs
   from what the account's user manager uses
-  (asked over the manager's own socket;
-  when it cannot be told,
+  (asked over the manager's own socket within 200 ms;
+  when it cannot be told or does not answer,
   the usual places are used);
-- any `CONTAINERS_*`,
+- `CONTAINERS_CONF` or `CONTAINERS_CONF_OVERRIDE` names a file that cannot be read whole
+  (up to 64 KiB) or that sets a key moving storage or naming a remote Podman.
+  The keys read are the ones of Podman 6.2.1's `containers.conf(5)` and `containers-storage.conf(5)`:
+  `[engine]` `static_dir`,
+  `tmp_dir`,
+  `volume_path`,
+  `image_copy_tmp_dir`,
+  `remote`,
+  `active_service`,
+  `service_destinations`,
+  `remote_identity` and any `[engine.service_destinations.*]` table;
+  `[storage]` `driver`,
+  `graphroot`,
+  `rootless_storage_path`,
+  `imagestore`,
+  `runroot`,
+  `transient_store`,
+  `driver_priority`,
+  `additionalimagestores` and `additionallayerstores`;
+  and `[storage.options]` `additionalimagestores`,
+  `additionallayerstores` and `mount_program`.
+  A value of `false`,
+  an empty string or an empty list moves nothing.
+  The file `secret-store` names in a terminal with stand-ins sets `http_proxy = false` and `hooks_dir`,
+  and is allowed.
+- any other `CONTAINERS_*` variable,
   `CONTAINER_*`,
-  `STORAGE_DRIVER` or `STORAGE_OPTS` variable is set;
+  `STORAGE_DRIVER` or `STORAGE_OPTS` is set;
+  `CONTAINERS_STORAGE_CONF` and `CONTAINERS_REGISTRIES_CONF` are never allowed;
 - or an option moves or changes storage or names a remote Podman:
   `--root`,
   `--runroot`,
@@ -246,10 +278,21 @@ A call is not remembered when:
   `--remote`,
   `--url`,
   `--connection` or `--identity`,
-  in any form Podman accepts them,
-  including `-r` and `-c`.
+  in any form Podman accepts them.
+  The long options count before the command word and after it,
+  up to the image of `run` or `create` or to the end of the options of another command;
+  a word after the image belongs to the container's own command.
+  `-r` and `-c` are Podman's remote and connection options only before the command word,
+  so `podman run IMAGE sh -c '...'` is remembered.
 
 In doubt nothing is remembered.
+A checkout whose record was touched within the day is remembered without asking the manager anything;
+the manager is asked only when it was not.
+The question waits at most 200 ms over the manager's private socket
+(twenty real questions in a container on 2026-12-27 took 0.803 to 1.678 ms,
+median 0.953 ms,
+and after the 1 ms pause that lets systemd read the login line first the whole Rust question took 1.957 to 2.273 ms);
+a manager that does not answer by then counts as one that cannot be told.
 The record is one small file per main checkout below `checkouts` in `$XDG_STATE_HOME/podman-lean`,
 or in `~/.local/state/podman-lean`:
 written whole in one step,
@@ -286,6 +329,9 @@ Exit status:
    image or volume is judged.
 3. It collects the names from every remembered checkout,
    and from the main checkout of `--repository` when given.
+   A source file that is not UTF-8 is read with what is not text replaced,
+   so its names count.
+   A file or folder that vanished between the listing and the reading is passed over.
    A checkout that cannot be read now,
    wholly or in part,
    keeps every named image and volume in that pass and the pass says which checkout it was.
@@ -582,6 +628,10 @@ a JSON file or a script under `doc` spells out protects nothing,
 and a volume nothing else names goes once its creation time is past the grace period
 (Low 2 of the second-pass read of `0.1.5-alpha.33`,
 issue 6895).
+A file that is not UTF-8 is read with what is not text replaced,
+so its names count;
+a file or folder that vanished between the listing and the reading is passed over,
+while any other file or folder that cannot be read keeps every named image and volume.
 Every reference of an image is asked again with `podman image inspect` just before a line about it is printed,
 and only the references that still name the judged id are asked for:
 the listing a judgement is made from may be up to `LIST_LIMIT` old,
@@ -792,7 +842,19 @@ The `lean` subcommand's pass,
 pause process step and timer install have their tests in `src/lean`,
 `tests/program.rs` and `tests/service_install.rs`.
 The storage question is tested for each way of another storage in `src/storage_of_the_person_tests.rs`,
-remembering a worktree and its main checkout in `src/remembered_checkouts_tests.rs`,
+for the files `CONTAINERS_CONF` and `CONTAINERS_CONF_OVERRIDE` name in
+`src/storage_of_the_person_containers_conf_tests.rs` and
+`src/containers_conf_file_that_moves_storage_tests.rs`,
+and for the option words in `src/storage_of_the_person_arguments_tests.rs` and
+`src/arguments_that_move_storage_tests.rs`.
+The main checkout of each Git layout with real git in throwaway folders is tested in
+`src/remembered_checkouts_git_layout_tests.rs`,
+remembering a call,
+including that a record within the day asks the manager nothing,
+in `src/remembered_call_on_the_persons_storage_tests.rs`,
+and a manager that never answers in `src/manager_xdg_folders_tests.rs`.
+Reading a source file with non-text bytes and passing over one that vanished is tested in
+`src/lean/container_references_tests.rs`,
 the pass over remembered checkouts in `src/lean/pass_tests.rs`,
 and a call from a test's own home leaving no trace in `tests/remembered_checkouts.rs`.
 
