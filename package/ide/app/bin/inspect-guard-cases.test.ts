@@ -6,8 +6,8 @@
 // Why: the inspections take hours and run by hand, so a stale anchor or a renamed test went unnoticed until an
 // inspection failed partway; this test runs with the package's bin tests on every push and names the case.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { findGuardCaseAnchor } from './guard-case-anchor.ts';
 import { staleCasesByScript } from './inspect-guard-cases.stale.data.ts';
@@ -157,451 +157,147 @@ const inspections: readonly Inspection[] = [
   }
 ];
 
-//region Rust test-name discovery
+//region Finding the named tests
 
-type Token = {
-  readonly type: 'ident' | 'string' | 'punct' | 'other';
-  readonly value: string;
+/** One test of the package's Rust code, and the file it stands in. */
+type RustTest = {
+  /** The test function's name. */
+  readonly name: string;
+  /** The file, from the package folder on. */
+  readonly file: string;
+  /** The file's text. */
+  readonly text: string;
 };
 
-const ASCII_UPPER_A = 65;
-const ASCII_UPPER_Z = 90;
-const ASCII_LOWER_A = 97;
-const ASCII_LOWER_Z = 122;
-const ASCII_DIGIT_0 = 48;
-const ASCII_DIGIT_9 = 57;
-const UNDERSCORE = 95;
+/** The Rust tests of each folder or file read so far. */
+const testsByPlace = new Map<string, readonly RustTest[]>();
 
-function isIdentifierStart(character: string): boolean {
-  const code = character.codePointAt(0) ?? 0;
-  return ((code >= ASCII_UPPER_A) && (code <= ASCII_UPPER_Z))
-    || ((code >= ASCII_LOWER_A) && (code <= ASCII_LOWER_Z))
-    || (code === UNDERSCORE);
-}
+/**
+ The names of the test functions in one Rust file.
 
-function isIdentifierPart(character: string): boolean {
-  const code = character.codePointAt(0) ?? 0;
-  return isIdentifierStart(character) || ((code >= ASCII_DIGIT_0) && (code <= ASCII_DIGIT_9));
-}
+ @returns each name, in the file's order
 
-function isDigit(character: string): boolean {
-  const code = character.codePointAt(0) ?? 0;
-  return (code >= ASCII_DIGIT_0) && (code <= ASCII_DIGIT_9);
-}
-
-function isWhitespace(character: string): boolean {
-  return ' \t\n\r\f\v'.includes(character);
-}
-
-function lexRust(text: string): Token[] {
-  const tokens: Token[] = [];
-  const state = { index: 0 };
-  while (state.index < text.length) {
-    const character = text.charAt(state.index);
-    if (isWhitespace(character)) {
-      state.index++;
+ @param text - the file's text
+ */
+function testNamesIn(text: string): readonly string[] {
+  /** The names found. */
+  const names: string[] = [];
+  /** Whether a test attribute stands before the line read now. */
+  const state = { afterAttribute: false };
+  for (const line of text.split('\n')) {
+    /** The line without its indentation. */
+    const code = line.trim();
+    if (code.startsWith('#[')) {
+      if (code.includes('test]') || code.includes('test(')) state.afterAttribute = true;
       continue;
     }
-    if ((character === '/') && (text.charAt(state.index + 1) === '/')) {
-      state.index += 2;
-      while ((state.index < text.length) && (text.charAt(state.index) !== '\n')) state.index++;
-      continue;
-    }
-    if ((character === '/') && (text.charAt(state.index + 1) === '*')) {
-      state.index += 2;
-      const depth = { value: 1 };
-      while ((state.index < text.length) && (depth.value > 0)) {
-        if ((text.charAt(state.index) === '/') && (text.charAt(state.index + 1) === '*')) {
-          depth.value++;
-          state.index += 2;
-        } else if ((text.charAt(state.index) === '*') && (text.charAt(state.index + 1) === '/')) {
-          depth.value--;
-          state.index += 2;
-        } else {
-          state.index++;
-        }
-      }
-      continue;
-    }
-    if (
-      ((character === 'r') && ((text.charAt(state.index + 1) === '"') || (text.charAt(state.index + 1) === '#')))
-        || ((character === 'b') && (text.charAt(state.index + 1) === 'r')
-          && ((text.charAt(state.index + 2) === '"') || (text.charAt(state.index + 2) === '#')))
-    ) {
-      const cursor = { value: state.index };
-      if (text.charAt(cursor.value) === 'b') cursor.value++;
-      cursor.value++;
-      let hashes = 0;
-      while (text.charAt(cursor.value) === '#') {
-        hashes++;
-        cursor.value++;
-      }
-      if (text.charAt(cursor.value) === '"') {
-        cursor.value++;
-        const endMarker = `"${'#'.repeat(hashes)}`;
-        const end = text.indexOf(endMarker, cursor.value);
-        if (end === (-1)) {
-          state.index = text.length;
-          continue;
-        }
-        tokens.push({ type: 'string', value: text.slice(cursor.value, end) });
-        state.index = end + endMarker.length;
-        continue;
-      }
-    }
-    if (character === '"') {
-      state.index++;
-      let value = '';
-      while ((state.index < text.length) && (text.charAt(state.index) !== '"')) {
-        if (text.charAt(state.index) === '\\') {
-          const escape = text.charAt(state.index + 1);
-          if (escape === 'n') value += '\n';
-          else if (escape === 't') value += '\t';
-          else if (escape === 'r') value += '\r';
-          else if (escape === '\\') value += '\\';
-          else if (escape === '"') value += '"';
-          else value += escape;
-          state.index += 2;
-        } else {
-          value += text.charAt(state.index);
-          state.index++;
-        }
-      }
-      state.index++;
-      tokens.push({ type: 'string', value });
-      continue;
-    }
-    if (character === '\'') {
-      if (text.charAt(state.index + 1) === '\\') {
-        let cursor = state.index + 2;
-        while ((cursor < text.length) && (text.charAt(cursor) !== '\'')) cursor++;
-        if (cursor < text.length) {
-          state.index = cursor + 1;
-          tokens.push({ type: 'other', value: 'char' });
-          continue;
-        }
-      } else if (isIdentifierStart(text.charAt(state.index + 1)) && (text.charAt(state.index + 2) !== '\'')) {
-        state.index++;
-        while ((state.index < text.length) && isIdentifierPart(text.charAt(state.index))) state.index++;
-        tokens.push({ type: 'other', value: 'lifetime' });
-        continue;
-      } else {
-        let cursor = state.index + 1;
-        while ((cursor < text.length) && (text.charAt(cursor) !== '\'')) {
-          if (text.charAt(cursor) === '\\') cursor++;
-          cursor++;
-        }
-        state.index = Math.min(cursor + 1, text.length);
-        tokens.push({ type: 'other', value: 'char' });
-        continue;
-      }
-    }
-    if (isIdentifierStart(character)) {
-      let cursor = state.index + 1;
-      while ((cursor < text.length) && isIdentifierPart(text.charAt(cursor))) cursor++;
-      tokens.push({ type: 'ident', value: text.slice(state.index, cursor) });
-      state.index = cursor;
-      continue;
-    }
-    if (isDigit(character)) {
-      let cursor = state.index + 1;
-      while ((cursor < text.length) && (isIdentifierPart(text.charAt(cursor)) || (text.charAt(cursor) === '.'))) cursor++;
-      tokens.push({ type: 'other', value: text.slice(state.index, cursor) });
-      state.index = cursor;
-      continue;
-    }
-    tokens.push({ type: 'punct', value: character });
-    state.index++;
+    if ((code === '') || code.startsWith('//')) continue;
+    /** Where a function's name begins in the line. */
+    const nameAt = code.indexOf('fn ') + 'fn '.length;
+    if (state.afterAttribute && code.includes('fn ')) names.push(code.slice(nameAt, code.indexOf('(', nameAt)));
+    state.afterAttribute = false;
   }
-  return tokens;
+  return names;
 }
 
-function attributePath(attribute: readonly Token[]): string[] {
-  const parts: string[] = [];
-  for (const token of attribute) {
-    if ((token.value === '(') || (token.value === '=')) break;
-    if (token.type === 'ident') parts.push(token.value);
-    else if (token.value === ':') continue;
-    else break;
-  }
-  return parts;
-}
+/**
+ The Rust tests an inspection's cargo command can run.
 
-type PathAttributeValue = {
-  readonly present: true;
-  readonly value: string;
-} | {
-  readonly present: false;
-};
+ @returns every test below the crate root's folder, or of the integration test and the folder of its name
 
-function pathAttribute(attributes: readonly (readonly Token[])[]): PathAttributeValue {
-  for (const attribute of attributes) {
-    const path = attributePath(attribute);
-    if ((path.length === 1) && (path[0] === 'path')) {
-      const value = attribute.find(token => token.type === 'string');
-      if (value !== undefined) return {
-        present: true,
-        value: value.value
-      };
-    }
-  }
-  return { present: false };
-}
-
-function isTestAttribute(attributes: readonly (readonly Token[])[]): boolean {
-  return attributes.some(attribute => {
-    const path = attributePath(attribute);
-    return (path.length > 0) && (path.at(-1) === 'test');
+ @param root - crate root, from the package folder on
+ */
+function testsOf(root: string): readonly RustTest[] {
+  /** The answer of an earlier case. */
+  const known = testsByPlace.get(root);
+  if (known !== undefined) return known;
+  /** Whether the root is an integration test, which holds only its own file and folder. */
+  const ofIntegration = root.startsWith('tests/');
+  /** The Rust files the root can reach. */
+  const files = readdirSync(resolve(packageFolder, dirname(root)), { recursive: true, encoding: 'utf8' })
+    .map(entry => join(dirname(root), entry))
+    .filter(entry => entry.endsWith('.rs') && ((!ofIntegration) || (entry === root) || entry.startsWith(`${root.slice(0, -'.rs'.length)}/`)));
+  /** The tests in them. */
+  const tests = files.flatMap(entry => {
+    /** The file's text. */
+    const text = readFileSync(resolve(packageFolder, entry), 'utf8');
+    return testNamesIn(text).map(name => ({ name, file: entry, text }));
   });
-}
-
-function matchingIndex(
-  tokens: readonly Token[],
-  openIndex: number,
-  limit: number,
-  open: string,
-  close: string
-): number {
-  return (function findClosing(): number {
-    let depth = 0;
-    for (let index = openIndex; index < limit; index++) {
-      const token = tokens[index];
-      if (token === undefined) break;
-      if (token.value === open) depth++;
-      else if (token.value === close) {
-        depth--;
-        if (depth === 0) return index;
-      }
-    }
-    return limit - 1;
-  })();
-}
-
-const testCache = new Map<string, Set<string>>();
-
-type ChildFile = {
-  readonly present: true;
-  readonly path: string;
-} | {
-  readonly present: false;
-};
-
-function definedTestsIn(rootFile: string): Set<string> {
-  const cached = testCache.get(rootFile);
-  if (cached !== undefined) return cached;
-  const tests = new Set<string>();
-  const visited = new Set<string>();
-  const visitFile = (file: string, modulePath: readonly string[]): void => {
-    if (!existsSync(file)) return;
-    const key = `${file}\0${modulePath.join('::')}`;
-    if (visited.has(key)) return;
-    visited.add(key);
-    const tokens = lexRust(readFileSync(file, 'utf8'));
-    parseScope(tokens, 0, tokens.length, modulePath, file);
-  };
-  const resolveChild = (
-    file: string,
-    name: string,
-    path: PathAttributeValue
-  ): ChildFile => {
-    if (path.present) {
-      const candidate = resolve(dirname(file), path.value);
-      return existsSync(candidate) ? { present: true, path: candidate } : { present: false };
-    }
-    const base = basename(file);
-    const isCrateRoot = (file === resolve(packageFolder, NATIVE_ROOT))
-      || (file === resolve(packageFolder, LIBRARY_ROOT))
-      || ((dirname(file) === resolve(packageFolder, 'tests')) && file.endsWith('.rs'));
-    const moduleDirectory = isCrateRoot
-      ? dirname(file)
-      : base === 'mod.rs'
-        ? dirname(file)
-        : join(dirname(file), base.slice(0, -3));
-    const beside = join(moduleDirectory, `${name}.rs`);
-    if (existsSync(beside)) return { present: true, path: beside };
-    const nested = join(moduleDirectory, name, 'mod.rs');
-    if (existsSync(nested)) return { present: true, path: nested };
-    return { present: false };
-  };
-  const parseScope = (
-    tokens: readonly Token[],
-    start: number,
-    end: number,
-    modulePath: readonly string[],
-    file: string
-  ): void => {
-    (function parseItems(): void {
-      let index = start;
-      let attributes: Token[][] = [];
-      while (index < end) {
-        const token = tokens[index];
-        if (token === undefined) break;
-        if ((token.type === 'punct') && (token.value === '#')) {
-          if (tokens[index + 1]?.value === '!') {
-            if (tokens[index + 2]?.value === '[') {
-              let depth = 0;
-              let cursor = index + 2;
-              for (; cursor < end; cursor++) {
-                const current = tokens[cursor];
-                if (current === undefined) break;
-                if (current.value === '[') depth++;
-                else if (current.value === ']') {
-                  depth--;
-                  if (depth === 0) {
-                    cursor++;
-                    break;
-                  }
-                }
-              }
-              index = cursor;
-              continue;
-            }
-            index += 2;
-            continue;
-          }
-          if (tokens[index + 1]?.value === '[') {
-            let depth = 0;
-            let cursor = index + 1;
-            const inner: Token[] = [];
-            for (; cursor < end; cursor++) {
-              const current = tokens[cursor];
-              if (current === undefined) break;
-              if (current.value === '[') {
-                depth++;
-                if (depth === 1) continue;
-              } else if (current.value === ']') {
-                depth--;
-                if (depth === 0) {
-                  cursor++;
-                  break;
-                }
-              }
-              inner.push(current);
-            }
-            attributes.push(inner);
-            index = cursor;
-            continue;
-          }
-          index++;
-          continue;
-        }
-        if ((token.type === 'ident') && (token.value === 'pub')) {
-          index++;
-          if (tokens[index]?.value === '(') {
-            index = matchingIndex(tokens, index, end, '(', ')') + 1;
-          }
-          continue;
-        }
-        if (
-          (token.type === 'ident')
-            && ['async', 'unsafe', 'const', 'default', 'extern'].includes(token.value)
-        ) {
-          index++;
-          if ((token.value === 'extern') && (tokens[index]?.type === 'string')) index++;
-          continue;
-        }
-        if ((token.type === 'ident') && (token.value === 'mod')) {
-          const nameToken = tokens[index + 1];
-          if (nameToken?.type !== 'ident') {
-            index++;
-            attributes = [];
-            continue;
-          }
-          const next = tokens[index + 2];
-          const path = pathAttribute(attributes);
-          attributes = [];
-          if (next?.value === ';') {
-            const child = resolveChild(file, nameToken.value, path);
-            if (child.present) visitFile(child.path, [...modulePath, nameToken.value]);
-            index += 3;
-            continue;
-          }
-          if (next?.value === '{') {
-            const close = matchingIndex(tokens, index + 2, end, '{', '}');
-            parseScope(tokens, index + 3, close, [...modulePath, nameToken.value], file);
-            index = close + 1;
-            continue;
-          }
-          index += 2;
-          continue;
-        }
-        if ((token.type === 'ident') && (token.value === 'fn')) {
-          const nameToken = tokens[index + 1];
-          if ((nameToken?.type === 'ident') && isTestAttribute(attributes)) {
-            tests.add([...modulePath, nameToken.value].join('::'));
-          }
-          attributes = [];
-          let cursor = index + 2;
-          while (cursor < end) {
-            const current = tokens[cursor];
-            if (current === undefined) break;
-            if (current.value === ';') {
-              cursor++;
-              break;
-            }
-            if (current.value === '{') {
-              cursor = matchingIndex(tokens, cursor, end, '{', '}') + 1;
-              break;
-            }
-            if (current.value === '(') {
-              cursor = matchingIndex(tokens, cursor, end, '(', ')') + 1;
-              continue;
-            }
-            if (current.value === '[') {
-              cursor = matchingIndex(tokens, cursor, end, '[', ']') + 1;
-              continue;
-            }
-            cursor++;
-          }
-          index = cursor;
-          continue;
-        }
-        if ((token.type === 'punct') && (token.value === '{')) {
-          index = matchingIndex(tokens, index, end, '{', '}') + 1;
-          attributes = [];
-          continue;
-        }
-        if ((token.type === 'punct') && (token.value === ';')) {
-          index++;
-          attributes = [];
-          continue;
-        }
-        let cursor = index;
-        let skipped = false;
-        while (cursor < end) {
-          const current = tokens[cursor];
-          if (current === undefined) break;
-          if (current.value === ';') {
-            cursor++;
-            skipped = true;
-            break;
-          }
-          if (current.value === '{') {
-            cursor = matchingIndex(tokens, cursor, end, '{', '}') + 1;
-            skipped = true;
-            break;
-          }
-          if (current.value === '(') {
-            cursor = matchingIndex(tokens, cursor, end, '(', ')') + 1;
-            continue;
-          }
-          if (current.value === '[') {
-            cursor = matchingIndex(tokens, cursor, end, '[', ']') + 1;
-            continue;
-          }
-          cursor++;
-        }
-        index = skipped ? cursor : index + 1;
-        attributes = [];
-      }
-    })();
-  };
-  visitFile(resolve(packageFolder, rootFile), []);
-  testCache.set(rootFile, tests);
+  testsByPlace.set(root, tests);
   return tests;
 }
 
-//endregion Rust test-name discovery
+/**
+ A module's name without the ending `_tests`: this package keeps the tests of `name.rs` beside it in `name_tests.rs`, and
+ calls their module `tests` in some places and `name_tests` in others.
+
+ @returns the name without that ending
+
+ @param module - the name
+ */
+function withoutTestsEnding(module: string): string {
+  /** The ending. */
+  const ending = '_tests';
+  return module.endsWith(ending) ? module.slice(0, -ending.length) : module;
+}
+
+/**
+ The modules a test's file stands for: its folders and its own name below the crate root.
+
+ @returns each module, none for a test in the crate root itself
+
+ @param root - crate root, from the package folder on
+
+ @param found - the test
+ */
+function modulesOfFile(root: string, found: RustTest): readonly string[] {
+  if (found.file === root) return [];
+  /** The folder whose name every module of the crate shares: `src`, or the integration test's own. */
+  const above = root.startsWith('tests/') ? root.slice(0, -'.rs'.length) : dirname(root);
+  return found.file
+    .slice(above.length + '/'.length, -'.rs'.length)
+    .split('/')
+    .map(withoutTestsEnding);
+}
+
+/**
+ Whether a test's file stands where the modules of a filter say.
+
+ A module of a filter is a folder, a file or a `mod` of the file itself. A module named `tests` says nothing, since the
+ file that holds it is named after the module it tests. A test in a file whose module an exact filter leaves out has
+ moved, and that filter runs nothing.
+
+ @returns whether the filter's modules fit the file
+
+ @param modules - the filter's parts before the test's name
+
+ @param exact - whether the filter must name the test whole
+
+ @param root - crate root, from the package folder on
+
+ @param found - the test
+ */
+function standsInModules({
+  modules,
+  exact,
+  root,
+  found
+}: {
+  readonly modules: readonly string[];
+  readonly exact: boolean;
+  readonly root: string;
+  readonly found: RustTest;
+}): boolean {
+  /** The modules the filter names, without the ones that say nothing. */
+  const named = modules.filter(module => (module !== '') && (module !== 'tests'))
+    .map(withoutTestsEnding);
+  /** The modules the file stands for. */
+  const places = modulesOfFile(root, found);
+  return named.every(module => places.includes(module) || found.text.includes(`mod ${module} `))
+    && ((!exact) || places.every(place => named.includes(place)));
+}
+
+//endregion Finding the named tests
 
 function collectAnchorProblems(
   edit: EditLike,
@@ -658,11 +354,12 @@ function staleReasons(item: CaseLike): string[] {
 
 function testFilterFindsTest(item: CaseLike, inspection: Inspection): boolean {
   const target = inspection.target(item);
-  const defined = definedTestsIn(target.root);
-  for (const name of defined) {
-    if (target.exact ? (name === item.test) : name.includes(item.test)) return true;
-  }
-  return false;
+  /** The filter's parts, of which the last names the test. */
+  const parts = item.test.split('::');
+  /** The test's name in the filter. */
+  const name = parts.at(-1) ?? '';
+  return testsOf(target.root).some(found => (target.exact ? (found.name === name) : found.name.includes(name))
+    && standsInModules({ modules: parts.slice(0, -1), exact: target.exact, root: target.root, found }));
 }
 
 void test('every guard case finds its line and its test unless it is listed stale', () => {
