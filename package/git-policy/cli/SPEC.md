@@ -12257,7 +12257,7 @@ a root-owned directory of mode `0755` that the writer makes itself when a fresh 
 published atomically the same way a receipt is,
 and refused by the writer when its own reader would not read it back.
 Its file bound is derived from its field bounds the same way a receipt's is,
-and is 5,077 bytes.
+and is 5,078 bytes.
 It records the kernel's own boot identifier,
 the pool's name and whether it is `ready`,
 `not-ready` or `unknown`,
