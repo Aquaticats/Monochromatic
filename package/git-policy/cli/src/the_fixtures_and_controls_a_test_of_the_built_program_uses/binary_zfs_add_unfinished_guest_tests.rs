@@ -430,7 +430,9 @@ fn a_command_in_an_unmounted_clone_asks_for_the_mount_and_refuses_when_it_cannot
     fixture.clear_the_slot(blocked);
 }
 
-/// A shell standing in the bare folder before the mount comes back still runs its second command in the mounted clone.
+/// A shell standing in the bare folder while another command mounts the clone enters the mounted
+/// tree on its next command and applies a patch there,
+/// both in the shell's own folder and below it.
 #[test]
 fn a_shell_in_the_bare_folder_enters_the_mounted_tree_on_its_next_command() {
     if !guest() {
@@ -438,6 +440,11 @@ fn a_shell_in_the_bare_folder_enters_the_mounted_tree_on_its_next_command() {
     }
     let fixture: Fixture = Fixture::prepare();
     fixture.prepare_the_real_handler();
+    std::fs::create_dir_all(fixture.root.join("nested").as_path()).expect("the nested folder");
+    std::fs::write(fixture.root.join("nested").join("deep.txt"), b"deep\n")
+        .expect("a tracked file below the worktree root");
+    fixture.git(&["add", "nested/deep.txt"]);
+    fixture.git(&["commit", "--quiet", "--message=add nested"]);
     let name: &str = "shell-in-bare-folder";
     fixture.clear_the_slot(name);
     let added: Output = fixture.run_add(name);
@@ -447,8 +454,6 @@ fn a_shell_in_the_bare_folder_enters_the_mounted_tree_on_its_next_command() {
         String::from_utf8_lossy(added.stderr.as_slice())
     );
     let slot: PathBuf = fixture.slot(name);
-    std::fs::write(slot.join("plain.txt"), b"edited in the clone\n")
-        .expect("a tracked edit in the mounted clone");
     assert!(
         fixture.unmount(name),
         "the clone was mounted before the unmount"
@@ -456,6 +461,18 @@ fn a_shell_in_the_bare_folder_enters_the_mounted_tree_on_its_next_command() {
     assert!(
         !fixture.mounted_at(slot.as_path()),
         "the clone is unmounted"
+    );
+    let patch: PathBuf = fixture.home_folder().join("shell-apply.patch");
+    std::fs::write(
+        patch.as_path(),
+        b"diff --git a/applied.txt b/applied.txt\nnew file mode 100644\n--- /dev/null\n+++ b/applied.txt\n@@ -0,0 +1 @@\n+applied\ndiff --git a/nested/applied-deep.txt b/nested/applied-deep.txt\nnew file mode 100644\n--- /dev/null\n+++ b/nested/applied-deep.txt\n@@ -0,0 +1 @@\n+applied deep\n",
+    )
+    .expect("the patch file is written outside the slot");
+    let gate: PathBuf = slot.join("gate");
+    let script: String = format!(
+        "while [ ! -f '{}' ]; do sleep 0.05; done\ngit apply '{}'",
+        gate.display(),
+        patch.display()
     );
     let mut shell: Command = Command::new("/bin/bash");
     shell
@@ -478,33 +495,51 @@ fn a_shell_in_the_bare_folder_enters_the_mounted_tree_on_its_next_command() {
         .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        .args([
-            "-c",
-            "git status --porcelain > /dev/null && git restore --no-enforce-worktree -- plain.txt",
-        ]);
+        .args(["-c", script.as_str()]);
     let child: Child = spawn_owned(&mut shell).expect("the shell starts");
+    let mounting: Output =
+        fixture.run_wrapper_at_with_handler(slot.as_path(), &["status", "--porcelain"]);
+    let mounting_said: String = String::from_utf8_lossy(mounting.stderr.as_slice()).into_owned();
+    assert!(
+        mounting.status.success(),
+        "the mounting command failed: {mounting_said}"
+    );
+    assert!(
+        fixture.mounted_at(slot.as_path()),
+        "another command mounted the clone"
+    );
+    std::fs::write(gate.as_path(), b"go\n").expect("the gate file is written in the mounted clone");
     fixture.serve_the_real_handler_until_end(&child);
     let finished: Output = output_of_the_started_child(child);
     let said: String = String::from_utf8_lossy(finished.stderr.as_slice()).into_owned();
     assert!(
         finished.status.success(),
-        "the shell commands failed: {said}"
+        "the shell command failed: {said}"
     );
-    assert!(
-        fixture.mounted_at(slot.as_path()),
-        "the first command mounted the clone"
-    );
-    let mounted_after: String = std::fs::read_to_string(slot.join("plain.txt"))
-        .expect("the tracked file in the mounted clone");
+    let mounted_applied: String = std::fs::read_to_string(slot.join("applied.txt"))
+        .expect("the patch's root file in the mounted clone");
+    let mounted_deep: String =
+        std::fs::read_to_string(slot.join("nested").join("applied-deep.txt"))
+            .expect("the patch's nested file in the mounted clone");
     assert!(fixture.unmount(name), "the clone can be unmounted");
-    let bare_after: Option<String> = std::fs::read_to_string(slot.join("plain.txt")).ok();
+    let bare_applied: Option<String> = std::fs::read_to_string(slot.join("applied.txt")).ok();
+    let bare_deep: Option<String> =
+        std::fs::read_to_string(slot.join("nested").join("applied-deep.txt")).ok();
     assert_eq!(
-        mounted_after, "plain\n",
-        "the restore wrote into the mounted clone; the bare folder held {bare_after:?}"
+        mounted_applied, "applied\n",
+        "the patch wrote into the mounted clone; the bare folder held {bare_applied:?}"
+    );
+    assert_eq!(
+        mounted_deep, "applied deep\n",
+        "the patch wrote the nested file into the mounted clone; the bare folder held {bare_deep:?}"
     );
     assert!(
-        bare_after.is_none(),
-        "the restore wrote into the bare folder below the mount: {bare_after:?}"
+        bare_applied.is_none(),
+        "the patch wrote into the bare folder below the mount: {bare_applied:?}"
+    );
+    assert!(
+        bare_deep.is_none(),
+        "the patch wrote the nested file into the bare folder below the mount: {bare_deep:?}"
     );
     fixture.clear_the_slot(name);
 }

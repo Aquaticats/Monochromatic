@@ -40,8 +40,7 @@ and takes the mount away on its own request or the next sweep
 "The single executable and shipped policies").
 The library inside the crate is named `git_policy_cli`.
 
-The local AppArmor rules the root half needs under the `zed` profile live in
-`doc/apparmor-zed-local-rules`,
+The local AppArmor rules the root half needs under the `zed` profile live in `doc/apparmor-zed-local-rules`,
 with placeholders for the checkout and the account's home,
 which whoever installs them fills in;
 the ZFS guest suite installs the apparmor.d `zed` profile with those rules in enforce mode,
@@ -1236,11 +1235,24 @@ run the real Git unchanged.
   which finishes its settle.
   Commands the add itself or the commit service starts run as usual.
   A filled clone whose mount is gone is not treated as the bare folder below its slot:
-  when no live process removes it,
-  a Git command typed in its folder asks the root handler for the mount back under a fresh nonce,
-  waits for it with a bound,
-  verifies the mount at the slot,
+  a Git command typed in its folder first checks whether the bare folder holds entries besides `.git`;
+  if it does,
+  the command refuses in one line naming those files,
+  saying none is lost,
+  and naming `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>`,
+  which moves them aside whole and mounts the clone.
+  Otherwise it takes the slot's claim as a removal does,
+  looks at the mount once the claim is held,
+  takes a plan that witnessed nothing out of effect first,
+  asks for the mount back under a fresh nonce,
+  waits for that request's receipt within a bound so root's refusal returns at once with its step and reason,
   and runs in the mounted worktree after entering it from the command's start folder.
+  A command finding another command's claim writes no request:
+  it goes on once the clone is mounted,
+  whoever's request it was,
+  takes the claim and asks for itself once the holder ends,
+  refuses at once when a plan names the clone and the same holder holds the claim at two looks one second apart,
+  and names what it waits for after a few seconds.
   A command that finds the clone already mounted compares the device its working folder stands on with the mount,
   one stat only when its folder lies in the slot,
   and enters the mounted folder when a shell still stands in the bare underlay below it;

@@ -7154,13 +7154,29 @@ A record at `filled` is answered by whether its clone is mounted at its slot:
 one look at the mount table lets a mounted clone run as it would anywhere.
 When the clone is not mounted there
 (a `known unmounted clone`,
-including a removal that was cut off after its unmount)
-and no live process holds the slot's claim,
+including a removal that was cut off after its unmount),
 a wrapped Git command whose start directory,
-`--git-dir` or `--work-tree` lies in the slot asks the root handler for a `mount` request under a fresh nonce,
-waits for it within the protocol's bound,
-verifies the mount at the slot,
+`--git-dir` or `--work-tree` lies in the slot first lists the bare folder below the mount:
+when it holds entries besides `.git`,
+it refuses in one line saying files lie there,
+that none is lost,
+and naming `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>`,
+which moves them aside whole and mounts the clone.
+Otherwise the command takes the slot's claim as a removal does,
+looks at the mount once the claim is held,
+writes a `mount` request under a fresh nonce while holding it,
+waits for that request's receipt within the protocol's bound so a refusal from root comes back at once with its step and reason,
 and enters the mounted worktree from the command's start folder before Git starts.
+A command that finds the claim held by another command writes no request:
+at each look it checks whether the clone is mounted and goes on once it is,
+whoever's request it was,
+takes the claim and asks for itself once the holder ends,
+and refuses in one line when a plan names the clone and the same holder still holds the claim at two looks one second apart,
+which tells a live removal from a command that is still clearing an unused plan before asking.
+It stops at the same bound and prints one line naming the clone and holder after a few seconds of waiting.
+Whoever finds the worktree mounted goes on,
+including a shell left in the bare folder,
+which enters the mounted folder before its command runs.
 A command already finding its clone mounted compares the device its own working folder stands on with the mount at the slot,
 one stat when its working folder lies in the slot,
 and enters the mounted folder when the shell still stands in the bare underlay below the mount;
@@ -7176,6 +7192,7 @@ write one line naming it to the service journal,
 and go on in a later round once the clone is mounted at its slot again;
 the jobs hold no unbounded wait and each worktree's work goes on independently.
 When a live removal holds the slot's claim,
+files lie in the bare folder,
 or the mount cannot come back within the bound,
 the command ends with a failure and one line that says the worktree is not mounted,
 that no file is lost,
@@ -8410,7 +8427,10 @@ and `README.md`'s passage says the same in a person's words):
   cannot be read,
   or belongs to another run,
   the clone may hold work nobody has read and the removal refuses with the sentence of an unmounted clone.
-  Whoever mounts a clone back takes a plan that witnessed nothing out of effect first,
+  Whoever mounts a clone back,
+  holding the slot's claim,
+  after looking at the mount and before writing the request,
+  takes a plan that witnessed nothing out of effect first,
   so a later removal starts fresh;
   a plan that records a loss stays,
   and its clone's standing mount request makes a later unmounted unforced removal refuse.
