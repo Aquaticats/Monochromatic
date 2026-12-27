@@ -345,6 +345,7 @@ export async function holdTheAddSuiteStopSignalClaims({
       world,
       signal,
     },);
+    console.log('zfs stop claim answer', signal, JSON.stringify(answer),);
     hold({
       claim: `${signal} ends each remembered machine once, leaves none, and the suite ends by ${signal}`,
       holds: (destroyCallCount({
