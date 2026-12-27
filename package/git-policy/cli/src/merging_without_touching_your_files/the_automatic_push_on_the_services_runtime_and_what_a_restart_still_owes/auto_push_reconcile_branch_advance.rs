@@ -291,6 +291,11 @@ pub(crate) async fn advance_local_branch_moving_waiting_at_most(
             )));
         }
     };
+    let _guard: InstallGuard = match take_the_mark_awaiting_wait(git_dir.as_path(), ceiling).await?
+    {
+        Ok(guard) => guard,
+        Err(reason) => return Ok(Err(reason)),
+    };
     let checked_out = run_query_awaiting(git, &argv(&["symbolic-ref", "--quiet", "HEAD"])).await?;
     if checked_out.code != Some(0) {
         return Ok(Err(String::from("HEAD is detached")));
@@ -347,6 +352,7 @@ pub(crate) async fn advance_local_branch_moving_waiting_at_most(
     }
     let outcome: Result<(), String> =
         fast_forward_recorded(git, branch_ref, local, merge_oid, move_branch).await?;
+    drop(_guard);
     if let Err(reason) = outcome {
         return Ok(Err(reason));
     }
