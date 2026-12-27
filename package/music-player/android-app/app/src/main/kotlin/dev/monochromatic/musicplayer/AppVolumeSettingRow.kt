@@ -420,5 +420,6 @@ internal fun appVolumeSettingRow(
                     },
                 )
             }
+        }
     }
 }
