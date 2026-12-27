@@ -41,14 +41,14 @@ pub(crate) fn raw_key_standards(
     let normalized = normalized_key(key);
     let text = value.to_string();
     return match normalized.as_str() {
-        "TBPM" => {
+        "TBPM" | "TEMPO" => {
             let parsed = text.trim().parse::<u64>().ok();
             match parsed {
                 Some(bpm) => vec![StandardTag::Bpm(bpm)],
                 None => Vec::new(),
             }
         }
-        "TKEY" | "INITIALKEY" | "INITIAL_KEY" => {
+        "TKEY" | "KEY" | "INITIALKEY" | "INITIAL_KEY" => {
             vec![StandardTag::InitialKey(text.into())]
         }
         "TDOR" => vec![StandardTag::OriginalReleaseDate(text.into())],

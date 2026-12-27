@@ -27,6 +27,7 @@ pub(crate) struct ChapterFacts {
 /// Walks nested chapter groups with a work stack and copies each chapter out.
 pub(crate) fn collect_chapters(
     group: &ChapterGroup,
+    duration_secs: Option<f64>,
     chapters: &mut Vec<ChapterFacts>,
 ) {
     let mut stack: Vec<&ChapterGroup> = vec![group];
@@ -34,8 +35,14 @@ pub(crate) fn collect_chapters(
         for item in current.items.iter().rev() {
             match item {
                 ChapterGroupItem::Chapter(chapter) => {
+                    let start_secs = chapter.start_time.as_secs_f64();
+                    if let Some(duration) = duration_secs
+                        && start_secs >= duration
+                    {
+                        continue;
+                    }
                     chapters.push(ChapterFacts {
-                        start_secs: chapter.start_time.as_secs_f64(),
+                        start_secs,
                         title: chapter_title(&chapter.tags),
                     });
                 }

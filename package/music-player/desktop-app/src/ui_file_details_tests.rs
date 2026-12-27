@@ -1010,7 +1010,7 @@ fn double_text_in_the_narrowest_window_keeps_rows_and_close_in_view_and_scrolls(
     tap(&app, "Home");
     advance(16);
     assert_eq!(scroll_value(&app), 0.0, "Home scrolls back up");
-    let (body_x, body_y, body_w, body_h) = box_of(&app, "FileDetailsDialog::body");
+    let (body_x, body_y, body_w, body_h) = box_of(&app, "FileDetailsDialog::short-body");
     let center_x = body_x + body_w / 2.0;
     let center_y = body_y + body_h / 2.0;
     move_pointer(&app, center_x, center_y);
@@ -1319,7 +1319,7 @@ fn measure_open_level_scroll(
     let layout_probe =
         ElementHandle::find_by_element_id(&app, "FileDetailsDialog::fact-line").count();
     let open_time = open_started.elapsed();
-    crate::time_limits_for_tests::hold_to_the_limit(
+    crate::test_modules::time_limits_for_tests::hold_to_the_limit(
         open_time,
         FRAME_BAR,
         &format!("opening {what} ({layout_probe} rows built)"),
@@ -1334,7 +1334,7 @@ fn measure_open_level_scroll(
     );
     settle();
     let level_time = level_started.elapsed();
-    crate::time_limits_for_tests::hold_to_the_limit(
+    crate::test_modules::time_limits_for_tests::hold_to_the_limit(
         level_time,
         FRAME_BAR,
         &format!("late level for {what}"),
@@ -1343,7 +1343,7 @@ fn measure_open_level_scroll(
     tap(&app, "PageDown");
     advance(16);
     let scroll_time = scroll_started.elapsed();
-    crate::time_limits_for_tests::hold_to_the_limit(
+    crate::test_modules::time_limits_for_tests::hold_to_the_limit(
         scroll_time,
         FRAME_BAR,
         &format!("scrolling {what}"),

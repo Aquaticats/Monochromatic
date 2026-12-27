@@ -169,7 +169,7 @@ pub fn read_facts(
 
     let mut chapter_facts = Vec::new();
     if let Some(group) = chapters.as_ref() {
-        collect_chapters(group, &mut chapter_facts);
+        collect_chapters(group, duration_secs, &mut chapter_facts);
     }
     chapter_facts.sort_by(compare_chapters);
 
