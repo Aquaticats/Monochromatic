@@ -100,23 +100,28 @@ internal const val FILE_DETAILS_DIALOG_TAG: String = "file-details-dialog"
 private const val FILE_DETAILS_LOG_TAG: String = "FileDetails"
 
 /**
- * What: A Compose content lambda draws the inspected track as one scrolling list of cells and long texts (D188).
+ * What: A Compose content function draws the inspected track as one scrolling list of cells and long texts (D188).
  * Why: The listener can read every tag and fact, keep reading while playback advances, and dismiss during a slow read.
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * const fileDetailsDialog = (track, measure, crease, onDismiss) => {
+ * function fileDetailsDialog(track, measure, crease, beforeRowsPrepared, onInfoRead, onDismiss) {
  *   const info = useFileInfo(track);
  *   return <Dialog onClose={onDismiss} groups={fileDetailRows(info, measure)} />;
  * }
  * ```
  */
-internal val fileDetailsDialog: @Composable (
-    Track,
-    TrackMeasure?,
-    CreaseState,
-    () -> Unit,
-) -> Unit = { track, measure, crease, onDismiss ->
+@Composable
+internal fun fileDetailsDialog(
+    track: Track,
+    measure: TrackMeasure?,
+    crease: CreaseState,
+    /** Optional door a wiring test uses to hold row preparation while it checks the dialog's first frames. */
+    beforeRowsPrepared: suspend () -> Unit = {},
+    /** Optional observer a wiring test uses to see the facts object the dialog owns and closes. */
+    onInfoRead: (TrackFileInfo) -> Unit = {},
+    onDismiss: () -> Unit,
+) {
     /** Context holding the existing library grant. */
     val context = LocalContext.current
     /** File facts for this row only, initially pending even if a different row just finished loading. */
@@ -133,7 +138,10 @@ internal val fileDetailsDialog: @Composable (
         var loaded: TrackFileInfo? = null
         try {
             withContext(Dispatchers.IO) {
-                loaded = readTrackFileInfo(context, track)
+                /** Facts read from the file, handed to the read observer before the handoff to state. */
+                val readInfo: TrackFileInfo = readTrackFileInfo(context, track)
+                loaded = readInfo
+                onInfoRead(readInfo)
             }
             info = loaded?.takeIf { loadedInfo ->
                 loadedInfo.hasFacts() || loadedInfo.sizeBytes != null || loadedInfo.modifiedMillis != null
@@ -163,6 +171,7 @@ internal val fileDetailsDialog: @Composable (
     // background dispatcher so the dialog's first frame and later recompositions stay short.
     LaunchedEffect(info, measure, answered) {
         splitGroups = withContext(Dispatchers.Default) {
+            beforeRowsPrepared()
             splitLongTextRows(fileDetailRows(info, measure))
         }
         if (answered) {
