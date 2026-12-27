@@ -91,11 +91,13 @@ impl Parsed {
         if self.container.is_empty() {
             return None;
         }
-        let codec_name = self
-            .codec
-            .as_deref()
-            .map(codec_display_name_for_ffmpeg)
-            .filter(|name| return !name.is_empty());
+        let codec_name = match self.codec.as_deref() {
+            Some(codec) => {
+                let name = codec_display_name_for_ffmpeg(codec);
+                if name.is_empty() { None } else { Some(name) }
+            }
+            None => None,
+        };
         let format_name = format_display_name(&self.container, codec_name.as_deref());
         if format_name.is_empty() {
             return None;
@@ -129,9 +131,14 @@ pub fn facts_from_ffprobe_json(
     let root: Value = serde_json::from_str(text).ok()?;
     let format = root.get("format")?;
     let streams = root.get("streams")?.as_array()?;
-    let stream = streams.iter().find(|stream| {
-        return stream.get("codec_type").and_then(Value::as_str) == Some("audio");
-    })?;
+    let mut audio_stream = None;
+    for candidate in streams {
+        if candidate.get("codec_type").and_then(Value::as_str) == Some("audio") {
+            audio_stream = Some(candidate);
+            break;
+        }
+    }
+    let stream = audio_stream?;
     let container_raw = format.get("format_name").and_then(Value::as_str)?;
     let mut parsed = Parsed::empty();
     parsed.container = ffmpeg_container_name(container_raw, extension);
@@ -143,22 +150,18 @@ pub fn facts_from_ffprobe_json(
         .get("sample_fmt")
         .and_then(Value::as_str)
         .map(str::to_string);
-    parsed.sample_rate =
-        json_u64(stream.get("sample_rate")).and_then(|value| return u32::try_from(value).ok());
-    parsed.channels =
-        json_u64(stream.get("channels")).and_then(|value| return usize::try_from(value).ok());
-    let primary_bits = json_u64(stream.get("bits_per_sample"))
-        .and_then(|value| return u32::try_from(value).ok())
-        .filter(|bits| return *bits > 0);
-    let raw_bits = json_u64(stream.get("bits_per_raw_sample"))
-        .and_then(|value| return u32::try_from(value).ok())
-        .filter(|bits| return *bits > 0);
+    parsed.sample_rate = json_u32(stream.get("sample_rate"));
+    parsed.channels = json_usize(stream.get("channels"));
+    let primary_bits = positive_bits(json_u32(stream.get("bits_per_sample")));
+    let raw_bits = positive_bits(json_u32(stream.get("bits_per_raw_sample")));
     let codec = parsed.codec.as_deref().unwrap_or("");
     parsed.bits_per_sample = bits_for_codec(codec, primary_bits, raw_bits, &parsed.sample_format);
     parsed.float_bits = parsed.bits_per_sample.is_some()
         && sample_format_is_float(parsed.sample_format.as_deref().unwrap_or(""));
-    parsed.duration_secs =
-        json_f64(format.get("duration")).or_else(|| return json_f64(stream.get("duration")));
+    parsed.duration_secs = match json_f64(format.get("duration")) {
+        Some(duration) => Some(duration),
+        None => json_f64(stream.get("duration")),
+    };
     parsed.sound_bit_rate_bps = json_u64(stream.get("bit_rate"));
     collect_json_tags(format.get("tags"), &mut parsed.tags);
     collect_json_tags(stream.get("tags"), &mut parsed.tags);
@@ -247,6 +250,24 @@ fn json_u64(value: Option<&Value>) -> Option<u64> {
     return match value? {
         Value::Number(number) => number.as_u64(),
         Value::String(text) => text.trim().parse().ok(),
+        _ => None,
+    };
+}
+
+/// Reads a 32-bit unsigned integer from a JSON string or number.
+fn json_u32(value: Option<&Value>) -> Option<u32> {
+    return u32::try_from(json_u64(value)?).ok();
+}
+
+/// Reads a list length from a JSON string or number.
+fn json_usize(value: Option<&Value>) -> Option<usize> {
+    return usize::try_from(json_u64(value)?).ok();
+}
+
+/// Keeps a bit depth only when it is above zero.
+fn positive_bits(bits: Option<u32>) -> Option<u32> {
+    return match bits {
+        Some(value) if value > 0 => Some(value),
         _ => None,
     };
 }

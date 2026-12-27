@@ -58,6 +58,14 @@ pub(crate) fn bits_from_sample_format(sample_format: &str) -> Option<u32> {
     };
 }
 
+/// Whether the file ending names WebM.
+fn extension_names_webm(extension: Option<&str>) -> bool {
+    return match extension {
+        Some(ending) => ending.eq_ignore_ascii_case("webm"),
+        None => false,
+    };
+}
+
 /// Names an FFmpeg container format in the package's short names.
 pub(crate) fn ffmpeg_container_name(
     names: &str,
@@ -66,8 +74,7 @@ pub(crate) fn ffmpeg_container_name(
     let first = names.split(',').next().unwrap_or("").trim().to_ascii_lowercase();
     return match first.as_str() {
         "matroska" | "webm" => {
-            let is_webm = first == "webm"
-                || extension.is_some_and(|ending| return ending.eq_ignore_ascii_case("webm"));
+            let is_webm = first == "webm" || extension_names_webm(extension);
             if is_webm {
                 "webm".to_string()
             } else {

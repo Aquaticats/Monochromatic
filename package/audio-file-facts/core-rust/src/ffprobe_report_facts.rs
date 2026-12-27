@@ -126,11 +126,9 @@ fn parse_stream_line(
             continue;
         }
         if let Some(text) = part.strip_suffix(" kb/s") {
-            parsed.sound_bit_rate_bps = text
-                .trim()
-                .parse::<u64>()
-                .ok()
-                .map(|rate| return rate.saturating_mul(1000));
+            if let Ok(rate) = text.trim().parse::<u64>() {
+                parsed.sound_bit_rate_bps = Some(rate.saturating_mul(1000));
+            }
             continue;
         }
         if bits_from_sample_format(part).is_some() {

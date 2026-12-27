@@ -999,6 +999,9 @@ Restart the player if you changed its environment,
 then select the row again.
 FFmpeg must have read access to the file.
 The player does not require `ffprobe` or ship either program.
+For File details on a file refused for a listed reason it reads the facts through FFmpeg too:
+it asks `ffprobe` for JSON when one is installed beside `ffmpeg`,
+and reads `ffmpeg`'s own input report when no `ffprobe` is found.
 
 For HE-AAC the player knows the sound track from Symphonia.
 For a refused Matroska or WebM file,
