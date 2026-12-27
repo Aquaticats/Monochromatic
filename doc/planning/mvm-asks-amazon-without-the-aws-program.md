@@ -861,6 +861,123 @@ unapproved and non-final.
   no machine was made at Amazon,
   and the writes of steps 4 and 5 were not moved.
 
+## Step 4: what holds now
+
+Written by Claude,
+2026-12-26;
+unapproved and non-final.
+
+- **The machine's ec2 and scheduler changes** go over HTTPS through
+  `src/backend/aws/write-aws.ts` and its direct writers:
+  `ec2 create-default-vpc`,
+  `ec2 create-security-group`,
+  `ec2 create-launch-template`,
+  `ec2 delete-launch-template`,
+  `ec2 create-fleet`,
+  `ec2 terminate-instances`,
+  `ec2 create-image`,
+  `ec2 deregister-image`,
+  `ec2 delete-snapshot`,
+  `scheduler create-schedule`
+  and `scheduler delete-schedule`.
+- **The remaining rental reads** moved too:
+  `ec2 describe-security-groups`,
+  `ec2 describe-vpcs`,
+  `ec2 describe-images`,
+  `ec2 describe-launch-templates`
+  and `scheduler list-schedules`.
+- **Amazon's `ClientToken`**,
+  read from the installed CLI's EC2 and Scheduler
+  service models on 2026-12-26,
+  is taken by `CreateLaunchTemplate`,
+  `CreateFleet`,
+  `CreateSchedule`
+  and `DeleteSchedule`.
+  Each change makes one token before its first attempt and sends the same body
+  over every attempt,
+  including another try after an unreadable accepted answer.
+  Other changes name what makes a repeat harmless
+  (the same instance ids,
+  image id,
+  snapshot id or launch template id;
+  or the unique security group name,
+  whose duplicate the caller already reconciles),
+  and the default network and image creates look by `describe-vpcs` and by
+  name plus `mvm` tag after an uncertain answer
+  instead of repeating.
+- **No uncertain answer falls back** to the `aws` program.
+  The fallback is only for `MVM_AWS_COMMAND`,
+  arguments the direct path does not understand,
+  and keys it cannot obtain before any request leaves.
+- **The wait** after `ec2 terminate-instances` polls `ec2 describe-instances`
+  by instance id over HTTPS until every state is `terminated`,
+  bounded by the call deadline.
+- **IAM and STS** stay on the `aws` program (step 5).
+  The stored image's create and delete moved,
+  so the background bake worker uses the same direct image calls,
+  while its IAM and STS calls remain on `aws`.
+- **Tests** with `fixture.aws-direct-server.ts` count the `aws` programs one
+  whole run-commit starts,
+  cover a create answer cut after Amazon accepted it,
+  a throttled create,
+  capacity,
+  quota and outage refusals,
+  and the end of a machine without `aws ec2 wait`.
+- **Measured against Amazon on 2026-12-26**,
+  one `mvm --backend aws run-commit --vcpus 2 --memory 4 -- 'true'` each,
+  from source with `node`,
+  old code on `main` and new code on this branch,
+  three turns:
+  old,
+  new,
+  new:
+  old 163 s wall,
+  19 `aws` programs
+  (one credentials call,
+  two IAM reads,
+  seven `ssm start-session`,
+  nine ec2 or scheduler calls),
+  setup 104.84 s,
+  longest setup part asking,
+  booting and first connection 56.09 s,
+  0.000303 USD;
+  new turns 125 s and 128 s wall,
+  10 `aws` programs each
+  (one credentials call,
+  two IAM reads,
+  seven `ssm start-session`,
+  no ec2 or scheduler call),
+  setup 87.59 s and 88.15 s,
+  longest setup part 43.93 s and 46.09 s,
+  0.000253 USD and 0.000255 USD.
+  All used a `c5a.large` spot machine in `eu-west-3a` booting the stored
+  dev-tools image,
+  ended with exit code 0 and destroyed their machine.
+  The control group's peak memory was not measured in this run
+  (the shell had no `/usr/bin/time`);
+  the printed run report's per-machine peak was 1.65 GiB.
+- **Direct fixture scheduler action**:
+  the four direct run-commit controls failed because the fixture's
+  `schedulerActionOf` read any path with a schedule name as `GetSchedule`,
+  including `POST /schedules/<name>`;
+  the program was right and the fixture wrong.
+  The action now follows the method,
+  and the controls print the child's stderr when their exit status differs.
+  Those four controls were not yet rerun to green after that fixture fix.
+- **One change,
+  one send**:
+  `write-aws.unit.test.ts` now counts the distinct changes received by the
+  local server plus the stand-in `aws` program in four cases:
+  a 5xx with no code on a fleet create,
+  a lost answer before a failed credential refresh,
+  a failed look after an uncertain image create,
+  and an unexpected error after Amazon answered.
+  All four read `2` on the old code and `1` after the fix,
+  with the direct path falling back only for `AwsNotSentError`.
+  Full suite,
+  `lint.types` and a further real Amazon run were not finished
+  before this turn ended.
+
 ## What is open
 
 - **Sign-in ended live**:

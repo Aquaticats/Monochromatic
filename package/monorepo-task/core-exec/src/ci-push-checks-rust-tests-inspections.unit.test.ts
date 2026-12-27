@@ -124,10 +124,19 @@ await describe({
               '//package/nested-wayland-session/cli:inspect.color-scheme',
               '//package/nested-wayland-session/cli:inspect.input',
               '//package/nested-wayland-session/cli:inspect.pointer-title',
-              '//package/nested-wayland-session/cli:inspect.resize-callbacks',
               '//package/nested-wayland-session/cli:inspect.scale',
               '//package/nested-wayland-session/cli:inspect.stalled-parent',
             ],);
+          },
+        },),
+        it({
+          name: 'leaves an inspection to the workflow that starts it by name',
+          fn: async () => {
+            // The source navigator's release runs this one in its build container, which the Rust tests job does not have.
+            expect(await inspectionTasksIn({
+              folder: 'package/ide/app',
+              cwd: REPOSITORY_ROOT,
+            },),).not.toContain('//package/ide/app:inspect.no-software-renderer',);
           },
         },),
       ],

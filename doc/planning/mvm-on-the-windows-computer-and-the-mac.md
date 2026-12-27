@@ -467,8 +467,15 @@ with tests against stand-ins for the host's programs and one real run:
 10. `auto` knows the hosts,
     as the owner decides:
     it asks hyper-v and utm places only for jobs no cloud or local machine offers (macOS,
-    Arm)
+    Arm,
+    a Windows image with `--screen on`)
     and for overflow only when every cloud and this workstation refused for lack of room;
+    a Windows image alone does not ask a host,
+    because this workstation's Windows guest has a screen by default;
+    a Windows screen job that Hyper-V does not take (off,
+    unreachable,
+    short of memory or already holding the name) goes on to this workstation with a line saying so,
+    and no cloud is asked for a screen;
     a host that is off,
     asleep,
     unreachable,

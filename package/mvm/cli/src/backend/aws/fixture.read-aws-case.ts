@@ -134,6 +134,7 @@ export async function directCase(options: {
    */
   const server = await startAwsDirectServer({
     ...((options.answerOverride === undefined) ? {} : { override: options.answerOverride, }),
+    state,
     world: WORLD,
   },);
   /**

@@ -78,8 +78,14 @@ Write `~/.config/mvm/hosts.jsonc` (`MVM_HOSTS_FILE` names another path) and list
 Without the file those three backends refuse with a line showing how to write it.
 `auto` knows the `hyper-v` and `utm` hosts without naming one:
 it asks them first for jobs no other place offers (a macOS image,
-an Arm image),
+an Arm image,
+a Windows image with `--screen on`),
 and for the rest only when every cloud and this workstation refused.
+A Windows image without `--screen on` still runs on this workstation,
+which gives it a screen by default;
+when Hyper-V passes a Windows screen job over,
+the job goes on to this workstation with a line saying so,
+and no cloud is asked for a screen.
 A host that is off,
 asleep,
 unreachable or has no hosts file costs an `auto` create no time it would not spend anyway,
@@ -149,7 +155,7 @@ What does not work yet,
 with the answer the command gives:
 
 - `mvm --backend windows-sandbox screenshot sb-1 out.png` answers
-  `screenshots are taken only of guests on this machine (--backend libvirt) and machines under Hyper-V (--backend hyper-v): a rented machine's screen is not reachable from here, and sb-1 was named on another backend`.
+  `screenshots are taken only of guests on this machine (--backend libvirt), machines under Hyper-V on the Windows computer (--backend hyper-v) and Windows machines under UTM on the Mac (--backend utm): a rented machine's screen is not reachable from here, and sb-1 was named on another backend`.
 - `mvm --backend windows-sandbox run-commit -- true` answers
   `mvm run-commit runs on the aws, beam, gcloud, hyper-v, libvirt, utm and auto backends: select one with --backend aws, --backend beam, --backend gcloud, --backend hyper-v, --backend libvirt, --backend utm, --backend auto or MVM_BACKEND naming one of them`.
 - `mvm --backend windows-sandbox create sb-1 --delete-after 20m` answers
@@ -1831,7 +1837,7 @@ and each is refused with a sentence saying so.
 The tests answer every call with a stand-in `aws`
 (`src/backend/aws/fixture.aws-cli-stand-in.ts`)
 and stand-ins for `ssh` and `scp`;
-the direct HTTPS reads' tests answer from a local server in place of Amazon
+the direct HTTPS reads' and changes' tests answer from a local server in place of Amazon
 (`src/backend/aws/fixture.aws-direct-server.ts`).
 
 ### A machine
@@ -1983,8 +1989,9 @@ as a JSON array.
 With `MVM_AWS_COMMAND` set,
 every read and write goes through that command,
 as before:
-how a read goes is decided in one place (`src/backend/aws/read-aws.ts`),
-and a named command is the only thing that can answer it.
+how a read and a change go is decided in one place
+(`src/backend/aws/read-aws.ts` and `src/backend/aws/write-aws.ts`),
+and a named command is the only thing that can answer them.
 Without it,
 every read the backend makes of the account,
 the regions,
@@ -1992,6 +1999,11 @@ the instance types,
 the quotas,
 the spot and on-demand prices,
 the machines,
+the security groups,
+the default networks,
+the images,
+the launch templates,
+the schedules,
 and the reads of the inventory below,
 goes over HTTPS to Amazon's API,
 signed with Signature Version 4:
@@ -2016,10 +2028,34 @@ signed with Signature Version 4:
   is the answer itself:
   it is thrown as before and never asked again through `aws`.
 
-Writes,
+The machine's changes also go over HTTPS:
+launch template create and delete,
+the default network and security group,
+`CreateFleet`,
+terminate,
+the stored image's create and delete,
+the scheduler's create and delete,
+and the wait for a machine to end asks its state over HTTPS instead of
+`aws ec2 wait instance-terminated`.
+A change that carries a client token keeps one token across every attempt:
+`CreateLaunchTemplate`,
+`CreateFleet`,
+and scheduler schedule create and delete.
+A change without one repeats only when its target makes a repeat harmless
+(terminate by id,
+deregister an image,
+delete a snapshot,
+delete a launch template,
+a security group's unique name),
+and otherwise looks in Amazon what stands after an uncertain answer.
+A timeout,
+cut connection or unreadable answer is never sent to `aws`:
+only a request that provably never left falls back.
+
 IAM,
 STS,
-waits and `aws ssm start-session` stay on the `aws` program.
+the background bake's own IAM calls
+and `aws ssm start-session` stay on the `aws` program.
 The direct reads go at most 24 at once,
 derived from the trial of 2026-12-26 that read all 23 enabled regions at once
 in one process at 259,412 KiB peak,

@@ -38,6 +38,7 @@ import { OTHER_CHECKS_TASKS, } from './ci-push-checks-plan-package-inputs.ts';
 import { isRustLintCrateFolder, } from './ci-push-checks-rust-lint-check.ts';
 import { inspectTaskAddressesOf, } from './ci-push-checks-rust-tests-inspections.ts';
 import { crateLintTargetsOf, } from './ci-push-checks-rust-lint-job-targets.ts';
+import { addressesNamedIn, } from './ci-push-checks-tasks-a-workflow-names.ts';
 import { CRATE_TEST_EXEMPTIONS, } from './ci-push-checks-rust-tests-exemptions.data.ts';
 import {
   CRATE_WINDOW_TEST_TARGET_NAME,
@@ -51,55 +52,6 @@ import {
 } from './pants-task-invocation.ts';
 
 //region The tasks named by words
-
-/**
- What separates the words of a line of a workflow that could be a task's address.
- */
-const WORD_ENDS: readonly string[] = [
-  '\t',
-  '"',
-  '\'',
-];
-
-/**
- Every task a workflow or action file names, as the runner would be given it: each word starting with `//` and holding a
- colon, on a line that is no comment.
-
- @param text - the file's text
-
- @returns each word as a Pants address, whether or not a target of that name exists
-
- @example
- ```ts
- addressesNamedIn('        run: pants export-codegen //package/a/b:test:unit\n'); // ['//package/a/b:test.unit']
- ```
- */
-export function addressesNamedIn(text: string,): readonly string[] {
-  return text.split('\n',)
-    .filter(function isNoComment(line: string,): boolean {
-      return !line.trimStart()
-        .startsWith('#',);
-    },)
-    .flatMap(function wordsOfLine(line: string,): readonly string[] {
-      return WORD_ENDS.reduce(
-        function splitAt(
-          words: readonly string[],
-          end: string,
-        ): readonly string[] {
-          return words.flatMap(function splitWord(word: string,): readonly string[] {
-            return word.split(end,);
-          },);
-        },
-        line.split(' ',),
-      );
-    },)
-    .filter(function isAddress(word: string,): boolean {
-      return word.startsWith('//',) && word.includes(':',);
-    },)
-    .map(function addressOfWord(word: string,): string {
-      return pantsTargetAddressOf({ task: word, },);
-    },);
-}
 
 /**
  The tasks the jobs' programs name: the catalogue's, the Android app's host checks, the Playwright tasks of the browser
@@ -366,7 +318,9 @@ export function tasksJobsRun({
    The addresses still to follow.
    */
   const pending = [
-    ...workflowTexts.flatMap(addressesNamedIn,),
+    ...workflowTexts.flatMap(function namedInWorkflow(text: string,): readonly string[] {
+      return addressesNamedIn(text,);
+    },),
     ...addressesNamedByPrograms(),
     ...packageTasks,
     ...oxlintTasks,

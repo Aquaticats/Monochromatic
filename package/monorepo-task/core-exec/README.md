@@ -1490,6 +1490,9 @@ After the job installs its system packages,
 the watched system library folder `/usr/lib/x86_64-linux-gnu`
 is treated as one more list entry whose content id is the hash of its sorted entries and their sizes,
 and `sudo touch` gives it the listed time when that content is unchanged or the present time when it changed.
+Cargo takes the newest time of everything below such a folder,
+and an install writes small caches into folders below it,
+so whatever is newer than the listed time gets that time too.
 This keeps `yeslogic-fontconfig-sys` and any other build script that watches a system folder
 from rerunning after an unchanged install.
 
