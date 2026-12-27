@@ -1207,6 +1207,21 @@ run the real Git unchanged.
   A settling add names only the add again,
   which finishes its settle.
   Commands the add itself or the commit service starts run as usual.
+  A filled clone whose mount is gone is not treated as the bare folder below its slot:
+  when no live process removes it,
+  a Git command typed in its folder asks the root handler for the mount back under a fresh nonce,
+  waits for it with a bound,
+  verifies the mount at the slot,
+  and runs in the mounted worktree after entering it from the command's start folder.
+  When a live removal holds the slot,
+  or the mount does not come back within the bound,
+  the command fails with one line that says the worktree is not mounted,
+  that no file is lost,
+  and what to type;
+  `git worktree list`,
+  `git worktree remove`,
+  the add or removal of that slot,
+  `doctor` and `cancel-worktree-removal` keep their own routes.
   An unfinished add whose clone already stands costs the commands of other worktrees one record read:
   they take no claim,
   open no folder of it and wait for no settle.
