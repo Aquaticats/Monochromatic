@@ -21,13 +21,8 @@ use crate::error::PlayerError;
 use crate::opus::OpusSource;
 /// Import the path type of the file being opened.
 use std::path::Path;
-/// Import the codec parameter enum and the still-picture codec identifiers.
-use symphonia::core::codecs::CodecParameters;
 /// Import the Opus codec identifier.
 use symphonia::core::codecs::audio::well_known::CODEC_ID_OPUS;
-use symphonia::core::codecs::video::VideoCodecId;
-use symphonia::core::codecs::video::well_known::CODEC_ID_MJPEG;
-use symphonia::core::common::FourCc;
 /// Import Symphonia's error enum.
 use symphonia::core::errors::Error;
 /// Import the probe hint and format options.
@@ -35,11 +30,6 @@ use symphonia::core::formats::{
     FormatOptions,
     TrackType,
     probe::Hint,
-};
-/// Import the track and demuxer types for the picture check.
-use symphonia::core::formats::{
-    FormatReader,
-    Track,
 };
 /// Import the media source types.
 use symphonia::core::io::{

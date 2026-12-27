@@ -50,6 +50,8 @@ use symphonia::core::formats::{
     SeekMode,
     SeekTo,
 };
+/// Import the packet type for the Matroska seek hand-off.
+use symphonia::core::packet::Packet;
 /// What:
 ///     The options for reading tags.
 /// Why:
