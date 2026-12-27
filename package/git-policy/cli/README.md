@@ -3920,7 +3920,8 @@ and where it differs from that record:
   because nothing reads whether that clone's worktree holds changes;
   that refusal names the one force that passes it.
   A removal that resumes its own plan reads the clone's cleanliness again whenever the clone is mounted at its slot,
-  and an unmounted resume goes on only while the clone's standing desired-state request is still the unmount request the plan records.
+  and an unmounted resume goes on only while the clone's standing desired-state request is still the unmount request the plan records;
+  otherwise it refuses.
 - every other refusal of this removal refuses at every count,
   such as a record that cannot be read,
   the slot's claim,
