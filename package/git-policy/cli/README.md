@@ -4166,6 +4166,10 @@ and where it differs from that record:
   that refusal names the one force that passes it,
   and a removal that resumes its own plan goes on,
   because its first run read the clone while it was mounted;
+  an unmounted resume goes on when the clone's standing desired-state request is an unmount request,
+  while a mount or an unreadable request still refuses as an unmounted clone,
+  and a resumed removal publishes the plan under its new unmount nonce before it asks,
+  so a kill between those writes or after the request leaves the next repeat able to finish;
 - every other refusal of this removal refuses at every count:
   the three of 2026-11-26,
   which are a mount no record names,
@@ -4636,6 +4640,12 @@ Check it separately for earlier losses.
 
 When a removal was interrupted,
 wait for the removal and any child processes it started to exit.
+A removal killed after its plan was written finishes when it is typed again,
+also after a reboot emptied root's receipts and the first unmount removed the slot's identity record:
+root answers `done` only when the clone is mounted nowhere and root read a destruction plan itself under the account's owner and mode rules that names that clone's dataset,
+GUID and slot;
+otherwise it refuses `slot-identity`,
+and the sentence names running the removal again or `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>`.
 To inspect the files before deciding whether to remove them,
 use the slot name alone in the original checkout.
 For a worktree at `.claude/worktrees/topic`,

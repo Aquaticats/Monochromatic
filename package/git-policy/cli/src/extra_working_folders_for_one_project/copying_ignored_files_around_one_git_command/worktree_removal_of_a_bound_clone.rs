@@ -600,16 +600,13 @@ pub fn the_removal_with(
             },
             _other => None,
         };
-        let standing_is_the_plans_unmount: bool = match (&binding, standing_plan.as_ref()) {
-            (BindingReading::Record(record), Some(plan)) => match readings
+        let standing_is_an_unmount_request: bool = match (&binding, standing_plan.as_ref()) {
+            (BindingReading::Record(record), Some(_plan)) => match readings
                 .sources
                 .intents
                 .intent_of(record.clone_dataset.as_str())
             {
-                Ok(IntentReading::Request(intent)) => {
-                    intent.operation == MountOperation::Unmount
-                        && intent.nonce == plan.facts.unmount_nonce
-                }
+                Ok(IntentReading::Request(intent)) => intent.operation == MountOperation::Unmount,
                 _ => false,
             },
             _other => false,
@@ -620,7 +617,7 @@ pub fn the_removal_with(
                 HeadWord::Requested | HeadWord::Unknown | HeadWord::Gone
             );
         });
-        if !standing_is_the_plans_unmount || plan_names_a_head_that_may_be_gone {
+        if !standing_is_an_unmount_request || plan_names_a_head_that_may_be_gone {
             let pending: Option<(&str, DatasetGuid)> = match (&at.state, &binding) {
                 (
                     SlotRouteState::PendingRemoval {
@@ -644,7 +641,7 @@ pub fn the_removal_with(
             match absence {
                 ProvedCloneAbsence::Gone => {}
                 ProvedCloneAbsence::Stands => {
-                    if !standing_is_the_plans_unmount {
+                    if !standing_is_an_unmount_request {
                         return Some(BoundSlotRemovalAnswer {
                             stderr: with_set_aside(an_unmounted_clones_sentence(slot.as_str())),
                             code: REFUSED_EXIT_CODE,

@@ -39,9 +39,6 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;
 /// Import the identity of the clone the handler is asked to take down.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
-/// Import the request's nonce,
-/// which the values a forced removal writes carry.
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 /// Import the stop that names what force did before it,
 /// so no step here drops a person's lock or an ending.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::a_stops_first_act::{
@@ -72,43 +69,31 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::prove_the_adds_registration;
 /// Import the write that settles the names a kept plan records against what the pool answers now.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_snapshot_settlement::settle_the_recorded_names;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_resumed_unmount_proof::{
+    TheCheckedUnmount,
+    TheResumedUnmount,
+    TheValuesTheUnmountCarries,
+    a_published_plan_or_its_stop,
+    the_resumed_unmount_proof,
+};
 /// Import the folder the unmount handler binds,
 /// which the wrapper makes before it asks.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder::RemovalStagingFolder;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::staged_unmount::{
-    AStagedUnmount,
-    BuildsTheIntentValues,
-    ChecksTheUnmountAnswer,
-};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::staged_unmount::AStagedUnmount;
 /// Import every way the removal stops,
 /// and which step of the plan's write could not be done.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::{
     RemovalStop,
     WhatBecameOfTheClone,
-    WhatThePlanCouldNotDo,
     WhatThisRunDidToTheClone,
 };
 /// Import the unmount intent,
 /// the seam that takes the clone down,
 /// and the answer's check.
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::{
-    ExpectedUnmount,
     RemovalUnmount,
-    UnmountAnswer,
     UnmountProof,
-    verify_the_clone_unmount,
 };
-/// Import the property list one request is written as.
-/// Why:
-///  the values a removal names and the intent share one list,
-///  so the list is the shape this file hands the seam.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { NvList } from 'monochromatic-zfs-request-to-openzfs-kernel-device';
-/// ```
-use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 /// Import the borrowed path and the owned path buffer a published plan's file is named by.
 use std::path::{
     Path,
@@ -135,66 +120,6 @@ use std::path::{
 /// ```ts
 /// type TheUnmountAndThePlan = { commonDir: string; slot: string; staging; unmount; clock; prepared };
 /// ```
-struct TheValuesTheUnmountCarries<'a, 'b> {
-    request: &'a TheUnmountAndThePlan<'b>,
-}
-
-impl BuildsTheIntentValues for TheValuesTheUnmountCarries<'_, '_> {
-    fn values(
-        self,
-        nonce: &RequestNonce,
-    ) -> Result<NvList, RemovalStop> {
-        return the_values_the_unmount_carries(self.request, nonce);
-    }
-}
-
-struct TheCheckedUnmount<'a> {
-    prepared: &'a PreparedRemoval,
-    clone_guid: DatasetGuid,
-}
-
-impl ChecksTheUnmountAnswer<UnmountProof> for TheCheckedUnmount<'_> {
-    fn check(
-        self,
-        answer: &UnmountAnswer,
-        nonce: &RequestNonce,
-    ) -> Result<UnmountProof, RemovalStop> {
-        return verify_the_clone_unmount(
-            answer,
-            &ExpectedUnmount {
-                clone_guid: self.clone_guid,
-                nonce: nonce.clone(),
-            },
-            self.prepared.recorded.clone_dataset.as_str(),
-            &ScanFile::live(),
-        );
-    }
-}
-
-fn the_intent_values_could_not_be_named(said: String) -> RemovalStop {
-    return RemovalStop::TheIntentValuesCouldNotBeNamed {
-        said,
-    };
-}
-
-fn a_published_plan_or_its_stop<T>(
-    result: Result<T, crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_refusal::PlanRefusal>,
-    slot: &str,
-    path: PathBuf,
-    what_this_run_did_to_the_clone: WhatThisRunDidToTheClone,
-) -> Result<T, RemovalStop> {
-    return match result {
-        Ok(value) => Ok(value),
-        Err(refusal) => Err(RemovalStop::PlanUnreadable {
-            slot: String::from(slot),
-            path,
-            refusal,
-            what_the_plan_could_not_do: WhatThePlanCouldNotDo::BePublished,
-            what_this_run_did_to_the_clone,
-        }),
-    };
-}
-
 pub(super) struct TheUnmountAndThePlan<'a> {
     /// The common Git directory of the repository whose clone this is.
     pub(super) common_dir: &'a Path,
@@ -217,81 +142,6 @@ pub(super) struct TheUnmountAndThePlan<'a> {
     /// The arm that names those values,
     /// and nothing for a way in that hands none.
     pub(super) values: Option<&'a dyn TheHoldersAForceEnds>,
-}
-
-/// What:
-///  The clone-local properties this removal's intent is written with,
-///  which are none for a removal of no force.
-/// Why:
-///  A forced removal's caller property and force property travel in the same property list as the intent,
-///  so one call lands all three under one nonce and no call lands the intent alone;
-///  and the count a person spelled decides which of the two a handler may read off the clone.
-///  The arm builds each value and this function joins them in the design's order,
-///  the caller's value first and the force word second,
-///  before the intent's own pair the writer appends last.
-///
-/// # Throws
-/// The arm's sentence for an identity or a nonce that could not be read,
-/// which stops the removal before it writes anything at all.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const values = theValuesTheUnmountCarries(request, intent.nonce);   // empty when no force was given
-/// ```
-fn the_values_the_unmount_carries(
-    request: &TheUnmountAndThePlan<'_>,
-    nonce: &RequestNonce,
-) -> Result<NvList, RemovalStop> {
-    // What: nothing at all for a removal of no force, which was forced by nothing.
-    // Why:  no handler may read a caller property or a force word off a clone no force touched.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (!request.force.isGiven()) return [];
-    // ```
-    if !request.force.is_given() {
-        return Ok(NvList::new());
-    }
-    // What: the arm that builds those values, or the stop of a removal this build gave none.
-    // Why:  a forced removal whose caller cannot be named is a request no handler could prove,
-    //  so it stops before anything is written rather than asking for an unmount it cannot prove.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const arm = request.values ?? throw theStopOfNoArm();
-    // ```
-    let Some(arm) = request.values else {
-        return Err(RemovalStop::TheIntentValuesCouldNotBeNamed {
-            said: String::from(
-                "this removal carried a force and this build gave it no arm to name the process that asked, so no caller property and no force property could be written",
-            ),
-        });
-    };
-    // What: the caller's value, which a removal of one force and of two writes alike.
-    // Why:  the handler proves that process alive before every signal and every unmount,
-    //  which is the whole proof a forced request rests on.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let properties = arm.theCallersProperty(nonce.asStr());
-    // ```
-    let mut properties: NvList = arm
-        .the_callers_property(nonce.as_str())
-        .map_err(the_intent_values_could_not_be_named)?;
-    // What: the force word, which only two forces write, joined after the caller's value.
-    // Why:  the word starts the forced act and nothing else, and the design's order puts the caller's value first.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (request.force.isTwice()) properties = [...properties, ...arm.theForceProperty(nonce.asStr())];
-    // ```
-    if request.force.is_twice() {
-        let word: NvList = arm
-            .the_force_property(nonce.as_str())
-            .map_err(the_intent_values_could_not_be_named)?;
-        properties.pairs.extend(word.pairs);
-    }
-    return Ok(properties);
 }
 
 /// What:
@@ -325,7 +175,8 @@ fn the_unmount_proof(
         }
         .request_with_named_seams(
             TheValuesTheUnmountCarries {
-                request,
+                force: request.force,
+                values: request.values,
             },
             TheCheckedUnmount {
                 prepared: request.prepared,
@@ -520,7 +371,27 @@ fn the_steps_of_a_resumed_plan(
 ) -> Result<(DestructionPlan, PathBuf), RemovalStop> {
     let prepared: &PreparedRemoval = request.prepared;
     let clone_guid: DatasetGuid = prepared.proven.identities.clone.guid;
-    let proof: UnmountProof = the_unmount_proof(request, clone_guid)?;
+    let folder: PlanFolder = a_plan_folder_or_its_stop(
+        PlanFolder::open_or_create(request.common_dir),
+        request.slot,
+        request.common_dir,
+        WhatThisRunDidToTheClone::NothingWasUnmountedAndItsPlanStands,
+    )?;
+    let proof: UnmountProof = the_resumed_unmount_proof(
+        &TheResumedUnmount {
+            common_dir: request.common_dir,
+            slot: request.slot,
+            staging: request.staging,
+            unmount: request.unmount,
+            clock: request.clock,
+            force: request.force,
+            values: request.values,
+            prepared: request.prepared,
+            clone_guid,
+            folder: &folder,
+        },
+        &mut plan,
+    )?;
     a_stop_after_the_unmount_for(
         prove_the_adds_registration(request.common_dir, &prepared.recorded),
         request.slot,
@@ -542,12 +413,6 @@ fn the_steps_of_a_resumed_plan(
             WhatBecameOfTheClone::Standing,
         ),
         request.slot,
-    )?;
-    let folder: PlanFolder = a_plan_folder_or_its_stop(
-        PlanFolder::open_or_create(request.common_dir),
-        request.slot,
-        request.common_dir,
-        WhatThisRunDidToTheClone::TheCloneIsUnmountedAndItsPlanStands,
     )?;
     let plan_path: PathBuf = a_published_plan_or_its_stop(
         folder.publish(&plan),

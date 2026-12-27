@@ -120,7 +120,7 @@ pub enum WhatThisRunDidToTheClone {
     /// and the destruction plan that says so stands.
     TheCloneWasAlreadyGoneAndItsPlanStands,
     /// This run unmounted nothing,
-    /// because the plan's own read refused before the unmount was asked.
+    /// and a destruction plan an earlier run left stands.
     NothingWasUnmountedAndItsPlanStands,
 }
 

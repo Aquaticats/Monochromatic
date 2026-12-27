@@ -8381,12 +8381,12 @@ and `README.md`'s passage says the same in a person's words):
   A removal that resumes its own plan runs Git's cleanliness reading whenever the clone is mounted at its slot,
   plan or no plan,
   because a Git command can mount a clone back after an earlier removal was killed.
-  An unmounted resume goes on when the clone's standing desired-state request is still the unmount request the plan records,
-  matched by nonce,
-  loss or no loss;
-  when the standing request is a mount,
-  cannot be read,
-  or belongs to another run,
+  An unmounted resume goes on when the clone's standing desired-state request is an unmount request,
+  loss or no loss:
+  any unmount request proves no mount request asked for the clone back while the standing plan still records the removal's unmount,
+  so a kill on either side of the plan and request writes leaves the next repeat able to finish;
+  when the standing request is a mount
+  or cannot be read,
   the clone may hold work nobody has read and the removal refuses with the sentence of an unmounted clone.
   Whoever mounts a clone back takes a plan that witnessed nothing out of effect first:
   a command above an unmounted clone does it while holding the slot's claim and after looking at the mount,
@@ -9441,6 +9441,10 @@ and it stands there before that entry's own preparation answers a person's lock 
 the adopter asks the handler for the unmount a second time,
 the read and its refusals come before that preparation,
 and the endings come after the last refusal the entry can make from a read and before that request.
+A resumed removal publishes the standing plan under its new unmount request nonce
+before it asks for that request,
+so a kill between the plan write and the request write leaves the plan naming that nonce,
+and a kill after either write still leaves the next repeat able to finish.
 `before_the_removal_acts` is asked after the entry unmounted the clone and wrote the plan,
 and it ends the holders the table ends.
 The unmount comes after the refusals and before the plan:
@@ -13356,11 +13360,19 @@ A mount the account stacks on the slot before the call does not match the expect
 source and refuses without a call.
 A retried unmount whose slot record the earlier unmount ended answers `done` without another
 unmount when the clone's previous unmount receipt stands as `done` and the host table lists no
-mount of the clone or at the slot;
-it files a fresh clear holder scan for the new request nonce.
-A slot record missing with no earlier done receipt,
+mount of the clone or at the slot,
+or when the clone is mounted nowhere and a destruction plan for it stands;
+the plan is read only through descriptors root opened itself under the account's owner and mode
+rules (a private `0700` folder and `0600` file of the checkout's account,
+no link and no mount boundary followed),
+parsed by the plan grammar and naming the verified clone's dataset name,
+GUID and canonical slot,
+and it answers `done` only while the clone is mounted nowhere so it never authorizes an unmount a
+slot record would have refused.
+A slot record missing with no earlier done receipt and no such plan,
 or with such a mount still listed,
-refuses `slot-identity`.
+refuses `slot-identity`;
+its sentence names running the removal again and `cancel-worktree-removal`.
 
 A namespace whose copy follows the host's unmount is not a holder the preflight refuses for:
 the preflight reads the namespace's table and drops that namespace when every clone mount it holds

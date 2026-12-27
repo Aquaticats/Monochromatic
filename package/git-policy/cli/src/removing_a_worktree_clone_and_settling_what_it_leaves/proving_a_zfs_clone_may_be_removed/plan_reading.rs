@@ -100,7 +100,29 @@ pub fn read_the_plan_at(
     path: &Path,
     filed_under: Option<&str>,
 ) -> Result<DestructionPlan, PlanRefusal> {
-    let mut file: std::fs::File = open_plain_file(path).map_err(an_open_plan_error)?;
+    let file: std::fs::File = open_plain_file(path).map_err(an_open_plan_error)?;
+    return read_the_plan_file(file, filed_under);
+}
+
+/// What:
+///  The plan one already-open plain file holds,
+///  read in the same two bounded stages as the path reader.
+/// Why:
+///  The root handler opens every component of the plan's path itself under its own rules,
+///  so it hands the open descriptor to the one grammar reader rather than opening the path again.
+///
+/// # Errors
+/// The stage,
+/// the field or the line that refused the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const plan = readPlanFile(openFile, fileName);
+/// ```
+pub(crate) fn read_the_plan_file(
+    mut file: std::fs::File,
+    filed_under: Option<&str>,
+) -> Result<DestructionPlan, PlanRefusal> {
     let mut stage_one: Vec<u8> = Vec::new();
     (&mut file)
         .take(PLAN_HEADER_MAXIMUM_BYTES)
