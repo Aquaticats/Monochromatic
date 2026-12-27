@@ -4494,8 +4494,7 @@ fn locks_held_ahead(
 /// Why:
 ///  A pathspec commit records the file as it stands,
 ///  so the second commit already holds the first one's change;
-///  it must be
-///  carried from the first held commit,
+///  it must be carried from the first held commit,
 ///  not from the tip before both,
 ///  or the shared line conflicts for ever.
 #[test]
@@ -4548,8 +4547,7 @@ fn a_held_second_commit_holding_the_first_change_lands_on_its_neighbouring_line(
 /// Why:
 ///  The second commit was typed on the first one's change and then edited it back;
 ///  carried from the first held commit,
-///  its
-///  version of the file is what lands,
+///  its version of the file is what lands,
 ///  as when both had been typed one after the other without a lock.
 #[test]
 fn a_held_second_commit_that_takes_the_first_change_back_lands_its_own_version() {
@@ -4591,8 +4589,7 @@ fn a_held_second_commit_that_takes_the_first_change_back_lands_its_own_version()
 ///  keeping all three changes.
 /// Why:
 ///  The earlier held commit's change is the base of the second commit's named paths,
-///  while the branch applies the other
-///  commit's change on those paths from the old tip.
+///  while the branch applies the other commit's change on those paths from the old tip.
 #[test]
 fn a_held_second_commit_combines_with_another_commit_that_landed_between() {
     let world: World = world("service-land-second-other-commit-between");
@@ -4652,8 +4649,7 @@ fn a_held_second_commit_combines_with_another_commit_that_landed_between() {
 ///  A second held commit lands after the first on a detached HEAD.
 /// Why:
 ///  The earlier held commit moved HEAD to its own commit,
-///  so the second must expect that landed commit rather than the old
-///  tip it was prepared on.
+///  so the second must expect that landed commit rather than the old tip it was prepared on.
 #[test]
 fn a_held_second_commit_lands_on_a_detached_head() {
     let world: World = world("service-land-second-detached");

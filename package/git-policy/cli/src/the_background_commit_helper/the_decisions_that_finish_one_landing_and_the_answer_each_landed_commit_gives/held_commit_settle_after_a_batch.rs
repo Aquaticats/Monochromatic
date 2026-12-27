@@ -25,8 +25,33 @@ use crate::the_background_commit_helper::landing_commits::held_commit_settle_the
     finished_of,
     landed_below,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
 /// Real Git.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+
+/// What:
+///  The value a detached HEAD is expected to name:
+///  the commit an earlier held batch of this worktree landed when this commit was held behind it,
+///  and otherwise the branch value the batch was made for.
+/// Why:
+///  On a detached HEAD the earlier held batch lands its commit as HEAD itself,
+///  so a commit held behind it is at that landed commit and not at the value before both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const expected = held.reference.isHead() && held.behind.length ? held.behind.at(-1) : intent.old
+/// ```
+pub(super) fn detached_expected(
+    held: &Held,
+    intent: &Intent,
+) -> String {
+    if held.reference.is_head()
+        && let Some(landed) = held.behind.last()
+    {
+        return landed.clone();
+    }
+    return intent.old.clone();
+}
 
 /// What:
 ///  The answer for a commit that stays kept under its side reference,

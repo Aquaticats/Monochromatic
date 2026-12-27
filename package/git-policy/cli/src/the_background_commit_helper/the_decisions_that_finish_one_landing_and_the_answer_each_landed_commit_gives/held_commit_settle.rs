@@ -139,32 +139,6 @@ fn context_of(
 }
 
 /// What:
-///  The value a detached HEAD is expected to name:
-///  the commit an earlier held batch of this worktree landed when this
-///  commit was held behind it,
-///  and otherwise the branch value the batch was made for.
-/// Why:
-///  On a detached HEAD the earlier held batch lands its commit as HEAD itself,
-///  so a commit held behind it is at that
-///  landed commit and not at the value before both.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const expected = held.reference.isHead() && held.behind.length ? held.behind.at(-1) : intent.old
-/// ```
-fn detached_expected(
-    held: &Held,
-    intent: &Intent,
-) -> String {
-    if held.reference.is_head()
-        && let Some(landed) = held.behind.last()
-    {
-        return landed.clone();
-    }
-    return intent.old.clone();
-}
-
-/// What:
 ///  The branch value a held record's branch names now.
 /// Why:
 ///   The service asks it before and after an attempt,
@@ -280,7 +254,7 @@ fn one_for(
                 git,
                 held,
                 current.as_str(),
-                detached_expected(held, &intent).as_str(),
+                crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_after_a_batch::detached_expected(held, &intent).as_str(),
             )
             && !landed_below(git, held, &intent, current.as_str())
         {
@@ -369,7 +343,7 @@ fn one_for(
                         git,
                         held,
                         current.as_str(),
-                        detached_expected(held, &intent).as_str(),
+                        crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_after_a_batch::detached_expected(held, &intent).as_str(),
                     )
                 {
                     return stays_kept(held, because.as_str());
