@@ -14,10 +14,16 @@ const RATE: u32 = 48_000;
 #[test]
 fn one_leaves_every_bit() {
     let mut samples = vec![0.0_f32, -0.0, 0.25, -0.75, 1.0, -1.0, 0.123_456_79];
-    let before: Vec<u32> = samples.iter().map(|sample| return sample.to_bits()).collect();
+    let before: Vec<u32> = samples
+        .iter()
+        .map(|sample| return sample.to_bits())
+        .collect();
     let mut stage = AppVolumeStage::new(RATE, 1.0);
     stage.apply(&mut samples, 1, 1.0);
-    let after: Vec<u32> = samples.iter().map(|sample| return sample.to_bits()).collect();
+    let after: Vec<u32> = samples
+        .iter()
+        .map(|sample| return sample.to_bits())
+        .collect();
     assert_eq!(after, before);
 }
 
