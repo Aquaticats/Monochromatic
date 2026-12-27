@@ -244,11 +244,9 @@ offers `off` as `deepseek-v4.1-flash-1017` does.
  in one list beside the owner answer that keeps it out,
  so a row pi-ai adds fails the suite until a person reviews it.
 - Every limit the route serves is Pi's own.
- It is read at build time (`OLR`):
- the shared listing core's build step writes the catalog rows,
- and Pi's default window and output cap,
- into a file it imports,
- and this package supplies the read.
+ It is read at build time (`OLR`) from the generated file
+ the shared listing core's build step writes out of the installed Pi
+ ([what the core takes from Pi][core-pi-limits]).
  `src/installed-pi-facts.ts` takes the route's catalog,
  through pi-ai's declared `./providers/*` export,
  and asks Pi's own `ModelRuntime` what window and cap it gives a model,
@@ -272,6 +270,8 @@ offers `off` as `deepseek-v4.1-flash-1017` does.
 - The `install:global` task is the only settings seam:
  it runs `pi install` and fails on any `~/.pi/agent/settings.json` change outside the `packages` array,
  so nothing else the owner configured is touched.
+
+[core-pi-limits]: ../../agent-harness-shared/qwen-token-plan-individual-listing/README.md#pi-dependency-trust
 
 ## Installation
 

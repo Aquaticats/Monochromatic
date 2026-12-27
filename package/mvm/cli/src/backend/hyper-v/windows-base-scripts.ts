@@ -10,6 +10,7 @@
  */
 
 import { powerShellSingleQuoted, } from './maker-identity.ts';
+import { windowsNativeProgramFunctionLines, } from '../../windows-native-program-lines.ts';
 
 //region Keeping the evaluation ISO
 
@@ -47,6 +48,7 @@ export function downloadWindowsIsoScript({
   return [
     '# mvm-windows-iso',
     '$ErrorActionPreference = \'Stop\'',
+    ...windowsNativeProgramFunctionLines(),
     `$mvmIso = ${powerShellSingleQuoted(isoPath,)}`,
     `$mvmWant = ${powerShellSingleQuoted(sha256.toLowerCase(),)}`,
     'function Get-MvmHash([string]$Path) { (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLower() }',
@@ -56,8 +58,7 @@ export function downloadWindowsIsoScript({
     '}',
     '$mvmPart = "$mvmIso.partial"',
     'if (Test-Path -LiteralPath $mvmPart) { Remove-Item -LiteralPath $mvmPart -Force }',
-    `& curl.exe --location --fail --silent --show-error --output $mvmPart ${powerShellSingleQuoted(url,)}`,
-    'if ($LASTEXITCODE -ne 0) { Remove-Item -LiteralPath $mvmPart -Force -ErrorAction SilentlyContinue; throw "downloading the evaluation ISO failed with curl status $LASTEXITCODE" }',
+    `Invoke-MvmNative -Name 'download' -FilePath 'curl.exe' -Arguments @('--location', '--fail', '--silent', '--show-error', '--output', $mvmPart, ${powerShellSingleQuoted(url,)})`,
     'if ((Get-MvmHash $mvmPart) -ne $mvmWant) { Remove-Item -LiteralPath $mvmPart -Force; throw \'the evaluation ISO did not match the digest mvm records\' }',
     'Move-Item -LiteralPath $mvmPart -Destination $mvmIso -Force',
     'Write-Output \'ISO_DOWNLOADED\'',
@@ -87,6 +88,7 @@ export function probeWindowsBaseRightsScript({ isoPath, }: { readonly isoPath: s
   return [
     '# mvm-windows-rights',
     '$ErrorActionPreference = \'Stop\'',
+    ...windowsNativeProgramFunctionLines(),
     `$mvmIso = ${powerShellSingleQuoted(isoPath,)}`,
     'if (-not (New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw \'the SSH session lacks the administrator rights Mount-VHD and DISM need\' }',
     'foreach ($mvmCmd in @(\'Mount-VHD\', \'Dismount-VHD\', \'Get-VHD\', \'Mount-DiskImage\', \'Dismount-DiskImage\', \'New-VHD\', \'Expand-WindowsImage\', \'bcdboot.exe\')) { if ($null -eq (Get-Command $mvmCmd -ErrorAction SilentlyContinue)) { throw ("the host offers no " + $mvmCmd + ", which making the Windows base needs") } }',
@@ -100,8 +102,7 @@ export function probeWindowsBaseRightsScript({ isoPath, }: { readonly isoPath: s
     '  if ($null -eq $mvmVol) { throw \'the evaluation ISO volume did not appear after mounting\' }',
     String.raw`  $mvmWim = $mvmVol.Path + 'sources\install.wim'`,
     String.raw`  if (-not (Test-Path -LiteralPath $mvmWim)) { throw ("the evaluation ISO has no sources\install.wim at " + $mvmWim) }`,
-    '  & dism.exe /Get-ImageInfo /ImageFile:$mvmWim /English | Out-Null',
-    '  if ($LASTEXITCODE -ne 0) { throw ("DISM could not read the evaluation image: status " + $LASTEXITCODE) }',
+    '  Invoke-MvmNative -Name \'dism\' -FilePath \'dism.exe\' -Arguments @(\'/Get-ImageInfo\', (\'/ImageFile:\' + $mvmWim), \'/English\')',
     '  Write-Output \'RIGHTS_OK\'',
     '} finally {',
     '  if ($mvmMounted) { Write-Output ("MVM_ABOUT: dismount ISO " + $mvmIso); Dismount-DiskImage -ImagePath $mvmIso -ErrorAction SilentlyContinue | Out-Null }',
@@ -133,13 +134,14 @@ export function storeWindowsBaseCredentialsScript({ path, }: { readonly path: st
   return [
     '# mvm-windows-credentials',
     '$ErrorActionPreference = \'Stop\'',
+    ...windowsNativeProgramFunctionLines(),
     '$mvmPw = [Console]::In.ReadLine()',
     `$mvmPath = ${powerShellSingleQuoted(path,)}`,
     'New-Item -ItemType Directory -Force -Path (Split-Path -Parent $mvmPath) | Out-Null',
     '$mvmJson = @{ password = $mvmPw } | ConvertTo-Json -Compress',
     '[System.IO.File]::WriteAllText($mvmPath, $mvmJson)',
     '$mvmMe = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name',
-    '& icacls.exe $mvmPath /inheritance:r /grant:r ($mvmMe + ":F") /grant:r "SYSTEM:F" | Out-Null',
+    'Invoke-MvmNative -Name \'icacls\' -FilePath \'icacls.exe\' -Arguments @($mvmPath, \'/inheritance:r\', \'/grant:r\', ($mvmMe + \':F\'), \'/grant:r\', \'SYSTEM:F\')',
     'Write-Output \'CREDENTIALS_STORED\'',
     '',
   ]

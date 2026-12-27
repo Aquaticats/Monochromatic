@@ -28,10 +28,9 @@ and a warning is logged.
 
 - `emitDiagnostics: false` leaves all logging to the caller.
 - `preserveTargetPath: true` skips canonicalizing the path.
-  A relative path is made absolute without resolving links,
-  and the operating system may still follow a link when it is asked.
-  It is meant for paths such as `/proc/<pid>/fd/<number>` of a deleted file,
-  which cannot be canonicalized.
+  It is meant for paths that cannot be canonicalized,
+  such as `/proc/<pid>/fd/<number>` of a deleted file.
+  The library's [`preserve_target_path`](../core-rust/README.md#use) says what happens to relative paths and links.
 
 A path that cannot be read and a volume without any usable identity throw `FsIdResolutionError`.
 An operating system other than Linux,

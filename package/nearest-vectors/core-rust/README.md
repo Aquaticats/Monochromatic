@@ -118,7 +118,9 @@ against its bound of 0.5.
 ## Closure lint suppressions
 
 `rust/avoidable-closure` (`package/linter/monochromatic-lint-closure`)
-reports a closure whose callee does not require `'static`.
+reports a closure unless it captures state and is passed straight to a callee whose parameter requires `'static`;
+[the lint's criterion](../../linter/monochromatic-lint-closure/README.md#criterion)
+names the callee forms it recognises and the wrappers it looks through.
 The search calls `std::thread::scope` and `Scope::spawn`,
 whose callbacks are bounded by the scope
 (`F: for<'scope> FnOnce(&'scope Scope<'scope, 'env>) -> T` and `F: FnOnce() -> T + Send + 'scope` in the standard library source),

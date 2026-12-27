@@ -45,12 +45,16 @@ use crate::lean_run_folders::folder_report;
 /// Imports the steps of the mechanisms this file dispatches.
 use crate::lean_run_steps::{
     UnitsPass,
+    UnitsTriggers,
     run_records,
     run_toolchains,
-    sweep_and_cap,
+    sweep_and_cap_with,
 };
-/// Imports the owned path type the recorded positions are keys of.
-use std::path::PathBuf;
+/// Imports the borrowed and owned path types the recorded positions and the room question use.
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// What:
 /// `fn kept_everything(mechanism: Mechanism) -> String` is the one line a mechanism reports when this pass may weigh no age at all.
 /// Why:
@@ -163,16 +167,29 @@ pub(crate) fn run_mechanism(
             let start: usize = resume_index(&keys, context.progress.after(LongPass::Units));
             let chosen: &[ListedProfile] = &profiles[start..];
             let state: Option<PathBuf> = crate::lean_progress::state_directory();
+            let pins_digest: String =
+                crate::lean_units_memory::judge_pins_digest(&context.pinned.names);
+            let fallback: &Path = context
+                .checkouts
+                .first()
+                .map(PathBuf::as_path)
+                .unwrap_or(Path::new("/"));
+            let triggers: UnitsTriggers = UnitsTriggers {
+                pins_digest: Some(pins_digest),
+                room_short: crate::lean_units_memory::room_is_short(context.base, fallback),
+            };
             let UnitsPass {
                 mut lines,
                 judged,
-            } = sweep_and_cap(
+                ..
+            } = sweep_and_cap_with(
                 chosen,
                 context.base,
                 state.as_deref(),
                 context.options.dry_run,
                 &context.deadline,
                 context.environment,
+                &triggers,
             );
             let last_judged: Option<&ListedProfile> = if judged > 0 {
                 Some(&chosen[judged - 1])

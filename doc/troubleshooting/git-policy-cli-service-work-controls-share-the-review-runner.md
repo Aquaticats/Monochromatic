@@ -10,9 +10,10 @@ service's real handlers
 (`GitHandlers::review` and `GitHandlers::review_awaiting`),
 and those handlers ran every review in `standards_review_run::RUNNER`,
 the one runner the whole service process shares.
-A runner admits one job and answers every other caller `Contained::Busy`,
-and `cargo test --lib` runs a crate's tests as threads of one process,
-so two of those controls reviewing at one moment refused each other.
+A runner admits one job and answers every other caller `Contained::Busy`;
+two of those controls reviewing at one moment refused each other
+because the test run holds the crate's tests in one process
+([how the tests run](../../package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md#tests-hold-as-threads-of-one-process)).
 This is debt ledger item 3
 (`package/git-policy/cli/doc/debt-ledger-2026-11-25.md`) and issue 6500,
 beside issue 6499's round,

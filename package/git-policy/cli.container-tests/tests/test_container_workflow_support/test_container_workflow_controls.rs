@@ -55,6 +55,10 @@ use crate::test_container_workflow_materialize::{
 
 /// Milliseconds one bounded wait in these controls allows a helper to finish.
 const CONTROL_WAIT_MILLISECONDS: u64 = 20_000;
+/// Milliseconds the descendant control gives the suite before its deadline fires.
+const DESCENDANT_DEADLINE_MILLISECONDS: u64 = 1_500;
+/// Milliseconds after the deadline before the descendant control hard-kills the suite.
+const DESCENDANT_STOP_GRACE_MILLISECONDS: u64 = 10_000;
 /// Milliseconds the overflow writer waits before it could leave its marker.
 const OVERFLOW_SLEEP_MILLISECONDS: u64 = 2_000;
 /// Bytes past the production capture limit the overflow writer prints.
@@ -651,11 +655,24 @@ fn workflow_deadline_cancels_a_sigterm_ignoring_suite_and_its_descendant() {
     scenario["suiteDescendantIgnoreTerm"] = Value::Bool(true);
     write_scenario(root, &scenario);
     let environment: BTreeMap<String, String> = local_environment(root, false);
-    let mut child: Child = spawn_probe_child(root, &environment, 1_500, 10_000, &environment);
-    let deadline: Instant = Instant::now() + Duration::from_secs(5);
-    while !descendant_pid_file.is_file() && Instant::now() < deadline {
-        thread::sleep(Duration::from_millis(10));
-    }
+    let mut child: Child = spawn_probe_child(
+        root,
+        &environment,
+        DESCENDANT_DEADLINE_MILLISECONDS,
+        DESCENDANT_STOP_GRACE_MILLISECONDS,
+        &environment,
+    );
+    // Wait for the probe to end, which its timeout does after the suite started,
+    // rather than timing how long the loaded machine takes to start the program.
+    let status: ExitStatus = wait_with_bound(
+        &mut child,
+        Duration::from_millis(
+            CONTROL_WAIT_MILLISECONDS
+                + DESCENDANT_DEADLINE_MILLISECONDS
+                + DESCENDANT_STOP_GRACE_MILLISECONDS,
+        ),
+    );
+    let output = child.wait_with_output().expect("probe output reads");
     assert!(
         descendant_pid_file.is_file(),
         "suite descendant wrote its pid file"
@@ -669,9 +686,6 @@ fn workflow_deadline_cancels_a_sigterm_ignoring_suite_and_its_descendant() {
     let _guard: PidGuard = PidGuard {
         pid: descendant_pid,
     };
-    let status: ExitStatus =
-        wait_with_bound(&mut child, Duration::from_millis(CONTROL_WAIT_MILLISECONDS));
-    let output = child.wait_with_output().expect("probe output reads");
     assert_eq!(status.code(), Some(1), "the deadline refuses the run");
     let stderr_text: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(

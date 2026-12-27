@@ -92,27 +92,34 @@ because a home directory has no ignore policy).
   asks the `.gitignore` files of the enclosing directories deepest first,
   and stops at the first ignored component,
   since a negation cannot reopen a path below an ignored directory.
+  Only `.gitignore` files in the tree count.
   A per-rule config field was rejected:
   it would repeat the ignore file,
   could not split a rule with outputs on both sides,
-  and would change the config schema the retired TypeScript tool still reads.
+  and would go stale the day an output's ignore line changes.
 - No `git` process,
   no `.git` directory and no index.
   `.git/info/exclude` and the global excludes file are not consulted,
-  so every clone and CI classify alike.
-  A tracked file that a pattern matches counts as local.
+  so every clone and CI classify alike,
+  and the classification works on a `git archive` copy.
+  A tracked file that a pattern matches counts as local,
+  because the index is not read;
+  a plain `check` after the local outputs exist still sees it.
 - The ignore files are read through the `View`,
   after the drift is computed and before `write` revalidates,
   so a changed ignore file replans the run and `watch` watches it.
   `explain` and `outputs` ignore the scope.
+  A rule that plans a `.gitignore` is classified by the planned text.
 - The filter acts on drift only.
   Planning,
   rule failures and warnings are unaffected;
   the drift events,
   the `--expected-dir` trees,
   what `write` publishes and the exit code use only the selected drift.
-  A `.gitignore` line the matcher cannot compile fails a scoped run with `gitignore-invalid`.
-- The final `result` event of a scoped run carries `outputs` and names the side in its message;
+  A `.gitignore` line the matcher cannot compile fails a scoped run with `gitignore-invalid` (exit 1) naming the file;
+  an unscoped run never reads these files.
+- The final `result` event of a scoped run carries `outputs` and names the side in its message,
+  so a clean scoped result is never read as covering more;
   the default scope prints exactly the documented lines.
 
 ## The rule-kind interface
@@ -304,33 +311,11 @@ and the warning says the rule's outputs are neither written nor checked.
   with quotes,
   backslashes and control characters escaped.
 - `shell-path`:
-  writes two files an interactive shell loads to place the checkout's tool directories on `PATH`.
+  writes two files an interactive shell loads to place the checkout's tool directories on `PATH`;
+  [the `shell-path` kind](../cli/README.md#the-shell-path-kind) documents its configuration,
+  entry order and shell behaviour.
   `declaration` names the launcher's `repository-declaration.json`,
-  whose `pathEntries` are the fixed folders,
-  read through the view so the declaration has one owner and watch follows it.
-  `directories` names package bin globs such as `package/*/*/node_modules/.bin`,
-  and `bashOutput` and `fishOutput` name the two repo-relative output files.
-  Every declaration entry is listed first in declared order,
-  then each package bin folder derived from the committed `package.json` of every package folder matching a glob,
-  sorted as `directory-path-list` sorts its own,
-  whether or not pnpm created that folder.
-  Every entry is repo-relative and quoted for its shell at the point it is written;
-  each generated file finds the checkout root from its own location when sourced,
-  so both files have the same content in every checkout of one commit.
-  Bash puts each existing folder on `PATH` once with a `[ -d ]` test and a `case ":$PATH:" in` guard,
-  then exports `PATH`;
-  fish uses `fish_add_path`,
-  which skips missing folders.
-  The optional `shellPathPrepend` array in the declaration names `pathEntries` that stand ahead of the inherited `PATH` in agent shells only
-  (marked by `CLAUDECODE`,
-  `CLAUDE_CODE_ENTRYPOINT`,
-  `MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING`,
-  `PI_CODING_AGENT` or `CODEX_THREAD_ID`),
-  each once (Bash filters an existing copy from the rest of `PATH`;
-  fish uses `--move --prepend`);
-  in a person's shell they stand behind the inherited `PATH` with the remaining declaration entries and package bin folders.
-  The generated code holds no regular expression and calls no other program.
-  A directory whose name holds `:` or a line break is refused with `path-entry-unrepresentable` naming it;
+  read through the view so the declaration has one owner and watch follows it;
   a missing or malformed declaration fails with `input-missing` or `declaration-invalid`.
 - `split-lines`:
   splits one UTF-8 text file on line boundaries (preferring blank-line breaks outside fenced code blocks)

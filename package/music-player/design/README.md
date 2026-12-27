@@ -214,11 +214,11 @@ decisions D41 and D42 record the choices.
 The form prepared a visible answer and directed the user to reply in chat;
 it intentionally has no clipboard API or copy button.
 
-The folded-cover screen round compared four native subdirectory-picker prototypes:
-P1 outlined text field plus floating menu panel,
-P2 the same field plus in-slot picker,
-P3 app-bar title plus floating panel,
-and P4 title plus in-slot picker.
+The folded-cover picker is P4:
+the app-bar folder title and caret open the picker in the list slot,
+leaving the deck visible;
+[candidates.md](candidates.md#cover-picker-opened-state-prototypes-p-round-native-captures)
+describes the other three prototypes of that round.
 D46 selects P4
 as a **temporary pre-1.x decision**:
 it is the current design baseline,
@@ -417,6 +417,29 @@ Do not defer the handover update until the end of a session.
 
 The push checks run this package's tests and its lint tasks that need only Node.
 A new lint task of that kind runs there by itself.
+
+The desktop player's Windows and macOS tests run by hand for a branch,
+and each night when one of their reads changed:
+`gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>`.
+In the tests-only path,
+after the app's tests,
+both systems run the tests of every package the app is built from,
+with the list read from `cargo metadata --filter-platform` of the app (development dependencies included).
+The app's target directory is shared,
+one failing package does not stop the others,
+a package with no test for the system fails like one with a red test,
+ignored tests stay ignored,
+and the step ends naming every failed package.
+In run 52041179051 (2026-12-27) all 18 packages ran on both systems;
+the Windows job took 8m53s and 142 units,
+the macOS job 6m26s and 386 units.
+Run 52043806267 took 8m44s and 140 units on Windows,
+green in all 18 packages,
+and 5m21s and 321 units on macOS,
+red only in `trash-and-put-back`'s `fat_there_and_back`.
+A nightly run's Windows job on GitHub costs no units;
+the Mac job on Namespace measured 5 to 6.5 minutes (321 to 386 units) in those runs.
+**Written by Claude**.
 
 GitHub's checkout holds pointers in place of the pictures,
 because the repository keeps them in Git LFS.

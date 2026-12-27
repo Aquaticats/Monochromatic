@@ -109,9 +109,9 @@ Copy filename and Move to trash,
 each with an underlined access letter,
 and the rows that have a shortcut show it.
 
-![The track menu opened with the keyboard in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/34ed449e0390a0bc49589a0f68439d8599a8748039f9d815647589bbca65b61b/package/music-player/asset/readme/desktop-menu-two-pane-light.avif)
+![The track menu opened with the keyboard in the light appearance.](https://monochromatic-lfs.aquaticat.workers.dev/e5f7030011b2262ae82f136a3dc658ce6b3e482f1d468b474653216f571abda4/package/music-player/asset/readme/desktop-menu-two-pane-light.avif)
 
-![The track menu opened with the keyboard in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/a24ce8115c09a636efd1849c62bf9bd3905272577fae9fdc7edf8ece7e1fb42b/package/music-player/asset/readme/desktop-menu-two-pane-dark.avif)
+![The track menu opened with the keyboard in the dark appearance.](https://monochromatic-lfs.aquaticat.workers.dev/4c0f5fd6a2e0255b48dda4d3c6ab59466a39b428de171e15ebff6afe8d58d50a/package/music-player/asset/readme/desktop-menu-two-pane-dark.avif)
 
 Copy filename puts the file name on the clipboard and says so over the track list.
 
@@ -119,19 +119,31 @@ Copy filename puts the file name on the clipboard and says so over the track lis
 
 ![The copy notice in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/f6c38614c9a7407e7dde0cc8db9d6f86ad957635009278ab14b9b3e5ea6c82ad/package/music-player/asset/readme/desktop-copy-two-pane-dark.avif)
 
-Choose **File details** to see the full filename and folder,
-file size,
-duration,
-sample rate,
-channel count and true peak.
-Long names and paths wrap,
-and you can scroll the details while **Close** stays in reach.
+Choose **File details** to see everything the file says about itself:
+its name and folder,
+every tag,
+the format with its bit depth,
+the bit rate,
+who took part,
+the release,
+levels written in the file,
+comments and lyrics,
+chapters,
+and links and numbers such as the ISRC.
+It also says when the file was changed,
+and by how much the player turns the song down.
+Short facts stand side by side in columns.
+You can scroll the rest while **Close** stays in reach.
 Press `Escape`,
 click outside the popup or choose **Close** to return to the list.
 
-![File details in the light desktop theme](https://monochromatic-lfs.aquaticat.workers.dev/4383155ac2b979d2e9a5d32e370486c22aa73bed656170ab51a2225c6dddeae2/package/music-player/asset/readme/desktop-details-two-pane-light.avif)
+![The desktop File details dialog in the light theme, showing the tagged song's facts in columns.](https://monochromatic-lfs.aquaticat.workers.dev/fb4f6612f5e68c9cd81e033deea62f0cbe2f1f59908d633c06fbf958b0339c41/package/music-player/asset/readme/desktop-details-two-pane-light.avif)
 
-![File details in the dark desktop theme](https://monochromatic-lfs.aquaticat.workers.dev/5ecb6a2435bdea468b0ead4ee6cdb793c6f5e63a07a0dd3ea6e8e31830d5e6d5/package/music-player/asset/readme/desktop-details-two-pane-dark.avif)
+![The desktop File details dialog in the dark theme, showing the tagged song's facts in columns.](https://monochromatic-lfs.aquaticat.workers.dev/f8e4560c3b9462f7c14348a75efa45ac6c6efcb70461c84dc8b1e2abd0e0028c/package/music-player/asset/readme/desktop-details-two-pane-dark.avif)
+
+![The desktop File details dialog scrolled to the song's levels, lyrics and links in the light theme.](https://monochromatic-lfs.aquaticat.workers.dev/3016d6491b63584ba2f379dffdad34958ae07eb02c9e0e8bb4a770ee5199d5f7/package/music-player/asset/readme/desktop-details-scrolled-two-pane-light.avif)
+
+![The desktop File details dialog scrolled to the song's levels, lyrics and links in the dark theme.](https://monochromatic-lfs.aquaticat.workers.dev/8e49e3da9c62cdd31abc9e4e090ed2cb0d2bf1f4e545433d0296666347d4b829/package/music-player/asset/readme/desktop-details-scrolled-two-pane-dark.avif)
 
 Move to trash moves the file to the system's trash (the Trash on macOS,
 the Recycle Bin on Windows,
@@ -380,16 +392,27 @@ and Move to trash in red with its trash icon.
 
 <img src="https://monochromatic-lfs.aquaticat.workers.dev/31ed4c3efc39bef6c5b16d7c2c1c4236167372a455d816ebad101a2dfa0b6371/package/music-player/asset/readme/android-menu-fold-cover-light.avif" width="360" alt="The row menu on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/186dd1332f93bd77fc81cf800c273630cc8b7aa99efa48c6816131ea4b5522e5/package/music-player/asset/readme/android-menu-fold-cover-dark.avif" width="360" alt="The row menu on the cover display in dark appearance">
 
-Long press a track and choose **File details** to see its filename,
-folder within the library,
-file size,
-duration,
-sample rate,
-channel count and true peak.
+Long press a track and choose **File details** to see everything the file says about itself:
+its name and folder,
+every tag,
+the format with its bit depth,
+the bit rate,
+who took part,
+the release,
+levels written in the file,
+comments and lyrics,
+chapters,
+and links and numbers such as the ISRC.
+It also says when the file was changed,
+and by how much the player turns the song down.
+Short facts stand side by side in columns.
+You can scroll the rest while **Close** stays in reach.
 Tap **Close**,
 tap outside the popup or use Back to return to the list.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/874aec8f2ac99bc06b2f13605e254789da654b22d58e26092469f224ad712191/package/music-player/asset/readme/android-details-fold-cover-light.avif" width="360" alt="File details on the cover display in the light theme"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/409b83c1983892db4a08026908ee5fae5a1d07c32648abac78bcb1c0a6ae5ca8/package/music-player/asset/readme/android-details-fold-cover-dark.avif" width="360" alt="File details on the cover display in the dark theme">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/d578c12f5f1939dc8a33740dde3dc00bb5fbb5aebc7b2f1ee5b38476fa5baa00/package/music-player/asset/readme/android-details-fold-cover-light.avif" width="360" alt="The File details dialog on the cover display in the light theme, with the song's facts in columns."> <img src="https://monochromatic-lfs.aquaticat.workers.dev/4fa2d5dc5362ec8493772e7976b99060cb8b30f3748411a733760e2bb62181b0/package/music-player/asset/readme/android-details-fold-cover-dark.avif" width="360" alt="The File details dialog on the cover display in the dark theme, with the song's facts in columns.">
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/c3caf38265f7b6ca4f146cbc98564459a0c1f17e70c8b1ec759ca383e47df831/package/music-player/asset/readme/android-details-scrolled-fold-cover-light.avif" width="360" alt="The File details dialog scrolled to the levels, lyrics and links on the cover display in the light theme."> <img src="https://monochromatic-lfs.aquaticat.workers.dev/042bac4fed72fbd3f42dbb5d81aa9b30d26edff2df71c934682116d8d7eb5efc/package/music-player/asset/readme/android-details-scrolled-fold-cover-dark.avif" width="360" alt="The File details dialog scrolled to the levels, lyrics and links on the cover display in the dark theme.">
 
 Move to trash asks the platform's own confirmation,
 then takes the row out of the folder and offers Undo.
@@ -1038,10 +1061,13 @@ The filename includes the version and processor.
 The same page provides [checksums](#verify-a-download) and license notices.
 
 - Windows setup:
-  `music-player-<version>-windows-x64-setup.exe` and `music-player-<version>-windows-arm64-setup.exe`.
-  The setup adds Music Player to the Start menu,
-  Open with and Default apps for your account and is removed under Installed apps;
-  your settings and cache stay.
+  `music-player-<version>-windows-x64-setup.exe` for an x64 PC,
+  and `music-player-<version>-windows-arm64-setup.exe` for an arm64 PC.
+  Run it once:
+  it installs for your account only and asks no rights question,
+  and adds Music Player to the Start menu,
+  Open with and Default apps.
+  Your settings and cache stay when you remove it under Installed apps.
   The plain programs are named in [Windows](#windows).
 - Windows plain program:
   `music-player-<version>-windows-x64.exe` and `music-player-<version>-windows-arm64.exe`.
@@ -1064,13 +1090,14 @@ The same page provides [checksums](#verify-a-download) and license notices.
   or `flatpak install --user dev.monochromatic.musicplayer.flatpak`
   installs it,
   and `flatpak update` brings newer releases from the player's own repository after either.
-  The single file carries the repository's address and public signing key,
+  The single file carries the repository's address,
+  the runtime repository and the public signing key,
   so it installs while the repository does not answer,
   and later updates come from that repository too.
   The runtime comes from Flathub.
   It can read your Music folder from the installation on,
   and asks the system about drives so an eject lets go of them.
-  The [desktop app's README](desktop-app/README.md#flatpak) has the details.
+  The [desktop app's README](desktop-app/README.md#flatpak) says how the file and the repository are built.
 - Android:
   `music-player-<version>-android-arm64-v8a.apk` for phones,
   tablets and foldables (64-bit ARM),
@@ -1083,26 +1110,15 @@ The same page provides [checksums](#verify-a-download) and license notices.
 ### Platform testing
 
 The [release record](../../doc/runbook/release-the-music-player.md) lists the devices and checks for each version.
-The three Windows jobs run the automated tests under MSVC,
+[Limits of platform testing](../../doc/runbook/release-the-music-player.md#limits-of-platform-testing)
+lists what the Windows,
+macOS,
+Alpine and Flatpak checks run and what they leave unverified.
+CI runs automated tests on Windows under MSVC,
 GNU and arm64,
-and each builds its setup file,
-installs it silently,
-starts the installed program once,
-removes it and checks that the shortcut,
-the registry entries and the settings and cache left behind are as documented.
-An installer window,
-SmartScreen and the Start menu,
-Open with and Default apps dialogs are not clicked through in that check.
-macOS runs the desktop tests and verifies the disk image.
-The Alpine builds run automated tests and a window and sound check in containers.
-The Flatpak job builds the file,
-runs the desktop tests on the Flatpak runtime,
-installs the file in a throwaway installation and opens its window on a compositor without a screen;
-it does not prove sound,
-a graphics card,
-the desktop's portals or keyring,
-notifications,
-a real desktop or another distribution than the runner's Ubuntu 24.04.
+runs the desktop tests and disk image check on macOS,
+runs the Alpine tests and a window and sound check in containers,
+and runs the desktop tests and a headless window check on the Flatpak.
 Interactive playback on Windows,
 macOS,
 Linux arm64 and physical Alpine machines is outside these automated checks.
@@ -1114,11 +1130,14 @@ or `music-player-<version>-windows-arm64-setup.exe` for an arm64 PC,
 and run it once.
 It installs for your account only and asks no rights question;
 it adds Music Player to the Start menu,
-Open with and Default apps.
+Open with and Default apps,
+and the media panel names it.
+No program starts with Windows.
 Your settings and cache stay when you remove it under Installed apps.
 While Music Player runs,
 setup and removal ask you to close it first.
 The setup stores the program under `%LOCALAPPDATA%\Programs\Music Player`,
+an uninstaller beside it,
 a shortcut and registry entries under your account;
 the plain programs named in this section store none of that.
 

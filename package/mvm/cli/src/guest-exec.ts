@@ -56,6 +56,11 @@ export type ExecResult = {
    the UTF-8 text of {@link stderr}.
    */
   stderrBytes?: Buffer;
+  /**
+   Whether the backend already passed both streams onward as they arrived, so
+   a caller that gave chunk sinks must not write the captured streams again.
+   */
+  streamed?: boolean;
 };
 
 /**

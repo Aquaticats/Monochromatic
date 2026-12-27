@@ -302,8 +302,37 @@ pub mod scope;
 /// The `list` command.
 pub mod status_cmd;
 
+/// What:
+/// The three shell texts `chromapm hook` prints,
+/// one for bash,
+/// one for fish and one for zsh.
+/// Why:
+/// The shell hooks read the folder list and the allowed copy without a program,
+/// and their text lives in files with each shell's own extension.
+pub mod the_shell_hooks_of_a_checkouts_folder_list;
+
+/// What:
+/// The one list of folders a checkout adds to `PATH`,
+/// its checked read,
+/// and the finder `allow` and `forbid` use from the current folder upward.
+/// Why:
+/// The shell hooks read the list under the checkout and compare it with the allowed copy under the person's state folder,
+/// so the list is built and checked in one place beside the install that writes it.
+pub mod the_folders_a_checkout_adds_to_path;
+
+/// What:
+/// The allowed copies of the folder lists a person allowed on this computer.
+/// Why:
+/// `install` copies its own list there,
+/// `allow` asks and copies one,
+/// and `forbid` removes the copy and the empty folders around it.
+pub mod the_lists_a_person_allowed;
+
 /// The tool environment (`ANDROID_HOME` and the like) as a generated JSON declaration.
 pub mod tool_env;
+
+/// The `current` link beside the versions of a tool whose variable names its folder.
+pub mod the_current_link_beside_versions;
 
 /// The `install` command.
 pub mod sync;
@@ -721,3 +750,7 @@ mod the_sentences_about_a_killed_install_tests;
 /// The unit tests of the tool environment declaration.
 #[cfg(test)]
 mod tool_env_tests;
+
+/// The controls of the `current` link beside the versions of a tool whose variable names its folder.
+#[cfg(test)]
+mod the_current_link_beside_versions_tests;

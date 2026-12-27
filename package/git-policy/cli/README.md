@@ -23,11 +23,30 @@ the person's own `doctor` reads them),
 and takes the mount away by the recorded mount id without following a link,
 proves the request against the pool,
 answers it with a receipt,
-and when it never answers the add still gives the worktree through Git's own checkout while the attempted clone and snapshot stay for the commit service and a late mount is taken away by the next sweep,
+and when it never answers the add still gives the worktree through Git's own checkout,
+with its ignored files copied from the main checkout through the same stage route an ordinary add uses,
+under the main checkout's leave-out rule (caches and run records left out,
+Cargo build folders filled after),
+and its package-manager state repaired as after a clone,
+while the attempted clone and snapshot stay for the commit service and a late mount is taken away by the next sweep,
+and the last line says what the worktree has,
+naming `node_modules` at the root and in every package only when the worktree has it
+and otherwise saying the ignored files of the main checkout are there,
+and what still comes,
+the copy running before the add's records go so a kill leaves the next add to finish it,
+keeping every differing entry of the staged kind that already stands there and naming kept entries in one line (three by name and how many more),
 and takes the mount away on its own request or the next sweep
 (`SPEC.md`,
 "The single executable and shipped policies").
 The library inside the crate is named `git_policy_cli`.
+
+The local AppArmor rules the root half needs under the `zed` profile live in `doc/apparmor-zed-local-rules`,
+with placeholders for the checkout and the account's home,
+which whoever installs them fills in;
+the ZFS guest suite installs the apparmor.d `zed` profile with those rules in enforce mode,
+starts the handler under it,
+and refuses the suite when the guest logged a refusal of that profile.
+See [the AppArmor tuning record](../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md).
 
 How the owner wants this package designed and judged is in [DESIGN.md](DESIGN.md).
 
@@ -315,15 +334,15 @@ run the real Git unchanged.
   so a commit lands there as it does with plain Git.
   A kill between the two steps leaves a lock without its marker,
   as plain Git leaves one:
-  and it is judged like any other empty `index.lock` without a marker (the removal described under this list's
-  entry about locks that cannot be proven stale):
+  it is judged like any other empty `index.lock` without a marker
+  (`SPEC.md`,
+  [Placement and its refusals](SPEC.md#placement-and-its-refusals)),
   a commit,
   a merge or a `git add` in the computer's first process and user namespaces that finds no living record naming it and
   no live Git using this index holding it removes it and goes on,
   and one it may not remove is waited for until the lock ceiling,
   where a commit is held and not withdrawn,
-  and the words name the file and the command that removes it (`SPEC.md`,
-  "Placement and its refusals").
+  and the words name the file and the command that removes it.
   A killed service's lock with its whole marker is removed by the next landing only where a claim file can be placed;
   on such a file system the notice names the file to remove.
   A marker carries the machine ID of its host:
@@ -354,58 +373,18 @@ run the real Git unchanged.
   `git add` and the rest) ask the same removal once,
   before they wait or start Git;
   a merge that finds the lock already gone goes on whoever removed it.
-  Only a live Git that uses this very index keeps the lock:
-  one whose nearest `.git` entry upwards from its working directory or path options resolves to this Git directory,
-  or that holds the lock or a file directly in this Git directory open;
-  a Git of a linked worktree does not,
-  and neither does the commit service itself.
-  A descriptor keeps a lock only when it was opened for writing:
-  whoever makes a lock has it open for writing,
-  a reader of the lock is no holder,
-  and a descriptor record that cannot be read keeps nothing.
-  The look for a live Git is bounded like the holder scan and compares paths outside this worktree by the text
-  `/proc` reports,
-  without walking them;
-  a descriptor's link text and record are read through the bounded descriptor reader.
-  A lock placed between the last look and the move is compared with the judged file after it is moved:
-  another file is linked back whole when its name is free,
-  and when a third Git's lock took the name meanwhile the moved lock stays at its set-aside path,
-  so the third lock and nobody's index are written over.
-  On a filesystem that refuses a rename that never replaces
-  (`EINVAL`,
-  `ENOSYS` or `EOPNOTSUPP`) the file is hard-linked to its set-aside name,
-  checked again,
-  and the old name is unlinked;
-  a path that sets no file aside removes its empty set-aside folder.
-  Identity comparisons include the birth time where the filesystem reports one,
-  so a new file that reused a freed inode number is never moved or removed.
-  A command that is already waiting does not ask again,
-  because the proof reads every process's open files.
-  The scan runs on Linux only,
-  and its bound is `HOLDER_SCAN_TIME_BUDGET`;
-  a scan that did not finish removes nothing.
-  What cannot be read keeps nothing:
-  a process whose descriptors the scan may not read is counted as unreadable in the proof and does not keep the lock,
-  while a descriptor whose record names the lock and which the scan cannot identify still keeps it.
-  The removed lock and any PID file that named nobody are set aside in the common Git directory's
-  `monochromatic-git-policy-cli/discarded/<stamp>` folder as `index.lock-inode-<inode>`,
-  and the removal is journaled with the lock's device,
-  inode and size,
-  and the person is told in the waiting notices,
-  or by a forwarded command on its standard error.
-  Limit:
-  a process in another user namespace,
+  The removed lock is set aside in the common Git directory's
+  `monochromatic-git-policy-cli/discarded/<stamp>` folder.
+  A process in another user namespace,
   or one the scan may not read,
-  cannot be seen.
-  A forwarded command removes such a lock only when it runs in the computer's first process namespace
-  and its first user namespace.
-  In a process namespace of its own it cannot list the processes outside,
-  and from a user namespace of its own the kernel refuses it their open files,
-  so in a sandbox or a container,
-  and where it cannot read which namespaces it runs in,
-  it leaves the lock.
+  cannot be seen,
+  so in a sandbox or a container a forwarded command leaves the lock.
   The service's removal for a commit does not ask this,
   so a service inside a container can remove the empty lock of a Git outside it that wrote no PID file naming a living process.
+  A command that is already waiting does not ask again,
+  because the proof reads every process's open files.
+  The specification's [empty-lock bullet](SPEC.md#windows-that-need-another-process)
+  and [its wait section](SPEC.md#every-wait-has-a-bound) have the exact proof.
   A lock with content is left,
   because a native `git commit --all`,
   `--only` or with paths keeps `index.lock` with the index written into it through its editor,
@@ -466,35 +445,18 @@ run the real Git unchanged.
   After `git worktree add` has filled a worktree and copied its ignored files,
    the wrapper repairs that state at its new location:
    a clone of the source's external Cargo build directory followed by `cargo clean --package <member>` for each workspace member,
-   and,
-   where the wrapper can reach a commit service,
-   one record that hands the two tools rewriting link layouts in place to that service:
-   `pnpm install --offline --frozen-lockfile` for the copied `node_modules`
-   and the toolchain install for toolchain launchers that still name another checkout's lock
-   (`chromapm install --frozen-lockfile`) run there after the add returns.
-  The pnpm install is offline first.
-  Only when it fails because pnpm's offline metadata mirror lacks a package
-  (`ERR_PNPM_NO_OFFLINE_META`),
-  the wrapper runs `pnpm install --frozen-lockfile` once with the network and goes on;
-  the frozen lockfile and pnpm's release-age and supply-chain checks still decide what is accepted.
-  One line on standard error and the record's `note` field say the wrapper did and name the package.
-  Any other failure of the offline install uses no network.
-  When the online install fails too,
-  the record's `lastFailure` names both failures,
-  and the worktree's next command names the missing package and `pnpm --dir <worktree> install --frozen-lockfile`.
-  Where no commit service can be reached,
-   or a service answers the wake without claiming the record,
-   the add runs those two tools itself,
-   because a worktree whose copied links were never relinked holds the source's links for your next command there.
-  Before it starts them,
-  one line on standard error says the add is relinking the worktree itself,
-  and the add returns only when they finish.
-  A service that answers the wake must claim the record within the hand-over's wait to have taken it;
-  a record the add claims instead is settled as `done` when its own run finishes.
+   and the two tools that rewrite link layouts in place,
+   `pnpm install --offline --frozen-lockfile` and `chromapm install --frozen-lockfile`,
+   through the commit service where one answers and the add itself otherwise.
+  When a pnpm install fails because pnpm's offline metadata mirror lacks a package,
+  it runs once with the network.
   A repair never fails the add:
   when a tool is missing,
   offline data is incomplete or a lock disagrees,
-   one line names the command to run (see "Repairing package-manager state in a new worktree").
+   one line names the command to run.
+  For the steps,
+  the record fields and the failures,
+  see [Repairing package-manager state in a new worktree](#repairing-package-manager-state-in-a-new-worktree).
 - Hooks.
   monochromatic-git-policy-cli supports no external hook program:
   not a traditional hook (an executable script in `.git/hooks` or in a
@@ -1127,8 +1089,16 @@ run the real Git unchanged.
   and its holder still reaches the handler's root scan and refusal.
   If both attempts are refused,
   the add settles the second clone and snapshot and finishes the same slot with Git's own checkout,
-  naming that route,
-  the last refusal and what to do at that name,
+  copies the ignored files of the main checkout into the worktree through the same stage route an ordinary add uses,
+  before its records go,
+  under the main checkout's leave-out rule,
+  repairs its package-manager state as after a clone,
+  and its last line names that route,
+  the last refusal,
+  what the worktree has,
+  naming `node_modules` only when the worktree has it,
+  what still comes,
+  and what to do at that name,
   including a new name such as `<slot>-2` for a later ZFS clone.
   Git writes the worktree's index at the end of its checkout,
   so a second add that finds the index there,
@@ -1207,6 +1177,55 @@ run the real Git unchanged.
   A settling add names only the add again,
   which finishes its settle.
   Commands the add itself or the commit service starts run as usual.
+  A filled clone whose mount is gone is not treated as the bare folder below its slot:
+  a Git command typed in its folder first checks whether the bare folder holds entries besides `.git`;
+  if it does,
+  the command looks at the mount again before refusing;
+  a mount that landed meanwhile answers as usual,
+  and otherwise it refuses in one line naming those files,
+  saying none is lost,
+  and naming `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>`,
+  which moves them aside whole and mounts the clone.
+  Otherwise it takes the slot's claim as a removal does and reads its binding record again;
+  if the record is gone or names another clone,
+  it says in one line that the worktree was removed while the command waited,
+  asks root for nothing and leaves no record.
+  When the record still names the clone,
+  it looks at the mount once the claim is held,
+  takes a plan that witnessed nothing out of effect first,
+  asks for the mount back under a fresh nonce,
+  waits for that request's receipt within a bound so root's refusal returns at once with its step and reason,
+  and runs in the mounted worktree after entering it from the command's start folder.
+  A command finding another command's claim writes no request:
+  it goes on once the clone is mounted,
+  whoever's request it was,
+  takes the claim and asks for itself once the holder ends,
+  refuses in one line naming that other command and the standing destruction plan
+  when a plan names the clone and the same holder holds the claim at two looks one second apart,
+  and names what it waits for after a few seconds.
+  A command that finds the clone already mounted compares the device its working folder stands on with the mount,
+  one stat only when its folder lies in the slot,
+  and enters the mounted folder when a shell still stands in the bare underlay below it;
+  `-C <slot>` from outside and an ordinary checkout cost and change nothing.
+  The commit service and its detached helpers follow the same rule before writing a worktree:
+  saved-merge install,
+  fast-forward worktree update,
+  relink and prewarm jobs,
+  landing index and worktree update,
+  and owed-index settle and stat refresh.
+  While the clone is unmounted they leave the work whole and pending,
+  name it in the service journal,
+  and go on in a later round once the mount is back,
+  with no unbounded wait and no other worktree held up.
+  When a live removal holds the slot,
+  or the mount does not come back within the bound,
+  the command fails with one line that says the worktree is not mounted,
+  that no file is lost,
+  and what to type;
+  `git worktree list`,
+  `git worktree remove`,
+  the add or removal of that slot,
+  `doctor` and `cancel-worktree-removal` keep their own routes.
   An unfinished add whose clone already stands costs the commands of other worktrees one record read:
   they take no claim,
   open no folder of it and wait for no settle.
@@ -2440,23 +2459,14 @@ A landed worktree is removed provided all of these hold:
    leaves the worktree kept by this rule;
    a process whose working folder,
    root,
-   program or open file is in the worktree keeps it;
-   a process that hides its working folder keeps nothing by itself,
-   whoever it is:
-   the rule reads the evidence the kernel still answers,
-   which is its command line,
-   and only a readable path in the worktree on that command line keeps it;
-   a command line counts for no other process,
-   so typing `git worktree remove <path>`,
-   or running it from a script,
-   is not working in the worktree;
-   nor does it count for a hidden program that led to the removal,
-   a parent of the removing process such as a `sudo` or a shell outside its user namespace,
-   or for one that process started;
-   where a parent ended or its number passed to another process while it was read,
-   no parent is left out;
-   no program's name or kind decides this rule or appears in its reason;
-   a process table that cannot be listed,
+   program or open file is in the worktree keeps it.
+   A process that hides its working folder keeps nothing by itself,
+   and only a readable path in the worktree on its command line keeps it.
+   [The rule for a hidden process][hidden-process-rule] holds its edge cases,
+   including what a command line counts for,
+   the parent chain it leaves out,
+   and that no program's name or kind decides it.
+   A process table that cannot be listed,
    or whose listing breaks off partway,
    is no reading and keeps the worktree,
    the landed sweep keeping it for a later pass and logging one line saying so;
@@ -2944,22 +2954,10 @@ Nothing of the clone's own snapshots is destroyed before the clone itself can go
 The removal prints one line saying the space is freed later and what it waits for,
 and such a removal cannot be cancelled;
 `cancel-worktree-removal` says so plainly.
-The commit service destroys the clone when the last copy is gone,
-learning each holder's end from a pidfd of the processes it saw in a thread that does not keep the service alive,
-and a later wrapper command takes the record up when the service is gone.
-It destroys the clone's live snapshots newer than its own creation transaction group,
-not the snapshot names the plan recorded,
-because hourly snapshots can rotate while the clone waits,
-and it sends them in requests split by the same 64 KiB budget the removal uses.
-It acts on the name that carries the plan's GUID.
-Before listing the clone's snapshots and before each snapshot request and the head destroy,
-it checks that the name still answers the plan's GUID,
-and refuses with both names and both GUIDs when they differ.
-A process that cannot read the clone's pool says nothing about the owed clone,
-and leaves the plan to the commit service.
-A missing parent in a pool the process can read still refuses.
-If the pool answers `dataset is busy` once more,
-the plan stays as it is.
+The commit service destroys the clone once the last copy of the mount is gone,
+or a later wrapper command does when the service is gone;
+[the plan's head and who takes it up](SPEC.md#which-states-a-removal-passes-without-a-force) in `SPEC.md`
+has the checks before it and the snapshots that go with it.
 `doctor` lists each owed destruction by name,
 size,
 holder and since when,
@@ -2977,6 +2975,9 @@ but also the processes of this account in this command's own mount namespace sho
 such as a working directory or an open file under it,
 with each process's program,
 number and start time.
+A scan whose own namespace or own mounts are empty is still read against this process's `/proc/self/ns/mnt`
+and `/proc/self/mountinfo`,
+so a process that holds only an open folder below the clone is named too.
 
 **Seeing what the snapshots hold.**
 The commands that answer this on this repository's filesystem,
@@ -3058,19 +3059,18 @@ and nothing else in that Git directory is.
 ## What the commit service's own removal keeps
 
 The commit service removes a worktree or a leftover folder by itself
-when it asks who works in the folder with the process table it can read.
-It asks that in a container or sandbox as outside one:
-a visible process working there keeps the folder,
-and is named in the reason;
-what it cannot see keeps nothing.
-A table it cannot read keeps the folder for a later pass.
-
-Everything else that protects work is asked in a container as outside:
+only after it asks who works in the folder with the process table it can read:
+it asks that in a container or sandbox as outside one,
+a visible process working there keeps the folder and is named in the reason,
+what it cannot see keeps nothing,
+and a table it cannot read keeps the folder for a later pass.
+It asks the other protections the same way:
 tracked changes,
-untracked and ignored files nothing proves are the wrapper's,
+untracked or ignored files it cannot prove are the wrapper's,
 a lock,
 a worktree registered inside,
-and the second look right before the removal.
+and a second look right before the removal.
+The specification's [same section][commit-service-removal] states the exact rule.
 
 A `git worktree remove` you type inside a container works as it does anywhere else:
 you asked for it.
@@ -3198,18 +3198,10 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
    the wrapper prints one warning that names the Git it found,
    the release it reported and the oldest release it draws no warning for,
    says that the command continues,
-   and runs the command as usual
-   (owner decision,
-  2026-11-04:
-  "Raise minimum,
-  drop the test,
-  merely print a warning on older git and not refuse.").
+   and runs the command as usual.
   Only a Git whose release cannot be read stops the command.
-  The constant does not follow the test image,
-   which installs the distribution's current `git` package:
-   it moves when the computers that use the wrapper have the newer Git,
-   since an older one draws a warning at every command
-   (issue 7252).
+  [Compatibility and degradation](SPEC.md#compatibility-and-degradation) gives the exact check,
+  the owner decision of 2026-11-04 and what the constant follows.
   The wrapper finds the real Git by walking `PATH`,
    skipping itself and anything that leads back to it:
    a link or a copy of the wrapper,
@@ -3290,7 +3282,7 @@ link it as `git` in a directory that comes before the real Git on `PATH`:
 ```sh
 # Run in the repository once per checkout, after the installation.
 mkdir --parents .cache/monochromatic-git-policy-cli-bin
-ln --symbolic --force "$(launcher exec -- sh -c 'command -v monochromatic-git-policy-cli')" .cache/monochromatic-git-policy-cli-bin/git
+ln --symbolic --force "$(command -v monochromatic-git-policy-cli)" .cache/monochromatic-git-policy-cli-bin/git
 ```
 
 Never name a file `git` inside the tool's own `bin/` directory:
@@ -3322,7 +3314,9 @@ or put the real Git's directory (for example `/usr/bin`) on the `PATH` of the pr
 Every start of the real Git sets `CLI_GIT_STARTED_AS_GIT`,
 so a monochromatic-git-policy-cli executable that a wrapper started as Git
 (another release,
-or a launcher without a record) stops on arrival with a message saying so;
+or a launcher without a record) stops on arrival with exit status 2 and a message saying so;
+[the wrapper never starts itself as Git](SPEC.md#the-wrapper-never-starts-itself-as-git) in `SPEC.md`
+names what the message says and the bound on a chain of starts;
 a hook,
 alias or editor that the real Git runs may still run an installed wrapper.
 The rule and the incident behind it are in `doc/planning/cli-git-no-self-invocation.md`.
@@ -3937,6 +3931,18 @@ The add can resume.
 An ordinary removal keeps the folder and registration because the clone's contents cannot be checked there.
 Use one force only when you intend to discard the clone and its contents.
 The usual identity and holder checks still apply.
+When files lie in that bare folder below an unmounted clone,
+`git worktree remove <slot>` and `git monochromatic-git-policy-cli cancel-worktree-removal <slot>`
+move everything except the `.git` pointer into one new kept folder under `.claude/cli-git-trash`
+and name that folder in the message,
+then request the mount and wait with a bound before going on.
+Nothing moves while a process works in the folder or when the move cannot be one rename on one filesystem;
+the message then says so and nothing was changed.
+The kept folder says it is a kept trash with no recorded entries,
+so the scan on Git commands does not name it again,
+the trash service leaves it alone,
+and `doctor` names it once for a person to remove.
+Both commands hold the slot's claim while they move the entries and ask for the mount.
 
 `git worktree remove` of a slot the binding record proves is a whole worktree removes that clone,
 whatever options the command carries (`-f -f` and every other spelling Git accepts,
@@ -4109,16 +4115,16 @@ Each of those sentences ends with `git worktree remove --force <slot>` as the on
 and says that nothing was removed and Git did not run.
 A removal without a force refuses at least what Git's own removal refuses.
 Which of the states Git's own removal deletes without one are passed here is the owner's answer:
-four of the nine issue 6689 measured,
+four of the nine issue 6689 measured pass without a force when their files are clean,
 which are a worktree in the middle of a bisect,
-one whose rebase stopped at an `edit` or an `exec` step with a clean tree,
+one whose rebase stopped at an `edit` or an `exec` step,
 one whose `HEAD` is unborn,
 and one whose repository keeps its references in reftable tables.
 A person reaches those four by `git bisect start` or a rebase stopped at an `edit` or an `exec` step inside the clone,
 by `git checkout --orphan` inside the clone and then emptying the index,
-because Git leaves every file staged there and both proofs refuse a staged file,
-and by a repository made with `--ref-format=reftable`,
-because `git refs migrate --ref-format=reftable` refuses a repository that holds a worktree.
+and by a repository made with `--ref-format=reftable`.
+[Which states a removal passes without a force](SPEC.md#which-states-a-removal-passes-without-a-force) in `SPEC.md`
+is the one place that spells each of them out and gives the proof.
 The other five stay refused even where their files are clean,
 as an unpopulated gitlink's are,
 in the kind's own words,
@@ -4135,14 +4141,11 @@ even though its files and its index are clean.
 Copy each repository out of that folder first,
 then run the removal with `--force`,
 which takes the folder with the registration exactly as Git's own forced removal does.
-`SPEC.md`'s passage "Which states a removal passes without a force" is the one place that spells each of them out.
 
 One state neither list carries is an ignored file,
 and a removal takes it with no word at either count:
-Git's own cleanliness proof runs `git status --porcelain --ignore-submodules=none`,
-which lists nothing an ignore rule covers,
-and the delete that follows takes the whole worktree recursively,
-and this route destroys the clone whole and reads no ignored file to refuse it.
+this route destroys the clone whole and reads no ignored file to refuse it.
+The [proof](SPEC.md#which-states-a-removal-passes-without-a-force) in `SPEC.md` gives the source lines.
 So an ignored `.env` holding work goes with a `git worktree remove` without a force,
 with nothing printed and status `0`,
 exactly as it goes with Git's own removal.
@@ -4568,43 +4571,13 @@ a removal can stop holders including the shell that launched the command.
 It spares the command itself,
 the machine's first process,
 and the account's own user manager with every control group above the command's own unit,
-through `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_act_the_removal_asks_for.rs`:
-the removal's order asks the forced arm three times,
+the removal's order asks the forced arm three times:
 twice before it asks the root handler for the unmount and once after the plan.
-The first of the two positions before the unmount is the read of this account's holders and every refusal it makes
-(`the_read_and_its_refusals_before_the_locks_answer`,
-over the holders its own fresh scan named):
-a command the service manager started whose control-group line names no unit,
-a command whose own control-group line could not be read,
-a holder's record this account may not read,
-a namespace whose tasks could not be listed,
-a read of what a task holds that was refused,
-and a holder of a kind the table does not end by ending its blockers.
-A locked holder that is a service unit of this account's own user manager is no refusal there:
-its row's ending is that manager's stop,
-which the act makes after every refusal it can prove,
-and the read of the line that names the unit is what tells the two locked rows apart.
-That read stands before the removal answers a person's lock,
-so a refusal there leaves the worktree mounted at its slot,
+A refusal before the unmount leaves the worktree mounted at its slot,
 the person's lock standing where they wrote it,
-no plan written and no process ended
-(`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_holder_refusals_before_the_unmount.rs`),
-and those are the reads `the_tasks_the_act_weighs` makes
-(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`):
-no never-end set,
-no requester and no plan.
-The same read answers at the resumed entry of a clone whose destruction plan an earlier run left,
-where it stands before that entry's own preparation rewrites anything:
-a removal that adopts a plan asks for the unmount a second time,
-and the read and every refusal it makes come before that preparation,
-with the endings after the last refusal it can make and before that request.
-The second position is the endings in place
-(`end_the_holders_the_read_passed`),
-which stand after the last refusal the removal can make from a read and before the unmount,
-because a shell standing in the clone keeps that unmount refused:
-it weighs the rows the first position read again from each holder's own record,
-so it never ends a holder the first position refused by name,
-and the lines of what it ended are printed in the removal's report beside the line of a lock two forces deleted.
+no plan written and no process ended;
+[the forced arm](SPEC.md#the-forced-arm-reached-by-two-forces-and-ending-the-holders-it-names) in `SPEC.md`
+lists the reads and the endings of each position.
 One scan of the mount namespaces answers both positions,
 and the act after the plan makes a fresh one,
 so a two-force removal reads this account's holders twice before the unmount and once after the plan.
@@ -4763,11 +4736,9 @@ so every holder there that descends from that root is handed to the child rather
 A path that holds a `..` part climbs out of that root and names a group the namespace does not hold,
 so a holder there is refused by the half no force count ends,
 because by its text such a group cannot be told from the account's own user manager's.
-What this caller does not reach is the structural stage of one holder namespace,
-and its unmount stage;
-the `T_release` wait the destroy is re-asked under it does reach,
-because every removal asks that seam;
-and the rounds beside this one build the two stages.
+The rounds beside this one build the structural stage of one holder namespace and its unmount stage;
+[the forced arm](SPEC.md#the-forced-arm-reached-by-two-forces-and-ending-the-holders-it-names) in `SPEC.md`
+states what this caller reaches and the re-ask every removal asks.
 
 The child the act runs in is reached by a command whose holder is the command's own session leader,
 one of its ancestors,
@@ -4776,54 +4747,31 @@ or a task of the control group the removal itself runs in
 (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_detached_child.rs`):
 after the destruction plan is written,
 the removal forks,
-and the child starts a session of its own,
-changes to a directory outside the clone,
-ignores `SIGHUP`,
-records itself as the requester,
-rereads the plan it was handed,
-ends the holders,
-makes the rest of the removal,
-files its receipt,
+and the child runs detached from the terminal and makes the act,
 while the command stops with the line naming the child,
 the answer's file and the file its lines go to,
 and what force did before it,
 and ends `1`,
 the status every removal that did not finish answers with.
+[The forced arm](SPEC.md#the-forced-arm-reached-by-two-forces-and-ending-the-holders-it-names)
+in the specification has the exact steps the child takes and what travels with the request.
 The command waits a bounded time for the child's first line,
 which names the session the child started.
 When that time runs out,
 or the line is empty,
 not text or not one this build reads,
 the child may already be making the act,
-so the command stops with a line of its own:
-it names what force did before it,
-each act in the order it was made,
-where it made any,
-it says that the act may be running,
+so the command stops with a line of its own that names what force did before it,
+says that the act may be running,
 that the child's receipt and its lines are the record of what it ended and destroyed,
 and that no `cancel-worktree-removal` is to be run until the child has ended,
-and it does not say that nothing was ended
-(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_childs_act.rs`,
-`the_line_naming_a_child_that_may_be_running`).
+and it does not say that nothing was ended.
 A line in which the child itself says that a call stopped it before it acted is the one answer no act follows,
 and it keeps the sentence that says nothing was ended.
 In that state the command leaves the slot's claim as it stands,
-so its return rewrites nothing:
-a child that has taken the claim keeps the slot,
-because its record names its own process number and the birth identity the kernel gives that process
-(read afresh,
-and never the copy the command made before it forked),
-and a removal or a cancel of the slot is refused with the child's process and the words `a forced act is in flight`;
-a child that has not taken the claim yet takes it unless another command took the slot first,
-in which case the child stops without acting;
-and a child that never comes leaves a claim that names the command that forked it,
-which the next command takes over once that command has ended,
-under the claim's own rule that an owner gone with its birth identity holds nothing
-(`src/converting_the_main_checkout/single_owner_claim_liveness.rs`,
-`live_owner`).
-The session the command was started in and every ancestor of it travel with the request,
-each by process number and start time,
-so the number the kernel gave one of them once is never taken for it again.
+so its return rewrites nothing;
+a removal or a cancel of the slot is refused with the child's process and the words `a forced act is in flight`,
+and the specification's forced-arm passage has the claim rules.
 A person reads what the act came to in the receipt the child files,
 in the lines it files beside that receipt,
 and in the plan,
@@ -5217,6 +5165,14 @@ A later request can leave the file for the next trigger.
 Boot reconciliation clears the pending file and runs without waiting for the event claim.
 Each pass still has to claim each worktree before changing it.
 
+When root cannot make the origin snapshot results folder,
+the handler files the refusal in `/run/git-worktree-clone-mount-results/<clone GUID>.origin-snapshot`,
+where the waiting add reads it,
+and the refusal names the act,
+the path,
+the system's own words and AppArmor's local rules as one thing to look at.
+A new add's wait also sends the origin snapshot refusal to the journal as an entry,
+because ZED sends the handler's standard error to `/dev/null`.
 Read the root handler's decisions with `journalctl --boot --identifier=monochromatic-git-policy-cli _UID=0`.
 Use `journalctl --boot --unit=zfs-zed.service` for the daemon's own messages.
 A short invocation can leave a decision without a service name in the journal.
@@ -5228,6 +5184,12 @@ A refusal counts as a visited child.
 Check the individual answers and the reason the listing stopped before relying on coverage.
 
 Run `git monochromatic-git-policy-cli doctor --every-line` and look under readiness.
+Root writes a separate record beside the readiness record saying whether it could make and use every folder this release needs,
+including the origin snapshot mount and results folders,
+so `doctor` reports a missing or refused folder at once instead of the first add;
+the v1 readiness record keeps its shape for a mixed install,
+and a missing folders record is said plainly as this root half does not say,
+with no finding.
 The newest `run.<generation>` file survives release.
 Only root can read its owner.
 A claim honored by age belongs to another PID namespace.
@@ -5267,11 +5229,12 @@ and called from the forwarded command's lifecycle in
 `src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_wrapped_command_does.rs`,
 after configuration and the shadow sweep,
 before the commit path and before the child Git starts.
-The use that call adds,
-this crate's folder of unanswered requests used by `src/asking_the_commit_service_to_save_a_commit/choosing_which_git_each_start_runs/, src/extra_working_folders_for_one_project/reading_the_wrapper_words_out_of_one_invocation/, src/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run/, src/running_the_real_git_program/deciding_whether_one_path_entry_is_the_real_git/, src/running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/, src/running_the_real_git_program/the_decisions_records_and_answer_of_one_git_step/, src/running_the_real_git_program/the_git_repository_and_worktree_one_command_works_on/, src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/, src/understanding_the_git_command_you_typed/spellings_that_switch_the_wrapper_off/, src/understanding_the_git_command_you_typed/the_control_words_policy_names_and_process_start_directory/, src/understanding_the_git_command_you_typed/what_each_git_command_accepts/, src/waits_logs_names_and_checksums_used_everywhere/environment_variables_for_git_children/, src/waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/, src/waits_logs_names_and_checksums_used_everywhere/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/, src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/`,
-is one `rust/folder-uses-links` finding no line of the layout allow list may record,
-and the record's amendment of 2026-11-28 lets such a wiring merge with its finding unrecorded
+The use that call adds is one `rust/folder-uses-links` finding,
+which no line of the layout allow list may record;
+the record's amendment of 2026-11-28 lets such a wiring merge with its finding unrecorded
 (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`).
+[The check before a command and the retry schedule](SPEC.md#the-check-before-a-command-and-the-retry-schedule) in `SPEC.md`
+lists the folders that use it and why the package's lint reports one finding.
 
 The cost of that check was measured before it shipped,
 by building the wrapper twice from one commit,
@@ -5327,6 +5290,22 @@ checkout provider startup,
 boot reconciliation or a manual sweep.
 A deadline does not cancel a durable request.
 Check the mounted state and receipt before asking for a different operation.
+A wait for an unmount receipt,
+its reversal's mount receipt,
+an add's origin snapshot receipt or an add's mount
+goes on past its 30 second deadline while the clone's pool writes one transaction group slowly
+(its `/proc/spl/kstat/zfs/<pool>/txgs` file,
+readable with no privilege):
+a group in state `S` syncing for at least 0.5 seconds counted from `birth + otime + qtime + wtime`,
+or the newest group in state `C` with a sync time of at least 0.5 seconds and no quick committed group after it.
+Only the clone's own pool is read,
+because another pool's slow disk says nothing about this request.
+The wait also goes on while a root process runs the installed root half.
+The wait ends on the matching receipt or at a ceiling of 10 minutes with the request still filed and the report saying what it saw.
+A dead root half with a healthy pool still ends the wait at that deadline in words that say so.
+A pool record that cannot be read is named in the report and keeps no wait alive.
+A wait past 5 seconds prints one warning naming the slow write group and its seconds,
+or the root half still running its pass.
 
 Run `git monochromatic-git-policy-cli doctor` from the original checkout.
 The `zfs: unresolved-requests:` line checks the clone's dataset ID,
@@ -5367,101 +5346,38 @@ Keep that measurement binary out of installations.
 
 #### The shutdown pass the gate's stop line runs
 
-The pass the gate's `ExecStopPost` runs is built in `src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/`,
-and `zfs-root shutdown-unmount` runs it:
-the mode hands the pass the installed places,
-the live store,
-the pool and this process's mount table,
-and the store and the device are opened when the pass's own turn first needs them,
-so a shutdown with nothing to unmount opens neither.
-What it does,
-in the order the design gives
-(`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
-"Boot and shutdown unit"):
-
-- it withdraws this boot's readiness record,
-  the one `boot-reconcile` publishes,
-  so no attach is admitted after it;
-- it reads the same root-owned configuration the gate's own `ExecStart` read,
-  so the mounts it looks at are the ones that pass made;
-- it takes,
-  from this process's mount table,
-  every standing mount of an immediate child of the configured clone container
-  that stands at a slot of the configured checkout;
-- it proves each one before any kernel call:
-  the folder the slot hangs in is the `.claude/worktrees` folder the route recorded,
-  a fresh walk reaches the same mount the descriptor is on,
-  the device and inode are the walk's own,
-  the path the kernel reports is the slot's,
-  and the row's source,
-  filesystem,
-  root,
-  mount point and parent are the clone's own mount at that slot;
-- it takes the slot's per-slot claim before it acts,
-  and leaves a slot another handler holds to that handler;
-- it unmounts from the held descriptor,
-  without force and without lazy detach;
-- a mount the kernel answers `EBUSY` for stays exactly as it was,
-  and the all-namespace holder scan names what holds it;
-- it files no receipt and changes no clone's durable intent,
-  because it answered no request.
-
-The proof is one guest arm
-(`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_shutdown_unmount_guest_tests.rs`,
-driven by `package/git-policy/cli.e2e/src/check_guest_checkout_boot_shutdown.rs`):
-an idle clone's mount is unmounted,
-a busy one's is kept and named,
-this boot's readiness is withdrawn before either,
-no attach is admitted afterwards,
-and both clones' durable intent is exactly what it was.
-The mode's own answer and its refusal are the pass's:
-its lines go to standard output and it ends zero,
-and a pass that refuses is printed on standard error with the refusal status.
+`zfs-root shutdown-unmount` runs plan step 19's shutdown pass for the gate unit's `ExecStopPost`:
+it withdraws this boot's readiness record,
+then takes from the mount table every standing clone mount at a slot and unmounts it,
+without force and without lazy detach.
+A mount the kernel answers `EBUSY` for stays exactly as it was,
+and the all-namespace holder scan names what holds it.
+For the checks the pass makes before a kernel call,
+the record it files and the guest arm that proves it:
+[the shutdown pass the gate's stop line runs](SPEC.md#the-shutdown-pass-the-gates-stop-line-runs) in `SPEC.md`.
+The mode prints the pass's summary and one line per mount on standard output and ends zero;
+a pass that refuses is printed on standard error with the refusal status.
 
 #### The shared-propagation step, reached by both sweeps
 
-Plan step 19's step is built in `src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/`,
-and the two modes that decide about attaches run it at their head:
-`boot-reconcile`,
-after it reads the configuration and resolves the checkout,
-and the default sweep.
+Plan step 19's propagation step makes a private checkout shared before `boot-reconcile` and the default sweep reconcile clone mounts,
+so an unmount at a slot reaches the copies other mount namespaces hold,
+an old checkout changes over at the next root run or boot,
+and a shared checkout is reported as `already-shared`.
 It runs before any clone's intent is read,
 before the first attach and before this boot's readiness is published,
-so a refusal from it publishes nothing and admits nothing,
-and its sentence is the first line the run reports.
-The propagation service's reload reaches it too,
-because that service asks the boot gate to reload,
-and the gate's `ExecReload=` runs `boot-reconcile`.
-
-An unmount at a slot reaches the copies other mount namespaces hold only when the checkout's mount is shared,
-as the real-pool trial showed,
-and an old boot left the checkout private,
-so the step makes a private checkout shared:
-
-- it reads the checkout's own propagation as the kernel's three flags,
-  by the descriptor's unique mount number and `statmount(2)`,
-  and names it `private`,
-  `shared`,
-  `slave`,
-  `unbindable` or `shared+slave`;
-  a mount that is shared and slave at once counts as shared and is reported `already-shared`;
-- it sets a private mount shared through the descriptor it verified,
-  with no path fallback and nothing beneath it,
-  and proves the set on the same instance by reading its peer group again;
-- it reports and leaves the states you decided to leave,
-  a shared mount as `already-shared` and a slave or unbindable one as `left`;
-- it counts the shared mounts beneath the checkout and prints four of them;
-- and it files its answer in `/run/git-worktree-clone-mount-propagation/result`,
-  which `doctor` will print beside the live tag once its line is wired.
+and the propagation service's reload reaches it through `boot-reconcile`.
+For the states it reports and leaves,
+the mount checks it proves and the record it files:
+[the shared-propagation step, reached by both sweeps](SPEC.md#the-shared-propagation-step-reached-by-both-sweeps) in `SPEC.md`.
 
 When root's copy of the program is older than `0.6.1-alpha.110`,
 a private checkout refused by an attach or reported by `doctor` names that copy and the commands that replace it first,
 because every root run and boot would make the checkout private again.
+
 No command opens `/dev/zfs` or writes a checkout for this,
 so nothing here runs on your machine,
-and the guest arm beside the folder proves the kernel half.
-Whether the provisional systemd trigger stays is the guest measurement the accepted design asks for,
-and this release ships neither the trigger nor its findings.
+and this release ships neither the provisional systemd trigger nor its findings.
 
 #### How `doctor` checks Sanoid coverage
 
@@ -5522,8 +5438,9 @@ which stopping gives back;
 the lock is read before the unmount,
 the plan and every destroy on every path,
 the resumed one whose clone is already gone included.
-The lock is released only by the removal's registration-cleanup step,
-after the clone's destruction is proven.
+The removal releases the lock in its registration-cleanup step only once the clone's destruction is proven
+(the proof and its checks are in
+[the add that registers a ZFS clone before it fills the slot](SPEC.md#the-add-that-registers-a-zfs-clone-before-it-fills-the-slot) in `SPEC.md`).
 
 ### Converting the checkout to a btrfs subvolume
 
@@ -5927,14 +5844,9 @@ under `.claude/worktrees/` once removes the work of setting each of them aside a
 ### Repairing package-manager state in a new worktree
 
 A copy keeps symbolic links and build state exactly as they were,
-which is wrong for tools that record where they were installed or built.
-pnpm's links climb out of the tree by a fixed number of levels to reach the shared store,
-so in a worktree at another depth they are dead,
-and Node then resolves the name through a parent `node_modules` to the source's packages without any error.
-Cargo bakes the source's paths into what it built (`CARGO_MANIFEST_DIR`,
-build script output).
-The toolchain launchers copied into `.cache/chromapm-launchers` name the lock the source holds
-(`chromapm.lock.json`).
+which is wrong for tools that record where they were installed or built;
+[Package-manager repair of a new worktree](SPEC.md#package-manager-repair-of-a-new-worktree)
+in the specification explains what each tool records and why a copied worktree resolves through the source.
 After the ladder (or Git's checkout) and the ignored-file copy,
 the wrapper repairs each tool's own state in the new worktree.
 Cargo's build state is planned and cleaned here;
@@ -5950,11 +5862,8 @@ and the add's own when none does:
   `pnpm install --frozen-lockfile`,
   and goes on.
   The frozen lockfile and pnpm's release-age and supply-chain checks still decide what is accepted.
-  One line on standard error and the record's `note` field say the wrapper did and name the package.
+  One line on standard error says the wrapper did and names the package.
   Any other offline failure starts no online install.
-  When the online install fails too,
-  the record's `lastFailure` names both failures,
-  and the notice names the missing package and `pnpm --dir <worktree> install --frozen-lockfile`.
   A later merge that changes `pnpm-lock.yaml` in a linked worktree hands the service this same relink,
   and says plainly when the service will relink it,
   when no service can take it,
@@ -5963,7 +5872,12 @@ and the add's own when none does:
   The `pnpm` is the first one on your `PATH` (in this repository the pnpm-shadow,
   whose warnings are shown only if the run fails).
   The add writes this tool in the `relink` record it hands over,
-  and the service runs it there after the add returns.
+  and the service runs it there after the add returns;
+  the specification's
+  [Package-manager repair of a new worktree](SPEC.md#package-manager-repair-of-a-new-worktree)
+  holds the exact rule,
+  the record fields,
+  the retries and the claim the add makes when no service takes the record.
 - Cargo:
   for each Cargo workspace,
    the source's external build directory is filled in after the add returns,
@@ -7697,16 +7611,17 @@ and waits for it in `src/merging_without_touching_your_files/reading_the_checkou
 - The merge that is open is never touched:
   its `MERGE_HEAD`,
   its unmerged entries and the files someone is resolving by hand stay byte for byte.
-  A second merge whose own paths that merge holds unmerged is refused with the paths named,
+  A second merge whose own paths that merge holds unmerged is refused after the wait with status 2,
+  nothing written and the paths named,
   because those bytes are a resolution in progress that no carry may take.
 - Two things still end as they did:
   a merge whose own content conflict no resolver settles,
   which is parked on a side ref with status 1 and nothing in the checkout changed
   (see "A merge in conflict is parked"),
   and a merge that cannot create a commit (a fast-forward,
-  or nothing to merge),
-  whose result a side reference cannot keep:
-  when the open merge outlasts the wait that merge still ends with Git's own refusal and nothing changed.
+  or nothing to merge):
+  when the open merge outlasts the wait that merge still ends with Git's own refusal and nothing changed
+  ([Merges and commits never fail](SPEC.md#merges-and-commits-never-fail) in `SPEC.md` gives the reason).
 - A merge beside an open merge that has already staged a path the second merge changes ends on Git's own refusal,
   status 128,
   with its `error: Merging is not possible because you have unmerged files.`,
@@ -7744,16 +7659,13 @@ and waits for it in `src/merging_without_touching_your_files/reading_the_checkou
   neither ending promises the merge itself,
   because Git can refuse the whole command for a reason of its own,
   as it does for a commit word it cannot resolve.
-  The ending differs in one way:
-  a merge that ends inside the wait lands as Git lands it on a free checkout,
-  which is what the person asked for,
-  and one that outlasts the wait pays the whole wait and then ends as Git ends it there,
-  which beside a merge still open is Git's own refusal,
-  with status 128,
-  `error: Merging is not possible because you have unmerged files.`,
-  `fatal: Exiting because of an unresolved conflict.` and nothing changed.
+  A merge that ends inside the wait lands as Git lands it on a free checkout;
+  one that outlasts the wait ends after the whole wait on Git's own refusal,
+  status 128 and nothing changed.
   No side reference and no record keep such a command,
   because the wrapper never made its merge.
+  [Merges and commits never fail](SPEC.md#merges-and-commits-never-fail) in `SPEC.md`
+  gives Git's exact words and the lines the wait prints.
 - A line whose FIRST word makes no merge of its own does not wait:
   `git merge --abort`,
   `git merge --continue`,
@@ -7767,29 +7679,21 @@ and waits for it in `src/merging_without_touching_your_files/reading_the_checkou
   `fatal: --abort expects no arguments` with status 129,
   because the wrapper reads the first word alone and Git refuses the shape as a whole.
 
-The wrapper cannot tell whose merge is open.
-A live process,
+The wrapper cannot tell whose merge is open:
+a live process,
 the session that started it and a person at the keyboard leave the same `MERGE_HEAD`,
-so a person who asks for a second merge in a checkout where their own merge is open waits for it too,
-and after the minute a second merge this wrapper completes is finished beside the checkout,
-saved on a side ref where a save comes:
+so a person who asks for a second merge in a checkout where their own merge is open waits for it too.
+After the minute,
+a second merge this wrapper completes is finished beside the checkout and saved on a side ref:
 it lands once they abort their own,
 and once they conclude it the next command merges the branch they typed again on the head their merge made,
-keeping the saved commit on its side ref and naming it wherever that merge cannot be made again:
-a conflict,
-a branch that names nothing any more,
-is already in the head their merge made,
-or would only fast-forward,
-their own bytes at a path it writes,
-a save that kept no branch,
-a saved commit that is signed or cannot be read,
-or any other reason the command finds.
-A held index is no such reason:
-the merge waits for a command that finds it free.
+keeping the saved commit on its side ref where that merge cannot be made again.
 A second merge the wrapper passes to Git is saved nowhere:
 it waits for at most the minute,
 and then Git ends the whole command as Git ends it.
 What that costs them is the minute and the lines of the wait.
+[Merges and commits never fail](SPEC.md#merges-and-commits-never-fail) in `SPEC.md`
+lists the cases where the saved commit stays on its side ref and the index waits.
 
 #### Waiting for the index lock
 
@@ -7899,8 +7803,9 @@ whichever of the two landed first.
 A process can be killed at any instruction.
 When a wrapper command or a Git it started ends between creating a lock and renaming it over its target,
 the lock stands and its PID file names a process that no longer exists.
-Before this change the next commit waited a minute for that process and withdrew the person's change;
-the audit of 0.6.1-alpha.14 met exactly that after a merge's process group was killed during a stalled download.
+The wrapper clears such a lock once it proves the holder gone;
+[the lock files a killed command left](SPEC.md#the-lock-files-a-killed-command-left-and-the-record-that-proves-its-holder-gone) in `SPEC.md`
+holds the audit behind this change and the proof's limits.
 
 A file named `topic.lock` with a matching `topic~pid.lock` in a saved copy is still your data.
 The lock scan leaves the wrapper's discarded files,
@@ -9112,24 +9017,13 @@ and a configuration that does not name a policy behaves exactly as it did before
    default `error`.
 - `branch-worktree-only`:
    default `error`.
-  A new branch belongs in its own linked worktree,
-   through `git worktree add -b`.
   Branch creation in the current checkout is refused,
    through `git branch`,
    `git checkout -b`,
-   `git switch -c` and Git's guess of one remote branch.
-  A plain `git branch <name> <start-point>` is allowed when no branch,
-   tag or remote-tracking branch reaches `<start-point>`:
-   that command starts no work in a checkout and only keeps a commit a worktree removal would otherwise strand.
-  A start point that a branch,
-   tag or remote-tracking branch already reaches stays refused,
-   and so does any spelling of the force option (`-f`,
-   `--force`,
-   their prefixes and clusters,
-   and `--no-force`,
-   including a later one).
-  A branch name that already exists is refused by the policy for a forced or other refused form,
-   and by Git's own refusal for a plain creation.
+   `git switch -c` and Git's guess of one remote branch,
+   and new branch work belongs in its own linked worktree through `git worktree add -b`.
+  `--no-enforce-worktree-branch` skips the check for one command.
+  See [`Branch worktree only`](SPEC.md#branch-worktree-only) in `SPEC.md` for the exact rule and its edge cases.
 - `add-explicit`:
    default `error`.
   A `git add` must name the paths it stages.
@@ -9143,107 +9037,31 @@ and a configuration that does not name a policy behaves exactly as it did before
   "Bulk staging").
 - `final-newline`:
    default `warn`.
-  Text files end with exactly one line feed.
-  A file whose Git `text` attribute is unset (`-text`,
-  which `the_fixtures_and_controls_a_test_of_the_built_program_uses` includes) keeps its exact bytes,
-  so a package declares its exact-byte inputs,
-  such as fuzz seeds,
-  with `seed/** -text` in its own `.gitattributes`.
-  The attribute is read from the commit or index being checked,
-  never from the worktree.
-  Files below `dist/final/node/` or `bundle/node/` are also exempt,
-  as generated output.
-  A commit that may correct the file corrects its ending itself.
-  A direct check reads worktree bytes a commit takes,
-  so its hint names that commit's correction and the `fix` command.
-  An `add` names the `fix` command and the `git add` staging after it,
-  because an `add` at `error` severity stages nothing
-  and an index keeps the bytes it already holds.
-  A landed commit and a pushed tree name the edit and the commit after it,
-  because a commit already records those bytes.
+  Text files must end with exactly one line feed;
+   a commit that may correct the file corrects its ending itself.
+  `--no-enforce-final-newline` skips the check for one command.
+  See [`Final newline`](SPEC.md#final-newline) in `SPEC.md` for the exact rule and its edge cases.
 - `name-description`:
    default `error`,
    no options.
-  Refuses a new branch or worktree name that the oxlint rule `no-low-information-symbol-description`
-   (`package/oxlint-plugin/no-restricted-syntax`) refuses,
+  Refuses a new branch or worktree name that the oxlint rule `no-low-information-symbol-description` refuses,
    with that rule's test for a repeated word left out.
-  The owner settled it as a wrapper policy and nothing else,
-   and as an error where a repository lists it
-   (issue 574;
-   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-  "Issue 574:
-   the name check is a wrapper policy and nothing else",
-  "Issue 574:
-   the name policy is an error where a repository lists it",
-  "Issue 574:
-   the owner pointed at the repository's own lint rule where the session asked for a source of words",
-  and "Issue 574:
-   the name policy judges a name by its structure,
-   with the repetition test left out").
-  A name is judged by its structure,
-   never by matching a piece of it against a word,
-   so there is no word list,
-   no allowlist and no rule for stamps.
-  The names it judges are the ones a command creates:
-   the branch `git branch`,
-   `git checkout -b`,
-   `-B` and `--orphan`,
-   and `git switch -c`,
-   `-C` and `--orphan` make,
-   the branch and the path's last part of `git worktree add`,
-   and the new path's last part of `git worktree move`.
-  A command that only reads a name is forwarded unchanged,
-   and a name Git copies from a remote branch (`git switch <name>` where one remote has it) is left alone,
-   because that name already exists.
-  The thresholds are the rule's own,
-   tried in the rule's order:
-   three words,
-   three different words,
-   no name written all in capitals,
-   no bare camel-case identifier,
-   a namespace tail of three words,
-   no opening `no` or `not` without a specificity mark,
-   and no three-word phrase that carries no such mark and does not end in `ed` or `ing`.
-  A specificity mark is a capital letter,
-   a digit,
-   a dot,
-   an underscore,
-   or a word of four or more characters with no vowel.
-  `main` and `changeset-release/main` are exempt by name.
-  What it gives up is the name it cannot read through:
-   an abbreviation nobody can expand passes when the name around it is long enough,
-   which the owner's answer accepts.
-  The finding code is `non-descriptive-name`,
-   and its one sentence names the name,
-   says in plain words which test refused it,
-   and shows a name that passes.
   `--no-enforce-name-description` skips the check for one invocation.
-  The owner's answer chose `error` for this repository,
-   and `SPEC.md` says why the line lands with a release rather than with the policy:
-   a wrapper refuses a configuration that names a policy it does not ship,
-   so this repository's `monochromatic-git-policy-cli.config.jsonc` lists
-   `"name-description": "error"` in the release that ships the policy.
+  See [`The name-description policy`](SPEC.md#the-name-description-policy) in `SPEC.md` for the exact rule,
+  its edge cases and why this repository's `error` line lands with the release that ships the policy.
+  The owner settled it as a wrapper policy and nothing else,
+  and as an error where a repository lists it (issue 574;
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "Issue 574:
+   the name check is a wrapper policy and nothing else" and the answers beside it).
 - `worktree-place`:
    default `error`,
    options `place` (a folder relative to the main checkout's top level and inside the repository,
    default `.claude/worktrees`).
-  Refuses at `pre-forward` a `git worktree add` or `git worktree move` through the wrapper whose destination is outside `place`,
-   whatever the add's form and whether or not `--no-worktree-copy` is given,
-   and refuses a destination the wrapper cannot read with the reason.
-  It also refuses an add typed inside a linked worktree whose destination lies inside that linked worktree,
-   naming where worktrees belong and the accepted command,
-   with `--no-enforce-worktree-place` as the escape.
-  A repository that does not list the policy refuses nothing.
-  The refusal names the refused destination,
-   the place and its setting,
-   and the command as it would be accepted,
-   and `--no-enforce-worktree-place` directly after `add` or `move` skips the check for one command.
-  It does not reach `/usr/bin/git`,
-   an add behind a `!` alias,
-   an add from a bare repository,
-   or `git worktree repair`.
-  Existing worktrees outside the place are left where they are,
-   and `git monochromatic-git-policy-cli doctor` names each of them in a section of its own without changing its exit status.
+  Refuses at `pre-forward` a `git worktree add` or `git worktree move` whose destination is outside `place`,
+   and refuses an add inside a linked worktree whose destination lies inside that linked worktree.
+  `--no-enforce-worktree-place` directly after `add` or `move` skips the check for one command.
+  See [`The worktree-place policy`](SPEC.md#the-worktree-place-policy) in `SPEC.md` for the exact rule and its edge cases.
   Issue 6313;
    `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
    "The shape of the worktree rule (issue 6313)".
@@ -9251,54 +9069,11 @@ and a configuration that does not name a policy behaves exactly as it did before
    default `error`,
    no options.
   Refuses at `pre-forward` a push that asks Git to force `main` on a remote,
-   in the repository that lists the policy,
-   and `--no-enforce-forced-push` skips the check for one command.
-  The rule does not look at deletions.
-  The finding code is `forces-main`,
-   and its one sentence names `refs/heads/main`,
-   says nothing was pushed,
-   and names the ways forward:
-   push without force,
-   push to another branch,
-   and pass the opt-out.
-  What counts as forcing:
-   any option that enables force (`-f`,
-   `--force`,
-   their prefixes and clusters),
-   `--force-with-lease` with or without a value (also when `--force-if-includes` stands beside it),
-   a refspec with a leading `+` and a non-empty source,
-   `--mirror` or a true `remote.<name>.mirror` for the remote the push sends to,
-   and a bare push whose configured `remote.<name>.push` carries a leading `+` and a non-empty source.
-   For a bare push that names no remote,
-   that remote is resolved from `branch.<name>.pushRemote`,
-   `remote.pushDefault`,
-   `branch.<name>.remote` and finally `origin`.
-  `--force-if-includes` alone is not a force spelling,
-   and `--no-force` after a force option cancels it.
-  A push already up to date still counts when the command asks to force `main`.
-  A push with no force spelling returns before any Git start,
-   and a bare push reads the configuration in process rather than starting Git;
-   a count of Git starts shows the same process count with the policy on as with it off.
-  The push's destination refs come from the manual-push dry-run probe
-   (`src/pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send`),
-   so a bare push under every `push.default` value,
-   `remote.<name>.push`,
-   `branch.main.merge` and a branch whose upstream is `main` are judged by the refs Git itself resolves,
-   and a prefixed or aliased push is judged by the command Git will run.
-  Where the wrapper cannot tell (the probe fails for a reason other than Git's own refusal,
-   the repository location or configuration cannot be read),
-   rule `BKU` lets the push run unchanged and prints one notice naming the reason;
-   when Git itself refuses the dry run,
-   the wrapper adds nothing and the real push prints Git's refusal.
-  Only `refs/heads/main` is protected:
-   `maintenance`,
-   `fix/main` and `refs/tags/main` pass,
-   a plain push of `main` passes,
-   a forced push of another branch while `main` is checked out passes,
-   and `--tags` passes with or without force.
-  The policy does not reach `/usr/bin/git` or the commit service's own push;
-   it is off unless a repository lists it (issue 7009,
-   `doc/decision/the-git-wrapper-refuses-a-forced-push-to-main.md`).
+   in the repository that lists the policy.
+  `--no-enforce-forced-push` directly after `push` skips the check for one command.
+  See [`The forced-push policy`](SPEC.md#the-forced-push-policy) in `SPEC.md` for the exact rule and its edge cases.
+  The decision is issue 7009;
+   `doc/decision/the-git-wrapper-refuses-a-forced-push-to-main.md`.
 - `shallow-fetch`:
    default `error`,
    no options,
@@ -9308,88 +9083,19 @@ and a configuration that does not name a policy behaves exactly as it did before
    `--shallow-since`,
    `--shallow-exclude`,
    `--deepen` or `--update-shallow`,
-   attached or separate,
-   shortened as far as Git takes it (`--dep=1`),
-   also through an alias.
-  Such a fetch writes `shallow` into the Git directory all worktrees share,
-   which cuts the history for every one of them.
-  Leave the option out,
-   or fetch in a clone or a scratch repository;
-   `--no-enforce-shallow-fetch` directly after `fetch` or `pull` lets one command through.
-  A repository that is shallow already (a CI runner) passes,
-   as do one without linked worktrees,
-   `--unshallow`,
-   and an option its `--no-` form takes back.
-  Git 2.56.1 has no setting that asks a fetch for a depth.
-  The finding code is `cuts-shared-history`.
-  It does not reach `/usr/bin/git` or `git fetch-pack`.
-  While a repository is shallow the commit service starts no maintenance there,
-   logs that once,
-   and every refusal of the object reader names `.git/shallow` and `git fetch --unshallow`
-   (issue 7298).
+   because it would write `shallow` into the Git directory all worktrees share.
+  `--no-enforce-shallow-fetch` directly after `fetch` or `pull` lets one command through.
+  See [`The shallow-fetch policy`](SPEC.md#the-shallow-fetch-policy) in `SPEC.md` for the exact rule and its edge cases.
 - `markdown/autofix`:
    default `warn`.
-  Runs the linked `monochromatic-lint` fix engine in-process on a guarded thread
-  over the changed files a commit contains,
-  and on direct check and direct fix.
+  Runs the linked `monochromatic-lint` fix engine over the changed files a commit contains,
+   and on direct check and direct fix:
+   `lfs-image-url` rewrites image links to LFS-tracked files in Markdown and MDX,
+   and `semantic-line-breaks` sets the line breaks Markdown and rustdoc comments miss.
   Options:
    `rules` (`lfs-image-url` and `semantic-line-breaks`) and `exclude` (gitignore-style patterns).
-  `lfs-image-url` rewrites image links to LFS-tracked files in Markdown and MDX.
-  `semantic-line-breaks` sets the line breaks Markdown and rustdoc comments miss:
-   it rewrites `.md` and `.mdx` files and the doc comments of `.rs` files
-   (`///`,
-   `//!`,
-   `/** */` and `/*! */`),
-   leaves ordinary comments,
-   code and fenced listings alone,
-   and leaves a finding non-blocking at the policy's default `warn` severity.
-  The text of the commit therefore differs from the text typed where a line was missing a break.
-  A commit whose selection is read-only (`-p`,
-  `-i`,
-  `--include`) records the bytes as they are and reports the finding instead.
-  At `error` severity such a commit is refused,
-  because it can neither change the bytes nor pass over the finding:
-  correct the file and stage it again,
-  or add `--no-enforce-markdown/autofix`.
-  After the commit lands,
-  each corrected file's working copy changes with the committed bytes
-  while it still holds the bytes the correction was made from;
-  the replacement keeps the file's extended attributes,
-  access control list,
-  owner,
-  group and every mode bit,
-  including the set-user-id,
-  set-group-id and sticky bits,
-  is exchanged with the copy in one step,
-  and is kept only when what came out is still the file that was checked,
-  so an edit saved before or during the replacement stays in the working copy;
-  when an attribute the account may not set or a filesystem without the exchange stops it,
-  the copy stays as the person left it and the commit reports it as kept;
-  a write through a descriptor the editor opened before the exchange that arrives after the displaced
-  file was read and before its temporary name was removed is lost,
-  the window every atomic replacement has;
-  a partly staged file with an unstaged edit keeps that edit in its working copy,
-  and the commit takes the corrected staged bytes.
-  A file the linter cannot check is committed as it was typed:
-  it is not valid UTF-8,
-  the linter fails or stops showing work,
-  or `monochromatic-lint.config.jsonc` cannot be read or parsed.
-  A pre-forward check (a commit or `git add`) prints one such line on standard error,
-  naming the file and the reason,
-  as an engine-failure event with code `policy-incomplete`;
-  `check` and `fix` print the same event on standard output;
-  the post-commit check does not print that line again.
   `--no-enforce-markdown/autofix` leaves the policy out for one command.
-  A file is left out through the repository's `monochromatic-lint.config.jsonc`:
-  an ignores-only block exempts its paths from every rule,
-  and a block whose `rules` sets `markdown/semantic-line-breaks` to `off`
-  exempts the paths its `files` and `ignores` select.
-  The policy keeps a block that names `markdown/semantic-line-breaks`,
-   keeps the ignores-only blocks,
-   leaves the block's other rule settings out,
-   and uses `warn` in place of `error`.
-  When the configuration names no block for that rule,
-  the rule runs on every Markdown and MDX file and every rustdoc comment outside the global ignores.
+  See [`Markdown autofix`](SPEC.md#markdown-autofix) in `SPEC.md` for the exact rule and its edge cases.
   For example,
   this `monochromatic-lint.config.jsonc` leaves one file out:
 
@@ -9407,27 +9113,13 @@ and a configuration that does not name a policy behaves exactly as it did before
   No `CONTEXT.md` at the repository top level enters a commit.
 - `mono/dependent-version-bump`:
    default `error`.
-  Packages that depend on a package with a bumped version follow the bump.
-  A wrapped `git commit` of a hand-raised manifest carries its dependents' patch bumps in the same commit,
+  Packages that depend on a package with a bumped version follow the bump:
+   a wrapped `git commit` of a hand-raised manifest carries its dependents' patch bumps in the same commit
    through the whole chain of dependents,
-   and brings their worktree copies to the committed bytes
-   while those copies still match `HEAD`.
-  A dependent whose worktree or index copy holds something else is left out of the commit and named on standard error,
-   with the reason and both remedies,
-   so the commit lands with the rest and nothing is overwritten.
-  A publish set the commit cannot read,
-   or a dependent whose version cannot be bumped automatically,
-   is named the same way;
-   a commit never fails over the ripple.
-  A real index the commit could not list is named the same way,
-   once for each dependent whose copies that listing would have proved,
-   so a failed lookup never reads as an index that holds nothing.
-  A package whose manifest is absent from the first parent is never raised as a dependent.
-  When the candidate is a merge's result and every version rise matches a merge side parent's copy,
-   the merge only brought those releases,
-   so nothing is raised for them.
-  `git monochromatic-git-policy-cli check` and
-   `git monochromatic-git-policy-cli fix` report the same ripple for the worktree.
+   and a dependent whose copy holds something else is left out and named on standard error so the commit lands with the rest.
+  `git monochromatic-git-policy-cli check` and `fix` report the same ripple for the worktree,
+   and `--no-enforce-mono/dependent-version-bump` skips the policy for one command.
+  See [`What a commit does with the ripple`](SPEC.md#what-a-commit-does-with-the-ripple) in `SPEC.md` for the exact rule and its edge cases.
 - `mono/catalog-specifiers`:
    default `error`,
    no options.
@@ -9516,50 +9208,12 @@ The new-worktree copy takes every configured file that Git ignores and the main 
 
 #### Content already in history is not scanned again
 
-`security/forbidden-strings` reads the bytes of a candidate
-only when no parent commit's tree already holds that exact blob.
-A pure rename,
+`security/forbidden-strings` does not scan the bytes of a candidate again
+when a parent commit's tree already holds that exact blob,
+so a pure rename,
 a copy of an existing file,
-and a merge that brings a file only one parent has therefore pass,
-because a blob's object name is the hash of its bytes and the bytes are already in history.
-What counts as a parent depends on the command:
-
-- `git add`,
-  and a commit being made:
-  the commit the new commit is based on (the recorded base,
-  else `HEAD`).
-- The post-commit pass over a landed commit:
-  every parent of that commit.
-- The pre-push pass:
-  every parent of a pushed commit that is not itself being pushed,
-   so a parent that is part of the push vouches for nothing.
-   A push that includes a tip with no known published history skips nothing.
-- `git monochromatic-git-policy-cli check`,
-  a root commit and an unborn branch have no parent tree,
-  so everything is scanned.
-
-The comparison is by exact blob object name per path,
-never by path name or by similarity,
-so one changed byte makes the file new and it is scanned in full.
-The pathname of a skipped file is still scanned,
-because a rename gives the content a new name.
-A file that a fix corrected during the same invocation is never skipped,
-because its bytes are no longer its object's.
-If the parent trees cannot be listed,
-every candidate is scanned in full and a warning says why.
-
-Each skipped file is recorded on standard error as a debug line when `MONOCHROMATIC_VERBOSE=true`:
-the masked pathname,
-the blob's object name,
-and the commit whose tree holds it.
-
-Tradeoffs.
-Content that reached a parent through an earlier bypass,
-or that sits at a path the scanner never reads
-(the rules file and the scanner's own rule sources),
-stays unscanned wherever it is copied or moved to afterwards.
-That is also what lets the scanner's own package move to a new directory.
-A rule added to the scanner after a file entered history is applied to that file again only when its bytes change.
+and a merge that brings a file only one parent has pass without rescanning its bytes.
+See [`Content already in history`](SPEC.md#content-already-in-history) in `SPEC.md` for the exact rule and its edge cases.
 
 A `warn` setting reports findings without blocking.
 A policy whose protection `warn` would remove produces a configuration warning event when the file sets it to `warn`.
@@ -9567,13 +9221,14 @@ A policy whose protection `warn` would remove produces a configuration warning e
 ### Discarded copies
 
 - `discardedCopies.maxAgeDays`:
-   positive integer,
+   safe integer of at least 1,
    default `30`.
   Saves older than this many days are removed when a new save is made.
 - `discardedCopies.maxSize`:
-   a number of bytes above zero or a string such as `"256m"`
+   safe integer of at least 1 (bytes) or a string such as `"256m"`
    (`k`,
   `m` and `g`,
+  any case,
   powers of 1024,
   as Git's integer settings),
    default `"1g"`.
@@ -9628,6 +9283,11 @@ relative to the repository top level,
 and the task that builds them.
 It is absent by default,
 and without it a merge conflict changes nothing.
+When a merge conflicts and every conflicted path matches an entry,
+the wrapper checks the merge tree out in its private scratch folder,
+runs each matched entry's task there with `pants --no-pantsd export-codegen <target>`,
+and takes what the task built into the merge tree.
+See [`Built files configuration`](SPEC.md#built-files-configuration) in `SPEC.md` for the exact rule and its edge cases.
 
 ```jsonc
 // monochromatic-git-policy-cli.config.jsonc
@@ -9638,47 +9298,11 @@ and without it a merge conflict changes nothing.
 }
 ```
 
-When a merge conflicts and every conflicted path matches an entry,
-and only entries whose patterns match a conflicted path are run,
-the wrapper checks out the merge tree in its private scratch folder,
-runs each matched target there with `pants --no-pantsd export-codegen <target>` ,
-and takes what the task built into the merge tree.
-The checkout runs in four private-index `git checkout-index` workers,
-and the dependency copy leaves out the checkout's `node_modules/.cache` and `node_modules/.monochromatic` folders.
-A snapshot records each file's length,
-mode and timestamps instead of hashing every byte,
-and a task starts only after the wall clock has passed the newest recorded stamp by the measured margin,
-so a same-size rewrite outside the pattern is still a change.
-The main checkout is untouched until the merge lands.
-A task's process tree is stopped at 120 seconds,
-4 GiB of resident memory and 64 processes.
-The line on standard error names the conflicted built files,
-the task the merge runs and that the merge conflicts only on those built files.
-After the task ends another line names the files it built and how long it took.
-The same line and rebuild happen when a later git command tries a parked merge again and only built files are left in conflict;
-that command starts the build without the person asking for it then,
-and the line says which files are being built and why.
-A task that fails,
-runs past a bound,
-writes a file outside its pattern,
-deletes a built file,
-leaves a conflicted built file unwritten,
-or cannot run because the folder cannot be made makes the merge a real conflict,
-and the message says why.
-The separate folder is removed when the attempt ends,
-with a finished folder's tree removed side by side.
-An empty pattern or task,
-a negated pattern,
-a repeated pattern,
-and an unknown key are configuration failures.
-`SPEC.md`,
-"Built files configuration",
-states the validation and the bounds' measurements.
-
 ### Concurrency
 
 - `hooks.concurrentCommits`:
-   boolean.
+   boolean,
+   default `false`.
   Inert:
   it tuned the hook lock,
   and the wrapper runs no external hook,
@@ -9687,7 +9311,7 @@ states the validation and the bounds' measurements.
   the value is checked and ignored,
   and `git monochromatic-git-policy-cli doctor` says so.
 - `indexLock.unprovenOwnerTimeoutMs`:
-   non-negative integer,
+   non-negative safe integer,
    default `1000`.
   Inert:
   it was how long the wrapper backed off for an `index.lock` whose owner is dead or unproven,
@@ -9697,7 +9321,7 @@ states the validation and the bounds' measurements.
   the value is checked and ignored,
    and `git monochromatic-git-policy-cli doctor` names the key and asks for it to be removed.
 - `landing.reserveAfterLostRaces`:
-   positive integer,
+   positive safe integer,
    default `1`.
   Inert:
   it was how many lost landing races passed before a commit asked for the landing reservation,
@@ -10032,12 +9656,7 @@ fractional or non-numeric value is ignored.
    (owner decision,
   2026-11-29:
   "Keep trying").
-  The cause is the server's own integrity check,
-  which runs after the push's objects are uploaded,
-  so no change here mends it;
-  the retry record names it and says so.
-  Its code is matched with its own words,
-  as GitHub's protected-branch words are.
+  See [`A merge in conflict is parked`](SPEC.md#a-merge-in-conflict-is-parked) in `SPEC.md` for the exact rule and its edge cases.
   Three failures stop the retry until the person's next commit
    (owner decision,
   2026-11-03:
@@ -10138,44 +9757,15 @@ fractional or non-numeric value is ignored.
   A stopped Git process is first asked to end with `SIGTERM`,
   which lets Git remove its own `.lock` files,
    and is killed only if it is still running after five seconds.
-  A process that was killed,
-  or that could not answer in time,
-  can leave a lock file behind;
-   once it is gone the wrapper judges the reference locks of the repository it worked in and removes only those whose holder
-   is proven gone (the rules are in the push deadline entry of `SPEC.md`),
-   so a later `git fetch` or `git commit` does not fail with "Unable to create ... File exists".
-  A lock whose pid file names a process of the stopped tree is removed on the wrapper's own knowledge that it stopped that
-   process,
-  also inside a container,
-  where the general proof is not available.
-  A lock it cannot prove stale,
-  such as an empty lock without a pid file,
-  is left,
-  because a live Git of another program holds exactly such a lock for as long as its transaction lasts;
-  the wrapper says what it found and prints the command that clears it.
+  A process that was killed or that could not answer in time can leave a lock file behind;
+  once it is gone the wrapper judges the reference locks of the repository it worked in,
+  before its own fetch and push and before a plain `git fetch` or `git push`,
+  and removes only those whose holder is proven gone,
+  so a later command does not fail with "Unable to create ... File exists".
+  A lock it cannot prove stale is left,
+  and the wrapper prints what it found and the exact `rm` command that clears it.
+  See [`Reference locks left by a Git that was killed`](SPEC.md#reference-locks-left-by-a-git-that-was-killed) in `SPEC.md` for the exact rule and its edge cases.
   The same stop applies to a Git step that shows no sign of work for `CLI_GIT_CHILD_WAIT_SECONDS`.
-- A lock that a Git killed in any other way left (a closed terminal,
-  the out-of-memory killer,
-  a reboot,
-  a release before
-  0.5.23) is judged before the wrapper's own fetch and push and before your plain `git fetch` and `git push`.
-  It is removed only when its holder is proven gone:
-  the process its pid file names has ended,
-  or its number now belongs to a program that is not Git,
-  and no process of a nested PID namespace has that number as its own;
-  and never while a process has it open or a running Git is named.
-  The age of a lock by the clock is not a proof,
-  because a correction of the clock moves it:
-  a lock left by a reboot is removed
-  when it has a pid file,
-  and otherwise left with the command that clears it.
-  Git writes no process number into a lock,
-  and a live Git holds its reference locks with no file open,
-  so nothing else can prove a lock stale.
-  A lock that is not proven is left,
-  and the wrapper prints what it found and the exact `rm` command that clears it
-  (`SPEC.md`,
-  "Reference locks left by a Git that was killed").
 
 A command that passes through to Git unchanged,
 and the editor of a commit,
@@ -10341,11 +9931,10 @@ how long the wait has lasted and where it gives up.
    and an amend,
    or a commit written or signed by hand,
    is still not moved onto another tip.
-   A rebuild's private index is made from a copy of the real index,
+   A rebuild's private index is made from a copy of the real index and reset to the new tree,
    so the scratch `git commit` keeps the cached stat data of every entry the new tree shares with it
-   and does not hash the work tree again (measured:
-   233,618,538 bytes of LFS content cleaned and 3.6 s with an index built by a plain `read-tree`,
-   against 0.1 s with the real index's stat data).
+   and does not hash the work tree again.
+   See [`Explicit-path commit`](SPEC.md#explicit-path-commit) in `SPEC.md` for the exact rule and the measurement.
    An intent-to-add entry copies as it is,
    and the paths it names are written as the requested tree's own entries before the reset,
    so a scratch-commit hook that restages an unrelated file cannot leave one of them out of the tree the index writes
@@ -11085,6 +10674,11 @@ named in one line the copy prints,
 and the copy finishes;
 an entry written there before that claim stops the copy,
 and the same line comes again during recovery in that worktree.
+On the fallback path of an add,
+which runs after Git's own checkout,
+the copy keeps every differing entry of the staged kind that already stands in the worktree,
+naming three of them and how many more while copying the rest,
+because Git or a previous copy may have left a tracked ignored path or a changed copied file there.
 No command a person runs fills an existing worktree,
 and none is planned:
 the owner answered a request for one (2026-11-10) with "No,
@@ -11456,22 +11050,10 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   A tmpfs answers all four the way the kernel overlay of the earlier btrfs host did.
   The size is a ceiling under the container's memory bound,
   because tmpfs pages count against that bound:
-  the integration pass of 2026-11-19 ran a whole suite there,
-  and its kernel `memory.peak` was 1123.8 MiB of the 2048 MiB bound,
-  while the highest charge any sample read,
-  with 3 s between iterations,
-  was 953.1 MiB,
-  170.7 MiB below that peak,
-  which is why its figures are the samples' and not the run's.
-  The bound beside the kernel's peak leaves 924.2 MiB for fixtures,
-  so the 768 MiB ceiling sits 156.2 MiB below that,
-  and a run whose other pages hold to that peak meets the ceiling before the memory bound
-  (`perf/gate-resource-peaks-2026-11-19-integration-pass.jsonl`,
-  with the reasoning behind the 768 MiB value in `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`);
-  a gate review's run on the same code apart from the repaired location controls,
-  whose sampler record is not kept here,
-  read 916.4 MiB of `memory.peak` and a 221.4 MiB sampled fixture peak,
-  of which the ceiling is 3.47 times.
+  a run whose fixtures pass the ceiling meets `ENOSPC` before the memory bound.
+  The measurements behind the 768 MiB value,
+  and what a gate review's run read,
+  are in [the gate's fixture root][gate-fixture-root-measurement].
 - The controls that need a btrfs filesystem cannot run in the workstation gate container,
   whose fixture root is that tmpfs and never a btrfs filesystem:
   each one prints `BTRFS CONTROL NOT RUN: <control> (<what its fixture root is on>)` and passes there.
@@ -11747,12 +11329,11 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
     `gpc-gate-<run id>-<suite|clippy>` and `dev.monochromatic.git-policy.gate-run=<run id>`
     (`package/git-policy/cli.container-tests/src/gate_manifest_run_containers.rs`),
     the run id being the random name of the run's evidence directory.
-    The gate prints the run id before it builds anything,
-    each container's name and label before that container starts,
-    and each container's ID as podman writes it to the run's ID file,
-    which is before the container's own output,
-    and records all of it in `target/verification/<run id>/manifest.json` as each ID is read,
-    so a gate killed without unwinding still leaves them.
+    The gate prints the run id and each container's name,
+    label and ID,
+    and keeps them in `target/verification/<run id>/manifest.json`,
+    also when it is killed
+    ([the order it writes them in][gate-run-lines]).
     Several sessions gate this machine at once,
     so stop your own gate and nothing else.
     `systemctl --user stop gpc-gate-<label>-<stamp>.service` ends a gate `native.gate` started.
@@ -11936,11 +11517,10 @@ pants --no-pantsd run //package/git-policy/cli:test.service-manager.install -- -
 
 Both proofs run every command inside the container as the container's own root,
 and the folder Git writes inside it (`/work`) is given to that user before the first Git call
-(`package/git-policy/cli.container-tests/src/service_manager_proof_worktrees.rs`):
-this host's `git` AppArmor profile grants that folder to its owner alone,
-and refuses the `dac_override` capability a process of another user needs to write there,
-so a Git call made as anybody but the folder's owner stops the proof before its first commit
-(`doc/troubleshooting/git-cannot-mkdir-inside-the-container-proof.md`).
+(`package/git-policy/cli.container-tests/src/service_manager_proof_worktrees.rs`),
+so a Git call made as anybody but the folder's owner stops the proof there.
+[The container-proof note][container-proof-folder-handover]
+names the host `git` AppArmor rules that give that folder to its owner alone.
 
 ### The release gate
 
@@ -12189,7 +11769,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   and a name outside it belongs to another round,
   and a name outside the prefix the call gave is refused too.
   The word is `mvm`'s own for a listing
-  (`launcher exec -- mvm --backend ovh list --prefix <the round's two letters>`),
+  (`mvm --backend ovh list --prefix <the round's two letters>`),
   so a round reads one word for one thing on both command lines.
   `destroy <machine>` is the everyday route's own destroy:
   it ends that machine and `<machine>-checks` and nothing else through the resolved backend,
@@ -12209,7 +11789,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   and four vCPUs and sixteen gibibytes on Beam:
   OVHcloud through the catalogue flavor `c3-16-flex`,
   which `--flavor <size>` may replace
-  (`launcher exec -- mvm --backend ovh sizes` prints the catalogue's words with their hourly prices),
+  (`mvm --backend ovh sizes` prints the catalogue's words with their hourly prices),
   and Beam,
   Google Cloud,
   the virtual provider and libvirt through `mvm create --vcpus <count> --memory <gibibytes>`.
@@ -12221,7 +11801,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   because its create may land there.
   `--flavor` on a backend with no catalogue of named sizes is refused before anything reaches a provider,
   naming the two floors the gate asks for and the command
-  `launcher exec -- mvm --backend <kind> sizes --vcpus <count> --memory 16` to type.
+  `mvm --backend <kind> sizes --vcpus <count> --memory 16` to type.
   Those backends are Beam,
   Google Cloud,
   the virtual provider and libvirt.
@@ -12320,7 +11900,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
     `linter-check`):
     the whole preparation.
     It finds what was installed there and asks each program once.
-    It installs no Pants and no launcher,
+    It installs no Pants,
     which the preparation already has:
     `pants --version` as root downloads a second copy of Pants below `/root`
     (15 s in an Ubuntu 24.04 container on this workstation on 2026-12-24).
@@ -12335,10 +11915,10 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
     the checked-out tree.
     Neither needs the other,
     so they run side by side.
-  - `launcher-build`:
+  - `build-context-folder` (the gate script only):
     `pnpm-install`.
   - The checks and the gate's first stage:
-    `launcher-build` and `cargo-fetch`.
+    `build-context-folder` in the gate script and `cargo-fetch`.
 
   A step beside another writes into a file of its own,
   which is printed whole when the script waits for the step,
@@ -12400,11 +11980,9 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   `NS_GET_ID` on a namespace's own entry,
   a procfs of a PID namespace's own,
   and `statmount(2)`'s source of a mount.
-  Measured on 2026-12-02,
-  the catalogue's `Ubuntu 24.04` booted `6.8.0-136-generic`,
-  which answered `ENOTTY` to `NS_GET_ID` and no source to `statmount(2)`,
-  and the catalogue's `Ubuntu 26.04` booted `7.0.0-28-generic`,
-  which answered both.
+  The measurements behind that choice,
+  image by image,
+  are in [the image the gate machine boots][rented-gate-image-measurement].
   The four everyday rented actions keep the recipe's own image,
   whose controls read none of the three calls.
   Beam and libvirt boot their own default Ubuntu 24.04 image rather than a catalogue name;
@@ -12430,7 +12008,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   The container bounds are the gate's own measured ones,
   with the processor count read from the rented machine at run time,
   the suite's memory bound one assumed gibibyte per test thread above the measured four,
-  8 GiB each for the build and Clippy,
+  the build's 14 GiB and Clippy's 8 GiB,
   and 256 processes per test thread
   (`package/git-policy/cli.container-tests/src/container_image_gate_limits.rs`,
   `package/git-policy/cli.container-tests/src/remote_verdict_program_bounds.rs`,
@@ -12565,16 +12143,21 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   never leaving a plain directory that would turn the btrfs controls into failed tests.
   A rented machine runs no `native.release.host-controls` arm,
   which is this workstation's btrfs filesystem and not a container's.
-- After `pnpm install` and before the first Pants run,
-  both scripts export the checkout search path the environment launcher computes from
-  `package/environment/launcher/repository-declaration.json`
-  and `.cache/package-bin-dirs.json` when present (`package/git-policy/cli.container-tests/src/remote_prepare_gate_scripts.rs`),
-  run as the machine's account because the launcher refuses a declaration owned by another user.
-  The Node program names the tree root explicitly,
-  so it needs neither the launcher build nor a Git marker on the archive fallback,
-  and Pants finds its system binaries,
-  `rolldown` among them,
-  on that path.
+- After `pnpm install`,
+  each check command puts the repository's `node_modules/.bin` first on its search path,
+  where the package commands stand,
+  with `env PATH=<repository>/node_modules/.bin:"$PATH"` on the command itself
+  (`check_path_assignment` in `package/git-policy/cli.container-tests/src/remote_prepare_gate_script_words.rs`).
+  No environment launcher is installed or called,
+  and no other variable is added:
+  the checks need none of `ANDROID_HOME`,
+  `ANDROID_SDK_ROOT`,
+  `JAVA_HOME`,
+  `RUSTUP_TOOLCHAIN`,
+  `SLINT_EMIT_DEBUG_INFO` or `SLINT_ENABLE_EXPERIMENTAL_FEATURES`,
+  and rustup's default toolchain is set on the machine.
+  The gate script's `build-context-folder` step makes `package/git-policy/cli/node_modules/.monochromatic`
+  as the machine's account before the gate's program or checks make build contexts there.
 - The four controls that mount a procfs of a PID namespace of their own run on the machine itself,
   outside the containers,
   while the images are built
@@ -13138,43 +12721,21 @@ The same defect was fixed twice in the index-lock tests (`2b33c7bd32` and `35cd5
 ### Git's own fsmonitor
 
 Git's file-system monitor is off,
-by the owner's decision of 2026-11-03:
-
-- "If git's fsmonitor is fundamentally broken and cannot be easily or meaningfully worked around,
-  disable git's fsmonitor globally entirely and make doctor say so."
+by the owner's decision of 2026-11-03
+(recorded under "Disable the built-in monitor globally (adopted)" in [the fsmonitor note][fsmonitor-note]).
 
 Why:
-Git 2.56.0's Linux daemon registers an inotify watch for every directory before it starts answering
-(`compat/fsmonitor/fsm-listen-linux.c`,
-then `ipc_server_start_async`),
+Git 2.56.0's Linux daemon registers an inotify watch for every directory before it starts answering,
 and a Git process that finds no listening daemon starts one and waits for it for up to `fsmonitor.startTimeout`
-(60 s by default;
-`builtin/fsmonitor--daemon.c`).
-On the owner's main checkout,
-where linked worktrees live inside the checkout,
-one daemon watched 2,269,377 directories
-and spent 117.7 s of CPU and 734 MB to start,
-and 261 daemons held 4,591,335 watches in all.
-A commit of 7.7 s spent 6.5 s with the wrapper's Git child waiting for `git fsmonitor--daemon start`,
-while a running daemon saved about 7 ms per `git status` (16 ms off,
-9 ms on,
-five alternating runs each).
-The measurements and the cause are in `doc/troubleshooting/git-fsmonitor-daemon-start-wait.md`.
+(60 s by default).
+[The fsmonitor note][fsmonitor-note] holds the measurements and the cause.
 
 What the wrapper does now:
 
-- The Git it starts for its own work passes `-c core.fsmonitor=false`:
-  the commit's index builds and trees,
-  `read-tree`,
-  `diff-tree`,
-  `reset`,
-  the scratch commit,
-  the landing and service steps,
-  and its queries.
-  A Git that reads the index asks the file-watching daemon first and waits for it,
-  so a step that found no daemon took 60 s twice in one commit.
-  The option is part of the prefix every real-Git start already carries,
-  so it adds no process and no start.
+- The Git it starts for its own work passes `-c core.fsmonitor=false`,
+  so no start of the wrapper's own Git asks the daemon;
+  [Real Git starts with traditional hooks off](SPEC.md#real-git-starts-with-traditional-hooks-off) in `SPEC.md`
+  lists those starts and their reason.
 - A command the person typed is forwarded with their configuration untouched,
   so the person's `core.fsmonitor` stays for what they run themselves.
 - It never writes `core.fsmonitor` in any repository,
@@ -13183,31 +12744,15 @@ What the wrapper does now:
   The setting is the person's configuration,
   and it is off there:
   the person's global `~/.gitconfig` holds `core.fsmonitor = false`.
-- `git monochromatic-git-policy-cli doctor` says so on standard error.
-  When `core.fsmonitor` is false or unset it prints one line that Git's fsmonitor is off by the owner's decision of
-  2026-11-03,
-  with the file and scope of the entry that decided (or "not set"),
-  the reason in one sentence,
-  and the path of the document above.
-  When the last entry of `core.fsmonitor` in any scope turns it on (true,
-  a true word,
-  a number other than zero,
-  a key without a value,
-  or a hook path) it prints a finding that names the file and the scope and the command that
-  turns it off for that scope,
-  such as `git config --global core.fsmonitor false`.
-  A value from `-c` or the environment has no file,
-  so the finding says to remove it there.
+- `git monochromatic-git-policy-cli doctor` says on standard error whether `core.fsmonitor` is off,
+  with the file and scope of the entry that decided and the command that turns it off when a scope turns it on.
   Doctor reports and never writes configuration,
   and its exit status does not depend on this line.
-  Doctor reads one more configuration listing with `--show-origin` for this,
-  because the snapshot the commit path reads names scopes but not files.
+  [Doctor](SPEC.md#doctor) in `SPEC.md` gives the exact values and lines.
 
 The wrapper's own Git is the exception,
-because the owner chose it on 2026-11-10:
-asked "Should the wrapper switch fsmonitor off for its own internal Git commands only?",
-the owner chose "B:
-off for internal Git (Recommended)".
+by the owner's choice of 2026-11-10
+(recorded under "Switch it off for the wrapper's own Git only (adopted 2026-11-10)" in [the fsmonitor note][fsmonitor-note]).
 So `-c core.fsmonitor=false` reaches every Git the wrapper starts for its own work,
 and never a command the person typed
 (this section;
@@ -13511,25 +13056,17 @@ because a release waits on that gate and its suite is what the CPUs shorten
   the gates and the arithmetic.
   Eight GiB is 1.55 times that highest reading and 2,913 MiB above it.
 - The image build has a bound of its own,
-  8 GiB from `package/git-policy/cli.container-tests/src/container_image_gate_limits.rs` (`GATE_BUILD_MEMORY`),
-  because it compiles the crate's three layers at four jobs rather than running the suite.
-  The build's compile of the wrapper's own sources peaked at 5,363.4 MiB under a 10 GiB cap no step of it met,
-  and the shared 2 GiB held that step at its cap in reclaim:
-  `memory.peak` 2,048 MiB,
-  `memory.events` `max` 149,888,
-  its own `memory.pressure` some avg10 22.33,
-  29.8 s of stall over 196 s,
-  and 197.1 s against 87.2 s without the cap.
-  That reclaim is the stall the issue measured at 2026-11-24T19:20-05:00
-  (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`),
-  and `doc/planning/git-policy-cli-cachyos-test-containers.md`
-  ("The image build's own memory bound,
-  measured 2026-11-24") holds the arms,
-  the ratios and the bound's arithmetic.
-  Eight GiB is 1.53 times the measured peak and inside the 20 GiB the gate's own systemd unit allows.
+  14 GiB from `package/git-policy/cli.container-tests/src/container_image_gate_limits.rs` (`GATE_BUILD_MEMORY`),
+  because the wrapper's own test program took 12.28 GiB to build on 2026-12-25,
+  and with 8 GiB the compiler was killed that day and the gate had no image to test,
+  while the rented gate machine has 32 GiB for it and the process-namespace controls beside it.
+  It is inside the 20 GiB the gate's own systemd unit allows.
+  The earlier 8 GiB bound came from the 2026-11-24 measurement,
+  whose arms,
+  reclaim and arithmetic are in [the capped build's measurement][capped-build-measurement].
   The base image's own build keeps the 2 GiB default,
   because it compiles nothing and no measurement of it exists.
-  A host with less than 8 GiB to spare runs the build from `--memory`,
+  A host with less than 14 GiB to spare runs the build from `--memory`,
   which bounds the build and the suite together,
   and a gate given more than four CPUs compiles more jobs at once and wants its `--memory` raised the same way,
   while the suite's own memory bound follows its test threads.
@@ -13540,7 +13077,7 @@ the process bound is a floor that follows the test count,
 so a `--pids-limit` below it is raised and the gate prints the line that says so.
 A `--memory` bounds the image build,
 Clippy and the suite's container together,
-so a host with less memory than the build's own 8 GiB,
+so a host with less memory than the build's own 14 GiB,
 or Clippy's,
 is served by lowering that one value;
 the gate prints which bound each container got before it builds.
@@ -13643,14 +13180,12 @@ Each file unit of `native.mutation.parallel` runs the image `localhost/git-polic
 (the shared launcher's default `--tag-template`,
 one tag per file).
 Those tags do not exist after a gate,
-so before it starts any unit the launcher makes them
+so before it starts any unit the launcher makes every unit's tag from the gate image
 (`package/git-policy/cli.mutation/src/bin/launch_git_workers.rs` over `run_parallel_git_commands_shared_launcher.rs`,
 whose `ensure_unit_images` is the shared launcher's;
 its README,
-"Image tags",
-has the rules):
-it runs `podman tag <full ID of the gate image> localhost/git-policy-native-test:<label><index>` for every unit,
-reads every tag back,
+[Image tags](../../mutation-test/cli-cargo-mutants/README.md#image-tags),
+has the rules),
 and starts nothing if one does not name the gate image.
 A plain `native.mutation.parallel -- <label> <files>` therefore works right after `native.test.container`,
 with no `podman tag` by hand.
@@ -13667,19 +13202,21 @@ To make the tags from another gate image,
 pass `--from-tag <tag>` after the `--`:
 the person's flag comes after the launcher's own,
 and the later one wins.
-A relaunch of a label after a new gate moves that label's tags to the new image and prints a line for each
-(the old image stays in storage).
-A running unit keeps the image it started with,
-and a resumed campaign over a new image is another campaign directory.
+A relaunch of a label after a new gate moves that label's tags to the new image,
+and a running unit keeps the image it started with
+(the shared launcher's README,
+[Image tags](../../mutation-test/cli-cargo-mutants/README.md#image-tags),
+has what the move prints and what it leaves in storage).
+A resumed campaign over a new image is another campaign directory.
 If the gate image does not exist,
 nothing starts and the message names the image and `--from-tag`.
-The launcher exits 0 only when every file unit started:
-a unit that `systemd-run` refuses is named with its error and the launcher exits 1,
-while the other units keep running
+A unit that `systemd-run` refuses is named with its error and the launcher exits 1,
+while the other units keep running,
+and a refused launch prints only the plain message,
+with no stack trace
 (the shared launcher's README,
-"Exit status and errors").
-A refused launch prints only the plain message,
-with no stack trace.
+[Exit status and errors](../../mutation-test/cli-cargo-mutants/README.md#exit-status-and-errors),
+has the exit rules).
 Before this change the launcher started units whose tags did not exist,
 every one died at once with "image not known",
 and the launcher exited 0 (2026-11-07).
@@ -13694,12 +13231,13 @@ While a campaign runs,
 `missed.txt`,
 `timeout.txt` and `unviable.txt`.
 When it ends,
-`mutants.out/` holds the same four files as the union of every attempt,
+the campaign's `mutants.out/` holds those four lists as the union of every attempt,
 with `outcomes.json`,
-`log/`
-and `diff/`,
-and `exit.json` records the status of the whole campaign (`attempt` and `skippedMutants` say how many
-earlier mutants the last run left out).
+`log`,
+`diff` and `mutants.json`,
+and `exit.json` records the status of the whole campaign
+([What a finished campaign leaves](../../mutation-test/cli-cargo-mutants/README.md#what-a-finished-campaign-leaves)
+has what each file holds and the `attempt` and `skippedMutants` fields).
 To score everything again,
 delete that directory;
 a rebuilt gate image gets a new one by itself.
@@ -15283,3 +14821,17 @@ Ranking:
 leave > age-out > stop once,
 because everything past the first interrupts a commit somebody asked for,
 and 8 leftovers are a small price for never failing one.
+
+[hidden-process-rule]: SPEC.md#a-process-that-hides-its-working-folder-keeps-nothing-by-itself
+[commit-service-removal]: SPEC.md#what-the-commit-services-own-removal-keeps
+[container-proof-folder-handover]:
+  ../../../doc/troubleshooting/git-cannot-mkdir-inside-the-container-proof.md#what-fixed-it-the-folder-is-given-to-the-user-git-runs-as
+[gate-run-lines]:
+  ../../../doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md#how-to-tell
+[gate-fixture-root-measurement]:
+  ../../../doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md#the-gates-fixture-root-is-a-tmpfs-the-container-makes
+[rented-gate-image-measurement]:
+  ../../../doc/troubleshooting/a-rented-gates-kernel-cannot-answer-six-of-its-controls.md#the-image-the-gate-machine-boots
+[capped-build-measurement]:
+  ../../../doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md#the-capped-builds-stall-measured-and-given-its-own-bound-2026-11-24t1951-0500
+[fsmonitor-note]: ../../../doc/troubleshooting/git-fsmonitor-daemon-start-wait.md

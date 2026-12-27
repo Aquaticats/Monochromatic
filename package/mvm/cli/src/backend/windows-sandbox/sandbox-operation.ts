@@ -150,11 +150,13 @@ function runMinimizedScript({
   return [
     'Add-Type -TypeDefinition \'using System; using System.Runtime.InteropServices; public class MvmSandboxWindow { [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow); }\' -ErrorAction SilentlyContinue',
     `$mvmProcess = Start-Process -FilePath 'cmd.exe' -ArgumentList ${powerShellSingleQuoted(`/d /s /c "${inner}"`,)} -PassThru -WindowStyle Hidden`,
+    '$null = $mvmProcess.Handle',
     'while (-not $mvmProcess.HasExited) {',
     "  Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like 'Windows Sandbox*' -and $_.MainWindowHandle -ne 0 } | ForEach-Object { [MvmSandboxWindow]::ShowWindow($_.MainWindowHandle, 6) | Out-Null }",
     '  Start-Sleep -Milliseconds 50',
     '}',
     '$mvmProcess.WaitForExit()',
+    'if ($null -eq $mvmProcess.ExitCode) { throw \'Windows gave no exit code for the sandbox program\' }',
     `[System.IO.File]::WriteAllText(${powerShellSingleQuoted(paths.statusPath,)}, [string]$mvmProcess.ExitCode)`,
   ]
     .join('\n',);

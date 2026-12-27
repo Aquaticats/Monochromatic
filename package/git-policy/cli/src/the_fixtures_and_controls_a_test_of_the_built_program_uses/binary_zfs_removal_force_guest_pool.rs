@@ -191,14 +191,17 @@ impl Arm {
         // whose answer only the handler can give. Its debug lines are printed only where the verbose switch is on, so
         // the sweeper is given it: an arm that reports a receipt's outcome word alone cannot say which reader refused.
         let log: String = the_sweeper_log(self.pool.as_str());
+        let words: Vec<String> = super::support_installed_name::handler_words(binary.as_path());
         let mut command: Command = Command::new("sh");
         command
             .args([
                 "-c",
-                "while :; do \"$0\" >> \"$1\" 2>&1; sleep 1; done",
-                shown(binary.as_path()),
+                "log=\"$1\"; shift; while :; do \"$@\" >> \"$log\" 2>&1; sleep 1; done",
+                "sweeper",
                 log.as_str(),
+                words[0].as_str(),
             ])
+            .args(words.iter().skip(1))
             .env("PATH", self.search_path())
             .env("MONOCHROMATIC_VERBOSE", "true")
             .stdin(Stdio::null())

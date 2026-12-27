@@ -119,7 +119,7 @@ fn every_chip_has_graphs_a_person_knows_the_names_of() {
             "Model of the disk temp",
             "Memory 2 temp",
             "Memory 1 temp",
-            "Motherboard fans",
+            "Board fans",
         ]
     );
 }

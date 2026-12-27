@@ -34,19 +34,27 @@ export {
   hostProbeTimeoutMs,
   hostSshCommand,
 } from './ssh-command.ts';
+export { ownScopeWords, } from '../kept-ssh-connection-scope.ts';
 export {
   hostConnectionBroke,
   hostWasNeverSent,
   runHostSsh,
 } from './ssh-client.ts';
 export {
-  askHostConnection,
-  endHostConnection,
+  runHostSshStream,
+  type HostSshStreamAnswer,
+} from './ssh-stream-client.ts';
+export {
   HostConnectionBrokeError,
   HostNoAnswerError,
   runOnHost,
   type HostCommandAnswer,
 } from './ssh-command-run.ts';
+export {
+  askHostConnection,
+  endHostConnection,
+} from './host-connection-probe.ts';
+export { runOnHostLines, } from './ssh-command-run-lines.ts';
 export {
   hostSocketFolder,
   hostSocketNamePrefix,

@@ -42,7 +42,10 @@ use git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zf
     delegation_reply::DelegationFacts,
     delegation_reply::grants_of,
     handler_checks_paths_and_modes::PathState,
-    handler_checks_readiness::ReadinessFacts,
+    handler_checks_readiness::{
+        FoldersFacts,
+        ReadinessFacts,
+    },
     handler_checks_unresolved_requests::RequestFacts,
     identity_checks::LiveIdentity,
     identity_checks::ParentIdentityFacts,
@@ -1185,6 +1188,7 @@ fn handler_facts() -> (
                         boot: record.boot,
                         pool: record.pool_state,
                         checkout: record.checkout_state,
+                        folders: FoldersFacts::Unsaid,
                         sweep: record.sweep_state.word().to_string(),
                     },
                     Err(refusal) => ReadinessFacts::Unreadable {

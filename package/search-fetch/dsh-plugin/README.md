@@ -29,11 +29,9 @@ while `web_fetch` keeps working because `@deepseek-ai/dsh-web-fetch-http` is ano
 This bundle supplies search from the repo's own provider stack instead.
 It does not add a second implementation of search behavior.
 `@monochromatic-dev/search-fetch-mcp` already exists to serve
-"every other MCP host with the identical behavior" as the pi extension,
+other MCP hosts with the identical behavior as the pi extension,
 and both surfaces delegate to `@monochromatic-dev/search-fetch-core`,
-so DeepSeek-first search (maximum results with page content) with Exa and Linkup fallback,
-DeepSeek fetch before Linkup and Exa,
-`gh` CLI routing for mapped GitHub URLs,
+so the [provider routing](../core/README.md#provider-routing),
 the global host blocklist,
 and base64 data-URL image stripping all keep one implementation.
 
@@ -46,13 +44,13 @@ which would create a third surface.
 Two model-facing tools,
 namespaced by the `search-fetch` server name:
 
-- `mcp__search-fetch__web_search` searches with DeepSeek first (up to 50 results with page content),
-  then Exa fast search and Linkup standard fallback.
-- `mcp__search-fetch__web_fetch` fetches one page,
-  routing mapped GitHub URLs through the local `gh` CLI,
-  then using DeepSeek fetch,
-  Linkup renderJs,
-  and Exa contents.
+- `mcp__search-fetch__web_search` searches with DeepSeek first (up to 50 results with page content)
+  and falls back to Exa and then Linkup.
+- `mcp__search-fetch__web_fetch` fetches one page:
+  a mapped GitHub URL through the local `gh` CLI,
+  any other through DeepSeek,
+  then Linkup,
+  then Exa.
 
 Truncated output carries the model-visible head plus a `search-fetch://response/<id>` resource URI,
 which a host reads with `resources/read`.
@@ -88,15 +86,16 @@ The store is found by an explicit path first.
 The host exports `ENV_LOCAL_JSON_PATH=~/Monochromatic/.env.local.json` in `~/.bashrc`,
 so a harness started from that shell passes the path down and the child does not depend on its working directory.
 When the variable is absent,
-the reader falls back to `.env.local.json` at the nearest repository root,
-then to a bounded walk from the child's working directory.
+the reader falls back to discovery from the child's working directory
+([Discovery](../../env-local-json/core/README.md#discovery)).
 No env value is pinned in this bundle.
 
 The harness subprocess scrub in `@deepseek-ai/dsh-subprocess` drops names
 matching `KEY|PASSWORD|SECRET|TOKEN` and names beginning with `DSH_`.
 That drops `SOPS_AGE_KEY_FILE` and the other environment identity names even
 when the host has them,
-so only the default identity files in the chain are reachable:
+so only the default identity files in the chain are reachable
+([Identity resolution](../../env-local-json/core/README.md#identity-resolution)):
 `~/.config/monochromatic-dev/age.txt`,
 with the legacy mise directory's `age.txt` as the legacy fallback when the new file is missing.
 `HOME`,
@@ -105,9 +104,9 @@ and `ENV_LOCAL_JSON_PATH` survive the scrub,
 and `PATH` surviving is what makes both the `sops` call and the `gh` CLI route work.
 
 When the store is unavailable,
-the server still starts with the blocklist and GitHub-routed `web_fetch` through `gh`.
-Only calls that need a missing provider key fail,
-with a value-free store diagnostic in the error text.
+the server still starts with the blocklist and GitHub-routed `web_fetch` through `gh`,
+and only calls that need a missing provider key fail
+([Credentials](../pi-plugin/README.md#credentials)).
 
 `loadLinkupConfig()` runs once at startup,
 before `serve()`,

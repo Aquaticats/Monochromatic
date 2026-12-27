@@ -71,6 +71,52 @@ Quoted from the chat:
     where that needs a changed copy of winit:
     "Only size and maximized".
 
+- On 2026-12-27,
+  in the chat:
+  - Clicking:
+    "make clicking anywhere in a graph no longer select it unless there are already selected graphs.
+    Clicking on the checkmark still does."
+  - After 0.2.0 had opened without a title bar:
+    "There's no title bar now?"
+    The program had noted full screen for the window,
+    beyond "Only size and maximized",
+    and no longer does.
+
+  - Whether clocks should turn red,
+    which they do most of the time,
+    after Claude had called a clock at its maximum good news:
+    "As it is.
+    And - " where reaching the maximum is good news." - not necessarily.
+    It sometimes means you've reached the limits of your current hardware."
+  - Titles that were cut in a graph of the first size:
+    ""Board temp" and "Board fans" (Recommended)".
+    The box beside the pointer still says "motherboard".
+  - The settings file:
+    "JSONC (Recommended)",
+    and about how it is organized:
+    "very roundabout and backwards",
+    then "No,
+    we should look at prior arts first."
+    [What others do](../../../../doc/research/how-programs-store-what-a-person-changed-on-a-generated-page-prior-art-2026-12-27.md).
+    Then "Without "..."":
+    graphs named in `order` come first and all others follow.
+    Then "Build it like this (Recommended)" to the whole text of a file,
+    with `order`,
+    `hidden`,
+    `shown` and options by name,
+    `merged/1` with `made_of`,
+    `processor#2` for a copy and `split`.
+    The earlier questions had spoken of an example that nobody had shown.
+    "No need to migrate my existing settings.":
+    the old `settings.toml` is not read and not deleted.
+    "Is our jsonc-edit not good enough?"
+    and "Its output would be fine,
+    right?":
+    the file is read and written with `package/jsonc-edit/core-rust` as it is,
+    so every value stands in a line of its own.
+  - How the window tells the name a graph has in that file:
+    "Copy from the menu (Recommended)".
+
 Everything below is **Written by Claude** and open to the owner's veto.
 
 ## The red line
@@ -330,14 +376,22 @@ The line under the pointer still gets thicker.
 
 ## The launch
 
-Two seconds were what the owner saw of 0.1.0,
+Two seconds were what the owner saw on 2026-12-26,
 and 100 ms are the target.
-Measured on 2026-12-26 and 2026-12-27 on the owner's computer,
+Measured on that day and the next on the owner's computer,
 in a hidden session of KWin and in `package/nested-wayland-session/cli`,
-always in turns with 0.1.0 and always while other work went on.
+always in turns and always while other work went on.
 All times are from the start of the program.
 
-0.1.0 took its steps one after the other:
+The program of that evening was newer than the published 0.1.0 and still called itself that.
+In the last comparison,
+15 starts each,
+all graphs were there after 460 ms in the middle with the published 0.1.0,
+455 ms with the program of that evening
+and 105 ms with 0.3.0-alpha.1.
+
+Before,
+the steps came one after the other:
 the graphics card for 26 ms,
 the list of the computer's fonts for 27 ms,
 the window for about 45 ms,
@@ -392,6 +446,15 @@ What was tried or looked at and brings nothing:
   91 to 98 ms at best with and without them.
 - A thread for the list of cards:
   `sysinfo::Gpus` cannot move between threads.
+
+GitHub's build is as fast as one made on the owner's computer.
+In turns,
+15 starts each,
+while far more other work was going on:
+231 ms in the middle and 110 ms at best for the published program,
+216 ms and 98 ms for the other.
+So 100 ms are reached when the computer has room,
+and not while it is this busy.
 
 A test holds the time of the program's own work below that of the driver,
 because a number of milliseconds would only tell how busy the test computer is.

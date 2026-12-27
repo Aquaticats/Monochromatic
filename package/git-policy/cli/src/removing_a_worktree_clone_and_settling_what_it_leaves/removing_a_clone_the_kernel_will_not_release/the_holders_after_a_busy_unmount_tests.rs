@@ -88,3 +88,46 @@ fn a_process_of_another_holder_namespace_with_an_open_folder_is_filed_beside_its
     assert_eq!(added[0].namespace, "mnt:[30]");
     assert_eq!(added[0].task, records.join("301").join("task").join("301"));
 }
+
+/// What:
+///  A scan whose own namespace and own mounts are empty still names a process of the handler's own
+///  namespace that holds only an open folder below the clone.
+/// Why:
+///  The removal of 2026-12-26 reported only "a holder in another session"
+///  while a `du` held open folders below the clone,
+///  because a scan with no own namespace named no own-namespace holder.
+#[test]
+fn a_holder_by_an_open_folder_is_named_when_the_scan_lacks_its_own_namespace() {
+    let records: PathBuf = fixture("busy-scan-own-open-folder");
+    std::fs::create_dir_all(records.join("self").join("ns")).expect("the fixture self folder");
+    std::os::unix::fs::symlink("mnt:[1]", records.join("self").join("ns").join("mnt"))
+        .expect("the fixture self namespace link");
+    std::fs::write(
+        records.join("self").join("mountinfo"),
+        format!("41 0 0:41 / {POINT} rw - zfs tank/wt/removed rw\n"),
+    )
+    .expect("the fixture mount table");
+    let process: PathBuf = a_process(&records, 501, "mnt:[1]", &format!("{POINT}/folder"));
+    std::os::unix::fs::symlink(
+        "mnt:[1]",
+        process.join("task").join("501").join("ns").join("mnt"),
+    )
+    .expect("the fixture thread's namespace link");
+    let scan: HolderScan = HolderScan {
+        dataset: DatasetGuid::parse("7828944690444299989").expect("a GUID"),
+        source: String::from("tank/wt/removed"),
+        nonce: RequestNonce::parse("00112233445566778899aabbccddeeff").expect("a nonce"),
+        own_namespace: None,
+        namespaces_scanned: 1,
+        own_mounts: Vec::new(),
+        holders: Vec::new(),
+        incomplete: Vec::new(),
+        time: String::from("2026-12-26T14:30:00.000Z"),
+    };
+    let named: HolderScan = scan_with_the_handlers_own_holders(&scan, records.as_path());
+    assert_eq!(named.holders.len(), 1, "{:?}", named.holders);
+    assert_eq!(
+        named.holders[0].task,
+        records.join("501").join("task").join("501")
+    );
+}

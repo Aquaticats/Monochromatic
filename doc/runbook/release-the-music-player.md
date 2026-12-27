@@ -420,6 +420,15 @@ and fails loudly on:
       that would delete its library and settings.
       When `adb devices` does not list the phone,
       say so in the handover and install it when the phone is plugged in again.
+      Before the app is started,
+      bring the phone's media volume down with `input keyevent 25`
+      until both `cmd media_session volume --stream 3 --get` and `streamVolume` under `STREAM_MUSIC`
+      in `dumpsys audio` read 0,
+      and read both again right before it plays.
+      When they do not read 0,
+      play nothing.
+      `cmd media_session volume --stream 3 --set 0` alone proves nothing:
+      Android can ignore it without an error.
     - The computer:
       the steps of `INSTALL.txt` in the `linux-x64.tar.gz`.
       Leave a running player alone and tell the owner to quit it and start it again:
@@ -1672,6 +1681,69 @@ its packaging and the release workflow are those of the first alpha.
 
 [platforms-021a3]: https://github.com/Aquaticats/Monochromatic/actions/runs/52026284357
 [release-021a3]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.3
+
+### Published Music Player 0.2.1-alpha.4 (2026-12-27T02:10:16-05:00)
+
+[0.2.1-alpha.4][release-021a4] came out by the merge of its version (`d0683413d8f`,
+[run][platforms-021a4]),
+36 minutes after the push.
+**Written by Claude:**
+the coordinating Claude session started it under the owner's standing permission for alphas,
+checked the files and wrote this record.
+
+It brings the larger File details of both apps ([D188](../../package/music-player/design/decisions.md))
+and the song selected in the file manager ([D189](../../package/music-player/design/decisions.md)).
+
+Before the merge the whole desktop and the whole Android check passed on rented machines,
+and the tests on Windows and the Mac at GitHub and Namespace
+([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52060451954)).
+After those runs only comments,
+the place of two tests and the width of short values in the Android dialog changed;
+the Android check ran again after the last of these.
+While the files were built,
+the version was used on a rented Linux machine,
+by hand and by the checks of `package/music-player/desktop-e2e`.
+Eight of these were red.
+The same checks on the published 0.2.1-alpha.3 showed six of them red as well,
+and in the other two the app was right and the check read its list too early,
+so the release went on.
+What was left was tried on the published file:
+the trash and both ways to take a song back,
+a song with a comma,
+a number sign and Japanese letters in the file manager,
+closing File details,
+and a quit and start in the middle of a song.
+Everything worked ([record](../audit/music-player-0.2.1-alpha.4-desktop-used-like-a-person.md)).
+
+The files were checked by hand:
+
+- all 17 carry an attestation,
+  and the 16 that `SHA256SUMS` lists match it;
+- the Linux x64 program says `music-player 0.2.1-alpha.4`;
+- the Android file has the certificate of 0.2.1-alpha.3 and the code 20104;
+- the page is marked as a pre-release and shows the changelog,
+  and the READMEs and the changelog answer at the tag.
+
+It is on the owner's computer since 2026-12-27T02:11-05:00
+([D187](../../package/music-player/design/decisions.md)),
+installed by the coordinating Claude session over 0.2.1-alpha.3 by the steps of `INSTALL.txt` while the player ran:
+the installed program says its version and equals the published one byte for byte.
+It is on the owner's phone since 2026-12-27T04:06-05:00,
+installed over the version there by a script of the same session,
+which waited for the phone to be plugged in:
+the phone says 0.2.1-alpha.4 with the code 20104,
+the app came back with its song and place,
+played and paused,
+and the crash log has no line of it.
+That script played it loudly at night,
+because Android had ignored the command that sets the volume;
+step 9 of "Cut a release" says what is read back since then.
+
+The Flatpak file was not tried again:
+its packaging and the release workflow are those of the first alpha.
+
+[platforms-021a4]: https://github.com/Aquaticats/Monochromatic/actions/runs/52069580652
+[release-021a4]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.4
 
 ## Limits of platform testing
 

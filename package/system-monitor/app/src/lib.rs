@@ -29,8 +29,22 @@
 //!   seconds as text
 //! - `known_lines.rs`:
 //!   every line that was ever read
+//! - `graph.rs`:
+//!   one graph of the page
+//! - `what_was_changed.rs`:
+//!   what a person changed about graphs
+//! - `names_of_graphs.rs`:
+//!   the names of copies and of merged graphs
+//! - `known_graphs.rs`:
+//!   the graphs of the first start
+//! - `graphs_from_changes.rs`:
+//!   the page made from what was changed
+//! - `changes_in_graphs.rs`:
+//!   what is different from the first start
 //! - `arrangement.rs`:
 //!   the graphs of the page
+//! - `taking_over_names.rs`:
+//!   copies that take over the name of their original
 //! - `drawn_lines.rs`:
 //!   the lines a graph draws,
 //!   added up or not
@@ -71,14 +85,21 @@
 //! - `what_the_pointer_does.rs`:
 //!   clicks,
 //!   drags and boxes
+//! - `what_a_drag_shows.rs`:
+//!   the box,
+//!   the bar and the outline of a drag
 //! - `words_for_hidden_graphs.rs`:
 //!   the sentence about graphs that were hidden
 //! - `what_the_menu_does.rs`:
 //!   the commands for selected graphs
 //! - `what_a_key_does.rs`:
 //!   the keyboard
-//! - `graphs_in_percent.rs`:
-//!   settings files of version 0.1.0
+//! - `keys_of_the_settings_file.rs`:
+//!   the names of the settings
+//! - `reading_jsonc_values.rs`:
+//!   single values with their lines
+//! - `checking_names_in_settings.rs`:
+//!   names that contradict each other
 //! - `settings.rs`:
 //!   what is kept between two starts
 //! - `settings_text.rs`:
@@ -126,6 +147,9 @@
 //! ```
 
 // `mod name;` pulls the file `name.rs` into the crate; without it the file is not compiled.
+/// Pages that are changed at random and have to come back.
+#[cfg(test)]
+mod a_changed_page_comes_back_tests;
 /// Numbers as text.
 mod amounts;
 /// The graphs of the page.
@@ -134,6 +158,10 @@ mod arrangement;
 /// resizing,
 /// stacking and hiding graphs.
 mod arranging;
+/// What is different from the first start.
+mod changes_in_graphs;
+/// Names in the settings file that contradict each other.
+mod checking_names_in_settings;
 /// The options the program accepts.
 mod command_line;
 /// Lines with dashes.
@@ -158,12 +186,18 @@ mod duplicating;
 mod generated;
 /// The graphics card.
 mod gpu_device;
+/// One graph of the page.
+mod graph;
 /// Titles and names of lines.
 mod graph_names;
-/// Settings files of version 0.1.0.
-mod graphs_in_percent;
+/// The page made from what was changed.
+mod graphs_from_changes;
 /// The past readings.
 mod history;
+/// The names of the settings.
+mod keys_of_the_settings_file;
+/// The graphs of the first start.
+mod known_graphs;
 /// Every line that was ever read.
 mod known_lines;
 /// How the window is drawn.
@@ -181,6 +215,8 @@ mod lines_for_tests;
 mod merging;
 /// The state of the program.
 mod monitor;
+/// The names of copies and of merged graphs.
+mod names_of_graphs;
 /// The fonts the program brings along.
 mod own_fonts;
 /// The graphs,
@@ -192,6 +228,8 @@ mod path_text;
 mod placing;
 /// All of it together.
 mod program;
+/// Single values of the settings file with their lines.
+mod reading_jsonc_values;
 /// Reading beside the window.
 mod reading_thread;
 /// The end of a scale.
@@ -206,6 +244,8 @@ mod settings_file;
 mod settings_text;
 /// How a graph shows its lines.
 mod shown_line;
+/// Copies that take over the name of their original.
+mod taking_over_names;
 /// The moments worth a point.
 mod thinning;
 /// Seconds as text.
@@ -214,6 +254,9 @@ mod time_span;
 mod under_the_pointer;
 /// The values of a graph and the end of its scale.
 mod values_of_a_graph;
+/// The box,
+/// the bar and the outline of a drag.
+mod what_a_drag_shows;
 /// The texts of a graph.
 mod what_a_graph_says;
 /// The keyboard.
@@ -227,6 +270,8 @@ mod what_the_menu_does;
 /// Clicks,
 /// drags and boxes.
 mod what_the_pointer_does;
+/// What a person changed about graphs.
+mod what_was_changed;
 /// The readings that are kept.
 mod what_was_read;
 /// The window.

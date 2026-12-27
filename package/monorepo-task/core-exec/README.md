@@ -615,10 +615,34 @@ The daily update of the toolchain locks and the dependency locks,
 and the report of what it breaks.
 `pants --no-pantsd run //:chromapm.update.daily` runs it once;
 the systemd user timer installed by `pants --no-pantsd run //:chromapm.timer.install` runs it every day.
+
 The order of its steps,
 the failure rules,
 the measured caps and the check bounds are in
 `doc/planning/toolchain-always-latest.md` ("The daily update" and "Checking every package after the update").
+The unit starts `node` with `src/daily-update.ts` itself.
+Before any step the update puts the checkout's own folders in front of the `PATH` it inherited,
+in the order the
+repository declaration listed them:
+the shadow folders (`.cache/search-shadow-bin`,
+`.cache/pnpm-shadow-bin`,
+`.cache/cargo-shadow-bin`),
+the pants guard
+(`package/monorepo-task/core-exec/src/on-search-path-before-the-locked-pants`),
+`.cache/chromapm-bin`,
+`.cache/monochromatic-git-policy-cli-bin` and `node_modules/.bin`.
+A folder the checkout does not hold is left out (`src/daily-update-checkout-folders-on-search-path.ts`).
+It adds no other variable.
+`RUSTUP_TOOLCHAIN` comes from rustup's default,
+and `JAVA_HOME`,
+`ANDROID_HOME` and `ANDROID_SDK_ROOT` come from the account through the user manager.
+The Gradle checksum write runs on a rented machine,
+where `mvm run-commit` exports those variables from the lock;
+its local `write-library-checksums --list-moved` reads none of them,
+so a computer whose account does not set them yet still runs the daily update.
+An installed unit from before this change still starts `package/environment/launcher`,
+so keep that package until `pants --no-pantsd run //:chromapm.timer.install` from the main checkout writes the new unit
+again.
 The run lock `.cache/chromapm-daily-update.lock` is kept only so two updates never run at once and no run waits for another;
 the Git wrapper does not read it,
 and a merge lands on the branch while an update runs.
@@ -931,7 +955,7 @@ usually the night before's.
   so build it again after its sources change.
 
 When this update committed a `Cargo.lock`,
-`src/daily-update-fetch-changed-cargo-locks.ts` runs the direct Node fetch entry through the environment launcher
+`src/daily-update-fetch-changed-cargo-locks.ts` runs the direct Node fetch entry
 once for every committed lock,
 so that a later build here needs no network for the new crates.
 A fetch compiles nothing.
@@ -939,7 +963,7 @@ No committed lock skips the task.
 If it fails or times out,
 the notification names the command and the packages.
 To retry for one package,
-run `launcher exec -- node package/monorepo-task/core-exec/src/fetch-rust-dependencies-that-are-missing.ts package/git-policy/cli`
+run `node package/monorepo-task/core-exec/src/fetch-rust-dependencies-that-are-missing.ts package/git-policy/cli`
 with its own directory.
 
 #### The plugin bundles GitHub built
@@ -1012,6 +1036,51 @@ so a plain `test:unit` skips it.
 pants --no-pantsd run //:chromapm.update.daily
 pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.unit
 ```
+
+#### Installing the timer without reloading the user manager
+
+`pants --no-pantsd run //:chromapm.timer.install` renders both unit files into the account's user unit folder,
+verifies them with `systemd-analyze --user verify`,
+and enables the timer with `systemctl --user enable --no-reload --now`.
+It never runs `systemctl --user daemon-reload`.
+A reload of this workstation's user manager once ended the graphical session,
+and a manager reads a unit file when it first loads that unit anyway
+(`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`).
+
+When the manager already holds a copy of either unit,
+the install clears the service's last run,
+stops only the timer,
+never the service,
+so a daily update pass that is running is not stopped or cut,
+and waits up to five seconds until the manager lists neither unit.
+When the manager lets go,
+the enable starts the files just written.
+When it keeps its copy,
+the timer is started again if it was active before,
+so a pass still runs each day under the copy the manager holds,
+and the command reports that copy and when the written files count:
+the next boot on an account that lingers,
+the next login after every session has ended on one that does not,
+or after a reload the person runs.
+An account that lingers reads no unit file at a login,
+so the report names the boot for it.
+That case exits 1,
+as do the other unit installs of this repository.
+When the timer was not active before,
+the install leaves it off and exits 1 with the same explanation.
+When the timer was active before and a later step fails,
+the timer is started again,
+so it is active afterwards.
+`--no-enable` writes and verifies the units and asks the manager nothing.
+
+The controls use a stand-in `systemctl` and ask no service manager.
+What a manager does with a unit it holds is measured in
+`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`.
+
+Status:
+unapproved and non-final,
+written on 2026-12-27,
+no review by another vendor has read it.
 
 ### task-daily-update-status
 
@@ -1255,6 +1324,7 @@ A release workflow of another product can run these as they are:
 
 - `src/detect-release-from-cargo-version.ts`:
   reads one Cargo package's version,
+  which is `MAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH-alpha.N`,
   compares it with the version before a push,
   and writes `should_build`,
   `dry_run`,
@@ -1662,9 +1732,8 @@ on Node 22.18 or later.
 `src/on-search-path-before-the-locked-pants/` holds one link,
 `pants`,
 to the program.
-`package/environment/launcher/repository-declaration.json`,
-the environment launcher's declaration,
-lists that folder before the locked tools,
+The daily update puts that folder before the locked tools on its steps' `PATH`
+(`src/daily-update-checkout-folders-on-search-path.ts`),
 and the `pants` step of `.github/actions/pants-setup` puts it before the downloaded Pants.
 The folder holds nothing else,
 so it hides no other program.
@@ -1672,7 +1741,6 @@ The package declares no `pants` bin:
 publishing it must not install a `pants` command.
 
 Which shells find it differs on a development computer.
-The environment launcher composes `PATH` with the folders in the declared order.
 The shell activation files that `file-enforcer` writes (`.cache/path.bash`,
 `.cache/path.fish`) append a folder only when it is absent,
 so a shell whose `PATH` already holds `.cache/chromapm-bin` gets this folder behind it and keeps running Pants directly.
@@ -3976,6 +4044,10 @@ on Linux,
 in its own job,
 `rust-tests`,
 which needs only `quick`.
+Each crate test puts this package's `cargo-nextest` link first on `PATH`,
+and `CARGO_HOME/bin` on `PATH` after it,
+which adds `--no-fail-fast` to a `nextest run` that names no fail-fast option,
+so every red test of a red crate is named.
 Each matrix leg is one shard,
 which fetches each of its crates' locked dependencies and runs the target through Pants.
 `ci-push-checks-rust-tests-run.ts` runs up to the machine's share of crates at once,
@@ -3990,7 +4062,7 @@ as the `Crate inspections` heading describes.
 A crate whose needs name `runs-alone` waits for the others to end and runs while no other crate runs:
 `package/nested-wayland-session/cli`,
 whose Orca test of a Slint window heard nothing within 30 seconds beside others,
-and `package/podman/lean` and `package/nearest-vectors/core-rust`,
+and `package/podman-shadow/cli` and `package/nearest-vectors/core-rust`,
 whose speed tests say nothing or fail there.
 The reason beside each need gives its measurement.
 The measured-time line is printed only when one crate ran at a time,
@@ -4915,6 +4987,37 @@ A task passes when it exits 0 and also shows that it did its work
 (`src/ci-push-checks-android-app-tasks.ts` names what each one shows).
 The app's suite has to report at least one test class for each `*Test.kt` file under `app/src/test`,
 so a `--tests` filter or a moved folder turns the check red instead of passing on a handful of classes.
+
+The app's Rust build and Clippy are kept by GitHub's own `hashFiles` over the job's `ANDROID_APP_RUST_INPUTS`
+(`.github/workflows/push-checks.yml`).
+The patterns cover every crate folder the app's native manifest reaches through `path` entries,
+the one file outside them named by `#[path]` in `search-core`,
+the root `.cargo/config.toml` and `clippy.toml`,
+`chromapm.lock.json` and the app's `BUILD`,
+and exclude `**/target/**` and the app's build outputs.
+`src/ci-push-checks-android-app-rust-inputs.ts` follows each crate's `Cargo.toml` and reads every
+`#[path]`,
+`include!`,
+`include_str!` and `include_bytes!`.
+`src/ci-push-checks-android-app-checks.ts` calls it before its first task,
+so the Android checks turn red and name each uncovered path when a new crate or file is missing from the list,
+and `src/ci-push-checks-android-app-rust-inputs.unit.test.ts` holds the same check over the repository.
+
+The `build` entry holds `app/src/main/jniLibs` and a mark;
+the `clippy` entry holds one mark line.
+A task that finds its mark restored prints `RUST PART CACHED: <task>` and exits 0,
+and `clippyEvidenceOf` accepts that line while `nativeTestEvidenceOf` never does.
+`test.native` is never skipped,
+because its tests read files outside the crates.
+Both tasks read and write the mark only when `GITHUB_ACTIONS` is `true`,
+because on a person's computer a restored mark would outlive the source change it was made for,
+keeping the old library and Clippy checking nothing.
+`src/ci-push-checks-android-app-checks.ts` writes `rust-build` and `rust-clippy` for the leg's tasks,
+and the workflow saves each entry only on `main`,
+on the leg that ran its task,
+and only after a restore miss,
+under the key the restore step asked for.
+`src/cache-prune-rules.ts` groups the two roles under the runner and role families.
 
 A task that ended because a repository did not serve a download is printed as `DOWNLOAD REFUSED`,
 with the address,

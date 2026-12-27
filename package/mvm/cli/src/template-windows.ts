@@ -273,7 +273,7 @@ const INSTALLER_SUCCESS_CODES: ReadonlySet<number> = new Set([
  an install that failed reaches mvm instead of reporting success.
  */
 const WINFSP_INSTALL_COMMAND: string = String
-  .raw`$p = Start-Process msiexec -ArgumentList /i,C:\winfsp.msi,/qn,/norestart,INSTALLLEVEL=1000,/log,C:\winfsp-install.log -Wait -PassThru; exit $p.ExitCode`;
+  .raw`$p = Start-Process msiexec -ArgumentList /i,C:\winfsp.msi,/qn,/norestart,INSTALLLEVEL=1000,/log,C:\winfsp-install.log -PassThru; $null = $p.Handle; $p.WaitForExit(); if ($null -eq $p.ExitCode) { exit 1 }; exit $p.ExitCode`;
 
 /**
  PowerShell command that installs the VirtIO guest tools MSI from the attached
@@ -285,7 +285,7 @@ const VIRTIO_GUEST_TOOLS_INSTALL_COMMAND: string = [
     .raw`$vd = Get-ChildItem -Path D:\,E:\,F:\,G:\ -Directory -Filter viostor -ErrorAction SilentlyContinue | Select-Object -First 1`,
   'if ($vd) { $gt = Join-Path $vd.Parent.FullName virtio-win-gt-x64.msi',
   String
-    .raw`$p = Start-Process msiexec -ArgumentList /i,$gt,/qn,/norestart,/log,C:\gt-install.log -Wait -PassThru; exit $p.ExitCode } else { exit 1 }`,
+    .raw`$p = Start-Process msiexec -ArgumentList /i,$gt,/qn,/norestart,/log,C:\gt-install.log -PassThru; $null = $p.Handle; $p.WaitForExit(); if ($null -eq $p.ExitCode) { exit 1 }; exit $p.ExitCode } else { exit 1 }`,
 ]
   .join('; ',);
 

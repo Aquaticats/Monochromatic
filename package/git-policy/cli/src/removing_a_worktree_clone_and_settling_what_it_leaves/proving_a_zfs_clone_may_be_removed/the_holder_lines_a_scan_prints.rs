@@ -12,6 +12,10 @@
 //! const names = theHolderLines(scan);
 //! const holders = holdersForTheRecord(scan);
 //! ```
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holders_after_a_busy_unmount::{
+    the_own_mount_points_of,
+    the_text_of_a_link_target,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::held_worktree_record::AHolderOfAHeldWorktree;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holder_words_a_report_prints::{
     the_holder_line_for_a_report,
@@ -190,7 +194,17 @@ pub(super) fn add_own_namespace_path_holders(
     scan: &HolderScan,
     records_root: &Path,
 ) {
-    let Some(namespace) = scan.own_namespace.as_deref() else {
+    // What: the scan's own namespace and mounts, or this process's own read of them when the scan lacked either.
+    // Why:  a handler whose `/proc/self/ns/mnt` read was refused files a scan with no own namespace,
+    //  and a holder that only has an open folder below the clone was then named by no line,
+    //  leaving the person with only "a holder in another session".
+    let own_namespace: Option<String> = match scan.own_namespace.clone() {
+        Some(namespace) if !namespace.is_empty() => Some(namespace),
+        _ => std::fs::read_link(records_root.join("self").join("ns").join("mnt"))
+            .ok()
+            .map(the_text_of_a_link_target),
+    };
+    let Some(namespace) = own_namespace else {
         return;
     };
     let mut mount_points: Vec<PathBuf> = Vec::new();
@@ -198,11 +212,14 @@ pub(super) fn add_own_namespace_path_holders(
         mount_points.push(mount.mount_point.clone());
     }
     if mount_points.is_empty() {
+        mount_points = the_own_mount_points_of(records_root, scan.source.as_str());
+    }
+    if mount_points.is_empty() {
         return;
     }
     let seen = the_path_holders_the_commands_namespace_has(&TheCommandsOwnNamespace {
         records_root,
-        namespace,
+        namespace: namespace.as_str(),
         mount_points: mount_points.as_slice(),
     });
     for holder in &seen.holders {

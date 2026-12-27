@@ -417,11 +417,11 @@ Choosing among files reads only each file's metadata,
 one look per file.
 A file whose modification time is older than `CALLING_CONVERSATION_RECENT_FILE_WINDOW_MS` (120000 ms,
 two minutes) is never opened.
-That window is sized from the measured run of 2026-12-20:
-a real project's session folder held 170 files of about 18 GB together,
-the largest 6.7 GB,
-and two of those files had changed in the two minutes before the finder ran,
-while the live call's record appears between 11 ms and about one second into the call.
+That window is sized from a session folder of 170 files and about 18 GB,
+measured on 2026-12-20
+([the measurement record](../../../doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md#the-sizes-of-real-session-files-and-what-reading-them-whole-costs-2026-12-20t130430-0500));
+the live call's record appeared between 11 ms and about one second into the call
+([the probe records](../../../doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md#probes-of-what-a-calling-session-gives-a-stdio-mcp-server)).
 The environment-named file is a candidate by its name.
 For each other recent file the finder reads the end of the file
 to see whether a record carries `sessionId` as `session_id`,
@@ -444,9 +444,10 @@ When the answer is absent the window doubles until it covers the whole file or r
 `CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES` (4194304 bytes,
 4 MiB).
 That bound is sized from the measured workload:
-one file was 6.7 GB and a whole-file read exhausted a four-gigabyte heap after 24 seconds,
-the longest string in the measured example records is 51,099 characters,
-and the measured example assistant records carry strings under four thousand characters.
+the largest measured file was 6.7 GB,
+a whole-file read exhausted a four-gigabyte heap
+([the measurement record](../../../doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md#the-sizes-of-real-session-files-and-what-reading-them-whole-costs-2026-12-20t130430-0500)),
+and the longest string in the measured example records is 51,099 characters.
 A record larger than the first window is found when a larger window reaches it.
 When a search stops at the bound before the start of a file,
 the refusal message says so and names the file and the bytes read;

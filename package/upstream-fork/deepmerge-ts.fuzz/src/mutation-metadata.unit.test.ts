@@ -3,12 +3,10 @@
  hierarchy entries carry no `result`, found by mutation testing
  (`doc/audit/deepmerge-ts-mutation-2026-09-24.md`).
 
- With the built-in updater every entry has a `result`, so the
- `?? parents[0]` fallbacks in `src/deepmerge-into.ts` and
- `src/defaults/into.ts` never run. Without it, each remap falls back to the
- first input at the ancestor level: here a source record, because the target
- lacks the key. The test pins that fallback and names the Stryker mutant ids
- of that run it kills.
+ In 9.0.0 the built-in hierarchy is composed over every custom updater, so
+ each entry keeps its built-in `result` even when the updater omits it. The
+ remap therefore always resolves to the ancestor merge result instead of
+ falling back to `parents[0]` (a source record when the target lacks the key).
 
  @module
  */
@@ -118,32 +116,42 @@ await describe({
   name: 'deepmerge-ts into cycle remap without hierarchy results',
   children: [
     it({
-      name: 'every into remap falls back to the first input of the ancestor level',
-      // Kills 257 (deepmerge-into.ts) and 759, 804, and 811 (defaults/into.ts).
+      name: 'every into remap resolves through the composed built-in hierarchy result',
       fn: async () => {
         /**
-         Cyclic first source at `n`, the fallback of every case below.
+         Cyclic first source at `n`.
          */
         const looped = cyclicSelf(1,);
-        expect(read({ holder: mergeUnderN({ first: looped, second: {}, },).n, key: 'self', },),).toBe(looped,);
-        expect(read({ holder: mergeUnderN({ first: looped, second: cyclicSelf(2,), },).n, key: 'self', },),)
-          .toBe(looped,);
+        /**
+         Into target whose `n` merge result owns the remapped cycle.
+         */
+        const firstOnly = mergeUnderN({ first: looped, second: {}, },);
+        expect(read({ holder: firstOnly.n, key: 'self', },),).toBe(firstOnly.n,);
+        /**
+         Both sources cyclic at `n`.
+         */
+        const bothCyclic = mergeUnderN({ first: looped, second: cyclicSelf(2,), },);
+        expect(read({ holder: bothCyclic.n, key: 'self', },),).toBe(bothCyclic.n,);
         /**
          Plain first source at `n` with a cyclic second.
          */
         const plainFirst = { self: { x: 1, }, };
-        expect(read({ holder: mergeUnderN({ first: plainFirst, second: cyclicSelf(2,), },).n, key: 'self', },),)
-          .toBe(plainFirst,);
+        const plainThenCyclic = mergeUnderN({ first: plainFirst, second: cyclicSelf(2,), },);
+        expect(read({ holder: plainThenCyclic.n, key: 'self', },),).toBe(plainThenCyclic.n,);
         /**
          Second source whose `self.back` references it.
          */
         const backed: Record<string, unknown> = {};
         backed.self = { back: backed, };
         /**
+         Into target holding the resolved `self` from the second source.
+         */
+        const backedInto = mergeUnderN({ first: looped, second: backed, },);
+        /**
          Resolved `self` of the second source.
          */
-        const resolved = read({ holder: mergeUnderN({ first: looped, second: backed, },).n, key: 'self', },);
-        expect(read({ holder: resolved, key: 'back', },),).toBe(looped,);
+        const resolved = read({ holder: backedInto.n, key: 'self', },);
+        expect(read({ holder: resolved, key: 'back', },),).toBe(backedInto.n,);
       },
     },),
   ],

@@ -29,11 +29,12 @@ export const FIRST_FOLDER_TRACK = 3;
 export const REWOUND_POSITION_SECONDS = 0.5;
 
 /**
- Condition: the first-run pane says the library is being read and the deck is off.
+ Condition: a folder is being read: the deck is off and the window does not show the no-folder pane. While rows of the
+ walk are already listed the first-run pane is hidden, so its headline is empty then.
 
  @param state - a state of the app
 
- @returns whether the reading state shows
+ @returns whether the player shows a folder being read
 
  @example
  ```ts
@@ -41,7 +42,12 @@ export const REWOUND_POSITION_SECONDS = 0.5;
  ```
  */
 export function isReading(state: UiState,): boolean {
-  return (state.first_run_title === 'Reading your library') && state.deck_disabled;
+  /**
+   Whether the first-run pane shows the reading copy or no pane shows over the streamed rows.
+   */
+  const paneIsReading = (state.first_run_title === 'Reading your library')
+    || ((state.first_run_title === '') && (state.folder !== ''));
+  return state.deck_disabled && paneIsReading;
 }
 
 /**

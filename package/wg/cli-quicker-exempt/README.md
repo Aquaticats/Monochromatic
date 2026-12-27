@@ -1171,19 +1171,19 @@ and helper-result verdicts.
 
 ## Linux 7.1 SELinux regression
 
-Kernel `7.1.3-ogc5.1.fc44.x86_64` was observed returning `EINVAL` from `BPF_OBJ_PIN` after map creation,
-program load,
-and link creation all succeeded.
-The same failure affected maps,
-programs,
-and links at root and nested bpffs paths.
-
-Upstream commit `28254722a459938d97150d3b0712b81e06d0645e` moves the SELinux `SBLABEL_MNT` check before
-inode security-state initialization.
-Kernel `7.2.0-ogc6.1.fc44.x86_64` was observed pinning all four links successfully.
+On kernel `7.1.3-ogc5.1.fc44.x86_64`,
+`BPF_OBJ_PIN` returns `EINVAL` although map creation,
+program load and link creation succeed;
+kernel `7.2.0-ogc6.1.fc44.x86_64` pins all four links.
 The loader reports the affected regression commit when `BPF_OBJ_PIN` returns `EINVAL`,
 then automatically uses its crash-recoverable descriptor keeper.
-See [`doc/troubleshooting/linux-bpffs-selinux-object-pin-einval.md`](../../../doc/troubleshooting/linux-bpffs-selinux-object-pin-einval.md).
+The cause and the pins that fail are in [the record of the Linux 7.1 SELinux regression][sev-regression],
+whose [Verification][sev-verification] holds the measurements
+and whose [upstream filing decision][sev-filing] names the merged fix commit.
+
+[sev-regression]: ../../../doc/troubleshooting/linux-bpffs-selinux-object-pin-einval.md#root-cause
+[sev-verification]: ../../../doc/troubleshooting/linux-bpffs-selinux-object-pin-einval.md#verification
+[sev-filing]: ../../../doc/troubleshooting/linux-bpffs-selinux-object-pin-einval.md#upstream-filing-decision
 
 ## Verification
 

@@ -1,14 +1,8 @@
 # Forbidden-strings out-of-band rules
 
 Note 2026-11-04T22:23:58-05:00:
-the program `cli-git-native` is renamed `monochromatic-git-policy-cli`,
-the command word `git cli-git` becomes `git monochromatic-git-policy-cli`,
-the settings file `cli-git.config.jsonc` becomes `monochromatic-git-policy-cli.config.jsonc`,
-and the folders,
-logs and service units that carry `cli-git` carry `monochromatic-git-policy-cli`
-(the list is in `doc/planning/git-policy-cli-program-rename.md`).
-The new names arrive with the first release after this date;
-this repository switches its installed program and its settings file when it installs that release.
+`cli-git-native` and `git cli-git` are now `monochromatic-git-policy-cli` and `git monochromatic-git-policy-cli`;
+[the rename](../planning/git-policy-cli-program-rename.md) lists the other new names.
 This record keeps the names of its time.
 
 How the forbidden-strings deny-list is assembled after the de-root cutover,
@@ -32,8 +26,9 @@ and only one of them is a checked-in rules file:
    politically charged strings).
 
 There is no rules file at the repository root anymore.
-The [scanner](../../package/forbidden-strings/cli/README.md) finds both appendixes at the repository root
-when neither `--rules` nor `FORBIDDEN_STRINGS_RULES` overrides them.
+The [scanner](../../package/forbidden-strings/cli/README.md) reads both appendixes at the repository root;
+its [setup for this monorepo](../../package/forbidden-strings/cli/README.md#with-file-enforcer-this-monorepos-workflow)
+gives the precedence of `--rules` and `FORBIDDEN_STRINGS_RULES` over them.
 `monochromatic-git-policy-cli.config.jsonc` lists the same files and marks the local one optional.
 Nothing is generated from them.
 The design decision is recorded in `doc/decision/gitignore-negations.md`,

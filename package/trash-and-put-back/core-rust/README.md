@@ -83,12 +83,21 @@ monochromatic_trash_and_put_back::put_back(&trashed)?;
 A file that has taken the old name is never replaced:
 Linux and Windows refuse through the crate,
 macOS through `renamex_np` with `RENAME_EXCL`.
-On a volume without that rename (`ENOTSUP`,
-FAT for one),
-macOS first makes an empty file under the old name,
+When the drive has no exclusive rename (`ENOTSUP`,
+exFAT for one),
+the package makes an empty file under the old name,
 which fails when the name is taken,
-and renames the trashed file over that empty file.
+and renames the trashed file over that empty file of its own.
+On macOS 15.8.5 a FAT volume answers "no such file" for the decomposed names `read_dir` gives it
+([why](../../../doc/troubleshooting/macos-fat-trash-put-back-rename-answers-not-found.md#symptom)).
+The package makes the call with the path as it came,
+and only when the answer is "no such file" while `symlink_metadata` says the file is there,
+it makes the same call once more with the composed Unicode form
+(`NSString precomposedStringWithCanonicalMapping`).
+The same retry is used for the trash call and for the way back with both paths composed.
 The old folder is made again when it is gone.
+The note's [what the package does](../../../doc/troubleshooting/macos-fat-trash-put-back-rename-answers-not-found.md#what-the-package-does)
+covers why other volumes never reach the retry and the FAT test.
 
 Should macOS move a file and not say where to,
 the move still counts:

@@ -36,3 +36,5 @@ export {
   pythonSplitLines,
   rustcHost,
 } from './music-player-release-action-support.ts';
+export { appPathPackagesOf, } from './music-player-app-packages-tests-path-packages.ts';
+export { ownArtifactPatternsOf, } from './music-player-app-packages-tests-artifacts.ts';

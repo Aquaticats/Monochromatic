@@ -40,7 +40,11 @@ package dev.monochromatic.musicplayer.core
 // ```ts
 // // no import needed; use Math.min(a, b)
 // ```
+import kotlin.math.abs
+import kotlin.math.log10
 import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.roundToLong
 
 // What:     `internal const val CEILING: Float = 0.8912509f` declares the true-peak target as a
 //           compile-time constant. The value is 10^(-1/20), i.e. -1 dBTP expressed as a linear
@@ -134,3 +138,61 @@ internal fun normalizationGain(truePeak: Float): Float {
  */
 internal fun processSample(sample: Float, gain: Float): Float =
     (sample * gain).coerceIn(-1.0f, 1.0f)
+
+/**
+ * What: `internal fun playbackLevelText(measure: TrackMeasure?): String` turns one track's measured peak into the
+ * amount the player turns it down, or the finished words while no peak exists.
+ * Why: File details explains what the player does about the true peak, using the same `normalizationGain` decision
+ * the engine applies.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function playbackLevelText(measure: TrackMeasure | null): string {
+ *   if (measure?.peakDbtp == null) return "Not measured yet";
+ *   const gain = normalizationGain(10 ** (measure.peakDbtp / 20));
+ *   const db = 20 * log10(gain);
+ *   return db === 0 ? "0 dB" : `−${abs(db).toFixed(1)} dB`;
+ * }
+ * ```
+ */
+internal fun playbackLevelText(measure: TrackMeasure?): String {
+    /** Measured peak in dBTP, or null while none is known. */
+    val peakDbtp: Double = measure?.peakDbtp ?: return FILE_DETAILS_NOT_MEASURED_TEXT
+    if (peakDbtp.isNaN()) {
+        return FILE_DETAILS_NOT_MEASURED_TEXT
+    }
+    /** Linear peak amplitude, zero for negative infinity as silence produces. */
+    val linearPeak: Float = if (peakDbtp == Double.NEGATIVE_INFINITY) {
+        0.0f
+    } else {
+        10.0.pow(peakDbtp / DB_PER_AMPLITUDE_FACTOR).toFloat()
+    }
+    /** Gain the player applies, never above one. */
+    val gain: Float = normalizationGain(linearPeak)
+    if (gain >= 1.0f) {
+        return ZERO_DB_TEXT
+    }
+    /** Reduction in decibels as a negative number. */
+    val reductionDb: Double = DB_PER_AMPLITUDE_FACTOR * log10(gain.toDouble())
+    /** Reduction rounded to whole tenths of a decibel. */
+    val tenths: Long = (reductionDb * PLAYBACK_LEVEL_TENTHS_PER_DB).roundToLong()
+    if (tenths == 0L) {
+        return ZERO_DB_TEXT
+    }
+    /** Magnitude of the reduction in tenths. */
+    val magnitude: Long = abs(tenths)
+    /** Whole decibels part of the rounded reduction. */
+    val wholeDb: Long = magnitude / PLAYBACK_LEVEL_TENTHS_PER_DB
+    /** Tenths remainder of the rounded reduction. */
+    val tenthDb: Long = magnitude % PLAYBACK_LEVEL_TENTHS_PER_DB
+    return "$MEASURE_MINUS_SIGN$wholeDb.$tenthDb dB"
+}
+
+/** The words File details uses when the player leaves a track at full level. */
+private const val ZERO_DB_TEXT: String = "0 dB"
+
+/** Decibels per linear amplitude factor: 20, because amplitude doubles every 6.02 dB. */
+private const val DB_PER_AMPLITUDE_FACTOR: Double = 20.0
+
+/** Tenths of a decibel in one decibel, matching the one decimal the level shows. */
+private const val PLAYBACK_LEVEL_TENTHS_PER_DB: Long = 10L

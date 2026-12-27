@@ -156,9 +156,7 @@ A run that names neither is refused there,
 before any step reaches a guest:
 `no backend named: the guest recipe drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those`.
 The owner decided on 2026-11-28 that a guest starts only when its backend is named
-(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-"The guest recipe refuses to start when no backend is named"),
-after a round whose script had not set the variable made a guest on the project's machine,
+([the record](../../../../doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md#the-guest-recipe-refuses-to-start-when-no-backend-is-named-refuse-to-start-recommended)),
 so neither a local guest nor a rented machine can start by omission.
 
 No task of this package names a backend:
@@ -660,6 +658,9 @@ so a template whose module files are gone ends in words rather than in a bare st
 and nothing is loaded.
 A refusal after a `modprobe` that failed says what the guest is left running,
 because the kernel may have loaded `spl` before refusing `zfs`.
+The step removes nothing,
+so a guest it refuses keeps whatever the template or an earlier step loaded,
+and each refusal names what the guest is left running.
 [`doc/prepare-in-a-prepared-guest-2026-11-27.md`](../doc/prepare-in-a-prepared-guest-2026-11-27.md)
 records the guest runs,
 issue 6644's own,
@@ -1193,12 +1194,28 @@ so the same archive and build folder serve both suites.
 #### The whole add suite from one command across several guests
 
 `zfs-add-suite` builds that archive on a rented machine from the pushed commit with `mvm run-commit` (nothing is
-compiled or packed on this computer),
-starts the test guests' create,
+compiled or packed on this computer).
+It waits until the archive's machine stands,
+and only then starts the test guests' create,
 prepare and pool beside the archive build,
-reads the rental's `cargo nextest list` answer,
+so a suite that waits for its archive holds no guest.
+It reads the rental's `cargo nextest list` answer,
 and shares every `zfs_add_guest` test over up to two guests plus one delegated account guest by the measured
 times in [`measured-add-suite-times.ts`](measured-add-suite-times.ts) (longest first onto the lightest guest).
+`--backend` names one backend as before,
+including `auto`,
+whose machine choice and quota fallback are `mvm`'s own.
+Under `auto` the delegated account share is made at Google Cloud,
+because Beam's kernel does not let an account read `/sys/kernel/btf/zfs`;
+a named backend sends that share where it says.
+Every `mvm create` of the suite carries `--end-with-process <suite pid>`,
+so a machine is ended by the next `mvm` command once the suite is gone,
+even after a `SIGKILL`;
+the single `create` step names no process,
+because its caller,
+such as the wrapper's release gate,
+goes on using the machine after the step has ended;
+a suite stopped by `SIGINT` or `SIGTERM` ends its remembered machines by name before it goes.
 `--suite-guests` sets the guest count,
 default two;
 more than two is refused.

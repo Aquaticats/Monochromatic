@@ -28,7 +28,6 @@ import {
   downloadWriter,
   GUARDRAIL,
   jobsAnswer,
-  LAUNCHER,
   NEW_A,
   NEW_B,
   OLD_A,
@@ -38,6 +37,7 @@ import {
   runPluginNight,
   runsAnswer,
   SOURCE_A,
+  TERMINAL_TITLE,
   UPDATE_COMMIT,
 } from './daily-update-plugin-bundles-fixture.ts';
 
@@ -184,7 +184,7 @@ await describe({
         expect(world.files.get(`/repo/${BUNDLE_B}`,),).toBe(NEW_B,);
         expect(world.notifications[0]?.body,).toContain(`Plugin bundles: left ${GUARDRAIL} as it was`,);
         expect(world.notifications[0]?.body,).toContain(`its own files changed since the update's commit ${UPDATE_COMMIT}`,);
-        expect(world.notifications[0]?.body,).not.toContain(`left ${LAUNCHER} as it was`,);
+        expect(world.notifications[0]?.body,).not.toContain(`left ${TERMINAL_TITLE} as it was`,);
       },
     },),
     it({
@@ -208,7 +208,7 @@ await describe({
         expect(world.files.get(`/repo/${BUNDLE_A}`,),).toBe(OLD_A,);
         expect(world.files.get(`/repo/${BUNDLE_B}`,),).toBe(OLD_B,);
         expect(world.notifications[0]?.body,).toContain(`Plugin bundles: left ${GUARDRAIL} as it was`,);
-        expect(world.notifications[0]?.body,).toContain(`Plugin bundles: left ${LAUNCHER} as it was`,);
+        expect(world.notifications[0]?.body,).toContain(`Plugin bundles: left ${TERMINAL_TITLE} as it was`,);
         expect(world.notifications[0]?.body,).toContain(
           `a lock file changed since the update's commit ${UPDATE_COMMIT}: pnpm-lock.yaml`,
         );

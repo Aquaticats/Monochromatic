@@ -192,11 +192,12 @@ await runHookPlugin({
 },);
 ```
 
-The standard rolldown build inlines the source-package contents into the shim
-via the shared config's `alwaysBundle` glob patterns (`'@monochromatic-dev/**'`),
+The standard rolldown build inlines this package into the shim,
 producing a self-contained `bundle/node/index.mjs`
 (committed;
 see `doc/decision/gitignore-negations.md`) that Claude Code's marketplace install can execute directly.
+The shared config sets the `alwaysBundle` pattern;
+[How a plugin is structured](../README.md#how-a-plugin-is-structured) names it.
 
 ## Running the CLI
 

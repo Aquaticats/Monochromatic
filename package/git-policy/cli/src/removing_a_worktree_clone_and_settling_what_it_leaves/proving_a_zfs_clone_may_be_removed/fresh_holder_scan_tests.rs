@@ -18,6 +18,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_re
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_holder_lines_a_scan_prints::{
+    add_own_namespace_path_holders,
     the_holder_lines,
     the_holder_lines_in,
 };
@@ -33,7 +34,11 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     verify_the_clone_unmount,
 };
 use std::os::unix::fs::MetadataExt;
-use std::path::PathBuf;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::process_session_record::STARTED_FIELD;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// One scan with one mount in the reader's own namespace and one holder elsewhere.
 fn a_scan() -> HolderScan {
@@ -204,6 +209,9 @@ fn a_clear_scan_prints_nothing() {
 #[test]
 fn only_the_matching_unmount_can_name_the_other_namespaces_tasks() {
     let mut scan = a_scan();
+    // The two reports each read the program's name of this task, and a kernel worker changes its name while it runs: only a
+    // process of this control answers both reads alike.
+    scan.holders[0].task = PathBuf::from(format!("/proc/{}", std::process::id()));
     let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("unmount-scan-for-the-receipt");
     let owner = std::fs::metadata(&root)
         .expect("the temporary result folder")
@@ -545,4 +553,98 @@ fn a_rollback_receipt_names_the_task_of_the_handlers_own_namespace() {
     assert!(said.contains(format!("process {ours}").as_str()), "{said}");
     assert!(said.contains("has run since"), "{said}");
     assert!(said.contains("mount 41"), "{said}");
+}
+
+/// What:
+///  A link the fixture makes at an exact target.
+/// Why:
+///  The holder pass reads namespace,
+///  descriptor and program links as text.
+fn a_fixture_link(
+    target: &str,
+    at: &Path,
+) {
+    std::os::unix::fs::symlink(target, at).expect("a fixture link is made");
+}
+
+/// What:
+///  The kernel's process record for one fixture process number.
+/// Why:
+///  The holder line names a start time read from the record.
+fn a_fixture_stat(
+    pid: i32,
+    command: &str,
+) -> String {
+    let mut fields: Vec<String> = vec![
+        String::from("S"),
+        String::from("1"),
+        String::from("1"),
+        String::from("1"),
+    ];
+    while fields.len() < STARTED_FIELD {
+        fields.push(String::from("0"));
+    }
+    fields.push(String::from("987"));
+    return format!("{pid} ({command}) {}\n", fields.join(" "));
+}
+
+/// What:
+///  A scan that lacked its own namespace and mounts still names this process's open-folder holder.
+/// Why:
+///  A root handler from alpha.146 can file a scan with no own namespace,
+///  and a process of this account with only an open descriptor below the slot
+///  then stayed "a holder in another session";
+///  the wrapper reads its own namespace and mount table and names it with program and number.
+#[test]
+fn a_holder_by_an_open_folder_is_named_when_a_scan_lacked_its_own_namespace() {
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("fresh-scan-alpha-146-own");
+    let proc: PathBuf = root.join("proc");
+    let account: u32 = std::fs::metadata(root.as_path())
+        .expect("the fixture root is readable")
+        .uid();
+    std::fs::create_dir_all(proc.join("self/ns").as_path()).expect("the fixture self folder");
+    std::fs::create_dir_all(proc.join("net").as_path()).expect("the fixture net folder");
+    std::fs::write(
+        proc.join("net/unix"),
+        "Num RefCount Protocol Flags Type St Inode Path\n",
+    )
+    .expect("the fixture socket table");
+    a_fixture_link("mnt:[4026532000]", proc.join("self/ns/mnt").as_path());
+    std::fs::write(
+        proc.join("self/mountinfo"),
+        "40 1 0:40 / /srv/slot rw - zfs tank/wt/fix-flaky-test rw\n",
+    )
+    .expect("the fixture mount table");
+    let process: PathBuf = proc.join("501");
+    let thread: PathBuf = process.join("task/501");
+    std::fs::create_dir_all(thread.join("ns").as_path()).expect("the fixture thread folder");
+    std::fs::create_dir_all(process.join("fd").as_path()).expect("the fixture descriptors");
+    a_fixture_link("mnt:[4026532000]", thread.join("ns/mnt").as_path());
+    a_fixture_link("/", process.join("cwd").as_path());
+    a_fixture_link("/", process.join("root").as_path());
+    a_fixture_link("/usr/bin/du", process.join("exe").as_path());
+    a_fixture_link("/srv/slot/held-file", process.join("fd/3").as_path());
+    std::fs::write(process.join("maps"), "").expect("the fixture mappings");
+    std::fs::write(process.join("comm"), "du\n").expect("the fixture comm");
+    std::fs::write(process.join("stat"), a_fixture_stat(501, "du")).expect("the fixture stat");
+    std::fs::write(
+        process.join("status"),
+        format!("Name:\tdu\nUid:\t{account}\t{account}\t{account}\t{account}\n"),
+    )
+    .expect("the fixture status");
+    let mut scan: HolderScan = a_scan();
+    scan.own_namespace = None;
+    scan.own_mounts.clear();
+    scan.holders.clear();
+    let mut lines: Vec<String> = Vec::new();
+    add_own_namespace_path_holders(&mut lines, &scan, proc.as_path());
+    assert_eq!(lines.len(), 1, "one own-namespace holder line: {lines:?}");
+    for part in [
+        "process 501 (du)",
+        "an open file",
+        "/srv/slot",
+        "this command's own mount namespace",
+    ] {
+        assert!(lines[0].contains(part), "the line says {part:?}: {lines:?}");
+    }
 }

@@ -1868,15 +1868,67 @@ and it stands open until the owner checks it.
 
 Long press a track and choose **File details**.
 The [dialog](app/src/main/kotlin/dev/monochromatic/musicplayer/FileDetailsDialog.kt)
-shows the name and folder within the library.
-The player reads the provider's file size and the first audio stream's duration,
-sample rate and channel count in the background.
-Measurements for the chosen URI update the duration and true peak while the dialog stays open.
+shows the name and folder within the library,
+then every tag and every sound fact in the order D188 gives,
+from the shared [`audio-file-facts` package](../../audio-file-facts/core-rust/README.md).
+The rows come finished from the shared package through its UniFFI object,
+like Search's index;
+Android adds only what it knows:
+size,
+the modification date in English month names,
+duration,
+true peak and playback level.
+Android leaves Created out because it does not know that date.
+Playback level is taken from the same normalization decision the player applies
+([`core/Normalization.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/Normalization.kt)).
+The file is opened,
+read and closed through one bounded descriptor call (`LimitedProviderCalls`),
+and a late provider answer only releases what arrives;
+`MediaExtractor` is no longer used for this dialog.
+A quick read opens with everything in the list;
+a slow read opens tall with `Reading the file…` while the read runs,
+then fills the groups without moving
+the dialog,
+while later measurements change only their own rows and keep the scroll place.
+Facts are cells with the label above the value,
+both start aligned.
+Cells fill equal-width columns left to right then down in D188 order,
+with one to five columns counted from how many fit the width of `Encoder settings` at the current text size;
+long values and long texts take a full-width row and wrap,
+and long texts are split at line breaks into separate rows so only visible rows are laid out.
+The width is the window or half of it minus 16 dp each side,
+at most 840 dp;
+with a vertical fold the dialog sits in the right half clear of the crease,
+and with a horizontal hinge band it covers both halves while its title,
+rows and Close leave the band free.
+A fold change moves the dialog and keeps the scroll place.
 Use **Close**,
 Back or a tap outside to dismiss it.
 
 Run `pants --no-pantsd export-codegen //package/music-player/android-app:test.file-details` to check the file facts,
+row layout,
 row menu and feedback timers.
+
+### A second crate through UniFFI
+
+The existing generator serves every UniFFI crate in the Android Rust crate,
+so File details' facts surface is the
+pattern the next one follows.
+The crate enables `uniffi` behind its own feature in its `Cargo.toml`,
+with the pinned `uniffi` workspace dependency and `uniffi::setup_scaffolding!()` behind the same feature.
+It owns a `uniffi.toml` whose `[bindings.kotlin]` sets `package_name` for its generated package,
+`android = true`,
+`java_8_compatible = true` and the existing
+`loader_function = "dev.monochromatic.musicplayer.loadPlayerLibrary"`.
+The Android Rust crate depends on it with `features = ["uniffi"]`;
+`build.rs`'s `generate_scaffolding()` then includes its JNI exports,
+and Gradle's `generateUniffiKotlin` task discovers the crate and its `uniffi.toml` through `cargo metadata` and its
+path-crate source inputs,
+so no new bindings task or bindgen binary is needed.
+R8 keep rules name the new generated package:
+`-keepclasseswithmembers` with `native <methods>` for its scaffolding,
+`-keep class <package>.uniffi.UniffiKt { public static *; }` for its lift functions,
+and `-keep class <package>.** { *; }` for its generated classes.
 
 ## The feedback overlay
 
@@ -2022,24 +2074,18 @@ and it stands out against the list in both.
 the scheme's canvas and the other scheme's primary),
 and `feedbackColors` in `FeedbackOverlay.kt` is the one place the drawing and the test ask which roles a message kind takes.
 
-Until that record both apps drew the pill in the raised surface colour,
-which is 1.23 to 1 against the white list and 1.28 to 1 against the black one,
-so its edge barely showed.
+[D8](../design/decisions.md#d8-move-to-trash--delete-immediately-offer-undo-revised-2026-09-03)
+records the raised surface colour both apps drew the pill in before that amendment.
 The two-line error message keeps its error container and the content on it (D83).
 
 Its text and its `Undo` label hold the AA floor the theme tests already hold every other text pair to,
 at rest and under the hover and pressed layers,
 in both appearances and under every accent those tests sweep.
-The pressed layer is why the `Undo` control's layer takes the label's colour:
-tinted with `inverseOnSurface` instead,
-the pressed label fell below the 4.5 floor for some dark-scheme accents,
-to 4.387 to 1 at worst (accent `#008758`).
+The pressed layer takes the label's colour for the contrast reason in
+[the desktop app's pill colours](../desktop-app/README.md#what-colour-the-pill-takes).
 
 The D117 focus ring around the `Undo` and dismiss controls takes `inversePrimary` near and `inverseSurface` around it
-(D117 as amended on 2026-12-04),
-so it keeps the accent the ring carries everywhere else.
-D117's `primary` near ring would reach only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one,
-while `inversePrimary` holds 4.5 to 1 or better on the pill under every swept accent.
+([D117 as amended on 2026-12-04](../design/decisions.md#d117-a-focus-ring-is-only-a-ring-drawn-the-way-firefox-draws-it-but-hugging-the-element-2026-10-12)).
 The ring is drawn just inside the controls' edge,
 as the list rows draw theirs (`FocusRingPlacement.INSIDE`),
 because each control fills the 48 dp pill and a ring outside it would land on the list.
@@ -2209,11 +2255,10 @@ that restore reads the saved session (`SessionStore`) and loads the saved track 
 and a Play request that arrives before the library scan has delivered anything
 is answered from the saved session alone.
 
-That answer is media3's own playback-resumption contract.
+That answer is media3's playback-resumption contract;
+[the troubleshooting note][resumption-conditions] has its conditions and the hooks.
 `BrainPlayer` advertises `COMMAND_SET_MEDIA_ITEM`,
-because media3 asks `MediaSession.Callback.onPlaybackResumption`
-only when the player can read its current item and take one;
-`PlatformSessionCallback` overrides that callback
+and `PlatformSessionCallback` overrides `MediaSession.Callback.onPlaybackResumption`
 and asks `SavedSessionResume`
 (`SavedSessionResume.kt`).
 The decision itself is `resumptionFor` in `core/PlaybackResumption.kt`:
@@ -2246,41 +2291,24 @@ and the playback mode,
 which `RestoredSecondSurvivesRestartTest` and Rust
 `engine_tests::a_sought_second_is_reported_as_soon_as_it_is_asked_and_until_the_worker_applies_it` pin.
 
-That paused load is not enough on its own,
-which the owner's Pixel 6 run of 2026-12-03 showed:
-the media key reached the app,
-the saved track was loaded,
-and `dumpsys media_session` still reported `state=NONE(0)` with no description,
-because media3 reports the platform session's state and description from the player it holds,
-and this player built its timeline only from the library's queue.
-Two more things therefore keep the resumed track visible and playing:
+That paused load is not enough on its own:
 `PlayerController.snapshot` reports the loaded track as its single item while the queue names no current track,
 under the display path the session saves beside the track's URI (`Session.selectedDisplay`,
 `PlayerController.currentDisplayPath`),
 so the player's state is ready and the notification names the track;
-and `PlayerController.reconcileBuilt` keeps a loaded track that a scan batch does not list while a scan is still
+`PlayerController.reconcileBuilt` keeps a loaded track that a scan batch does not list while a scan is still
 delivering batches,
 because a streaming scan publishes only the tracks it has found so far.
 A store written before the display path was saved shows the last segment of the URI until the scan names the track.
+The owner's Pixel 6 run of 2026-12-03 showed why,
+and [the troubleshooting note][resumption-holds-item] records it.
 
-What happens after the resumed track reaches its last frame is the other half of the same run:
-the saved track played from its saved second to its end
-(that run's `dumpsys media_session` reported `state=PAUSED` at `position=8019`,
-the track's own length,
-and its log holds `track ended; advancing`),
-and then nothing could play again,
-because the engine keeps its ended state until a load or a seek
-so every later Play opened its gate into an empty ring.
-Two rules keep the session playable:
-`PlayerController.stopAtScopeEnd` seeks the track the engine still holds back to its start
-when the queue has nothing to ready,
-which is the rewind D2 already asks for at the end of a folder,
-so the deck shows the saved track paused at 0:00;
-and `PlayerController.playLoadedTrack`,
-the one play both the deck and the media session use,
-seeks to the start first when the playhead already sits at the end of the track
-(`sitsAtItsEnd` in `core/PlaybackResumption.kt`),
-so a saved position at the very end is started over on the first Play.
+After a resumed track plays to its last frame,
+`PlayerController.stopAtScopeEnd` seeks the held track back to its start when the queue has nothing to ready,
+and `PlayerController.playLoadedTrack` seeks a track already at its end to the start first
+(`sitsAtItsEnd` in `core/PlaybackResumption.kt`).
+[The troubleshooting note][resumption-runs] records the ended engine,
+the device run and the rewind rules behind them.
 
 The manifest carries media3's `MediaButtonReceiver`,
 which the installed release documents as how a media key reaches the app
@@ -2522,20 +2550,19 @@ and it is reported once,
 in plain words,
 with no retry button.
 
-The charging sweep measures with one thread on every core while nobody uses the phone or the player is in front
-and the only app visible,
-and with one thread otherwise (D173,
+Both measuring jobs take their thread count from the phone state (`severalMayMeasure`):
+the charging sweep uses one thread for every core while nobody uses the phone
+or the player is in front and the only app visible,
+and one thread otherwise (D173,
 `PlayerInFront.kt`);
-its reads wait behind the playing song's.
-The visible sweep in `PeakSweepService` measures with `max(2, cores / 2)` threads (`FOREGROUND_SWEEP_WORKERS`),
-also reading behind the playing song's;
-one place makes both jobs' threads (`MeasuringSweepThreads.kt`).
-What decides the number of threads decides their priority too,
-asked before each song on the thread that measures it (`takeMeasuringSeat`):
-several threads measure at nice 9
-(`SEVERAL_MEASURE_PRIORITY`,
-one step above `THREAD_PRIORITY_BACKGROUND` 10),
-and one thread measures at `THREAD_PRIORITY_LOWEST` (nice 19).
+the visible sweep in `PeakSweepService` uses `max(2, cores / 2)` threads (`FOREGROUND_SWEEP_WORKERS`);
+one place makes both jobs' threads (`MeasuringSweepThreads.kt`),
+and both ask `takeMeasuringSeat` before each song for their priority:
+nice 9 (`SEVERAL_MEASURE_PRIORITY`,
+one step above `THREAD_PRIORITY_BACKGROUND` 10) while several may measure,
+and `THREAD_PRIORITY_LOWEST` (nice 19) while one does.
+[The decision page](DECISION.peak-sweep-parallelism.md#what-the-jobs-do-now)
+has the source lines and reasons behind them.
 On the owner's Pixel 6 the lowest priority was kept on the four small cores:
 130.9 songs a minute at default priority with 4 threads,
 55.5 at the lowest with 4,
@@ -2635,26 +2662,24 @@ refreshing an open query and refusing updates from a replaced library.
 The [Pixel 6 measurements][pixel-search] cover the minified build and the phone's media library.
 
 [pixel-search]: ../../../doc/planning/music-player-shared-search-on-uniffis-jni-backend.md#8-verify-on-the-device
+[resumption-conditions]: ../../../doc/troubleshooting/music-player-android-media3-playback-resumption-requirements.md#the-player-must-be-able-to-take-one-media-item
+[resumption-holds-item]: ../../../doc/troubleshooting/music-player-android-media3-playback-resumption-requirements.md#the-player-must-hold-an-item-before-the-session-reports-anything
+[resumption-runs]: ../../../doc/troubleshooting/music-player-android-media3-playback-resumption-requirements.md#the-runs-on-the-device-that-confirmed-it
 
 ### Search field caret
 
 The host keeps the query across a fold change
 (`rememberSaveable` next to the route),
 and D66 empties it for a new visit.
-The field in `searchHeader` is a `TextFieldState`,
-whose edits apply at once,
-and it is the source of the query while the page is open
-(the host's query only seeds it,
-and edits are mirrored to the host):
-a header rebuilt for the other panel starts with the caret at the end of the kept query,
+A header rebuilt for the other panel starts the field with the caret at the end of the kept query,
 the caret the person placed survives an activity recreation,
-and `Ctrl+F` on an open Search page puts the caret at the end and selects nothing (D126).
-The key handler presses `SearchFocusPort` (`HostKeyboard.kt`) and the open page has registered the caret move,
-so a character typed right after the chord (7 ms later on the emulator) lands after the query,
-not before it.
-`restoreOnlyWhileHolding` keeps a field saved by an earlier layout from overwriting a newer kept query.
-`wiring/SearchFieldCaretWiringTest` pins the rendered field,
-including a press and a character in one event.
+and `Ctrl+F` on an open Search page puts the caret at the end and selects nothing.
+The field in `searchHeader`,
+the key handler in `HostKeyboard.kt` and `wiring/SearchFieldCaretWiringTest` carry and pin this;
+[D126](../design/decisions.md#d126-the-search-page-is-restyled-on-android-within-the-earlier-decisions-2026-10-14)
+records the field's type,
+the key port,
+the restore guard and the measurement behind the chord.
 
 ### Search page style
 

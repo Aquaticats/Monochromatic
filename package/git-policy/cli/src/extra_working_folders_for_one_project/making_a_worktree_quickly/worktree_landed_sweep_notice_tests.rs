@@ -28,7 +28,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 /// Why:
 ///  a control of the line writes the reason the walk would answer,
 /// and these are its two types.
-use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_process_inside_answers::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::processes_working_inside_a_folder::worktree_process_inside_answers::{
     WorkingFolder,
     WorkingProcess,
     WorkingProcesses,

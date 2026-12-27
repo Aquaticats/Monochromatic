@@ -3356,6 +3356,24 @@
         "version": "26.6.12"
       }
     },
+    "package/installing-a-user-unit/core-ts": {
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/intellij-plugin/islands-black": {
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -3943,6 +3961,10 @@
         "kind": "workspace",
         "path": "package/download-retry/core"
       },
+      "@monochromatic-dev/installing-a-user-unit-core-ts": {
+        "kind": "workspace",
+        "path": "package/installing-a-user-unit/core-ts"
+      },
       "@monochromatic-dev/terminal-recording-recorder": {
         "kind": "workspace",
         "path": "package/terminal-recording/recorder"
@@ -4137,7 +4159,7 @@
       },
       "yuku": {
         "kind": "store",
-        "version": "0.30.2"
+        "version": "0.31.0"
       }
     },
     "package/mutation-test/cli-cargo-mutants": {
@@ -4209,7 +4231,7 @@
       },
       "yuku": {
         "kind": "store",
-        "version": "0.30.2"
+        "version": "0.31.0"
       }
     },
     "package/mutation-test/cli.fixture": {
@@ -4467,11 +4489,11 @@
     "package/open-code-review-issue/cli": {
       "@inquirer/checkbox": {
         "kind": "store",
-        "version": "7.0.2(@types/node@26.6.12)"
+        "version": "7.1.0(@types/node@26.6.12)"
       },
       "@inquirer/input": {
         "kind": "store",
-        "version": "7.0.2(@types/node@26.6.12)"
+        "version": "7.0.3(@types/node@26.6.12)"
       },
       "@monochromatic-dev/caught-value-core": {
         "kind": "workspace",
@@ -5838,6 +5860,10 @@
       "@monochromatic-dev/env-local-json-core": {
         "kind": "workspace",
         "path": "package/env-local-json/core"
+      },
+      "@monochromatic-dev/installing-a-user-unit-core-ts": {
+        "kind": "workspace",
+        "path": "package/installing-a-user-unit/core-ts"
       },
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
@@ -7491,7 +7517,7 @@
       },
       "deepmerge-ts": {
         "kind": "store",
-        "version": "8.0.3"
+        "version": "9.0.0"
       },
       "fast-check": {
         "kind": "store",

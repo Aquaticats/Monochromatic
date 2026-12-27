@@ -502,10 +502,10 @@
     },
     "rust": {
       "request": "rust@nightly",
-      "version": "nightly-2026-12-26",
+      "version": "nightly-2026-12-27",
       "route": "rustup-toolchain",
       "manager": "rustup",
-      "packageId": "nightly-2026-12-26",
+      "packageId": "nightly-2026-12-27",
       "bins": [
         "cargo",
         "cargo-clippy",
@@ -519,7 +519,7 @@
         "rustfmt"
       ],
       "env": {
-        "RUSTUP_TOOLCHAIN": "nightly-2026-12-26"
+        "RUSTUP_TOOLCHAIN": "nightly-2026-12-27"
       },
       "options": {
         "rustComponents": [
@@ -700,7 +700,7 @@
     },
     "cargo:monochromatic-git-policy-cli": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.6.1-alpha.148",
+      "version": "0.6.1-alpha.149",
       "route": "archive",
       "bins": [
         "monochromatic-git-policy-cli"
@@ -722,18 +722,18 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.148/monochromatic-git-policy-cli-0.6.1-alpha.148-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "aa1ddcc78671fe61a0090debd267cbadb5f0ccf9a4a3110449e8a37d794aee2a"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.149/monochromatic-git-policy-cli-0.6.1-alpha.149-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "a7c568eba1309383f87d356965f37990fc3970eeee3b207a90a0e787246887e8"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.148/monochromatic-git-policy-cli-0.6.1-alpha.148-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "4ab7ff80bfb75ff9a9840bdc4a713c3580838277ef9eafaaa32f0e569e177c0c"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.149/monochromatic-git-policy-cli-0.6.1-alpha.149-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "abefae1653a7beed0a9a45d7654439327bdb7706f7d4c70f8236e2915af5b6a2"
         }
       }
     },
     "cargo:monochromatic-cargo-shadow": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.1.5-alpha.69",
+      "version": "0.1.5-alpha.70",
       "route": "archive",
       "bins": [
         "cargo-shadow"
@@ -755,20 +755,20 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.69/monochromatic-cargo-shadow-0.1.5-alpha.69-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "dbb71f0e78df3bdb3ca146f6c9f12748ea36cda481f3574e66645c88d96ea943"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.70/monochromatic-cargo-shadow-0.1.5-alpha.70-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "9e116ea9b56a6be0d785a8ccb8cb0e3bd37c548e8e9602fdaf86bfcc776aee06"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.69/monochromatic-cargo-shadow-0.1.5-alpha.69-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "8976d73a9507407a89390a59d6227eaa3cfe1467b980eacaa31e2b0ed1c10890"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.70/monochromatic-cargo-shadow-0.1.5-alpha.70-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "6c58ff73100124818a346bd8ec4d1db0dc767a6d5561507522ffdaaa8e6cc0ff"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.69/monochromatic-cargo-shadow-0.1.5-alpha.69-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "d966db738d63d613dc62bd28e26f3bca82f7bfb70b52d23766fdb6504ca05254"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.70/monochromatic-cargo-shadow-0.1.5-alpha.70-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "a7d8b3f96b5429ac1ffec6cdd961e1f743160349ad22fe63c752e83d0cba43c5"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.69/monochromatic-cargo-shadow-0.1.5-alpha.69-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "8ab803f962d20a9b30860e887e02d72b99fd681b06d027fd13fa4ede9f26d615"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.70/monochromatic-cargo-shadow-0.1.5-alpha.70-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "17e849e8b2677ac4e00f05f0056c34562499220d33e89fa680272a5ac866e244"
         }
       }
     },
@@ -807,7 +807,7 @@
     },
     "cargo:monochromatic-duplicate-prose": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.1.0-alpha.1",
+      "version": "0.1.0-alpha.2",
       "route": "archive",
       "bins": [
         "duplicate-prose"
@@ -821,12 +821,12 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-duplicate-prose-v0.1.0-alpha.1/monochromatic-duplicate-prose-0.1.0-alpha.1-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "40ac85cfd1b5fb5146a1cb12f01c7b98836e5e8aa4c2acfe4dfee982cf702544"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-duplicate-prose-v0.1.0-alpha.2/monochromatic-duplicate-prose-0.1.0-alpha.2-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "0ac2fe010f33425a139345db58e833292495f1213f0b8c77f729f4f2a870b259"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-duplicate-prose-v0.1.0-alpha.1/monochromatic-duplicate-prose-0.1.0-alpha.1-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "52973496cba61def972ad5d17d5bd8c5dd35f3b9f57595185655f318e890831e"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-duplicate-prose-v0.1.0-alpha.2/monochromatic-duplicate-prose-0.1.0-alpha.2-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "0e716826abf60b76102fd785adf2c876f07fae6d4069535c2e2234e0859b6f89"
         }
       }
     },
@@ -1157,7 +1157,7 @@
     },
     "tombi": {
       "request": "github:tombi-toml/tombi@latest",
-      "version": "1.12.6",
+      "version": "1.12.8",
       "route": "bin-sourced",
       "bins": [
         "tombi"
@@ -1168,24 +1168,24 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.6/tombi-cli-1.12.6-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "ed7922c2b435a6c45b31d8b10342134f8fcc02a0047f5cafd160d986f42c14ec"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.8/tombi-cli-1.12.8-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "0ff1a0ca40e0f8abfcec5f548af92d569210088338f786f90ab1930949d28b05"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.6/tombi-cli-1.12.6-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "ed7922c2b435a6c45b31d8b10342134f8fcc02a0047f5cafd160d986f42c14ec"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.8/tombi-cli-1.12.8-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "0ff1a0ca40e0f8abfcec5f548af92d569210088338f786f90ab1930949d28b05"
         },
         "linux-x64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.6/tombi-cli-1.12.6-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "5448404fc0e09107037bd8ad5e2e25a5ffdccd0a4f1c1480b48d6b4d16bc3c9c"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.8/tombi-cli-1.12.8-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "d44543644993567702348fb0014339e4c134f48b203abd419893bb3c34adb902"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.6/tombi-cli-1.12.6-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "5448404fc0e09107037bd8ad5e2e25a5ffdccd0a4f1c1480b48d6b4d16bc3c9c"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.8/tombi-cli-1.12.8-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "d44543644993567702348fb0014339e4c134f48b203abd419893bb3c34adb902"
         },
         "macos-arm64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.6/tombi-cli-1.12.6-aarch64-apple-darwin.tar.gz",
-          "sha256": "9d4075fefe2357db5920e6b753f2a836ac6820c2eda135b246f0e956b66c9939"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.8/tombi-cli-1.12.8-aarch64-apple-darwin.tar.gz",
+          "sha256": "757f955e427e08597b269a676654bea835d09e77f66a8937ebe98baaa2eea474"
         }
       }
     },
@@ -1843,5 +1843,5 @@
       }
     }
   },
-  "digest": "sha256:865eab04d51e1f9d07454d06772bb60a442443603f1fc42e077c7798806a2791"
+  "digest": "sha256:08f4cafd35fa08625893573533e8d48cc1fe38f25e7620cc9fd94e4362cfc221"
 }

@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-26 19:18 (UTC-05:00).
+State of 2026-12-27 02:35 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -22,11 +22,12 @@ The Flatpak installs from our own repository and starts;
 
 The published file was tried on the owner's phone on 2026-12-26 at 17:58.
 
-## Three alphas are out
+## Four alphas are out
 
-[0.2.1-alpha.3](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.3),
-published on 2026-12-26 at 19:12,
-follows those of 10:24 and 15:49;
+[0.2.1-alpha.4](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.4),
+published on 2026-12-27 at 02:10,
+follows those of 2026-12-26 at 10:24,
+15:49 and 19:12;
 [the records](../runbook/release-the-music-player.md) say what was checked.
 What they changed since 0.2.0 also belongs into the changelog of the next plain version:
 
@@ -39,6 +40,9 @@ What they changed since 0.2.0 also belongs into the changelog of the next plain 
 - On KDE Plasma the bar on the taskbar button shows only the song,
   also while songs are measured.
 - The install notes of the Linux files also work while the player runs.
+- File details,
+  "Show in file manager" and the trash on a FAT drive of a Mac,
+  as [`changelog/0.2.1-alpha.4.md`](../../package/music-player/changelog/0.2.1-alpha.4.md) tells them.
 
 ## Before a change lands
 
@@ -87,56 +91,37 @@ and 4 lost their mend in a later change.
 - The helpers those tests wait with are one package for tests,
   `package/waiting-in-tests/core-rust`
   (`8c1b140453a`).
-- Being worked on (**Written by Claude**):
-  `ci/music-player-tests-on-windows-and-mac-the-packages-of-the-app-too` lets the run on Windows and the Mac
-  test the packages the app is built from as well.
-  All eighteen pass on Windows.
-  On the Mac one fails:
-  on a FAT drive a song does not come back from the trash (`package/trash-and-put-back`);
-  it stays in the trash,
-  and its cause is being looked for.
-  The branch also mends an answer of `package/debounced-folder-watch` that the player does not use.
-- Being worked on:
-  File details shows every tag and every fact of a song
-  ([D188](../../package/music-player/design/decisions.md)).
-  Three branches:
-  the new package `package/audio-file-facts/core-rust` on
-  `feat/audio-file-facts-every-fact-a-sound-file-holds-in-one-ordered-list`,
-  and the dialogs of both apps,
-  made from it,
-  on `feat/music-player-desktop-app-file-details-shows-every-fact-of-a-song`
-  and `feat/music-player-android-app-file-details-shows-every-fact-of-a-song`.
-  The code of all three was read on 2026-12-26 and is being mended in a second round;
-  the owner then asked for columns,
-  a larger dialog and nothing on a hinge,
-  which D188 holds.
-- Being worked on:
-  "Show in file manager" opens the file manager with the song selected
-  ([D189](../../package/music-player/design/decisions.md)),
-  on `fix/music-player-desktop-show-in-file-manager-opens-it-with-the-song-selected`,
-  with a new package `package/show-in-file-manager/core-rust`.
-- When both are on `main`:
-  release 0.2.1-alpha.4,
-  then the owner's phone and computer (D187).
-- After 0.2.1-alpha.4:
-  a file Symphonia refuses without good reason goes to the installed FFmpeg
-  ([D190](../../package/music-player/design/decisions.md)),
-  on `feat/music-player-desktop-app-installed-ffmpeg-reads-what-symphonia-wrongly-refuses`.
-  Beside it a search for further proven cases,
-  on `docs/planning-which-files-symphonia-refuses-and-ffmpeg-reads`:
-  the search itself is done,
-  and the cause of the wrong sound of 32-bit FLAC files is being proven with a small fix.
-  What Android,
+- Being worked on for the next alpha,
+  both on `feat/music-player-both-apps-list-webm-and-matroska-files`
+  ([D190](../../package/music-player/design/decisions.md)):
+  both apps list WebM and Matroska files,
+  and on the desktop a file Symphonia refuses without good reason goes to the installed FFmpeg.
+  Read whole on 2026-12-27.
+  Before it lands (**Written by Claude**):
+  one landing after a seek that nobody has explained,
+  one home for the code that both apps now have twice,
+  and a measurement that an ordinary song does not start later,
+  because every song now begins with a few pieces until its header is read.
+- Not decided:
+  what Android,
   and a computer without FFmpeg,
-  do with a 32-bit FLAC file is decided when the size of that fix is known.
-- After 0.2.1-alpha.4:
-  an Ogg file joined from several streams plays only its first one,
-  because the desktop player takes Symphonia's `ResetRequired` for the end of the song
-  (`package/music-player/desktop-app/src/decode.rs` and `opus.rs`).
-  Find what Android does,
-  then play such a file to its end.
-  Both apps list WebM and Matroska files from then on,
-  on `feat/music-player-both-apps-list-webm-and-matroska-files`.
+  do with a 32-bit FLAC file.
+  Today they play it as Symphonia decodes it,
+  which is wrong for some of them
+  ([the proof](../planning/which-files-symphonia-refuses-and-ffmpeg-reads.md)).
+- An Ogg file joined from several streams plays only its first one.
+  Two ways were tried and neither is worth its code,
+  so it is not built for now (**Written by Claude**);
+  [issue 7331](https://github.com/Aquaticats/Monochromatic/issues/7331) holds what was learned.
+  The READMEs of both apps name the limit when the WebM branch lands,
+  because it edits the same lists there.
+- Before a version is published,
+  its desktop app goes once through the checks that drive the running app
+  (`package/music-player/desktop-e2e`,
+  about five minutes on a rented machine with eight processors,
+  as an ordinary user;
+  what the machine needs is in the package's README).
+  They fit the player since 2026-12-27.
 - The owner opens issues at Symphonia
   (2026-12-26:
   "I'm still going to open issues on Symphonia,
@@ -151,30 +136,11 @@ and 4 lost their mend in a later change.
   Whether somebody else has reported the same meanwhile is looked up again on the day of posting.
   [Issue 7330](https://github.com/Aquaticats/Monochromatic/issues/7330) reminds the owner to post;
   the 32-bit FLAC report is added there when its cause is proven.
-- After 0.2.1-alpha.4:
-  UniFFI comes from its makers again and no longer from a copy of our own.
-  The owner on 2026-12-26:
-  "We don't need our own copy of uniffi since upstream merged our pr,
-  right?"
-  The copy's only commit is [upstream's pull request 3130](https://github.com/mozilla/uniffi-rs/pull/3130),
-  merged on 2026-12-21.
-  No release holds it yet,
-  so the three pins in `rust-catalog.toml` go to a commit of upstream's `main`
-  (**Written by Claude**).
-  Being worked on,
-  on `fix/uniffi-kotlin-jni-a-closed-object-refuses-calls-instead-of-reading-freed-memory`.
-  With upstream's commit of 2026-12-23 six tests of the Android search fail (2026-12-26);
-  with the commit before it,
-  where our own change was merged,
-  they pass,
-  so the branch pins that one.
-  The later one failed in the unit tests only:
-  their loader made a new copy of the library at every call.
-  That is being proven and mended there,
-  and the branch then follows upstream's newest `main`
+- On `main` since 2026-12-27 and for the next alpha:
+  UniFFI comes from its makers and no longer from a copy of our own,
+  and the daily update follows their `main`
   ([D191](../../package/music-player/design/decisions.md)).
-- On the same branch:
-  in the Kotlin code UniFFI generates,
+- In the Kotlin code UniFFI generates,
   a method called on a closed object reads freed memory instead of failing,
   also in upstream's newest code.
   A test for the new File details dialog found it on 2026-12-26.
@@ -202,10 +168,11 @@ and 4 lost their mend in a later change.
 The owner allows trials at any time.
 Every release goes on it and on the owner's computer,
 alphas too ([D187](../../package/music-player/design/decisions.md)).
-0.2.1-alpha.3 is on both since 2026-12-26 19:14;
-the player that runs on the computer is still 0.2.1-alpha.2 until the owner quits it.
-After that,
-listen on the session bus whether only the player still sends progress for its taskbar button.
+Nothing plays on the phone before its volume reads 0
+(the same decision,
+and step 9 of "Cut a release" in the [release runbook](../runbook/release-the-music-player.md)).
+0.2.1-alpha.4 is on both,
+and it is what runs on the computer since 2026-12-27 04:06.
 
 - One write of levels opens its file once and comes at most every half minute.
   What that saves there is measured with `measure-9.sh` in the session's folder
