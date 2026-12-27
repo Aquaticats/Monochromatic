@@ -52,8 +52,8 @@ On 7.1.0 every `lint.types` check in the before-update pass of the 2026-12-20 jo
 with its combined `buildAndLint.types` task where the journal used that:
 232 checks in all (207 TypeScript-kind and 25 Rust-kind names,
 three of which also run tsrs).
-Each ran with `pants --no-pantsd --no-local-cache export-codegen` through
-`package/environment/launcher/src/bin/launcher.ts exec -- pants ...`.
+Each ran with `pants --no-pantsd --no-local-cache export-codegen` through the environment launcher that existed then,
+since deleted.
 All 232 ran (every output carried a `Starting: Running the` line naming its adhoc_tool) and all 232 passed.
 Two results differ from the before-update pass:
 

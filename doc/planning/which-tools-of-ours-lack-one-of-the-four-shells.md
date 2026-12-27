@@ -464,9 +464,6 @@ and the verdict.
   env-local-json):
   plain program;
   shell-neutral.
-- `package/environment/launcher` (bins:
-  launcher):
-  see F6 and F24.
 - `package/figma/kiwi`:
   library,
   config or binless entry;
@@ -1466,8 +1463,9 @@ because a person or an agent meets it:
 
 Not done:
 
-- F6 and F7.
-  `environment/launcher` and the files `.cache/path.*` go away,
+- F7.
+  `environment/launcher` was deleted and its F6 and task T1 are gone with it;
+  the files `.cache/path.*` go away,
   and the hook of `chromapm` takes their place.
 - F14.
   Codex offers its hook only events of its Bash tool.
@@ -1601,28 +1599,6 @@ and the smallest mend.
 - Mend:
   no separate code gap found beyond the known hook;
   add the PowerShell non-interactive paragraph with that hook.
-
-### F6 `environment/launcher` prints assignments for bash and fish only
-
-- Files:
-  `package/environment/launcher/src/cli-arguments.ts:102` to `108`,
-  `src/shell-output.ts:12`,
-  `100` to `111`,
-  `README.md:87` to `88`,
-  `119` to `121`.
-- Meets:
-  `launcher shell --shell zsh` is refused although zsh reads the bash export form;
-  `launcher shell --shell pwsh` is refused and no `$env:` form exists;
-  the README shows an `export PATH=...` line and `eval`/`source` for bash and fish only.
-- Tried:
-  the committed bundle `bin.mjs shell --shell zsh`,
-  `--shell pwsh` and `--shell powershell`
-  each exited 2 with `unsupported shell ...; use bash or fish`;
-  `--shell bash` and `--shell fish` printed assignments.
-- Mend:
-  accept `zsh` with POSIX assignments and `pwsh` with `$env:NAME =` lines,
-  update usage text,
-  and add zsh and pwsh lines and tests to the README.
 
 ### F7 `file-enforcer` `shell-path` writes only bash and fish files
 
@@ -2100,7 +2076,6 @@ User-facing lines:
 - `export` or environment assignment,
   failing in pwsh,
   and in fish for standalone assignment and for `${VAR:-default}`:
-  `package/environment/launcher/README.md:88` and `120` to `121`,
   `package/file-enforcer/cli/README.md:296` to `303`,
   `package/mvm/cli/README.md:4282` to `4283`,
   `4292` to `4293`,
@@ -2160,13 +2135,6 @@ Task titles say the work;
 the finding and files say what to change and how to check it.
 Recording tasks depend on the recorder tasks T14 to T16.
 
-- T1:
-  Add zsh and pwsh output to environment/launcher.
-  F6.
-  Extend `ShellName`,
-  `cli-arguments.ts` and `shell-output.ts`,
-  update the README lines,
-  and run the built bundle under zsh and pwsh with a test environment.
 - T2:
   Add a zsh path file to file-enforcer shell-path.
   F7.
@@ -2442,7 +2410,6 @@ Recording tasks depend on the recorder tasks T14 to T16.
   `chromapm`,
   `secret`,
   `async-prompt`,
-  the launcher bundle,
   the search-fetch migration,
   the shell-script classifier,
   the start-file masking reader and `task-command --shell`.

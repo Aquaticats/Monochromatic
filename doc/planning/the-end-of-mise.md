@@ -1,5 +1,10 @@
 # The end of Mise
 
+The environment launcher this page proposed was built and then deleted on 2026-12-27.
+`chromapm`'s shell hook adds a checkout's folders to `PATH` after `cd`,
+and nothing of ours sets other variables in a terminal
+([the decision](../decision/chromapm-adds-folders-to-path-after-cd-and-the-environment-launcher-goes.md)).
+
 ## Active checkout verification on 2026-12-20T21:53:37-05:00
 
 The owner requested “Eliminate any task-cli or mise still in use;
@@ -330,7 +335,7 @@ from the repository's own appendix files;
 `PNPM_CONFIG_STORE_DIR` is supplied by the `pnpm-shadow` command from
 `pnpm-workspace.yaml`'s `storeDir` with the canonical home path;
 `SLINT_ENABLE_EXPERIMENTAL_FEATURES` and `SLINT_EMIT_DEBUG_INFO` stay in the Pants targets that need them,
-and reach slint-lsp through the new environment launcher.
+and reach slint-lsp from the account settings in `~/.config/environment.d`.
 The five package `[env]` blocks are already emitted by the generator into Pants `extra_env_vars`,
 so their values survive the deletion of their `mise.toml` files.
 
@@ -575,7 +580,7 @@ to Pants target listing and running for tasks,
 to `env-local-json` direct reads or its child launcher for secrets,
 and to Pants targets or direct programs for its own work.
 The timer unit starts the Pants target or its direct Node entry.
-The rented machines install the locked Pants and the environment launcher instead of Mise.
+The rented machines install the locked Pants instead of Mise.
 Guest drivers use the secret launcher or direct readers,
 and their guard test requires the new form instead of `mise exec`.
 
@@ -1181,7 +1186,7 @@ Check:
 `~/.bashrc` has no `mise activate`,
 a fresh checkout in a disposable folder runs Pants build,
 test and lint,
-the environment launcher starts `node`,
+`node` starts from the checkout's `PATH`,
 the secret launcher reads a disposable store,
 the IDE's tool paths resolve without Mise,
 and a broad search finds no active Mise invocation or configuration outside historical records and recorded fixtures.
@@ -1239,7 +1244,7 @@ The options stay below as written when they were asked.
 
 ### Which program injects the repository environment
 
-1.  **New `package/environment/launcher` with an explicit command and optional shell hook (Recommended).**
+1.  New `package/environment/launcher` with an explicit command and optional shell hook (Recommended).
     It reads `chromapm`'s neutral declaration,
     `file-enforcer`'s package-bin list and a repository declaration,
     and offers `exec` plus a fish and bash hook if wanted.
@@ -1253,7 +1258,7 @@ The options stay below as written when they were asked.
     Cons:
     a new package to write,
     and a hook per shell for automatic activation.
-2.  **`direnv` driving the launcher or a generated `.envrc`.**
+2.  `direnv` driving the launcher or a generated `.envrc`.
     Pros:
     an existing shell hook for bash and fish,
     familiar to people who use it.
@@ -1261,7 +1266,7 @@ The options stay below as written when they were asked.
     `.envrc` is shell code and `direnv allow` repeats a trust list,
     a static generated `.envrc` adds file-enforcer watch lag,
     and a launcher is still needed for the driver and units.
-3.  **Static shell files from `file-enforcer` with a shell hook.**
+3.  Static shell files from `file-enforcer` with a shell hook.
     Pros:
     uses the existing generator and watch,
     no new command.
@@ -1269,7 +1274,7 @@ The options stay below as written when they were asked.
     generation is split between `chromapm` and `file-enforcer`,
     watch updates lag under disk load,
     and the driver and units still need a command.
-4.  **Keep Mise's environment until later.**
+4.  Keep Mise's environment until later.
     Pros:
     no new code now.
     Cons:
@@ -1286,8 +1291,8 @@ keeping Mise keeps the coupling the owner is removing.
 
 ### Whether shell directory-entry activation stays
 
-1.  **Explicit command only,
-    no directory hook (Recommended).**
+1.  Explicit command only,
+    no directory hook (Recommended).
     `cd` changes nothing;
     tools run through the launcher or named shell functions.
     Pros:
@@ -1297,7 +1302,7 @@ keeping Mise keeps the coupling the owner is removing.
     no stale variables.
     Cons:
     plain tool names do not pick the checkout's toolchain.
-2.  **Repository-owned hook in fish and bash.**
+2.  Repository-owned hook in fish and bash.
     A shell hook calls the launcher on directory change and unsets values on leave.
     Pros:
     automatic environment like an activated Mise shell.
@@ -1305,7 +1310,7 @@ keeping Mise keeps the coupling the owner is removing.
     per-shell code,
     prompt latency,
     and stale-value handling.
-3.  **Static machine `PATH` only.**
+3.  Static machine `PATH` only.
     Pros:
     simplest change.
     Cons:
@@ -1320,7 +1325,7 @@ a static `PATH` leaves most of the environment unresolved.
 
 ### How secrets reach children and output
 
-1.  **Extend `env-local-json-core` with a child launcher and redaction (Recommended).**
+1.  Extend `env-local-json-core` with a child launcher and redaction (Recommended).
     Programs that can read the store themselves do so directly;
     external tools that need variables go through `env-local-json exec --keys`.
     Pros:
@@ -1331,14 +1336,14 @@ a static `PATH` leaves most of the environment unresolved.
     Cons:
     streaming redaction and child status handling need tests,
     and every caller names its keys.
-2.  **Each consumer reads its own keys and builds its own child environment.**
+2.  Each consumer reads its own keys and builds its own child environment.
     Pros:
     no central launcher,
     uses the existing reader.
     Cons:
     redaction is repeated or lost,
     and many callers change.
-3.  **Keep Mise only as a secret wrapper.**
+3.  Keep Mise only as a secret wrapper.
     Pros:
     no new code.
     Cons:
@@ -1353,14 +1358,14 @@ a Mise wrapper defeats the removal.
 
 ### Where the age identity lives
 
-1.  **Keep `~/.config/mise/age.txt` through Mise removal (Recommended).**
+1.  Keep `~/.config/mise/age.txt` through Mise removal (Recommended).
     The direct reader,
     the driver mask and the docs already resolve it.
     Pros:
     no migration and no risk to the encrypted store.
     Cons:
     the path keeps the word `mise`.
-2.  **Move it under `~/.config/monochromatic-dev/` with a fallback and migration.**
+2.  Move it under `~/.config/monochromatic-dev/` with a fallback and migration.
     Pros:
     removes the Mise name from the path.
     Cons:
@@ -1380,7 +1385,7 @@ say if you want them kept.
 
 ### What replaces `mise.toml` as the task source
 
-1.  **Committed Pants `BUILD` files are the task definitions (Recommended).**
+1.  Committed Pants `BUILD` files are the task definitions (Recommended).
     The generator retires after one final rewrite;
     only the small `sandbox-deps.json` writer remains if Pants still needs it.
     Pros:
@@ -1390,14 +1395,14 @@ say if you want them kept.
     Cons:
     task edits are Starlark edits,
     and the generator's convenience checks are gone.
-2.  **A new neutral task manifest compiled into `BUILD` files.**
+2.  A new neutral task manifest compiled into `BUILD` files.
     For example a JSON or TOML task file per package and a generator.
     Pros:
     keeps generated files and a central checker.
     Cons:
     adds a second task format to keep in step with Pants,
     and the generator already exists only because of Mise.
-3.  **Keep the generator reading a renamed Mise-like TOML file.**
+3.  Keep the generator reading a renamed Mise-like TOML file.
     Pros:
     smallest rewrite of the generator.
     Cons:
@@ -1411,19 +1416,19 @@ a renamed TOML keeps a private compiler for no requirement.
 
 ### What happens to the owner's Mac
 
-1.  **Keep Mise on the Mac until `chromapm` records macOS tool rows (Recommended).**
+1.  Keep Mise on the Mac until `chromapm` records macOS tool rows (Recommended).
     Remove Mise on the Linux workstation first;
     the Mac keeps working tool provisioning.
     Pros:
     no Mac breakage and no new provisioning parity work here.
     Cons:
     the Mac still sees Mise until `chromapm` supports it.
-2.  **Wait for `chromapm` macOS rows and include the Mac in the switch.**
+2.  Wait for `chromapm` macOS rows and include the Mac in the switch.
     Pros:
     one removal for both machines.
     Cons:
     blocks everything on macOS provisioning parity.
-3.  **Give the Mac its own separate environment and tool setup.**
+3.  Give the Mac its own separate environment and tool setup.
     Pros:
     removes Mise there sooner.
     Cons:
@@ -1439,7 +1444,7 @@ by default this plan says yes until the owner answers.
 
 ### Paused packages, historical records and fixtures
 
-1.  **Keep their wording as history and check only the live scope (Recommended).**
+1.  Keep their wording as history and check only the live scope (Recommended).
     `package-paused`,
     `package-deprecated`,
     `doc/**`,
@@ -1450,7 +1455,7 @@ by default this plan says yes until the owner answers.
     and the live check names its scope.
     Cons:
     the repository still contains the string `mise` in historical files.
-2.  **Remove or rename every remaining `mise` mention and paused `mise.toml` file.**
+2.  Remove or rename every remaining `mise` mention and paused `mise.toml` file.
     Pros:
     a repository-wide string search is empty.
     Cons:
@@ -1465,14 +1470,14 @@ choose 2 only if "completely removed" is meant as a repository-wide string ban.
 
 ### What proves a task after `mise.toml` is gone
 
-1.  **Reuse the owner's 2026-12-18 probe and masked-field rules for any moved task**
+1.  Reuse the owner's 2026-12-18 probe and masked-field rules for any moved task
     (the rules in [`the-end-of-task-run.md`](the-end-of-task-run.md) and the Pants decision),
     plus direct Pants runs of representative packages (Recommended).
     Pros:
     no second comparison runner and the owner already accepted these checks.
     Cons:
     a live provider task is still proven only by a probe before any resource is created.
-2.  **Run one live call per backend after removal.**
+2.  Run one live call per backend after removal.
     Pros:
     proves the external service end to end.
     Cons:
