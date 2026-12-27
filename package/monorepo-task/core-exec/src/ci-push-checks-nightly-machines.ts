@@ -36,6 +36,20 @@ export const NIGHTLY_MACHINES_OUTSIDE_SLOTS: number = 1;
 export const NIGHTLY_SLOTS: number = NIGHTLY_GITHUB_MACHINES - NIGHTLY_MACHINES_OUTSIDE_SLOTS;
 
 /**
+ One check's plan answer as the slot count reads it: which check it is and whether it runs.
+ */
+export type NightlyCheckAnswer = {
+  /**
+   The check's id.
+   */
+  readonly id: string;
+  /**
+   Whether the check runs.
+   */
+  readonly run: boolean;
+};
+
+/**
  How many numbered slots this run's jobs may use: one fewer when the desktop player's Windows tests run, because that
  called workflow's Windows job holds a GitHub machine of its own beside the slots.
 
@@ -51,12 +65,12 @@ export const NIGHTLY_SLOTS: number = NIGHTLY_GITHUB_MACHINES - NIGHTLY_MACHINES_
 export function nightlySlotCountOf({
   decisions,
 }: {
-  readonly decisions: readonly { readonly id: string; readonly run: boolean }[];
+  readonly decisions: readonly NightlyCheckAnswer[];
 },): number {
   /**
    Whether the desktop player's Windows tests run in this run.
    */
-  const desktopRuns = decisions.some(function isDesktop(candidate: { readonly id: string; readonly run: boolean },): boolean {
+  const desktopRuns = decisions.some(function isDesktop(candidate: NightlyCheckAnswer,): boolean {
     return (candidate.id === NIGHTLY_DESKTOP_TESTS_CHECK_ID) && candidate.run;
   },);
   return desktopRuns ? NIGHTLY_SLOTS : NIGHTLY_GITHUB_MACHINES;
@@ -79,7 +93,9 @@ export function nightlySlotCountOf({
  ```
  */
 function isObjectRecord(value: unknown,): value is Record<string, unknown> {
-  return ((typeof value) === 'object') && (value !== null) && (!Array.isArray(value,));
+  if ((typeof value) !== 'object') return false;
+  if (value === null) return false;
+  return !Array.isArray(value,);
 }
 
 /**
@@ -119,13 +135,9 @@ export function slottedMatrixOf({
   const parsed: unknown = JSON.parse(matrix,);
   if (!Array.isArray(parsed,)) throw new Error(`a matrix must be a JSON array: ${matrix}`,);
   /**
-   The next slot number after this matrix.
-   */
-  let nextSlot = firstSlot;
-  /**
    Each leg with its slot number.
    */
-  const slotted = parsed.map(function withSlot(leg: unknown,): Record<string, unknown> {
+  const slotted = parsed.map(function withSlot(leg: unknown, at: number,): Record<string, unknown> {
     if (!isObjectRecord(leg,)) {
       throw new Error(`a matrix leg must be a JSON object: ${matrix}`,);
     }
@@ -134,14 +146,13 @@ export function slottedMatrixOf({
      */
     const result: Record<string, unknown> = {
       ...leg,
-      slot: nextSlot % slotCount,
+      slot: (firstSlot + at) % slotCount,
     };
-    nextSlot += 1;
     return result;
   },);
   return {
     matrix: JSON.stringify(slotted,),
-    nextSlot,
+    nextSlot: firstSlot + parsed.length,
   };
 }
 

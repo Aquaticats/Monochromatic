@@ -176,11 +176,20 @@ await describe({
               expect(slot,).toBeLessThan(NIGHTLY_SLOTS,);
               singleSlots.add(slot,);
             }
-            for (const desktopRuns of [true, false,]) {
+            /**
+             The plan answers for a whole run with the desktop tests running and with them not running.
+             */
+            const runs = await Promise.all([true, false,].map(async function runOf(desktopRuns: boolean): Promise<{
+              readonly desktopRuns: boolean;
+              readonly decisions: readonly CheckDecision[];
+            }> {
               /**
                The run's plan answers.
                */
               const decisions = await wholeTreeDecisions({ desktopRuns, },);
+              return { desktopRuns, decisions, };
+            },),);
+            for (const { desktopRuns, decisions, } of runs) {
               /**
                How many slots this run's jobs share.
                */
@@ -218,7 +227,7 @@ await describe({
                   /**
                    The slot number of this leg.
                    */
-                  const slot = leg.slot;
+                  const { slot, } = leg;
                   expect(typeof slot,).toBe('number',);
                   expect(slot as number,).toBeGreaterThanOrEqual(0,);
                   expect(slot as number,).toBeLessThan(slotCount,);

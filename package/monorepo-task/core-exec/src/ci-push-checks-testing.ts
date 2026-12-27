@@ -102,14 +102,7 @@ export {
   type PlanInput,
 } from './ci-push-checks-plan.ts';
 export { outputLinesOf, } from './ci-push-checks-plan-lines.ts';
-export {
-  NIGHTLY_DESKTOP_TESTS_CHECK_ID,
-  NIGHTLY_GITHUB_MACHINES,
-  NIGHTLY_MACHINES_OUTSIDE_SLOTS,
-  NIGHTLY_SLOTS,
-  nightlySlotCountOf,
-  slottedMatrixOf,
-} from './ci-push-checks-nightly-machines.ts';
+export * from './ci-push-checks-nightly-machines.ts';
 export { answerOf, } from './ci-push-checks-api-answer.ts';
 export { RUN_LIST_PAGE_SIZE, } from './ci-push-checks-records-runs.ts';
 export { RECORDING_CONCLUSIONS, } from './ci-push-checks-records-run-list.ts';
