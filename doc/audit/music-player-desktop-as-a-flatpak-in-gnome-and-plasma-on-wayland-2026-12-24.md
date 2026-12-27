@@ -62,8 +62,8 @@ or on disk where it says so.
   track,
   place (0:48) and folder come back,
   paused.
-- Media keys and the desktop's media controls:
-  nothing happens.
+- **Media keys and the desktop's media controls:
+  nothing happens**.
   The player offers no MPRIS service,
   so this is the same without Flatpak.
 
@@ -200,7 +200,7 @@ attached through UDisks and mounted below `/run/media`.
 
 ### What was wrong
 
-- With the permission of D168 alone the Flatpak still did not notice an eject.
+- **With the permission of D168 alone the Flatpak still did not notice an eject**.
   A folder chosen in the file dialog reaches the sandbox below the document portal's folder,
   and the watch asked UDisks about `/run/flatpak/doc`
   (`UDisks has no filesystem mounted at /run/flatpak/doc` in the player's log).

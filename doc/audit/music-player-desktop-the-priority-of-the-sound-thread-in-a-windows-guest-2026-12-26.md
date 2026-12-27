@@ -1,6 +1,6 @@
 # The priority of the sound thread in a Windows guest, 2026-12-26
 
-Written by Claude.
+This is **written by Claude**.
 Unapproved and non-final.
 Tried with the cross-built Windows binaries described below.
 The player and the guest scripts are in the scratch folder,
@@ -8,7 +8,7 @@ not in this repository.
 
 ## The machine and the guest
 
-Written by Claude.
+This is **written by Claude**.
 A Windows desktop guest named `mp-sound-priority-win-1` from the plain `windows-desktop` libvirt template,
 4 vCPUs and 4 GiB,
 with `audiodev none` so nothing was heard outside the guest.
@@ -31,7 +31,7 @@ The thread named `cpal_wasapi_out` is the cpal WASAPI output callback thread.
 
 ## The binaries
 
-Written by Claude.
+This is **written by Claude**.
 The Windows executables were built on rented Google Cloud machines
 (`n2-standard-16`,
 16 vCPUs and 64 GiB,
@@ -55,7 +55,7 @@ not the MMCSS call or the callback thread.
 
 ## Before and after on a playing song
 
-Written by Claude.
+This is **written by Claude**.
 One captured thread snapshot per binary while the 30 second tone played:
 
 - Before,
@@ -90,7 +90,7 @@ Neither the after log nor the final log had a refusal line
 
 ## A new default and a pulled output
 
-Written by Claude.
+This is **written by Claude**.
 With `b60aae3989b` playing on endpoint `{0.0.0.00000000}.{88E7581B-132A-4280-AE60-DE54D7ACA611}` (`usbaudio1`):
 
 - Changing the default render endpoint to `{0.0.0.00000000}.{29914E68-35C3-458C-B20C-24AFC997EFEA}` (`usbaudio0`)
@@ -120,7 +120,7 @@ The final binary repeated both paths:
 
 ## The refusal rule and checks
 
-Written by Claude.
+This is **written by Claude**.
 The refusal text is built by `refusal_line` in `package/music-player/desktop-app/src/sound_output_thread_priority.rs`,
 and `ask_once_on_this_thread` matches the Windows answer,
 keeping the task handle on `Ok` and logging that one line on `Err`.

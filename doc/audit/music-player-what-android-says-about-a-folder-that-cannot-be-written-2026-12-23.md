@@ -10,8 +10,8 @@ what the design needs from it stands in [the design](../planning/music-player-ca
 
 ## Answers
 
-1\.
-Card mounted read-only or write-protected device.
+**1.
+Card mounted read-only or write-protected device**.
 This could **not be produced**.
 The 64 MB vfat card mounted normally;
 `adb root` answered `adbd cannot run as root in production builds` with `ro.debuggable=0`,
@@ -32,8 +32,8 @@ is **not known**;
 `getState()` suggests `mounted_ro` could identify it,
 but this was not measured.
 
-2\.
-Another app's provider.
+**2.
+Another app's provider**.
 The picker **allowed choosing a folder whose document flags lack `FLAG_DIR_SUPPORTS_CREATE`**,
 and the grant still came with read and write:
 `GRANT uri=content://dev.probe.docprovider.docs/tree/root%3Anocreate read=true write=true ...`,
@@ -63,8 +63,8 @@ Thus the design's "A folder of an app that takes no files" is recognized with ce
 a provider that sets the flag and refuses is **indistinguishable by flags** and falls to the last text.
 The design's statement that Android's read-only storage or another app's provider "both show in what the folder says it supports (`FLAG_DIR_SUPPORTS_CREATE`)" was not confirmed for read-only storage and was contradicted for a provider that sets the flag and refuses.
 
-3\.
-A full drive.
+**3.
+A full drive**.
 Small card:
 after filling the 64 MB card (`df` showed `63M 63M 2.0K 100%`),
 creating a document and writing 19,660,800 bytes **succeeded at `write()` and `flush()`**;
@@ -90,8 +90,8 @@ and only fsync failed with a generic message,
 unless the app checks fsync/read-back size.
 Whether internal storage gives ENOSPC is **not known**.
 
-4\.
-Card turning read-only or pulled while writing.
+**4.
+Card turning read-only or pulled while writing**.
 Turning read-only could not be produced (see question 1).
 Pulling the card during a 400-chunk write (`sm unmount public:253,80`) **killed the app process before Java saw an exception**:
 `vold: Found symlink /proc/24271/fd/99 referencing /storage/311E-2D01/Music/pulled.bin`,
@@ -114,10 +114,10 @@ where the process is killed;
 the unmount/absent-volume error (`FileNotFoundException: No root for ...`) looks like the drive is gone,
 not turned read-only.
 
-5\.
+**5.
 Folder that could be written before,
 now cannot,
-with a cache file in it.
+with a cache file in it**.
 Produced with the probe provider:
 first a file was created and written (`probeok.bin`,
 size 1024,
@@ -139,8 +139,8 @@ not a system errno.
 The design's recognition "by a refused write where this installation has a cache file" matches what the app can see,
 with the caveat that the refused-write exception may be any provider message.
 
-6\.
-Media library without a chosen folder versus a folder taken away.
+**6.
+Media library without a chosen folder versus a folder taken away**.
 After releasing all persisted grants,
 the media-library state was `GRANTS count=0`,
 `MEDIA count=0` (`MEDIA` was an empty MediaStore audio query,

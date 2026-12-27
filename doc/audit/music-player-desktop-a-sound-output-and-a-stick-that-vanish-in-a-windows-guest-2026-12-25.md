@@ -1,12 +1,12 @@
 # What the desktop player did on Windows when its sound output and a USB stick vanished, tried in a guest on 2026-12-25
 
-Written by Claude.
+This is **written by Claude**.
 Unapproved and non-final.
 What holds now stands in the [desktop app's README](../../package/music-player/desktop-app/README.md#a-pulled-out-output).
 
 ## Round 1: 2026-12-25
 
-Written by Claude.
+This is **written by Claude**.
 Unapproved and non-final.
 A Windows Server 2025 Standard Evaluation guest (4 vCPUs,
 6 GiB,
@@ -154,7 +154,7 @@ paused stick cases,
 
 ## Round 3: 2026-12-26
 
-Written by Claude.
+This is **written by Claude**.
 Unfinished at the 2026-12-26 run deadline.
 The same Windows Server 2025 guest,
 this time a fresh VM mp-headphones-usb-r3 with two QEMU USB audio cards,
@@ -218,7 +218,7 @@ was not rebuilt or tried.
 
 ## Round 4: 2026-12-26
 
-Written by Claude.
+This is **written by Claude**.
 Unfinished at the 2026-12-26 wall-clock deadline;
 the four headset cases were taken over by another job,
 so no headset result is recorded here.

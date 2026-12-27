@@ -1234,8 +1234,8 @@ built for:
    A4;
    the cost of hand-porting MD3 components to it was accepted explicitly)
 
-This is a product with users,
-not a personal tool.
+**This is a product with users,
+not a personal tool**.
 The user,
 when an earlier handoff called it one:
 "this isn't a one-person project.
@@ -1263,9 +1263,9 @@ and where the two platforms disagree the Android constraint wins (for example,
 
 - Not a streaming client.
 - Not a library manager.
-   Tags are not read,
+   **Tags are not read,
     and the only database is the true-peak cache
-    (`package/music-player/desktop-app/README.md`).
+    (`package/music-player/desktop-app/README.md`)**.
    The filesystem is the library:
    directories are the organising structure,
    filenames are the titles.
@@ -1313,7 +1313,9 @@ a letter rail that adapts to the library's writing systems (D28),
 and that letter's names as **plain text,
 several per line** (D31).
 
-#### The three NOs, all learned the hard way (D17, review-notes 5b/5d)
+The three NOs,
+all learned the hard way (D17,
+review-notes 5b/5d):
 1. No sub-letter segmentation in any form,
    no Ca / Ch / Cr,
     no tabs,
@@ -1359,18 +1361,18 @@ the hardware and the habits better than any design rationale does,
 but "what one person prefers" is no longer a sufficient argument for a product decision.
 The project holds itself to these working standards:
 
-- Every number comes from a source.
+- **Every number comes from a source**.
    Spec figures come from the token files
   (md3-tokens.md);
    device dimensions come from published hardware specs converted to dp (device-metrics.md).
    A remembered number is not a number.
-- Visual and behavioural questions get built,
-   not described.
+- **Visual and behavioural questions get built,
+   not described**.
    If the answer depends on how something looks or moves,
    make two or three real candidates and compare them side by side.
    Prose is for reasoning,
    not for evaluating layouts.
-- Design calls belong to the designer.
+- **Design calls belong to the designer**.
    Bring a recommendation and the reasoning behind it.
    Choices that only the owner can make,
   their library,
@@ -1400,7 +1402,7 @@ The project holds itself to these working standards:
    and the correction that "no chips" meant the styling and not the wrapped layout.
    Write that field into the form first,
    so it cannot be dropped at the end.
-- Every design-question round is one self-contained HTML form.
+- **Every design-question round is one self-contained HTML form**.
   Embed its visual candidates,
    pros,
    cons,
@@ -1422,20 +1424,20 @@ The project holds itself to these working standards:
    place the screenshot inside its screen opening;
   never clip it to reveal the questionnaire surface.
    A chat-only round is not a delivered design question (review-notes 5i and standing standard 9).
-- Update this handover continuously.
+- **Update this handover continuously**.
    Record every correction,
    answer,
    decision,
   candidate and verification result when it happens;
    never wait for the session end
   (review-notes standing standard 10).
-- Open threads get closed as a set.
+- **Open threads get closed as a set**.
    Half-answering a list and leaving the rest as prose wastes a review cycle.
-- Known defects get flagged,
-   not buried.
+- **Known defects get flagged,
+   not buried**.
    Saying "this variant still reflows" costs one sentence;
    letting it be discovered costs the review.
-- Check every candidate against the recorded NOs before showing it.
+- **Check every candidate against the recorded NOs before showing it**.
    Five picker candidates died to rules already written down (review-notes 5d).
    A rejection is recorded as a general NO,
    not as a nuance about one presentation.
@@ -1517,7 +1519,8 @@ Terms used throughout these docs and in the candidate filenames:
 
 ## 4. Previous status (updated 2026-09-04, resumed session 5)
 
-Continuation log.
+### Continuation log
+
 The supplied archive now lives as the active `package/music-player/design` workspace package.
 No new product decision has landed in session 5 yet.
 The first grilling round was incorrectly sent as chat text;
@@ -2664,20 +2667,20 @@ internal ID `{eae6ad9d-37d6-4ff1-bc7d-07e6422ae946}`.
 The stale permission-question window was closed.
 
 
-Phase:
+**Phase:
 theme work.
 The two theme picks are closed;
-a large amount of light-theme drawing remains.
+a large amount of light-theme drawing remains**.
 
 **A Material Design 3 design system is now formally bound to the project** at `_ds/material-design-3-design-system-…/`.
 Its token sheets are also copied to `candidates/_ds/…` so candidate files can link them without `../` traversal.
 Three things a new session must know about it:
 
-1. It is authoritative for every role except the dark surfaces.
+1. **It is authoritative for every role except the dark surfaces**.
     True black (#000) is a standing rule and beats MD3's dark `surface` role (#141218);
     the five surface-container values are this project's own (D32).
-2. Its dark scheme lives under `[data-theme="dark"]`,
-    and the host sets that attribute on `<html>`.
+2. **Its dark scheme lives under `[data-theme="dark"]`,
+    and the host sets that attribute on `<html>`**.
     Custom properties inherit,
     so a light design built on `var(--md-sys-color-…)` renders dark on a dark-mode host.
     Every design must pin its scheme inline on its own root element (review-notes 5g).
@@ -2738,8 +2741,8 @@ three-up),
 `toast-a`,
 `scan-ef`.
 
-How session 4 went,
-and what to do differently.
+**How session 4 went,
+and what to do differently**.
 Nine forms,
 five re-asked,
 none
@@ -2756,9 +2759,9 @@ rejected patterns kept returning because rejections had been recorded as nuances
 
 ## 4b. Previous status (end of session 3)
 
-Phase:
+**Phase:
 decisions largely closed;
-the light theme is the big unbuilt area.
+the light theme is the big unbuilt area**.
 
 Settled in session 3 (decisions.md D19 to D31,
 A4,
@@ -2813,8 +2816,8 @@ D31),
 `candidates/scan-ef.dc.html` (scan E vs F,
 F chosen).
 
-Biggest unbuilt area:
-the light theme.
+**Biggest unbuilt area:
+the light theme**.
 "Follow the OS" means a light scheme is required,
 and not one light surface exists in this project.
 The true-black scheme leans on outlines where lightness would normally separate surfaces,
@@ -2836,10 +2839,10 @@ the reviewer-sharing question (bundles) was never answered.
 
 ## 4c. Previous status (end of session 2, kept for history)
 
-Phase:
+**Phase:
 exploration nearly closed;
 assembly begun.
-One assembled surface exists.
+One assembled surface exists**.
 
 Settled this session (all in decisions.md,
 D1 and D5 to D18):
@@ -2900,14 +2903,14 @@ Reviewer feedback (a professor,
 NOT yet built,
 NOT yet accepted by the user as decisions;
 treat as strong input and build candidates for each:
-1. Volume → icon,
-    vertical popover.
+1. **Volume → icon,
+    vertical popover**.
     The volume slider leaves the transport block;
    a speaker icon opens a vertical slider only when clicked (YouTube's model).
     Reopens D18's transport layout and D14 ("volume kept" on the cover,
    the question there becomes whether the popover is enough).
-2. Command bar (⌘/Ctrl-Shift-style,
-    "dshift").
+2. **Command bar (⌘/Ctrl-Shift-style,
+    "dshift")**.
     A type-to-act bar over the app,
    jump to folder,
     switch mode,
@@ -2959,7 +2962,7 @@ read them):
     It still carries the old connected button group and the left-hugging transport.
     (unf-j is done.)
     It still carries the old connected button group and the left-hugging transport.
-2. Draw the light theme.
+2. **Draw the light theme**.
     Start with one surface (the unfolded screen),
     because the outline-carries-separation trick has to be re-solved,
     not re-tokenised.
@@ -3009,7 +3012,7 @@ read them):
 - Designs are **Design Components**:
    single `Name.dc.html` files that open directly in a browser and can be imported by other DCs.
    Everything in candidates/ is one.
-- Styling is inline only.
+- **Styling is inline only**.
    No stylesheets,
    no CSS classes.
    The only thing allowed in a `<helmet><style>` block is what cannot be inline:

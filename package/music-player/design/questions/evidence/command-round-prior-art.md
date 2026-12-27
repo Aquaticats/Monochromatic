@@ -100,22 +100,19 @@ the user was never asked to choose these codes.
 
 ## Historical first-draft ranking (withdrawn)
 
-### Surface
-
-S1 > S2 > S3 was not a valid exclusive ranking.
-S1 and S2 address in-app placement;
-S3 addresses a globally invoked window relationship that may coexist with either.
-The draft did not depict another app in focus or an actual detached OS window.
-
-### Content
-
-C1 > C2 > C3.
-The claimed D25 justification was incorrect:
-D25 reserves shortcuts but does not require separate surfaces.
-C1 might still have a useful separation tradeoff;
-C2 makes the distinction explicit but spends a row on modes and may duplicate the picker;
-C3 finds everything in one place but makes result relevance
-and Enter's effect less predictable.
+- Surface:
+  S1 > S2 > S3 was not a valid exclusive ranking.
+  S1 and S2 address in-app placement;
+  S3 addresses a globally invoked window relationship that may coexist with either.
+  The draft did not depict another app in focus or an actual detached OS window.
+- Content:
+  C1 > C2 > C3.
+  The claimed D25 justification was incorrect:
+  D25 reserves shortcuts but does not require separate surfaces.
+  C1 might still have a useful separation tradeoff;
+  C2 makes the distinction explicit but spends a row on modes and may duplicate the picker;
+  C3 finds everything in one place but makes result relevance
+  and Enter's effect less predictable.
 
 ## Second study, independent axes but visually rejected
 

@@ -205,9 +205,9 @@ Under About,
 **Permissions** opens the page that says what the player may access,
 and **Licenses** shows the third-party notices.
 
-![Settings with the Track rows template, the Memory group and the Permissions row, in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/5ddf159e5ca580673411c8542c3246d51cce97a6c146ac9bae2dc5faf649113c/package/music-player/asset/readme/desktop-settings-two-pane-light.avif)
+![Settings with the Track rows template, the Volume slider under Playback, the Memory group and the Permissions row, in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/d9be60fb648fcacda21e5e15297890f338e7f1a42911fcd4d7e3942ef05e4c3a/package/music-player/asset/readme/desktop-settings-two-pane-tall-light.avif)
 
-![Settings with the Track rows template, the Memory group and the Permissions row, in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/b502c58b807f6b9d062b59f4fc27f4d593d13c93d020f2893135d8b4dd3cf3ed/package/music-player/asset/readme/desktop-settings-two-pane-dark.avif)
+![Settings with the Track rows template, the Volume slider under Playback, the Memory group and the Permissions row, in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/c6751efbf4226cf8ff89bfb243303a427a515c99309e96c4ccb536039ed5c063/package/music-player/asset/readme/desktop-settings-two-pane-tall-dark.avif)
 
 Open **Text size** to adjust each size separately or reset all four to their defaults.
 In a wide window the four rows and Reset appear beside the settings list with the Text size row selected;
@@ -216,9 +216,9 @@ Each row has a minus button,
 a number you can type in pixels between the buttons,
 and a plus button.
 
-![The Text size page beside the settings list in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/56201e176d7dadcd07574cfc97c577a09db19da85d1cd3da3037693bd84ffa78/package/music-player/asset/readme/desktop-text-size-two-pane-light.avif)
+![The Text size page beside the settings list with the Volume slider under Playback, in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/362833fa8e97a3d81695379b96e51394acb6db8b4fec6bf45cd333ddc4cf625a/package/music-player/asset/readme/desktop-text-size-two-pane-tall-light.avif)
 
-![The Text size page beside the settings list in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/fd0326975fa25446f80440abb5fa606dbc7c9f434ea293f38d3158c81746f692/package/music-player/asset/readme/desktop-text-size-two-pane-dark.avif)
+![The Text size page beside the settings list with the Volume slider under Playback, in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/38b3845dfe1c5aa527575cff556a0d398823415339907a3d87bde3633e8cda5a/package/music-player/asset/readme/desktop-text-size-two-pane-tall-dark.avif)
 
 Open **Memory for track levels** to set the memory the app may use for saved track levels.
 In a wide window the number stepper and **Reset to Automatic** appear beside the settings list
@@ -227,18 +227,18 @@ in a narrow window they fill the page and Back returns to the list.
 Automatic is the default,
 and choosing a size makes **Reset to Automatic** active.
 
-![The Memory for track levels page with a chosen 128 MB limit and Reset to Automatic active in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/71755033c0ed772ed0674db3f332d20442d3e1bdcf277d1fd41aa085aac26016/package/music-player/asset/readme/desktop-memory-two-pane-light.avif)
+![The Memory for track levels page with a chosen 128 MB limit and Reset to Automatic active, beside the settings list with the Volume slider under Playback, in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/fdd3e5a8c7cfe59074c5a8ebdaa48f464589841c4e98edebac6f5dc0af7e02e2/package/music-player/asset/readme/desktop-memory-two-pane-tall-light.avif)
 
-![The Memory for track levels page with a chosen 128 MB limit and Reset to Automatic active in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/c14cc700750c1e25a751822aec04c90ee5d4649ace89ae5d4ab34866be28ec0c/package/music-player/asset/readme/desktop-memory-two-pane-dark.avif)
+![The Memory for track levels page with a chosen 128 MB limit and Reset to Automatic active, beside the settings list with the Volume slider under Playback, in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/5d62772b16401648a91d0bc82d1e8b93fc3352b08c90d60705373bd5cf646e93/package/music-player/asset/readme/desktop-memory-two-pane-tall-dark.avif)
 
 Select **Licenses** to read the notices in the right pane while keeping the settings list in view.
 The command `music-player --licenses` prints the same notices.
 
 Select **Permissions** to see what the player may access in the right pane while keeping the settings list in view.
 
-![The Licenses page in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/10809f4b15722ca75b84b8c5d1cfa7322ede0d8e80e2968789c0b152a344b13a/package/music-player/asset/readme/desktop-licenses-two-pane-light.avif)
+![The Licenses page beside the settings list with the Volume slider under Playback, in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/108bbcc4f3b7185d9891da07661d0531c841b0d50a69251cfc735a9751ecf3fd/package/music-player/asset/readme/desktop-licenses-two-pane-tall-light.avif)
 
-![The Licenses page in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/b462f22da378ac2d04adc73314ff5c247e12164599bbb95103b0d50fd712510a/package/music-player/asset/readme/desktop-licenses-two-pane-dark.avif)
+![The Licenses page beside the settings list with the Volume slider under Playback, in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/d8008b894a494890a335175faaca3924e9121d393ac0c185326effc7fed73aeb/package/music-player/asset/readme/desktop-licenses-two-pane-tall-dark.avif)
 
 A window too narrow for two panes opens a template as a page of its own,
 with the same preview,
@@ -336,9 +336,9 @@ while its title,
 file name,
 extension and path keep their values.
 
-![The Track rows editor over loose files, light appearance](https://monochromatic-lfs.aquaticat.workers.dev/9a6b1819cf21c7df0c0a2672a3b18b67347b68cfeb46f7fd22e588194a19db8f/package/music-player/asset/readme/desktop-template-none-two-pane-light.avif)
+![The Track rows editor over loose files, with the Volume slider under Playback, light appearance](https://monochromatic-lfs.aquaticat.workers.dev/6c9d64186792d23c66a0180fe35f6d717d8407d18dedef1703d73ad712d6845f/package/music-player/asset/readme/desktop-template-none-two-pane-tall-light.avif)
 
-![The Track rows editor over loose files, dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/098ab8858789a7561a1b6cb7c0f4d0adc9e9413f85731cfe71a969df90ce6895/package/music-player/asset/readme/desktop-template-none-two-pane-dark.avif)
+![The Track rows editor over loose files, with the Volume slider under Playback, dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/50eb5ad7a74901488803249575c3041af45e4f612d130f05d533d08eac684039/package/music-player/asset/readme/desktop-template-none-two-pane-tall-dark.avif)
 
 ### The Android app
 
@@ -456,7 +456,7 @@ and whether it is **Allowed** or **Not allowed**.
 
 <img src="https://monochromatic-lfs.aquaticat.workers.dev/5770ab4abfce3b7630373b2c7b2d3553249d2d2701f98ae4965bddd8186508fa/package/music-player/asset/readme/android-permissions-fold-cover-light.avif" width="360" alt="The Permissions page on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/99af089e7f41d3337d2cd7e0ea6a11e484a421b08e036c99253bf3afce3edc14/package/music-player/asset/readme/android-permissions-fold-cover-dark.avif" width="360" alt="The Permissions page on the cover display in dark appearance">
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/299182d5c3226f09784f8f2afa566e39845597e3482a970f3c3cdd9370da3895/package/music-player/asset/readme/android-settings-fold-cover-light.avif" width="360" alt="Settings on the cover display with the Memory group in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/4b969c0b2bc1d99634e7941e5417d2b20d3d18a914662d89bb22d4143aa49861/package/music-player/asset/readme/android-settings-fold-cover-dark.avif" width="360" alt="Settings on the cover display with the Memory group in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/0e4c48bd312fa0a494e3f1a50ccc0754f53b3a0fc1fcdb05788ea051fb7a69bb/package/music-player/asset/readme/android-settings-fold-cover-light.avif" width="360" alt="Settings on the cover display with the Volume slider and the Memory group in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/1e438e6333a8a91cd426a9f565a3bcad40789b4b1bc9e35a425bca1a8462a34a/package/music-player/asset/readme/android-settings-fold-cover-dark.avif" width="360" alt="Settings on the cover display with the Volume slider and the Memory group in dark appearance">
 
 Tap **Licenses** under About to see the notices.
 On this narrow display **Back** returns to Settings.
@@ -496,10 +496,10 @@ The folder list and the playing track stay visible on the left.
 
 With both panes open,
 **Licenses** appears beside the settings list,
-with its Memory group,
+with its Playback and Memory groups,
 instead of replacing it.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/c8d23c631419387b51bee5d39ecabab6989beed088369cd6fc9ea51cbb4b5d8c/package/music-player/asset/readme/android-licenses-fold-inner-light.avif" width="500" alt="Licenses beside Settings on the Fold's inner display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/ad8559460f121cc2998cb4a47253133fc3c26f1c50d912eb8f0689f355aa9761/package/music-player/asset/readme/android-licenses-fold-inner-dark.avif" width="500" alt="Licenses beside Settings on the Fold's inner display in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/96e506f96865a48fd27fded87dae635e8b4838eabb51fb97e5d0522c68aa389f/package/music-player/asset/readme/android-licenses-fold-inner-light.avif" width="500" alt="Licenses beside Settings on the Fold's inner display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/702108d0e0333764aaf2224a23e5441a949d53e1c3ae22254f3d43b2cf00ac59/package/music-player/asset/readme/android-licenses-fold-inner-dark.avif" width="500" alt="Licenses beside Settings on the Fold's inner display in dark appearance">
 
 #### A 360 dp phone
 

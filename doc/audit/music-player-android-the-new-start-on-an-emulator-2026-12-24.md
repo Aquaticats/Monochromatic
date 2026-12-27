@@ -17,7 +17,8 @@ All music was invented.
 
 Point:
 songs in trash folders are no tracks.
-The app does not do what it should.
+
+#### The app does not do what it should
 
 Repeat it:
 
@@ -52,7 +53,8 @@ A file trashed by another app was not tried.
 
 Point:
 focus inside the Undo message holds its time.
-The app does not do what it should with TalkBack.
+
+#### The app does not do what it should with TalkBack
 
 Repeat it:
 
@@ -83,7 +85,8 @@ and TalkBack's focus is neither.
 
 Point:
 which messages come as a system notification.
-The app does not do what it should.
+
+#### The app does not do what it should
 
 Repeat it:
 
@@ -143,7 +146,8 @@ Enter on Undo brought the track back.
 
 Point:
 what TalkBack reads.
-The app does not do what it should.
+
+#### The app does not do what it should
 
 On a first start TalkBack's first focus is the empty strip where the folder letters go,
 and the next swipe lands on the empty folder column,

@@ -199,13 +199,13 @@ from the instrumented engine's ten-second windows:
 
 ## The ranked list now
 
-1. A gap in the music while an Android foreground service measures.
+1. **A gap in the music while an Android foreground service measures**.
    Mended on 2026-12-25:
    its threads run at a lower priority than the music (nice 9),
    and its reads take turns behind what is heard
    (`rust/src/measuring_reads_take_turns.rs`).
    On a Pixel 6 no underrun was counted.
-2. A slow start on Android when an unmeasured song is tapped.
+2. **A slow start on Android when an unmeasured song is tapped**.
    The estimate now takes the bytes the engine holds or is reading:
    the engine lists its held playing and next files by device,
    inode,
@@ -241,7 +241,7 @@ from the instrumented engine's ten-second windows:
    3.267 and 6.410 ms after,
    three runs each.
    No phone figures here.
-3. A measuring reader keeps its song's turn on a card that pays for every file change.
+3. **A measuring reader keeps its song's turn on a card that pays for every file change**.
    Android's charging job reads several files at once;
    an earlier imitated-card run took 2,323 ms with four readers against 1,100 ms with one.
    Now a reader keeps the drive while it keeps asking for the next piece of its song,
@@ -280,11 +280,11 @@ from the instrumented engine's ten-second windows:
    `a_reader_that_ends_early_lets_the_others_go_on`
    and `a_reader_whose_memory_is_full_lets_the_others_go_on`
    in `package/music-player/android-app/rust/src/measuring_reads_keep_the_drive_tests.rs`.
-4. A warm phone on battery while the player is open.
+4. **A warm phone on battery while the player is open**.
    From `THERMAL_STATUS_MODERATE` on the app measures with one thread (`PlayerInFront.kt`);
    on a Pixel 6 that was 34 to 71 songs a minute.
    The foreground service has no charging rule.
-5. A cloud library downloaded while the app runs.
+5. **A cloud library downloaded while the app runs**.
    D165 already accepted this download.
    A quit now raises one shared quit sign as soon as the quit is asked for
    (`desktop-app/src/engine_quit_from_any_thread.rs::EngineQuit::quit` calls

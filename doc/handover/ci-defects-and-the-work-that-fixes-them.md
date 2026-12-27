@@ -134,9 +134,8 @@ Being worked on:
   What is open:
   the time of the first long run of `main` against the 813 and 408 seconds measured in run 52087038391.
 - **Both product releases test on ARM64 Linux too** since 2026-12-27T09:09-05:00.
-  One desktop test of the player is red there and is itself at fault;
-  the player's session mends it before the next release that is no alpha
-  (`fix/music-player-the-film-stretch-test-decides-by-state`).
+  What is open:
+  the first ARM64 run with the mended film test of the player (f58f99bf0e2).
 - **The guard inspections of the source navigator run at night** since 2026-12-27T05:47-05:00,
   for the cases whose code or test changed.
   The first nightly run (52099269565) went over all 580 cases in 40 to 72 minutes a leg and found 53 red.

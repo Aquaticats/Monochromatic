@@ -225,7 +225,7 @@ emulator-5684,
 release APK sha256 `9191a88cecc4f0a06cceed8184c203ded762d2269fa5c67e1e1870a6ebb15795`)
 both outages were run again with the round 1 script.
 
-- Audio server away 20 s while playing.
+- **Audio server away 20 s while playing**.
   `setprop ctl.stop audioserver` at 02:35:05.057;
   sound stopped at 02:35:05.181.
   `AAudioStream_close(s#5) called` at 02:35:06.532 (1.016 s after the stop:
@@ -239,7 +239,7 @@ both outages were run again with the round 1 script.
   notifications were empty,
   and the position moved on after the return (6056 ms at 02:35:36).
   The sound came back by itself.
-- Audio server away 65 s while playing.
+- **Audio server away 65 s while playing**.
   `setprop ctl.stop audioserver` at 02:32:22.127;
   sound stopped at 02:32:22.262.
   `AAudioStream_close(s#2) called` at 02:32:23.167 (1.040 s after the stop);
@@ -252,7 +252,7 @@ both outages were run again with the round 1 script.
   at 02:32:31.673 UI showed `Pause` with position 1642 ms and no notification;
   the position moved on after the return (6468 ms in the next snapshot).
   The sound came back by itself.
-- Audio server away 20 s and 65 s while paused.
+- **Audio server away 20 s and 65 s while paused**.
   MediaSession stayed `PAUSED(2)` (860 ms and 872 ms before and after),
   UI showed `Play`,
   no notification appeared and no lost-output line was logged;
@@ -274,7 +274,7 @@ and the sound returned by itself after the server came back.
 The 1 s `SETTLE_AFTER_LOSS` was long enough in every measured wired pull:
 the becoming-noisy pause arrived 0.130 s after the system broadcast.
 The mend's one second is a choice of the coordinating session.
-Written by Claude.
+This is **written by Claude**.
 
 ## What this run did not show
 

@@ -8,13 +8,13 @@ The design was changed for each finding;
 only the button in Settings that removes the cache was not taken up,
 since deleting the hidden folder does it.
 
-Review of `~/Monochromatic/doc/planning/music-player-cache-in-the-music-folder.md`,
-most serious first.
+**Review of `~/Monochromatic/doc/planning/music-player-cache-in-the-music-folder.md`,
+most serious first**.
 Line numbers are the design's.
 Nothing was changed or run beyond reads and searches.
 
-1\.
-Facts carry no measurement identity or kind (lines 87-95).
+**1.
+Facts carry no measurement identity or kind (lines 87-95)**.
 - Sequence:
   A phone measures with `android:symphonia-0.6+opus-rev-…` and the desktop with `desktop:…` (`android-app/rust/src/service_run.rs:49`,
   `desktop-app/src/peakcache.rs:113`).
@@ -33,8 +33,8 @@ Facts carry no measurement identity or kind (lines 87-95).
   no levels cross them,
   which contradicts lines 355-356.
 
-2\. "A complete look" deletes facts that are still wanted (lines 96-97,
-110-115).
+**2. "A complete look" deletes facts that are still wanted (lines 96-97,
+110-115)**.
 - Sequences:
   - `Music/Artist` is opened and uses the cache in `Music`.
     A complete look at the opened folder removes every fact outside `Artist`.
@@ -50,10 +50,10 @@ Facts carry no measurement identity or kind (lines 87-95).
   Remove only inside the subtree that was listed with no error.
   Mark records as gone and keep the levels until compaction after a later complete look agrees.
 
-3\.
+**3.
 A torn record can cost the whole file,
 or everything written afterwards (lines 382-389,
-450-456).
+450-456)**.
 - Sequence A:
   The app is killed or the disk fills mid-append.
   At the next launch it appends after the half record.
@@ -71,8 +71,8 @@ or everything written afterwards (lines 382-389,
   truncate to the last good record or write a new numbered file.
   Say what happens with a bad record in the middle.
 
-4\.
-Two writers can share one random number (lines 78-80).
+**4.
+Two writers can share one random number (lines 78-80)**.
 - Sequences:
   - Android Auto Backup or device transfer carries the number to a new phone while the old one stays in use.
     `allowBackup` is true,
@@ -92,8 +92,8 @@ Two writers can share one random number (lines 78-80).
   Define which file names are read,
   so that conflict copies are either read or ignored on purpose.
 
-5\.
-Matching on size and time alone uses wrong levels (lines 87-89).
+**5.
+Matching on size and time alone uses wrong levels (lines 87-89)**.
 - Sequence:
   On FAT,
   or with whole-second or album-stamped times,
@@ -107,9 +107,9 @@ Matching on size and time alone uses wrong levels (lines 87-89).
   as `truepeak-core` already does for coarse times (privacy design,
   section 5).
 
-6\.
+**6.
 The fallback check opens files one by one (lines 81-89,
-120-121).
+120-121)**.
 - Sequence:
   A library is copied or synced without preserving times,
   or a FAT card is read with a shifted zone.
@@ -132,9 +132,9 @@ The fallback check opens files one by one (lines 81-89,
   It holds only measured tracks (line 100),
   so it cannot be the list as written.
 
-7\.
+**7.
 The listening state has no working rule (lines 98-105,
-357).
+357)**.
 - Sequence:
   The computer has an old state of its own.
   You listen on the phone and sync.
@@ -162,10 +162,10 @@ The listening state has no working rule (lines 98-105,
   The owner's words decide only that the listening state stands there readable,
   not which device's state is used.
 
-8\.
+**8.
 Levels measured while writing fails are stranded (lines 108-109,
 120-121,
-286-311).
+286-311)**.
 - Sequence A:
   The drive is full,
   levels go "in this app",
@@ -183,12 +183,12 @@ Levels measured while writing fails are stranded (lines 108-109,
   Persist pending records in the app folder and append them at the next successful write.
   Mark carry-over done only after the old store opened and the results were written.
 
-9\.
+**9.
 Deleted music stays named,
 and nobody is told in the writable case (lines 96-97,
 116,
 363,
-423-431).
+423-431)**.
 - Sequence:
   A track is deleted.
   Its record stays in the appended file until compaction.
@@ -211,7 +211,7 @@ and nobody is told in the writable case (lines 96-97,
   Widen the open question to copied and synced folders,
   not just shared ones.
 
-10\. "Use the cache of the dir above" is underspecified (lines 110-117).
+**10. "Use the cache of the dir above" is underspecified (lines 110-117)**.
 - Sequences:
   - `Music/Artist` was opened first and has its own cache.
     Looking upward from it,
@@ -227,10 +227,10 @@ and nobody is told in the writable case (lines 96-97,
   Stop at the mount point and at the home folder.
   Say that lower caches are noticed only during a listing that happens anyway.
 
-11\.
+**11.
 Several notices name causes the app cannot know (lines 188-197,
 232-268,
-319-326).
+319-326)**.
 - Sequences:
   - Read-only storage and a provider that takes no files both lack `FLAG_DIR_SUPPORTS_CREATE`.
     The first gets "Files from this app can be played".
@@ -249,8 +249,8 @@ Several notices name causes the app cannot know (lines 188-197,
 - Smaller point:
   "A card that is taken out and put back keeps its grant" (line 474) rests only on an emulator `sm unmount`.
 
-12\.
-Other things two builders would do differently.
+**12.
+Other things two builders would do differently**.
 - The hidden folder's name,
   the file names,
   the header and version,

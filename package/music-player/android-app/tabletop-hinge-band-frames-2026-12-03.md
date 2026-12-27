@@ -1,6 +1,7 @@
 # The tabletop hinge band, measured frame by frame (2026-12-03)
 
-Unapproved and non-final.
+## Unapproved and non-final
+
 A writer round on Pi took these frames and this measurement;
 no owner has reviewed them.
 
@@ -100,8 +101,8 @@ so the names list put its next cell on the band.
 
 ### `fold-tabletop-04-search-results-text-on-the-band-before-the-window-local.png`
 
-This frame is the defect the brief reported,
-reproduced.
+**This frame is the defect the brief reported,
+reproduced**.
 The same window,
 the same posture and the query `lan`,
 taken from the tree as it stood before this round's `PlayerHost` change.

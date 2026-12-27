@@ -206,7 +206,7 @@ impl ReadAhead {
         // const identity = FileIdentity.ofFile(file);
         // ```
         let identity = FileIdentity::of_file(&file);
-        return self.play_held(token, Box::new(file), length, identity, true);
+        return self.play_held(token, Box::new(file), length, identity);
     }
 
     /// The held file of the track that is about to be heard.
@@ -219,7 +219,7 @@ impl ReadAhead {
         drive: Box<dyn Drive>,
         length: Option<u64>,
     ) -> HeldSource {
-        return self.play_held(token, drive, length, None, false);
+        return self.play_held(token, drive, length, None);
     }
 
     /// [`ReadAhead::play`] with an open file's identity when the caller has one.
@@ -229,7 +229,6 @@ impl ReadAhead {
         drive: Box<dyn Drive>,
         length: Option<u64>,
         identity: Option<FileIdentity>,
-        start_bounded: bool,
     ) -> HeldSource {
         let room = self.room();
         let mut known: Option<Kept> = None;
@@ -256,7 +255,6 @@ impl ReadAhead {
                 known_kept
             }
             None => {
-                let _ = start_bounded;
                 let held = start_held(drive, room);
                 // What:     `register(identity, &held)` lists the new held file under the open file's
                 //           identity; `&held` lends it for the weak pointer.
@@ -510,7 +508,7 @@ impl ReadAhead {
         length: Option<u64>,
         identity: Option<FileIdentity>,
     ) -> HeldSource {
-        return self.play_held(token, drive, length, identity, false);
+        return self.play_held(token, drive, length, identity);
     }
 
     /// The playing and the next held file,

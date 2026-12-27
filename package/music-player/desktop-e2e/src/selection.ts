@@ -19,7 +19,7 @@
 /**
  The sessions of a run, in the order they run.
  */
-export type SessionName = 'auto-play' | 'dialog' | 'memory' | 'merged' | 'music-folder-cache' | 'narrow' | 'quit' | 'states' | 'text-size' | 'visual' | 'wide';
+export type SessionName = 'auto-play' | 'dialog' | 'ffprobe' | 'memory' | 'merged' | 'music-folder-cache' | 'narrow' | 'quit' | 'states' | 'text-size' | 'visual' | 'wide';
 
 /**
  The group prefixes that bring a session into a filtered run.
@@ -102,6 +102,10 @@ export const SESSION_RULES: readonly SessionRule[] = [
   {
     name: 'merged',
     prefixes: ['merged',],
+  },
+  {
+    name: 'ffprobe',
+    prefixes: ['ffprobe',],
   },
 ];
 

@@ -28,7 +28,8 @@ export const VIEW_DESCRIPTIONS: Readonly<Record<ViewName, string>> = {
   library: 'the two-pane library with a track playing, its rows carrying their lengths and true peaks',
   search: 'the Search page over a query that matches several invented titles and folders',
   'search-none': 'the Search page over a query that matches nothing, with the page\'s own status text',
-  settings: 'the Settings list beside the template editor, with Templates, Playback, Appearance, Memory and About',
+  settings:
+    'the Settings list beside the template editor, with Templates, Playback including the Volume row, Appearance, Memory and About',
   licenses: 'the notices opened from Settings, beside the list when both panes fit',
   menu: 'the track menu opened from the keyboard',
 

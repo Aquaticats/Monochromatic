@@ -1,7 +1,7 @@
 # Device metrics: Pixel 9 Pro Fold
 
-Do not invent these numbers,
-and do not put invented ones into question options.
+**Do not invent these numbers,
+and do not put invented ones into question options**.
 Both mistakes were made in phase one (see review-notes.md #2).
 
 ---
@@ -233,10 +233,10 @@ A future capture must first confirm the same AVD theme state or deliberately upd
 
 ## Layout implications (these are the point)
 
-1. The inner display is essentially square and slightly taller than wide.
+1. **The inner display is essentially square and slightly taller than wide**.
     It is not a landscape tablet.
     Every mockup drawn at 924×600 was wrong in structure.
-2. The hinge is vertical in portrait.
+2. **The hinge is vertical in portrait**.
     Each physical screen half is **426 × 883dp** at the measured AVD density.
     The previous player prototype placed two 414dp panes around a fixed 24dp blank stripe.
     E2 replaces that mistaken **informational clearance** with `max(min_padding, crease_width)` in physical space.
@@ -264,7 +264,7 @@ A future capture must first confirm the same AVD theme state or deliberately upd
  not mandatory Search colors.
     Android-owned system bars are captured as rendered,
  not repositioned by the app.
-4. The physical cover is taller and narrower than the older 390 × 844dp phone mock.
+4. **The physical cover is taller and narrower than the older 390 × 844dp phone mock**.
     On this AVD its 1080 × 2424px active panel is about 443 × 994dp at 390dpi;
     judge visible row count from the native captures,
     not the earlier 411dp estimate.

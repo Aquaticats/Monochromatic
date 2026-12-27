@@ -3,7 +3,7 @@
 The released 0.2.1-alpha.4 desktop file was used for the remaining paths,
 and nothing seen in three rounds stands against its publication.
 
-Written by Claude.
+This is **written by Claude**.
 The requirements are the project's own,
 from [changelog 0.2.1-alpha.4](../../package/music-player/changelog/0.2.1-alpha.4.md) and decisions D188 and D189 in
 [decisions](../../package/music-player/design/decisions.md).

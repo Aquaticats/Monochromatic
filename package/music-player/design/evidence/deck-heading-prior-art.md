@@ -1,7 +1,7 @@
 # Where music players break long names
 
-For the [deck heading study](../questions/deck-heading-edges.html),
-preserve words before evening up lines.
+**For the [deck heading study](../questions/deck-heading-edges.html),
+preserve words before evening up lines**.
 A name like `RadioTransmissionArchive` has useful breaks at the starts of `Transmission` and `Archive`.
 A cut halfway through `Transmission` costs the reader a recognizable word.
 If even the best break leaves too little room,
@@ -35,7 +35,7 @@ We did not run the other players.
 Codex checked the following primary references and verified the target sections in `agent-browser`.
 They cover different parts of the problem.
 
-- Find words and phrases.
+- **Find words and phrases**.
   [Unicode line breaking][alphabetic] normally keeps alphabetic runs together.
   For names without spaces,
   [Apache Commons Lang][camel] shows a useful refinement.
@@ -47,19 +47,19 @@ They cover different parts of the problem.
   [Compose phrase breaks][phrase] can keep words in the same phrase together.
   This is a language-sensitive choice.
   A change of script alone does not establish a word boundary.
-- Choose a layout.
+- **Choose a layout**.
   [Compose balanced breaking][balanced] and the [CSS Text draft][balance]
   provide examples of selecting breaks across a paragraph.
   Try changing both column widths and the line breaks together before [adjusting letter spacing][tracking].
   The [CSS emergency wrapping rule][anywhere] protects grapheme clusters even if a word cannot fit.
   It gives a useful lower bound for handling combined accents or emoji sequences.
-- Keep useful endings.
+- **Keep useful endings**.
   [Pango][middle] and VLC both offer middle ellipsis.
   Neither reference promises a cut between words.
   [Compose on Android][overflow] falls back to clipping for multiline middle ellipsis.
   A two-line column therefore needs an explicit choice of the visible beginning and end.
   Retain the full names for accessibility.
-- Check the ink.
+- **Check the ink**.
   Android's [drawing bounds][bounds] describe actual glyphs in a layout from API 35.
   A box around the whole layout cannot verify each individual line.
   On the test images,

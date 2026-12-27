@@ -583,7 +583,7 @@ unapproved):
   the player wrote no line about the song,
   and its last `ui_state` stayed at the same row (folder "Opened songs",
   current index 0).
-- Show in file manager stays out for a lent song.
+- **Show in file manager stays out for a lent song**.
   Today `src/ui_files.rs:144-148` runs `xdg-open` on the song's parent folder;
   inside the Flatpak that `xdg-open` called `org.freedesktop.portal.OpenURI.OpenFile`
   with an fd to the lent folder (seen on the private bus),
@@ -799,12 +799,12 @@ and a named pipe that hands them to a running player.
 
 Ways for Explorer:
 
-1. `DropTarget`.
+1. **`DropTarget`**.
    All files at once,
    no limit,
    one process.
    Costs COM code and a class id in the registry.
-2. Command verb with `Player` and a gathering pause.
+2. **Command verb with `Player` and a gathering pause**.
    Little code.
    At most 100 songs,
    one process for each,
@@ -860,7 +860,7 @@ Built as (**Written by Claude**):
   so playing goes on after the activity's stack is gone
   (to be tried:
   swipe the app away while the second song is still to come).
-- Is the song in a folder the player was given?
+- **Is the song in a folder the player was given**?
   For each kept tree of the same authority,
   build the document address under that tree and query it.
   The provider refuses a document outside the tree.
@@ -951,7 +951,8 @@ Built from this (**Written by Claude**):
 
 ## The virtual folder
 
-What it is.
+### What it is
+
 A list of the opened songs as the source,
 in place of a folder.
 Desktop:
@@ -975,7 +976,7 @@ Everything that works on the queue needs no change.
   "Opened songs",
   in the header,
   and as the folder line of the media controls (D160).
-- One page.
+- **One page**.
   Loose files sit on letter pages,
   and "In order" and "Shuffle the folder" stay on the current page.
   Opened songs on letter pages would play only those with the same first letter,
@@ -1308,11 +1309,11 @@ and a self-signed certificate.
   the program and the private place,
   with the session and settings in it.
   The measured levels beside the songs stay.
-- The player's notifications did not appear.
+- **The player's notifications did not appear**.
   The same unplayable file gave "Cannot play a file" from the plain program and nothing from the package.
   The player posts under an id of its own;
   posting under the package's identity was not tried.
-- Three songs opened at once reached one player with one of them.
+- **Three songs opened at once reached one player with one of them**.
   The manifest said `MultiSelectModel="Player"` and `%1`;
   one process started,
   with the last song.
@@ -1535,7 +1536,7 @@ D154 asks for it.
 
 Each is one run.
 
-1. Built.
+1. **Built**.
    The `common-folder` crate with its table of cases:
    one song,
    nested folders,
@@ -1543,7 +1544,7 @@ Each is one run.
    two mount points,
    the home folder,
    the root.
-2. Built.
+2. **Built**.
    Desktop:
    several paths,
    the common folder,
@@ -1731,12 +1732,12 @@ What was asked:
 D171 says the running player takes the songs.
 It says nothing of a start without any.
 
-1. One player for each person.
+1. **One player for each person**.
    Every start goes to the running one.
    Two folders can no longer sound side by side.
-2. Only songs go to the running one;
+2. **Only songs go to the running one;
    a start without them makes a second player,
-   as today.
+   as today**.
    On Linux this rules out `DBusActivatable`,
    which starts no process from the menu,
    so more than about 14,000 songs opened at once start nothing.
@@ -1786,20 +1787,20 @@ Who should?"
     a shortcut and registry entries,
     all removed under Installed apps.
     The plain program stays in the release and stores none of this.
-2.  A button in the player's Settings.
+2.  **A button in the player's Settings**.
     Nothing is written until you press it,
     and the same button takes it away.
     Stored:
     the shortcut and the registry entries.
     Delete the program without pressing it first and they stay.
-3.  A Windows package.
+3.  **A Windows package**.
     One install window,
     and removing it takes everything,
     your settings included.
     It needs a certificate that costs money each month or year,
     or the Store,
     and work before notifications and several songs behave again.
-4.  Nothing.
+4.  **Nothing**.
     To open songs with it you find the program yourself under "Open with".
     The panel keeps saying "Unknown app".
     The player writes nothing for this.

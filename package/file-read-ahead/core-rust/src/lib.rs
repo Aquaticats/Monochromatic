@@ -300,20 +300,28 @@ impl HeldFile {
         return self.handle.shared.lock().is_whole();
     }
 
+    /// Whether the reading thread has no piece to read now:
+    /// every piece the room allows is in memory or the file is whole,
+    /// and no reader waits for a missing piece.
+    #[must_use]
+    pub fn has_nothing_to_read(&self) -> bool {
+        return self.handle.shared.lock().next_to_read().is_none();
+    }
+
     /// How many bytes the file may hold now.
     #[must_use]
     pub fn room_bytes(&self) -> usize {
         return self.handle.shared.lock().room_bytes;
     }
 
-    /// How many bytes the file gets once its first piece opened it,
-    /// before it starts with only a few pieces.
+    /// How many bytes the file gets before a container limits its room,
+    /// such as a film's stretch.
     #[must_use]
     pub fn full_room_bytes(&self) -> usize {
         return self.handle.shared.lock().full_room_bytes;
     }
 
-    /// Sets the room the file gets once its first piece opened it.
+    /// Sets the room the file gets before a container limits it.
     pub fn set_full_room_bytes(
         &self,
         full_room_bytes: usize,

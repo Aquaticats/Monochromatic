@@ -268,132 +268,124 @@ What stays in each app (the thin adapter):
 
 ## Key decisions
 
-### Move the pure UI-driving logic into Rust
+- **Move the pure UI-driving logic into Rust**.
+  Queue,
+   pagination,
+   relpath,
+   session,
+   shuffle,
+   and normalization become Rust in the core;
+   the Kotlin re-implementations are deleted.
+   This is the single source of truth that ends the drift.
 
-Queue,
- pagination,
- relpath,
- session,
- shuffle,
- and normalization become Rust in the core;
- the Kotlin re-implementations are deleted.
- This is the single source of truth that ends the drift.
+- **Bind Kotlin to Rust with UniFFI's JNI backend**.
+  Generated,
+   type-safe Kotlin bindings carry the structured snapshots (page lists,
+   track lists,
+   enums,
+   session) across the boundary,
+   replacing hand-written JNI marshaling.
+   This was the original port plan and is the foundation of the generation endgame.
+   The backend is `uniffi-bindgen-kotlin-jni`
+  (UniFFI 0.33.0,
+   tag committed 2026-11-25),
+   which generates JNI on both sides,
+   so there is no JNA:
+   the GrapheneOS unknown that made the port choose raw JNI on 2026-06-12 does not arise
+  ([the Android port decision][android-port-decision]).
+   Its README calls the backend experimental.
+   The [fork and ordering decisions][search-choices] cover the loader and both apps' text behavior.
+   On the host JVM the prototype measured the UniFFI `List<String>` append at 1,086 ms
+   against 972 ms through hand JNI for a million paths,
+   and typed UniFFI records added 0.5 to 0.8 ms to a 500-row search
+  (see [Prototype evidence](#prototype-evidence-2026-12-20)).
 
-### Bind Kotlin to Rust with UniFFI's JNI backend
+- **Unify the playback engine behind an `Output` trait**.
+  The decode-to-output worker becomes shared;
+   each platform implements only the output backend.
 
-Generated,
- type-safe Kotlin bindings carry the structured snapshots (page lists,
- track lists,
- enums,
- session) across the boundary,
- replacing hand-written JNI marshaling.
- This was the original port plan and is the foundation of the generation endgame.
- The backend is `uniffi-bindgen-kotlin-jni`
-(UniFFI 0.33.0,
- tag committed 2026-11-25),
- which generates JNI on both sides,
- so there is no JNA:
- the GrapheneOS unknown that made the port choose raw JNI on 2026-06-12 does not arise
-([the Android port decision][android-port-decision]).
- Its README calls the backend experimental.
- The [fork and ordering decisions][search-choices] cover the loader and both apps' text behavior.
- On the host JVM the prototype measured the UniFFI `List<String>` append at 1,086 ms
- against 972 ms through hand JNI for a million paths,
- and typed UniFFI records added 0.5 to 0.8 ms to a 500-row search
-(see [Prototype evidence](#prototype-evidence-2026-12-20)).
-
-### Unify the playback engine behind an `Output` trait
-
-The decode-to-output worker becomes shared;
- each platform implements only the output backend.
-
-### Share the encrypted peak cache in `truepeak-core`
-
-Both apps already use `truepeak_core::PrivacyCacheLibrary`,
- the encrypted segment store designed in [peak cache privacy design][peak-cache-privacy-design],
- which replaced the earlier Turso-backed plan;
- the session record keeps its plain fields and seals the selected track under the cache's library secret.
+- **Share the encrypted peak cache in `truepeak-core`**.
+  Both apps already use `truepeak_core::PrivacyCacheLibrary`,
+   the encrypted segment store designed in [peak cache privacy design][peak-cache-privacy-design],
+   which replaced the earlier Turso-backed plan;
+   the session record keeps its plain fields and seals the selected track under the cache's library secret.
 
 ## Design seams
 
-### Decode opener split
+- **decode opener split**.
+  `core::decode::open_media_source(Box<dyn MediaSource>, Hint)` is the shared tail (Android already factored this).
+   Each app keeps a thin opener:
+   desktop from a path,
+  Android from a borrowed file descriptor opened off a `content://` URI.
 
-`core::decode::open_media_source(Box<dyn MediaSource>, Hint)` is the shared tail (Android already factored this).
- Each app keeps a thin opener:
- desktop from a path,
-Android from a borrowed file descriptor opened off a `content://` URI.
+- **Output trait**.
+  `trait Output { fn reconfigure(&mut self, spec, playing) -> producer; fn set_playing(&mut self, playing); }`.
+   Desktop's PipeWire and cpal output and Android's AAudio stream each implement it;
+   the shared worker drives it.
+   Today neither side abstracts output.
 
-### Output trait
+- **UniFFI across the crate boundary,
+   confirmed by the 2026-12-20 prototype**.
+  Each shared crate carries feature-gated UniFFI derives and exports
+  (`#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]`,
+   off for desktop,
+   on for Android).
+   The JNI backend does not use library mode:
+   it parses the Rust sources of the top-level crate and its dependencies
+  (`uniffi_parse_rs`),
+   honoring the features Cargo enabled,
+   and `android-app/rust`'s `build.rs` generates the JNI scaffolding for all of them.
+   The prototype confirmed this with the Search crate:
+   a feature-gated derive in the dependency and an exported object,
+   with 98 moved desktop tests still passing in the new crate
+  ([prototype results][prototype-results]).
+   A feature turned off removes the export from both the scaffolding and the Kotlin.
 
-`trait Output { fn reconfigure(&mut self, spec, playing) -> producer; fn set_playing(&mut self, playing); }`.
- Desktop's PipeWire and cpal output and Android's AAudio stream each implement it;
- the shared worker drives it.
- Today neither side abstracts output.
+- **Generated code in the repo's builds**.
+  The scaffolding is `include!`d from `OUT_DIR` inside one module that holds only generated code,
+   with the approved allow beside its reason
+  ([owner answers, "The lint allow on the generated scaffolding"][owner-answers-lint],
+   [the scaffolding record](../../doc/troubleshooting/uniffi-jni-scaffolding-unsafe-op-in-unsafe-fn-in-edition-2024.md)):
+  `#[allow(unsafe_op_in_unsafe_fn, clippy::all, clippy::pedantic, clippy::restriction, clippy::nursery)]`.
+   The generated code trips edition 2024's `unsafe_op_in_unsafe_fn` 37 times,
+   and the repo runs clippy with `--deny warnings`.
+   The Kotlin is generated by the in-repo binary `musicplayer-kotlin-bindgen`
+  (`package/music-player/android-app/uniffi-bindgen`),
+   which calls `uniffi_bindgen_kotlin_jni::main()`;
+   step 3 of the shared Search plan is on `main`.
+   It is generated from the same sources the library is built from,
+   because UniFFI's checksum check is off for source-parsed bindings
+  (upstream issue 2932,
+   [the checksum record](../../doc/troubleshooting/uniffi-jni-source-parsed-bindings-check-no-api-checksums.md)),
+   so a stale binding would not be caught at load.
+   Release builds keep the generated classes from R8:
+   the scaffolding calls Kotlin lift functions by class,
+   name and descriptor,
+   and a shrunk build without keep rules fails on the first call
+  ([the R8 record](../../doc/troubleshooting/uniffi-jni-bindings-ship-no-r8-keep-rules.md)).
+   Settings for minSdk 26:
+   `java_8_compatible = true`
+  (no `java.lang.ref.Cleaner`,
+   no `reachabilityFence`,
+   both newer than API 26).
 
-### UniFFI across the crate boundary, confirmed by the 2026-12-20 prototype
+- **The UniFFI fork**.
+  The host binding test failed with a by-name load after the app loaded its private copy.
+   The catalog pins these three UniFFI entries:
+   `uniffi`,
+   `uniffi-bindgen-kotlin-jni` and `uniffi-bindgen-kotlin-jni-runtime`.
+   They point at the newest `mozilla/uniffi-rs` main revision recorded in `rust-catalog.toml`.
+   Note 2026-12-27:
+   the loader setting merged upstream as `2e66b4d8e031`.
+   Its `loader_function` setting calls the application loader without editing generated code.
+   The pins return to a crates.io release once 0.34 or a later release contains every fix the project uses.
 
-Each shared crate carries feature-gated UniFFI derives and exports
-(`#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]`,
- off for desktop,
- on for Android).
- The JNI backend does not use library mode:
- it parses the Rust sources of the top-level crate and its dependencies
-(`uniffi_parse_rs`),
- honoring the features Cargo enabled,
- and `android-app/rust`'s `build.rs` generates the JNI scaffolding for all of them.
- The prototype confirmed this with the Search crate:
- a feature-gated derive in the dependency and an exported object,
- with 98 moved desktop tests still passing in the new crate
-([prototype results][prototype-results]).
- A feature turned off removes the export from both the scaffolding and the Kotlin.
-
-### Generated code in the repo's builds
-
-The scaffolding is `include!`d from `OUT_DIR` inside one module that holds only generated code,
- with the approved allow beside its reason
-([owner answers, "The lint allow on the generated scaffolding"][owner-answers-lint],
- [the scaffolding record](../../doc/troubleshooting/uniffi-jni-scaffolding-unsafe-op-in-unsafe-fn-in-edition-2024.md)):
-`#[allow(unsafe_op_in_unsafe_fn, clippy::all, clippy::pedantic, clippy::restriction, clippy::nursery)]`.
- The generated code trips edition 2024's `unsafe_op_in_unsafe_fn` 37 times,
- and the repo runs clippy with `--deny warnings`.
- The Kotlin is generated by the in-repo binary `musicplayer-kotlin-bindgen`
-(`package/music-player/android-app/uniffi-bindgen`),
- which calls `uniffi_bindgen_kotlin_jni::main()`;
- step 3 of the shared Search plan is on `main`.
- It is generated from the same sources the library is built from,
- because UniFFI's checksum check is off for source-parsed bindings
-(upstream issue 2932,
- [the checksum record](../../doc/troubleshooting/uniffi-jni-source-parsed-bindings-check-no-api-checksums.md)),
- so a stale binding would not be caught at load.
- Release builds keep the generated classes from R8:
- the scaffolding calls Kotlin lift functions by class,
- name and descriptor,
- and a shrunk build without keep rules fails on the first call
-([the R8 record](../../doc/troubleshooting/uniffi-jni-bindings-ship-no-r8-keep-rules.md)).
- Settings for minSdk 26:
- `java_8_compatible = true`
-(no `java.lang.ref.Cleaner`,
- no `reachabilityFence`,
- both newer than API 26).
-
-### The UniFFI fork
-
-The host binding test failed with a by-name load after the app loaded its private copy.
- The catalog pins these three UniFFI entries:
- `uniffi`,
- `uniffi-bindgen-kotlin-jni` and `uniffi-bindgen-kotlin-jni-runtime`.
- They point at the newest `mozilla/uniffi-rs` main revision recorded in `rust-catalog.toml`.
- Note 2026-12-27:
- the loader setting merged upstream as `2e66b4d8e031`.
- Its `loader_function` setting calls the application loader without editing generated code.
- The pins return to a crates.io release once 0.34 or a later release contains every fix the project uses.
-
-### The UI reads snapshots per action, not per frame
-
-The controller rebuilds an immutable UI snapshot only on a user action or an engine event,
- and Compose observes it.
- So the core returns one snapshot per action across the boundary,
- which is the bounded cost that makes moving the state into Rust sound rather than a per-frame tax.
+- **The UI reads snapshots per action,
+   not per frame**.
+  The controller rebuilds an immutable UI snapshot only on a user action or an engine event,
+   and Compose observes it.
+   So the core returns one snapshot per action across the boundary,
+   which is the bounded cost that makes moving the state into Rust sound rather than a per-frame tax.
 
 ## Constraints that must not break
 
@@ -401,7 +393,7 @@ These are correctness contracts,
 not preferences.
 Breaking one breaks both apps.
 
-- Fingerprint bit-parity.
+- **Fingerprint bit-parity**.
   Both apps call the one `track_fingerprint` function in `truepeak-core`
   (XXH3-64 from `twox-hash` with the default seed 0,
    over a domain tag,
@@ -420,9 +412,9 @@ Breaking one breaks both apps.
   (Until 2026-10-14 this contract was `gxhash` major 3 plus an AES target feature in both `.cargo/config.toml` files;
    see `doc/decision/music-player-fingerprint-hash.md`.)
 
-- True-peak normalization:
+- **True-peak normalization:
    both apps are wrong today;
-   replace them with one adaptive algorithm.
+   replace them with one adaptive algorithm**.
   Neither implementation is correct.
    Desktop scans every track in full,
    wasteful for long content.
@@ -486,15 +478,15 @@ Breaking one breaks both apps.
       It saves 25709 decoded-audio seconds.
       That is 2.9% while keeping exact gain whenever it applies gain.
 
-- The audio-extension allowlist is shared,
-   the filesystem walk is not.
+- **The audio-extension allowlist is shared,
+   the filesystem walk is not**.
   Share the extension set
   and the predicate;
    the desktop keeps its recursive filesystem expansion,
    and Android keeps its SAF and MediaStore enumeration,
    both filtering through the shared allowlist.
 
-- The SAF permission grant stays in Kotlin.
+- **The SAF permission grant stays in Kotlin**.
   The chosen library root identity moves into the shared session,
    but the Android persistable-permission token management is a platform concern and stays in the adapter.
 
@@ -613,63 +605,57 @@ not just compile.
 Only real items belong here;
 an empty list is a valid state.
 
-### Search consistency
+- **Search consistency**.
+  Both apps read immutable parts and omit triple buckets
+  ([the shape decision][index-shape]).
+  Both use the crate's Unicode matching tables and ICU4X root order at primary strength
+  ([the ordering decision][search-choices]).
+  Folder names that tie break by code point.
+  Tied rail cells retain their first-seen order.
+  Android keeps a separate table of track URIs.
+  A replacement with an old library number would leave Search waiting for a matching table,
+  so the JNI surface checks the number against the snapshot it replaces.
 
-Both apps read immutable parts and omit triple buckets
-([the shape decision][index-shape]).
-Both use the crate's Unicode matching tables and ICU4X root order at primary strength
-([the ordering decision][search-choices]).
-Folder names that tie break by code point.
-Tied rail cells retain their first-seen order.
-Android keeps a separate table of track URIs.
-A replacement with an old library number would leave Search waiting for a matching table,
-so the JNI surface checks the number against the snapshot it replaces.
+- **UniFFI multi-crate generation**.
+  Resolved 2026-12-20 by the prototype:
+   the JNI backend generates scaffolding for every UniFFI crate the top-level crate depends on,
+   feature-gated derives included.
 
-### UniFFI multi-crate generation
+- **UniFFI's JNI backend is experimental**.
+  Its README opens with "This is an experimental crate for generating JNI-based Kotlin bindings."
+  ([the Android port decision][android-port-decision]).
+   The prototype hit one bug
+  (object methods taking `&[u8]` generate Kotlin that does not compile in 0.33.0;
+   fixed on upstream `main` on 2026-12-17,
+   unreleased) that Search does not need
+  ([the `&[u8]` record](../../doc/troubleshooting/uniffi-jni-object-method-taking-byte-slice-generates-uncompilable-kotlin.md)).
+   Numeric vectors cross as boxed Kotlin lists
+  ([the numeric-vector record](../../doc/troubleshooting/uniffi-jni-numeric-vectors-cross-as-boxed-kotlin-lists.md)),
+   and Search sends `List<String>`.
+   Known open upstream issue 3116 breaks callbacks from Rust-owned threads on Android
+  (`FindClass` there cannot see app classes);
+   Search makes no such call,
+   but the engine stages will if they push events from Rust threads
+  ([the `FindClass` record](../../doc/troubleshooting/uniffi-jni-findclass-from-rust-thread-misses-android-app-classes.md)).
+   The [fork decision][search-choices] covers the loader change.
 
-Resolved 2026-12-20 by the prototype:
- the JNI backend generates scaffolding for every UniFFI crate the top-level crate depends on,
- feature-gated derives included.
-
-### UniFFI's JNI backend is experimental
-
-Its README opens with "This is an experimental crate for generating JNI-based Kotlin bindings."
-([the Android port decision][android-port-decision]).
- The prototype hit one bug
-(object methods taking `&[u8]` generate Kotlin that does not compile in 0.33.0;
- fixed on upstream `main` on 2026-12-17,
- unreleased) that Search does not need
-([the `&[u8]` record](../../doc/troubleshooting/uniffi-jni-object-method-taking-byte-slice-generates-uncompilable-kotlin.md)).
- Numeric vectors cross as boxed Kotlin lists
-([the numeric-vector record](../../doc/troubleshooting/uniffi-jni-numeric-vectors-cross-as-boxed-kotlin-lists.md)),
- and Search sends `List<String>`.
- Known open upstream issue 3116 breaks callbacks from Rust-owned threads on Android
-(`FindClass` there cannot see app classes);
- Search makes no such call,
- but the engine stages will if they push events from Rust threads
-([the `FindClass` record](../../doc/troubleshooting/uniffi-jni-findclass-from-rust-thread-misses-android-app-classes.md)).
- The [fork decision][search-choices] covers the loader change.
-
-### The true-peak algorithm change
-
-Ratified by the benchmarked classifier above,
- but it still alters playback levels on both platforms and only modestly reduces decoded audio,
- because the local library is mostly already hot.
-
-### One UI description, two native UIs
-
-This is the "slint-or-jetpack" package's central bet and its hardest part.
- Slint and Jetpack Compose are different rendering models,
- so a shared UI description that produces idiomatic results on both is real research,
- and may land as a shared view-model plus per-platform view templates rather than full UI generation.
- The music-player refactor is scoped to reach a clean shared core and thin adapters first;
- extracting and publishing the UI package is the follow-on it is designed to enable.
-
-### Publishing
-
-Choosing a registry,
- an API stability policy,
- and a versioning cadence for the published UI package once a second Rust app depends on it alongside the music player.
+- **The true-peak algorithm change**.
+  Ratified by the benchmarked classifier above,
+   but it still alters playback levels on both platforms and only modestly reduces decoded audio,
+   because the local library is mostly already hot.
+- **One UI description,
+   two native UIs**.
+  This is the "slint-or-jetpack" package's central bet and its hardest part.
+   Slint and Jetpack Compose are different rendering models,
+   so a shared UI description that produces idiomatic results on both is real research,
+   and may land as a shared view-model plus per-platform view templates rather than full UI generation.
+   The music-player refactor is scoped to reach a clean shared core and thin adapters first;
+   extracting and publishing the UI package is the follow-on it is designed to enable.
+- **Publishing**.
+  Choosing a registry,
+   an API stability policy,
+   and a versioning cadence for the
+  published UI package once a second Rust app depends on it alongside the music player.
 
 ## Prototype evidence (2026-12-20)
 

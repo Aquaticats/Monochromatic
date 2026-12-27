@@ -1490,3 +1490,56 @@ fn long_text_rows_are_regular_and_short_values_stay_bold() {
             .any(|row| return row.kind == CELLS && cell_value(row, 0) == "short")
     );
 }
+
+/// A copy of invented-matroska.mka whose MuxingApp element is voided,
+/// so Symphonia refuses it and File details asks ffprobe.
+fn refused_matroska_copy() -> PathBuf {
+    let base = std::fs::read(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("fixture")
+            .join("invented-matroska.mka"),
+    )
+    .expect("the invented Matroska fixture is read");
+    let mut bytes = base;
+    let at = bytes
+        .windows(3)
+        .position(|window| return window == [0x4d, 0x80, 0x8d])
+        .expect("the MuxingApp element is in the fixture");
+    bytes[at..at + 16].fill(0);
+    bytes[at] = 0xec;
+    bytes[at + 1] = 0x8e;
+    let folder = crate::test_scratch::scratch_root()
+        .join(format!("refused-matroska-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).expect("the refused Matroska folder is made");
+    let path = folder.join("invented-matroska-refused.mka");
+    std::fs::write(&path, bytes).expect("the refused Matroska copy is written");
+    return path;
+}
+
+/// File details of a refused invented-matroska.mka copy shows the cells ffprobe gives.
+#[test]
+fn invented_matroska_file_details_reads_cells_from_ffprobe() {
+    if !music_player::audio_file_facts::ffprobe_installed() {
+        eprintln!("SKIPPED: no ffprobe is installed, so File details cannot ask it");
+        return;
+    }
+    let path = refused_matroska_copy();
+    let (app, host) = fresh_window_at(1200.0, 800.0);
+    show_details(&app, host.as_ref(), "invented-matroska-refused.mka", &path);
+    deliver_until_shown(&app);
+    let facts = flat_model_facts(&file_details_rows(&app));
+    for (label, value) in [
+        ("Format", "FLAC in Matroska, 16-bit"),
+        ("Sample rate", "44,100 Hz"),
+        ("Channels", "2 (stereo)"),
+        ("Title", "Invented title"),
+    ] {
+        assert!(
+            facts
+                .iter()
+                .any(|found| return found.0 == label && found.1 == value),
+            "{label} is {value}: {facts:?}"
+        );
+    }
+    let _ = std::fs::remove_dir_all(path.parent().expect("the scratch folder"));
+}

@@ -610,7 +610,7 @@ Outside those rows:
   that it is the names rests on reading `FolderPickerPane.kt`.
 - The media session,
   the framework and the rest hold 1.1 to 1.5 MB.
-- The media session's queue rows were not counted.
+- **The media session's queue rows were not counted**.
   "Shuffle all folders" was tapped at rest,
   but the player was asked for no rows,
   so the plan's 813 bytes a row remains the JVM probe's figure.
@@ -814,8 +814,8 @@ a million come from the test provider in
 100,000 songs hold.
 Nothing was killed or refused memory.
 
-A million songs do not,
-still.
+**A million songs do not,
+still**.
 With all four mends on `859b787d760` the first start at 1,000,000 holds longer,
 but measuring at 256 MB runs out of memory in `SafTreeSource.scanDirectory` inside `CursorWrapper.moveToNext`,
 as the table below says.
@@ -1133,7 +1133,7 @@ about two seconds.
 
 ## Open
 
-- Nothing was counted on a phone.
+- **Nothing was counted on a phone**.
   The counts are a computer's JVM;
   Android's runtime lays objects out differently.
   Count on a device after step 13.
