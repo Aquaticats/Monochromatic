@@ -10,7 +10,10 @@
 import { randomUUID, } from 'node:crypto';
 
 import type { HostOs, } from './config.ts';
-import { hostCommandFailureDetail, } from './host-command-failure-detail.ts';
+import {
+  hostCommandFailureDetail,
+  hostFileReadFailureDetail,
+} from './host-command-failure-detail.ts';
 import { runOnHost, } from './ssh-command-run.ts';
 
 //region Paths
@@ -309,7 +312,7 @@ export async function readHostBytes({
     },),
   },);
   if (answer.status !== 0) {
-    throw new Error(`reading ${path} on host ${alias} failed with status ${String(answer.status,)}${hostCommandFailureDetail(answer,)}`,);
+    throw new Error(`reading ${path} on host ${alias} failed with status ${String(answer.status,)}${hostFileReadFailureDetail(answer,)}`,);
   }
   return Buffer.from(
     answer.stdout,

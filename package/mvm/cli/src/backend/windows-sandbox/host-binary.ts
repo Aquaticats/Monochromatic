@@ -5,7 +5,10 @@
  @module
  */
 
-import { hostCommandFailureDetail, } from '../hosts/host-command-failure-detail.ts';
+import {
+  hostCommandFailureDetail,
+  hostFileReadFailureDetail,
+} from '../hosts/host-command-failure-detail.ts';
 import {
   runOnHost,
   type HostCommandAnswer,
@@ -177,7 +180,7 @@ export async function readHostBinary({
     script,
   },);
   if (answer.status !== 0) {
-    throw new Error(`reading ${path} on host ${alias} failed with status ${String(answer.status,)}${hostCommandFailureDetail(answer,)}`,);
+    throw new Error(`reading ${path} on host ${alias} failed with status ${String(answer.status,)}${hostFileReadFailureDetail(answer,)}`,);
   }
   /**
    Trimmed base64 the script printed.

@@ -40,3 +40,27 @@ export function hostCommandFailureDetail({
     return '';
   return `: ${excerptOfCommandOutput(maskProviderTokens({ text: said, },),)}`;
 }
+
+/**
+ Builds the quoted host text after a failed read of a file: only its standard
+ error. The standard output of such a read is what the file holds, and a read
+ that broke in the middle would put half of a key into an error message.
+
+ @param stderr - standard error the failed read answered
+
+ @returns the text after a colon and space, or empty text when the host said nothing
+
+ @example
+ ```ts
+ hostFileReadFailureDetail({ stderr: 'cat: id_ed25519: Input/output error', stdout: 'half of the key' });
+ // ': cat: id_ed25519: Input/output error'
+ ```
+ */
+export function hostFileReadFailureDetail({
+  stderr,
+}: {
+  readonly stderr?: string;
+  readonly stdout?: string;
+},): string {
+  return hostCommandFailureDetail(stderr === undefined ? {} : { stderr, },);
+}
