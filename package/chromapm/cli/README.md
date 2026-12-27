@@ -196,6 +196,8 @@ only when its bytes change.
 It never writes a folder outside the checkout,
 a folder holding a line break,
 or one holding a colon.
+A shell hook finds the checkout from the current folder upwards,
+looking for the nearest folder that holds `.chromapm/environment.list`.
 
 A checkout's plan names folders that are not chromapm's own in `environment.folders`,
 a list of checkout-relative paths.
@@ -226,24 +228,43 @@ a `*` matches only existing folders.
 
 What this computer allows is kept in the person's state folder,
 `${XDG_STATE_HOME:-$HOME/.local/state}/monochromatic-dev/allowed-lists`.
-Each line of that file holds the SHA-256 hash of the list's exact bytes,
-a tab,
-and the physical path of the checkout:
-`<hash><tab><absolute checkout path>`.
-`chromapm install` records the list it just wrote,
+For a checkout whose physical path is `/home/me/project`,
+its allowed copy is the file
+`.../allowed-lists/home/me/project/list`.
+The physical path of the checkout is laid out as folders below `allowed-lists`,
+with its leading `/` left out,
+and the file inside that folder is named `list`.
+The file holds a copy of the exact bytes of `.chromapm/environment.list` that a person allowed.
+A shell hook compares the two files byte for byte,
+so a list counts only when the two files are the same.
+The hook needs no hash,
+no program and no search in a common record file.
+The folders from `monochromatic-dev` down to the copy are mode `0700`,
+the `list` file is mode `0600`,
+and the copy is written in one step,
+through a temporary beside it and a rename.
+Two installs at the same time in different checkouts write different files,
+so each copy stays and no lock is needed.
+A path laid out this way has no name length limit of its own,
+and a tab or any other character a folder name may hold is no problem.
+`chromapm install` copies the list it just wrote to the checkout's allowed copy,
 so running `install` in a checkout allows that checkout's list.
-A list that came with a downloaded project and was not written by `install` here is not recorded,
+A list that came with a downloaded project and was not written by `install` here has no allowed copy,
 so its folders do not follow `cd` until a person allows it.
-`chromapm allow` shows every folder in the list in plain words,
+`chromapm allow` finds the checkout from the current folder upwards,
+by the nearest folder that holds `.chromapm/environment.list`,
+so it works in a downloaded project that has only that file and no `chromapm.plan.jsonc`.
+It shows every folder in the list in plain words,
 asks for a yes or no answer,
-and records the hash and the checkout path on a yes;
+and copies the list bytes to the checkout's allowed path on a yes;
 `chromapm allow --yes` answers for a script without asking.
-`chromapm forbid` removes every record of this checkout,
-whatever hash its list had when it was allowed.
+`chromapm forbid` finds the checkout the same way,
+removes its allowed `list` file,
+and removes the folders below `allowed-lists` that are empty then.
 pnpm has no verb for allowing or forbidding a folder list,
 so these two names stand outside the pnpm-named verbs.
 This does not protect against a program that already runs as the person,
-which can change the list or this record itself.
+which can change the list or the allowed copy itself.
 
 ## The C library the Linux archive needs
 
