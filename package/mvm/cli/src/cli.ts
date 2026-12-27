@@ -204,8 +204,7 @@ async function dispatch(): Promise<void> {
     kind,
   },);
 
-  if (args.cmd
-    === 'create') {
+  if (args.cmd === 'create') {
     /**
      The floors this create set, empty when it set none.
      */
