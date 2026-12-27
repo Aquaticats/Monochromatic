@@ -50,14 +50,14 @@ and needs a registered Canadian entity and its D-U-N-S number,
 which is free and can take several business days
 ([the runbook](../../package/music-player/desktop-app/HANDOVER.macos-signing-credentials.md)).
 
-- **Later.**
+- Later.
   The runbook stays ready,
   and trials that need a signed build wait.
   For it:
   no fee and no paperwork yet.
   Against it:
   macOS warns everybody who opens the app.
-- **Start now.**
+- Start now.
   The owner follows the runbook,
   after a session has brought its old `mise` commands up to date.
   For it:
@@ -65,7 +65,7 @@ which is free and can take several business days
   Against it:
   the yearly fee,
   the paperwork and some days of waiting.
-- **Never sign.**
+- Never sign.
   The signing code goes.
   For it:
   less to maintain.

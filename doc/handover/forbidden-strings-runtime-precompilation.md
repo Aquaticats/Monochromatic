@@ -158,47 +158,47 @@ measure an unchanged-build run-to-run band and use a positive control.
 
 The user selected all recommended options in grill round 1.
 
-- **Q1,
-   public scope**:
+- Q1,
+   public scope:
   add a supported scanner capability and wire it automatically in this monorepo.
   Q13 later established that external consumers receive read-write caching by default.
-- **Q2,
-   authority**:
+- Q2,
+   authority:
   text is always authoritative.
   Compiled data is disposable and may be used only after proving it corresponds to current text.
-- **Q3,
-   cost placement**:
+- Q3,
+   cost placement:
   eager compilation belongs at rule-generation time rather than on an ordinary commit scan.
-- **Q4,
-   confidentiality**:
+- Q4,
+   confidentiality:
   treat compiled artifacts as sensitive as their source.
   Binary encoding is not a confidentiality boundary.
-- **Q5,
-   completion evidence**:
+- Q5,
+   completion evidence:
   require semantic parity and measured large-list cached performance against the documented
   sub-100 ms pre-commit objective.
 
 ### Cache mechanics
 
-- **Q6,
-   cache location**:
+- Q6,
+   cache location:
   derive a per-user cache location rather than accepting a separate artifact path or using a
   repository-adjacent sibling convention.
-- **Q7,
-   artifact shape**:
+- Q7,
+   artifact shape:
   use one self-validating envelope containing a magic marker,
   schema and compatibility data,
   source-content SHA-256,
   rule identities,
   and serialized `RegexSet` bytes.
-- **Q8,
-   invalid artifact**:
+- Q8,
+   invalid artifact:
   emit a redacted warning,
   compile authoritative text,
   and continue with a correct scan.
   An unusable cache must never produce a false-clean scan.
-- **Q9,
-   compilation interface**:
+- Q9,
+   compilation interface:
   add a dedicated subcommand:
 
   ```text
@@ -207,51 +207,51 @@ The user selected all recommended options in grill round 1.
 
   The command derives the user-cache destination.
   It does not scan files or add the built-in baseline.
-- **Q10,
-   eager plus recovery**:
+- Q10,
+   eager plus recovery:
   file-enforcer invokes `compile-rules` eagerly when it generates this repository's runtime text.
   Scan mode also writes a repaired cache after compiling a missing or invalid artifact.
-- **Q11,
-   permissions**:
+- Q11,
+   permissions:
   enforce owner-only permissions for sensitive local representations where the platform supports them.
   The intended Unix modes are `0600` for `forbidden-strings.append.local.txt`,
   `.cache/forbidden-strings.rules.txt`,
   and the compiled artifact.
   The committed shared appendix remains `0644`.
-- **Q12,
-   concurrent writers**:
+- Q12,
+   concurrent writers:
   use source recheck plus same-directory temporary-file creation,
   flush,
   and atomic replacement.
   Do not add a persistent artifact lock.
   Concurrent writers may duplicate compilation,
   but readers must see only complete self-validating artifacts.
-- **Q13,
-   cache activation**:
+- Q13,
+   cache activation:
   read-write caching is the default and has no opt-out.
   Every runtime-rules scan checks the derived cache and attempts repair after a miss or rejection.
   `compile-rules` remains the eager explicit operation.
-- **Q14,
-   cross-platform cache root**:
+- Q14,
+   cross-platform cache root:
   use an absolute `FORBIDDEN_STRINGS_CACHE_DIR` override when present.
   Otherwise use XDG cache resolution on Linux and other XDG-oriented Unix,
   `$HOME/Library/Caches` on macOS,
   and `%LOCALAPPDATA%` on Windows.
-- **Q15,
-   source slot identity**:
+- Q15,
+   source slot identity:
   key the artifact slot by SHA-256 of the exact current rules content.
   Identical content may share one artifact across repositories within the same version and platform partition.
   Every source edit selects a different slot.
-- **Q16,
-   warning protocol**:
+- Q16,
+   warning protocol:
   emit JSON cache-warning records on stderr alongside plain-text findings.
   Cli-git must parse the exact warning schema and continue rejecting unknown stderr records.
-- **Q17,
-   compatibility partition**:
+- Q17,
+   compatibility partition:
   partition cache storage by exact scanner version and operating-system/architecture family.
   Repeat compatibility data inside the envelope before decoding raw engine bytes.
-- **Q18,
-   JSON warning schema**:
+- Q18,
+   JSON warning schema:
   use closed discriminated JSON objects with exact keys,
   schema version,
   a closed reason union,
@@ -261,20 +261,20 @@ The user selected all recommended options in grill round 1.
   rule data,
   arbitrary operating-system errors,
   or extra properties.
-- **Q19,
-   retention**:
+- Q19,
+   retention:
   perform no automatic cache deletion.
   Document that removing the application cache directory is always safe.
-- **Q20,
-   GitHub Actions cache root**:
+- Q20,
+   GitHub Actions cache root:
   let one-shot secret-backed scans use the hosted runner account's native cache directory.
   Do not add a `$RUNNER_TEMP` override or a separate eager `compile-rules` step.
-- **Q21,
-   missing scanner during file-enforcer**:
+- Q21,
+   missing scanner during file-enforcer:
   emit a non-sensitive notice and continue after generating authoritative text and applying permissions.
   A later scan repairs the cache through default read-write behavior.
-- **Q22,
-   compilation command output**:
+- Q22,
+   compilation command output:
   print nothing on successful `compile-rules` creation or reuse.
   Exit status 0 is the complete success signal.
 

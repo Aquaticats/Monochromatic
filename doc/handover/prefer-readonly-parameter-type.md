@@ -36,8 +36,8 @@ Falsification means all four of:
    not just the one under test
 - the result type-checks clean
 - a driver observes the caller's state change
-- **the escape comes from something the annotated callable does,
-   not from something the caller hands it**
+- the escape comes from something the annotated callable does,
+   not from something the caller hands it
 
 That last clause was implicit until it caught me out.
 A driver that supplies the escaping behaviour proves nothing about the callable it is driving:
@@ -141,8 +141,8 @@ So the panic is the cause,
 established rather than assumed,
 and five panics correspond to three omitted callables rather than to five files.
 
-**The third line is new,
-and it exists because the external channel now runs.**
+The third line is new,
+and it exists because the external channel now runs.
 The panic strikes inside a dependency's shipped implementation,
 not only in analysed source.
 That stays sound,
@@ -153,8 +153,8 @@ which withholds.
 It does mean the upstream defect has a second surface now,
 and a capture should be read for omissions under `node_modules` as well as under `package`.
 
-**Opacity is a merged channel,
-so no assertion on it can name which path wrote it.**
+Opacity is a merged channel,
+so no assertion on it can name which path wrote it.
 The unresolved boundary and a resolved external retention both add to `opaqueParameterIndexes`,
 and nothing in the set records which.
 An assertion that a capture is charged is therefore satisfied by the resolution failing,
@@ -179,12 +179,12 @@ and not a charged capture.
 Two ways of misreading a capture,
 both paid for:
 
--   **Never attribute a finding to a file by line proximity.**
+-   Never attribute a finding to a file by line proximity.
      The interleaved panic traces put unrelated lines inside any context window,
      and a `nano-spawn` finding read that way was attributed to the wrong package entirely.
      Every message names its own subject,
      so grep for a parameter name from the message.
--   **Cold means the repository root.**
+-   Cold means the repository root.
      The summary cache root resolves through `dependencyRoot`,
      which for a workspace package is the repo root,
      so clearing `package/<name>/node_modules/.cache` clears nothing that matters.
@@ -195,8 +195,8 @@ in its reusable form:
 
 - offers must not rise,
    which is the only soundness statement
-- **read which way a mutation moves the offer count,
-   not merely that it moved.**
+- read which way a mutation moves the offer count,
+   not merely that it moved.
    A withholding fix kills its mutant by raising the count;
    a precision recovery kills by lowering it.
    Both are correct kills in opposite directions,
@@ -473,7 +473,7 @@ an object literal property,
 a store from a parameter initializer,
 and an element property write on an array parameter.
 Those four were filed from reading rather than probing.
-**Probe before filing.**
+Probe before filing.
 
 Activation discovery is now gated on ancestry.
 It had visited every node in the body,
@@ -488,7 +488,7 @@ since the false fact must go **and** the offer must stay withheld.
 
 ## Where the work stands
 
-**Every false offer this work found and falsified is closed.**
+Every false offer this work found and falsified is closed.
 Four escape-channel hunt passes drew 44 channels;
 the fourth found nothing,
 and none of its channels had been fixed directly,
@@ -672,14 +672,14 @@ Two consequences for anyone working here:
       and #100's capture wiring could not be pinned by exporting the unit either,
       because proving a capture is charged needs real `bindingOriginBySymbolId` origins the analyzer does not expose.
       It is reverted with its design recorded.
--    **Diagnosed.**
+-    Diagnosed.
       One gate rejects nearly everything.
       Cold-run counts from a `valibot` consumer,
       with all four rejection paths instrumented:
-      **call-identity 161,
+      call-identity 161,
       implementation 3,
       installed-package 0,
-     version-lock 0.**
+     version-lock 0.
       So the resolver clears installed-package identity and version locking without a single
      rejection and is stopped at `packageCallIdentity` and its declaration-owner fallback for 161 of 164 calls.
 
@@ -688,8 +688,8 @@ Two consequences for anyone working here:
       not a coverage gap,
       and a fixture dependency would have produced one more call that also fails there.
 
-     **Narrowed further,
-      to one syntax.**
+     Narrowed further,
+      to one syntax.
       Printing the callee's kind at the rejection:
       property-access callees 156 and 133 across two packages,
       identifiers 4 and 17.
@@ -700,7 +700,7 @@ Two consequences for anyone working here:
      implementation,
       which is correct.
 
-     **Then reading the code flipped the conclusion.**
+     Then reading the code flipped the conclusion.
       `packageCallIdentity` *does* handle a property-access callee:
       it requires the receiver to be an identifier,
       resolves it through `importBinding`,
@@ -724,7 +724,7 @@ Two consequences for anyone working here:
       printing the receiver's symbol kind for the 156;
       then this closes as a documentation correction rather than a code fix.
 
-     **Consequence for #100 and #111:**
+     Consequence for #100 and #111:
       their end-to-end coverage needs a fixture calling a **package export**
      whose shipped implementation mutates a formal,
       not merely any external call.
@@ -732,13 +732,13 @@ Two consequences for anyone working here:
       `getSymbolAtLocation` versus `getResolvedSymbol` in `importBinding` changed the counts by nothing.
 
      Reproduction:
-      **cold-run only.**
+      cold-run only.
       The persistent cache makes a second lint of the same package emit nothing,
       because summaries are reused and the resolver never re-runs.
 
 One method note that generalises beyond this channel.
-**An absence in a capture is evidence about what the rule said,
-never about what the rule did.**
+An absence in a capture is evidence about what the rule said,
+never about what the rule did.
 A silent channel and an absent channel produce identical output.
 That is the same instrument limit already recorded for store-caused withholding,
 reached from the opposite direction,
@@ -768,8 +768,8 @@ the tag invocation.
 Probe before filing is already the rule here;
 this is the strongest evidence for it so far.
 
-**And the mirror of that rule,
-learned on #113.**
+And the mirror of that rule,
+learned on #113.
 Measuring produces true numbers and unreliable interpretations.
 Three instrumented runs correctly localised the external blocker to one gate and one syntax kind,
 and the conclusion drawn from those numbers,
@@ -777,12 +777,12 @@ that it was a defect,
 was wrong until the code producing them was read.
 Neither reading nor measuring is sufficient.
 The order that worked:
-**measure to localise,
-then read to interpret.**
+measure to localise,
+then read to interpret.
 
 Two corollaries worth carrying:
 
-**An unseen invocation is an unscanned body.**
+An unseen invocation is an unscanned body.
 Every channel that depends on a closure's body being read depends first on the invocation being seen,
 and one gate decides it:
 `invokedParts` in `effect-invoked-parts.ts`.
@@ -812,18 +812,18 @@ Each change was a no-op alone and both halves die independently under mutation.
 
 So the rule is one-directional.
 An unseen invocation is an unscanned body;
-**a seen invocation is not necessarily a scanned one.**
+a seen invocation is not necessarily a scanned one.
 
 And one qualification to the do-not-land-a-no-op rule,
 learned by tripping over it here.
-**A no-op means the change alone is insufficient,
-not that the path is unreachable.**
+A no-op means the change alone is insufficient,
+not that the path is unreachable.
 Reverting is still right;
 concluding "unreachable" is not.
 Record the weaker claim,
 which is what made resuming this cheap.
 
-**Two relations that look like duplicates often are not.**
+Two relations that look like duplicates often are not.
 Captures against ordinary origins,
 reach against the value walk,
 and the accessor reach walk against the value walk all share syntax and answer different questions,
@@ -833,7 +833,7 @@ the same syntax appears in both.
 
 ### Where soundness stands, stated precisely
 
-**Every false offer this effort measured is closed.**
+Every false offer this effort measured is closed.
 The last one was #82,
 a callee binding filled by assignment,
 landed with a fixture pair and a mutant that dies at an exact delta.
@@ -856,7 +856,7 @@ since the distinction is the whole value of stating it:
       The decorator fix and the
      external channel's boundary are both cases where this repository cannot reach a shape a consumer can.
 
-**The queue is now empty.**
+The queue is now empty.
 The three items that remained are all dispositioned,
 each on a measurement:
 
@@ -880,8 +880,8 @@ each on a measurement:
       so this file is the largest instance rather than an outlier,
       and conforming it alone buys no consistency while risking prose damage to the primary record.
 
-**#100 is closed,
-and the prerequisite it was waiting on was the wrong one.**
+#100 is closed,
+and the prerequisite it was waiting on was the wrong one.
 It was recorded as blocked on finding a dependency whose shipped implementation the resolver can load.
 The answer was to **write one**.
 A disposable consumer that owns its own lockfile passes every gate,
@@ -1054,7 +1054,7 @@ Two implementation points are load-bearing and neither is obvious from the site 
 
 The audit named five channels and its own framing was slightly wrong about two of them.
 
-**The external channel is not reachable by the obvious probe.**
+The external channel is not reachable by the obvious probe.
 Handing a capturing closure to `setTimeout` was already charged before any of this work,
 because a host global has no shipped implementation to resolve
 and the call goes to the unresolved boundary,
@@ -1062,7 +1062,7 @@ which has had a capture channel since #79.
 #100 therefore needs a callee with a resolvable shipped implementation,
 and a probe against a host global would have confirmed a fix that never ran.
 
-**"Descend through aggregates" named two shapes and only one was open.**
+"Descend through aggregates" named two shapes and only one was open.
 A thrown object literal carrying a closure was already charged through the object-literal descent from #57.
 What stayed clean is a property read off such a literal,
 which is the value walk's gap and is #106.
@@ -1096,8 +1096,8 @@ The boundary of the hole is a module import boundary,
 visible without reading a function body.
 
 Generalised:
-**when a design deliberately keeps two kinds of fact apart,
-enumerate every consumer of the first and ask which consume the second.**
+when a design deliberately keeps two kinds of fact apart,
+enumerate every consumer of the first and ask which consume the second.
 Four hunt passes drew 44 channels and found none of these five,
 because a hunt pass samples shapes while this samples the code.
 
@@ -1128,7 +1128,7 @@ and the reason matters more than the prediction.
 Offers are 31 findings out of 2005,
 and they are the parameters that already survived every other channel,
 so a new withholding reason lands on the already-withheld majority.
-**A sweep measures what a fix does to that majority and says almost nothing about the offered minority either way.**
+A sweep measures what a fix does to that majority and says almost nothing about the offered minority either way.
 
 So the criterion clause about sampling falling offers has gone untested three sweeps running and needs
 rewriting rather than repeating:
@@ -1252,8 +1252,8 @@ and reading it was asking about the wrong argument,
 since a relation names the formal fed **into** a callback and never the formal holding one.
 
 The discriminator worth reusing:
-**prove the external path ran by which channel carried the fact,
-not by a log.**
+prove the external path ran by which channel carried the fact,
+not by a log.
 A consumer function passing the row directly reports opacity with package provenance;
 if any gate had failed,
 the same function would report ordinary unresolved-boundary opacity instead.
@@ -1282,8 +1282,8 @@ oxlint reserves a multi-gigabyte virtual buffer per Rust worker when a JavaScrip
 The external implementation project's child is created mid-lint instead,
 so it is structurally exposed.
 
-**The ordering is not the whole explanation,
-and the sweep is what says so.**
+The ordering is not the whole explanation,
+and the sweep is what says so.
 Reports,
 and how many of them carry external provenance,
 on a 16-core host with 63 GiB RAM and `/proc/sys/vm/overcommit_memory` at 0:
@@ -1360,8 +1360,8 @@ since it withholds,
 and it is why this stayed invisible through four hunt passes.
 #117 holds it.
 
-**A first reading of this went too far,
-and the configuration is why.**
+A first reading of this went too far,
+and the configuration is why.
 It was recorded here that every sweep in this record therefore ran with the channel dead,
 and that #113's conclusion rested on code that never executed.
 Neither follows.

@@ -162,8 +162,8 @@ it would answer a different question from the one rounds one and two answered.
 
 ## Two things verified rather than assumed, for whoever runs #60
 
-**The join runs,
-and it resolves every position.**
+### The join runs, and it resolves every position
+
 The ownership fix,
 the identity check,
 and their tests were all in place while the command itself had never been executed.
@@ -178,13 +178,15 @@ The zeros are expected on an ungraded sheet,
 but `joined=0` would also have printed as a clean run,
 so check that number first rather than the ones beside it.
 
-**`--repair-sheet` and `--manifest` need ABSOLUTE paths.**
+### `--repair-sheet` and `--manifest` need ABSOLUTE paths
+
 The mise task runs from the package directory,
 not the repo root,
 so a path relative to the runs directory fails with `ENOENT` after the summary has already printed.
 Build them from `$(pwd)` at the worktree root.
 
-**The entry-balanced estimand does cover round one.**
+### The entry-balanced estimand does cover round one
+
 The entry-balanced estimand claim rests on rounds one and two sharing the draw,
 and task #32 is titled "draw 50-issue uniform sample",
 which reads like a contradiction.

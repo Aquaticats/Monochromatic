@@ -57,7 +57,7 @@ and because a build of either package is minutes of this host's work.
 
 ## 6695: a third-party archive, go-install or android-sdk version directory stays when its row leaves the plan
 
-**A brief is written.**
+A brief is written.
 
 What the issue claims,
 held against the code as it stands today.
@@ -116,7 +116,7 @@ so the round reads it and says what it finds.
 
 ## 6688: a plan row cannot state the environment or toolchain its build needs
 
-**The owner's to decide.**
+The owner's to decide.
 
 The issue is a feature request whose trigger the owner has already removed.
 In its own words:
@@ -152,7 +152,7 @@ or leave the issue open until a row needs it.
 
 ## 6597: the five seconds a refused start is repeated for cites no measurement and no decision
 
-**The owner's to decide.**
+The owner's to decide.
 
 The value the issue names is still five seconds and still uncited:
 `package/mpm-shadow/cli/src/start_retry.rs:57`
@@ -191,7 +191,7 @@ and the issue says so itself.
 
 ## 6434: the toolchain runner waits for every program it starts with no deadline, so a postinstall that never exits holds an install and its commit hook
 
-**The owner's to decide.**
+The owner's to decide.
 
 The defect the issue describes is real and wider than the issue knew:
 `package/mpm-shadow/cli/src/toolchain/runner.rs:244` (`wait_for_the_program`) takes a `bound`,
@@ -232,7 +232,7 @@ which is why it belongs to the same owner decision.
 
 ## 6402: a remedy printed by a global run names its verb without -g, so the printed command refuses
 
-**A brief is written.**
+A brief is written.
 
 Every site the issue names still prints its command with no scope word on `main` today:
 
@@ -314,7 +314,7 @@ not this issue.
 
 ## 6738: cargo-shadow: two lean age-pass tests need a mount that records access time, and this machine's home records none
 
-**A brief is written.**
+A brief is written.
 
 Both tests fail for the reason the issue gives,
 and the code shows it without a run:
@@ -356,7 +356,7 @@ and neither is decided on `main`.
 
 ## 6577: cargo-shadow: the 5 s the stop gives a killed scope was sized on a quiet host, and what refused under heavy disk load on 2026-11-26 is still not known
 
-**The owner's to decide.**
+The owner's to decide.
 
 The bound is still five seconds and still a delegated pick with veto open:
 `package/cargo-shadow/cli/src/bounded_run.rs:297`

@@ -51,7 +51,7 @@ their logs are `gate-<name>.log` and `queue-<number>.log` in the evidence folder
 
 Being worked on:
 
-- **The long checks people wait for move to Namespace machines.**
+- The long checks people wait for move to Namespace machines.
   The owner,
   on 2026-12-26:
   "I just bought Namespace.so "Business" plan and logged in to nsc.
@@ -98,7 +98,7 @@ Being worked on:
   ([where the time goes](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).
   Since 2026-12-27 the job neither builds nor checks the app's Rust part again while nothing in it changed,
   so the times its three legs are cut by are to be taken again from the first run of `main` that kept it.
-- **The narrowed checks have not run yet**:
+- The narrowed checks have not run yet:
   no pull request has yet run with the checks narrowed for a version-only pull request
   or a new package-list entry,
   and no daily update has yet taken the plugin bundles GitHub built
@@ -109,13 +109,13 @@ Being worked on:
   `watch_does_not_copy_conflict_markers_and_names_the_source` of `file-enforcer/core-rust`,
   because the watch really copies a source that is still being written;
   `fix/file-enforcer-core-rust-a-source-is-read-once-its-writer-has-closed-it` mends the watch.
-- **The Rust tests and Clippy take two Namespace machines above ten expected minutes**
+- The Rust tests and Clippy take two Namespace machines above ten expected minutes
   on `perf/monorepo-task-core-exec-two-namespace-machines-for-a-long-rust-job`:
   1,215 seconds became 813 and 974 became 408 (run 52087038391).
   Before it lands,
   each machine has to answer for itself,
   so that both keep their caches when a crate is red.
-- **Both product releases ship ARM64 Linux files that no test ran on.**
+- Both product releases ship ARM64 Linux files that no test ran on.
   `feat/a-product-release-runs-its-tests-on-arm64-linux-too` gives their tests a second machine;
   it lands only after a green dry run of both,
   because the player's next alpha starts by itself.
@@ -127,7 +127,7 @@ Being worked on:
   and issue 1023 gets the answer.
 ## Main is red and does not say why
 
-- **Two container tests have no measured time**:
+- Two container tests have no measured time:
   `test.gate-image` of the ZFS request crate,
   a target of its own since 301ba7642c1 (2026-12-26T06:22-05:00),
   and its `test.tooling`,
@@ -150,7 +150,7 @@ Counted on 2026-12-24 over 309 package folders,
 by comparing each `BUILD` file with the tasks the workflows and the push-checks catalogue name
 ([the counts](../audit/ci-package-and-job-counts-of-2026-12-24.md)).
 
-- **Windows or macOS code is not linted where its dependencies need a compiler of that system.**
+- Windows or macOS code is not linted where its dependencies need a compiler of that system.
   On `main` since 2026-12-25T05:08-05:00 the Rust lint reads it for each crate whose dependencies allow it from Linux.
   The rest are named with their reason in `unit_test_exempt_packages.json`
   (`rust-windows-clippy`,
@@ -182,7 +182,7 @@ On 2026-12-27 the package test kinds check judged 285 packages and found none mi
   The entries "covered by" come from what imports what,
   and nobody has followed each through a run.
   Written one package at a time.
-- **`no-arrow-function` reads a file again for arrow functions inside each other.**
+- `no-arrow-function` reads a file again for arrow functions inside each other.
   Three rules like it were mended since 2026-12-25;
   this one is known and held by its test,
   and is to be rewritten to one pass.
@@ -192,7 +192,7 @@ On 2026-12-27 the package test kinds check judged 285 packages and found none mi
   and holds the known behavior,
   so it says when that changes;
   the next step is to join each level without copying the text below it.
-- **`music-player/desktop-e2e` loads every session's code at each start**
+- `music-player/desktop-e2e` loads every session's code at each start
   (about 15 times an empty Node program,
   by its test of 2026-12-25).
   `music-player/readme-gallery` imports a subcommand's code only when it is asked for,
@@ -221,15 +221,15 @@ On 2026-12-27 the package test kinds check judged 285 packages and found none mi
 
 Found by a review on 2026-12-24 and confirmed at the source.
 
-- **A crate is tested before it is published,
-  and no non-alpha release has shown it.**
+- A crate is tested before it is published,
+  and no non-alpha release has shown it.
   On `main` since 2026-12-24T22:34-05:00;
   a dry run passed (51714064672),
   and alphas wait for no tests by the owner's rule of 2026-11-11;
   their two jobs passed in a real release on 2026-12-25 (run 51730315635).
   No crate has gone to crates.io from a release branch yet,
   so the first non-alpha crate release proves both.
-- **The two product releases run their own tests before publishing**
+- The two product releases run their own tests before publishing
   ([the decision](../decision/a-product-release-runs-its-own-tests.md)).
   Still open:
   nobody runs the IDE's tests that need a graphics card or the `gui` feature,
@@ -240,7 +240,7 @@ Found by a review on 2026-12-24 and confirmed at the source.
   though both releases ship ARM64 Linux files.
   No non-alpha release has passed the new tests job yet;
   the next step is to run the remaining tests there and pass one.
-- **No single dry run of the music player has passed on every platform at one commit.**
+- No single dry run of the music player has passed on every platform at one commit.
   The test that failed on macOS is mended:
   macOS alone passed all 2,374 tests on 2026-12-25 (run 51770634398),
   and the other platforms passed the day before at an earlier commit (run 51723983874).
@@ -262,7 +262,7 @@ Found by a review on 2026-12-24 and confirmed at the source.
 
 Found by a review on 2026-12-24 and confirmed at the source or by the session that owns the package.
 
-- **`test.unit` of the Android app runs its TypeScript tests only.**
+- `test.unit` of the Android app runs its TypeScript tests only.
   `test.unit.app` runs the Kotlin ones.
   To join them,
   whatever runs every package's `test.unit` must first be able to install
@@ -271,7 +271,7 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
 
 ## Left over
 
-- **Most packages that `npm-publish.yml` offers cannot publish yet.**
+- Most packages that `npm-publish.yml` offers cannot publish yet.
   It offers every public package,
   40 on 2026-12-27,
   and `npm-publish-offers-every-public-package.unit.test.ts` keeps the list so.
@@ -295,7 +295,7 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
   and its `--print-the-start-line` does not quote a word that holds a space.
   Open.
 
-- **The root's own aggregate tasks can read a file that a build beside them removes**
+- The root's own aggregate tasks can read a file that a build beside them removes
   (`//:test.unit`,
   `//:lint` and their steps),
   when an older build is still there and the name of a chunk changed.

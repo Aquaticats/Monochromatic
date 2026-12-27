@@ -18,10 +18,10 @@ The session configuration lives in <https://github.com/Aquaticat/labwc-config>.
 
 ## Decisions
 
-- **Filesystem**:
+- Filesystem:
   Btrfs first.
   ZFS only when Btrfs is proven to be the problem.
-- **ZFS trigger**:
+- ZFS trigger:
   install on the same NVMe with Btrfs qgroups disabled
   and run the NVMe latency histogram from the stall investigation's retained diagnostic plan.
   Stalls stop:
@@ -31,7 +31,7 @@ The session configuration lives in <https://github.com/Aquaticat/labwc-config>.
   Stalls continue with slow device completions:
   replace the SSD,
   because ZFS cannot hide that.
-- **Distribution**:
+- Distribution:
   CachyOS.
   openSUSE Tumbleweed only when CachyOS is proven insufficient,
   meaning any of:
@@ -39,14 +39,14 @@ The session configuration lives in <https://github.com/Aquaticat/labwc-config>.
   unexplained OOM kills persist and trace to a CachyOS default rather than an application;
   stalls persist after the ZFS trigger test clears both Btrfs and the SSD.
   A labwc stack breakage alone does not count.
-- **Secure Boot**:
+- Secure Boot:
   on for the physical desktop,
   with LUKS unlocked by TPM2 plus PIN.
-- **Rollback scope**:
+- Rollback scope:
   everything on the main NVMe must be rollback-able.
   Data that does not need that guarantee lives on the 4 TB data SSD,
   which gets no Snapper configuration.
-- **Coupled boot**:
+- Coupled boot:
   the Limine menu must boot any coupled root plus home pair.
   If CachyOS cannot,
   openSUSE Tumbleweed is considered first.
@@ -65,32 +65,32 @@ The session configuration lives in <https://github.com/Aquaticat/labwc-config>.
   and `limine-snapper-restore` makes it permanent
   (`C:\Users\user\Documents\hyperv-cachyos\README.md`,
   section "Booting a snapshot").
-- **Timeline snapshots**:
+- Timeline snapshots:
   hourly,
   bounded retention,
   cleanup at night with boot catch-up,
   qgroups off,
   and every retained snapshot kept bootable in Limine.
-- **Secure Boot chain**:
+- Secure Boot chain:
   sbctl custom keys enrolled with Microsoft certificates,
   keeping the RX 7600 option ROM valid.
   The CachyOS Secure Boot guide says to skip `--firmware-builtin` on ASUS and Gigabyte boards.
   This chain cannot be rehearsed in Hyper-V,
   which has no setup mode.
-- **Installer**:
+- Installer:
   a TypeScript port of the VM's `install.sh`,
   run from the CachyOS live ISO.
-- **Rehearsal**:
+- Rehearsal:
   a fresh Hyper-V VM built by that installer;
   the current CachyOS VM stays until the new one passes.
-- **Package delivery**:
+- Package delivery:
   a signed personal pacman repository built by CI.
-- **Memory policy**:
+- Memory policy:
   start from CachyOS defaults as researched on 2026-09-14
   (no systemd-oomd,
   zram sized to RAM,
   `vm.swappiness` raised to 150 once zram is active) and measure before changing them.
-- **Helper language**:
+- Helper language:
   TypeScript,
   per `SCR`.
   The runtime is not fixed to Node:
@@ -101,12 +101,12 @@ The session configuration lives in <https://github.com/Aquaticat/labwc-config>.
   `wlr-pager` and `panel-menu` were first called waybar-era and unported.
   The live `sfwbar.config` runs `wlr-pager watch` for the 3×3 pager and `panel-menu` for the empty-bar menu,
   so both are ported with the other helpers.
-- **Configuration home**:
+- Configuration home:
   labwc-config,
   retargeted from the Bazzite rehearsal to CachyOS.
-- **Rehearsal material**:
+- Rehearsal material:
   the Bazzite and KVM harness moves to an `archive/` directory in labwc-config.
-- **Lint and TSDoc tooling for labwc-config**:
+- Lint and TSDoc tooling for labwc-config:
   consumed from the user's pnpr instance at <https://pnpr.c.aquati.cat/>,
   a stopgap until the packages are hardened for npmjs.com.
   Downloads need no authentication.
@@ -116,18 +116,18 @@ The session configuration lives in <https://github.com/Aquaticat/labwc-config>.
   On 2026-09-15 all eight packages labwc-config imports resolved and passed its tests from an empty Deno cache.
   `module-logger` fails under QuickJS-ng (Aquaticat/Monochromatic#526),
   so QuickJS helpers log without it.
-- **Deployment**:
+- Deployment:
   a PKGBUILD package installs helpers,
   system drop-ins,
   default configuration,
   and dependencies.
-- **Runtimes**:
+- Runtimes:
   QuickJS-ng for hot paths,
   Deno for every other helper and for the installer.
   A hot path runs from user input to the required surface becoming interactive and must stay under 20 ms.
   The live ISO installs Deno with pacman instead of running a compiled installer.
   Measurements and the user's choice are in labwc-config `doc/decision/typescript-runtime.md`.
-- **Runtime packaging for session helpers**:
+- Runtime packaging for session helpers:
   from a pacman package so it rolls back with the root snapshot.
   The user's original answer named `nodejs`,
   then reopened the runtime choice itself.
@@ -154,17 +154,17 @@ These were already validated or are determined by `AGENTS.md`:
 None at the design level.
 The grilling frontier closed on 2026-09-14 with:
 
-- **Installer home**:
+- Installer home:
   labwc-config.
-- **Repository hosting**:
+- Repository hosting:
   GitHub Releases on labwc-config.
-- **Signing key**:
+- Signing key:
   an offline primary GPG key trusted by pacman,
   with a revocable signing-only subkey in GitHub Actions secrets.
 
 ## Later decisions
 
-- **Launcher**:
+- Launcher:
   a resident Rust and Slint daemon in labwc-config replaces fuzzel,
   bundling Inter,
   gray-white on black,
@@ -180,7 +180,7 @@ The grilling frontier closed on 2026-09-14 with:
   the same trigger,
   a click outside,
   or losing focus dismisses it.
-- **Pager**:
+- Pager:
   `labwc-pager`,
   a Rust binary,
   replaces `wlr-pager`.

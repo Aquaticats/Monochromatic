@@ -2,8 +2,7 @@
 
 **Written by Claude**.
 The earlier review,
-its method and its verdict words are in
-[the triage of the October report](slopo-cluster-issue-triage.md)
+its method and its verdict words are in [the triage of the October report](slopo-cluster-issue-triage.md)
 and [its ledger](../artifact/slopo-cluster-review-ledger.md).
 
 ## What the owner decided on 2026-12-24
@@ -27,7 +26,7 @@ and [its ledger](../artifact/slopo-cluster-review-ledger.md).
 - A script proved 345 of the 3400 clusters,
   and its rows are in `~/temp/agent/slopo-report-snapshot-2026-12-24/ledger-by-script.jsonl`.
   The other 3055 have no verdict.
-- **A first review was thrown away on 2026-12-24.**
+- A first review was thrown away on 2026-12-24.
   Claude gave each of 61 DeepSeek agents a list of up to 50 clusters,
   most of them unrelated,
   against the rule that one agent gets one task.
@@ -171,8 +170,7 @@ pants --no-pantsd export-codegen //:slopo.analyze
     the defect is Qt's,
     nothing was posted,
     and the page names what is missing before anyone could.
-    Its writer saw a Fedora 44 container fail to install a package with
-    `/usr/bin/fc-cache-64: Permission denied`,
+    Its writer saw a Fedora 44 container fail to install a package with `/usr/bin/fc-cache-64: Permission denied`,
     and suspects AppArmor;
     nobody has read the audit log for it.
     Ten briefs are written,

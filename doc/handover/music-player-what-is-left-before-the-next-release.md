@@ -103,8 +103,7 @@ and 4 lost their mend in a later change.
     the song after a hard stop (D192) and how films are offered and told (D193).
   - Being built,
     each on a branch of its own:
-    the volume slider in Settings (D194) on
-    `feat/music-player-desktop-app-volume-slider-in-settings` and
+    the volume slider in Settings (D194) on `feat/music-player-desktop-app-volume-slider-in-settings` and
     `feat/music-player-android-app-volume-slider-in-settings`,
     which share one small part in `package/sound-engine`;
     and File details for a file that FFmpeg plays on
@@ -200,8 +199,7 @@ before anything plays there.
 and it is what runs on the computer since 2026-12-27 04:06.
 
 - One write of levels opens its file once and comes at most every half minute.
-  What that saves there is measured with `measure-9.sh` in the session's folder
-  the next time songs are measured;
+  What that saves there is measured with `measure-9.sh` in the session's folder the next time songs are measured;
   at the moment every song is.
 
 ## Not before

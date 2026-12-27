@@ -56,7 +56,7 @@ which has no brief.
 
 ## 6397 git-policy-cli: `fault_trace::a_merge_killed_at_each_pwrite64_leaves_a_recoverable_checkout` ended a Git query at its 60 s bound in one whole gate
 
-**A brief is written.**
+A brief is written.
 `6397-the-sweep-bounds-every-git-query-after-a-kill.brief.md`.
 
 The control is at `package/git-policy/cli/src/native/binary/binary_fault_trace_tests.rs:1295` and still makes the query the issue names through `merge_recovered` (`:1161`,
@@ -73,7 +73,7 @@ and no process of anything but its own children.
 
 ## 6382 The service-stop tests of the Git wrapper's gate fail in some runs: find why
 
-**A brief is written.**
+A brief is written.
 `6382-a-service-that-says-it-ends-now-ends-by-the-signal.brief.md`.
 
 The shutdown that writes the line and then ends the process is `shut_down_after_a_stop` at `package/git-policy/cli/src/native/service/service_server_shutdown_after_a_stop.rs:80`:
@@ -94,8 +94,8 @@ not for load.
 
 ## 6352 The `the_hashed_bytes_are_the_bytes_of_the_one_file_that_was_judged` control fails when run alone on a ZFS host
 
-**Duplicate of 6483,
-and 6483's fix is on `main`.**
+Duplicate of 6483,
+and 6483's fix is on `main`.
 No brief.
 
 6352 and 6483 are the same control,
@@ -115,7 +115,7 @@ so the coordinating session has only to close 6352 against 6483's commit.
 
 ## 6351 The doctor control that asserts nothing was written fails when a fixture's maintenance lock is in its first listing
 
-**A brief is written.**
+A brief is written.
 `6351-the-doctor-control-lists-nothing-maintenance-holds.brief.md`.
 
 Nothing on `main` handles it:
@@ -132,7 +132,7 @@ and a round can take it.
 
 ## 6350 The push-wait control `a_wait_ends_when_the_connection_closes_and_the_stall_window_runs_again` failed once in a whole container gate
 
-**A brief is written.**
+A brief is written.
 `6350-the-stall-window-after-the-close-is-one-full-window.brief.md`.
 
 The control is at `package/git-policy/cli/src/native/push/push_wait_tests.rs:310`,
@@ -150,7 +150,7 @@ so the cause is unknown and the brief begins with finding it.
 
 ## 6349 The start probe's `a_process_group_is_made_and_its_kill_is_a_signal` failed once in a whole container gate
 
-**A brief is written.**
+A brief is written.
 `6349-the-group-control-holds-its-child-until-its-kill.brief.md`.
 
 The control is at `package/git-policy/cli/src/native/start_probe/probe_processes_tests.rs:58`.
@@ -164,7 +164,7 @@ the brief asks for the order to be forced by a plant first.
 
 ## 6348 `package_filling_guard::a_filling_the_queue_holds_is_waited_for_rather_than_called_a_failure` failed once in a whole container gate
 
-**A brief is written.**
+A brief is written.
 `6348-a-reader-that-waits-for-a-filling-sees-every-state.brief.md`.
 
 The control is at `package/git-policy/cli/src/native/binary/binary_support_package_filling_tests.rs:291`;
@@ -179,7 +179,7 @@ and the brief makes finding it the task's first step rather than asserting it.
 
 ## 6339 A `pnpm install` run right after `git worktree add` makes the ignored-state copy fail, and every command in the repository then prints the failure until that worktree is removed
 
-**The owner's to decide.**
+The owner's to decide.
 No brief.
 
 What the issue says is owed:
@@ -228,7 +228,7 @@ or must every such worktree wait for the person to remove it.
 
 ## 6333 The process CPU counters reader can go down when a thread ends, and the idle-service control subtracts on `u64`
 
-**A brief is written.**
+A brief is written.
 `6333-the-clock-ticks-a-service-used-never-go-down.brief.md`.
 
 `cpu_ticks` at `package/git-policy/cli/src/native/binary/binary_support_process_cpu_counters.rs:39` still sums the live threads,
@@ -242,7 +242,7 @@ no process but the control's own children.
 
 ## 6332 A merge's push can be claimed before the wake that carries its programs reaches the service
 
-**A brief is written.**
+A brief is written.
 `6332-a-merge-push-record-is-not-claimed-before-its-programs.brief.md`.
 
 `main` still writes the record and then wakes:
@@ -262,8 +262,7 @@ a shape that writes the values or picks a transport for a person is outside the 
 
 ## 6325 An entry the shadow-pool test wrote into `.git` is gone before the test removes it
 
-**Done already,
-by the merge `e72caf6c0d`.**
+### Done already, by the merge `e72caf6c0d`
 
 That merge is an ancestor of this worktree's `HEAD` (`git merge-base --is-ancestor e72caf6c0d HEAD` answers yes),
 and it carries the whole fix,
@@ -293,36 +292,39 @@ the coordinating session has only to close it.
 Both were found by running the tools the rules name,
 on this folder.
 
-- **`security/forbidden-strings` refuses the `CPU:` field.**
-  Its rule `ncd-reserved-shortcodes` matches `^CPU:` at the start of any line,
-  in any file:
-  that pattern stands at line 119 of `forbidden-strings.append.txt`,
-  and the list keeps a line that reads as a rule code out of the `AGENTS.md` namespace.
-  Eight of these briefs carry `CPU: <number>`,
-  which the instruction that writes them requires.
-  The scanner has no path scoping and no per-rule allowlist,
-  which `forbidden-strings.append.txt` itself states,
-  so no change of the field's value lets it pass,
-  and the round beside this one carries the same finding on its own briefs.
-  This round kept the field,
-  because a script reads it,
-  and staged and committed with `--no-enforce-security/forbidden-strings`;
-  those eight lines are the whole of what that skip covered.
-  The project settles it one of two ways:
-  name the field something the rule does not reserve,
-  or give the rule the paths it is about.
-- **`markdown/semantic-line-breaks` refuses every line of a brief's header block.**
-  The rule wants a line break after each prose break point,
-  and a field line like `CPU: 400` has one break point after its name;
-  the rule's counter-class `markdown/semantic-line-breaks-at-no-boundary`
-  then objects to the break between two fields.
-  No arrangement of a `KEY: value` line satisfies both,
-  and each key has to begin a line for a script to read it.
-  Each brief now turns both rules off for its header alone,
-  with one `monochromatic-lint-disable` comment above the first field and the
-  matching `monochromatic-lint-enable` on the line after `BODY:`,
-  which is the shape the round beside this one found and used.
-  The lint of this whole folder answers no finding.
+### `security/forbidden-strings` refuses the `CPU:` field
+
+Its rule `ncd-reserved-shortcodes` matches `^CPU:` at the start of any line,
+in any file:
+that pattern stands at line 119 of `forbidden-strings.append.txt`,
+and the list keeps a line that reads as a rule code out of the `AGENTS.md` namespace.
+Eight of these briefs carry `CPU: <number>`,
+which the instruction that writes them requires.
+The scanner has no path scoping and no per-rule allowlist,
+which `forbidden-strings.append.txt` itself states,
+so no change of the field's value lets it pass,
+and the round beside this one carries the same finding on its own briefs.
+This round kept the field,
+because a script reads it,
+and staged and committed with `--no-enforce-security/forbidden-strings`;
+those eight lines are the whole of what that skip covered.
+The project settles it one of two ways:
+name the field something the rule does not reserve,
+or give the rule the paths it is about.
+
+### `markdown/semantic-line-breaks` refuses every line of a brief's header block
+
+The rule wants a line break after each prose break point,
+and a field line like `CPU: 400` has one break point after its name;
+the rule's counter-class `markdown/semantic-line-breaks-at-no-boundary`
+then objects to the break between two fields.
+No arrangement of a `KEY: value` line satisfies both,
+and each key has to begin a line for a script to read it.
+Each brief now turns both rules off for its header alone,
+with one `monochromatic-lint-disable` comment above the first field and the
+matching `monochromatic-lint-enable` on the line after `BODY:`,
+which is the shape the round beside this one found and used.
+The lint of this whole folder answers no finding.
 
 ## What this round did not verify, and why
 

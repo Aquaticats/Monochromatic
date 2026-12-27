@@ -456,8 +456,8 @@ and the fix is always to give the absence its own name rather than let it borrow
 
 ## Standing instruction: `no-non-null-assertion` names the wrong fix
 
-**From the user,
-2026-08-16.**
+From the user,
+2026-08-16.
 `oxlint`'s `typescript(no-non-null-assertion)` prints help text suggesting optional chaining
 (`x?.y` in place of `x!.y`).
 Do not follow it.
