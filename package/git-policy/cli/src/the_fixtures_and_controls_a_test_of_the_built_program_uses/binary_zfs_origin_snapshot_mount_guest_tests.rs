@@ -420,13 +420,8 @@ struct HandlerRun {
 fn run_handler(stop_after: Option<&str>) -> HandlerRun {
     super::super::zfs_sweep_guest::forget_the_sweep_window();
     let binary: PathBuf = installed_name("origin-snapshot");
-    let mut command: Command = if crate::zfs_zed_profile_is_enforced() {
-        let mut wrapped: Command = Command::new("aa-exec");
-        wrapped.args(["--profile", "zed", "--"]).arg(binary.as_path());
-        wrapped
-    } else {
-        Command::new(binary)
-    };
+    crate::support_installed_name::install_root_half(binary.as_path());
+    let mut command: Command = crate::support_installed_name::installed_handler_command();
     if let Some(step) = stop_after {
         command.env(STOP_VARIABLE, step);
     }

@@ -28,6 +28,8 @@ function accountLogFailure({
 }): string {
   if (logHasSkipOrUnrun(text,))
     return 'the delegated account arm printed SKIP or UNRUN';
+  if (text.includes('the zed AppArmor profile refused access during the suite',))
+    return 'the zed AppArmor profile refused access during the suite';
   if (!logHasPass({
     text,
     name,

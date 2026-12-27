@@ -25,6 +25,7 @@ import {
  */
 export const UBUNTU_GUEST_PACKAGES: readonly string[] = [
   'acl',
+  'apparmor-utils',
   'autoconf',
   'automake',
   'bc',

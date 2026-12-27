@@ -39,6 +39,7 @@ import { detachedGuest, } from './running-a-detached-step-on-the-guest.ts';
 import {
   fillZedLocalRules,
   installZedProfileLines,
+  refuseZedDenialsLines,
   zedLocalRulesTemplate,
 } from './apparmor-zed-profile.ts';
 
@@ -319,6 +320,7 @@ export async function step10OriginSnapshot({
     'log=/root/step10-origin-snapshot.log',
     `if ${run.runner} --no-fail-fast --status-level pass --filterset "test(zfs_add_guest::${ORIGIN_SNAPSHOT_ARM})" > "$log" 2>&1; then status=0; else status=$?; fi`,
     'tail --lines=100 "$log"',
+    ...refuseZedDenialsLines(),
     'test "$status" = 0',
     ...checkOriginSnapshotLog(),
   ].join('\n',);

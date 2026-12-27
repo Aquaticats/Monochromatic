@@ -9,8 +9,6 @@
 
 import {
   readFileSync,
-  writeFileSync,
-  mkdirSync,
 } from 'node:fs';
 import { join, } from 'node:path';
 
@@ -36,13 +34,34 @@ const RULES_SOURCE = join(
 );
 
 /**
- The packaged `zed` profile text from the apparmor.d project, GPL-2.0-only.
- Ubuntu 24.04's `apparmor-profiles` does not ship it, so the suite carries a copy beside the rules.
+ The packaged `zed` profile from the apparmor.d project, GPL-2.0-only, at the last release whose profile
+ still uses `abi <abi/4.0>`, which Ubuntu 24.04's AppArmor 4.0.1 parser reads.
  */
-const ZED_PROFILE_SOURCE = join(
-  import.meta.dirname,
-  'zed.apparmor-profile',
-);
+export const ZED_PROFILE_URL =
+  'https://raw.githubusercontent.com/roddhjav/apparmor.d/v0.4909.0/apparmor.d/profiles-s-z/zed';
+
+/**
+ The sha256 of that release's `zed` profile.
+ */
+export const ZED_PROFILE_SHA256 =
+  '831228023b6cff8ffeb98acd414cddd41930c3c331245e22d2ee301a6539972b';
+
+/**
+ The address of the same release's `abstractions/disks-read`, which the profile includes and Ubuntu's package lacks.
+ */
+export const ZED_DISKS_READ_URL =
+  'https://raw.githubusercontent.com/roddhjav/apparmor.d/v0.4909.0/apparmor.d/abstractions/disks-read';
+
+/**
+ The sha256 of that `disks-read` abstraction.
+ */
+export const ZED_DISKS_READ_SHA256 =
+  '349ccd5fcce0feba944422e4f2a6e4407462c5d7726152bc0cb8b5b87456773d';
+
+/**
+ The guest file recording when the profile was installed, which the refusal check reads from.
+ */
+export const ZED_SUITE_START_FILE = '/root/zed-apparmor-since';
 
 /**
  Fill the local rules for one guest's checkout and account.
@@ -78,58 +97,35 @@ export function fillZedLocalRules({
 export function installZedProfileLines(rulesText: string,): readonly string[] {
   return [
     'set -eu',
-    'mkdir --parents /etc/apparmor.d/local /etc/apparmor/flags.d',
-    'cat > /etc/apparmor.d/zed <<\'ZED_PROFILE_EOF\'',
-    readFileSync(ZED_PROFILE_SOURCE, 'utf8',)
-      .trimEnd(),
-    'ZED_PROFILE_EOF',
+    'mkdir --parents /etc/apparmor.d/local /etc/apparmor.d/abstractions',
+    `curl --fail --location --retry 2 --max-time 60 --output /etc/apparmor.d/zed ${ZED_PROFILE_URL}`,
+    `printf '%s  %s\\n' ${ZED_PROFILE_SHA256} /etc/apparmor.d/zed | sha256sum --check --strict -`,
+    `curl --fail --location --retry 2 --max-time 60 --output /etc/apparmor.d/abstractions/disks-read ${ZED_DISKS_READ_URL}`,
+    `printf '%s  %s\\n' ${ZED_DISKS_READ_SHA256} /etc/apparmor.d/abstractions/disks-read | sha256sum --check --strict -`,
+    // Ubuntu's AppArmor tunables lack these variables that the apparmor.d profile and its abstraction use.
+    'grep --quiet "^@{bin}=" /etc/apparmor.d/tunables/multiarch.d/site.local 2>/dev/null || printf \'%s\\n\' \'@{bin}=/{,usr/}bin\' \'@{tmp}=/tmp/ /tmp/user/@{uid}/\' \'@{pci}=pci@{hex4}:@{hex2}/**/\' >> /etc/apparmor.d/tunables/multiarch.d/site.local',
     'cat > /etc/apparmor.d/local/zed <<\'ZED_LOCAL_EOF\'',
     rulesText.trimEnd(),
     'ZED_LOCAL_EOF',
-    // The holder scan reads files of other mount namespaces; the flag file keeps that across a profile reload.
-    'printf \'%s\\n\' \'zed attach_disconnected\' > /etc/apparmor/flags.d/zed.conf',
     'apparmor_parser --replace --skip-cache /etc/apparmor.d/zed',
     'grep --line-regexp \'zed (enforce)\' /sys/kernel/security/apparmor/profiles',
+    // Clear the kernel ring so every refusal the check later reads happened during this suite.
+    'dmesg --clear',
   ];
-}
-
-/**
- Install the rules and the profile on one guest.
-
- @param options - guest and backend
- @param guest - the guest runner
- @param rulesText - the filled-in local rules
- */
-export async function installZedProfile({
-  options,
-  guest,
-  rulesText,
-}: {
-  readonly options: Options;
-  readonly guest: GuestRunner;
-  readonly rulesText: string;
-},): Promise<void> {
-  await guest({
-    options,
-    script: installZedProfileLines(rulesText,)
-      .join('\n',),
-    log: 'guest-apparmor-zed-install.log',
-    timeout: RECORD_TIMEOUT_MS,
-  },);
 }
 
 /**
  The shell lines that refuse a non-empty set of kernel AppArmor refusals of the `zed` profile, naming each in words.
  A refusal is printed as "AppArmor refused <operation> on <path> for <profile>: <mask>".
 
- @param since - journal read bound, as `--since` takes
-
  @returns shell lines that exit nonzero when one refusal was logged
  */
-export function refuseZedDenialsLines(since: string,): readonly string[] {
+export function refuseZedDenialsLines(): readonly string[] {
   return [
-    `if journalctl --kernel --no-hostname --output=cat --since ${since} --no-pager 2>/dev/null | grep --quiet 'apparmor="DENIED".*profile="zed"'; then`,
-    `  journalctl --kernel --no-hostname --output=cat --since ${since} --no-pager 2>/dev/null | grep 'apparmor="DENIED".*profile="zed"' | sed -E 's/.*operation="([^"]*)".*profile="([^"]*)".*name="([^"]*)".*denied_mask="([^"]*)".*/AppArmor refused \\1 on \\3 for \\2: \\4/' >&2`,
+    // Ubuntu 24.04's journalctl has no --kernel option, so the kernel ring, cleared when the profile was installed, is
+    // the log of this suite's refusals.
+    `if dmesg --time-format=iso | grep 'apparmor="DENIED".*profile="zed"' | grep --quiet .; then`,
+    `  dmesg --time-format=iso | grep 'apparmor="DENIED".*profile="zed"' | tail --lines=40 | sed -E 's/.*operation="([^"]*)".*profile="([^"]*)".*name="([^"]*)".*denied_mask="([^"]*)".*/AppArmor refused \\1 on \\3 for \\2: \\4/' >&2`,
     '  echo "the zed profile refused access during the suite; the rules in package/git-policy/cli/asset/apparmor/zed.local are missing a right" >&2',
     '  exit 1',
     'fi',
@@ -145,15 +141,4 @@ export function refuseZedDenialsLines(since: string,): readonly string[] {
  */
 export function zedLocalRulesTemplate(): string {
   return readFileSync(RULES_SOURCE, 'utf8',);
-}
-
-/**
- Write a filled-in copy beside the work folder, for a check that reads it.
-
- @param path - file to write
- @param text - filled rules text
- */
-export function writeRulesCopy(path: string, text: string,): void {
-  mkdirSync(join(path, '..',), { recursive: true, },);
-  writeFileSync(path, text, { mode: 0o644, },);
 }

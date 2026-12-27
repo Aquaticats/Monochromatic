@@ -78,10 +78,12 @@ async function readPulledLog(path: string,): Promise<string> {
 export async function runSuiteShare({
   guestOptions,
   filterset,
+  assignedNames = [],
   timings,
 }: {
   readonly guestOptions: Options;
   readonly filterset: string;
+  readonly assignedNames?: readonly string[];
   readonly timings: string[];
 }): Promise<{
   readonly text: string;
@@ -125,6 +127,10 @@ export async function runSuiteShare({
       'done',
       'if wait "$pid"; then status=0; else status=$?; fi',
       'if test -f "$marker"; then cat "$marker" >> "$log"; fi',
+      'if dmesg --time-format=iso | grep \'apparmor="DENIED".*profile="zed"\' | grep --quiet .; then',
+      '  printf "FAIL the zed AppArmor profile refused access during the suite:\\n" >> "$log"',
+      '  dmesg --time-format=iso | grep \'apparmor="DENIED".*profile="zed"\' | tail --lines=40 | sed -E \'s/.*operation="([^"]*)".*profile="([^"]*)".*name="([^"]*)".*denied_mask="([^"]*)".*/AppArmor refused \\1 on \\3 for \\2: \\4/\' >> "$log"',
+      'fi',
       'tail --lines=100 "$log"',
       'exit 0',
     ].join('\n',),
@@ -158,7 +164,11 @@ export async function runSuiteShare({
    */
   const suiteText = await readPulledLog(localSuiteLog,);
   return {
-    text: suiteText,
+    text: suiteText.includes('FAIL the zed AppArmor profile refused access during the suite:')
+      ? `${suiteText}\n${assignedNames.map(function refusedName(name: string,): string {
+        return `        FAIL [   0.000s] (  1/1) monochromatic-git-policy-cli::native_binary ${name} (the zed AppArmor profile refused access during the suite)`;
+      },).join('\n',)}\n`
+      : suiteText,
     cutOff: suiteText.includes('CUT OFF BY THE LIMIT',),
   };
 }
@@ -204,6 +214,10 @@ export async function runAccountArm({
       'unset CLI_GIT_ZFS_ADD_PHASE CLI_GIT_ZFS_ADD_PLANT',
       'log=/root/step10-account.log',
       `if ${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(`test(=zfs_add_guest::${asAccount})`,)} > "$log" 2>&1; then status=0; else status=$?; fi`,
+      'if dmesg --time-format=iso | grep \'apparmor="DENIED".*profile="zed"\' | grep --quiet .; then',
+      '  printf "FAIL the zed AppArmor profile refused access during the suite:\\n" >> "$log"',
+      '  dmesg --time-format=iso | grep \'apparmor="DENIED".*profile="zed"\' | tail --lines=40 | sed -E \'s/.*operation="([^"]*)".*profile="([^"]*)".*name="([^"]*)".*denied_mask="([^"]*)".*/AppArmor refused \\1 on \\3 for \\2: \\4/\' >> "$log"',
+      'fi',
       'tail --lines=100 "$log"',
       'exit 0',
     ].join('\n',),
