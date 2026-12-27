@@ -24,7 +24,7 @@ lockfile. Two LightningCSS limitations forced the move:
 The first workaround stacked PostCSS and oxc-resolver on top of LightningCSS,
 ran three tools where one would do,
 and carried its own pnpm-isolated-mode symlink loss;
-[the CSS tooling record](../doc/troubleshooting/css-tooling.md#css-mixinapply-in-a-pnpm-monorepo-lightningcss-customatrules-var-bug-no-node_modules-resolver)
+[the CSS tooling record](../doc/troubleshooting/css-tooling.md#css-mixinapply-in-a-pnpm-monorepo-lightningcss-customatrules--var-bug-no-node_modules-resolver)
 keeps that history.
 No native binary, no LightningCSS and no oxc-resolver remain in the CSS build.
 
