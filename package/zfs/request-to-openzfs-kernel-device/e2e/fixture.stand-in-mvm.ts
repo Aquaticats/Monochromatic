@@ -464,6 +464,16 @@ if ((verb === 'push') || (verb === 'pull')) {
 
 if (verb === 'run-commit') {
   /**
+   Milliseconds this run-commit waits before the machine can be listed, so a suite that does not wait asks for a guest
+   before the archive machine stands.
+   */
+  const recordAfterMs = await controlNumber({
+    controlName: 'run-commit-record-after-ms',
+    fallback: 0,
+  },);
+  if (recordAfterMs > 0)
+    await wait(recordAfterMs,);
+  /**
    Where the option naming the machine stands among the words, or -1 when it stands nowhere.
    */
   const at = args.indexOf('--name',);

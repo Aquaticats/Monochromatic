@@ -120,6 +120,7 @@ export async function holdTheAddSuiteStopAndBackendClaims({
       'create-records-machine': 'yes',
       'create-state': 'active',
       'require-archive-listed': 'yes',
+      'run-commit-record-after-ms': '400',
       'run-commit-sleep-ms': '400',
     },
   },);
