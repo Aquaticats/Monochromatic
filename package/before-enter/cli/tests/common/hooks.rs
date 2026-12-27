@@ -326,10 +326,21 @@ const PROMPT_READY: &str = "\x1b]99;ready\x07";
 /// The last row of the question a rule asks about a held line.
 const QUESTION_ROW: &str = "Esc/Ctrl+C drop";
 
-/// The delayed-reply replay in doc/when-the-shell-tests-time-out-after-a-question.md
-/// took up to 4.169 s from the start of the file wait.
-/// Use the same bound as for the question.
-pub const SHELL_RESPONSE_LIMIT: Duration = Duration::from_secs(5);
+/// What:
+/// The most a test waits for one answer of its shell.
+/// Why:
+/// A test goes on as soon as the answer is there,
+/// so only one that never comes costs all of it.
+/// Five seconds were too few on 2026-12-27:
+/// five tests ended there with everything in order,
+/// on a computer whose programs waited for the disk almost half of the time
+/// (doc/when-the-shell-tests-time-out-after-a-question.md).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const SHELL_RESPONSE_LIMIT_MS = 60_000;
+/// ```
+pub const SHELL_RESPONSE_LIMIT: Duration = Duration::from_secs(60);
 
 /// How long a typed line that shows neither mark nor question stays quiet.
 /// Why:
@@ -755,7 +766,7 @@ impl Session {
         loop {
             // A hook that breaks the start of the shell ends the test here,
             // with everything the shell said.
-            if Instant::now().duration_since(started) > Duration::from_secs(5) {
+            if Instant::now().duration_since(started) > SHELL_RESPONSE_LIMIT {
                 panic!(
                     "shell did not show its prompt: {}",
                     String::from_utf8_lossy(&self.raw)

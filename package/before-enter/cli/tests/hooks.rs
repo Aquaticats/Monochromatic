@@ -326,6 +326,19 @@ fn a_completed_command_with_no_file_reports_the_missing_effect() {
     }
 }
 
+/// What:
+/// How long the one test waits that waits in vain on purpose.
+/// Why:
+/// The bound of all others is made for a loaded computer,
+/// and this test would take all of it every time.
+/// The hook has to have answered within this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LIMIT_OF_A_WAIT_THAT_HAS_TO_END_MS = 5_000;
+/// ```
+const LIMIT_OF_A_WAIT_THAT_HAS_TO_END: Duration = Duration::from_secs(5);
+
 /// The previous prompt and an existing file cannot make a blocked foreground read succeed.
 #[test]
 fn a_missing_prompt_reports_a_bounded_wait_even_when_the_file_exists() {
@@ -342,9 +355,9 @@ fn a_missing_prompt_reports_a_bounded_wait_even_when_the_file_exists() {
         .expect("establish an earlier prompt");
     let started = Instant::now();
     let error = session
-        .type_line_until_file("read -r pending", &made)
+        .type_line_until_file_within("read -r pending", &made, LIMIT_OF_A_WAIT_THAT_HAS_TO_END)
         .expect_err("no input for read");
-    assert!(started.elapsed() >= common::hooks::SHELL_RESPONSE_LIMIT);
+    assert!(started.elapsed() >= LIMIT_OF_A_WAIT_THAT_HAS_TO_END);
     assert!(
         error.contains("timed out waiting for a fresh prompt"),
         "{error}"
@@ -547,7 +560,11 @@ fn a_held_rewrite_shows_both_lines_and_runs_the_new_one() {
         let before: usize = session.output_len();
         session.type_line("typed");
         assert!(
-            session.wait_for_output_after(before, "as you typed it", Duration::from_secs(3)),
+            session.wait_for_output_after(
+                before,
+                "as you typed it",
+                common::hooks::SHELL_RESPONSE_LIMIT
+            ),
             "shell {shell:?} did not show the typed line: {}",
             session.output()
         );
@@ -740,7 +757,7 @@ fn an_answer_at_a_prompt_is_never_checked() {
         };
         session.write_text(&format!("{command}\r"));
         assert!(
-            session.wait_for_output_after(offset, "ASK> ", Duration::from_secs(3)),
+            session.wait_for_output_after(offset, "ASK> ", common::hooks::SHELL_RESPONSE_LIMIT),
             "shell {shell:?} did not ask for an answer: {}",
             session.output()
         );
@@ -765,7 +782,7 @@ fn ctrl_c_while_a_check_runs_never_runs_the_line() {
         session.replace_program(&script);
         session.write_text("touch ctrl-c-file\r");
         assert!(
-            session.wait_for_file(&started, Duration::from_secs(2)),
+            session.wait_for_file(&started, common::hooks::SHELL_RESPONSE_LIMIT),
             "shell {shell:?} check did not start: {}",
             session.output()
         );
@@ -1283,7 +1300,7 @@ fn lines_typed_ahead_run_one_by_one() {
         session.write_text("touch one\rtouch two\rtouch three\r");
         let three: PathBuf = session.home().join("three");
         assert!(
-            session.wait_for_file(&three, Duration::from_secs(5)),
+            session.wait_for_file(&three, common::hooks::SHELL_RESPONSE_LIMIT),
             "shell {shell:?}: {}",
             session.output()
         );
@@ -1574,8 +1591,12 @@ fn the_question_starts_below_the_whole_text_in_fish() {
     let before: usize = session.output_len();
     session.write_text("\r");
     assert!(
-        session.wait_for_output_after(before, "\x1b[6n", Duration::from_secs(3))
-            && session.wait_for_output_after(before, "\x1b7\x1b[2B\r\n", Duration::from_secs(3)),
+        session.wait_for_output_after(before, "\x1b[6n", common::hooks::SHELL_RESPONSE_LIMIT)
+            && session.wait_for_output_after(
+                before,
+                "\x1b7\x1b[2B\r\n",
+                common::hooks::SHELL_RESPONSE_LIMIT
+            ),
         "{:?}",
         &session.output()[before..]
     );
@@ -1599,7 +1620,7 @@ const NO_CRASH_DUMP: &str = "prlimit --core=1 --pid $$ 2> /dev/null || ulimit -c
 /// a dying program is silent too,
 /// and a key pressed then goes to it and not to the shell.
 fn wait_until_it_has_ended(its_number: &Path) -> bool {
-    let deadline: Instant = Instant::now() + Duration::from_secs(10);
+    let deadline: Instant = Instant::now() + common::hooks::SHELL_RESPONSE_LIMIT;
     while Instant::now() < deadline {
         let number: String = fs::read_to_string(its_number).unwrap_or_default();
         // The shell makes the file before the number is in it.
@@ -1682,7 +1703,11 @@ fn a_key_counts_as_soon_as_the_question_stands() {
             let mut session = Session::start_observed(shell, &[("r.jsonc", ASK)], &[]);
             session.write_text("touch typed\r");
             assert!(
-                session.wait_for_output_after(0, "Esc/Ctrl+C drop", Duration::from_secs(5)),
+                session.wait_for_output_after(
+                    0,
+                    "Esc/Ctrl+C drop",
+                    common::hooks::SHELL_RESPONSE_LIMIT
+                ),
                 "shell {shell:?}: {}",
                 session.output()
             );
@@ -1702,7 +1727,11 @@ fn what_is_typed_after_the_answer_goes_to_the_shell() {
         let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
         session.write_text("touch typed\r");
         assert!(
-            session.wait_for_output_after(0, "Esc/Ctrl+C drop", Duration::from_secs(5)),
+            session.wait_for_output_after(
+                0,
+                "Esc/Ctrl+C drop",
+                common::hooks::SHELL_RESPONSE_LIMIT
+            ),
             "shell {shell:?}: {}",
             session.output()
         );
@@ -1710,7 +1739,7 @@ fn what_is_typed_after_the_answer_goes_to_the_shell() {
         for name in ["changed", "next"] {
             let made: PathBuf = session.home().join(name);
             assert!(
-                session.wait_for_file(&made, Duration::from_secs(5)),
+                session.wait_for_file(&made, common::hooks::SHELL_RESPONSE_LIMIT),
                 "shell {shell:?} {name}: {}",
                 session.output()
             );
@@ -1727,7 +1756,11 @@ fn a_text_pasted_into_the_question_answers_nothing() {
         let mut session = Session::start_observed(shell, &[("r.jsonc", ASK)], &[]);
         session.write_text("touch typed\r");
         assert!(
-            session.wait_for_output_after(0, "Esc/Ctrl+C drop", Duration::from_secs(5)),
+            session.wait_for_output_after(
+                0,
+                "Esc/Ctrl+C drop",
+                common::hooks::SHELL_RESPONSE_LIMIT
+            ),
             "shell {shell:?}: {}",
             session.output()
         );
@@ -1792,7 +1825,11 @@ fn the_next_command_can_be_typed_after_enter_in_a_vi_mode() {
                         // 2 is a block and 4 an underline.
                         let shape: &str = if key == 'R' { "\x1b[4 q" } else { "\x1b[2 q" };
                         assert!(
-                            session.wait_for_output_after(before, shape, Duration::from_secs(10)),
+                            session.wait_for_output_after(
+                                before,
+                                shape,
+                                common::hooks::SHELL_RESPONSE_LIMIT
+                            ),
                             "keys {keys:?} line {line:?}: {:?}",
                             session.output()
                         );
@@ -1823,7 +1860,7 @@ fn session_with_open_question(shell: Shell) -> Session {
     let mut session = Session::start_observed(shell, &[("r.jsonc", ASK)], &[]);
     session.write_text("touch typed\r");
     assert!(
-        session.wait_for_output_after(0, "Esc/Ctrl+C drop", Duration::from_secs(5)),
+        session.wait_for_output_after(0, "Esc/Ctrl+C drop", common::hooks::SHELL_RESPONSE_LIMIT),
         "shell {shell:?}: {}",
         session.output()
     );

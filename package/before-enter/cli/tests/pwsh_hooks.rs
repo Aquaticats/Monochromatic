@@ -268,7 +268,11 @@ fn a_held_rewrite_shows_both_lines_and_runs_the_new_one_in_pwsh() {
     let before: usize = session.output_len();
     session.type_line("typed");
     assert!(
-        session.wait_for_output_after(before, "as you typed it", Duration::from_secs(3)),
+        session.wait_for_output_after(
+            before,
+            "as you typed it",
+            crate::common::hooks::SHELL_RESPONSE_LIMIT
+        ),
         "{}",
         session.output()
     );
@@ -677,7 +681,7 @@ fn an_unfinished_command_is_checked_and_runs_in_pwsh() {
     session.wait_quiet(Duration::from_millis(300));
     session.write_text("}\r");
     assert!(
-        session.wait_for_file(&touched, Duration::from_secs(5)),
+        session.wait_for_file(&touched, crate::common::hooks::SHELL_RESPONSE_LIMIT),
         "{}",
         session.output()
     );
@@ -714,7 +718,7 @@ fn an_answer_at_a_prompt_is_never_checked_in_pwsh() {
     let command = "$answer = Read-Host -Prompt ('ASK' + '> '); [System.IO.File]::WriteAllText((Join-Path $HOME 'answer-file'), $answer)";
     session.write_text(&format!("{command}\r"));
     assert!(
-        session.wait_for_output_after(offset, "ASK> ", Duration::from_secs(3)),
+        session.wait_for_output_after(offset, "ASK> ", crate::common::hooks::SHELL_RESPONSE_LIMIT),
         "{}",
         session.output()
     );
@@ -739,7 +743,7 @@ fn ctrl_c_while_a_check_runs_never_runs_the_line_in_pwsh() {
     session.replace_program(&script);
     session.write_text("touch ctrl-c-file\r");
     assert!(
-        session.wait_for_file(&started, Duration::from_secs(2)),
+        session.wait_for_file(&started, crate::common::hooks::SHELL_RESPONSE_LIMIT),
         "{}",
         session.output()
     );
@@ -973,7 +977,11 @@ fn what_is_typed_after_the_answer_goes_to_the_shell_in_pwsh() {
     let mut session = Session::start(Shell::Pwsh, &[("r.jsonc", ASK)], &[]);
     session.write_text("touch typed\r");
     assert!(
-        session.wait_for_output_after(0, "Esc/Ctrl+C drop", Duration::from_secs(5)),
+        session.wait_for_output_after(
+            0,
+            "Esc/Ctrl+C drop",
+            crate::common::hooks::SHELL_RESPONSE_LIMIT
+        ),
         "{}",
         session.output()
     );
@@ -981,7 +989,7 @@ fn what_is_typed_after_the_answer_goes_to_the_shell_in_pwsh() {
     for name in ["changed", "next"] {
         let made: PathBuf = session.home().join(name);
         assert!(
-            session.wait_for_file(&made, Duration::from_secs(5)),
+            session.wait_for_file(&made, crate::common::hooks::SHELL_RESPONSE_LIMIT),
             "{name}: {}",
             session.output()
         );
@@ -997,7 +1005,11 @@ fn a_signal_that_interrupts_the_question_runs_nothing_in_pwsh() {
     let mut session = Session::start_observed(Shell::Pwsh, &[("r.jsonc", ASK)], &[]);
     session.write_text("touch typed\r");
     assert!(
-        session.wait_for_output_after(0, "Esc/Ctrl+C drop", Duration::from_secs(5)),
+        session.wait_for_output_after(
+            0,
+            "Esc/Ctrl+C drop",
+            crate::common::hooks::SHELL_RESPONSE_LIMIT
+        ),
         "{}",
         session.output()
     );
@@ -1025,7 +1037,7 @@ fn a_line_does_not_run_when_the_program_dies_while_asking_in_pwsh() {
         its_number.display()
     ));
     session.type_line("touch typed");
-    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    let deadline = std::time::Instant::now() + crate::common::hooks::SHELL_RESPONSE_LIMIT;
     let mut ended = false;
     while std::time::Instant::now() < deadline {
         let number: String = fs::read_to_string(&its_number).unwrap_or_default();
@@ -1081,7 +1093,7 @@ fn lines_typed_ahead_run_one_by_one_in_pwsh() {
     session.write_text("touch one\rtouch two\rtouch three\r");
     let three: PathBuf = session.home().join("three");
     assert!(
-        session.wait_for_file(&three, Duration::from_secs(8)),
+        session.wait_for_file(&three, crate::common::hooks::SHELL_RESPONSE_LIMIT),
         "{}",
         session.output()
     );
@@ -1121,7 +1133,11 @@ fn keys_typed_ahead_answer_nothing_in_pwsh() {
     let mut session = Session::start_observed(Shell::Pwsh, &[("r.jsonc", ASK)], &[]);
     session.write_text("touch typed\r\r0\r");
     assert!(
-        session.wait_for_output_after(0, "Esc/Ctrl+C drop", Duration::from_secs(5)),
+        session.wait_for_output_after(
+            0,
+            "Esc/Ctrl+C drop",
+            crate::common::hooks::SHELL_RESPONSE_LIMIT
+        ),
         "{}",
         session.output()
     );
@@ -1204,7 +1220,11 @@ fn a_key_counts_as_soon_as_the_question_stands_in_pwsh() {
         let mut session = Session::start_observed(Shell::Pwsh, &[("r.jsonc", ASK)], &[]);
         session.write_text("touch typed\r");
         assert!(
-            session.wait_for_output_after(0, "Esc/Ctrl+C drop", Duration::from_secs(5)),
+            session.wait_for_output_after(
+                0,
+                "Esc/Ctrl+C drop",
+                crate::common::hooks::SHELL_RESPONSE_LIMIT
+            ),
             "{}",
             session.output()
         );
@@ -1224,7 +1244,11 @@ fn ctrl_c_ends_a_paste_that_never_ends_in_pwsh() {
     let mut session = Session::start_observed(Shell::Pwsh, &[("r.jsonc", ASK)], &[]);
     session.write_text("touch typed\r");
     assert!(
-        session.wait_for_output_after(0, "Esc/Ctrl+C drop", Duration::from_secs(5)),
+        session.wait_for_output_after(
+            0,
+            "Esc/Ctrl+C drop",
+            crate::common::hooks::SHELL_RESPONSE_LIMIT
+        ),
         "{}",
         session.output()
     );
@@ -1249,7 +1273,11 @@ fn a_text_pasted_into_the_question_answers_nothing_in_pwsh() {
     let mut session = Session::start_observed(Shell::Pwsh, &[("r.jsonc", ASK)], &[]);
     session.write_text("touch typed\r");
     assert!(
-        session.wait_for_output_after(0, "Esc/Ctrl+C drop", Duration::from_secs(5)),
+        session.wait_for_output_after(
+            0,
+            "Esc/Ctrl+C drop",
+            crate::common::hooks::SHELL_RESPONSE_LIMIT
+        ),
         "{}",
         session.output()
     );
@@ -1280,7 +1308,11 @@ fn a_key_that_arrives_in_pieces_is_no_answer_in_pwsh() {
         let mut session = Session::start_observed(Shell::Pwsh, &[("r.jsonc", ASK)], &[]);
         session.write_text("touch typed\r");
         assert!(
-            session.wait_for_output_after(0, "Esc/Ctrl+C drop", Duration::from_secs(5)),
+            session.wait_for_output_after(
+                0,
+                "Esc/Ctrl+C drop",
+                crate::common::hooks::SHELL_RESPONSE_LIMIT
+            ),
             "{}",
             session.output()
         );
