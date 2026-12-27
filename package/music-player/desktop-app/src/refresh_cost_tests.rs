@@ -89,7 +89,7 @@ impl Bench {
         path: &Path,
         started: Instant,
     ) -> Option<Duration> {
-        let deadline = Instant::now() + Duration::from_secs(20);
+        let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
         while Instant::now() < deadline {
             self.pump();
             let seen = self.updates.lock().expect("the sink is not poisoned").iter().any(|update| {
@@ -241,7 +241,7 @@ fn refresh_cost_of_one_replaced_added_and_deleted_file() {
     loop {
         bench.pump();
         let done = bench.updates.lock().expect("the sink is not poisoned").iter().any(|update| return matches!(update, Update::Analysis { done, total: all } if done == all && *all > 0));
-        if done || waiting.elapsed() > Duration::from_secs(1_800) {
+        if done || waiting.elapsed() > crate::time_limits_for_tests::A_HANG {
             break;
         }
         std::thread::sleep(Duration::from_millis(100));
@@ -269,7 +269,7 @@ fn refresh_cost_of_one_replaced_added_and_deleted_file() {
         dispatch(&mut bench.controller, std::slice::from_ref(&path), false);
         handler.push(started.elapsed());
         let seen = bench.wait_for_peak(&path, started);
-        visible.push(seen.unwrap_or(Duration::from_secs(20)));
+        visible.push(seen.unwrap_or(crate::time_limits_for_tests::A_HANG));
     }
     let mut cpu: Vec<Duration> = Vec::new();
     for (run, fixture) in fixtures.iter().enumerate() {
@@ -309,7 +309,7 @@ fn refresh_cost_of_one_replaced_added_and_deleted_file() {
         add_visible.push(
             bench
                 .wait_for_peak(&added, started)
-                .unwrap_or(Duration::from_secs(20)),
+                .unwrap_or(crate::time_limits_for_tests::A_HANG),
         );
         assert!(
             bench.controller.queue.tracks().contains(&added),

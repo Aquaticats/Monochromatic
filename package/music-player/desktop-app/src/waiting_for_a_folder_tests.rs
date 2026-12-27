@@ -38,7 +38,7 @@ fn a_folder_that_hangs_is_told_once_and_asked_by_one_look_only() {
     let mut waiting = Waiting::start(
         move || {
             let _ = asked.send(());
-            let _ = held.recv_timeout(Duration::from_secs(10));
+            let _ = held.recv_timeout(crate::time_limits_for_tests::A_HANG);
             return Looked::NothingToOpen;
         },
         Duration::from_millis(10),
@@ -69,7 +69,7 @@ fn a_folder_that_is_away_is_told_once_and_found_when_it_comes_back() {
     let mut waiting = Waiting::start(
         move || return look_at_saved_folder(&looked_at, true),
         Duration::from_millis(10),
-        Duration::from_secs(5),
+        Duration::from_millis(50),
         thread::current(),
     );
     assert_eq!(next(&mut waiting), Heard::Answered(Looked::Away));

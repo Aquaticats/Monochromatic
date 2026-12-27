@@ -237,7 +237,7 @@ impl BatchListener for OnTheHeldDrive {
             silent_after: if self.drive.holds_a_folder() {
                 Duration::from_millis(50)
             } else {
-                Duration::from_secs(60)
+                crate::time_limits_for_tests::A_HANG
             },
         };
     }
@@ -395,7 +395,7 @@ fn nothing_is_read_ahead_while_what_is_heard_goes_first() {
     // The rest of the walk need not be read one folder at a time.
     drop(click);
     let found: Vec<PathBuf> = answer
-        .recv_timeout(Duration::from_secs(60))
+        .recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("the walk ends");
     assert_eq!(found, rows_in_walk_order(&drive.tree));
 }
@@ -432,7 +432,7 @@ fn a_trial_of_four_waits_while_a_song_file_is_open() {
         || return most() >= 4,
     );
     let found: Vec<PathBuf> = answer
-        .recv_timeout(Duration::from_secs(60))
+        .recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("the walk ends");
     assert_eq!(found, rows_in_walk_order(&drive.tree));
 }
@@ -551,7 +551,7 @@ fn a_walk_that_waits_for_every_folder_reports_few_batches() {
     };
     let started: std::time::Instant = std::time::Instant::now();
     let found: Vec<PathBuf> = walk_on_a_thread(listener)
-        .recv_timeout(Duration::from_secs(60))
+        .recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("the walk ends");
     let took: Duration = started.elapsed();
     assert_eq!(rows_reported(&batches), found);
@@ -606,7 +606,7 @@ fn a_folder_no_listing_named_leaves_every_other_folder_its_place() {
         }
     });
     for answered in 0..7 {
-        let songs = done.recv_timeout(Duration::from_secs(20));
+        let songs = done.recv_timeout(crate::time_limits_for_tests::A_HANG);
         assert_eq!(songs, Ok(1), "answers before this one: {answered}");
     }
 }
