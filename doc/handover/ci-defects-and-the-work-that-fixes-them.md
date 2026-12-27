@@ -241,8 +241,8 @@ On 2026-12-27 the package test kinds check judged 285 packages and found none mi
 
 Found by a review on 2026-12-24 and confirmed at the source.
 
-- **A crate is tested before it is published,
-  and no non-alpha release has shown it.**
+- A crate is tested before it is published,
+  and no non-alpha release has shown it.
   On `main` since 2026-12-24T22:34-05:00;
   a dry run passed (51714064672),
   and alphas wait for no tests by the owner's rule of 2026-11-11;
@@ -266,8 +266,8 @@ Found by a review on 2026-12-24 and confirmed at the source.
   and the other platforms passed the day before at an earlier commit (run 51723983874).
   A release proves it at one commit,
   and the owner wants no rehearsal of everything as a routine.
-- **On Windows,
-  Node is checked against a list from the server it came from**,
+- On Windows,
+  Node is checked against a list from the server it came from,
   because the lock file records no Windows archive.
   chromapm cannot record one yet:
   its list of platforms has Linux and macOS only
@@ -323,8 +323,8 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
   and a fresh checkout as in CI does not meet this.
   Open.
 
-- **235 of 1,432 test,
-  lint and inspection tasks run in no workflow**,
+- 235 of 1,432 test,
+  lint and inspection tasks run in no workflow,
   each with its reason in `ci-push-checks-test-tasks-no-job-runs.data.ts`
   (2026-12-27;
   the check counted 1,197 that jobs run and 235 listed;
