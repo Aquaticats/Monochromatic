@@ -18,10 +18,6 @@ use super::{
 };
 use crate::decode::{
     Error,
-    FormatOptions,
-    Hint,
-    MediaSourceStream,
-    MetadataOptions,
     PlayerError,
     Source,
     ffmpeg,
@@ -31,6 +27,12 @@ use symphonia::core::formats::well_known::{
     FORMAT_ID_FLAC,
     FORMAT_ID_MKV,
 };
+use symphonia::core::formats::{
+    FormatOptions,
+    probe::Hint,
+};
+use symphonia::core::io::MediaSourceStream;
+use symphonia::core::meta::MetadataOptions;
 
 /// EBML Void element ID.
 const EBML_VOID_ID: u64 = 0xEC;

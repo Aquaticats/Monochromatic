@@ -8,13 +8,8 @@
 /// Import the decoder types shared with the parent module.
 use super::{
     AudioSpec,
-    FormatOptions,
-    Hint,
-    MediaSourceStream,
-    MetadataOptions,
     Source,
     SymphoniaSource,
-    TrackType,
 };
 /// Import the user-visible error type.
 use crate::error::PlayerError;
@@ -33,6 +28,18 @@ use std::sync::mpsc::{
     self,
     Receiver,
 };
+/// Import the probe hint,
+/// format options,
+/// track type and metadata options.
+use symphonia::core::formats::{
+    FormatOptions,
+    TrackType,
+    probe::Hint,
+};
+/// Import the media source stream.
+use symphonia::core::io::MediaSourceStream;
+/// Import the metadata options.
+use symphonia::core::meta::MetadataOptions;
 /// Import the child process owner.
 #[path = "decode_ffmpeg_process.rs"]
 mod process;
