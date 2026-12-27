@@ -133,7 +133,7 @@ fn topic(
         title = label.trim_end_matches(COLON);
         let tail = raw.strip_prefix(doc.slice(first))?;
         let rest = tail.trim_start_matches([' ', '\t']);
-        if let Some(after) = rest.strip_prefix(COLON).or_else(|| after_dash(tail)) {
+        if let Some(after) = rest.strip_prefix(COLON).or(after_dash(tail)) {
             body = after.trim();
         } else if rest.is_empty() || rest.starts_with(['\r', '\n']) || label.ends_with(COLON) {
             body = rest.trim();
@@ -201,7 +201,13 @@ fn bullets(
         } else if blocks.len() != 1 {
             return None;
         }
-        if !safe_body(&entry.body) || group.first().is_some_and(|other| other.bold != entry.bold) {
+        if !safe_body(&entry.body) {
+            return None;
+        }
+        // Preserve the entire list if its items have different structures.
+        if let Some(other) = group.first()
+            && other.bold != entry.bold
+        {
             return None;
         }
         group.push(entry);
@@ -382,13 +388,17 @@ pub(super) fn attach_repairs(
             *names.entry(name.clone()).or_insert(0) += 1;
         }
     }
-    for group in groups {
-        if group.names.iter().all(|name| names[name] == 1) {
-            findings[group.report].fix = Some(Fix {
-                class: FixClass::Content,
-                edits: vec![group.edit],
-            });
+    // A duplicate anywhere in the document leaves this group intact.
+    'groups: for group in groups {
+        for name in &group.names {
+            if names[name] != 1 {
+                continue 'groups;
+            }
         }
+        findings[group.report].fix = Some(Fix {
+            class: FixClass::Content,
+            edits: vec![group.edit],
+        });
     }
     return Ok(());
 }

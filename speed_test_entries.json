@@ -508,5 +508,11 @@
       "package": "package/windows-firewall/service-app",
       "reason": "its cost is the caller's: the speed test of package/windows-firewall/service-app starts wfwc-svc, whose startup reaches windows-access-rust's inspect_dacl, ancestor_folder_is_safe, top_folder_foreign_writer, inspect_folder_state, folder_is_admin_only_writable, boot_id, now_unix_seconds, refused_connections_recorded and program_data_folder before the service answers its first ReadState question."
     }
+  },
+  "package/pattern-for-the-whole-text/core-rust": {
+    "covered-by": {
+      "package": "package/folder-variables/cli",
+      "reason": "its cost is the caller's: the speed test of package/folder-variables/cli loads the hook and applies one project, which reads every allowed pattern through this package."
+    }
   }
 }

@@ -58,14 +58,11 @@ hyper = { workspace = true, features = ["http1", "http2", "server", "client"] }
 # Reads the rules file (`rules.jsonc`) into types.
 monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.2.1", features = ["serde"] }
 
-# Knows under which endings anyone can register a site, so that a wildcard cannot cover a stranger's.
-psl = { workspace = true }
-
 # Matches the names of sites, headers and programs against the patterns in the rules.
 regex = { workspace = true }
 
-# Takes a pattern apart, to find a dot that matches anything and what a wildcard can stand for.
-regex-syntax = { workspace = true }
+# Patterns that fit a whole text, with the site and dot checks of the rules.
+monochromatic-pattern-for-the-whole-text = { path = "../../pattern-for-the-whole-text/core-rust", version = "=0.1.0-alpha.1" }
 rustix = { workspace = true, features = ["fs", "mount", "net", "param", "process", "rand", "termios", "thread"] }
 
 # Writes the code that fills in the types of the rules.
@@ -153,11 +150,9 @@ hyper-util = ">=0.1.22"
 libc = ">=0.2.192"
 listenfd = ">=1.0.2"
 percent-encoding = ">=2.3.2"
-psl = ">=2.1.284"
 quinn = { version = ">=0.11.12", default-features = false }
 rcgen = { version = ">=0.14.12", default-features = false }
 regex = ">=1.13.2"
-regex-syntax = ">=0.8.12"
 rustix = ">=1.1.7"
 rustls = { version = ">=0.23.49", default-features = false }
 rustls-native-certs = ">=0.8.5"

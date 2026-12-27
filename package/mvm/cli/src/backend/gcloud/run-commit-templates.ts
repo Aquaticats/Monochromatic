@@ -14,15 +14,13 @@ import { VM_PREFIX, } from '../../config.ts';
 import { LIST_TIMEOUT_MS, } from './config.ts';
 import { listGcloudDisks, } from './machine-presence.ts';
 import { maskGcloudText, } from './masking.ts';
+import { sendGcloudWriteUntilItAnswers, } from './gcloud-write-until-it-answers.ts';
 import {
   endExpiredKeptDisksInBackground,
   isExpiredKeptTemplateDisk,
 } from './run-commit-kept-disk-expiry.ts';
 import { RUN_COMMIT_TEMPLATE_LABEL, } from './run-commit-disk-owner.ts';
-import {
-  runGcloud,
-  type GcloudProject,
-} from './runner.ts';
+import type { GcloudProject, } from './runner.ts';
 import type { GcloudDisk, } from './types.ts';
 
 //region Constants
@@ -397,7 +395,7 @@ export async function markGcloudRunCommitTemplateDisk({
   /**
    What `gcloud compute disks update` answered.
    */
-  const answer = await runGcloud({
+  const answer = await sendGcloudWriteUntilItAnswers({
     args: [
       'compute',
       'disks',
@@ -408,6 +406,9 @@ export async function markGcloudRunCommitTemplateDisk({
       ...project.projectArgs,
     ],
     deadlineMs: LIST_TIMEOUT_MS,
+    project,
+    what: `labeling Google Cloud disk ${disk.name} in ${disk.zone}`,
+    zone: disk.zone,
   },);
   if (answer.timedOut || (answer.status !== 0)) {
     /**
@@ -419,7 +420,11 @@ export async function markGcloudRunCommitTemplateDisk({
     },);
     throw new Error(
       `labeling the run-commit template disk ${disk.name} in ${disk.zone} failed: ${
-        answer.timedOut ? 'the gcloud command did not finish before its deadline' : `exited ${String(answer.status,)}`
+        answer.timedOut
+          ? 'the gcloud command did not finish before its deadline'
+          : ((answer.apiUnanswered === true)
+            ? 'the request got no answer'
+            : ((answer.status === undefined) ? 'the command ended by a signal' : `exited ${String(answer.status,)}`))
       }${(said === '') ? '' : `: ${said}`}`,
     );
   }
@@ -453,7 +458,7 @@ export async function deleteGcloudRunCommitDisk({
   /**
    What `gcloud compute disks delete` answered.
    */
-  const answer = await runGcloud({
+  const answer = await sendGcloudWriteUntilItAnswers({
     args: [
       'compute',
       'disks',
@@ -463,7 +468,14 @@ export async function deleteGcloudRunCommitDisk({
       '--quiet',
       ...project.projectArgs,
     ],
+    confirmGone: {
+      kind: 'disks',
+      name: diskName,
+    },
     deadlineMs: LIST_TIMEOUT_MS,
+    project,
+    what: `deleting Google Cloud disk ${diskName} in ${zone}`,
+    zone,
   },);
   if (answer.timedOut || (answer.status !== 0)) {
     /**
@@ -475,7 +487,11 @@ export async function deleteGcloudRunCommitDisk({
     },);
     throw new Error(
       `deleting the Google Cloud disk ${diskName} in ${zone} failed: ${
-        answer.timedOut ? 'the gcloud command did not finish before its deadline' : `exited ${String(answer.status,)}`
+        answer.timedOut
+          ? 'the gcloud command did not finish before its deadline'
+          : ((answer.apiUnanswered === true)
+            ? 'the request got no answer'
+            : ((answer.status === undefined) ? 'the command ended by a signal' : `exited ${String(answer.status,)}`))
       }${(said === '') ? '' : `: ${said}`}`,
     );
   }

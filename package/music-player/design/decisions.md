@@ -6862,6 +6862,31 @@ What was tried on the owner's phone still holds and stays tested:
 an update,
 an ended process and swiping the app away keep the place (D179).
 
+### D193. The phone's own library lists no films, and one sentence serves every unplayable file (2026-12-27T05:15:00-05:00)
+
+**Written by Claude,**
+after films were tried on an emulator:
+
+- The library that Android keeps itself (MediaStore) files a WebM or Matroska file with a picture under videos,
+  so the app lists none from there,
+  and that stays.
+  Reading them would need the permission to see videos,
+  which the app does not ask for (D151),
+  and would put every camera video among the songs.
+  A chosen folder lists them.
+- Both players are offered for `.webm` and `.mkv` in a file manager,
+  and for `.mp4` they are not:
+  a phone's camera writes those,
+  and every tap on one would ask which app.
+- On Android a file that cannot be played or measured is told with "No sound could be read from it.",
+  in place of "Its file could not be opened."
+  and "Its file could not be decoded."
+  (D122 and D123).
+  That is true of a damaged file,
+  of an unknown format and of a film without sound alike.
+  Telling a film without sound from the others in both apps was built and taken out again:
+  it took more than a thousand lines for a sentence.
+
 ### D194. Settings has a slider for the volume of the app itself (2026-12-27T04:14:00-05:00)
 
 The owner,

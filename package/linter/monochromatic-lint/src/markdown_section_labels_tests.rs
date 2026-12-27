@@ -75,6 +75,11 @@ fn converts_complete_plain_and_bold_topic_lists() {
 #[test]
 fn fixes_simple_labels_with_the_original_line_endings() {
     repaired(
+        "###### Full\n\n**Skip**\n\n#### Reset\n\n**Fix**: Proceed.\n",
+        "###### Full\n\n**Skip**\n\n#### Reset\n\n##### Fix\n\nProceed.\n",
+        1,
+    );
+    repaired(
         "##### Parent\r\n\r\n__Été__： Une phrase.\r\n",
         "##### Parent\r\n\r\n###### Été\r\n\r\nUne phrase.\r\n",
         1,
@@ -98,6 +103,7 @@ fn fixes_simple_labels_with_the_original_line_endings() {
 fn skips_inline_bold_code_and_unrelated_list_items() {
     for source in [
         "- **Run** the tool.\n- Close **it**.\n",
+        "**Some** **words** in a sentence.\n",
         "A **label**: in prose.\n\n**pre**-release builds.\n",
         "## **Real heading**\n\n`**Title**`\n\n\\*\\*literal\\*\\*\n",
         "```md\n**Example:** text\n```\n",

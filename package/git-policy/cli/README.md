@@ -395,11 +395,6 @@ run the real Git unchanged.
 - A record from another PID namespace that is older than two minutes (`FOREIGN_OWNER_PATIENCE`) is never taken over (the owner,
   2026-11-04:
   "Refuse and name it (Recommended)").
-  The owner chose the two minutes (2026-11-10:
-  "Two minutes (Recommended)"),
-  which is twice the one minute a merge waits for another program's `index.lock`;
-  the record's age is the whole hold of its owner,
-  so a hold that runs longer is refused as this paragraph says instead of being waited for.
   A merge recovery,
   a conversion claim or a worktree add that finds one stops with an error that names the record file,
   its owner's process number and namespace,
@@ -409,6 +404,11 @@ run the real Git unchanged.
    on the repository in any container;
   it changes nothing.
   Commits are outside this and never fail on it.
+  [Foreign-owner expiry](SPEC.md#foreign-owner-expiry) in `SPEC.md` gives the cases where the time cannot be measured,
+  and [Every wait has a bound](SPEC.md#every-wait-has-a-bound)
+  gives why `FOREIGN_OWNER_PATIENCE` is twice `MERGE_LOCK_CEILING`,
+  its measurement,
+  and the owner's choice of the two minutes.
 - Merges that do not fail (the owner's rules of 2026-11-03:
   "Auto merging should never fail."
   and "Manual merge should never fail too.").
@@ -6033,21 +6033,21 @@ so where the ZFS route serves an add,
 `pnpm install --offline --frozen-lockfile`,
 the Cargo prewarm and member clean,
 and the chromapm launchers' repair run there too.
-The end of that add then asks whether the slot still names the directory object the record holds:
-`src/making_and_mounting_a_worktree_clone/the_state_of_one_zfs_clone_slot/` decides whether a watch set before the mount is blind,
-because a mount over the slot covers the directory object Git registered there,
+The end of that add then asks whether the slot still names the directory object the record holds,
 and writes the sentence naming the watches you must reopen;
 it never reopens another program's watch and never stops Git's fsmonitor daemon.
 The add's end prints that sentence once,
 after the repair and before it writes the record's last phase.
-Where the comparison cannot read the record's object or the slot,
-it prints one line saying so instead.
-Neither changes the add's status or its records.
+Neither that sentence nor the repair changes the add's status or its records.
 The separate ignored-file copy does not run for an add the route serves:
-`run_a_zfs_add` answers the whole add before the ladder that copies ignored files.
-The clone's own tree already carries your ignored files as of the snapshot it was made from.
-An add the route declines still gets that copy,
+the clone's own tree already carries your ignored files,
+and an add the route declines still gets that copy,
 exactly as before.
+[The clone route's repair and its watches, reached by the add's end](SPEC.md#the-clone-routes-repair-and-its-watches-reached-by-the-adds-end) in `SPEC.md`
+names the function that decides a blind watch,
+what it prints when the comparison cannot read the record's object or the slot,
+the ignored-file copy's code path,
+and the tests of each step.
 
 ### Version and help
 
@@ -6618,15 +6618,17 @@ Your own work is what differs from the result Git recorded for the conflict it s
 in the worktree or in the index,
 and that ref is there for a rebase,
 a cherry-pick and an `am` as well as for a merge:
-a path that still holds the recorded result was never touched by you,
-a resolution you wrote over it is named,
-and one you staged over it is named as content only the index holds.
+a path that still holds the recorded result was never touched by you.
 For a merge,
-an unstaged edit on a path the merge never changed survives `git merge --abort` (measured with Git 2.56.1),
+an unstaged edit on a path the merge never changed survives `git merge --abort`,
 so it is kept and not refused;
 an unstaged edit on a path the merge changed,
 and content the index holds anywhere,
 are still refused.
+[The abort and skip forms while their operation waits](SPEC.md#the-abort-and-skip-forms-while-their-operation-waits) in `SPEC.md`
+gives what each named kind means,
+the measurement on Git 2.56.1,
+and what a refusal names.
 
 Where Git recorded no result,
 which a checked-in strategy can arrange (`git merge -s resolve` records none,
@@ -6911,32 +6913,17 @@ In a linked worktree,
 the one whose Git directory is not the common one,
 wherever it sits on disk,
 `linked-worktree-only` rejects:
-
-- `git remote set-url`,
-  `git remote add`,
-  `git remote remove`/`rm`,
-  `git remote rename`,
-  `git remote set-branches` and `git remote set-head`.
-  `-v`/`--verbose` and its abbreviations are the only options `git remote` reads before a subcommand,
-  so `git remote --verbose add beta <url>` is the same rejection as the plain form,
-  and the subcommand's own options belong to the subcommand.
-- a `git config` write whose key or section falls under `remote.`,
-  in the plain `name value` form and with `--add`,
-  `--unset`,
-  `--unset-all`,
-  `--replace-all`,
-  `--rename-section`,
-  `--remove-section`,
-  `set`,
-  `unset`,
-  `rename-section` and `remove-section`.
-  A rename into the `remote` section creates remote settings just as renaming out of it removes them.
-  Section names are compared the way Git compares them,
-  without case,
-  so `git config Remote.Origin.URL <url>` writes the same section as `remote.origin.url`.
-  An option after the key is a value Git stores,
-  so `git config remote.origin.url --worktree` stores the text `--worktree`,
-  and the scope is read where Git reads it.
+`git remote set-url`,
+`git remote add`,
+`git remote remove`/`rm`,
+`git remote rename`,
+`git remote set-branches` and `git remote set-head`,
+and a `git config` write whose key or section falls under `remote.`,
+in the plain `name value` form and with the write options and subcommands Git accepts.
+A rename into the `remote` section is rejected as well,
+because it creates remote settings just as renaming out of it removes them.
+Section names are compared without case,
+and an option after the key is a value Git stores.
 
 No read is rejected:
 `git remote -v`,
@@ -6951,31 +6938,26 @@ No write to another file is rejected either:
 `--system`,
 `--worktree`,
 `--blob`,
-and a `--file` whose path is not the shared file:
-the path is resolved from the directory the command runs in,
-which the command's `-C` chain moves and `--work-tree` does not,
-and which is the top of the working tree for the Git a `!` alias's shell runs,
-because Git changes there before it starts that shell,
-so `git config --file ../repo/.git/config <key> <value>`,
-the same relative path under a `--work-tree` that names another directory,
-an absolute spelling,
-one written with `=` and one through a link are refused as the plain form is,
-while `git config --file other.config <key> <value>` and `git config --file other.config --edit` run.
+and a `--file` whose path is not the shared file,
+so `git config --file other.config <key> <value>` and `git config --file other.config --edit` run.
 An editor session on the shared file is refused as well:
 `git config --edit` and `git config edit` open that file when no scope option names another one,
 and an editor can change any remote setting,
 so `--edit` with `--global`,
 `--system`,
 `--worktree` or a `--file` of its own is what runs.
-The `edit` subcommand takes no argument ("wrong number of arguments,
-should be 0"),
-so `git config edit <key>` keeps Git's own refusal.
 A setting that is not a remote setting can always be named from the worktree:
 `git config <key> <value>`.
 `git -c remote.origin.url=<value>` is one command's override and changes no file,
 so it runs.
 The main checkout keeps today's behavior,
 and so do a bare repository and a repository under an allowlisted tool directory.
+[The remote settings every worktree shares](SPEC.md#the-remote-settings-every-worktree-shares) in `SPEC.md`
+lists every option and subcommand a write can take,
+how a `--file` path is resolved through `-C`,
+`--work-tree`,
+links and a `!` alias,
+and the refusal of `git config edit <key>`.
 
 One limit is worth knowing.
 The guard compares a path,
@@ -6983,14 +6965,12 @@ and real Git opens that path a moment later.
 A process that replaces the path in between,
 by repointing a link or by putting a link where a file was,
 makes Git open a file the guard did not compare.
-No repeated comparison closes that,
-and every complete answer refuses more than Git does or takes the write away from Git,
-so the guard stops the command it was asked to stop,
-not a process that writes that file itself under `--no-enforce-worktree` or without Git.
 A link is resolved before the comparison,
 so a spelling that reaches the shared file through one is refused;
-a hard link is another name for those bytes and is no bypass,
-because Git replaces a hard link instead of writing through it.
+a hard link is another name for those bytes and is no bypass.
+[The remote settings every worktree shares](SPEC.md#the-remote-settings-every-worktree-shares) in `SPEC.md`
+says why no re-check closes the gap
+and why the guard stops the command rather than the process that writes the file.
 
 The rejection says that every worktree of the repository shares the setting,
 names the shared file and the main checkout,
@@ -7024,11 +7004,9 @@ A linked worktree is also one whose remote settings a shell alias would change:
 the guard reads the `git` command a `!` alias runs,
 and `git -c 'alias.su=!git remote set-url' su origin <url>` is refused like `git remote set-url`.
 
-`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_shared_remote_tests.rs` runs every refused form in a linked worktree made inside and
-outside the repository folder,
-every allowed form,
-the hatch and the main checkout through the built executable,
-and compares the shared configuration byte for byte after each rejection.
+`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_shared_remote_tests.rs` holds the tests of this rule;
+[The remote settings every worktree shares](SPEC.md#the-remote-settings-every-worktree-shares) in `SPEC.md`
+lists what they run and compare.
 The decision is `src/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run/rule_shared_remote.rs`,
 the options `git remote` reads before a subcommand are `src/understanding_the_git_command_you_typed/what_each_git_command_accepts/command_remote.rs`,
 and the `git config` form,
@@ -7745,43 +7723,31 @@ an editor) waits for the lock first in the same way.
 Two merges that complete themselves in one worktree cannot install beside each other.
 Each moves the index with `git merge --ff-only <merge commit>`,
 and when two such updates overlap the second writes its stale tree after the first moved the branch,
-its ref update fails,
-and its next round leaves the index missing the files one merge brought
+leaving the index listing the files one merge brought as staged deletions,
+so a later commit would have deleted them
 (issue 6983,
 measured in 4 of 10 rounds on 0.6.1-alpha.107).
-The branch and the files on disk were right;
-the index listed the files as staged deletions,
-so the next commit would have deleted them.
 
 So one merge installs in a worktree at a time.
 The worktree's install has a mark,
 `<git-dir>/monochromatic-git-policy-cli-merges/.installing`,
-published whole and never replacing an existing mark,
-and named by the same owner record an intent record carries.
+published whole and never replacing an existing mark.
 A mark whose merge still runs is never touched.
 A mark a killed merge left holds nothing:
 the next command clears it by the same rule that tells a live record from a dead one,
 so nothing is left for you to remove.
-The clear sets the mark aside under a private name first and reads the file it took;
-it removes it only when the record is the dead one that was judged,
-and puts back any other mark by a hard link that never replaces one standing there by now,
-so two commands that judged the same dead mark cannot clear the live mark one of them published.
-A guard's drop removes only a mark that still names its own record.
 The mark covers one worktree,
 so a merge in another worktree of the same repository installs beside this one.
 While a live mark stands no saved merge is settled,
 so a command arriving beside the installing merge leaves it alone,
 never calls the merge at work interrupted,
 and the next command after the install ends lands what was saved.
-A command that settles the records of merges whose process is gone holds the same mark,
-so of two commands started at once one finishes the merge and the other goes on without it.
 
 A merge that finds the mark waits for it.
 The line names the process that holds it and where the mark is,
 and repeats every `CLI_GIT_WAIT_NOTICE_SECONDS`.
 The wait ends at `MERGE_LOCK_CEILING` (1 minute),
-the ceiling a merge already waits for a live `index.lock`,
-because a merge can stop for good.
+the ceiling a merge already waits for a live `index.lock`.
 At the bound the merge is saved on `refs/cli-git/kept/<n>`,
 exits 0 and changes nothing,
 as "A merge saved for a later command" says,
@@ -7797,6 +7763,12 @@ Both commands exit 0,
 both sets of content are on the branch,
 and the index holds every path the branch holds,
 whichever of the two landed first.
+
+[One install in a worktree at a time](SPEC.md#one-install-in-a-worktree-at-a-time) in `SPEC.md`
+has the exact interleaving that loses the index entries,
+how the mark is cleared,
+how two commands cannot clear a live mark,
+and the tests of each case.
 
 #### The lock files a killed command left
 
@@ -8833,17 +8805,13 @@ none is waited out or retried on the moved head yet:
    a magic selector and a literal name behave exactly as before.
   The commit is not made,
    nothing is staged by it,
-   the finding `explicit-path-commit/pathspec-matches-nothing` names every refused token as Git named it,
+   and the finding `explicit-path-commit/pathspec-matches-nothing` names every refused token as Git named it,
    and a token that begins with a hyphen also says that options belong before `--`
    (`git commit --message <text> -- <paths>`).
-  The staging start whose words this reads runs under the C locale,
-   so the finding appears whatever language the person's shell asks for,
-   and a token that holds Git's closing wording is named whole.
-  Every other failure of that staging start keeps its engine-failure report (`SPEC.md`,
-  "Core finding event";
-  issue 6283).
-  The twenty commits that stopped inside that staging on 2026-11-10 are measured in
-  `doc/planning/cli-git-commits-that-stopped-after-their-add-steps.md`.
+  [Core finding event](SPEC.md#core-finding-event) in `SPEC.md` gives the locale the staging start runs under,
+   a token that holds Git's closing wording,
+   the engine-failure report every other failure keeps,
+   and the measurement of the twenty commits that stopped in that staging on 2026-11-10.
 - The command's own options are a form real Git refuses (owner,
   2026-11-12:
   "Refuse as Git does (Recommended)").
@@ -8852,54 +8820,13 @@ none is waited out or retried on the moved head yet:
   (`-a`,
   the selection controls and the pathspecs the private index already holds),
   so a mistyped command would otherwise make a commit real Git refuses.
-  The forms are `-i` with `-o`,
-  `-i` with `-a`,
-  `-a` with `--interactive` or `--patch`,
-  any two of the four options Git's compatibility check counts,
-  `--fixup=reword:` with a path or with any of those four,
-  `--pathspec-from-file` with path arguments,
-  with `-a` or with `--interactive`,
-  `-a` with paths,
-  a pathless `-i` or `-o` where Git allows no empty change,
-  and `--pathspec-file-nul` without `--pathspec-from-file`
-  (`src/rules_about_what_a_command_may_do/rules_about_what_a_commit_may_contain/rule_commit_region_git_refuses.rs`).
-  The words are never kept here:
-  the same command line is given to the installed Git with `--dry-run`,
-  which runs Git's own validation,
-  rolls its index lock back and never looks for a commit
-  (`src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_form_refusal_from_git.rs`),
-  so a release that rewords a message changes nothing in the wrapper.
-  `--dry-run` is the **first** token of that question,
-  which is the one place no option of yours can take it as its value and no `--`
-  of yours can put it after the end of the options:
-  `git commit -m -- -i` is asked as `git commit --dry-run -m -- -i`.
-  The question is also given an index of its own,
-  a copy of yours in the repository scratch directory,
-  so even a lost option could not write your index or hold the lock beside it;
-  the branch reference is the repository's own,
-  so the option's position is what keeps that,
-  and a control over every generated command line watches `HEAD`,
-  every reference,
-  the index and the worktree.
-  The question is asked where the commit itself runs:
-  your `-C` chain moves the directory once,
-  the `-C` tokens do not reach the question,
-  and `--git-dir`,
-  `--work-tree`,
-  `--bare` and a `GIT_DIR` in your environment keep the meaning Git gives them there.
-  Where Git's own answer is that it would run the command,
-  nothing is refused:
-  the commit goes on and the transaction makes it,
-  and since the question committed nothing,
-  nothing is made twice.
   Nothing is staged,
   no reference moves and the commit service is not reached,
   and a commit that is fine costs one comparison of the parsed options and no process.
-  When real Git gives no answer at all,
-  the refusal is one sentence that names the form and says which way the question failed:
-  a Git that could not be started,
-  a Git that showed no sign of work for the bound of that step and was ended,
-  or a Git that ended without an exit status.
+  [Wrapper output and options](SPEC.md#wrapper-output-and-options) in `SPEC.md` lists the forms,
+  the `--dry-run` question and its own index,
+  where the question runs,
+  and the sentence a Git that gives no answer gets.
 - A policy finding at error severity,
   an empty message or a failing signer.
   A named path in conflict is no longer one of these:
@@ -8908,15 +8835,15 @@ none is waited out or retried on the moved head yet:
   "Committing a conflicted path is fine.
   Warn and commit anyway,
   even if conflict markers will be committed.").
-  A plain `git commit` with no paths while files are still unmerged finishes the merge the same way,
-  with the markers in those files and the same warning for each (owner,
-  2026-11-03:
-  "Warn and finish the merge (Recommended)");
-  Git's "Committing is not possible because you have unmerged files" no longer ends it.
-  `git commit -a` over unmerged files commits their markers and warns for each file in the same words,
+  A plain `git commit` with no paths while files are still unmerged finishes the merge,
+  committing the markers in those files and warning for each,
+  instead of ending with Git's "Committing is not possible because you have unmerged files".
+  `git commit -a` over unmerged files commits their markers and warns for each file the same way,
   when the repository's commit-only policy is off:
   with it on,
   `-a` is refused before anything is committed (`commit-only/all-flag`).
+  [Wrapper output and options](SPEC.md#wrapper-output-and-options) in `SPEC.md`
+  has the owner's words of 2026-11-03 and how the service stages and commits those files.
 
 ### Output and exit status
 
@@ -10234,10 +10161,8 @@ and `native.perf` enforces both:
   the wrapper's time minus native Git's time is at most `max(5,000 ms, 2 x native time)`,
   for each commit,
   not a percentile of them.
-  The owner changed this rule on 2026-11-12 ("Change the 5s rule to max(5s,
-  double what native git takes)"),
-  read as the extra over real Git,
-  so a commit that native Git needs 30 seconds for under disk pressure may take the wrapper 60 seconds more,
+  The bound is on the extra over real Git:
+  a commit that native Git needs 30 seconds for under disk pressure may take the wrapper 60 seconds more,
   while one native Git makes in 50 milliseconds may take the wrapper five seconds more.
   A wrapper time alone says nothing under it,
   so every measurement of it pairs the wrapper's commit with native Git's commit of the same state,
@@ -10252,14 +10177,9 @@ and `native.perf` enforces both:
 
 No wrapped command is required to finish within a fixed time,
 and there is no 5-second bound on wrapped commands.
-The owner's words (2026-11-01),
-which the rule above replaced as the measure of a commit:
-
-> " 5-second bound on wrapped commands" - there is never a 5s bound on wrapped commands.
-> The measure is always just commits vs native git should not take 5s longer.
-
-The rule's size changed on 2026-11-12 to `max(5,000 ms, 2 x native time)`;
-the measure stayed the paired one.
+[The latency rule in `SPEC.md`](SPEC.md#forbidden-strings)
+has the owner's change of 2026-11-12 that made this rule the bound it is,
+and the owner's words of 2026-11-01 that it replaced.
 
 A pass that corrects many files is the shape that was over the rule for the longest:
 every corrected file cost four Git starts (an original blob name,
@@ -12600,14 +12520,16 @@ git-lfs or ssh commands of this package that may reach a login set `GIT_ASKPASS`
 `SSH_ASKPASS=false` and `SSH_ASKPASS_REQUIRE=force`
 ([why][askpass-dialog]).
 
-Set only `GIT_TERMINAL_PROMPT=0` and the desktop's password dialog still opens on a host whose `SSH_ASKPASS` names one;
+Set only `GIT_TERMINAL_PROMPT=0` and the desktop's password dialog still opens on a host whose `SSH_ASKPASS` names one,
+because Git and `git-lfs` try the askpass programs before they read `GIT_TERMINAL_PROMPT`;
 leave out the two OpenSSH variables and an `ssh://` remote still asks for a key's passphrase,
-which the owner counts as a credential (answer of 2026-11-19T16:58:00-05:00,
-"Passphrases count too");
-`SSH_ASKPASS_REQUIRE=never` alone stops the askpass program and not OpenSSH's own question at a terminal
-(measured through this wrapper at a real pseudo-terminal,
-2026-11-19),
-so the rule names a program that answers nothing and tells OpenSSH to use it everywhere.
+which the owner counts as a credential;
+and `SSH_ASKPASS_REQUIRE=never` alone stops the askpass program but not OpenSSH's own question at a terminal.
+[Git tries three prompt programs before it looks at `GIT_TERMINAL_PROMPT`](../../../doc/troubleshooting/git-askpass-dialog-despite-terminal-prompt-off.md#git-tries-three-prompt-programs-before-it-looks-at-git_terminal_prompt)
+in the troubleshooting note has the order's source trace,
+and [`SSH_ASKPASS_REQUIRE=never` does not reach OpenSSH's own terminal question](../../../doc/troubleshooting/git-askpass-dialog-despite-terminal-prompt-off.md#ssh_askpass_requirenever-does-not-reach-opensshs-own-terminal-question-found-2026-11-19)
+has the source of `force`,
+the owner's answer ("Passphrases count too") and the measurements.
 In a Rust test that is `.env("GIT_ASKPASS", "")`,
 `.env("GIT_TERMINAL_PROMPT", "0")`,
 `.env("SSH_ASKPASS", "false")` and `.env("SSH_ASKPASS_REQUIRE", "force")`.
@@ -12786,18 +12708,6 @@ with an injected global file.
 ### No `--quiet` on the wrapper's own Git runs
 
 No Git run the wrapper or the service starts carries `--quiet` or `-q` where the option only hides messages or progress.
-The owner's words:
-
-- (2026-11-03) "No the wrapper should never append --quiet.
-  Letting native git emit whatever it wants to is expected."
-- (2026-11-03) "Drop it everywhere (Recommended)",
-  about the wrapper's own internal runs:
-  maintenance,
-  the auto-push fetch,
-  fast-forward merges,
-  reset,
-  clean and init.
-
 So no other output-hiding option or redirect stands in for it either.
 A `--quiet` stays on a run whose documented effect is the exit status or what is computed (`rev-parse --verify --quiet`,
 `symbolic-ref --quiet`,
@@ -12805,13 +12715,11 @@ A `--quiet` stays on a run whose documented effect is the exit status or what is
 `diff-files --quiet`;
 read in the Git 2.56.0 sources,
 listed in `doc/planning/cli-git-slow-server-and-inner-quiet.md`).
-The words of a run that said something are kept in the journal (`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_service/inner_git_words.rs`):
-the service writes one `info` entry in its log,
-and the wrapper writes one client entry (`journalctl --identifier=monochromatic-git-policy-cli`),
-both with the field `CLI_GIT_INNER_COMMAND`.
 A test that starts such a run records its arguments with `recording_git.rs` and checks `quiet_starts`.
-`git reset` without `-q` lists the tracked paths whose files differ from the index,
-so the service's journal now names the paths of other uncommitted work for every landing.
+[Wrapper output and options](SPEC.md#wrapper-output-and-options) in `SPEC.md`
+gives both owner decisions of 2026-11-03 verbatim,
+how the words of a run that said something reach the journal,
+and what a `git reset` without `-q` lists.
 
 ### Container base images
 
@@ -13899,8 +13807,7 @@ Until such a commit comes,
 the commit is on the scratch branch alone,
 or on no ref at all when the landing made none,
 and the client that saw the stop is told only that the service stopped before it could confirm the commit.
-`git monochromatic-git-policy-cli service stop` is the word that ends this worktree's service,
-and it waits the same bound before it ends a service that does not leave.
+`git monochromatic-git-policy-cli service stop` is the word that ends this worktree's service.
 The stop,
 the replacement of a service and the removal sweep end only a process whose note names this boot
 (since `f6ab443d08`,
@@ -14043,24 +13950,14 @@ and a commit that ends there names the journal command.
 - `git monochromatic-git-policy-cli service stop` ends the service of this worktree,
   and nothing of another worktree's,
   and it reads no service manager and no session bus.
-  It asks the service to finish what it holds and leave;
-  one that is there and answers nothing,
-  or one that does not leave within the stop bound,
-  is ended through the note that names its process and its birth identity,
-  so a number the kernel may have given to another program is never signalled.
-  It says what became of the service:
-  the address,
-  the note,
-  and whether the batch it held waits in the journal for the next commit.
+  It asks the service to finish what it holds and leave,
+  and ends a service that does not leave within the stop bound through the note that names its process and its birth identity.
   The next commit starts a fresh service at the same address,
   and recovers that batch before it lands.
-  A service listening at an abstract address can answer the request and leave normally.
-  That address has no path for a process note to sit beside.
-  If the service fails to answer or stays after the request,
-  the command has no note to prove which process to signal and leaves it running.
-  `git monochromatic-git-policy-cli service status` still says whether that service answers.
-  An abstract address is used when the runtime directory leaves no room for a socket path.
-  This can happen in a [test repository under a long path](doc/why-git-test-services-held-merged-zfs-worktrees-2026-12-20.md).
+  [Stopping this worktree's service](SPEC.md#stopping-this-worktrees-service) in `SPEC.md`
+  gives what the command says became of the service,
+  why a service at an abstract address can be left running,
+  and the causes a note can refuse the ending.
 - `git monochromatic-git-policy-cli service status` says whether the service of this worktree answers,
   and names its address;
   it is a diagnostic only.

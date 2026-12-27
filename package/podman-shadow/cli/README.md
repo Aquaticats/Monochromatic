@@ -4,7 +4,7 @@ EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 
 Shadows `podman`.
 Started as `podman`,
-it deals with five Podman quirks for one call,
+it deals with six Podman quirks for one call,
 then replaces itself with the real `podman`.
 Standard output is the real podman's,
 byte for byte,
@@ -47,15 +47,67 @@ and does not lead to one through a `.launch` record.
 A loop guard variable (`PODMAN_SHADOW_GUARD`) is bound to the process and stops a chain of starts
 at eight hops with status `126`.
 
-The five quirks run in this order:
+The six quirks run in this order:
+the pause note is protected from a user namespace that cannot reach the pause process,
 the lost conmon pid is repaired,
 then a hidden folder,
 an account-wide system command and the argument changes are decided,
 then the process is replaced.
 `podman --version` stays exactly as the real podman answers,
-with nothing added on standard error.
+with nothing added on standard error,
+from the ordinary user namespace and with its `XDG_RUNTIME_DIR` removed from a foreign one.
 
-## The five quirks
+## The six quirks
+
+### A call from a place that may not see Podman's own process
+
+Our Pi runs live in a user namespace of their own.
+Podman 6.2.1's rootless shortcut opens `/proc/<pid>/ns/user` and `/proc/<pid>/ns/mnt`
+of the process named by `pause.pid`,
+and when that fails it reads `/proc/<pid>/environ` and treats every error as "not a pause process" and deletes the file
+(`pkg/rootless/rootless_linux.c`,
+`check_stale_pause_pid` and `is_pause_process`).
+From such a namespace Podman deletes the account's pause note and then fails with status `125`,
+leaving the old pause process behind.
+When this process's own user namespace is not the first one,
+the pause process named by `pause.pid` is a pause process of this account,
+and this process can neither open its `ns/user` and `ns/mnt` nor find its user namespace to be ours or below ours,
+the shadow does not start the real program for a call that needs a pause process.
+It leaves `pause.pid` and the pause process as they were,
+prints one line on standard error that names the file and says to call the same command from outside
+through the user manager,
+`systemd-run --user --pipe --wait podman ...`,
+and exits with Podman's own status `125`.
+The calls that need no pause process go on:
+the root `--version` and `--help`,
+the help of `build`,
+`run` and `create`,
+`help`,
+`version`,
+`mount`,
+`machine`,
+`context`,
+`compose`,
+`container` and `image` mount or scp,
+and `volume mount`.
+`search` is not among them:
+it passes over the C shortcut,
+but Podman's Go code opens the note for it later.
+`run alpine --help` is not among them,
+because Podman reads `--help` after the image as the container's argument.
+For the calls whose Podman C shortcut would still open `pause.pid`,
+which are the root `--version` and `--help` and the help of `build`,
+`run` and `create` and `help`,
+the shadow starts the real Podman with `XDG_RUNTIME_DIR` removed,
+so the shortcut finds no runtime folder and never opens the note;
+the help text then names `/run/user/<uid>` as the default rather than a private runtime folder.
+A call from the first user namespace pays one read of `/proc/self/uid_map`.
+A call as root inside `podman unshare` (`geteuid() == 0`),
+a pause process in a user namespace of ours or below ours (as in a container),
+a missing `pause.pid`,
+a `pause.pid` whose process is gone,
+and a `pause.pid` that names another live process all start the real program as before,
+so Podman's own cleaning is left to it.
 
 ### Stand-ins in builds
 
@@ -715,7 +767,10 @@ passing over a copy of the shadow,
 the loop guard cap,
 both argument changes and their conditions,
 the lost conmon pid repair with a real named process,
-the agent refusal and the line about a mounted folder in a private mount namespace.
+the agent refusal,
+the line about a mounted folder in a private mount namespace,
+and the pause note guard with the real Podman and a private runtime folder,
+which lives in `tests/pause_note_from_a_foreign_user_namespace.rs`.
 The `lean` subcommand's pass,
 pause process step and timer install have their tests in `src/lean`,
 `tests/program.rs` and `tests/service_install.rs`.

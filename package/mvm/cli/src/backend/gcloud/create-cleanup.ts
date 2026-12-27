@@ -23,9 +23,10 @@ import {
 } from './machine-presence.ts';
 import { waitUntilGcloudGone, } from './wait-until-a-gcloud-machine-is-gone.ts';
 import { maskGcloudText, } from './masking.ts';
-import {
-  runGcloud,
-  type GcloudProject,
+import { sendGcloudWriteUntilItAnswers, } from './gcloud-write-until-it-answers.ts';
+import type {
+  GcloudAnswer,
+  GcloudProject,
 } from './runner.ts';
 
 //region Name prefix
@@ -84,8 +85,8 @@ async function deleteGcloudDisk({
   readonly fullName: string;
   readonly project: GcloudProject;
   readonly zone: string;
-},): Promise<Awaited<ReturnType<typeof runGcloud>>> {
-  return await runGcloud({
+},): Promise<GcloudAnswer> {
+  return await sendGcloudWriteUntilItAnswers({
     args: [
       'compute',
       'disks',
@@ -95,7 +96,14 @@ async function deleteGcloudDisk({
       '--quiet',
       ...project.projectArgs,
     ],
+    confirmGone: {
+      kind: 'disks',
+      name: fullName,
+    },
     deadlineMs: DELETE_TIMEOUT_MS,
+    project,
+    what: `deleting Google Cloud disk ${fullName} in ${zone}`,
+    zone,
   },);
 }
 
@@ -184,7 +192,7 @@ export async function discardFailedGcloudCreate({
         project,
         zone: machine.zone,
       },);
-      if (answer.timedOut || ((answer.status !== undefined) && (answer.status !== 0))) {
+      if (answer.timedOut || (answer.status !== 0)) {
         /**
          The delete command's masked words.
          */
@@ -193,7 +201,13 @@ export async function discardFailedGcloudCreate({
           text: `${answer.stderr}${answer.stdout}`.trim(),
         },);
         failures.push(
-          `gcloud compute instances delete ${answer.timedOut ? 'did not finish before its deadline' : `exited ${String(answer.status,)}`}${(said === '') ? '' : `: ${said}`}`,
+          `gcloud compute instances delete ${
+            answer.timedOut
+              ? 'did not finish before its deadline'
+              : ((answer.apiUnanswered === true)
+                ? 'got no answer'
+                : ((answer.status === undefined) ? 'ended by a signal' : `exited ${String(answer.status,)}`))
+          }${(said === '') ? '' : `: ${said}`}`,
         );
       }
       else {
@@ -227,7 +241,7 @@ export async function discardFailedGcloudCreate({
         project,
         zone: disk.zone,
       },);
-      if (answer.timedOut || ((answer.status !== undefined) && (answer.status !== 0))) {
+      if (answer.timedOut || (answer.status !== 0)) {
         /**
          The disk delete command's masked words.
          */
@@ -236,7 +250,13 @@ export async function discardFailedGcloudCreate({
           text: `${answer.stderr}${answer.stdout}`.trim(),
         },);
         failures.push(
-          `gcloud compute disks delete ${answer.timedOut ? 'did not finish before its deadline' : `exited ${String(answer.status,)}`}${(said === '') ? '' : `: ${said}`}`,
+          `gcloud compute disks delete ${
+            answer.timedOut
+              ? 'did not finish before its deadline'
+              : ((answer.apiUnanswered === true)
+                ? 'got no answer'
+                : ((answer.status === undefined) ? 'ended by a signal' : `exited ${String(answer.status,)}`))
+          }${(said === '') ? '' : `: ${said}`}`,
         );
       }
       else {
