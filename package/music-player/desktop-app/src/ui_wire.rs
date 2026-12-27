@@ -235,6 +235,20 @@ pub(crate) fn wire_host_callbacks(
     wire_transport(app, host);
     wire_library(app, host);
     wire_keys(app, host);
+    let details_host = Rc::clone(host);
+    let closed_weak = app.as_weak();
+    app.on_details_closed(move || {
+        details_host.send(Command::WatchFileDetails(None));
+        if let Some(window) = closed_weak.upgrade() {
+            crate::ui_file_details::dialog_closed(&window);
+        }
+    });
+    let layout_weak = app.as_weak();
+    app.on_details_layout_changed(move || {
+        if let Some(window) = layout_weak.upgrade() {
+            crate::ui_file_details::layout_changed(&window);
+        }
+    });
     end_stale_hover(app);
 }
 
@@ -453,6 +467,7 @@ pub(crate) fn select_folder(
     engine: &dyn Host,
     label: &str,
 ) {
+    crate::ui_file_details::cancel_pending();
     let chosen: bool = select_folder_label(&mut write_screen(), label).is_some();
     if chosen {
         send_shown_page(engine);

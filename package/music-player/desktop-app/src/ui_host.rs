@@ -103,6 +103,7 @@ impl Host for Engine {
     /// closing the window ends the program the same way.
     fn quit(&self) {
         tracing::info!("quit requested from the keyboard");
+        crate::ui_file_details::cancel_pending();
         if let Err(error) = slint::quit_event_loop() {
             tracing::warn!(?error, "the event loop could not be stopped");
         }

@@ -121,9 +121,25 @@ export type GalleryFolder = {
  */
 export type GalleryEntry = GalleryTrack & {
   /**
+   Position of the file in the order the library is written, from zero, used to number its invented ISRC.
+   */
+  readonly catalogueIndex: number;
+  /**
+   Folder path below the root, one segment per level; empty for a loose track.
+   */
+  readonly folderSegments: readonly string[];
+  /**
    Path of the file below the library root, ending in `.flac`.
    */
   readonly relativePath: string;
+  /**
+   Place of the track in its album or loose group, from one.
+   */
+  readonly trackNumber: number;
+  /**
+   How many tracks the track's album or loose group holds.
+   */
+  readonly trackTotal: number;
 };
 
 /**

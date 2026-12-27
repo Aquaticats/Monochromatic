@@ -1,6 +1,6 @@
 /**
- Turns the guard's own process into Pants, so that signals, the exit status, the terminal and standard streams are
- Pants' own, with no process in between.
+ Turns one process into another program, as the Pants command guard and the `cargo-nextest` wrapper do, so that signals,
+ the exit status, the terminal and standard streams are that program's own, with no process in between.
 
  Node ignores `SIGPIPE` and `SIGXFSZ` in itself, and blocks `SIGUSR1` until its inspector's signal handler starts,
  which it never does under the permission model (agent sessions here set `NODE_OPTIONS=--permission-audit`) or with
@@ -139,22 +139,22 @@ function environmentProgramUnblocks(): boolean {
 }
 
 /**
- Replaces this process with Pants.
+ Replaces this process with a program.
 
- @param program - Pants program
+ @param program - program to become
 
- @param words - arguments for Pants
+ @param words - arguments for that program
 
- @param environment - environment for Pants
+ @param environment - environment for that program
 
  @throws Error when this Node cannot replace its process, or the program cannot be started
 
  @example
  ```ts
- replaceWithPants({ program: '/repo/.cache/chromapm-bin/pants', words: ['--version'], environment: process.env });
+ replaceWithProgram({ program: '/repo/.cache/chromapm-bin/pants', words: ['--version'], environment: process.env });
  ```
  */
-export function replaceWithPants({
+export function replaceWithProgram({
   program,
   words,
   environment,
@@ -164,7 +164,7 @@ export function replaceWithPants({
   readonly environment: Readonly<NodeJS.ProcessEnv>;
 },): never {
   if (process.execve === undefined)
-    throw new Error(`this Node, ${process.version}, has no process.execve; the Pants command guard needs Node 22.18 or later`,);
+    throw new Error(`this Node, ${process.version}, has no process.execve; handing over to a program needs Node 22.18 or later`,);
   // A program path holding `=` would be read by `env` as a variable.
   if (blocksUserSignal() && (!program.includes('=',))
     && environmentProgramUnblocks())

@@ -1789,6 +1789,14 @@ A package is complete only with a `README.md`,
 zero lint errors,
 and passing tests that cover every exported code path.
 
+SHW:
+A program's README shows it near the top in what fits its type
+(`.cast`,
+raster or vector picture,
+and so on),
+light and dark if it has both,
+and links its releases and their workflow.
+
 TCV:
 Tests cover every implementation branch (sync/async,
 string/object,

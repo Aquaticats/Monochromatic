@@ -24,6 +24,10 @@
 /// while `controller.rs` keeps the state and the small state changes.
 mod command_dispatch;
 
+/// Declares the module that watches the open File details file's playback level.
+#[path = "controller_watched_details.rs"]
+mod watched_details;
+
 /// Declares the session-restore module in the sibling file `controller_restore.rs`.
 #[path = "controller_restore.rs"]
 pub(crate) mod controller_restore;
@@ -352,6 +356,10 @@ pub(crate) struct Controller {
     /// The track paths the last visible-row lookup asked for,
     /// sent to the actor as the visible search results that can start next.
     pub(crate) visible_paths: Vec<PathBuf>,
+    /// The path whose File details dialog is open,
+    /// when one is;
+    /// its rows take the playback level from each new decision.
+    pub(crate) watched_details: Option<PathBuf>,
     /// What:
     ///      `peak_generation: u64`.
     ///  Monotonic identifier for each loaded current track.
@@ -646,6 +654,7 @@ impl Controller {
             audio: monochromatic_sound_engine::RingProducer::new(),
             no_sound_output: false,
             visible_paths: Vec::new(),
+            watched_details: None,
             peak_generation: 0,
             pending_peak: None,
             previous_peaks: Vec::new(),

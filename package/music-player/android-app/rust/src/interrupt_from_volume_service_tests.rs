@@ -91,18 +91,27 @@ extern "C" fn earlier_handler(_signal: libc::c_int) {
     EARLIER_HEARD.store(true, Ordering::SeqCst);
 }
 
-/// Runs the named test of this file again in a process of its own and asserts that it ended well.
+/// Runs the named test of this file again in a process of its own and asserts that it ran and ended well.
+/// A test program that knows no test of that name runs none and ends well too,
+/// so the count it prints is asked for as well.
 fn passes_in_a_child(test_name: &str) {
     let program = std::env::current_exe().expect("the test's own program");
-    let status = Command::new(program)
+    let ended = Command::new(program)
         .args(["--exact", test_name, "--nocapture"])
         .env(CHILD, "1")
-        .status()
+        .output()
         .expect("the child starts");
+    let printed = String::from_utf8_lossy(&ended.stdout);
     assert!(
-        status.success(),
-        "the child ended with {status}, by signal {:?}",
-        status.signal()
+        ended.status.success(),
+        "the child ended with {}, by signal {:?}: {printed}{}",
+        ended.status,
+        ended.status.signal(),
+        String::from_utf8_lossy(&ended.stderr)
+    );
+    assert!(
+        printed.contains("1 passed"),
+        "the child ran no test named {test_name}: {printed}"
     );
 }
 

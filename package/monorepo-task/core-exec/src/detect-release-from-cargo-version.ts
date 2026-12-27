@@ -35,12 +35,12 @@ import {
   StepExitError,
   withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
-import { highestVersion, } from './highest-version-by-sort.ts';
 import { packageVersion, } from './music-player-release-version-rules.ts';
 import {
   decideReleaseRun,
-  isPlainVersion,
+  isNewerVersion,
   isRefusedDispatch,
+  isReleasableVersion,
 } from './release-decision.ts';
 
 /**
@@ -181,7 +181,8 @@ async function readVersionBeforePush(
 }
 
 /**
- Ends the step unless the version may be released: plain, and newer than a plain version before the push.
+ Ends the step unless the version may be released: `MAJOR.MINOR.PATCH` with or without `-alpha.N`, and newer than such a
+ version before the push.
 
  @param before - Version before the push, empty when there was none
 
@@ -193,10 +194,10 @@ async function readVersionBeforePush(
 
  @example
  ```ts
- await checkVersionMayBeReleased({ before: '0.1.0', after: '0.2.0', manifest: 'package/ide/app/Cargo.toml', },);
+ checkVersionMayBeReleased({ before: '0.1.0', after: '0.2.0-alpha.1', manifest: 'package/ide/app/Cargo.toml', },);
  ```
  */
-async function checkVersionMayBeReleased(
+function checkVersionMayBeReleased(
   {
     before,
     after,
@@ -206,18 +207,18 @@ async function checkVersionMayBeReleased(
     readonly after: string;
     readonly manifest: string;
   },
-): Promise<void> {
-  if (!isPlainVersion(after,)) {
-    say(`::error::Version '${after}' in ${manifest} must be plain MAJOR.MINOR.PATCH.`,);
+): void {
+  if (!isReleasableVersion(after,)) {
+    say(`::error::Version '${after}' in ${manifest} must be MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-alpha.N.`,);
     throw new StepExitError(1,);
   }
   if ((before === '') || (before === after)
-    || (!isPlainVersion(before,)))
+    || (!isReleasableVersion(before,)))
     return;
-  if (await highestVersion([
+  if (!isNewerVersion({
     before,
     after,
-  ],) !== after) {
+  },)) {
     say(`::error::Version went from '${before}' to '${after}'; it must increase.`,);
     throw new StepExitError(1,);
   }
@@ -268,7 +269,7 @@ async function detect(): Promise<void> {
   },);
   say(`before=${before}`,);
   say(`after=${after}`,);
-  await checkVersionMayBeReleased({
+  checkVersionMayBeReleased({
     before,
     after,
     manifest,

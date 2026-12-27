@@ -1,14 +1,9 @@
 # Handover: 2026-10-31 full-repository review sweep
 
-> Moved 2026-12-20 by the advisor package move into `package/advisor`
-> (`doc/planning/claude-code-mcp-advisor.md`);
-> paths and names below this note are historical:
-> `package/agent-harness-shared/advisor` is now `package/advisor/core`;
-> `@monochromatic-dev/agent-harness-shared-advisor` is now `@monochromatic-dev/advisor-core`;
-> `package/pi-plugin/advisor` is now `package/advisor/pi-plugin`;
-> `@monochromatic-dev/pi-plugin-advisor` is now `@monochromatic-dev/advisor-pi-plugin`;
-> `package/dsh-plugin/advisor` is now `package/advisor/dsh-plugin`;
-> `@monochromatic-dev/dsh-plugin-advisor` is now `@monochromatic-dev/advisor-dsh-plugin`.
+> Moved 2026-12-20:
+> the advisor packages are now under `package/advisor`,
+> and paths and names below this note are historical.
+> [The move](../planning/claude-code-mcp-advisor.md) lists each old and new name.
 
 > References below this note that no longer resolve in the tree.
 > Each entry gives the value that identifier has now:
