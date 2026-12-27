@@ -126,6 +126,7 @@ impl ReadAhead {
                 known = Some(kept.file);
             } else {
                 kept.file.allow(room, false);
+                kept.file.interrupt_waiting_readers();
             }
         }
         // `match` takes the value, or starts one when there is none.
@@ -209,6 +210,7 @@ impl ReadAhead {
         let room = room_bytes().saturating_sub(taken);
         if let Some(old) = self.next.take() {
             old.file.allow(room, false);
+            old.file.interrupt_waiting_readers();
         }
         let file = start(path, small_start_room(room));
         file.set_full_room_bytes(room);
@@ -380,8 +382,12 @@ impl ReadAhead {
 
     /// Drop both files.
     pub(crate) fn clear(&mut self) {
-        self.playing = None;
-        self.next = None;
+        if let Some(kept) = self.playing.take() {
+            kept.file.interrupt_waiting_readers();
+        }
+        if let Some(kept) = self.next.take() {
+            kept.file.interrupt_waiting_readers();
+        }
     }
 
     /// The playing and the next held file,

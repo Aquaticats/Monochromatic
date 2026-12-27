@@ -660,7 +660,7 @@ pub(crate) fn limit_picture_room_of_held(
         monochromatic_file_read_ahead::FEWEST_PIECES * monochromatic_file_read_ahead::PIECE_BYTES,
         true,
     );
-    let source = crate::read_ahead::reader_source(held, length);
+    let source = crate::read_ahead::reader_source_that_can_be_interrupted(held, length);
     let mss = MediaSourceStream::new(Box::new(source), Default::default());
     let hint = Hint::new();
     let format = match symphonia::default::get_probe().probe(
@@ -671,6 +671,11 @@ pub(crate) fn limit_picture_room_of_held(
     ) {
         Ok(format) => format,
         Err(error) => {
+            let ended =
+                matches!(&error, Error::IoError(io) if io.kind() == std::io::ErrorKind::WouldBlock);
+            if ended || held.is_spent() {
+                return;
+            }
             tracing::debug!(error = %error, "the next track's header could not be read");
             held.allow(held.full_room_bytes(), true);
             return;

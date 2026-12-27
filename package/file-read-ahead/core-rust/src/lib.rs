@@ -242,6 +242,18 @@ impl HeldFile {
         };
     }
 
+    /// A reader like [`HeldFile::reader`]
+    /// whose wait for a missing piece can be ended.
+    #[must_use]
+    pub fn reader_that_can_be_interrupted(&self) -> HeldReader {
+        return HeldReader {
+            file: self.clone(),
+            at: 0,
+            leading: false,
+            interruptible: true,
+        };
+    }
+
     /// The leading reader:
     /// the reading thread reads ahead of its place.
     #[must_use]

@@ -146,6 +146,19 @@ pub(crate) fn reader_source(
     };
 }
 
+/// [`reader_source`] with a reader whose wait for a missing piece can be ended.
+pub(crate) fn reader_source_that_can_be_interrupted(
+    held: &HeldFile,
+    length: Option<u64>,
+) -> HeldSource {
+    return HeldSource {
+        reader: held.reader_that_can_be_interrupted(),
+        length,
+        reserved: 0,
+        held: Some(held.clone()),
+    };
+}
+
 impl HeldSource {
     /// Gives the held file of this source,
     /// or nothing for a file read from the drive.

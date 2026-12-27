@@ -116,6 +116,7 @@ pub(crate) use self::read_ahead_source::{
     HeldSource,
     for_measuring,
     reader_source,
+    reader_source_that_can_be_interrupted,
 };
 /// What:
 ///     `use self::read_ahead_source::{source_of, start_held};`
@@ -250,6 +251,7 @@ impl ReadAhead {
                 known = Some(kept);
             } else {
                 kept.file.allow(room, false);
+                kept.file.interrupt_waiting_readers();
             }
         }
         let playing = match known {
@@ -479,6 +481,7 @@ impl ReadAhead {
         let room = self.room();
         if let Some(kept) = self.next.take() {
             kept.file.allow(room, false);
+            kept.file.interrupt_waiting_readers();
         }
     }
 
