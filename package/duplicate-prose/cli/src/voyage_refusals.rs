@@ -94,7 +94,7 @@ pub(crate) fn provider_message(body: &str) -> String {
 ///   if (status === 413) return true;
 ///   if (status !== 400) return false;
 ///   const lower = body.toLowerCase();
-///   const namesSize = ['too large', 'too many', 'exceed', 'maximum', 'limit', 'context length'].some((w) => lower.includes(w));
+///   const namesSize = ['max allowed', 'too large', 'too many', 'exceed', 'maximum', 'limit', 'context length'].some((w) => lower.includes(w));
 ///   const namesBatch = ['batch', 'token', 'text', 'input', 'size', 'context'].some((w) => lower.includes(w));
 ///   return namesSize && namesBatch;
 /// }
@@ -114,6 +114,7 @@ pub(crate) fn is_too_large_refusal(
     // `to_lowercase` makes the word checks independent of the provider's capitalization.
     let lower: String = body.to_lowercase();
     let names_size: bool = [
+        "max allowed",
         "too large",
         "too many",
         "exceed",

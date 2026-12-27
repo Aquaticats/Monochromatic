@@ -216,8 +216,10 @@ export async function checkTestTasks({
   const buildTexts = new Map([...await textsByPath({
     tree,
     paths: tree.paths
-      .filter(function isBuildFile(path: string,): boolean {
-        return nameOf(path,) === BUILD_FILE_NAME;
+      .filter(function isBuildFileOfTheWorkspace(path: string,): boolean {
+        // The paused and the deprecated packages lie outside `package/`: nothing builds, lints or tests them.
+        return (nameOf(path,) === BUILD_FILE_NAME)
+          && ((path === BUILD_FILE_NAME) || path.startsWith('package/',));
       },),
   },),].map(function byFolder([path, text,]: readonly [
     string,

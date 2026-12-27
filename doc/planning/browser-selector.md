@@ -36,8 +36,8 @@ and `application/xhtml+xml` for XHTML.
 KDE verification will exercise both kinds of file associations
 and both URL schemes in a disposable profile.
 
-The [terminal's Slint build](../../package/terminal/app/build.rs) provides the markup compilation pattern.
-The [file manager's Cargo lockfile](../../package/file-manager/app/Cargo.lock) records the `gio` dependency.
+The [terminal's Slint build](../../package-paused/terminal/app/build.rs) provides the markup compilation pattern.
+The [file manager's Cargo lockfile](../../package-paused/file-manager/app/Cargo.lock) records the `gio` dependency.
 `pkg-config --modversion gio-2.0 gio-unix-2.0` reported `2.90.1` for both on the test machine.
 
 ## Browser and profile choices 2026-11-17T16:40:02-05:00

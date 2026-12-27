@@ -1,6 +1,6 @@
 [package]
 name = "musicplayer-native"
-version = "0.2.1-alpha.3"
+version = "0.2.1-alpha.4"
 edition = "2024"
 publish = false
 
@@ -39,6 +39,10 @@ libc = { workspace = true }
 # A file read into memory ahead of whoever reads it (package/file-read-ahead/core-rust), the one the desktop player
 # reads through: the playing track and, where the memory limit allows, a track being measured (src/read_ahead.rs).
 monochromatic-file-read-ahead = { path = "../../../file-read-ahead/core-rust", version = "=0.1.0" }
+
+# Everything a sound file says about itself in the one order D188 gives (package/audio-file-facts/core-rust),
+# shared with the desktop player and called for File details through its UniFFI surface.
+monochromatic-audio-file-facts = { path = "../../../audio-file-facts/core-rust", features = ["uniffi"], version = "=0.1.0" }
 
 # Shared Search core: the in-memory index, matcher and results behind its `uniffi` feature,
 # so the generated JNI scaffolding exports SharedSearchIndex to Kotlin. Compiled for host and

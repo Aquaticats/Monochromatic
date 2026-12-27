@@ -7,6 +7,7 @@
  - `user-manager`: a lingering systemd user manager for the job's account
  - `user-namespaces`: unprivileged user namespaces, which Ubuntu's AppArmor setting restricts
  - `system-node`: the job's Node linked into `/usr/bin`, for programs started under a `PATH` of the system folders alone
+ - `scanner`: the released `forbidden-strings` scanner installed on `PATH` for the package's tests
  - `tool:<name>`: a tool `.github/actions/repo-tools-setup` installs
  - `rust`: the locked Rust toolchain
  - `rust:<component>`: that toolchain with the component added
@@ -29,27 +30,6 @@ import type {
 } from './ci-push-checks-package-tests-runner-needs.ts';
 
 /**
- What the window test of an Electron package needs: the compositor it starts is built from
- `package/nested-wayland-session/cli`, which links libwayland, libxkbcommon and libdrm, and runs headless with a private
- dbus-daemon, Mesa's software EGL and a font; Electron opens its sandbox in a user namespace. The Ubuntu packages are the
- ones the window tests of the Rust programs install for the same compositor.
- */
-const ELECTRON_WINDOW_TEST_NEEDS: readonly string[] = [
-  'apt:dbus',
-  'apt:fonts-dejavu-core',
-  'apt:libdrm-dev',
-  'apt:libegl-mesa0',
-  'apt:libegl1',
-  'apt:libgl1-mesa-dri',
-  'apt:libgles2',
-  'apt:libwayland-dev',
-  'apt:libxkbcommon-dev',
-  'rust',
-  'tool:electron',
-  'user-namespaces',
-];
-
-/**
  The packages that need something of the runner.
  */
 export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
@@ -64,24 +44,14 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its lint.tofu task checks the OpenTofu configuration with tofu, which its tests do not run',
   },
   {
-    folder: 'package/electron-infra/app-counter',
-    needs: ELECTRON_WINDOW_TEST_NEEDS,
-    reason: 'its window test builds the nested compositor and runs the counter app in it',
-  },
-  {
-    folder: 'package/file-manager/variant-electron',
-    needs: ELECTRON_WINDOW_TEST_NEEDS,
-    reason: 'its window test builds the nested compositor and runs the file manager in it',
-  },
-  {
     folder: 'package/monorepo-task/core-exec',
     needs: [
       'tool:dprint',
       'rust:rustfmt',
-      'task://package/forbidden-strings/cli:build',
+      'scanner',
       'task://package/terminal-recording/recorder:build',
     ],
-    reason: 'its tests format with dprint and the locked rustfmt, run the built scanner, and judge the built command of terminal-recorder',
+    reason: 'its tests format with dprint and the locked rustfmt, drive the released scanner, and judge the built command of terminal-recorder',
   },
   {
     folder: 'package/music-player/desktop-e2e',
@@ -145,11 +115,6 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its test target runs ffplay, rg and xdg-user-dir',
   },
   {
-    folder: 'package/runtime-error/bun',
-    needs: ['tool:bun',],
-    reason: 'its test target runs bun',
-  },
-  {
     folder: 'package/search-fetch/core',
     needs: [
       'tool:age',
@@ -175,11 +140,6 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/typeface/aquaticat',
     needs: ['tool:uv',],
     reason: 'its build target runs uv to build the fonts its tests convert',
-  },
-  {
-    folder: 'package/vmsync/cli',
-    needs: ['apt:qemu-utils',],
-    reason: 'its tests make disk images with qemu-img',
   },
 ];
 

@@ -126,7 +126,7 @@ because ending one can leave a rented machine running.
 packages in `RUST_UBUNTU_PACKAGES`:
 
 ```bash
-node package/monorepo-task/core-exec/src/prepare-rust-closure-packages.ts package/ide/app package/terminal/app
+node package/monorepo-task/core-exec/src/prepare-rust-closure-packages.ts package/ide/app package-paused/terminal/app
 ```
 
 It reads each folder's `monochromatic-lint.prerequisites.jsonc` and acts only on the kinds no Ubuntu package provides.
@@ -3038,8 +3038,8 @@ unless that runs `cargo`.
 It is type checked when a target of its own runs the TypeScript compiler and no `cargo`:
 `lint.types`,
 or `lint.types.tooling` where `lint.types` also compiles Rust
-(`package/terminal/app`,
-`package/linter/monochromatic-lint` and `package/search-shadow/cli`).
+(`package/linter/monochromatic-lint`,
+`package/search-shadow/cli` and `package/zfs/request-to-openzfs-kernel-device`).
 A `lint.types` that runs only `cargo` is not run here.
 
 It also runs every other test,
@@ -3144,7 +3144,7 @@ in the same job,
 where its build output is made already.
 The window test starts the nested compositor itself,
 headless,
-through `package/electron-infra/core`,
+through `package-paused/electron-infra/core`,
 and it counts as passed only when it prints the harness's line that says so
 (`ci-push-checks-package-tests-window.ts`).
 The runner needs of such a package name what the compositor and Electron need,
@@ -3413,7 +3413,9 @@ a tool of `chromapm.lock.json` that the repository-tools action installs,
 a component of the locked Rust toolchain,
 an Ubuntu package,
 a Pants task run first,
-a container image pulled first a variable in the environment of the package's own tests
+the released forbidden-strings scanner installed,
+a container image pulled first,
+a variable in the environment of the package's own tests
 or Git LFS files fetched first.
 `ci-push-checks-package-tests-prepare-runner.ts` gives the leg what its packages need,
 and the test loop runs the tasks,
@@ -3425,6 +3427,13 @@ and a variable one package states reaches no other.
 The checkout holds a Git LFS file only as its pointer,
 so a package whose tests read one names the pattern that fetches it,
 or makes what it reads itself.
+A leg whose packages name the scanner need gets the release installed before its tests start,
+through `forbidden-strings-cli-install.ts` with `GH_TOKEN` on that step alone,
+and the scan tests then take the installed scanner from `PATH`.
+A leg without such a package installs nothing.
+When the release cannot be downloaded,
+the install step fails and names the download,
+so the leg ends red before any test starts.
 
 A package whose tests fail without what they need is given it,
 and no variable that says an absence is known is set for what a hosted runner can have.
@@ -3939,7 +3948,7 @@ A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it 
   and those of the runs for code Linux does not compile.
   `ci-push-checks-rust-lint-job-toolchain.ts` does both.
 - Zig,
-  which `package/terminal/app` builds its terminal library with,
+  which `package-paused/terminal/app` builds its terminal library with,
   `dylint-link`,
   the linker the Cargo settings of `package/linter/monochromatic-lint-closure` name,
   and `cargo-about`,
@@ -4228,7 +4237,7 @@ of which 218 s were test runs
 (a crate red in that run stopped at its first failing test),
 and each leg spent about 2 minutes before its first crate.
 It ran seven legs and billed about 93 minutes.
-The longest were `package/terminal/app` at 803 s,
+The longest were `package-paused/terminal/app` at 803 s,
 `package/git-policy/cli.bench` at 345 s and `package/chromapm/cli` at 246 s.
 `ci-push-checks-rust-tests-times.data.ts` holds each crate's time in `ci-push-checks-rust-tests-times.data.json`,
 from which `ci-push-checks-rust-tests-shards.ts` sizes and fills the shards.
@@ -4652,12 +4661,12 @@ A finding of another rule is left to the step that lints the changed Markdown,
 Rust and workflow files.
 A package that cannot fetch its Cargo dependencies is red without running the linter.
 Measured on this checkout on 2026-12-23:
-the check passed `package/before-enter/cli` with 103 warnings printed and `package/terminal/app` with no warning,
+the check passed `package/before-enter/cli` with 103 warnings printed and `package-paused/terminal/app` with no warning,
 after `pants --no-pantsd export-codegen //package/terminal/app:fetch.ghostty-offline-inputs` prepared that package's offline
 inputs.
 The job does not yet prepare a package's own lint prerequisites:
 a package whose prerequisite is missing is skipped and turns the job red,
-which `package/terminal/app` did before its offline inputs were fetched.
+which `package-paused/terminal/app` did before its offline inputs were fetched.
 The red packages are written into the record step's state token so the next push checks them again;
 `src/ci-push-checks-closure-rust.unit.test.ts` controls the plan's selection cases,
 the judgement cases,
@@ -5744,6 +5753,10 @@ Run it on a checkout with:
 node package/monorepo-task/core-exec/src/package-test-kinds.ts
 ```
 
+A folder under `package/` that holds a README alone is no package:
+it says where its package went,
+so that links to it still lead somewhere.
+
 It judges the files a commit of everything would hold:
 tracked files still on disk,
 and untracked files Git does not ignore,
@@ -5992,6 +6005,10 @@ written by Claude on 2026-12-25,
 no review by another vendor has read it.
 
 The check accounts for three kinds of task of a `BUILD` file.
+It reads the root file and those under `package/`,
+and none of a paused or deprecated package,
+which nothing builds,
+lints or tests.
 A test task's name has `test`,
 `check`,
 `verify`,

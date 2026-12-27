@@ -1,5 +1,5 @@
 // A small Qt Quick Controls fixture built from the minimal QML shape of
-// package/file-manager/variant-qt/qml/main.qml: an ApplicationWindow with a title,
+// package-deprecated/file-manager/variant-qt/qml/main.qml: an ApplicationWindow with a title,
 // a status label, and two buttons whose text Qt exposes as accessible names.
 // No button takes startup focus, so Orca first announces the window title;
 // Tab then moves Qt's focus between the buttons.

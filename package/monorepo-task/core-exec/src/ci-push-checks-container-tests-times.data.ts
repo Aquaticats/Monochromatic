@@ -58,8 +58,6 @@ export const CONTAINER_TEST_MILLISECONDS: Readonly<Record<string, number>> = {
   '//package/nested-wayland-session/cli:verify.container': 274_173,
   '//package/search-shadow/cli:test.container': 24_176,
   '//package/terminal-recording/recorder:test.container': 157_888,
-  '//package/terminal/app:test.container': 642_527,
-  '//package/terminal/app:verify.container': 48_801,
   '//package/upstream-fork/conf:test.container': 43_236,
   '//package/zfs/request-to-openzfs-kernel-device:test.tooling': 145_094,
 };

@@ -682,16 +682,32 @@ await describe({
          */
         const x64 = await devToolsRecipeOf({ root: REPO_ROOT, },);
         expect(arm.digest,).not.toBe(x64.digest,);
-        expect(arm.script,).toContain('node-v26.15.1-linux-arm64.tar.gz',);
+        /**
+         Beginning and end of every file name the Arm script has to fetch. The lock names the versions and the daily
+         update moves them, so each entry leaves the version open.
+         */
+        const files = [
+          { ends: '-linux-arm64.tar.gz', starts: 'node-v', },
+          { ends: '-linux_aarch64', starts: 'pants.', },
+          { ends: '-aarch64-unknown-linux-gnu.tar.gz', starts: 'monochromatic-lint-', },
+          { ends: '-aarch64-unknown-linux-gnu.tar.gz', starts: 'monochromatic-cargo-shadow-', },
+          { ends: '-aarch64-unknown-linux-gnu.tar.gz', starts: 'cargo-nextest-', },
+          { ends: '.tar.gz', starts: 'git-lfs-linux-arm64-v', },
+        ];
+        /**
+         The script cut at every slash, so a file name stands at the beginning of its part.
+         */
+        const parts = arm.script
+          .split('/',);
+        expect(files.filter(function isMissing(wanted,) {
+          return !parts.some(function namesIt(part,) {
+            return part.startsWith(wanted.starts,) && part.includes(wanted.ends,);
+          },);
+        },),).toEqual([],);
         expect(arm.script,).toContain('pnpm-linux-arm64.tar.gz',);
-        expect(arm.script,).toContain('pants.2.34.0-cp314t-linux_aarch64',);
-        expect(arm.script,).toContain('monochromatic-lint-0.5.2-alpha.36-aarch64-unknown-linux-gnu.tar.gz',);
-        expect(arm.script,).toContain('cargo-shadow-0.1.5-alpha.68-aarch64-unknown-linux-gnu.tar.gz',);
-        expect(arm.script,).toContain('cargo-nextest-0.9.154-aarch64-unknown-linux-gnu.tar.gz',);
         expect(arm.script,).toContain('podman-linux-arm64.tar.gz',);
         expect(arm.script,).toContain('podman-linux-arm64/usr/local/bin',);
         expect(arm.script,).toContain('aarch64-unknown-linux-gnu/rustup-init',);
-        expect(arm.script,).toContain('git-lfs-linux-arm64-v3.8.1.tar.gz',);
         expect(arm.script,).toContain('aarch64-unknown-linux-gnu/bin',);
         expect(arm.script,).not.toContain('x86_64-unknown-linux-gnu',);
         expect(arm.script,).not.toContain('podman-linux-amd64',);

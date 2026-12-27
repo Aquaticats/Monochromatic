@@ -206,6 +206,7 @@ await describe({
         },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toContain('Usage: mvm create',);
+        expect(result.stdout,).toContain('--end-with-process',);
       },
     },),
 

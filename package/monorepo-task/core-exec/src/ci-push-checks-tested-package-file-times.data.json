@@ -228,9 +228,6 @@
   "package/claude-code-plugin/correction-reminder": {
     "src/committed-hook-bundle.unit.test.ts": 1000
   },
-  "package/claude-code-plugin/cost-dismissal": {
-    "src/committed-hook-bundle.unit.test.ts": 1000
-  },
   "package/claude-code-plugin/guardrail": {
     "src/committed-hook-bundle.unit.test.ts": 2000
   },
@@ -648,30 +645,6 @@
     "src/server/page/concurrent-loaders.unit.test.ts": 2000,
     "src/server/page/inbox-page-data.unit.test.ts": 1000
   },
-  "package/done/variant-postcss": {
-    "src/address-sources.unit.test.ts": 1000,
-    "src/client/component/section-heading.unit.test.ts": 0,
-    "src/client/component/setting-group.unit.test.ts": 0,
-    "src/client/component/side-drawer-panel-color.unit.test.ts": 1000,
-    "src/client/component/side-drawer-placeholder.unit.test.ts": 0,
-    "src/client/component/task-detail-autofill-stale.unit.test.ts": 2000,
-    "src/client/component/task-detail.unit.test.ts": 0,
-    "src/client/global-styles.unit.test.ts": 0,
-    "src/client/inbox-suggested.unit.test.ts": 0,
-    "src/client/keyboard-and-screen-reader.unit.test.ts": 0,
-    "src/client/lib/task-list-accessibility.unit.test.ts": 0,
-    "src/client/reduced-motion.unit.test.ts": 0,
-    "src/client/settings-page.unit.test.ts": 0,
-    "src/client/touch-targets.unit.test.ts": 0,
-    "src/lib/ai/prompts.unit.test.ts": 0,
-    "src/lib/base-path.unit.test.ts": 1000,
-    "src/lib/db/migrations.unit.test.ts": 1000,
-    "src/server-base-path.unit.test.ts": 1000,
-    "src/server/api/task-validation-update.unit.test.ts": 0,
-    "src/server/api/tasks-persistence.unit.test.ts": 1000,
-    "src/server/api/tasks.unit.test.ts": 0,
-    "src/server/page/concurrent-loaders.unit.test.ts": 1000
-  },
   "package/doodle-widget/app": {
     "src/build.unit.test.ts": 1000,
     "src/client/background.unit.test.ts": 1000,
@@ -693,11 +666,6 @@
     "src/download-retry.unit.test.ts": 2000,
     "src/retrying-waits-no-longer-than-it-says.unit.test.ts": 2000
   },
-  "package/dsh-plugin/cost-dismissal": {
-    "cost-dismissal.unit.test.ts": 1000,
-    "how-fast-it-loads-and-folds.unit.test.ts": 2000,
-    "shadow-log-lock.unit.test.ts": 1000
-  },
   "package/dsh-plugin/neuralwatt": {
     "src/apply.unit.test.ts": 1000,
     "src/expansion-parity.characterization.unit.test.ts": 1000,
@@ -713,23 +681,6 @@
     "src/listing.unit.test.ts": 1000,
     "src/model-profile.unit.test.ts": 0,
     "src/providers.unit.test.ts": 0
-  },
-  "package/electron-infra/app-counter": {
-    "src/counter.unit.test.ts": 0,
-    "src/module-shape.unit.test.ts": 0,
-    "src/workspace-import-sites.unit.test.ts": 0
-  },
-  "package/electron-infra/core": {
-    "src/atomic-json.unit.test.ts": 1000,
-    "src/distribution.unit.test.ts": 1000,
-    "src/module-shape.unit.test.ts": 1000,
-    "src/region-marker-scan-time-grows-with-the-modules.unit.test.ts": 3000,
-    "src/region-markers.unit.test.ts": 1000,
-    "src/stage.unit.test.ts": 1000,
-    "src/ts-export-map.unit.test.ts": 1000,
-    "src/wayland-control.unit.test.ts": 2000,
-    "src/wayland-first-use-time-against-control.unit.test.ts": 8000,
-    "src/wayland-test.unit.test.ts": 10000
   },
   "package/environment/launcher": {
     "src/cli-arguments.unit.test.ts": 1000,
@@ -753,18 +704,6 @@
   "package/figma/to-penpot": {
     "src/conversion-time-grows-with-the-design.unit.test.ts": 2000,
     "src/index.unit.test.ts": 1000
-  },
-  "package/file-manager/variant-electron": {
-    "src/bands.unit.test.ts": 0,
-    "src/column-focus.unit.test.ts": 0,
-    "src/listing-sort.unit.test.ts": 0,
-    "src/listing.unit.test.ts": 1000,
-    "src/module-shape.unit.test.ts": 1000,
-    "src/render-dom.unit.test.ts": 0,
-    "src/renderer-keys.unit.test.ts": 0,
-    "src/session.unit.test.ts": 1000,
-    "src/strip.unit.test.ts": 0,
-    "src/styles.unit.test.ts": 0
   },
   "package/find-many-included-strings/core": {
     "src/finding-time-grows-with-text-and-needles.unit.test.ts": 1000,
@@ -1905,9 +1844,6 @@
     "src/spool.unit.test.ts": 2000,
     "src/system-error.unit.test.ts": 1000
   },
-  "package/pi-plugin/cost-dismissal": {
-    "src/index.unit.test.ts": 1000
-  },
   "package/pi-plugin/current-time-context": {
     "src/format-time-context.unit.test.ts": 0,
     "src/how-fast-the-extension-loads-and-answers.unit.test.ts": 1000,
@@ -2069,13 +2005,6 @@
     "src/index.unit.test.ts": 1000,
     "src/model-policy.characterization.unit.test.ts": 1000,
     "src/model-policy.unit.test.ts": 1000
-  },
-  "package/pi-plugin/vercel-token-pass": {
-    "src/credential.unit.test.ts": 1000,
-    "src/how-fast-the-extension-loads-and-answers.unit.test.ts": 1000,
-    "src/models.unit.test.ts": 1000,
-    "src/registration.unit.test.ts": 2000,
-    "src/request-errors.unit.test.ts": 1000
   },
   "package/pi-shared/extension-verification": {
     "src/extension-module.unit.test.ts": 1000,
@@ -2422,9 +2351,6 @@
     "src/opml-text.unit.test.ts": 1000,
     "src/opmls.unit.test.ts": 2000,
     "src/outline.unit.test.ts": 1000
-  },
-  "package/runtime-error/bun": {
-    "src/documented-outcome.unit.test.ts": 1000
   },
   "package/scratch/parent": {
     "src/scratch-parent.unit.test.ts": 0
@@ -2945,57 +2871,6 @@
     "src/quick-lru.resize.unit.test.ts": 1000,
     "src/quick-lru.unit.test.ts": 1000,
     "src/test-support.unit.test.ts": 0
-  },
-  "package/vm-builder/cli": {
-    "src/build-staging.unit.test.ts": 1000,
-    "src/built-image.unit.test.ts": 1000,
-    "src/cache-directory.unit.test.ts": 0,
-    "src/container-arguments.unit.test.ts": 0,
-    "src/containerfile-pants-release-pin.unit.test.ts": 0,
-    "src/dev-vm-image.unit.test.ts": 0,
-    "src/dev-vm.unit.test.ts": 1000,
-    "src/domain-removal.unit.test.ts": 0,
-    "src/domain-xml.unit.test.ts": 0,
-    "src/exec.unit.test.ts": 1000,
-    "src/how-fast-the-build-and-import-command-starts.unit.test.ts": 3000,
-    "src/image-build.unit.test.ts": 1000,
-    "src/image-signing.unit.test.ts": 0,
-    "src/libvirt-import.unit.test.ts": 1000,
-    "src/output-ownership.unit.test.ts": 0,
-    "src/started-build-and-import.unit.test.ts": 1000
-  },
-  "package/vmsync/cli": {
-    "src/boot.unit.test.ts": 2000,
-    "src/cli.unit.test.ts": 3000,
-    "src/config-errors-in-commands.unit.test.ts": 4000,
-    "src/config.unit.test.ts": 2000,
-    "src/how-fast-the-vmsync-command-starts.unit.test.ts": 4000,
-    "src/hyperv-boot-script.unit.test.ts": 2000,
-    "src/import.unit.test.ts": 1000,
-    "src/mvm-cli-entry-path.unit.test.ts": 1000,
-    "src/nbd.unit.test.ts": 1000,
-    "src/qemu-img.unit.test.ts": 1000,
-    "src/refusing-existing-work.unit.test.ts": 1000
-  },
-  "package/watch-restart/cli": {
-    "src/child-spawn-failure.unit.test.ts": 6000,
-    "src/child.unit.test.ts": 2000,
-    "src/cli-helpers.unit.test.ts": 1000,
-    "src/cli.unit.test.ts": 1000,
-    "src/filter/compose.unit.test.ts": 0,
-    "src/filter/content-hash.unit.test.ts": 0,
-    "src/filter/ext.unit.test.ts": 0,
-    "src/filter/gitignore.unit.test.ts": 0,
-    "src/filter/glob.unit.test.ts": 1000,
-    "src/filter/hidden.unit.test.ts": 1000,
-    "src/filter/regex.unit.test.ts": 1000,
-    "src/filter/type.unit.test.ts": 1000,
-    "src/hash-cache.unit.test.ts": 1000,
-    "src/how-fast-the-watch-restart-command-starts.unit.test.ts": 2000,
-    "src/index.unit.test.ts": 1000,
-    "src/package-manifest.unit.test.ts": 1000,
-    "src/start.unit.test.ts": 6000,
-    "src/watcher.unit.test.ts": 1000
   },
   "package/wc/app": {
     "src/favicon.unit.test.ts": 1000,

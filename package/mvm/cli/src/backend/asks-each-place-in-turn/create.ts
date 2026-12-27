@@ -14,6 +14,7 @@
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { processIdentityOf, } from '../end-with-process.ts';
 import type { CreatedMachine, } from '../types.ts';
 import {
   machineKindForNeeds,
@@ -93,6 +94,12 @@ export async function createOverChain({
    */
   const { name, } = args;
   validateNameAcrossChain(name,);
+  if (args.endWithProcess !== undefined) {
+    await processIdentityOf({
+      pid: args.endWithProcess,
+      records: ctx.records,
+    },);
+  }
   /**
    Needs this job declared, validated.
    */

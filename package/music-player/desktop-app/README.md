@@ -2885,7 +2885,7 @@ In a focused list:
   and Undo puts it back;
   `package/trash-and-put-back/core-rust` does both),
   Ctrl+Shift+C copies the file name,
-  Ctrl+Shift+E shows the file in the file manager.
+  Ctrl+Shift+E shows the file selected in the file manager.
   File details has no key of its own;
   it is a menu row.
   While the menu is open Up,
@@ -3719,15 +3719,60 @@ on the thread and server line of [the desktop notification crate](../../desktop-
 ### File details
 
 Choose **File details** in a track menu to inspect that file while playback continues.
-The [dialog](ui/file_details.slint) keeps its filename and full folder path,
-wraps long names and lets you scroll with the mouse or the keyboard.
+The [dialog](ui/file_details.slint) is at most 840 px wide with 16 px margins,
+keeps its filename and full folder path,
+then one scrolling list of group headings and fact cells (D188).
+Each cell shows its label and its value right below it,
+both aligned to the start.
+Cells stand in equal-width columns with a 16 px gap,
+filled left to right then downwards,
+with one to five columns chosen from the drawn width of `Encoder settings`.
+Every group starts a new row,
+a value too wide for its cell takes a full-width row,
+long comments and lyrics span the full width,
+and chapters show a narrow time column beside each title.
+Duration,
+Bit rate,
+True peak and Playback level always keep their cell.
 Use **Close**,
-`Escape` or a click outside the dialog to dismiss it.
+`Escape` or a click outside the dialog to dismiss it;
+Up and Down,
+PageUp and PageDown,
+Home and End,
+the wheel,
+touch and the scrollbar move the list.
+The list builds only the rows in view and cuts long texts into bounded paragraphs,
+so a song with many tags opens without a long pause.
+Long names and folders wrap and Close stays in view.
 
-[The menu handler](src/ui_menu.rs) reads size and [audio header](src/duration_probe.rs) on a worker.
-The sample rate and channel count describe the file before output conversion.
+[The shared facts package](../../audio-file-facts/core-rust/README.md) reads the header,
+tags,
+picture descriptions and chapters once in the order of D188;
+[the dialog's window binding](src/ui_file_details.rs) adds the file name,
+folder,
+size,
+dates,
+true peak and playback level.
+The dates use the person's own time zone in the form `17 Mar 2024, 14:05`.
+The playback level is how much the player turns the song down,
+from the same true-peak decision playback uses,
+and is `Not measured yet` before that decision exists.
+
+The click starts the read on its own thread and the window keeps running.
+The dialog opens when the facts arrive or after 120 ms,
+whichever is first:
+in a library of 4,428 files 99.8 of 100 were read within 66 ms,
+so nearly every dialog opens with its facts.
+When the facts arrive first the dialog opens with every row already there.
+When the wait ends first it opens as tall as the window allows and says the file is being read,
+then fills the rows without moving the card.
+A second click on another song wins;
+closing,
+a new folder or a quit before it opens leaves no dialog opening later.
 A late read belongs only to the dialog that requested it.
-Duration and true peak follow the measurements for that path as they arrive.
+Marks from the background analysis and the playback level change only their own rows
+and keep the scroll place.
+[duration_probe.rs](src/duration_probe.rs) still supplies the library rows' lengths.
 
 ### Where a feedback message sits
 

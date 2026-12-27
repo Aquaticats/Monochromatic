@@ -15,7 +15,7 @@ import {
 
 /**
  What the line the boundary harness prints after a pass starts with: `windowBoundaryPassedMark` of
- `package/electron-infra/core/src/wayland-constants.ts`, which this module cannot import, and which its test reads.
+ `package-paused/electron-infra/core/src/wayland-constants.ts`, which this module cannot import. No active package has such a window test while the Electron packages are paused.
  */
 export const WINDOW_BOUNDARY_PASSED_MARK = 'Window boundary test passed';
 

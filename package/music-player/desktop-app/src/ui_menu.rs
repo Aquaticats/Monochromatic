@@ -36,7 +36,6 @@ use slint::ComponentHandle;
 use crate::ui_files::{
     FileActionError,
     copy_text,
-    show_in_file_manager,
 };
 /// Imports the host through which actions leave the window.
 use crate::ui_host::Host;
@@ -45,7 +44,6 @@ use crate::ui_menu_model::{
     copied_text,
     menu_items_for_actions,
     moved_to_trash_text,
-    shown_in_file_manager_text,
 };
 /// Imports the overlays that report the outcome of an action.
 use crate::ui_overlays::{
@@ -60,10 +58,22 @@ use crate::ui_screen::{
     read_screen,
     write_screen,
 };
+/// Imports the window side of the package's answer and activation token.
+use crate::ui_show_in_file_manager::{
+    activation_token_for_the_file_manager,
+    file_action_error_of_show,
+    said_of,
+    show_answer,
+};
 /// Imports the window and the generated menu row type.
 use crate::{
     AppWindow,
     TrackMenuItem,
+};
+/// Imports the package that opens the file manager with the file selected.
+use monochromatic_show_in_file_manager::{
+    Answer as ShowInFileManagerAnswer,
+    show_in_file_manager as package_show_in_file_manager,
 };
 
 /// Whether the trash entry is offered for the track at `path`.
@@ -265,10 +275,13 @@ pub(crate) trait FileEffects {
     ) -> Result<(), FileActionError>;
 
     /// What:
-    /// `show_in_file_manager` opens the file manager on a track's folder.
+    /// `show_in_file_manager` opens the file manager on a track's folder with the file selected
+    /// and calls `answer` later with what happened.
     fn show_in_file_manager(
         &self,
         path: &Path,
+        activation_token: Option<&str>,
+        answer: Box<dyn FnOnce(ShowInFileManagerAnswer) + Send + 'static>,
     ) -> Result<(), FileActionError>;
 }
 
@@ -290,12 +303,15 @@ impl FileEffects for SystemFileEffects {
     }
 
     /// What:
-    /// `show_in_file_manager` starts the platform file manager.
+    /// `show_in_file_manager` starts the platform file manager and hands the package's answer on.
     fn show_in_file_manager(
         &self,
         path: &Path,
+        activation_token: Option<&str>,
+        answer: Box<dyn FnOnce(ShowInFileManagerAnswer) + Send + 'static>,
     ) -> Result<(), FileActionError> {
-        return show_in_file_manager(path);
+        return package_show_in_file_manager(path, activation_token, answer)
+            .map_err(file_action_error_of_show);
     }
 }
 
@@ -338,11 +354,25 @@ pub(crate) fn run_action_with(
     match action {
         TrackMenuAction::Play => crate::ui_wire::play_row_now(host, index, &path),
         TrackMenuAction::ShuffleFromHere => shuffle_from_here(host, index, &path),
-        TrackMenuAction::Details => crate::ui_file_details::show_details(window, &name, &path),
-        TrackMenuAction::ShowInFileManager => match effects.show_in_file_manager(&path) {
-            Ok(()) => show_notice(window, &shown_in_file_manager_text(&file_name_of(&name))),
-            Err(error) => show_file_error(window, &error),
-        },
+        TrackMenuAction::Details => {
+            crate::ui_file_details::show_details(window, host, &name, &path)
+        }
+        TrackMenuAction::ShowInFileManager => {
+            let file_name = file_name_of(&name);
+            let weak = window.as_weak();
+            let activation_token = activation_token_for_the_file_manager(window);
+            let started = effects.show_in_file_manager(
+                &path,
+                activation_token.as_deref(),
+                Box::new(move |outcome: ShowInFileManagerAnswer| {
+                    let said = said_of(outcome, &file_name);
+                    show_answer(&weak, said);
+                }),
+            );
+            if let Err(error) = started {
+                show_file_error(window, &error);
+            }
+        }
         TrackMenuAction::CopyFilename => {
             let file_name = file_name_of(&name);
             match effects.copy_text(&file_name) {

@@ -281,7 +281,7 @@ const STAND_IN_KEY: &str = "stand-in-for-DUPLICATE_PROSE_VOYAGE_API_KEY";
 /// What:
 ///     A fixture settings file with no exclusions and no never-compared pairs.
 /// Why:
-///     The embed command reads the same settings as `passages`,
+///     The embed command reads the same settings as `places`,
 ///     and these tests need no pattern rules.
 ///
 /// In TS you'd write (pseudocode):
@@ -1206,16 +1206,16 @@ fn a_stored_text_is_not_sent_again_and_costs_are_recorded() {
 }
 
 /// What:
-///     Checks that two passages with the same text send one text and store one vector.
+///     Checks that two places with the same text send one text and store one vector.
 /// Why:
-///     A duplicate passage must not be paid for twice.
+///     A duplicate place must not be paid for twice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('two passages with the same text are sent once', () => { ... });
+/// test('two places with the same text are sent once', () => { ... });
 /// ```
 #[test]
-fn two_passages_with_the_same_text_are_sent_once() {
+fn two_places_with_the_same_text_are_sent_once() {
     let shared_text: String = passage_text("shared");
     let fixture: Fixture = fixture_with(
         "duplicate-text",
@@ -1260,7 +1260,10 @@ fn the_process_ended_between_two_answers_keeps_the_first_and_resumes() {
     let paragraphs: Vec<String> = (0..4)
         .map(|index| return passage_text(format!("part{index}").as_str()))
         .collect();
-    let file_text: String = format!("{}\n\n", paragraphs.join("\n\n"));
+    let mut file_text: String = String::new();
+    for (index, paragraph) in paragraphs.iter().enumerate() {
+        file_text.push_str(format!("# Part {index}\n\n{paragraph}\n\n").as_str());
+    }
     let fixture: Fixture = fixture_with("cut-off", &[("notes.md", &file_text)]);
     let (sender, receiver) = mpsc::channel::<()>();
     let first_server: TestServer = TestServer::start(move |request, index, control| match index {
@@ -1590,7 +1593,10 @@ fn a_too_large_refusal_splits_the_request_in_halves() {
     let paragraphs: Vec<String> = (0..4)
         .map(|index| return passage_text(format!("split{index}").as_str()))
         .collect();
-    let file_text: String = format!("{}\n\n", paragraphs.join("\n\n"));
+    let mut file_text: String = String::new();
+    for (index, paragraph) in paragraphs.iter().enumerate() {
+        file_text.push_str(format!("# Split {index}\n\n{paragraph}\n\n").as_str());
+    }
     let fixture: Fixture = fixture_with("too-large", &[("notes.md", &file_text)]);
     let server: TestServer = TestServer::start(|request, _index, _control| {
         if request.input_texts().len() > 2 {

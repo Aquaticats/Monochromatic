@@ -95,6 +95,19 @@ export component SettingsPanel inherits FocusScope {
     }
     property <int> asked: Settings.asks-for-own-span;
 
+    // After the question the keyboard goes on where it was, or at the way back when there is nothing left to reset.
+    property <bool> is-asking: Arranging.asks-to-reset;
+    changed is-asking => {
+        if self.is-asking {
+            return;
+        }
+        if Arranging.choices.can-reset {
+            reset.focus();
+        } else {
+            undo.focus();
+        }
+    }
+
     // A choice of the group is changed from outside by checking another button; taking the mark off one does nothing.
     property <bool> is-percent-checked: Settings.is-space-in-percent;
     property <bool> is-amount-checked: !Settings.is-space-in-percent;
@@ -266,7 +279,7 @@ export component SettingsPanel inherits FocusScope {
                         HorizontalLayout {
                             alignment: start;
                             spacing: 8px;
-                            Button {
+                            undo := Button {
                                 text: "Undo";
                                 accessible-label: "Undo the last change of the layout";
                                 enabled: Arranging.choices.can-undo;
@@ -278,13 +291,13 @@ export component SettingsPanel inherits FocusScope {
                                 enabled: Arranging.choices.can-redo;
                                 clicked => { Arranging.redo(); }
                             }
-                            Button {
-                                text: "Reset layout";
+                            reset := Button {
+                                text: "Reset layout…";
                                 enabled: Arranging.choices.can-reset;
-                                clicked => { Arranging.start-over(); }
+                                clicked => { Arranging.asks-to-reset = true; }
                             }
                         }
-                        Remark { text: "Reset shows every graph again, in its first place and size. You can undo it."; }
+                        Remark { text: "Reset puts every graph back to how it was at the first start. It asks first, and you can undo it."; }
                     }
 
                     if Settings.path != "": VerticalLayout {

@@ -1,17 +1,16 @@
 # package-paused
 
 Packages here are paused:
-temporarily set aside,
-not abandoned.
+nobody will probably work on them within 360 days,
+but somebody means to come back.
 They are kept in the repository for reference and easy resumption,
 but they are not part of the active workspace.
 
-This differs from `package-deprecated/`,
-which is for packages that stay installable for outside consumers,
-but are no longer maintained
-(see `doc/howto/deprecate-package.md`).
-Paused means the team intends to come back to it,
-and deprecated means it is done.
+[When a package is active, quiet, paused or deprecated](../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md)
+says which state fits a package and why.
+A package that rests for a shorter time,
+or that is still in use,
+is marked quiet in its own README and stays in `package/`.
 
 ## What "paused" means operationally
 
@@ -22,24 +21,33 @@ both the `package-paused/` and `package-deprecated/` trees are deliberately not 
   so paused packages are not workspace members:
   pnpm does not install or link them,
   and their `workspace:*` dependencies do not resolve.
-- the search of `mise.toml` for packages (`task.monorepo_exclude_dirs` names this folder),
-  so their mise tasks are not discoverable,
-  and they drop out of the `//package/...` build,
-  lint and test fan-out.
+- Pants,
+  whose `pants_ignore` in `pants.toml` names both trees,
+  so their targets are not discoverable,
+  and they drop out of the root build,
+  lint and test targets.
 
 A package may be paused only when nothing in the active workspace depends on it.
 Verify with a reverse-dependency search before moving one in.
 
 ## How to pause a package
 
-1. Confirm no active package depends on it
-   (`rg '"@monochromatic-dev/<name>"' package/*/*/package.json`).
+1. Confirm no active package depends on it,
+   by its npm name (`rg '"@monochromatic-dev/<name>"' package/*/*/package.json`),
+   by a path in a `Cargo.toml` (`rg 'path = .*<category>/<name>' package/*/*/Cargo.toml`),
+   and by what only a test or an image takes from it
+   (`rg '<category>/<name>' package .github BUILD`).
 2. `git mv package/<category>/<name> package-paused/<category>/<name>`
    (or move a whole `<category>` directory at once).
-3. Remove any root-level convenience tasks, env entries, or deploy config that
-   reference the moved package, then regenerate derived files
-   (`pants --no-pantsd export-codegen //:prepare.pnpm.install` to reconcile the lockfile,
-   `file-enforcer write` to regenerate the files it manages).
+3. Remove what names the moved package from the root `BUILD`,
+   the root settings files and the data files of `package/monorepo-task/core-exec/src`,
+   then regenerate derived files:
+   `pants --no-pantsd export-codegen //:prepare.pnpm.install` for the lockfile,
+   `//package/monorepo-task/pants-build:write.sandbox-deps`,
+   `//package/config/pnpr:generate.config`,
+   and `file-enforcer write` for the files it manages.
+4. Put a note under the title of its README,
+   and list it in this file with what waits for its return.
 
 ## How to un-pause a package
 
@@ -52,10 +60,8 @@ Verify with a reverse-dependency search before moving one in.
 ## How to verify a change without un-pausing
 
 A paused package is not linked into the workspace,
-and mise's package search leaves it out
-(`task.monorepo_exclude_dirs` names it),
-so `mise run //package-paused/<category>/<name>:test:unit` answers
-`no task found`,
+and Pants ignores it,
+so `pants` finds no target below `package-paused/`,
 its test files fall outside the root `test:unit` fan-out,
 and Oxlint's `ignorePatterns` skips the tree.
 No gate runs or lints this tree,
@@ -67,8 +73,8 @@ so a change here is verified by a run the round starts itself:
     from its own directory (`package/test-harness/core` answers
     `@monochromatic-dev/test-harness-core`),
     and each third-party package and `@types` entry from an active sibling's
-    `node_modules` (`package/pi-plugin/auto-mode/node_modules` links
-    `@earendil-works`, `typebox` and `type-fest`; the worktree root links
+    `node_modules` (`package/pi-plugin/goal/node_modules` links
+    `@earendil-works` and `typebox`; the worktree root links
     `@types/node`).
 3.  Run the test file the way the root `test:unit` task runs it, from that
     folder: `node src/<name>.unit.test.ts`.
@@ -84,17 +90,28 @@ Name it in the report instead of installing it.
 
 Each entry is a package directory relative to `package-paused/`.
 
+- `claude-code-plugin/cost-dismissal`
 - `desktop-daemon/editord`
-- `dev-script/inference-canary`
 - `dev-script/inference-canary-viewer`
+- `dev-script/inference-canary`
+- `done/variant-postcss`
+- `dsh-plugin/cost-dismissal`
+- `electron-infra/app-counter`
+- `electron-infra/core`
+- `file-manager/app`
+- `file-manager/variant-gtk-sticky`
 - `hall-monitor/daemon`
 - `module/es`
+- `pi-plugin/auto-mode`
+- `pi-plugin/cost-dismissal`
 - `pi-plugin/morph-compact`
+- `runtime-error/bun`
 - `stylesheet/monochromatic`
+- `terminal/app`
 - `translation-repair/adjudication`
 - `translation-repair/archive`
-- `translation-repair/artifact`
 - `translation-repair/artifact-pool`
+- `translation-repair/artifact`
 - `translation-repair/assembly`
 - `translation-repair/bench`
 - `translation-repair/consistency`
@@ -111,8 +128,8 @@ Each entry is a package directory relative to `package-paused/`.
 - `translation-repair/page-check`
 - `translation-repair/page-pass`
 - `translation-repair/probe`
-- `translation-repair/provider`
 - `translation-repair/provider-stream`
+- `translation-repair/provider`
 - `translation-repair/reference`
 - `translation-repair/rendering-audit`
 - `translation-repair/repair`
@@ -127,6 +144,9 @@ Each entry is a package directory relative to `package-paused/`.
 - `translation-repair/translate-lane`
 - `translation-repair/translate-stage`
 - `translation-repair/typography`
+- `vm-builder/cli`
+- `vmsync/cli`
+- `watch-restart/cli`
 - `web-demo/glass`
 - `webapp-content/messages-demo`
 - `webapp-edu/paper2vn`
@@ -160,3 +180,28 @@ and the wrapping rule changed between them,
 so compare the two over the pinned pages before the pin moves.
 `.changeset/config.json` had `"@monochromatic-dev/translation-repair-*"` in its `ignore` list,
 and `package/config/pnpr/config.yaml` takes the packages' names again from its `generate:config` task.
+
+The packages of 2026-12-26 were paused by
+[the owner's answers of that day](../doc/decision/owner-answers-of-2026-12-26-which-packages-pause-and-which-two-retire.md).
+The commits that paused them show each line the active tree lost,
+so a return starts from their reverse.
+What else waits:
+
+- `electron-infra/core` and `electron-infra/app-counter`:
+  `package/nested-wayland-session/cli` now holds the `electron` dependency,
+  because its screen reader test opens an Electron window.
+- `terminal/app`:
+  its images were the base of the images of `package/ide/app`,
+  which has complete ones of its own now.
+  Its tasks read `package/ide/app/bin/container-bounds.ts`.
+  `.cargo/config.toml` had `ZIG_GLOBAL_CACHE_DIR` for it,
+  pointing at `target/zig-global-cache` in its folder.
+- The three `cost-dismissal` plugins:
+  the recorder they share is still in `package/claude-code-plugin/source/src/handler/cost-dismissal/`.
+  Recording was off before the pause.
+- `vmsync/cli` and `watch-restart/cli`:
+  the pictures in their READMEs linked to the recordings page,
+  which takes only paths below `package/`.
+- `pi-plugin/auto-mode`:
+  its module exports nothing until its rebuild,
+  whose open questions are in its `doc/planning/rebuild-question-inventory.md`.

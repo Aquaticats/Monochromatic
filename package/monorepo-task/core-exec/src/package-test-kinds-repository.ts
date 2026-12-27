@@ -164,6 +164,14 @@ export async function repositoryOf({ tree, }: { readonly tree: CheckoutTree; },)
     files.get(folder,)
       ?.push(path,);
   }
+  for (const [folder, ownFiles,] of files) {
+    // A README alone says where a package went, so that links to it still lead somewhere. The folder is no package.
+    if (ownFiles.every(function isReadMe(path,): boolean {
+      return path === `${folder}/README.md`;
+    },)) {
+      files.delete(folder,);
+    }
+  }
   /**
    The manifests, statements, read me files and task files.
    */

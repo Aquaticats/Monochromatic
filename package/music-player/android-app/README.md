@@ -1896,15 +1896,67 @@ and it stands open until the owner checks it.
 
 Long press a track and choose **File details**.
 The [dialog](app/src/main/kotlin/dev/monochromatic/musicplayer/FileDetailsDialog.kt)
-shows the name and folder within the library.
-The player reads the provider's file size and the first audio stream's duration,
-sample rate and channel count in the background.
-Measurements for the chosen URI update the duration and true peak while the dialog stays open.
+shows the name and folder within the library,
+then every tag and every sound fact in the order D188 gives,
+from the shared [`audio-file-facts` package](../../audio-file-facts/core-rust/README.md).
+The rows come finished from the shared package through its UniFFI object,
+like Search's index;
+Android adds only what it knows:
+size,
+the modification date in English month names,
+duration,
+true peak and playback level.
+Android leaves Created out because it does not know that date.
+Playback level is taken from the same normalization decision the player applies
+([`core/Normalization.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/Normalization.kt)).
+The file is opened,
+read and closed through one bounded descriptor call (`LimitedProviderCalls`),
+and a late provider answer only releases what arrives;
+`MediaExtractor` is no longer used for this dialog.
+A quick read opens with everything in the list;
+a slow read opens tall with `Reading the file…` while the read runs,
+then fills the groups without moving
+the dialog,
+while later measurements change only their own rows and keep the scroll place.
+Facts are cells with the label above the value,
+both start aligned.
+Cells fill equal-width columns left to right then down in D188 order,
+with one to five columns counted from how many fit the width of `Encoder settings` at the current text size;
+long values and long texts take a full-width row and wrap,
+and long texts are split at line breaks into separate rows so only visible rows are laid out.
+The width is the window or half of it minus 16 dp each side,
+at most 840 dp;
+with a vertical fold the dialog sits in the right half clear of the crease,
+and with a horizontal hinge band it covers both halves while its title,
+rows and Close leave the band free.
+A fold change moves the dialog and keeps the scroll place.
 Use **Close**,
 Back or a tap outside to dismiss it.
 
 Run `pants --no-pantsd export-codegen //package/music-player/android-app:test.file-details` to check the file facts,
+row layout,
 row menu and feedback timers.
+
+### A second crate through UniFFI
+
+The existing generator serves every UniFFI crate in the Android Rust crate,
+so File details' facts surface is the
+pattern the next one follows.
+The crate enables `uniffi` behind its own feature in its `Cargo.toml`,
+with the pinned `uniffi` workspace dependency and `uniffi::setup_scaffolding!()` behind the same feature.
+It owns a `uniffi.toml` whose `[bindings.kotlin]` sets `package_name` for its generated package,
+`android = true`,
+`java_8_compatible = true` and the existing
+`loader_function = "dev.monochromatic.musicplayer.loadPlayerLibrary"`.
+The Android Rust crate depends on it with `features = ["uniffi"]`;
+`build.rs`'s `generate_scaffolding()` then includes its JNI exports,
+and Gradle's `generateUniffiKotlin` task discovers the crate and its `uniffi.toml` through `cargo metadata` and its
+path-crate source inputs,
+so no new bindings task or bindgen binary is needed.
+R8 keep rules name the new generated package:
+`-keepclasseswithmembers` with `native <methods>` for its scaffolding,
+`-keep class <package>.uniffi.UniffiKt { public static *; }` for its lift functions,
+and `-keep class <package>.** { *; }` for its generated classes.
 
 ## The feedback overlay
 

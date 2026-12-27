@@ -1,5 +1,4 @@
-//! Reads one file's length,
-//! sample rate and channel count from its container header,
+//! Reads one file's length from its container header,
 //! without decoding any audio.
 //!
 //! What:
@@ -16,9 +15,6 @@ use std::fs::File;
 /// Imports the path type that names the probed file.
 use std::path::Path;
 
-/// Imports the channel layout,
-/// whose number of channels the header reports.
-use symphonia::core::audio::Channels;
 /// Imports the hint that tells the format probe the file extension.
 use symphonia::core::formats::probe::Hint;
 /// Imports the format options,
@@ -68,40 +64,6 @@ pub(crate) fn duration_probes() -> usize {
 pub fn probe_duration_secs(path: &Path) -> Option<f64> {
     #[cfg(test)]
     DURATION_PROBES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    // A missing header and a missing frame count both leave the length unknown.
-    return probe_audio_header(path)?.duration_secs;
-}
-
-/// What:
-/// A copy of the audio facts a container can report independently.
-/// Why:
-/// A missing frame count must still let File details display the channel count and sample rate.
-/// The units follow Symphonia's unsigned rate and channel count and the player's floating point seconds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type AudioHeader = { durationSecs?: number, sampleRate?: number, channels?: number };
-/// ```
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct AudioHeader {
-    /// Length in seconds if the header gives both frame count and rate.
-    pub duration_secs: Option<f64>,
-    /// Samples per second per channel.
-    pub sample_rate: Option<u32>,
-    /// Number of channels in the audio stream before playback mixing.
-    pub channels: Option<usize>,
-}
-
-/// What:
-/// Read just the container header for the first known audio stream.
-/// Why:
-/// The popup can inspect a track without playing it or running another peak analysis.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function probeAudioHeader(path: string): AudioHeader | null { return readStreamInfo(path); }
-/// ```
-pub fn probe_audio_header(path: &Path) -> Option<AudioHeader> {
     // Counted while open, and not opened from a drive that is being ejected.
     let file = match crate::files_on_the_drive::Counted::<File>::open(path) {
         Ok(file) => file,
@@ -130,37 +92,20 @@ pub fn probe_audio_header(path: &Path) -> Option<AudioHeader> {
             return None;
         }
     };
-    // What: `?` returns None when there is no usable audio stream.
-    // Why: A broken file still has a name and a location to display.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const track = format.firstAudioTrack(); if (!track) return null;
-    // ```
+    // `?` returns None when there is no usable audio stream; a broken file still has a name.
     let track = format.first_track_known_codec(TrackType::Audio)?;
     // Stop here if the selected stream has no audio parameters.
     let params = crate::decode::audio_params_of(track)?;
-    // A missing or zero rate leaves both rate and duration unknown.
+    // A missing or zero rate gives no length.
     let sample_rate = match params.sample_rate {
-        // A header that states zero says as little as one that states nothing.
-        Some(0) | None => None,
-        Some(rate) => Some(rate),
+        Some(0) | None => return None,
+        Some(rate) => rate,
     };
-    // Only perform the division when both inputs are present.
-    let duration_secs = match (track.num_frames, sample_rate) {
-        // The number of frames covers all channels together.
-        (Some(frames), Some(rate)) => frames_to_secs(frames, rate),
-        // Matroska and WebM state their length in the container rather than a frame count.
-        _ => crate::decode::container_duration_secs(format.as_ref()),
+    // Matroska and WebM state their length in the container rather than a frame count.
+    return match track.num_frames {
+        Some(frames) => frames_to_secs(frames, sample_rate),
+        None => crate::decode::container_duration_secs(format.as_ref()),
     };
-    // Borrow the layout while counting channels so the reader can keep owning it.
-    let channels = params.channels.as_ref().map(Channels::count);
-    // Return all available facts together.
-    return Some(AudioHeader {
-        duration_secs,
-        sample_rate,
-        channels,
-    });
 }
 
 /// What:
