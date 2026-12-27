@@ -306,6 +306,8 @@ fn run_git_bytes_starting_with(
             ));
         }
     };
+    // The command still holds the read end of the input pipe, so dropping it lets the writer see the child close its input.
+    drop(command);
     // The runtime reads both streams and waits for the child, and this wait carries the ceiling: one place holds the read, the
     //  post-exit drain and the end of the wait, so no reader thread and no queue stands between the query and its answer.
     let shown: String = words_of(arguments);
