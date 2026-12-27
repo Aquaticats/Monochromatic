@@ -2625,6 +2625,67 @@ fn a_removal_killed_after_its_first_snapshot_finishes_by_the_plain_repeat() {
     remove(fixture.common_dir.parent().expect("the fixture root"));
 }
 
+/// What:
+///  A removal killed after it published its plan under a new unmount nonce
+///  and before it wrote that request finishes by the plain repeat even while the clone's
+///  standing unmount request carries an earlier nonce.
+/// Why:
+///  A resumed removal publishes the plan under its new nonce before asking,
+///  so a kill between those writes leaves a plan and a standing unmount request of two runs;
+///  any standing unmount request still proves no mount asked for the clone back.
+#[test]
+fn a_standing_unmount_request_of_another_run_still_resumes_the_plan() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("resumed-plan-another-nonce");
+    let line: PlanAttempt = fixture.a_line_of_the_plan(
+        "worktree-own",
+        OWN_GUID,
+        OWN_CREATETXG,
+        1,
+        SnapshotOutcome::Destroyed,
+    );
+    let _plan: PathBuf = fixture.plant_a_plan(HeadWord::Present, vec![line]);
+    let mounts: ScriptedMountTable = nothing_is_mounted();
+    let intents: ScriptedIntent = ScriptedIntent {
+        answer: Ok(IntentReading::Request(MountIntent {
+            operation: MountOperation::Unmount,
+            nonce: RequestNonce::parse("ffffffffffffffffffffffffffffffff")
+                .expect("the fixture nonce reads"),
+        })),
+    };
+    let sources: SlotReadingSources<'_> = SlotReadingSources {
+        mounts: &mounts,
+        intents: &intents,
+    };
+    let answer: BoundSlotRemovalAnswer = the_removal_with(
+        &TheSlotRemoval {
+            target: fixture.slot_path.as_path(),
+            common_dir: fixture.common_dir.as_path(),
+            force: RemovalForce::none(),
+            cleanliness: &AWorktreeNoControlMayRead,
+            forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
+        },
+        &TheRemovalsReadings {
+            reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
+            sources: &sources,
+        },
+    )
+    .expect("the plain repeat goes on to the removal");
+    assert!(
+        !answer.stderr.contains("is unmounted from its slot"),
+        "another run's unmount request does not refuse the resumed plan as unmounted: {}",
+        answer.stderr
+    );
+    assert!(
+        answer
+            .stderr
+            .contains("a whole managed clone is bound to this slot"),
+        "the repeat reaches the removal rather than refusing the plan: {}",
+        answer.stderr
+    );
+    remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
 /// A cleanliness reading no control may reach.
 /// Why:
 ///  An unmounted clone holds no worktree to read,
