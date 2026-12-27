@@ -224,8 +224,7 @@ fn lines_written_by_hand_count_as_there() {
 #[test]
 fn an_earlier_command_line_is_replaced_and_removed() {
     let home = fixture("settings-earlier-command");
-    let tool = demo_tool(&[Shell::Bash])
-        .replacing_earlier_start_commands(&["demo hook"]);
+    let tool = demo_tool(&[Shell::Bash]).replacing_earlier_start_commands(&["demo hook"]);
     let file = SettingsFile::of(Shell::Bash, &home, |_| return None);
     fs::write(&file.path, "one\neval \"$(demo hook bash)\"\ntwo\n").expect("writes");
     assert!(!file.has_the_line(&tool).expect("reads"));

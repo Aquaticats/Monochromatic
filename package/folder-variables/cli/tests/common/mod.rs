@@ -94,11 +94,7 @@ pub fn start_file_of(
     return match shell {
         Shell::Bash => world.home.join(".bashrc"),
         Shell::Zsh => world.home.join(".zshrc"),
-        Shell::Fish => world
-            .home
-            .join(".config")
-            .join("fish")
-            .join("config.fish"),
+        Shell::Fish => world.home.join(".config").join("fish").join("config.fish"),
         Shell::Pwsh => world
             .home
             .join(".config")

@@ -51,12 +51,12 @@ use common::{
     world,
     write_project,
 };
+/// Import the description of the tool for its comment.
+use folder_variables::doing_what_is_asked::offering_to_every_shell::tool;
 /// Import the shell names.
 use folder_variables::shells::Shell;
 /// Import the hook texts the old command printed.
 use folder_variables::shells::hook_text;
-/// Import the description of the tool for its comment.
-use folder_variables::doing_what_is_asked::offering_to_every_shell::tool;
 /// Import the pseudo-terminal types.
 use portable_pty::{
     CommandBuilder,
@@ -204,12 +204,7 @@ fn run_init_in_pty(
 fn init_for_each_shell_prints_the_hook_and_the_hook_verb_is_gone() {
     let world: World = world(None);
     for shell in common::shells() {
-        let output = run_program(
-            &world,
-            &world.home,
-            &["init", shell.name()],
-            &[],
-        );
+        let output = run_program(&world, &world.home, &["init", shell.name()], &[]);
         assert!(
             output.status.success(),
             "{shell:?}: {}",
@@ -320,9 +315,12 @@ fn init_shows_the_list_and_a_taken_tick_keeps_the_line_out() {
         printed.contains("Every new terminal can load the hook of folder-variables."),
         "{printed}"
     );
-    assert!(printed.contains("fish") && printed.contains("bash"), "{printed}");
-    let bash_text: String = fs::read_to_string(start_file_of(&world, Shell::Bash))
-        .expect("read bashrc");
+    assert!(
+        printed.contains("fish") && printed.contains("bash"),
+        "{printed}"
+    );
+    let bash_text: String =
+        fs::read_to_string(start_file_of(&world, Shell::Bash)).expect("read bashrc");
     assert!(bash_text.contains(&hook_line(Shell::Bash)), "{bash_text}");
     let fish_file: PathBuf = start_file_of(&world, Shell::Fish);
     let fish_text: String = fs::read_to_string(&fish_file).unwrap_or_default();
@@ -379,10 +377,7 @@ fn doctor_names_a_shell_without_the_line_and_the_command_to_add_it() {
         &world,
         &project,
         &["doctor"],
-        &[
-            ("PATH", &path_value),
-            ("FOLDER_VARIABLES_HOOK", &own_pid),
-        ],
+        &[("PATH", &path_value), ("FOLDER_VARIABLES_HOOK", &own_pid)],
     );
     let text: String = String::from_utf8_lossy(&missing.stdout).into_owned();
     assert!(
@@ -407,10 +402,7 @@ fn doctor_names_a_shell_without_the_line_and_the_command_to_add_it() {
         &world,
         &project,
         &["doctor"],
-        &[
-            ("PATH", &path_value),
-            ("FOLDER_VARIABLES_HOOK", &own_pid),
-        ],
+        &[("PATH", &path_value), ("FOLDER_VARIABLES_HOOK", &own_pid)],
     );
     let whole_text: String = String::from_utf8_lossy(&whole.stdout).into_owned();
     assert!(

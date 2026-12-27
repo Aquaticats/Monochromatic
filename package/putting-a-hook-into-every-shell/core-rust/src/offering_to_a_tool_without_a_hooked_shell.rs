@@ -139,10 +139,7 @@ pub fn shells_whose_file_has_no_line(
         let has_it: bool = match file.has_the_line(tool) {
             Ok(answer) => answer,
             Err(problem) => {
-                return Err(format!(
-                    "{} cannot be read: {problem}",
-                    file.shown(home)
-                ));
+                return Err(format!("{} cannot be read: {problem}", file.shown(home)));
             }
         };
         if !has_it {

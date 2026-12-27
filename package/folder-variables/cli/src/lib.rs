@@ -53,7 +53,9 @@ pub fn run_cli(
     cli: Cli,
     typed: &[std::ffi::OsString],
 ) -> Result<i32, String> {
-    if let Err(problem) = doing_what_is_asked::offering_to_every_shell::offer_when_a_person_uses_a_command(typed) {
+    if let Err(problem) =
+        doing_what_is_asked::offering_to_every_shell::offer_when_a_person_uses_a_command(typed)
+    {
         eprintln!("folder-variables: {problem}");
     }
     return match cli.command {
