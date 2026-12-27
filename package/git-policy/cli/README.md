@@ -13089,23 +13089,30 @@ each with its sidecar test file.
 The repository's layout rules are on for this crate since 2026-11-25
 (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`).
 `monochromatic-lint.config.jsonc` turns them on in its block `layout-git-policy-cli`.
-The crate does not satisfy them yet,
-so today's findings stand in the two allow lists beside this file:
+The crate split wrote every folder and group uses link and emptied `layout-allow-list/folder-rule.txt` on 2026-12-10,
+so no `rust/folder-uses-links` finding stands today.
+`layout-allow-list/file-rule.txt` holds one `index-item` line for the function `main.rs` holds beside `fn main`.
 
-- `layout-allow-list/folder-rule.txt` holds what `rust/folder-uses-links` still reports:
+- `layout-allow-list/folder-rule.txt` held what `rust/folder-uses-links` reported:
   a `uses <folder> -> <folder>` line for the uses inside a folder or an entry loop,
-  a `missing-link <folder> -> <folder>` line for a `uses` link the crate does not hold,
+  a `missing-link <folder> -> <folder>` line for a `uses` link the crate did not hold,
   and the lines of the rule's other findings,
   among them the module files a group folder holds beside its child folders.
   A `glob <file> <module>` line records a `pub use folder::*` re-export,
   which the linter reads as the module that writes it rather than the module it names;
   the two such lines the list held left with the two re-exports they recorded,
-  and no such line stands now.
+  and no such line stood at the end.
 - `layout-allow-list/file-rule.txt` holds what `rust/file-order-in-folder` still reports:
   a `file-uses <folder> <file> -> <file>` line for the uses inside a file loop,
   and an `index-item <index file> <kind>-<name>` line for an item an index file holds beside its top doc,
   its `mod` lines and its re-exports,
   such as the function `main.rs` holds beside `fn main`.
+
+A use could not be untangled one at a time before the crate split:
+the two folders of a pair stood in one strongly connected set,
+so moving a named item down to a folder its user already used traded one unrecorded use for another,
+and breaking the two-folder loop between the mount handler and the shutdown unmount pass
+turned the loop finding into a use finding because neither direction was recorded.
 
 Each round deletes the lines of the findings it untangles,
 so a list only shrinks and no number of lines on this page can stay true:
@@ -13117,7 +13124,7 @@ cut --delimiter=' ' --fields=1 package/git-policy/cli/layout-allow-list/folder-r
 cut --delimiter=' ' --fields=1 package/git-policy/cli/layout-allow-list/file-rule.txt | sort | uniq --count
 ```
 
-The `missing-link` lines are recorded rather than written,
+The `missing-link` lines were recorded rather than written,
 because a link set that holds mutual uses makes `cargo package --list` walk without end:
 cargo follows every `uses` link,
 and the crate's loops make those paths multiply.

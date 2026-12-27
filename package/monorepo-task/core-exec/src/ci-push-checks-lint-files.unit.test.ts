@@ -353,8 +353,7 @@ await describe({
              */
             const linted: RecordedRequest[] = [];
             /**
-             The status the lint answered for a range of two files, whose linter printed one error finding no exemption
-             covers.
+             The status the lint answered for a range of two files, whose linter printed one error finding.
              */
             const found = await lintChangedFiles({
               since: SINCE_COMMIT,

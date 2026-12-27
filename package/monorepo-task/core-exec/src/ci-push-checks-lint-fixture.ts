@@ -150,7 +150,7 @@ export const WRAPPER_LAYOUT_FINDINGS: readonly string[] = [
 ];
 
 /**
- The line the linter prints for an error finding no exemption covers.
+ The line the linter prints for an error finding.
  */
 export const OTHER_ERROR_FINDING: string = findingLineOf({
   code: 'rust/require-rustdoc',

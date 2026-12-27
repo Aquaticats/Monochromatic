@@ -1020,8 +1020,7 @@ none is approved by the owner yet.
   (the doc prose of 42 sources reflowed by the whitespace-only fix with no code line changed,
   one `h1` per record page,
   and a duplicated block of issue 6821's record removed).
-  The 53 left are recorded in
-  `package/git-policy/cli/doc/the-lint-debt-this-package-still-carries-2026-12-06-and-what-blocks-each-family.md`:
+  The 53 left were recorded that day in a package page that has since been deleted when the debt was paid:
   38 `rust/folder-uses-links` and 12 `rust/max-lines` findings are held by the shrink-only allow list and the crate split
   (the owner's "Merge red,
   untangle later" of 2026-11-28),
@@ -1472,7 +1471,10 @@ and no review by another vendor has read it.
 
 The owner's answers of 2026-12-06T18:54Z are built here:
 "Exempt the two (Recommended)" and "Keep building (Recommended)".
-`package/monorepo-task/core-exec/src/ci-push-checks-lint-exemptions.ts` holds exactly two families as data,
+`package/monorepo-task/core-exec/src/ci-push-checks-lint-exemptions.ts`
+(renamed `package/monorepo-task/core-exec/src/ci-push-checks-lint-judgement.ts` on 2026-12-27,
+when the exemption was removed)
+holds exactly two families as data,
 each with the condition that matches it,
 the records that decide it and what removes it,
 and the lint step prints every finding the linter wrote and then decides its own status from them.
@@ -1484,7 +1486,8 @@ and the lint step prints every finding the linter wrote and then decides its own
   removed when an upstream `cargo-dylint` release compiles on that nightly.
 - `rust/folder-uses-links` and `rust/max-lines` findings under `package/git-policy/cli/`,
   until the crate split
-  (`package/git-policy/cli/doc/the-lint-debt-this-package-still-carries-2026-12-06-and-what-blocks-each-family.md`,
+  (the package debt page of that day,
+  since deleted;
   `doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`,
   `doc/planning/cli-git-source-layout-target-tree.md`).
 
@@ -1552,7 +1555,9 @@ The fourth already answered 1 before the change,
 because any linter red was a step red,
 and it stays as the guard that one error finding outside the families still fails.
 With them,
-`ci-push-checks-lint-exemptions.unit.test.ts` holds 13 cases over the reader,
+`ci-push-checks-lint-exemptions.unit.test.ts`
+(named `ci-push-checks-lint-judgement.unit.test.ts` since 2026-12-27)
+holds 13 cases over the reader,
 the two families and the judgement.
 
 Open:
