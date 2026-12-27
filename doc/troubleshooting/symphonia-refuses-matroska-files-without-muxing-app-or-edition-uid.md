@@ -699,6 +699,9 @@ cleanup); no fix is present on `main` at `a0fded45fa47152393f544ce1a65fa56c9b3a4
 
 ### Check of the six constraints
 
+**Written by Claude**:
+constraint assessments in this section.
+
 1. **Is it really upstream's fault?**
    For `EditionUID`,
    yes:
