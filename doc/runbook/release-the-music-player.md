@@ -1629,6 +1629,51 @@ its packaging and the release workflow are those of the first alpha.
 [platforms-021a2]: https://github.com/Aquaticats/Monochromatic/actions/runs/52002992157
 [release-021a2]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.2
 
+### Published Music Player 0.2.1-alpha.3 (2026-12-26T19:12:44-05:00)
+
+[0.2.1-alpha.3][release-021a3] came out by the merge of its version (`1be360180f6`,
+[run][platforms-021a3]),
+33 minutes after the push.
+**Written by Claude:**
+the coordinating Claude session started it under the owner's standing permission for alphas,
+checked the files and wrote this record.
+
+It mends what the owner saw in 0.2.1-alpha.2:
+the bar on the taskbar button jumped between the song and the measuring
+([why](../troubleshooting/plasma-shows-a-jobs-progress-on-the-apps-taskbar-button.md)).
+Before the merge the whole desktop check passed on a rented machine
+except five tests of the notification package,
+which need KDE's `kreadconfig6`;
+on the owner's computer,
+which has it,
+all of that package's tests passed.
+The files were checked by hand:
+
+- all 17 carry an attestation,
+  and the 16 that `SHA256SUMS` lists match it;
+- the Linux x64 program says `music-player 0.2.1-alpha.3`;
+- the Android file has the certificate of 0.2.1-alpha.2 and the code 20103;
+- the page is marked as a pre-release and shows the changelog,
+  and the READMEs and the changelog answer at the tag.
+
+It is on the owner's phone and computer since 2026-12-26T19:14-05:00
+([D187](../../package/music-player/design/decisions.md)),
+installed by the coordinating Claude session:
+
+- on the phone over 0.2.1-alpha.2,
+  where a song played on from its place with the sound turned down and nothing crashed;
+- on the computer over 0.2.1-alpha.2 by the steps of `INSTALL.txt`,
+  while the player ran:
+  the installed program says its version and equals the published one byte for byte.
+  The running player stays 0.2.1-alpha.2 until the owner quits it and starts it again,
+  so the bar was not yet seen with this version.
+
+The Flatpak file was not tried again:
+its packaging and the release workflow are those of the first alpha.
+
+[platforms-021a3]: https://github.com/Aquaticats/Monochromatic/actions/runs/52026284357
+[release-021a3]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.3
+
 ## Limits of platform testing
 
 The checks include desktop playback on Linux x86_64 and Android rendering on an emulator.
