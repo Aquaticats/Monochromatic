@@ -15,6 +15,7 @@ import {
   type ReleaseArchive,
 } from './forbidden-strings-cli-install-release.ts';
 import type {
+  Download,
   Downloader,
   ProgramAnswer,
   ProgramRequest,
@@ -190,6 +191,45 @@ export function fail(message: string,): never {
 }
 
 /**
+ Fetches one archive address and answers what the release replied, ending the step when the download is refused.
+
+ @param download - what fetches an address
+
+ @param url - the address the archive is at
+
+ @param archive - the archive's own name, for the message
+
+ @param repository - the repository, `owner/name`
+
+ @returns the release's answer
+
+ @throws {@link StepExitError} With status 1 when the download is refused
+
+ @example
+ ```ts
+ await downloadAnswerOrFail({ download, url, archive, repository });
+ ```
+ */
+export async function downloadAnswerOrFail({
+  download,
+  url,
+  archive,
+  repository,
+}: {
+  readonly download: Downloader;
+  readonly url: string;
+  readonly archive: string;
+  readonly repository: string;
+},): Promise<Download> {
+  try {
+    return await download(url,);
+  }
+  catch (error) {
+    return fail(`Downloading ${archive} from ${repository} failed: ${String(error,)}`,);
+  }
+}
+
+/**
  Downloads one archive, ending the step when the release does not serve it.
 
  @param download - what fetches an address
@@ -223,7 +263,12 @@ export async function downloadOrFail({
   /**
    What the release answered.
    */
-  const answer = await download(url,);
+  const answer = await downloadAnswerOrFail({
+    download,
+    url,
+    archive,
+    repository,
+  },);
   if (answer.bytes === undefined) {
     fail(`Downloading ${archive} from ${repository} returned HTTP ${String(answer.status,)}.`,);
   }
