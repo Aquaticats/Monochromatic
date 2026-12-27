@@ -8,11 +8,13 @@
 
 /// Seconds of a picture-bearing file kept ahead of the playing place.
 ///
-/// The largest measured wait of the slow drives this crate was built for is
-/// 6.5 seconds,
-/// in `package/music-player/desktop-app/README.md`,
+/// 6.5 seconds is the stretch that let 10 s of a 15 s film play without a gap
+/// on an imitated drive of 2 MB/s with 20 ms per read
+/// (`picture_room_tests::a_film_on_a_slow_drive_plays_without_a_gap`).
+/// It matches the longest wait of that drive family measured in
+/// `package/music-player/desktop-app/README.md`,
 /// section "A folder being read for the first time":
-/// on an imitated distant share the first rows appeared after 2.7,
+/// the first rows of an imitated distant share appeared after 2.7,
 /// 2.8 and 6.5 seconds.
 ///
 /// Measured on a rented 8 vCPU,
