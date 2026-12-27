@@ -3,6 +3,10 @@
 //! Why:
 //! Podman hands the settings over on standard input and reads the changed ones from standard output.
 //! Without a stand-in the output is the input byte for byte.
+//! Whatever fails,
+//! also a panic,
+//! the settings go back byte for byte and the exit status is 0,
+//! because Podman does not start a container whose hook failed.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -42,12 +46,13 @@ use crate::telling_the_person::lines_in_the_journal::journal;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Around, outputForOneContainer } from '../preparing_containers/settings_for_a_container.ts';
+/// import { Around, keptInsideAPanic, outputForOneContainer } from '../preparing_containers/settings_for_a_container.ts';
 /// ```
 use crate::preparing_containers::{
     port_of_the_service::port_of_the_service,
     settings_for_a_container::{
         Around,
+        kept_inside_a_panic,
         output_for_one_container,
     },
 };
@@ -66,26 +71,56 @@ use crate::preparing_containers::{
 /// ```
 pub fn precreate_from_the_command_line() -> Result<i32, String> {
     let mut input: Vec<u8> = Vec::new();
-    io::stdin()
-        .read_to_end(&mut input)
-        .map_err(|problem| return format!("the container settings cannot be read: {problem}"))?;
-    let bundle: std::path::PathBuf = std::env::current_dir()
-        .map_err(|problem| return format!("the folder of the container cannot be found: {problem}"))?;
-    let around: Around = Around::for_this_person(false)?;
-    let mut service_port = || return port_of_the_service();
+    if let Err(problem) = io::stdin().read_to_end(&mut input) {
+        journal(&format!(
+            "secret: the container settings cannot be read: {problem}"
+        ));
+        return Ok(0);
+    }
+    let work = || {
+        let bundle: std::path::PathBuf = match std::env::current_dir() {
+            Ok(folder) => folder,
+            Err(problem) => {
+                journal(&format!(
+                    "secret: the folder of the container cannot be found: {problem}"
+                ));
+                return None;
+            }
+        };
+        let around: Around = Around::for_this_person(false);
+        let mut service_port = || return port_of_the_service();
+        let mut log = |line: &str| return journal(line);
+        return output_for_one_container(
+            &input,
+            &bundle,
+            &around,
+            &mut service_port,
+            &mut log,
+        );
+    };
     let mut log = |line: &str| return journal(line);
-    let output: Vec<u8> = match output_for_one_container(
-        &input,
-        &bundle,
-        &around,
-        &mut service_port,
-        &mut log,
-    ) {
+    let output: Vec<u8> = match kept_inside_a_panic(work, None, &mut log) {
         Some(changed) => changed,
         None => input,
     };
-    io::stdout()
-        .write_all(&output)
-        .map_err(|problem| return format!("the container settings cannot be written: {problem}"))?;
+    if let Err(problem) = io::stdout().write_all(&output) {
+        journal(&format!(
+            "secret: the container settings cannot be written: {problem}"
+        ));
+    }
     return Ok(0);
 }
+
+/// What:
+/// The tests of this file,
+/// which are built only for testing.
+/// Why:
+/// They are kept in a file of their own beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // preparing_a_container.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "preparing_a_container_tests.rs"]
+mod tests;

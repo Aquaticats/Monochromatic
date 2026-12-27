@@ -38,8 +38,10 @@ use std::sync::Arc;
 /// Parts of `hyper`.
 /// `http1` is all that is needed,
 /// because programs speak to a go-between in HTTP/1.1.
+/// `HeaderName` and `HeaderValue` are the two parts of a header of an answer.
 /// Why:
-/// The first request on a connection says where it should lead.
+/// The first request on a connection says where it should lead,
+/// and the answer says that this service understood it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -53,6 +55,10 @@ use hyper::{
     body::{
         Bytes,
         Incoming,
+    },
+    header::{
+        HeaderName,
+        HeaderValue,
     },
     server::conn::http1,
     service::service_fn,
@@ -168,6 +174,28 @@ use crate::passing_requests_on::what_the_service_holds::Held;
 const ONLY_IN_THE_RULES: &str = "only-in-the-rules";
 
 /// What:
+/// Adds the header that says the service understood which sites a connection wants.
+/// Why:
+/// The door knows from the header that the 200 and the 421 belong to its question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const understood = (answer: Response, yes: boolean) => (yes ? answer.headers.set('only-in-the-rules', 'yes') : answer);
+/// ```
+fn understood(
+    mut answer: Response<Passing>,
+    yes: bool,
+) -> Response<Passing> {
+    if yes {
+        answer.headers_mut().insert(
+            HeaderName::from_static(ONLY_IN_THE_RULES),
+            HeaderValue::from_static("yes"),
+        );
+    }
+    return answer;
+}
+
+/// What:
 /// Answers everything on one connection.
 /// Why:
 /// After the first request the connection usually turns into one that leads to a site.
@@ -214,28 +242,52 @@ async fn answer(
     held: Arc<Held>,
     request: Request<Incoming>,
 ) -> Result<Response<Passing>, Infallible> {
-    if request.method() != Method::CONNECT {
-        return Ok(in_own_words(
-            StatusCode::BAD_REQUEST,
-            "only secure connections go through here, so the address has to start with https://",
+    let header_count: usize = request
+        .headers()
+        .get_all(ONLY_IN_THE_RULES)
+        .iter()
+        .count();
+    let is_connect: bool = request.method() == Method::CONNECT;
+    if is_connect && header_count > 1 {
+        return Ok(understood(
+            in_own_words(
+                StatusCode::BAD_REQUEST,
+                "the header only-in-the-rules appears more than once",
+            ),
+            true,
+        ));
+    }
+    let only_in_the_rules: bool = is_connect && header_count == 1;
+    if !is_connect {
+        return Ok(understood(
+            in_own_words(
+                StatusCode::BAD_REQUEST,
+                "only secure connections go through here, so the address has to start with https://",
+            ),
+            only_in_the_rules,
         ));
     }
     let Some(authority) = request.uri().authority() else {
-        return Ok(in_own_words(
-            StatusCode::BAD_REQUEST,
-            "the request does not say which site it wants",
+        return Ok(understood(
+            in_own_words(
+                StatusCode::BAD_REQUEST,
+                "the request does not say which site it wants",
+            ),
+            only_in_the_rules,
         ));
     };
     let site: Site = Site::from_authority(authority);
-    let only_in_the_rules: bool = request.headers().contains_key(ONLY_IN_THE_RULES);
     if is_in_the_rules(&held, &site) {
         tokio::spawn(open(held, site, hyper::upgrade::on(request)));
-        return Ok(go_ahead());
+        return Ok(understood(go_ahead(), only_in_the_rules));
     }
     if only_in_the_rules {
-        return Ok(in_own_words(
-            StatusCode::MISDIRECTED_REQUEST,
-            &format!("no rule names {}, so the service did not connect to it", site.name),
+        return Ok(understood(
+            in_own_words(
+                StatusCode::MISDIRECTED_REQUEST,
+                &format!("no rule names {}, so the service did not connect to it", site.name),
+            ),
+            true,
         ));
     }
     // The program gets to know it when the site cannot be reached,

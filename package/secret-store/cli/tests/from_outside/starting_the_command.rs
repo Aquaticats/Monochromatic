@@ -103,6 +103,33 @@ fn a_failure_is_told_in_words() {
 }
 
 /// What:
+/// What:
+/// A program and when it started.
+/// Why:
+/// A stand-in counts only while its program runs for this person.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RunningProgram } from '@monochromatic-dev/secret-store-cli/ts';
+/// ```
+use secret_store::making_stand_ins::programs_that_are_running::RunningProgram;
+
+/// What:
+/// A stand-in of a program that runs for this person.
+/// Why:
+/// The hook recognises it by the program and the person.
+fn stand_in() -> String {
+    let program = RunningProgram::look_up(std::process::id())
+        .expect("can look")
+        .expect("this test runs");
+    return format!(
+        "standin-GH_TOKEN-{}-{}-{}",
+        program.process,
+        program.started,
+        "0".repeat(32)
+    );
+}
+
 /// Starts the program with these bytes on standard input.
 /// Why:
 /// The hook of Podman reads and writes its settings there.
@@ -131,11 +158,15 @@ fn secret_with_input(
 /// also with a stand-in on a container without a network.
 #[test]
 fn precreate_keeps_the_settings_byte_for_byte() {
-    let stand_in: String = format!("standin-GH_TOKEN-1-1-{}", "0".repeat(32));
+    let stand_in: String = stand_in();
     let inputs: Vec<Vec<u8>> = vec![
         b"{  \"ociVersion\" : \"1.2.0\",\n  \"unknown\": { \"n\": 1.20 },\n  \"process\": { \"env\": [\"PATH=/bin\"] }  }\n".to_vec(),
         format!(
             r#"{{ "process": {{ "env": ["GH_TOKEN={stand_in}"] }}, "root": {{ "path": "rootfs" }}, "linux": {{ "namespaces": [{{ "type": "network" }}] }} }}"#
+        )
+        .into_bytes(),
+        format!(
+            r#"{{ "process": {{ "env": ["GH_TOKEN={stand_in}"] }}, "root": {{ "path": "missing" }}, "linux": {{ "namespaces": [{{ "type": "pid" }}] }} }}"#
         )
         .into_bytes(),
     ];
@@ -143,6 +174,41 @@ fn precreate_keeps_the_settings_byte_for_byte() {
         let output: Output = secret_with_input(&["precreate"], input);
         assert!(output.status.success(), "{:?}", output.status);
         assert_eq!(&output.stdout, input);
+    }
+}
+
+/// What:
+/// A link at the image's list to a magic file,
+/// to a file of this computer or to a folder,
+/// and a folder instead of a list,
+/// each leave the settings byte for byte and the hook ends with 0.
+#[test]
+fn precreate_keeps_the_settings_on_a_strange_image_list() {
+    let outside: PathBuf = fixture("precreate-outside").join("outside.pem");
+    fs::write(&outside, b"OUTSIDE\n").expect("writes");
+    let outside_folder: PathBuf = fixture("precreate-outside-folder");
+    for kind in ["magic", "computer", "link-folder", "folder"] {
+        let root: PathBuf = fixture(&format!("precreate-image-{kind}"));
+        let certs: PathBuf = root.join("etc/ssl/certs");
+        fs::create_dir_all(&certs).expect("makes folders");
+        let list: PathBuf = certs.join("ca-certificates.crt");
+        match kind {
+            "magic" => std::os::unix::fs::symlink("/proc/self/mem", &list).expect("links"),
+            "computer" => std::os::unix::fs::symlink("/etc/passwd", &list).expect("links"),
+            "link-folder" => {
+                std::os::unix::fs::symlink(&outside_folder, &list).expect("links")
+            }
+            _ => fs::create_dir(&list).expect("makes a folder"),
+        }
+        let input: Vec<u8> = format!(
+            r#"{{ "process": {{ "env": ["GH_TOKEN={}"] }}, "root": {{ "path": "{}" }}, "linux": {{ "namespaces": [{{ "type": "pid" }}] }} }}"#,
+            stand_in(),
+            root.display()
+        )
+        .into_bytes();
+        let output: Output = secret_with_input(&["precreate"], &input);
+        assert!(output.status.success(), "{kind}: {:?}", output.status);
+        assert_eq!(output.stdout, input, "{kind}");
     }
 }
 
@@ -184,7 +250,7 @@ fn under_another_name_it_becomes_the_runtime() {
         .arg("--bundle")
         .arg(&bundle)
         .arg("the-container")
-        .env("PATH", search)
+        .env("PATH", &search)
         .output()
         .expect("the program starts");
     assert_eq!(output.status.code(), Some(7));
@@ -197,6 +263,24 @@ fn under_another_name_it_becomes_the_runtime() {
         )
     );
     assert_eq!(fs::read(bundle.join("config.json")).expect("reads"), config);
+    let bad_bundle: PathBuf = folder.join("bad-bundle");
+    fs::create_dir(&bad_bundle).expect("makes a folder");
+    let bad_config: &[u8] = b"not JSON at all";
+    fs::write(bad_bundle.join("config.json"), bad_config).expect("writes");
+    let bad_output: Output = Command::new(&link)
+        .arg("create")
+        .arg("--bundle")
+        .arg(&bad_bundle)
+        .arg("the-container")
+        .env("PATH", &search)
+        .output()
+        .expect("the program starts");
+    assert_eq!(bad_output.status.code(), Some(7));
+    assert_eq!(String::from_utf8_lossy(&bad_output.stdout), "runtime-ran\n");
+    assert_eq!(
+        fs::read(bad_bundle.join("config.json")).expect("reads"),
+        bad_config
+    );
 }
 
 /// A reader that goes away early,

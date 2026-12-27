@@ -50,6 +50,20 @@ use std::path::{
 };
 
 /// What:
+/// Catching a panic from work that may fail inside itself.
+/// Why:
+/// A panic in the hook must not stop Podman from starting a container.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// try { work(); } catch { /* a panic becomes a log line */ }
+/// ```
+use std::panic::{
+    AssertUnwindSafe,
+    catch_unwind,
+};
+
+/// What:
 /// JSON values as Podman writes them.
 /// `serde_json` keeps the order of fields and numbers as they were written
 /// with the two features that the package names.
@@ -80,13 +94,13 @@ use rustix::process::getuid;
 /// What:
 /// Recognising a stand-in in a container's variables or files.
 /// Why:
-/// Only a container with a stand-in gets the settings for one.
+/// Only a container with a stand-in of a running program of the person gets the settings for one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { looksLikeAStandIn } from '../making_stand_ins/stand_ins.ts';
+/// import { aStandInThatCounts } from '../making_stand_ins/stand_ins.ts';
 /// ```
-use crate::making_stand_ins::stand_ins::looks_like_a_stand_in;
+use crate::making_stand_ins::stand_ins::a_stand_in_that_counts;
 
 /// What:
 /// Where everything of the installation is.
@@ -206,15 +220,15 @@ impl Around {
     /// ```ts
     /// const forThisPerson = (lookInRunSecrets: boolean): Around => { ... };
     /// ```
-    pub fn for_this_person(look_in_run_secrets: bool) -> Result<Around, String> {
+    pub fn for_this_person(look_in_run_secrets: bool) -> Around {
         let person: u32 = getuid().as_raw();
-        return Ok(Around {
+        return Around {
             command: COMMAND.to_owned(),
             ours_list: certificate_of(person),
             computer_list: all_certificates_of(person),
-            folder_base: folder_base(person)?,
+            folder_base: folder_base(person),
             look_in_run_secrets,
-        });
+        };
     }
 }
 
@@ -249,7 +263,10 @@ enum Network {
 /// ```ts
 /// function networkOf(config: any): Network
 /// ```
-fn network_of(config: &Value) -> Result<Network, String> {
+fn network_of(
+    config: &Value,
+    for_a_build_step: bool,
+) -> Result<Network, String> {
     let Some(linux) = config.get("linux") else {
         return Ok(Network::Host);
     };
@@ -271,7 +288,11 @@ fn network_of(config: &Value) -> Result<Network, String> {
             .and_then(Value::as_str)
             .is_some_and(|path| return !path.is_empty());
         if !has_path {
-            return Ok(Network::None);
+            return Ok(if for_a_build_step {
+                Network::ItsOwn
+            } else {
+                Network::None
+            });
         }
     }
     return Ok(if found {
@@ -313,17 +334,21 @@ fn variables_of(config: &Value) -> Result<Vec<String>, String> {
 }
 
 /// What:
-/// Whether a variable in the container holds a stand-in.
+/// Whether a variable in the container holds a stand-in of a running program of the person.
 /// Why:
-/// That is how a container from a terminal with stand-ins is recognised.
+/// That is how a container from a terminal with stand-ins is recognised,
+/// and an image from a stranger cannot arm it with one of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const hasAStandIn = (variables: string[]) => variables.some(looksLikeAStandIn);
+/// const hasAStandIn = (variables: string[], person: number) => variables.some(one => aStandInThatCounts(one, person));
 /// ```
-fn variables_have_a_stand_in(variables: &[String]) -> bool {
+fn variables_have_a_stand_in(
+    variables: &[String],
+    person: u32,
+) -> bool {
     for variable in variables {
-        if looks_like_a_stand_in(variable) {
+        if a_stand_in_that_counts(variable, person) {
             return true;
         }
     }
@@ -342,6 +367,7 @@ fn variables_have_a_stand_in(variables: &[String]) -> bool {
 fn secrets_have_a_stand_in(
     config: &Value,
     bundle: &Path,
+    person: u32,
 ) -> Result<bool, String> {
     let Some(mounts) = config.get("mounts") else {
         return Ok(false);
@@ -367,7 +393,7 @@ fn secrets_have_a_stand_in(
             path = bundle.join(path);
         }
         if let Some(bytes) = read_a_small_file(&path, SMALL_SECRET_FILE)?
-            && looks_like_a_stand_in(&String::from_utf8_lossy(&bytes))
+            && a_stand_in_that_counts(&String::from_utf8_lossy(&bytes), person)
         {
             return Ok(true);
         }
@@ -622,13 +648,14 @@ pub fn settings_for_one_container(
 ) -> Result<Option<Vec<u8>>, String> {
     let config: Value = serde_json::from_slice(input)
         .map_err(|problem| return format!("the container settings are not understood: {problem}"))?;
-    if network_of(&config)? == Network::None {
+    if network_of(&config, around.look_in_run_secrets)? == Network::None {
         return Ok(None);
     }
     let variables: Vec<String> = variables_of(&config)?;
-    let mut has_a_stand_in: bool = variables_have_a_stand_in(&variables);
+    let person: u32 = getuid().as_raw();
+    let mut has_a_stand_in: bool = variables_have_a_stand_in(&variables, person);
     if !has_a_stand_in && around.look_in_run_secrets {
-        has_a_stand_in = secrets_have_a_stand_in(&config, bundle)?;
+        has_a_stand_in = secrets_have_a_stand_in(&config, bundle, person)?;
     }
     if !has_a_stand_in {
         return Ok(None);
@@ -643,7 +670,7 @@ pub fn settings_for_one_container(
             }
         }
     }
-    let network: Network = network_of(&config)?;
+    let network: Network = network_of(&config, around.look_in_run_secrets)?;
     let names_hosts: Option<(PathBuf, PathBuf)> = if network == Network::ItsOwn {
         Some((
             a_file_of_the_container(&config, bundle, &root, NAMES_FILE)?,
@@ -652,8 +679,8 @@ pub fn settings_for_one_container(
     } else {
         None
     };
-    let port: u16 = service_port()?;
     let lists = lists_for_an_image(&root, &around.ours_list, &around.computer_list)?;
+    let port: u16 = service_port()?;
     let folder: PathBuf = make_folder_with_lists(&around.folder_base, &lists)?;
     let certificates = CertificateFiles {
         ours: OURS_IN_THE_CONTAINER.to_owned(),
@@ -689,6 +716,31 @@ pub fn settings_for_one_container(
         Err(problem) => {
             let _ignored = fs::remove_dir_all(&folder);
             Err(problem)
+        }
+    };
+}
+
+/// What:
+/// Runs work and gives back its answer,
+/// or `fallback` with a line in the log when the work panics.
+/// Why:
+/// Podman does not start a container whose hook failed,
+/// and a build must still become its runtime.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function keptInsideAPanic<T>(work: () => T, fallback: T, log: (line: string) => void): T
+/// ```
+pub fn kept_inside_a_panic<T>(
+    work: impl FnOnce() -> T,
+    fallback: T,
+    log: &mut dyn FnMut(&str),
+) -> T {
+    return match catch_unwind(AssertUnwindSafe(work)) {
+        Ok(value) => value,
+        Err(_) => {
+            log("secret: the work failed inside itself, so the settings stay as they were");
+            fallback
         }
     };
 }

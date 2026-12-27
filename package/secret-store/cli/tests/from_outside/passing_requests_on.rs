@@ -202,20 +202,34 @@ async fn the_real_value_arrives_in_both_versions() {
 }
 
 /// A connection that asks for only the sites in the rules gets 421 for another site,
-/// and the service connects to nothing.
+/// the service connects to nothing,
+/// and every answer says that the service understood the header.
+/// A header that appears twice is a 400.
 #[tokio::test(flavor = "multi_thread")]
-async fn only_the_sites_in_the_rules_are_connected()
-{
+async fn only_the_sites_in_the_rules_are_connected() {
     let trial = Trial::start(RULES).await;
-    for (authority, expected, connects) in [
-        (&trial.unlisted.authority, "HTTP/1.1 421", 0usize),
-        (&trial.listed.authority, "HTTP/1.1 200", 0usize),
+    for (authority, expected, header) in [
+        (
+            &trial.unlisted.authority,
+            "HTTP/1.1 421",
+            "Only-In-The-Rules: yes\r\n",
+        ),
+        (
+            &trial.listed.authority,
+            "HTTP/1.1 200",
+            "Only-In-The-Rules: yes\r\n",
+        ),
+        (
+            &trial.unlisted.authority,
+            "HTTP/1.1 400",
+            "Only-In-The-Rules: yes\r\nOnly-In-The-Rules: yes\r\n",
+        ),
     ] {
         let mut connection = TcpStream::connect(trial.go_between)
             .await
             .expect("the service is there");
         let request: String = format!(
-            "CONNECT {authority} HTTP/1.1\r\nHost: {authority}\r\nOnly-In-The-Rules: yes\r\n\r\n"
+            "CONNECT {authority} HTTP/1.1\r\nHost: {authority}\r\n{header}\r\n"
         );
         connection
             .write_all(request.as_bytes())
@@ -229,13 +243,16 @@ async fn only_the_sites_in_the_rules_are_connected()
         }
         let text: String = String::from_utf8_lossy(&head).into_owned();
         assert!(text.starts_with(expected), "{authority}: {text}");
-        if connects == 0 {
-            assert_eq!(
-                trial.unlisted.connections.load(Ordering::SeqCst),
-                0,
-                "{authority} was connected to"
-            );
-        }
+        assert!(
+            text.to_ascii_lowercase()
+                .contains("only-in-the-rules: yes"),
+            "{authority}: {text}"
+        );
+        assert_eq!(
+            trial.unlisted.connections.load(Ordering::SeqCst),
+            0,
+            "{authority} was connected to"
+        );
     }
     assert_eq!(trial.unlisted.requests.load(Ordering::SeqCst), 0);
 }

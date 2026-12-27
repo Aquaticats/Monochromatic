@@ -91,36 +91,29 @@ use std::path::{
 /// import { openSync, constants } from 'node:fs';
 /// ```
 use rustix::fs::{
+    FileType,
     Mode,
     OFlags,
+    ResolveFlags,
+    fstat,
     open,
-    openat,
+    openat2,
 };
 
 /// What:
-/// Random bytes from the system.
+/// The hash that names the folder of the lists.
 /// Why:
-/// Nobody else can guess the name of the folder of certificates.
+/// The same lists must lead to the same folder,
+/// so a second start with the same image adds nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { randomBytes } from 'node:crypto';
+/// import { createHash } from 'node:crypto';
 /// ```
-use rustix::rand::{
-    GetRandomFlags,
-    getrandom,
+use sha2::{
+    Digest,
+    Sha256,
 };
-
-/// What:
-/// A person and their home folder.
-/// Why:
-/// Without a session folder the certificate folder goes into their home.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Person } from '../places_on_this_computer/a_person.ts';
-/// ```
-use crate::places_on_this_computer::a_person::Person;
 
 /// What:
 /// The files in which an image keeps its list of certificate authorities,
@@ -300,11 +293,11 @@ fn list_of_the_image(root: &Path) -> Result<Option<Vec<u8>>, String> {
 }
 
 /// What:
-/// Reads one file inside the image without following a link.
+/// Reads one file inside the image with `openat2` and `RESOLVE_IN_ROOT`.
 /// `None` means that the file is not there.
 /// Why:
-/// Every part of the path is opened as an ordinary folder or file,
-/// so a link cannot lead out of the image.
+/// Linux resolves the whole path inside the image folder,
+/// so no link can lead out of the image or to a magic file such as `/proc/self/mem`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -315,46 +308,12 @@ fn read_inside(
     root: &Path,
     relative: &str,
 ) -> Result<Option<Vec<u8>>, String> {
-    let parts: Vec<&str> = relative.split('/').filter(|one| return !one.is_empty()).collect();
-    let Some((name, folders)) = parts.split_last() else {
-        return Ok(None);
-    };
-    let mut current: Option<OwnedFd> = None;
-    for part in folders {
-        let opened: Result<OwnedFd, rustix::io::Errno> = match &current {
-            Some(folder) => openat(
-                folder,
-                *part,
-                OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC | OFlags::NOFOLLOW,
-                Mode::empty(),
-            ),
-            None => openat(
-                root_fd,
-                *part,
-                OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC | OFlags::NOFOLLOW,
-                Mode::empty(),
-            ),
-        };
-        match opened {
-            Ok(folder) => current = Some(folder),
-            Err(problem) if is_missing(problem) => return Ok(None),
-            Err(problem) => {
-                return Err(format!(
-                    "the list {relative} in the image {} is not an ordinary file: {problem}",
-                    root.display()
-                ));
-            }
-        }
-    }
-    let parent: &OwnedFd = match &current {
-        Some(folder) => folder,
-        None => root_fd,
-    };
-    let opened: OwnedFd = match openat(
-        parent,
-        *name,
+    let opened: OwnedFd = match openat2(
+        root_fd,
+        relative,
         OFlags::RDONLY | OFlags::NONBLOCK | OFlags::CLOEXEC | OFlags::NOFOLLOW,
         Mode::empty(),
+        ResolveFlags::IN_ROOT | ResolveFlags::NO_MAGICLINKS,
     ) {
         Ok(opened) => opened,
         Err(problem) if is_missing(problem) => return Ok(None),
@@ -365,26 +324,26 @@ fn read_inside(
             ));
         }
     };
-    let mut list_file: File = File::from(opened);
-    let details = list_file.metadata().map_err(|problem| {
+    let details = fstat(&opened).map_err(|problem| {
         return format!(
             "the list {relative} in the image {} cannot be looked at: {problem}",
             root.display()
         );
     })?;
-    let size: u64 = details.len();
-    if !details.is_file() {
+    if FileType::from_raw_mode(details.st_mode) != FileType::RegularFile {
         return Err(format!(
             "the list {relative} in the image {} is not an ordinary file",
             root.display()
         ));
     }
+    let size: u64 = u64::try_from(details.st_size).unwrap_or(u64::MAX);
     if size > IMAGE_LIST_LIMIT {
         return Err(format!(
             "the list {relative} in the image {} is {size} bytes, more than the {IMAGE_LIST_LIMIT} bytes allowed",
             root.display()
         ));
     }
+    let mut list_file: File = File::from(opened);
     let mut bytes: Vec<u8> = Vec::new();
     list_file
         .by_ref()
@@ -396,7 +355,7 @@ fn read_inside(
                 root.display()
             );
         })?;
-    if size > IMAGE_LIST_LIMIT || bytes.len() as u64 > IMAGE_LIST_LIMIT {
+    if bytes.len() as u64 > IMAGE_LIST_LIMIT {
         return Err(format!(
             "the list {relative} in the image {} grew past the {IMAGE_LIST_LIMIT} bytes allowed",
             root.display()
@@ -421,20 +380,15 @@ fn is_missing(problem: rustix::io::Errno) -> bool {
 /// What:
 /// The folder in which the folder of certificates is made.
 /// Why:
-/// A session's runtime folder is in memory,
-/// and without a session the temporary folder of the system is used.
+/// The runtime folder of the person is in memory,
+/// and never in their home folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const folderBase = (uid: number) => existsSync(`/run/user/${uid}`) ? `/run/user/${uid}` : tmpdir();
+/// const folderBase = (uid: number) => `/run/user/${uid}`;
 /// ```
-pub fn folder_base(uid: u32) -> Result<PathBuf, String> {
-    let session: PathBuf = PathBuf::from(format!("/run/user/{uid}"));
-    if session.is_dir() {
-        return Ok(session);
-    }
-    let person: Person = Person::with_number(uid)?;
-    return Ok(person.home.join(".cache"));
+pub fn folder_base(uid: u32) -> PathBuf {
+    return PathBuf::from(format!("/run/user/{uid}"));
 }
 
 /// What:
@@ -451,49 +405,105 @@ pub fn make_folder_with_lists(
     lists: &TheTwoLists,
 ) -> Result<PathBuf, String> {
     if !base.is_dir() {
-        fs::create_dir_all(base)
-            .map_err(|problem| return format!("{} cannot be made: {problem}", base.display()))?;
+        return Err(format!("{} is not there", base.display()));
     }
-    let folder: PathBuf = new_folder(base)?;
+    let folder: PathBuf = folder_named_by_content(base, lists);
+    match fs::symlink_metadata(&folder) {
+        Ok(details) if details.file_type().is_dir() => {
+            if lists_are_there(&folder, lists)? {
+                return Ok(folder);
+            }
+        }
+        Ok(_) => {
+            return Err(format!("{} is not a folder", folder.display()));
+        }
+        Err(problem) if problem.kind() == io::ErrorKind::NotFound => {
+            match fs::DirBuilder::new().mode(0o700).create(&folder) {
+                Ok(()) => {}
+                Err(create_problem) if create_problem.kind() == io::ErrorKind::AlreadyExists => {}
+                Err(create_problem) => {
+                    return Err(format!(
+                        "{} cannot be made: {create_problem}",
+                        folder.display()
+                    ));
+                }
+            }
+        }
+        Err(problem) => {
+            return Err(format!(
+                "{} cannot be looked at: {problem}",
+                folder.display()
+            ));
+        }
+    }
     let written: Result<(), String> = write_lists(&folder, lists);
     let made_readable: Result<(), String> = match written {
         Ok(()) => fs::set_permissions(&folder, Permissions::from_mode(0o755))
             .map_err(|problem| return format!("{} cannot be made readable: {problem}", folder.display())),
         Err(problem) => Err(problem),
     };
-    if let Err(problem) = made_readable {
-        let _ignored = fs::remove_dir_all(&folder);
-        return Err(problem);
-    }
+    made_readable?;
     return Ok(folder);
 }
 
 /// What:
-/// Makes a new folder with a name nobody can guess.
+/// The folder named after the two lists it holds.
 /// Why:
-/// Another program must not put a false list in the folder before the container uses it.
+/// The same image makes the same folder,
+/// so nothing grows with each start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function newFolder(base: string): string
+/// const folderNamedByContent = (base: string, lists: TheTwoLists) => join(base, `secret-store-certificates-${sha256(lists)}`);
 /// ```
-fn new_folder(base: &Path) -> Result<PathBuf, String> {
-    let mut random: [u8; 8] = [0; 8];
-    let mut filled: usize = 0;
-    while filled < random.len() {
-        filled += getrandom(&mut random[filled..], GetRandomFlags::empty())
-            .map_err(|problem| return format!("random bytes cannot be read: {problem}"))?;
-    }
+fn folder_named_by_content(
+    base: &Path,
+    lists: &TheTwoLists,
+) -> PathBuf {
+    let mut hash: Sha256 = Sha256::new();
+    hash.update(u64::try_from(lists.ours.len()).unwrap_or(u64::MAX).to_be_bytes());
+    hash.update(&lists.ours);
+    hash.update(
+        u64::try_from(lists.all_and_ours.len())
+            .unwrap_or(u64::MAX)
+            .to_be_bytes(),
+    );
+    hash.update(&lists.all_and_ours);
     let mut suffix: String = String::new();
-    for byte in random {
+    for byte in hash.finalize() {
         suffix.push_str(&format!("{byte:02x}"));
     }
-    let folder: PathBuf = base.join(format!("secret-store-certificates-{suffix}"));
-    let made: io::Result<()> = fs::DirBuilder::new().mode(0o700).create(&folder);
-    return match made {
-        Ok(()) => Ok(folder),
-        Err(problem) => Err(format!("{} cannot be made: {problem}", folder.display())),
-    };
+    return base.join(format!("secret-store-certificates-{suffix}"));
+}
+
+/// What:
+/// Whether the folder already has both lists with these bytes.
+/// Why:
+/// A second start with the same image has nothing to write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function listsAreThere(folder: string, lists: TheTwoLists): boolean
+/// ```
+fn lists_are_there(
+    folder: &Path,
+    lists: &TheTwoLists,
+) -> Result<bool, String> {
+    for (name, expected) in [
+        (OURS_FILE, lists.ours.as_slice()),
+        (ALL_AND_OURS_FILE, lists.all_and_ours.as_slice()),
+    ] {
+        let path: PathBuf = folder.join(name);
+        match fs::read(&path) {
+            Ok(bytes) if bytes == expected => {}
+            Ok(_) => return Ok(false),
+            Err(problem) if problem.kind() == io::ErrorKind::NotFound => return Ok(false),
+            Err(problem) => {
+                return Err(format!("{} cannot be read: {problem}", path.display()));
+            }
+        }
+    }
+    return Ok(true);
 }
 
 /// What:

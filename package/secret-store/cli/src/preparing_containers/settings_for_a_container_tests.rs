@@ -63,11 +63,45 @@ use super::{
 };
 
 /// What:
-/// A stand-in that looks real to the recogniser.
+/// A program and when it started.
 /// Why:
-/// The value itself is never checked for its proof here.
+/// A stand-in counts only while its program runs for this person.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RunningProgram } from '../making_stand_ins/programs_that_are_running.ts';
+/// ```
+use crate::making_stand_ins::programs_that_are_running::RunningProgram;
+
+/// What:
+/// The variables that the settings of a container must hold.
+/// Why:
+/// The test compares them with every variable that the settings name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CertificateFiles, toGoThroughTheService, toTrustTheService } from '../starting_programs/settings_for_programs.ts';
+/// ```
+use crate::starting_programs::settings_for_programs::{
+    CertificateFiles,
+    to_go_through_the_service,
+    to_trust_the_service,
+};
+
+/// What:
+/// A stand-in of a program that runs for this person.
+/// Why:
+/// An image's own string of the same shape must not arm a container.
 fn stand_in() -> String {
-    return format!("standin-GH_TOKEN-1-1-{}", "0".repeat(32));
+    let program = RunningProgram::look_up(std::process::id())
+        .expect("can look")
+        .expect("this test runs");
+    return format!(
+        "standin-GH_TOKEN-{}-{}-{}",
+        program.process,
+        program.started,
+        "0".repeat(32)
+    );
 }
 
 /// What:
@@ -228,6 +262,95 @@ fn other_containers_are_left_alone() {
     assert!(log[0].contains("not understood"), "{log:?}");
 }
 
+/// A stand-in that names a program that does not run,
+/// or one of somebody else,
+/// leaves the container alone.
+#[test]
+fn a_stranger_stand_in_changes_nothing() {
+    let trial = trial("settings-stranger");
+    let running = RunningProgram::look_up(std::process::id())
+        .expect("can look")
+        .expect("this test runs");
+    let ended: String = format!(
+        "standin-GH_TOKEN-{}-{}-{}",
+        running.process,
+        running.started - 1,
+        "0".repeat(32)
+    );
+    let other: String = match RunningProgram::look_up(1).expect("can look") {
+        Some(first) => format!(
+            "standin-GH_TOKEN-{}-{}-{}",
+            first.process,
+            first.started,
+            "0".repeat(32)
+        ),
+        None => String::from("standin-GH_TOKEN-1-1-00000000000000000000000000000000"),
+    };
+    for value in [ended, other] {
+        let input: String = format!(
+            r#"{{ "process": {{ "env": ["GH_TOKEN={value}"] }}, "root": {{ "path": "rootfs" }}, "linux": {{ "namespaces": [{ITS_OWN}] }} }}"#
+        );
+        let mut asked = false;
+        let mut port = || {
+            asked = true;
+            return Ok(4242);
+        };
+        let result = settings_for_one_container(
+            input.as_bytes(),
+            &trial.bundle,
+            &trial.around,
+            &mut port,
+        )
+        .expect("is left alone");
+        assert_eq!(result, None, "{value}");
+        assert!(!asked);
+    }
+}
+
+/// Every variable that the settings for programs name is there,
+/// unless the container sets it itself.
+#[test]
+fn all_variables_of_the_settings_are_there() {
+    let trial = trial("settings-all-variables");
+    let (output, log) = change(&trial, &settings(&trial, ITS_OWN));
+    assert!(log.is_empty(), "{log:?}");
+    let config: Value = serde_json::from_slice(&output.expect("is changed")).expect("is JSON");
+    let env: Vec<String> = config["process"]["env"]
+        .as_array()
+        .expect("is a list")
+        .iter()
+        .map(|one| return one.as_str().expect("is text").to_owned())
+        .collect();
+    let files = CertificateFiles {
+        ours: String::from("/dev/secret-store/ours.pem"),
+        all_and_ours: String::from("/dev/secret-store/all-and-ours.pem"),
+    };
+    let mut wanted = to_trust_the_service(&files);
+    wanted.extend(to_go_through_the_service("127.0.0.1:4242"));
+    for variable in wanted {
+        let expected: String = format!("{}={}", variable.name, variable.value);
+        assert!(env.contains(&expected), "{expected} {env:?}");
+    }
+    for name in [
+        "NODE_EXTRA_CA_CERTS",
+        "SSL_CERT_FILE",
+        "CURL_CA_BUNDLE",
+        "REQUESTS_CA_BUNDLE",
+        "GIT_SSL_CAINFO",
+        "AWS_CA_BUNDLE",
+        "CARGO_HTTP_CAINFO",
+        "NODE_USE_ENV_PROXY",
+        "HTTPS_PROXY",
+        "https_proxy",
+    ] {
+        let prefix: String = format!("{name}=");
+        assert!(
+            env.iter().any(|one| return one.starts_with(&prefix)),
+            "{name} {env:?}"
+        );
+    }
+}
+
 /// A container with its own network gets the variables,
 /// the folder and the hook.
 /// What the container set itself stays,
@@ -355,7 +478,9 @@ fn a_file_under_run_secrets_counts_for_a_build_step() {
     assert!(some.is_some());
 }
 
-/// A link out of the image,
+/// A link to a magic file,
+/// a link to a file of this computer,
+/// a link to a folder,
 /// a folder instead of a list and a list that is too large
 /// leave the settings unchanged,
 /// write a line to the log,
@@ -364,12 +489,21 @@ fn a_file_under_run_secrets_counts_for_a_build_step() {
 fn a_strange_list_leaves_the_settings_alone() {
     let outside: PathBuf = fixture("settings-outside").join("outside.pem");
     fs::write(&outside, b"OUTSIDE\n").expect("writes");
-    for kind in ["link", "folder", "large"] {
+    let outside_folder: PathBuf = fixture("settings-outside-folder");
+    for kind in [
+        "magic-link",
+        "computer-file",
+        "link-to-folder",
+        "folder",
+        "large",
+    ] {
         let trial = trial(&format!("settings-bad-{kind}"));
         let path: PathBuf = trial.root.join("etc/ssl/certs/ca-certificates.crt");
         fs::remove_file(&path).expect("removes");
         match kind {
-            "link" => symlink(&outside, &path).expect("links"),
+            "magic-link" => symlink("/proc/self/mem", &path).expect("links"),
+            "computer-file" => symlink(&outside, &path).expect("links"),
+            "link-to-folder" => symlink(&outside_folder, &path).expect("links"),
             "folder" => fs::create_dir(&path).expect("makes a folder"),
             _ => fs::write(
                 &path,

@@ -52,6 +52,8 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 /// import { IMAGE_LIST_LIMIT, listsForAnImage, makeFolderWithLists } from './certificate_lists_for_a_container.ts';
 /// ```
 use super::{
+    TheTwoLists,
+    folder_base,
     IMAGE_LIST_LIMIT,
     lists_for_an_image,
     make_folder_with_lists,
@@ -100,18 +102,27 @@ fn the_image_list_counts_when_there_is_one() {
     }
 }
 
-/// A link,
+/// A link to a magic file,
+/// a link to a file of this computer,
+/// a link to a folder,
 /// a folder and a list that is too large are refused.
 #[test]
 fn a_strange_list_is_refused() {
     let (ours, computer) = the_files();
-    let outside: PathBuf = fixture("certificate-lists-outside").join("outside.pem");
-    fs::write(&outside, b"OUTSIDE\n").expect("writes");
-    for kind in ["link", "folder", "large"] {
+    let outside_folder: PathBuf = fixture("certificate-lists-outside-folder");
+    for kind in [
+        "magic-link",
+        "computer-file",
+        "link-to-folder",
+        "folder",
+        "large",
+    ] {
         let root: PathBuf = fixture(&format!("certificate-lists-{kind}"));
         let path: PathBuf = a_list_path(&root);
         match kind {
-            "link" => symlink(&outside, &path).expect("links"),
+            "magic-link" => symlink("/proc/self/mem", &path).expect("links"),
+            "computer-file" => symlink("/etc/passwd", &path).expect("links"),
+            "link-to-folder" => symlink(&outside_folder, &path).expect("links"),
             "folder" => fs::create_dir(&path).expect("makes a folder"),
             _ => fs::write(&path, vec![b'x'; usize::try_from(IMAGE_LIST_LIMIT).expect("fits") + 1])
                 .expect("writes"),
@@ -125,20 +136,21 @@ fn a_strange_list_is_refused() {
 }
 
 /// The folder has both lists and every program may read them.
-/// The folder keeping them has the right permissions.
+/// The folder keeping them has the right permissions,
+/// the same lists reuse it,
+/// and other lists make another folder.
 #[test]
 fn the_folder_holds_both_lists() {
     let base: PathBuf = fixture("certificate-lists-folder");
     let ours: Vec<u8> = vec![b'o'; 733];
     let all: Vec<u8> = vec![b'a'; 1024];
-    let folder: PathBuf = make_folder_with_lists(
-        &base,
-        &super::TheTwoLists {
-            ours: ours.clone(),
-            all_and_ours: all.clone(),
-        },
-    )
-    .expect("can be made");
+    let lists = TheTwoLists {
+        ours: ours.clone(),
+        all_and_ours: all.clone(),
+    };
+    let folder: PathBuf = make_folder_with_lists(&base, &lists).expect("can be made");
+    assert_eq!(make_folder_with_lists(&base, &lists).expect("is reused"), folder);
+    assert_eq!(fs::read_dir(&base).expect("reads").count(), 1);
     assert_eq!(fs::read(folder.join("ours.pem")).expect("reads"), ours);
     assert_eq!(
         fs::read(folder.join("all-and-ours.pem")).expect("reads"),
@@ -148,4 +160,24 @@ fn the_folder_holds_both_lists() {
     assert_eq!(mode(&folder), 0o755);
     assert_eq!(mode(&folder.join("ours.pem")), 0o644);
     assert_eq!(mode(&folder.join("all-and-ours.pem")), 0o644);
+    let other: PathBuf = make_folder_with_lists(
+        &base,
+        &TheTwoLists {
+            ours: ours.clone(),
+            all_and_ours: b"OTHER\n".to_vec(),
+        },
+    )
+    .expect("can be made");
+    assert_ne!(other, folder);
+    assert_eq!(fs::read_dir(&base).expect("reads").count(), 2);
+}
+
+/// The folder lies under the runtime folder of the person.
+#[test]
+fn the_folder_is_in_the_runtime_folder() {
+    let person: u32 = rustix::process::getuid().as_raw();
+    assert_eq!(
+        folder_base(person),
+        PathBuf::from(format!("/run/user/{person}"))
+    );
 }

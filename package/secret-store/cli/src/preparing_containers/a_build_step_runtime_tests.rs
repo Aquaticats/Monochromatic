@@ -77,6 +77,34 @@ use super::{
 use crate::preparing_containers::settings_for_a_container::Around;
 
 /// What:
+/// A program and when it started.
+/// Why:
+/// A stand-in counts only while its program runs for this person.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RunningProgram } from '../making_stand_ins/programs_that_are_running.ts';
+/// ```
+use crate::making_stand_ins::programs_that_are_running::RunningProgram;
+
+/// What:
+/// A stand-in of a program that runs for this person.
+/// Why:
+/// The recognition does not verify the proof,
+/// only the program and the person.
+fn stand_in() -> String {
+    let program = RunningProgram::look_up(std::process::id())
+        .expect("can look")
+        .expect("this test runs");
+    return format!(
+        "standin-GH_TOKEN-{}-{}-{}",
+        program.process,
+        program.started,
+        "0".repeat(32)
+    );
+}
+
+/// What:
 /// Arguments as the runtime gets them.
 /// Why:
 /// The tests write them as texts.
@@ -106,9 +134,13 @@ fn only_a_bundle_of_create_counts() {
     for (words, expected) in [
         (vec!["create", "--bundle", "/b", "id"], Some("/b")),
         (vec!["--root", "/r", "create", "--bundle=/b", "id"], Some("/b")),
-        (vec!["-b", "/b", "create", "id"], Some("/b")),
+        (vec!["create", "-b", "/b", "id"], Some("/b")),
         (vec!["start", "--bundle", "/b", "id"], None),
         (vec!["create", "id"], None),
+        (vec!["--root", "create", "start", "--bundle", "/b"], None),
+        (vec!["start", "--bundle", "/b", "create"], None),
+        (vec!["--log-level", "create", "--bundle", "/b"], None),
+        (vec!["--debug", "create", "--bundle", "/b", "id"], Some("/b")),
     ] {
         assert_eq!(
             bundle_to_create(&arguments(&words)),
@@ -174,14 +206,14 @@ fn bundle(name: &str) -> Bundle {
     fs::write(&hosts, b"127.0.0.1 localhost\n").expect("writes");
     let config: PathBuf = folder.join("config.json");
     let text: String = format!(
-        r#"{{ "process": {{ "env": ["GH_TOKEN=standin-GH_TOKEN-1-1-{}"] }},
+        r#"{{ "process": {{ "env": ["GH_TOKEN={}"] }},
           "root": {{ "path": "rootfs" }},
           "mounts": [
             {{ "destination": "/etc/resolv.conf", "type": "bind", "source": "{}" }},
             {{ "destination": "/etc/hosts", "type": "bind", "source": "{}" }}
           ],
           "linux": {{ "namespaces": [{{ "type": "network", "path": "/run/netns/x" }}] }} }}"#,
-        "0".repeat(32),
+        stand_in(),
         names.display(),
         hosts.display(),
     );
@@ -288,13 +320,42 @@ fn a_strange_list_leaves_the_step_alone() {
     assert!(log[0].contains("ordinary file"), "{log:?}");
 }
 
+/// A step of a build never has a path in its network namespace,
+/// and the program in front of Podman does not start us for a container without a network.
+/// So such a step gets the settings of its own network.
+#[test]
+fn a_step_without_a_network_path_gets_a_door() {
+    let bundle = bundle("step-without-network-path");
+    fs::create_dir_all(&bundle.around.folder_base).expect("makes a folder");
+    let original: String = fs::read_to_string(&bundle.config).expect("reads");
+    let changed: String = original.replace(
+        r#""type": "network", "path": "/run/netns/x""#,
+        r#""type": "network""#,
+    );
+    fs::write(&bundle.config, changed).expect("writes");
+    let mut port = || return Ok(5555);
+    let mut log: Vec<String> = Vec::new();
+    change_bundle_if_needed(
+        &bundle.config,
+        &bundle.folder,
+        &bundle.around,
+        &mut port,
+        &mut |line| log.push(line.to_owned()),
+    )
+    .expect("works");
+    assert!(log.is_empty(), "{log:?}");
+    let config: Value =
+        serde_json::from_slice(&fs::read(&bundle.config).expect("reads")).expect("is JSON");
+    assert!(config.get("hooks").is_some(), "{config}");
+}
+
 /// A stand-in in a small file under `/run/secrets` is recognised for a build step.
 #[test]
 fn a_secret_file_is_recognised() {
     let bundle = bundle("step-secret-file");
     fs::create_dir_all(&bundle.around.folder_base).expect("makes a folder");
     let secret: PathBuf = bundle.folder.join("secret-file");
-    fs::write(&secret, format!("standin-GH_TOKEN-1-1-{}", "0".repeat(32))).expect("writes");
+    fs::write(&secret, stand_in()).expect("writes");
     let text = format!(
         r#"{{ "process": {{ "env": ["PATH=/bin"] }}, "root": {{ "path": "rootfs" }},
           "mounts": [

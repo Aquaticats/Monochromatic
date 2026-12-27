@@ -144,6 +144,7 @@ use crate::preparing_containers::port_of_the_service::port_of_the_service;
 /// ```
 use crate::preparing_containers::settings_for_a_container::{
     Around,
+    kept_inside_a_panic,
     output_for_one_container,
 };
 
@@ -172,6 +173,58 @@ const RUNTIMES: [&str; 2] = ["crun", "runc"];
 const SETTINGS_FILE: &str = "config.json";
 
 /// What:
+/// The options before the command that take a separate value.
+/// Why:
+/// A value that happens to be the word `create` is not the command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const OPTIONS_WITH_A_VALUE = ['--root', '--log' /* ... */];
+/// ```
+const OPTIONS_WITH_A_VALUE: [&str; 9] = [
+    "--root",
+    "--log",
+    "--log-format",
+    "--log-level",
+    "--preserve-fds",
+    "--criu",
+    "--cgroup-manager",
+    "--tmpdir",
+    "--hooks-dir",
+];
+
+/// What:
+/// The place of the command among the arguments of an OCI runtime.
+/// Why:
+/// The word `create` counts only here and not as the value of another option.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function commandIndex(args: string[]): number | undefined
+/// ```
+fn command_index(arguments: &[OsString]) -> Option<usize> {
+    let mut index: usize = 0;
+    while index < arguments.len() {
+        let argument: &OsString = &arguments[index];
+        let Some(text) = argument.to_str() else {
+            return Some(index);
+        };
+        if text == "--" {
+            return arguments.get(index + 1).map(|_| return index + 1);
+        }
+        if !text.starts_with('-') {
+            return Some(index);
+        }
+        if text.contains('=') || !OPTIONS_WITH_A_VALUE.contains(&text) {
+            index += 1;
+        } else {
+            index += 2;
+        }
+    }
+    return None;
+}
+
+/// What:
 /// The folder behind `--bundle` when this runtime is asked to create a container.
 /// `None` means that this invocation is not a creation.
 /// Why:
@@ -182,14 +235,15 @@ const SETTINGS_FILE: &str = "config.json";
 /// function bundleToCreate(args: string[]): string | undefined
 /// ```
 fn bundle_to_create(arguments: &[OsString]) -> Option<PathBuf> {
-    let mut creating: bool = false;
+    let command: usize = command_index(arguments)?;
+    if arguments.get(command)? != "create" {
+        return None;
+    }
     let mut bundle: Option<PathBuf> = None;
-    let mut index: usize = 0;
+    let mut index: usize = command + 1;
     while index < arguments.len() {
         let argument: &OsString = &arguments[index];
-        if argument == "create" {
-            creating = true;
-        } else if argument == "--bundle" || argument == "-b" {
+        if argument == "--bundle" || argument == "-b" {
             if let Some(next) = arguments.get(index + 1) {
                 bundle = Some(PathBuf::from(next));
                 index += 1;
@@ -201,7 +255,7 @@ fn bundle_to_create(arguments: &[OsString]) -> Option<PathBuf> {
         }
         index += 1;
     }
-    return if creating { bundle } else { None };
+    return bundle;
 }
 
 /// What:
@@ -324,16 +378,21 @@ pub fn change_bundle_if_needed(
 pub fn become_the_runtime(arguments: &[OsString]) -> Result<i32, String> {
     if let Some(bundle) = bundle_to_create(arguments) {
         let config_path: PathBuf = bundle.join(SETTINGS_FILE);
-        let around: Around = Around::for_this_person(true)?;
-        let mut service_port = || return port_of_the_service();
-        let mut log = |line: &str| return journal(line);
-        if let Err(problem) = change_bundle_if_needed(
-            &config_path,
-            &bundle,
-            &around,
-            &mut service_port,
-            &mut log,
-        ) {
+        let work = || -> Result<(), String> {
+            let around: Around = Around::for_this_person(true);
+            let mut service_port = || return port_of_the_service();
+            let mut log = |line: &str| return journal(line);
+            return change_bundle_if_needed(
+                &config_path,
+                &bundle,
+                &around,
+                &mut service_port,
+                &mut log,
+            );
+        };
+        let result: Result<(), String> =
+            kept_inside_a_panic(work, Ok(()), &mut |line| return journal(line));
+        if let Err(problem) = result {
             journal(&format!("secret: {problem}"));
         }
     }
