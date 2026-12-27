@@ -64,16 +64,16 @@ export type ForeignReadExemption =
      */
     readonly reason: string;
   }
-  | {
-    /**
-     The test file that only names sample paths.
-     */
-    readonly test: string;
-    /**
-     Why none of its paths needs a declaration.
-     */
-    readonly reason: string;
-  };
+    | {
+      /**
+       The test file that only names sample paths.
+       */
+      readonly test: string;
+      /**
+       Why none of its paths needs a declaration.
+       */
+      readonly reason: string;
+    };
 
 /**
  Why a test that only names sample paths needs no declaration for any of them.
@@ -317,8 +317,8 @@ export async function foreignReadFindingsOf({
    */
   const testFiles = tree.paths
     .filter(function isATestFile(path: string,): boolean {
-      return !QUICK_CHECK_TEST_FILE_SET.has(path,)
-        && (testLanguageByName(path,) === 'typescript');
+      if (QUICK_CHECK_TEST_FILE_SET.has(path,)) return false;
+      return testLanguageByName(path,) === 'typescript';
     },);
   /**
    The texts of those files.
@@ -382,24 +382,37 @@ export async function foreignReadFindingsOf({
      */
     const foreignFolders = new Set<string>();
     for (const literal of facts.literals) {
-      if ((!literal.startsWith('./',) && !literal.startsWith('../',)) || !literal.endsWith('/',))
-        continue;
+      if ((!literal.startsWith('./',)) && (!literal.startsWith('../',))) continue;
+      if (!literal.endsWith('/',)) continue;
       /**
        The folder the relative literal names.
        */
-      const normalized = posix.normalize(posix.join(posix.dirname(testFile,), literal,),);
+      const normalized = posix.normalize(
+        posix.join(
+          posix.dirname(testFile,),
+          literal,
+        ),
+      );
       /**
        The folder the relative literal names, without a trailing slash.
        */
-      const resolved = normalized.endsWith('/') ? normalized.slice(0, -1) : normalized;
+      const resolved = normalized.endsWith('/')
+        ? normalized.slice(
+          0,
+          -1,
+        )
+        : normalized;
       if (resolved.startsWith('package/',)
         && isOutside({
           folder,
           path: resolved,
         },)
-        && tree.paths.some(function isInsideFolder(path: string,): boolean {
-          return path.startsWith(`${resolved}/`,);
-        },)) foreignFolders.add(resolved,);
+        && tree.paths
+          .some(function isInsideFolder(path: string,): boolean {
+            return path.startsWith(`${resolved}/`,);
+          },)) {
+        foreignFolders.add(resolved,);
+      }
     }
     /**
      The exemption that excuses this whole test, when it only names sample paths.

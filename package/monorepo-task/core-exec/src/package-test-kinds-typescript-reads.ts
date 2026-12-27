@@ -14,7 +14,7 @@ import { tokenizeSource, } from './import-specifier-tokenizer.ts';
 /**
  The sentinel a parenthesis that is no call holds in the open-call stack.
  */
-const NOT_A_CALL: unique symbol = Symbol('not a call');
+const NOT_A_CALL: unique symbol = Symbol('a parenthesis that names no call');
 
 /**
  The calls that open or list a file or folder.
@@ -82,7 +82,8 @@ export function readPathLiteralsOf({ sourceText, }: { readonly sourceText: strin
       continue;
     }
     if ((token.kind === 'string') && calls.some(function isReading(name: string | typeof NOT_A_CALL,): boolean {
-      return (typeof name === 'string') && READING_CALLS.has(name,);
+      if (typeof name !== 'string') return false;
+      return READING_CALLS.has(name,);
     },)) found.add(token.text,);
   }
   return found;

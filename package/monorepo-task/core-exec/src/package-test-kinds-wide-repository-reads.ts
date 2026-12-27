@@ -35,72 +35,134 @@ export const WIDE_READ_NOTICED_MEANWHILE = 'each start of the suite and the nigh
 export const WIDE_REPOSITORY_READ_TESTS: readonly WideRepositoryReadTest[] = [
   {
     test: 'package/monorepo-task/core-exec/src/ci-push-checks-android-app-selection.unit.test.ts',
-    reads: ['package/**/package.json', 'package/**/Cargo.toml'],
+    reads: [
+      'package/**/package.json',
+      'package/**/Cargo.toml',
+    ],
     noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,
   },
   {
     test: 'package/monorepo-task/core-exec/src/ci-push-checks-catalogue-coverage.unit.test.ts',
-    reads: ['package/**/BUILD', 'package/**/Cargo.toml', 'package/**/package.json', 'package/**/tsconfig.json'],
+    reads: [
+      'package/**/BUILD',
+      'package/**/Cargo.toml',
+      'package/**/package.json',
+      'package/**/tsconfig.json',
+    ],
     noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,
   },
   {
     test: 'package/monorepo-task/core-exec/src/ci-push-checks-closure-rust-inputs.unit.test.ts',
-    reads: ['package/**/package.json', 'package/**/Cargo.toml'],
+    reads: [
+      'package/**/package.json',
+      'package/**/Cargo.toml',
+    ],
     noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,
   },
   {
     test: 'package/monorepo-task/core-exec/src/ci-push-checks-container-tests.unit.test.ts',
-    reads: ['package/**/BUILD', 'package/**/Cargo.toml', 'package/**/package.json', 'package/**/tsconfig.json'],
+    reads: [
+      'package/**/BUILD',
+      'package/**/Cargo.toml',
+      'package/**/package.json',
+      'package/**/tsconfig.json',
+    ],
     noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,
   },
   {
     test: 'package/monorepo-task/core-exec/src/ci-push-checks-job-files-as-shared-inputs.unit.test.ts',
-    reads: ['package/**/BUILD', 'package/**/Cargo.toml', 'package/**/package.json', 'package/**/tsconfig.json'],
+    reads: [
+      'package/**/BUILD',
+      'package/**/Cargo.toml',
+      'package/**/package.json',
+      'package/**/tsconfig.json',
+    ],
     noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,
   },
   {
     test: 'package/monorepo-task/core-exec/src/ci-push-checks-job-program-sample.unit.test.ts',
-    reads: ['package/**/BUILD', 'package/**/Cargo.toml', 'package/**/package.json', 'package/**/tsconfig.json'],
+    reads: [
+      'package/**/BUILD',
+      'package/**/Cargo.toml',
+      'package/**/package.json',
+      'package/**/tsconfig.json',
+    ],
     noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,
   },
   {
     test: 'package/monorepo-task/core-exec/src/ci-push-checks-linter-kotlin-selection.unit.test.ts',
-    reads: ['package/**/BUILD', 'package/**/Cargo.toml', 'package/**/package.json', 'package/**/tsconfig.json'],
+    reads: [
+      'package/**/BUILD',
+      'package/**/Cargo.toml',
+      'package/**/package.json',
+      'package/**/tsconfig.json',
+    ],
     noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,
   },
   {
     test: 'package/monorepo-task/core-exec/src/ci-push-checks-oxlint-shared-inputs.unit.test.ts',
-    reads: ['package/**/BUILD', 'package/**/Cargo.toml', 'package/**/package.json', 'package/**/tsconfig.json'],
+    reads: [
+      'package/**/BUILD',
+      'package/**/Cargo.toml',
+      'package/**/package.json',
+      'package/**/tsconfig.json',
+    ],
     noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,
   },
   {
     test: 'package/monorepo-task/core-exec/src/ci-push-checks-package-tests-import-guard.unit.test.ts',
-    reads: ['package/**/BUILD', 'package/**/Cargo.toml', 'package/**/package.json', 'package/**/tsconfig.json'],
+    reads: [
+      'package/**/BUILD',
+      'package/**/Cargo.toml',
+      'package/**/package.json',
+      'package/**/tsconfig.json',
+    ],
     noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,
   },
   {
     test: 'package/monorepo-task/core-exec/src/ci-push-checks-package-tests.unit.test.ts',
-    reads: ['package/**/BUILD', 'package/**/Cargo.toml', 'package/**/package.json', 'package/**/tsconfig.json'],
+    reads: [
+      'package/**/BUILD',
+      'package/**/Cargo.toml',
+      'package/**/package.json',
+      'package/**/tsconfig.json',
+    ],
     noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,
   },
   {
     test: 'package/monorepo-task/core-exec/src/ci-push-checks-rust-tests.unit.test.ts',
-    reads: ['package/**/BUILD', 'package/**/Cargo.toml', 'package/**/package.json', 'package/**/tsconfig.json'],
+    reads: [
+      'package/**/BUILD',
+      'package/**/Cargo.toml',
+      'package/**/package.json',
+      'package/**/tsconfig.json',
+    ],
     noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,
   },
   {
     test: 'package/monorepo-task/core-exec/src/ci-push-checks-version-and-changelog-only-changes.unit.test.ts',
-    reads: ['package/**/package.json', 'package/**/Cargo.toml'],
+    reads: [
+      'package/**/package.json',
+      'package/**/Cargo.toml',
+    ],
     noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,
   },
   {
     test: 'package/monorepo-task/core-exec/src/ci-push-checks-what-a-root-build-change-reaches.unit.test.ts',
-    reads: ['package/**/BUILD', 'package/**/Cargo.toml', 'package/**/package.json', 'package/**/tsconfig.json'],
+    reads: [
+      'package/**/BUILD',
+      'package/**/Cargo.toml',
+      'package/**/package.json',
+      'package/**/tsconfig.json',
+    ],
     noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,
   },
   {
     test: 'package/monorepo-task/core-exec/src/every-command-of-the-repository-runs-its-own-source.unit.test.ts',
-    reads: ['package/*/*/package.json', 'every file named by their bin and publishConfig.bin fields'],
+    reads: [
+      'package/*/*/package.json',
+      'every file named by their bin and publishConfig.bin fields',
+    ],
     noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,
   },
   {
@@ -115,7 +177,10 @@ export const WIDE_REPOSITORY_READ_TESTS: readonly WideRepositoryReadTest[] = [
   },
   {
     test: 'package/monorepo-task/core-exec/src/npm-publish-offers-every-public-package.unit.test.ts',
-    reads: ['package/*/*/package.json', 'pnpm-workspace.yaml'],
+    reads: [
+      'package/*/*/package.json',
+      'pnpm-workspace.yaml',
+    ],
     noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,
   },
   {
@@ -125,27 +190,42 @@ export const WIDE_REPOSITORY_READ_TESTS: readonly WideRepositoryReadTest[] = [
   },
   {
     test: 'package/monorepo-task/core-exec/src/package-lifecycle-inventory.unit.test.ts',
-    reads: ['package-paused/**/package.json', 'package-deprecated/**/package.json'],
+    reads: [
+      'package-paused/**/package.json',
+      'package-deprecated/**/package.json',
+    ],
     noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,
   },
   {
     test: 'package/monorepo-task/core-exec/src/package-declared-dependencies-have-references.unit.test.ts',
-    reads: ['package/**/package.json', 'every tracked file under package/'],
+    reads: [
+      'package/**/package.json',
+      'every tracked file under package/',
+    ],
     noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,
   },
   {
     test: 'package/monorepo-task/core-exec/src/package-declared-imports.unit.test.ts',
-    reads: ['package/**/package.json', 'every tracked source file under package/'],
+    reads: [
+      'package/**/package.json',
+      'every tracked source file under package/',
+    ],
     noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,
   },
   {
     test: 'package/monorepo-task/core-exec/src/package-test-kinds-foreign-reads.unit.test.ts',
-    reads: ['BUILD', 'every tracked TypeScript test file'],
+    reads: [
+      'BUILD',
+      'every tracked TypeScript test file',
+    ],
     noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,
   },
   {
     test: 'package/monorepo-task/core-exec/src/pants-goal-target-compatibility.unit.test.ts',
-    reads: ['**/BUILD', 'every tracked live file'],
+    reads: [
+      '**/BUILD',
+      'every tracked live file',
+    ],
     noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,
   },
   {
@@ -165,7 +245,10 @@ export const WIDE_REPOSITORY_READ_TESTS: readonly WideRepositoryReadTest[] = [
   },
   {
     test: 'package/monorepo-task/core-exec/src/workspace-import-built-output-sites.unit.test.ts',
-    reads: ['package/**/package.json', 'every tracked source file under package/'],
+    reads: [
+      'package/**/package.json',
+      'every tracked source file under package/',
+    ],
     noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,
   },
 ];

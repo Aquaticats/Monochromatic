@@ -31,7 +31,10 @@ export const QUICK_CHECK_TEST_FILE_SET: ReadonlySet<string> = new Set(QUICK_CHEC
 /**
  The program that refuses a test file ending with status 0 without a test.
  */
-const PRELOAD = new URL('../../../test-harness/core/src/refuse-a-test-file-that-ran-no-test.ts', import.meta.url,).href;
+const PRELOAD = new URL(
+  '../../../test-harness/core/src/refuse-a-test-file-that-ran-no-test.ts',
+  import.meta.url,
+).href;
 
 /**
  Runs one quick check test file.
@@ -54,33 +57,58 @@ async function runOne({
    */
   const child = spawn(
     process.execPath,
-    [`--import=${PRELOAD}`, resolve(root, file,),],
+    [
+      `--import=${PRELOAD}`,
+      resolve(
+        root,
+        file,
+      ),
+    ],
     {
       cwd: root,
       env: { ...process.env, },
-      stdio: ['ignore', 'pipe', 'pipe',],
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
     },
   );
   /**
    What the file printed.
    */
   const output: string[] = [];
-  child.stdout.on('data', function keepStdout(chunk: Buffer,): void {
-    output.push(chunk.toString('utf8',),);
-  },);
-  child.stderr.on('data', function keepStderr(chunk: Buffer,): void {
-    output.push(chunk.toString('utf8',),);
-  },);
+  child.stdout
+    .on(
+      'data',
+      function keepStdout(chunk: Buffer,): void {
+        output.push(chunk.toString('utf8',),);
+      },
+    );
+  child.stderr
+    .on(
+      'data',
+      function keepStderr(chunk: Buffer,): void {
+        output.push(chunk.toString('utf8',),);
+      },
+    );
   /**
    The child's exit status, or null when a signal ended it.
    */
-  const [code,] = await once(child, 'exit',) as readonly unknown[];
+  const [code,] = await once(
+    child,
+    'exit',
+  ) as readonly unknown[];
   if (code === 0) {
     console.log(`quick check passed: ${file}`,);
     return true;
   }
   console.error(`quick check failed: ${file}`,);
-  console.error(output.join('',).trimEnd(),);
+  console.error(
+    output
+      .join('',)
+      .trimEnd(),
+  );
   return false;
 }
 
@@ -90,6 +118,11 @@ async function runOne({
  @param root - the repository root
 
  @returns whether every test passed
+
+ @example
+ ```ts
+ await reportQuickChecks({ root: process.cwd() });
+ ```
  */
 export async function reportQuickChecks({ root, }: { readonly root: string; },): Promise<boolean> {
   /**
