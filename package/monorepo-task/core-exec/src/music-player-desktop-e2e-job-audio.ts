@@ -29,6 +29,11 @@ import {
 const AUDIO_WAIT_MILLISECONDS = 30_000;
 
 /**
+ Milliseconds in one second, for the wait message.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
  What {@link startAudio} returns: the running daemons and the cleanup that ends them.
  */
 export type RunningAudio = {
@@ -105,10 +110,22 @@ export async function startAudio(
   /**
    The daemons, in the order their sockets appear.
    */
-  const daemons: readonly (readonly [string, string])[] = [
-    ['pipewire', 'pipewire'],
-    ['pipewire-pulse', 'pipewire-pulse'],
-    ['wireplumber', 'wireplumber'],
+  const daemons: readonly (readonly [
+    string,
+    string
+  ])[] = [
+    [
+      'pipewire',
+      'pipewire'
+    ],
+    [
+      'pipewire-pulse',
+      'pipewire-pulse'
+    ],
+    [
+      'wireplumber',
+      'wireplumber'
+    ],
   ];
   /**
    What was started, ended by the caller when the step ends.
@@ -119,24 +136,32 @@ export async function startAudio(
       /**
        The daemon started in this pass.
        */
+      // oxlint-disable-next-line eslint/no-await-in-loop -- daemons start in order, so a failure names the daemon that did not start
       const daemon = await startInBackground({
         command: [program,],
         env,
-        log: join(out, `${logName}.log`,),
+        log: join(
+          out,
+          `${logName}.log`,
+        ),
       },);
       started.push(daemon,);
     }
   }
   catch (error) {
-    for (const daemon of started.toReversed())
+    for (const daemon of started.toReversed()) {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- daemons end one at a time in reverse start order
       await daemon[Symbol.asyncDispose]();
+    }
     throw error;
   }
   return {
     daemons: started,
     [Symbol.asyncDispose]: async function dispose(): Promise<void> {
-      for (const daemon of started.toReversed())
+      for (const daemon of started.toReversed()) {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- daemons end one at a time in reverse start order
         await daemon[Symbol.asyncDispose]();
+      }
     },
   };
 }
@@ -166,6 +191,8 @@ export async function waitForAudio(
 ): Promise<void> {
   /**
    Whether one of the daemons already ended, which ends the wait early.
+
+   @returns True when any daemon has ended
    */
   function ended(): boolean {
     return daemons.some(daemonHasEnded,);
@@ -195,7 +222,7 @@ export async function waitForAudio(
   if (!answers) {
     throw new SetupFailedError(setupLineOf({
       stage: 'PipeWire',
-      reason: `${ended() ? 'one of its daemons ended at once' : `pactl info did not answer within ${String(AUDIO_WAIT_MILLISECONDS / 1000,)} seconds`}, so the null sink the app plays into cannot be created or read back; the daemons' logs are in the kept output folder.`,
+      reason: `${ended() ? 'one of its daemons ended at once' : `pactl info did not answer within ${String(AUDIO_WAIT_MILLISECONDS / MILLISECONDS_PER_SECOND,)} seconds`}, so the null sink the app plays into cannot be created or read back; the daemons' logs are in the kept output folder.`,
     },),);
   }
 }
@@ -234,7 +261,8 @@ export async function createReleaseSink(env: Readonly<Record<string, string>>,):
   if (loaded.status !== 0) {
     throw new SetupFailedError(setupLineOf({
       stage: 'the null sink',
-      reason: `pactl load-module module-null-sink ended with status ${String(loaded.status,)}: ${loaded.stderr.trim()}`,
+      reason: `pactl load-module module-null-sink ended with status ${String(loaded.status,)}: ${loaded.stderr
+        .trim()}`,
     },),);
   }
   /**
@@ -261,7 +289,9 @@ export async function createReleaseSink(env: Readonly<Record<string, string>>,):
         cwd: process.cwd(),
         env,
       },);
-      finalDefault.detail = attempt.stderr.trim() || `exit ${String(attempt.status,)}`;
+      finalDefault.detail = attempt.stderr
+        .trim()
+        || `exit ${String(attempt.status,)}`;
       return attempt.status === 0;
     },
     ended: neverEnded,
@@ -288,10 +318,14 @@ export async function createReleaseSink(env: Readonly<Record<string, string>>,):
     cwd: process.cwd(),
     env,
   },);
-  if ((listed.status !== 0) || (!listed.stdout.includes(RELEASE_SINK_NAME,))) {
+  if ((listed.status !== 0) || (!listed.stdout
+    .includes(RELEASE_SINK_NAME,))) {
     throw new SetupFailedError(setupLineOf({
       stage: 'the null sink',
-      reason: `pactl list short sinks does not name ${RELEASE_SINK_NAME} (exit ${String(listed.status,)}): ${listed.stdout.trim() || listed.stderr.trim()}.`,
+      reason: `pactl list short sinks does not name ${RELEASE_SINK_NAME} (exit ${String(listed.status,)}): ${listed.stdout
+        .trim()
+        || listed.stderr
+          .trim()}.`,
     },),);
   }
   say(`null sink ${RELEASE_SINK_NAME} is listed by pactl`);

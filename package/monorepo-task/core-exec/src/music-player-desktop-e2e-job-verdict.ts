@@ -61,12 +61,16 @@ function opensWithPassedCount(line: string,): boolean {
   /**
    The count before the first space.
    */
-  const digits = line.slice(0, space,);
+  const digits = line.slice(
+    0,
+    space,
+  );
   for (const character of digits) {
     if ((character < '0') || (character > '9'))
       return false;
   }
-  return line.slice(space,).startsWith(' passed, ',);
+  return line.slice(space,)
+    .startsWith(' passed, ',);
 }
 
 /**
@@ -113,6 +117,16 @@ export type RunVerdict = {
 };
 
 /**
+ How many last non-empty lines a setup failure quotes.
+ */
+const TAIL_LINE_COUNT = 3;
+
+/**
+ Most characters of the setup failure's tail that are shown.
+ */
+const TAIL_PREVIEW_CHARACTERS = 500;
+
+/**
  The tail of a suite output that never recorded a summary, cut to what one line holds.
 
  @param output - The suite's combined output
@@ -145,12 +159,15 @@ function setupTailOf(
     .filter(function notEmpty(line: string,): boolean {
       return line !== '';
     },)
-    .slice(-3,)
+    .slice(-TAIL_LINE_COUNT,)
     .join(' | ');
   /**
    The tail, cut so one line stays readable.
    */
-  const shown = tail.length > 500 ? `${tail.slice(0, 500,)}...` : tail;
+  const shown = tail.length > TAIL_PREVIEW_CHARACTERS ? `${tail.slice(
+    0,
+    TAIL_PREVIEW_CHARACTERS,
+  )}...` : tail;
   return `SETUP FAILED: the desktop-e2e run did not come up (exit ${String(status,)}): ${shown === '' ? 'it printed nothing' : shown}`;
 }
 
@@ -188,7 +205,8 @@ export function verdictOf(
    The summary the run recorded, empty when it never came up.
    */
   const summary = summaryLineOf(output,);
-  if ((status === 0) && (failed.length === 0) && (summary !== ''))
+  if ((status === 0) && (failed.length === 0)
+    && (summary !== ''))
     return {
       ok: true,
       setupFailed: false,
@@ -203,6 +221,9 @@ export function verdictOf(
   return {
     ok: false,
     setupFailed: true,
-    lines: [setupTailOf({ output, status, },),],
+    lines: [setupTailOf({
+      output,
+      status,
+    },),],
   };
 }

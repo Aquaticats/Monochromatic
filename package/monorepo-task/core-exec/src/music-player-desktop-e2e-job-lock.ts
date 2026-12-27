@@ -119,20 +119,42 @@ export function compositorRowOf(lock: unknown,): CompositorLockRow {
   /**
    The compositor's tool entry.
    */
-  const row = jsonAt({ value: lock, keys: ['tools', COMPOSITOR_TOOL,], },);
+  const row = jsonAt({
+    value: lock,
+    keys: [
+      'tools',
+      COMPOSITOR_TOOL,
+    ],
+  },);
   /**
    This platform's archive entry inside it.
    */
-  const archive = jsonAt({ value: row, keys: ['artifacts', LOCK_PLATFORM,], },);
+  const archive = jsonAt({
+    value: row,
+    keys: [
+      'artifacts',
+      LOCK_PLATFORM,
+    ],
+  },);
   /**
    The three values the step holds the installed compositor against.
    */
   const promised = {
-    version: rawJsonTextOrEmpty(jsonAt({ value: row, keys: ['version',], },),),
-    url: rawJsonTextOrEmpty(jsonAt({ value: archive, keys: ['url',], },),),
-    sha256: rawJsonTextOrEmpty(jsonAt({ value: archive, keys: ['sha256',], },),),
+    version: rawJsonTextOrEmpty(jsonAt({
+      value: row,
+      keys: ['version',],
+    },),),
+    url: rawJsonTextOrEmpty(jsonAt({
+      value: archive,
+      keys: ['url',],
+    },),),
+    sha256: rawJsonTextOrEmpty(jsonAt({
+      value: archive,
+      keys: ['sha256',],
+    },),),
   };
-  if ((promised.version === '') || (promised.url === '') || (promised.sha256 === '')) {
+  if ((promised.version === '') || (promised.url === '')
+    || (promised.sha256 === '')) {
     throw new Error(
       `chromapm.lock.json holds no complete ${COMPOSITOR_TOOL} row for ${LOCK_PLATFORM} (version, url and sha256 are required), so the compositor this step runs cannot be the locked one. Run 'chromapm update ${COMPOSITOR_TOOL}' and commit the lock.`,
     );

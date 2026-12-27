@@ -172,7 +172,9 @@ async function attemptStep(
     /**
      The search path the suite and its sessions get.
      */
-    const searchPath = `${magickFolder === '' ? '' : `${magickFolder}:`}${process.env.PATH ?? ''}`;
+    const searchPath = `${magickFolder === '' ? '' : `${magickFolder}:`}${process.env
+      .PATH
+      ?? ''}`;
     /**
      What the suite left: its two streams, echoed as they arrived.
      */
@@ -292,15 +294,18 @@ async function runDesktopE2e(): Promise<void> {
   },);
   for (const line of result.lines)
     say(line,);
-  if (process.env.GITHUB_STEP_SUMMARY !== undefined) {
+  if (process.env
+    .GITHUB_STEP_SUMMARY
+    !== undefined) {
     await appendToRunnerFile({
       variable: 'GITHUB_STEP_SUMMARY',
       text: [
         '### Music player desktop end-to-end checks',
         '',
-        ...result.lines.map(function bullet(line: string,): string {
-          return `- ${line}`;
-        },),
+        ...result.lines
+          .map(function bullet(line: string,): string {
+            return `- ${line}`;
+          },),
         '',
         `Output kept in ${folders.output}.`,
         '',

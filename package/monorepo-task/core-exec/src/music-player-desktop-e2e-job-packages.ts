@@ -27,6 +27,11 @@ import {
 } from './music-player-desktop-e2e-job-archive.ts';
 
 /**
+ Permission bits of the `magick` wrapper script.
+ */
+const SHIM_MODE = 0o755;
+
+/**
  Ubuntu packages the suite reads on a runner, beyond the build libraries the build job already installed.
 
  `magick` and `tesseract` read the screenshots, `wl-paste` the nested clipboard, `pgrep` finds the app in its unit,
@@ -158,18 +163,30 @@ export async function magickShimFolder({ runnerTemp, }: { readonly runnerTemp: s
   /**
    The shim's folder.
    */
-  const folder = join(runnerTemp, 'desktop-e2e-bin',);
-  await mkdir(folder, { recursive: true, },);
+  const folder = join(
+    runnerTemp,
+    'desktop-e2e-bin',
+  );
+  await mkdir(
+    folder,
+    { recursive: true, },
+  );
   /**
    The shim program.
    */
-  const shim = join(folder, 'magick',);
+  const shim = join(
+    folder,
+    'magick',
+  );
   await writeFile(
     shim,
     '#!/bin/sh\nif [ "$1" = identify ]; then shift; exec /usr/bin/identify "$@"; fi\nexec /usr/bin/convert "$@"\n',
     'utf8',
   );
-  await chmod(shim, 0o755,);
+  await chmod(
+    shim,
+    SHIM_MODE,
+  );
   say('created a magick command beside Ubuntu\'s ImageMagick convert and identify');
   return folder;
 }

@@ -209,11 +209,12 @@ async function createJobFixture(): Promise<StepFixture> {
     name: 'pactl',
     source: FAKE_PACTL,
   },);
-  for (const daemon of ['pipewire', 'pipewire-pulse', 'wireplumber',])
+  await Promise.all(['pipewire', 'pipewire-pulse', 'wireplumber',].map(async function startStandIn(daemon: string,): Promise<void> {
     await fixture.writeProgram({
       name: daemon,
       source: FAKE_DAEMON,
     },);
+  },),);
   return fixture;
 }
 
@@ -327,8 +328,12 @@ await describe({
       children: [
         it({
           name: 'reads the version, address and checksum from the row of the lock',
-          fn: async ({ expect, }) => {
-            const row = compositorRowOf(lockWith('a'.repeat(64,),),);
+          fn: async () => {
+            /**
+             A lock row to read.
+             */
+            const lock = lockWith('a'.repeat(64,),);
+            const row = compositorRowOf(lock,);
             expect(row,).toEqual({
               version: COMPOSITOR_VERSION,
               url: `https://example.invalid/${COMPOSITOR_ARCHIVE_NAME}`,
@@ -338,7 +343,7 @@ await describe({
         },),
         it({
           name: 'refuses a lock with no row or no Linux x64 archive, naming the update command',
-          fn: async ({ expect, }) => {
+          fn: async () => {
             expect(() => compositorRowOf({ tools: {}, },),).toThrow('chromapm update cargo:monochromatic-nested-wayland-session',);
             const noArchive: LockRow = {
               tools: {
@@ -358,7 +363,7 @@ await describe({
       children: [
         it({
           name: 'reads the summary line and the FAILED lines from a suite output',
-          fn: async ({ expect, }) => {
+          fn: async () => {
             const output = 'FAILED focus/tab: wrong order\n150 passed, 2 failed, 1 not injectable; 299.0 s\n';
             expect(failedCheckLines(output,),).toEqual(['FAILED focus/tab: wrong order',],);
             expect(summaryLineOf(output,),).toBe('150 passed, 2 failed, 1 not injectable; 299.0 s',);
@@ -366,7 +371,7 @@ await describe({
         },),
         it({
           name: 'passes only a zero run with a summary and no FAILED lines, and prints the red checks last',
-          fn: async ({ expect, }) => {
+          fn: async () => {
             const green = verdictOf({
               status: 0,
               output: '152 passed, 0 failed, 1 not injectable; 298.0 s\n',
@@ -387,7 +392,7 @@ await describe({
         },),
         it({
           name: 'tells a run with no summary as a setup that did not come up, never as skipped or passed',
-          fn: async ({ expect, }) => {
+          fn: async () => {
             const failed = verdictOf({
               status: 1,
               output: 'PipeWire is not reachable\n',
@@ -408,7 +413,7 @@ await describe({
       children: [
         it({
           name: 'fails red before anything is installed when the packed release file is missing',
-          fn: async ({ expect, }) => {
+          fn: async () => {
             await using fixture = await createJobFixture();
             const run = await runProgramIn(fixture,);
             expect(run.status,).toBe(1,);
@@ -421,7 +426,7 @@ await describe({
         },),
         it({
           name: 'fails red as a setup that did not come up when the compositor archive does not match its lock checksum',
-          fn: async ({ expect, }) => {
+          fn: async () => {
             await using fixture = await createJobFixture();
             await prepareFixture(fixture, { lockSha256: '0'.repeat(64,), },);
             const run = await runProgramIn(fixture,);
@@ -434,7 +439,7 @@ await describe({
         },),
         it({
           name: 'fails red as a setup that did not come up when the systemd user session does not answer',
-          fn: async ({ expect, }) => {
+          fn: async () => {
             await using fixture = await createJobFixture();
             await prepareFixture(fixture,);
             const run = await runProgramIn(fixture, {
@@ -449,7 +454,7 @@ await describe({
         },),
         it({
           name: 'unpacks the packed file, brings up the job user session and PipeWire, and passes a green suite with the summary last',
-          fn: async ({ expect, }) => {
+          fn: async () => {
             await using fixture = await createJobFixture();
             await prepareFixture(fixture,);
             const run = await runProgramIn(fixture,);
@@ -475,7 +480,7 @@ await describe({
         },),
         it({
           name: 'ends with the red checks as the last lines and writes them into the step summary',
-          fn: async ({ expect, }) => {
+          fn: async () => {
             await using fixture = await createJobFixture();
             await prepareFixture(fixture,);
             const run = await runProgramIn(fixture, { FAKE_E2E_EXIT: '1', },);

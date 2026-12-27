@@ -20,6 +20,10 @@ import {
 } from 'node:path';
 
 import {
+  caughtValueText,
+} from '@monochromatic-dev/caught-value-core/ts';
+
+import {
   isExecutable,
   pathFacts,
   readJsonFile,
@@ -43,6 +47,40 @@ export const COMPOSITOR_PROGRAM = 'monochromatic-nested-wayland-session';
  Suffix of the compositor's release archive name.
  */
 const COMPOSITOR_ARCHIVE_SUFFIX = '.tar.gz';
+
+/**
+ Permission bits of the compositor program after unpacking.
+ */
+const COMPOSITOR_PROGRAM_MODE = 0o755;
+
+/**
+ How many leading digits of the compositor checksum a message quotes.
+ */
+const CHECKSUM_PREVIEW_LENGTH = 12;
+
+/**
+ Reads the compositor row, turning a missing row into the setup failure line.
+
+ @returns The lock row's version, URL and SHA-256
+
+ @throws {@link SetupFailedError} When the lock row is incomplete
+
+ @example
+ ```ts
+ const row = await readCompositorRow();
+ ```
+ */
+async function readCompositorRow(): Promise<CompositorLockRow> {
+  try {
+    return compositorRowOf(await readJsonFile('chromapm.lock.json',),);
+  }
+  catch (error) {
+    throw new SetupFailedError(setupLineOf({
+      stage: 'the nested compositor lock row',
+      reason: caughtValueText(error,),
+    },),);
+  }
+}
 
 /**
  A setup stage that did not come up, told as such.
@@ -171,13 +209,17 @@ export async function unpackPackedProgram(
   if (unpacked.status !== 0) {
     throw new SetupFailedError(setupLineOf({
       stage: 'unpacking the packed Linux x64 file',
-      reason: `tar ended with status ${String(unpacked.status,)}: ${unpacked.stderr.trim()}`,
+      reason: `tar ended with status ${String(unpacked.status,)}: ${unpacked.stderr
+        .trim()}`,
     },),);
   }
   /**
    The program inside the unpacked tree.
    */
-  const program = programPathOf({ extracted, version, },);
+  const program = programPathOf({
+    extracted,
+    version,
+  },);
   if (!(await isExecutable(program,))) {
     throw new SetupFailedError(setupLineOf({
       stage: 'the packed Linux x64 file',
@@ -197,7 +239,10 @@ export async function unpackPackedProgram(
   if ((printed.status !== 0) || (withoutTrailingLineBreaks(printed.stdout,) !== `music-player ${version}`)) {
     throw new SetupFailedError(setupLineOf({
       stage: 'the unpacked program',
-      reason: `${program} printed "${withoutTrailingLineBreaks(printed.stdout,)}" for --version (exit ${String(printed.status,)}${printed.stderr.trim() === '' ? '' : `: ${printed.stderr.trim()}`}), not "music-player ${version}"; the packed file does not hold this release's program.`,
+      reason: `${program} printed "${withoutTrailingLineBreaks(printed.stdout,)}" for --version (exit ${String(printed.status,)}${printed.stderr
+        .trim()
+        === '' ? '' : `: ${printed.stderr
+          .trim()}`}), not "music-player ${version}"; the packed file does not hold this release's program.`,
     },),);
   }
   return program;
@@ -222,21 +267,18 @@ export async function compositorPathOf({ folder, }: { readonly folder: string; }
   /**
    The version and archive the lock promises.
    */
-  let promised: CompositorLockRow;
-  try {
-    promised = compositorRowOf(await readJsonFile('chromapm.lock.json',),);
-  }
-  catch (error) {
-    throw new SetupFailedError(setupLineOf({
-      stage: 'the nested compositor lock row',
-      reason: error instanceof Error ? error.message : String(error,),
-    },),);
-  }
-  await mkdir(folder, { recursive: true, },);
+  const promised = await readCompositorRow();
+  await mkdir(
+    folder,
+    { recursive: true, },
+  );
   /**
    The checked archive's path.
    */
-  const archive = join(folder, basename(new URL(promised.url,).pathname),);
+  const archive = join(
+    folder,
+    basename(new URL(promised.url,).pathname),
+  );
   /**
    What downloading it left.
    */
@@ -260,7 +302,8 @@ export async function compositorPathOf({ folder, }: { readonly folder: string; }
   if (downloaded.status !== 0) {
     throw new SetupFailedError(setupLineOf({
       stage: 'the nested compositor download',
-      reason: `curl ended with status ${String(downloaded.status,)} fetching ${promised.url}: ${downloaded.stderr.trim()}`,
+      reason: `curl ended with status ${String(downloaded.status,)} fetching ${promised.url}: ${downloaded.stderr
+        .trim()}`,
     },),);
   }
   /**
@@ -278,8 +321,14 @@ export async function compositorPathOf({ folder, }: { readonly folder: string; }
   /**
    Folder the archive is unpacked into.
    */
-  const extracted = join(folder, 'unpacked',);
-  await mkdir(extracted, { recursive: true, },);
+  const extracted = join(
+    folder,
+    'unpacked',
+  );
+  await mkdir(
+    extracted,
+    { recursive: true, },
+  );
   /**
    What unpacking left.
    */
@@ -300,7 +349,8 @@ export async function compositorPathOf({ folder, }: { readonly folder: string; }
   if (unpacked.status !== 0) {
     throw new SetupFailedError(setupLineOf({
       stage: 'the nested compositor archive',
-      reason: `tar ended with status ${String(unpacked.status,)} unpacking ${archive}: ${unpacked.stderr.trim()}`,
+      reason: `tar ended with status ${String(unpacked.status,)} unpacking ${archive}: ${unpacked.stderr
+        .trim()}`,
     },),);
   }
   /**
@@ -314,7 +364,10 @@ export async function compositorPathOf({ folder, }: { readonly folder: string; }
    The archive's top folder, without the suffix.
    */
   const topFolder = archiveName.endsWith(COMPOSITOR_ARCHIVE_SUFFIX,)
-    ? archiveName.slice(0, archiveName.length - COMPOSITOR_ARCHIVE_SUFFIX.length,)
+    ? archiveName.slice(
+      0,
+      archiveName.length - COMPOSITOR_ARCHIVE_SUFFIX.length,
+    )
     : archiveName;
   /**
    The compositor program inside the unpacked tree.
@@ -330,7 +383,10 @@ export async function compositorPathOf({ folder, }: { readonly folder: string; }
       reason: `${promised.url} holds no runnable ${COMPOSITOR_PROGRAM} at ${program}.`,
     },),);
   }
-  await chmod(program, 0o755,);
+  await chmod(
+    program,
+    COMPOSITOR_PROGRAM_MODE,
+  );
   /**
    What the unpacked compositor prints for `--version`.
    */
@@ -342,10 +398,16 @@ export async function compositorPathOf({ folder, }: { readonly folder: string; }
     cwd: process.cwd(),
     reportStartFailure: false,
   },);
-  if ((printed.status !== 0) || (!printed.stdout.includes(promised.version,))) {
+  if ((printed.status !== 0) || (!printed.stdout
+    .includes(promised.version,))) {
     throw new SetupFailedError(setupLineOf({
       stage: 'the nested compositor',
-      reason: `${program} printed "${printed.stdout.trim()}" for --version (exit ${String(printed.status,)}), not the ${promised.version} its chromapm.lock.json row (${promised.url}, sha256 ${promised.sha256.slice(0, 12,)}...) names.`,
+      reason: `${program} printed "${printed.stdout
+        .trim()}" for --version (exit ${String(printed.status,)}), not the ${promised.version} its chromapm.lock.json row (${promised.url}, sha256 ${promised.sha256
+          .slice(
+            0,
+            CHECKSUM_PREVIEW_LENGTH,
+          )}...) names.`,
     },),);
   }
   say(`compositor ${program} is the locked ${promised.version} from chromapm.lock.json`);

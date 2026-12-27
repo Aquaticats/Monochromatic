@@ -59,6 +59,20 @@ async function runUserManagerProbe(env: Readonly<Record<string, string>>,): Prom
 }
 
 /**
+ Ends a wait for a condition that never ends by itself.
+
+ @returns False always
+
+ @example
+ ```ts
+ neverEnded(); // false
+ ```
+ */
+function neverEnded(): boolean {
+  return false;
+}
+
+/**
  Whether a path is a socket.
 
  @param path - Path to inspect
@@ -74,8 +88,11 @@ async function isSocket(path: string,): Promise<boolean> {
   /**
    What the path is, or undefined while nothing exists there.
    */
-  const stats = await stat(path, { throwIfNoEntry: false, },);
-  return stats !== undefined && stats.isSocket();
+  const stats = await stat(
+    path,
+    { throwIfNoEntry: false, },
+  );
+  return (stats !== undefined) && stats.isSocket();
 }
 
 /**
@@ -97,7 +114,10 @@ export async function bringUpUserSession(): Promise<Record<string, string>> {
   /**
    The runner's own account, which is an ordinary user already.
    */
-  const { uid, username, } = userInfo();
+  const {
+    uid,
+    username,
+  } = userInfo();
   /**
    The runtime directory systemd gives that user's manager.
    */
@@ -136,7 +156,13 @@ export async function bringUpUserSession(): Promise<Record<string, string>> {
   if (linger.status !== 0) {
     throw new SetupFailedError(setupLineOf({
       stage: 'the systemd user session',
-      reason: `systemd-run --user failed with status ${String(first.status,)} (${first.stderr.trim() || first.stdout.trim()}), and enabling linger for ${username} ended with status ${String(linger.status,)}: ${linger.stderr.trim() || linger.stdout.trim()}.`,
+      reason: `systemd-run --user failed with status ${String(first.status,)} (${first.stderr
+        .trim()
+        || first.stdout
+          .trim()}), and enabling linger for ${username} ended with status ${String(linger.status,)}: ${linger.stderr
+            .trim()
+            || linger.stdout
+              .trim()}.`,
     },),);
   }
   /**
@@ -146,9 +172,7 @@ export async function bringUpUserSession(): Promise<Record<string, string>> {
     holds: async function busSocketThere(): Promise<boolean> {
       return await isSocket(bus,);
     },
-    ended: function neverEnded(): boolean {
-      return false;
-    },
+    ended: neverEnded,
     deadline: 60_000,
   },);
   if (!appeared) {
@@ -164,7 +188,10 @@ export async function bringUpUserSession(): Promise<Record<string, string>> {
   if (second.status !== 0) {
     throw new SetupFailedError(setupLineOf({
       stage: 'the systemd user session',
-      reason: `systemd-run --user still ended with status ${String(second.status,)} after ${bus} appeared: ${second.stderr.trim() || second.stdout.trim()}. The suite starts every session in a systemd user unit, so without a user manager nothing can run.`,
+      reason: `systemd-run --user still ended with status ${String(second.status,)} after ${bus} appeared: ${second.stderr
+        .trim()
+        || second.stdout
+          .trim()}. The suite starts every session in a systemd user unit, so without a user manager nothing can run.`,
     },),);
   }
   return env;
