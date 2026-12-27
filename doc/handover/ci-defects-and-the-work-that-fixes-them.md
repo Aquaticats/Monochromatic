@@ -123,8 +123,6 @@ Being worked on:
   the lock check of the Git wrapper,
   which calls a lock stale when a package was never downloaded on that machine
   (`fix/git-policy-the-lock-check-tells-a-missing-download-from-a-stale-lock`);
-  the placement list of the Git wrapper's newly split files,
-  with the session that split them;
   and the owner's new lint rule on the website's pages.
 - The Rust tests and Clippy take two Namespace machines above ten expected minutes since 2026-12-27T08:26-05:00.
   What is open:
