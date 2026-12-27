@@ -124,6 +124,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -238,6 +239,14 @@ internal val DESTINATION_HEADING_GAP: Dp = 4.dp
 // ```
 /** Thickness of each divider between rows and below the header. */
 internal val DESTINATION_HAIRLINE: Dp = 1.dp
+
+// What:     `internal fun templateEditorPreviewDividerTag(index)` names the divider after one preview row.
+// Why:      The hinge coverage case reads that divider's bounds to check it moves with its row.
+internal fun templateEditorPreviewDividerTag(index: Int): String = "templateEditorPreviewDivider-" + index
+
+// What:     `internal fun templateEditorFieldDividerTag(index)` names the divider after one field row.
+// Why:      The hinge coverage case reads that divider's bounds to check it moves with its row.
+internal fun templateEditorFieldDividerTag(index: Int): String = "templateEditorFieldDivider-" + index
 
 // What:     `private val ERROR_ICON_SIZE: Dp = 16.dp` is the square size of the mistake icon.
 // Why:      The icon sits beside the first text line of its mistake without outgrowing it.
@@ -478,7 +487,11 @@ fun templateEditor(
                         textBounds = Modifier.tabletopChildBounds(child = child, hop = textHop, drawnUnder = hop),
                     )
                 }
-                HorizontalDivider(thickness = DESTINATION_HAIRLINE, color = MaterialTheme.colorScheme.outlineVariant)
+                HorizontalDivider(
+                    modifier = Modifier.testTag(templateEditorPreviewDividerTag(index = index)),
+                    thickness = DESTINATION_HAIRLINE,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                )
             }
             for ((index, note) in state.previewNotes.withIndex()) {
                 /** Child index of this preview note among the editor's children (E3). */
@@ -533,7 +546,11 @@ fun templateEditor(
                         onInsert = { actions.onInsertField(entry.mode) },
                     )
                 }
-                HorizontalDivider(thickness = DESTINATION_HAIRLINE, color = MaterialTheme.colorScheme.outlineVariant)
+                HorizontalDivider(
+                    modifier = Modifier.testTag(templateEditorFieldDividerTag(index = index)),
+                    thickness = DESTINATION_HAIRLINE,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                )
             }
             if (state.canReset) {
                 Box(modifier = Modifier.tabletopRowOffset(child = resetChild, hop = hop)) {
