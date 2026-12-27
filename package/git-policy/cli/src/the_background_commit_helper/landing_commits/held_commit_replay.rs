@@ -360,9 +360,9 @@ pub fn onto(
                 };
             }
         }
-        let merge_base: String = if is_amend {
-            held.old.clone()
-        } else if is_zero_object(held.old.as_str()) && is_zero_object(base.as_str()) {
+        let merge_base: String = if is_zero_object(held.old.as_str())
+            && is_zero_object(base.as_str())
+        {
             head.clone()
         } else {
             match crate::the_background_commit_helper::landing_commits::held_commit_base_behind::merge_base_for(git, held, base.as_str(), prepared.as_str(), message_folder.path()) {

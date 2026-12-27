@@ -5392,10 +5392,6 @@ fn the_second_commit_of_an_unborn_branch_lands() {
     let world: World = world("service-land-unborn-second");
     let zero: String = "0".repeat(40);
     let fresh = crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/fresh");
-    git(
-        world.repo.as_path(),
-        &["symbolic-ref", "HEAD", "refs/heads/fresh"],
-    );
     let mut first: CommitRequest = built_request(&world, "root", "root.txt", &[]);
     first.reference = fresh.clone();
     first.base = zero.clone();
@@ -5415,6 +5411,10 @@ fn the_second_commit_of_an_unborn_branch_lands() {
     ));
     second.reference = fresh;
     second.base = zero;
+    git(
+        world.repo.as_path(),
+        &["symbolic-ref", "HEAD", "refs/heads/fresh"],
+    );
     let lock: PathBuf = world.repo.join(".git/refs/heads/fresh.lock");
     plant_lock(lock.as_path());
     let first_outcomes = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
