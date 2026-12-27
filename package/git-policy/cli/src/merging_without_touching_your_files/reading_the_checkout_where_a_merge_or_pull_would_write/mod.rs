@@ -76,6 +76,8 @@
 //!   memory and process bounds.
 //! - `built_files_in_conflict_folder_checkout.rs`:
 //!   the parallel checkout of a merge tree into the build folder.
+//! - `built_files_in_conflict_folder_built_file_bytes_and_mode.rs`:
+//!   the bytes and Git mode of one built file a merge takes into its tree.
 //! - `built_files_in_conflict_folder.rs`:
 //!   the separate folder a merge builds in,
 //!   its dependency links and its built-file reader.
@@ -173,6 +175,9 @@ pub(crate) mod built_files_in_conflict_task;
 
 /// The parallel checkout of a merge tree into the build folder.
 pub(crate) mod built_files_in_conflict_folder_checkout;
+
+/// The bytes and Git mode of one built file a merge takes into its tree.
+pub(crate) mod built_files_in_conflict_folder_built_file_bytes_and_mode;
 
 /// The separate folder a merge builds in,
 /// its dependency links and its built-file reader.
