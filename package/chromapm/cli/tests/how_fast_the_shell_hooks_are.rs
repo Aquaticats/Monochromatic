@@ -8,6 +8,10 @@
 //! By turns means the control and the hook shell run in the same state of the computer,
 //! with their order changed every round,
 //! as the repository's speed rules ask.
+//! The list is as long as the one of this repository,
+//! because a short one hides work that grows with it.
+//! On 2026-12-27 a list of one folder hid that a visit took bash a fifth of a second
+//! and that zsh asked the system for every single character at every prompt.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -98,15 +102,15 @@ const SHELLS: [&str; 3] = ["bash", "zsh", "fish"];
 const PROMPT_LINES: usize = 100;
 
 /// What:
-/// how many `cd` commands one turn types into the non-interactive shell.
+/// how many times one turn goes into the checkout and out again.
 /// Why:
-/// the hook's work per folder change stands above the shell's start at this count.
+/// the hook's work for one visit stands above the shell's start at this count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const CD_STEPS = 100;
+/// const VISITS = 20;
 /// ```
-const CD_STEPS: usize = 100;
+const VISITS: usize = 20;
 
 /// What:
 /// how many rounds of alternating turns are timed.
@@ -123,11 +127,12 @@ const ROUNDS: usize = 5;
 /// The most times as long as the shell without the hook the shell with it may take on a prompt refresh.
 /// Why:
 /// Measured with this test's own printout on 2026-12-27 on this machine:
-/// bash took 1.91 times the control (125 us more per prompt),
-/// zsh took 4.57 times (162 us more per prompt),
-/// and fish took 1.01 times (15 us more per prompt).
-/// zsh's control is only 4.5 ms for a hundred prompts,
+/// bash took 1.99 times the control (107 us more per prompt),
+/// zsh took 3.40 times (140 us more per prompt),
+/// and fish took 1.00 times (11 us more per prompt).
+/// zsh's control is only 5.9 ms for a hundred prompts,
 /// so its ratio is the one that sets the bound.
+/// Reading the two files one character after the other took zsh 34 ms more per prompt.
 /// 8 leaves room for a loaded machine while catching a hook that starts a program.
 ///
 /// In TS you'd write (pseudocode):
@@ -137,21 +142,56 @@ const ROUNDS: usize = 5;
 const PROMPT_MOST_TIMES: f64 = 8.0;
 
 /// What:
-/// The most times as long as the shell without the hook the shell with it may take on repeated `cd` commands.
+/// The most times as long as a shell that does only what no hook can avoid the shell with the hook may take
+/// for visits to a checkout.
 /// Why:
-/// A `cd` without a hook is almost free,
-/// so a ratio near one is impossible while two files are read.
-/// Measured with this test's own printout on 2026-12-27 on this machine:
-/// bash took 21.98 times the control (483 us more per cd),
-/// zsh took 14.07 times (393 us more per cd),
-/// and fish took 11.83 times (678 us more per cd).
-/// 40 leaves room for a loaded machine while catching a hook that starts a program on `cd`.
+/// A visit takes the hook through every folder of the list twice,
+/// once to add it and once to take it away.
+/// Measured with this test's own printout on 2026-12-27 on a computer with much else to do:
+/// bash took 64 times as long (14.2 ms more for each visit),
+/// zsh 37 times (6.9 ms more),
+/// and fish 30 times (20.4 ms more).
+/// The hook as it was in the morning took bash some 900 times as long,
+/// because it walked through all of PATH once for each folder.
+/// 200 lies well apart from both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const CD_MOST_TIMES = 40.0;
+/// const VISIT_MOST_TIMES = 200.0;
 /// ```
-const CD_MOST_TIMES: f64 = 40.0;
+const VISIT_MOST_TIMES: f64 = 200.0;
+
+/// What:
+/// How many folders the list of the checkout names.
+/// Why:
+/// The list of this repository named as many on 2026-12-27,
+/// one for each package with programs of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FOLDERS_OF_A_LARGE_CHECKOUT = 98;
+/// ```
+const FOLDERS_OF_A_LARGE_CHECKOUT: usize = 98;
+
+/// What:
+/// Writes the list of a large checkout.
+/// Why:
+/// Its lines are as long as those of this repository,
+/// about fifty characters each.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const listOfALargeCheckout = (): string => range(FOLDERS).map((n) => `package/category-${n}/…/.bin\n`).join('');
+/// ```
+fn list_of_a_large_checkout() -> String {
+    let mut list: String = String::new();
+    for number in 0..FOLDERS_OF_A_LARGE_CHECKOUT {
+        list.push_str(&format!(
+            "package/category-{number}/one-package/node_modules/.bin\n"
+        ));
+    }
+    return list;
+}
 
 /// What:
 /// The middle time of a list of measured turns.
@@ -209,7 +249,63 @@ fn prompt_times(
 }
 
 /// What:
-/// Times one non-interactive shell running a script of repeated `cd` commands with and without the hook,
+/// Writes what no hook can avoid on a visit,
+/// in the words of one shell:
+/// it goes in,
+/// reads the list and its allowed copy in one piece each,
+/// sets the PATH worked out before,
+/// and on the way out sets the old one.
+/// Why:
+/// A bare `cd` takes some millionths of a second,
+/// so a comparison with it says nothing about how well the hook does its work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function unavoidable(fixture: Fixture, shell: string): string {
+///   return `long=…\nshort=$PATH\n` + `cd project; read list; read allowed; PATH=$long; cd outside; PATH=$short\n`.repeat(VISITS);
+/// }
+/// ```
+fn unavoidable(
+    fixture: &shell_hooks::Fixture,
+    shell: &str,
+) -> String {
+    let project: String = fixture.project.display().to_string();
+    let outside: String = fixture.outside.display().to_string();
+    let list: String = format!("{project}/.chromapm/environment.list");
+    let allowed: String = shell_hooks::allowed_file(&fixture.state, &fixture.project)
+        .display()
+        .to_string();
+    let mut long: String = shell_hooks::base_path(fixture);
+    for line in list_of_a_large_checkout().lines() {
+        long.push_str(&format!(":{project}/{line}"));
+    }
+    let (start, read_both, set_long, set_short): (String, String, &str, &str) = match shell {
+        "bash" => (
+            format!("long='{long}'\nshort=$PATH\n"),
+            format!("IFS= read -r -d '' one < '{list}'\nIFS= read -r -d '' two < '{allowed}'\n"),
+            "PATH=$long\n",
+            "PATH=$short\n",
+        ),
+        "zsh" => (
+            format!("zmodload zsh/system\nlong='{long}'\nshort=$PATH\n"),
+            format!("sysread -s 65536 one < '{list}'\nsysread -s 65536 two < '{allowed}'\n"),
+            "PATH=$long\n",
+            "PATH=$short\n",
+        ),
+        _ => (
+            format!("set --global long (string split : -- '{long}')\nset --global short $PATH\n"),
+            format!("read -z one < '{list}'\nread -z two < '{allowed}'\n"),
+            "set --global --export PATH $long\n",
+            "set --global --export PATH $short\n",
+        ),
+    };
+    let visit: String = format!("cd '{project}'\n{read_both}{set_long}cd '{outside}'\n{set_short}");
+    return format!("{start}{}true\n", visit.repeat(VISITS));
+}
+
+/// What:
+/// Times one non-interactive shell that visits the checkout with the hook,
+/// and one that does only what no hook can avoid,
 /// in alternating order.
 /// Why:
 /// Without a prompt the measurement is the folder change's own cost.
@@ -225,14 +321,14 @@ fn cd_times(
     let project: String = fixture.project.display().to_string();
     let outside: String = fixture.outside.display().to_string();
     let mut body: String = String::new();
-    for _ in 0..CD_STEPS {
+    for _ in 0..VISITS {
         body.push_str(&format!("cd '{project}'\ncd '{outside}'\n"));
     }
     let hook_text: String = shell_hooks::hook_text(shell);
     let hook_script: PathBuf = fixture.directory.path().join(format!("cd-hook.{shell}"));
     let control_script: PathBuf = fixture.directory.path().join(format!("cd-control.{shell}"));
     fs::write(&hook_script, format!("{hook_text}\n{body}")).expect("write the hook script");
-    fs::write(&control_script, &body).expect("write the control script");
+    fs::write(&control_script, unavoidable(fixture, shell)).expect("write the control script");
     let shell_program: String = shell_hooks::program_path(shell);
     let path_value: String = shell_hooks::base_path(fixture);
     let run = |script: &PathBuf| -> Duration {
@@ -297,12 +393,12 @@ fn cd_times(
 ///   const [pc, ph] = promptTimes(fixture, shell);
 ///   expect(ph / pc).toBeLessThanOrEqual(PROMPT_MOST_TIMES);
 ///   const [cc, ch] = cdTimes(fixture, shell);
-///   expect(ch / cc).toBeLessThanOrEqual(CD_MOST_TIMES);
+///   expect(ch / cc).toBeLessThanOrEqual(VISIT_MOST_TIMES);
 /// }
 /// ```
 #[test]
 fn the_hooks_stay_fast_on_a_prompt_and_a_cd() {
-    let fixture = shell_hooks::fixture("scripts\n", true);
+    let fixture = shell_hooks::fixture(&list_of_a_large_checkout(), true);
     for shell in SHELLS {
         let (prompt_control, prompt_hook): (Duration, Duration) = prompt_times(&fixture, shell);
         let prompt_ratio: f64 =
@@ -312,11 +408,10 @@ fn the_hooks_stay_fast_on_a_prompt_and_a_cd() {
                 / PROMPT_LINES as f64;
         let (cd_control, cd_hook): (Duration, Duration) = cd_times(&fixture, shell);
         let cd_ratio: f64 = cd_hook.as_secs_f64() / cd_control.as_secs_f64().max(f64::EPSILON);
-        let cd_extra_microseconds: f64 = (cd_hook.as_secs_f64() - cd_control.as_secs_f64())
-            * 1_000_000.0
-            / (CD_STEPS * 2) as f64;
+        let cd_extra_microseconds: f64 =
+            (cd_hook.as_secs_f64() - cd_control.as_secs_f64()) * 1_000_000.0 / VISITS as f64;
         println!(
-            "SPEED {shell}: prompt control {:.3} ms, hook {:.3} ms, extra {:.1} us per prompt, ratio {:.2}; cd control {:.3} ms, hook {:.3} ms, extra {:.1} us per cd, ratio {:.2}",
+            "SPEED {shell}: prompt control {:.3} ms, hook {:.3} ms, extra {:.1} us per prompt, ratio {:.2}; visits without what can be avoided {:.3} ms, hook {:.3} ms, extra {:.1} us per visit, ratio {:.2}",
             prompt_control.as_secs_f64() * 1000.0,
             prompt_hook.as_secs_f64() * 1000.0,
             prompt_extra_microseconds,
@@ -331,8 +426,60 @@ fn the_hooks_stay_fast_on_a_prompt_and_a_cd() {
             "{shell}: prompt with hook took {prompt_ratio:.2} times the control"
         );
         assert!(
-            cd_ratio <= CD_MOST_TIMES,
-            "{shell}: repeated cd with hook took {cd_ratio:.2} times the control"
+            cd_ratio <= VISIT_MOST_TIMES,
+            "{shell}: visits with the hook took {cd_ratio:.2} times what no hook can avoid"
+        );
+    }
+}
+
+/// What:
+/// Visits to a checkout start no other process in bash and zsh.
+/// `times` is built into both and prints two lines:
+/// how long the shell itself worked,
+/// and how long everything it started did.
+/// Why:
+/// Even a copy of the shell itself takes longer than all the rest of a visit to a small checkout,
+/// and a comparison of times is too coarse to see one.
+/// fish has no `times`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [, before, , after] = run(shell, `${hook}\ntimes\n${visits}times\n`).split('\n');
+/// expect(after).toBe(before);
+/// ```
+#[test]
+fn a_visit_starts_no_other_process() {
+    let fixture = shell_hooks::fixture("scripts\n", true);
+    let project: String = fs::canonicalize(&fixture.project)
+        .expect("resolve the checkout")
+        .display()
+        .to_string();
+    let outside: String = fixture.outside.display().to_string();
+    let visits: String = format!("cd '{project}'\ncd '{outside}'\n").repeat(VISITS * 5);
+    for (shell, option) in [("bash", "--norc"), ("zsh", "-f")] {
+        let script: PathBuf = fixture.directory.path().join(format!("no-process.{shell}"));
+        let hook: String = shell_hooks::hook_text(shell);
+        fs::write(&script, format!("{hook}\ntimes\n{visits}times\n")).expect("write the script");
+        let answer = Command::new(shell_hooks::program_path(shell))
+            .env_clear()
+            .env("HOME", &fixture.home)
+            .env("XDG_STATE_HOME", &fixture.state)
+            .env("PATH", shell_hooks::base_path(&fixture))
+            .arg(option)
+            .arg(&script)
+            .current_dir(&fixture.outside)
+            .output()
+            .expect("run the visits");
+        let printed: String = String::from_utf8_lossy(&answer.stdout).into_owned();
+        let lines: Vec<&str> = printed.lines().collect();
+        assert_eq!(
+            lines.len(),
+            4,
+            "{shell}: times printed something else:\n{printed}"
+        );
+        assert_eq!(
+            lines[1], lines[3],
+            "{shell}: the visits started something that took time:\n{printed}"
         );
     }
 }

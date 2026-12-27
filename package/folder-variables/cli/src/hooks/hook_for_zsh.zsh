@@ -24,7 +24,20 @@ __folder_variables_find() {
   done
 }
 
-# Reads one file's exact bytes into __folder_variables_read_result with builtins alone.
+# What: loads the module that brings `sysread`.
+# Why: a zsh built without it says nothing here, and the function below goes on with `read`.
+zmodload zsh/system 2>/dev/null
+
+# What: reads one file's exact bytes into __folder_variables_read_result with builtins alone.
+#  `sysread` takes a large piece at once and ends with status 5 at the end of the file.
+#  A text with a NUL byte is refused, as in the other shells.
+# Why: `read` asks the system for every single character,
+#  thousands of them at every prompt for two files of ordinary length.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# try { const text = readFileSync(file, 'utf8'); return text.includes('\0') ? undefined : text; } catch { return undefined; }
+# ```
 __folder_variables_read_file() {
   emulate -L zsh
   local file=$1
@@ -33,9 +46,24 @@ __folder_variables_read_file() {
     return 1
   fi
   local value=''
+  local piece=''
   local read_status=0
-  IFS= read -r -d '' value < "$file" || read_status=$?
-  if (( read_status != 1 )); then
+  local at_the_end=5
+  if (( ${+builtins[sysread]} )); then
+    {
+      while (( read_status == 0 )); do
+        sysread -s 65536 piece
+        read_status=$?
+        if (( read_status == 0 )); then
+          value+=$piece
+        fi
+      done
+    } < "$file"
+  else
+    at_the_end=1
+    IFS= read -r -d '' value < "$file" || read_status=$?
+  fi
+  if (( read_status != at_the_end )) || [[ $value == *$'\0'* ]]; then
     __folder_variables_read_result=
     return 1
   fi

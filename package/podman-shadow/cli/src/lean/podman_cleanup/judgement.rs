@@ -155,6 +155,36 @@ pub fn judge_images(
     grace_seconds: i64,
     now: i64,
 ) -> ImageJudgement {
+    return judge_images_with(
+        images,
+        container_images,
+        references,
+        None,
+        grace_seconds,
+        now,
+    );
+}
+
+/// What:
+/// `pub fn judge_images_with(images, container_images, references, keep_all_named, grace_seconds, now)` decides
+/// the images when a pass must keep every named one for a stated reason.
+/// Why:
+/// A pass that remembers no checkout,
+/// or cannot read one,
+/// keeps every named image whatever the sources say.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function judgeImagesWith(images: Image[], containerImages: string[], refs: Set<string>, keepAllNamed: KeepCause | undefined, graceSeconds: number, now: number): ImageJudgement
+/// ```
+pub fn judge_images_with(
+    images: &[Image],
+    container_images: &[String],
+    references: &HashSet<String>,
+    keep_all_named: Option<KeepCause>,
+    grace_seconds: i64,
+    now: i64,
+) -> ImageJudgement {
     let mut newest_of_repository: HashMap<&str, (i64, &str)> = HashMap::new();
     for image in images {
         if image.repository == "<none>" {
@@ -204,6 +234,19 @@ pub fn judge_images(
             Own::Stays {
                 cause: KeepCause::WithinGrace,
                 why: format!("created {age} s ago, within the grace period of {grace_seconds} s"),
+            }
+        } else if let Some(cause) = keep_all_named {
+            let why: String = match cause {
+                KeepCause::NoCheckoutRemembered => String::from(
+                    "no checkout is remembered, so nothing with a name goes in this pass",
+                ),
+                _ => String::from(
+                    "a remembered checkout could not be read, so nothing with a name goes in this pass",
+                ),
+            };
+            Own::Stays {
+                cause,
+                why,
             }
         } else if any_tag_named(rows, references) {
             Own::Stays {
@@ -286,10 +329,42 @@ pub fn judge_volumes(
     grace_seconds: i64,
     now: i64,
 ) -> (Vec<String>, Vec<Kept>) {
+    return judge_volumes_with(volumes, references, None, grace_seconds, now);
+}
+
+/// What:
+/// `pub fn judge_volumes_with(volumes, references, keep_all_named, grace_seconds, now)` decides the volumes when a
+/// pass must keep every volume for a stated reason.
+/// Why:
+/// A pass that remembers no checkout,
+/// or cannot read one,
+/// keeps every volume whatever the sources say.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function judgeVolumesWith(volumes: Volume[], refs: Set<string>, keepAllNamed: KeepCause | undefined, graceSeconds: number, now: number): [string[], Kept[]]
+/// ```
+pub fn judge_volumes_with(
+    volumes: &[Volume],
+    references: &HashSet<String>,
+    keep_all_named: Option<KeepCause>,
+    grace_seconds: i64,
+    now: i64,
+) -> (Vec<String>, Vec<Kept>) {
     let mut remove: Vec<String> = Vec::new();
     let mut keep: Vec<Kept> = Vec::new();
     for volume in volumes {
-        if references.contains(&volume.name) {
+        if let Some(cause) = keep_all_named {
+            let why: String = match cause {
+                KeepCause::NoCheckoutRemembered => String::from(
+                    "no checkout is remembered, so nothing with a name goes in this pass",
+                ),
+                _ => String::from(
+                    "a remembered checkout could not be read, so nothing with a name goes in this pass",
+                ),
+            };
+            keep.push((volume.name.clone(), cause, why));
+        } else if references.contains(&volume.name) {
             keep.push((
                 volume.name.clone(),
                 KeepCause::NamedBySources,

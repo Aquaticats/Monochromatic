@@ -10,26 +10,21 @@
 //! ```
 
 /// What:
-///  The repair planner and the common Markdown finding constructors.
+///  Common Markdown finding construction and source access.
 /// Why:
 ///  Every diagnostic retains the original source position even when it has no safe edit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { attachRepairs } from './markdown-section-repairs';
-/// import { finding, structureFailure } from './markdown-finding';
+/// import { finding } from './markdown-finding';
 /// ```
-use super::section_repairs::attach_repairs;
 /// Borrow one parsed document and propagate any damaged index as a processing failure.
 use crate::{
     diagnostic::{
         Diagnostic,
         Severity,
     },
-    markdown_finding::{
-        finding,
-        structure_failure,
-    },
+    markdown_finding::finding,
     markdown_source::{
         MarkdownError,
         MarkdownSource,
@@ -66,7 +61,7 @@ use std::collections::{
 };
 
 /// Both shapes share one rule because one title can match both.
-const RULE: &str = "markdown/no-emphasis-as-heading";
+pub(super) const RULE: &str = "markdown/no-emphasis-as-heading";
 /// CommonMark section 4.2 limits the opening ATX sequence to six hashes.
 pub(super) const LAST_LEVEL: u8 = 6;
 /// Satteri's ListItemData reserves this value for items without a checkbox.
@@ -163,6 +158,28 @@ fn note_topics(
     return Ok(());
 }
 
+/// A line of several bold spans counts once even if the spaces between them are plain.
+fn bold_to_line_end(
+    doc: &MarkdownSource,
+    remaining: &[u32],
+) -> bool {
+    // Only a bold span opening a line starts this lookahead, so its runs never overlap.
+    for &id in remaining {
+        match doc.kind(id) {
+            Kind::Strong => {}
+            Kind::Break => return true,
+            Kind::Text => {
+                let next = doc.slice(id).trim_start_matches([' ', '\t']);
+                if !next.is_empty() {
+                    return next.starts_with(['\r', '\n']);
+                }
+            }
+            _ => return false,
+        }
+    }
+    return true;
+}
+
 /// What:
 ///  Check the direct inline children of a paragraph once.
 /// Why:
@@ -182,7 +199,7 @@ fn bold_lines(
     // Borrow each child's source only up to its immediate neighbor.
     let children = doc.children(id);
     let mut begins_line = true;
-    for &child in children {
+    for (index, &child) in children.iter().enumerate() {
         let kind = doc.kind(child);
         // Nested strong emphasis written as triple stars has an italic outer node.
         let strong = kind == Kind::Strong
@@ -192,10 +209,7 @@ fn bold_lines(
             let (_, end) = doc.offsets(child);
             let tail = &doc.source[end..doc.offsets(id).1];
             let next = tail.trim_start_matches([' ', '\t']);
-            let line_alone = next.is_empty()
-                || next.starts_with(['\n', '\r'])
-                || next.starts_with("\\\n")
-                || next.starts_with("\\\r");
+            let line_alone = bold_to_line_end(doc, &children[index + 1..]);
             let first = children.first() == Some(&child);
             let label = first
                 && (next.starts_with(COLON)
@@ -204,7 +218,7 @@ fn bold_lines(
             if line_alone || label {
                 // These cases may be real sentences or warnings. They need a manual alternative too.
                 out.push(finding(doc, child, RULE, severity,
-                    String::from("Use a heading with prose for a section title or label. For a sentence or step, keep bold emphasis inside the sentence."),
+                    String::from("A whole line or opening label is bold. Give a topic its own heading and prose. For a sentence or step, keep bold emphasis inside the sentence."),
                     None));
             }
         }
@@ -227,24 +241,24 @@ fn bold_lines(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function check(doc: MarkdownSource, severity: Severity): Diagnostic[];
+/// function collect(doc: MarkdownSource, severity: Severity, out: Diagnostic[]): Map<number, number>;
 /// ```
-fn check(
+pub(super) fn collect(
     doc: &MarkdownSource,
     severity: Severity,
-) -> Result<Vec<Diagnostic>, MarkdownError> {
+    out: &mut Vec<Diagnostic>,
+) -> Result<HashMap<u32, usize>, MarkdownError> {
     // One output vector, indexed by paragraph only for the optional content fixer.
-    let mut out = Vec::new();
     let mut positions = HashMap::new();
     let mut topics = HashSet::new();
     let mut depth = 0;
     for &id in doc.visible_nodes() {
         match doc.kind(id) {
             Kind::Heading => depth = decode_heading_data(doc.data(id)).depth,
-            Kind::List => note_topics(doc, id, &mut topics)?,
+            Kind::List if depth < LAST_LEVEL => note_topics(doc, id, &mut topics)?,
             Kind::Paragraph if depth < LAST_LEVEL => {
                 let start = out.len();
-                bold_lines(doc, id, severity, &mut out)?;
+                bold_lines(doc, id, severity, out)?;
                 if start == out.len() && topics.contains(&id) {
                     out.push(finding(doc, id, RULE, severity,
                         String::from("These list items each introduce a topic and a paragraph. Give each topic a heading with prose. Keep genuine steps as sentences."),
@@ -273,20 +287,5 @@ fn check(
             _ => {}
         }
     }
-    if !positions.is_empty() {
-        attach_repairs(doc, &positions, &mut out)?;
-    }
-    return Ok(out);
-}
-
-/// Preserve the diagnostic for a failed bounded walk instead of returning partial findings.
-pub fn no_emphasis_as_heading(
-    doc: &MarkdownSource,
-    severity: Severity,
-) -> Vec<Diagnostic> {
-    // The failure has the source offset of the damaged index.
-    match check(doc, severity) {
-        Ok(found) => return found,
-        Err(error) => return vec![structure_failure(doc, RULE, error)],
-    }
+    return Ok(positions);
 }
