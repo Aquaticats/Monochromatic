@@ -1725,7 +1725,8 @@ on Node 22.18 or later.
 `pants`,
 to the program.
 The daily update puts that folder before the locked tools on its steps' `PATH`
-(`src/daily-update-checkout-folders-on-search-path.ts`),
+(`src/daily-update-checkout-folders-on-search-path.ts`).
+The checkout's `PATH` lists that folder before the locked tools,
 and the `pants` step of `.github/actions/pants-setup` puts it before the downloaded Pants.
 The folder holds nothing else,
 so it hides no other program.
@@ -1733,8 +1734,11 @@ The package declares no `pants` bin:
 publishing it must not install a `pants` command.
 
 Which shells find it differs on a development computer.
-The shell activation files that `file-enforcer` writes (`.cache/path.bash`,
-`.cache/path.fish`) append a folder only when it is absent,
+chromapm's shell hook composes `PATH` with the folders in the declared order after `cd`.
+The shell activation files that `file-enforcer` used to write (`.cache/path.bash`,
+`.cache/path.fish`) are left as they were in an existing checkout and are no longer generated;
+where a shell still sources one,
+it appends a folder only when it is absent,
 so a shell whose `PATH` already holds `.cache/chromapm-bin` gets this folder behind it and keeps running Pants directly.
 It finds the guard once it starts from a `PATH` without the checkout's folders,
 as a new login does.
@@ -5940,7 +5944,7 @@ range selection and report lines live in the `src/ci-push-checks-plugin-bundles-
 The subjects come from `git ls-files`,
 not from a list:
 every tracked file under a package's `bundle/node/` or `dist/` folder marks that package as a committed build.
-Today that finds the Claude Code plugin bundle folders and the environment launcher's committed bundle,
+Today that finds the Claude Code plugin bundle folders,
 and a package added later is found the same way.
 For each package the program runs its own `build` task through Pants,
 then asks `git status --porcelain=v1 -z` what the build changed under that built folder.
