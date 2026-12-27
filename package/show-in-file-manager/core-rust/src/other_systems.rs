@@ -1,13 +1,13 @@
 //! Every other system:
 //! no file manager route is known.
 
-/// Imports the borrowed path type.
-use std::path::Path;
 /// Imports the outcome and failure types.
 use crate::{
     Answer,
     ShowError,
 };
+/// Imports the borrowed path type.
+use std::path::Path;
 
 /// What:
 ///     `show` reports that no file manager is known for this system.

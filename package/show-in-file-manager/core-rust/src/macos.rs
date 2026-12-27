@@ -1,14 +1,14 @@
 //! macOS:
 //! Finder opens the folder with the file selected through `open -R`.
 
-/// Imports the borrowed path type.
-use std::path::Path;
 /// Imports the outcome and failure types.
 use crate::{
     Answer,
     ShowError,
     Shown,
 };
+/// Imports the borrowed path type.
+use std::path::Path;
 
 /// What:
 ///     `show` asks macOS to open Finder on `path`'s folder with `path` selected.

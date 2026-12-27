@@ -37,15 +37,15 @@ use std::path::PathBuf;
 /// The Linux implementation.
 #[cfg(target_os = "linux")]
 pub(crate) mod linux;
-/// The one hang limit every test waits under.
-#[cfg(test)]
-pub(crate) mod time_limits_for_tests;
 /// The macOS implementation.
 #[cfg(target_os = "macos")]
 mod macos;
 /// The stand-in for every other system.
 #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 mod other_systems;
+/// The one hang limit every test waits under.
+#[cfg(test)]
+pub(crate) mod time_limits_for_tests;
 /// The Windows implementation.
 #[cfg(windows)]
 mod windows;

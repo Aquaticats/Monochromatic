@@ -166,6 +166,7 @@ dependencies = [
 name = "monochromatic-show-in-file-manager"
 version = "0.1.0"
 dependencies = [
+ "futures-util",
  "monochromatic-time-growth-with-input-size",
  "tracing",
  "zbus",

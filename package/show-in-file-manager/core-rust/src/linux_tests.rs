@@ -24,7 +24,6 @@ use std::sync::{
     Mutex,
     mpsc,
 };
-use std::thread;
 
 /// A `dbus-daemon` of the test's own on a private socket,
 /// killed and its socket folder removed on drop.
@@ -227,7 +226,10 @@ mod served {
                 .sender()
                 .map(|name| return name.to_string())
                 .unwrap_or_default();
-            let sender_part = sender.strip_prefix(':').unwrap_or(&sender).replace('.', "_");
+            let sender_part = sender
+                .strip_prefix(':')
+                .unwrap_or(&sender)
+                .replace('.', "_");
             let token = handle_token.unwrap_or_else(|| return "t".to_string());
             let handle = zbus::OwnedObjectPath::try_from(format!(
                 "/org/freedesktop/portal/desktop/request/{sender_part}/{token}"
@@ -374,7 +376,11 @@ fn the_file_manager_gets_the_exact_address_and_the_token() {
     let surroundings = stage.surroundings(false, STEP_BOUND);
     let answer = show_in_surroundings(&stage.song, Some("activation-token-1"), &surroundings);
     assert_eq!(answer, Ok(Shown::Selected));
-    let calls = _service.1.lock().expect("the call lock is not poisoned").clone();
+    let calls = _service
+        .1
+        .lock()
+        .expect("the call lock is not poisoned")
+        .clone();
     assert_eq!(calls.len(), 1);
     assert_eq!(calls[0].1, "activation-token-1");
     assert_eq!(
@@ -384,7 +390,10 @@ fn the_file_manager_gets_the_exact_address_and_the_token() {
             stage.root.display()
         )]
     );
-    assert!(stage.opened_folders().is_empty(), "no folder-only fallback ran");
+    assert!(
+        stage.opened_folders().is_empty(),
+        "no folder-only fallback ran"
+    );
 }
 
 #[test]
@@ -393,7 +402,10 @@ fn a_missing_file_manager_opens_the_folder() {
     let surroundings = stage.surroundings(false, STEP_BOUND);
     let answer = show_in_surroundings(&stage.song, None, &surroundings);
     assert_eq!(answer, Ok(Shown::FolderOpened));
-    assert_eq!(stage.opened_folders(), vec![stage.song.parent().expect("a parent").to_path_buf()]);
+    assert_eq!(
+        stage.opened_folders(),
+        vec![stage.song.parent().expect("a parent").to_path_buf()]
+    );
 }
 
 #[test]
@@ -423,12 +435,19 @@ fn the_portal_gets_the_file_descriptor_and_the_token() {
     let surroundings = stage.surroundings(true, STEP_BOUND);
     let answer = show_in_surroundings(&stage.song, Some("portal-token"), &surroundings);
     assert_eq!(answer, Ok(Shown::Selected));
-    let calls = _service.1.lock().expect("the call lock is not poisoned").clone();
+    let calls = _service
+        .1
+        .lock()
+        .expect("the call lock is not poisoned")
+        .clone();
     assert_eq!(calls.len(), 1);
     assert_eq!(calls[0].fd_path, stage.song.to_string_lossy());
     assert_eq!(calls[0].parent_window, "");
     assert_eq!(calls[0].activation_token.as_deref(), Some("portal-token"));
-    assert!(calls[0].handle_token.is_some(), "the portal receives a handle token");
+    assert!(
+        calls[0].handle_token.is_some(),
+        "the portal receives a handle token"
+    );
     assert!(stage.opened_folders().is_empty());
 }
 
@@ -500,7 +519,10 @@ fn the_caller_thread_is_free_while_the_file_manager_holds_the_call() {
         },
     );
     assert!(started.is_ok(), "the worker started");
-    assert!(answer_rx.try_recv().is_err(), "the answer waits for the held service");
+    assert!(
+        answer_rx.try_recv().is_err(),
+        "the answer waits for the held service"
+    );
     release_tx.send(()).expect("the service is released");
     let answer = answer_rx.recv_timeout(A_HANG).expect("the answer arrives");
     assert_eq!(answer, Ok(Shown::Selected));

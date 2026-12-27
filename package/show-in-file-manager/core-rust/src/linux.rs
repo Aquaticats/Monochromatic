@@ -33,12 +33,6 @@ use std::fs::File;
 /// Why:
 ///     the caller lends the file's path.
 use std::path::Path;
-/// Imports the owned path type.
-/// What:
-///     `PathBuf` is an owned file path.
-/// Why:
-///     the path is kept beyond the call that named it.
-use std::path::PathBuf;
 /// Imports the shared owner of the folder opener.
 /// What:
 ///     `Arc` counts owners of one value across threads.
@@ -154,10 +148,7 @@ impl Surroundings {
 /// Opens a folder with `xdg-open`,
 /// as the player did before.
 fn open_with_xdg_open(folder: &Path) -> Result<(), String> {
-    return match std::process::Command::new("xdg-open")
-        .arg(folder)
-        .spawn()
-    {
+    return match std::process::Command::new("xdg-open").arg(folder).spawn() {
         Ok(_child) => Ok(()),
         Err(error) => Err(format!("xdg-open: {error}")),
     };
@@ -335,8 +326,8 @@ async fn connect(
     bound: Duration,
 ) -> zbus::Result<Connection> {
     let builder = match bus {
-        Some(address) => zbus::connection::Builder::address(address)?,
-        None => zbus::connection::Builder::session()?,
+        Some(address) => zbus::connection::Builder::address(address),
+        None => zbus::connection::Builder::session(),
     };
     return builder.method_timeout(bound).build().await;
 }
@@ -375,7 +366,8 @@ pub(crate) fn file_address_of(path: &Path) -> String {
     const HEX: &[u8; 16] = b"0123456789ABCDEF";
     let mut out: Vec<u8> = b"file://".to_vec();
     for byte in path.as_os_str().as_bytes() {
-        let plain: bool = byte.is_ascii_alphanumeric() || matches!(*byte, b'-' | b'.' | b'_' | b'~' | b'/');
+        let plain: bool =
+            byte.is_ascii_alphanumeric() || matches!(*byte, b'-' | b'.' | b'_' | b'~' | b'/');
         if plain {
             out.push(*byte);
             continue;
