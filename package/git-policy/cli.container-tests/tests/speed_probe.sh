@@ -51,6 +51,7 @@ count_run() {
       >"$SCRATCH/counter-$label.out" 2>"$err" || true
   )
   echo "$label $(python3 "$PARSER" < "$err")"
+  sed -n '1,8p' "$err" | sed 's/^/  ERR /'
 }
 
 run_case() {
