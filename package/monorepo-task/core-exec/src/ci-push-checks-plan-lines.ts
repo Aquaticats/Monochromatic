@@ -99,7 +99,13 @@ export function outputLinesOf({
         firstSlot: nextSlot,
         slotCount,
       },);
-      const { matrix: slottedMatrix, nextSlot: afterSlot, } = slotted;
+      /**
+       The matrix text with its slots, and the next slot number after it.
+       */
+      const {
+        matrix: slottedMatrix,
+        nextSlot: afterSlot,
+      } = slotted;
       nextSlot = afterSlot;
       lines.push(`check-${decision.id}-matrix=${slottedMatrix}`,);
     }

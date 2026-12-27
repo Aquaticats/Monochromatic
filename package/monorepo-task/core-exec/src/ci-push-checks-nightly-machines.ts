@@ -137,7 +137,10 @@ export function slottedMatrixOf({
   /**
    Each leg with its slot number.
    */
-  const slotted = parsed.map(function withSlot(leg: unknown, at: number,): Record<string, unknown> {
+  const slotted = parsed.map(function withSlot(
+    leg: unknown,
+    at: number,
+  ): Record<string, unknown> {
     if (!isObjectRecord(leg,)) {
       throw new Error(`a matrix leg must be a JSON object: ${matrix}`,);
     }
