@@ -36,7 +36,7 @@ fn a_given_up_indicator_is_tried_again_after_the_permission_changed_and_only_the
         connect: Box::new(move || {
             return crate::dbus_step_bound::connect(
                 zbus::connection::Builder::address(address.as_str()),
-                crate::time_limits_for_tests::A_HANG,
+                monochromatic_waiting_in_tests::A_HANG,
             );
         }),
     });
@@ -46,7 +46,7 @@ fn a_given_up_indicator_is_tried_again_after_the_permission_changed_and_only_the
     notifier.report(2, 10);
     notifier.try_again();
     notifier.report(3, 10);
-    let end = Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let end = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while calls.lock().expect("not poisoned").is_empty() && Instant::now() < end {
         std::thread::sleep(Duration::from_millis(10));
     }
@@ -80,17 +80,17 @@ fn an_indicator_whose_update_fails_is_withdrawn() {
         connect: Box::new(move || {
             return crate::dbus_step_bound::connect(
                 zbus::connection::Builder::address(address.as_str()),
-                crate::time_limits_for_tests::A_HANG,
+                monochromatic_waiting_in_tests::A_HANG,
             );
         }),
     });
     notifier.report(1, 10);
-    let shown = Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let shown = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while calls.lock().expect("not poisoned").is_empty() && Instant::now() < shown {
         std::thread::sleep(Duration::from_millis(10));
     }
     notifier.report(2, 10);
-    let end = Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let end = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while closed.lock().expect("not poisoned").is_empty() && Instant::now() < end {
         std::thread::sleep(Duration::from_millis(10));
     }

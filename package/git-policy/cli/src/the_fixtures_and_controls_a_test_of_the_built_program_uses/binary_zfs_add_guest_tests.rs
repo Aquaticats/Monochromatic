@@ -310,6 +310,103 @@ fn the_child_has_ended_without_reaping(child: &Child) -> bool {
 }
 
 /// What:
+///  A child frozen with `SIGSTOP` for as long as a root handler pass runs,
+///  and continued again when this value drops.
+/// Why:
+///  Under the AppArmor `zed` profile the real handler can run only from the installed path,
+///  so a control that plants an old root half there must move it aside for each handler pass.
+///  A child that read that path during the pass would see this build's root half instead of the planted one,
+///  so the child stands still from before the swap until the planted file is back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = pauseChild(child); // SIGSTOP
+/// try { runHandler(); } finally { held.release(); } // SIGCONT
+/// ```
+struct ChildFrozenForTheRootHandler {
+    /// The process number this file's own start returned,
+    /// which only this control signals.
+    pid: libc::pid_t,
+}
+
+impl Drop for ChildFrozenForTheRootHandler {
+    fn drop(&mut self) {
+        // What: `libc::kill(pid, SIGCONT)` lets the frozen child run again.
+        // Why:  a child left frozen would hold the rest of the arm until the test ends.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // process.kill(child.pid, 'SIGCONT');
+        // ```
+        let _continued: libc::c_int = unsafe { libc::kill(self.pid, libc::SIGCONT) };
+    }
+}
+
+/// What:
+///  Freeze `child` with `SIGSTOP` and wait until the kernel shows it stopped,
+///  or answer nothing when it has already ended.
+/// Why:
+///  The handler pass must not overlap any instruction the child runs that reads the installed root half.
+///  Waiting for the stopped state before the caller swaps the file closes the window a bare signal leaves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const frozen = stopChild(child); // waits until /proc/<pid>/stat says T
+/// ```
+fn freeze_the_child_for_the_root_handler(child: &Child) -> Option<ChildFrozenForTheRootHandler> {
+    if the_child_has_ended_without_reaping(child) {
+        return None;
+    }
+    // What: the child's own process number as the signal call takes it.
+    // Why:  the number came from this control's start of the child, never from a search or a file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pid = child.pid;
+    // ```
+    let pid: libc::pid_t =
+        libc::pid_t::try_from(child.id()).expect("a process ID fits the pid type");
+    let stopped: libc::c_int = unsafe { libc::kill(pid, libc::SIGSTOP) };
+    if stopped != 0 {
+        return None;
+    }
+    let started: Instant = Instant::now();
+    loop {
+        let record: String = match std::fs::read_to_string(format!("/proc/{pid}/stat")) {
+            Ok(text) => text,
+            Err(_gone) => {
+                return Some(ChildFrozenForTheRootHandler {
+                    pid,
+                });
+            }
+        };
+        // What: the state letter after the command's bracketed name in the process record.
+        // Why:  `T` is a stopped process and `t` a tracing stop, both of which will not run until continued.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const state = record.slice(record.lastIndexOf(')') + 2, record.lastIndexOf(')') + 3);
+        // ```
+        let state: Option<&str> = record
+            .rsplit_once(')')
+            .and_then(|(_before, after)| return after.split_whitespace().next());
+        if matches!(state, Some("T") | Some("t")) {
+            return Some(ChildFrozenForTheRootHandler {
+                pid,
+            });
+        }
+        if matches!(state, Some("Z") | Some("X") | None) {
+            return None;
+        }
+        assert!(
+            started.elapsed() < WAIT,
+            "the child did not stop for the root handler pass before the bound"
+        );
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
+/// What:
 ///  `fn output_of_the_started_child(child: Child) -> Output` waits for a child this file started itself and answers
 ///  its status and both streams.
 /// Why:
@@ -882,6 +979,34 @@ impl Fixture {
         }
     }
 
+    /// What:
+    ///  Run one pass of the real root handler while `child` is frozen,
+    ///  so no instruction of the child reads the installed root half during the swap.
+    /// Why:
+    ///  A control that planted an old root half there must have it stand for every look the child makes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const frozen = freezeChild(child);
+    /// try { runTheRealHandler(); } finally { frozen.release(); }
+    /// ```
+    pub(super) fn run_the_real_handler_while_the_child_is_frozen(
+        &self,
+        child: &Child,
+    ) {
+        // What: the freeze is held across the handler call, and its drop continues the child after the old file is back.
+        // Why:  the handler's own drop restores the planted root half before this guard continues the child.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // using frozen = freezeTheChild(child);
+        // this.runTheRealHandler();
+        // ```
+        let _frozen: Option<ChildFrozenForTheRootHandler> =
+            freeze_the_child_for_the_root_handler(child);
+        self.run_the_real_handler();
+    }
+
     /// Serve the real handler until this test's add child ends.
     pub(super) fn serve_the_real_handler_until_end(
         &self,
@@ -892,7 +1017,7 @@ impl Fixture {
             if the_child_has_ended_without_reaping(child) {
                 return;
             }
-            self.run_the_real_handler();
+            self.run_the_real_handler_while_the_child_is_frozen(child);
             std::thread::sleep(POLL);
         }
         panic!("the add did not end before the bound while the real handler served it");
@@ -910,7 +1035,7 @@ impl Fixture {
             if the_child_has_ended_without_reaping(child) {
                 return None;
             }
-            self.run_the_real_handler();
+            self.run_the_real_handler_while_the_child_is_frozen(child);
             let now: String = waiting_text(until);
             if !now.is_empty() && now != previous {
                 return Some(now);
@@ -4279,7 +4404,7 @@ fn wait_for_waiting_change(
 ) -> String {
     let started: Instant = Instant::now();
     loop {
-        fixture.run_the_real_handler();
+        fixture.run_the_real_handler_while_the_child_is_frozen(child);
         let now: String = waiting_text(until);
         if !now.is_empty() && now != previous {
             return now;
@@ -4309,7 +4434,7 @@ fn wait_for_the_capture_hold_serving_the_handler(
 ) -> String {
     let started: Instant = Instant::now();
     loop {
-        fixture.run_the_real_handler();
+        fixture.run_the_real_handler_while_the_child_is_frozen(child);
         let waiting: String =
             std::fs::read_to_string(release.with_extension("waiting")).unwrap_or_default();
         if !waiting.is_empty() {
@@ -5040,7 +5165,7 @@ impl Fixture {
                     until.display()
                 );
             }
-            self.run_the_real_handler();
+            self.run_the_real_handler_while_the_child_is_frozen(child);
             let now: String = waiting_text(until);
             if !now.is_empty() && now != previous {
                 return now;

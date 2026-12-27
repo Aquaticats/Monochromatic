@@ -42,7 +42,7 @@ use std::collections::VecDeque;
 /// ```ts
 /// class History { #limit: number; #moments = 0; #lines: Float32Array[] = []; }
 /// ```
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct History {
     /// How many moments are kept.
     limit: usize,
@@ -119,6 +119,26 @@ impl History {
         for readings in &mut self.lines[written..] {
             Self::add(readings, f32::NAN, self.limit);
         }
+    }
+
+    /// What:
+    ///     Writes the readings of the newest moment once more,
+    ///     in place of those it has.
+    ///     Without any moment it is the first one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// replaceTheNewest(values: Iterable<number | undefined>): void
+    /// ```
+    pub fn replace_the_newest(
+        &mut self,
+        values: impl IntoIterator<Item = Option<f64>>,
+    ) {
+        for readings in &mut self.lines {
+            readings.pop_back();
+        }
+        self.moments = self.moments.saturating_sub(1);
+        self.push(values);
     }
 
     /// Adds one reading and lets the oldest go when there are too many.

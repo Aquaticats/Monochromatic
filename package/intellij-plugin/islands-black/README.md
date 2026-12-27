@@ -1,5 +1,11 @@
 # Islands Black
 
+> **Quiet** since 2026-12-26.
+> It works and stays in the workspace,
+> but nobody starts work on it unasked.
+> What a shared change breaks in it is repaired.
+> [What quiet means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#quiet).
+
 OLED black variant of the JetBrains Islands Dark theme for IntelliJ-based IDEs.
 
 Extends Islands Dark by overriding its four base gray tokens (`gray-10` through `gray-40`) to `#000000`,

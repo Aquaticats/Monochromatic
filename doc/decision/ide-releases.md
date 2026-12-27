@@ -84,9 +84,11 @@ Facts that constrain the design:
 and on `workflow_dispatch` with a `dry-run` boolean that defaults to true.
 The detect job is the music player's detect job with the IDE's manifest:
 it compares the `[package]` `version` before and after the push and builds only when it changed.
-The version must be plain `MAJOR.MINOR.PATCH`,
-and a push may not lower it (compared with `sort --version-sort`,
-so `0.9.0` to `0.10.0` is an increase).
+The version must be `MAJOR.MINOR.PATCH`,
+or `MAJOR.MINOR.PATCH-alpha.N` since 2026-12-27,
+and a push may not lower it
+(`0.9.0` to `0.10.0` is an increase,
+and so is `0.10.0-alpha.1` to `0.10.0`).
 The music player's cap of 99 on minor and patch is not carried over:
 it exists for the Android `versionCode`.
 

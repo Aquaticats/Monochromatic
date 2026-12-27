@@ -1,0 +1,74 @@
+import { Arranging } from "arranging.slint";
+import { Theme } from "theme.slint";
+
+// Says at the bottom of the window what a person did just now, and takes it back. It follows the snackbar of Material
+// Design 3 in what it does: one short sentence, one action, nothing that has to be answered, and it leaves by itself.
+// It never takes the keyboard away from the graphs. Undo is also in the menu and on Ctrl+Z, before and after.
+export component Snackbar inherits Rectangle {
+    // Material Design 3 asks for 4 to 10 seconds. The longest leaves time to read it, to think and to reach the button.
+    property <duration> stays: 10s;
+    property <bool> has-pointer: around.has-hover || undo.has-hover;
+    // The size every target of a finger or a pointer has at least.
+    property <length> target: 48px;
+
+    preferred-width: said.preferred-width + undo.width + 40px;
+    height: self.target;
+    border-radius: 6px;
+    // The other way round than the page, so it does not look like a graph.
+    background: Theme.mark;
+
+    // Time stands still under the pointer: whoever is about to click is not to be hurried.
+    leaving := Timer {
+        interval: root.stays;
+        running: !root.has-pointer;
+        triggered => { Arranging.forget-message(); }
+    }
+    // Another change with the same words is another message.
+    property <int> number: Arranging.message-number;
+    changed number => { leaving.restart(); }
+
+    around := TouchArea { }
+
+    said := Text {
+        x: 16px;
+        width: parent.width - undo.width - 24px;
+        height: parent.height;
+        text: Arranging.message;
+        color: Theme.on-mark;
+        font-size: Theme.text-size;
+        vertical-alignment: center;
+        overflow: elide;
+        // Only the sentence is read out by itself. Everything inside of a region like this is, and the last of it cuts off
+        // the rest: with the button in it, a screen reader said "Undo" and not what had happened.
+        accessible-live-region: polite;
+    }
+    undo := TouchArea {
+        x: parent.width - self.width;
+        width: max(root.target, undo-text.preferred-width + 32px);
+        height: root.target;
+        mouse-cursor: pointer;
+        accessible-role: button;
+        accessible-label: "Undo: " + Arranging.message;
+        accessible-action-default => { Arranging.take-message-back(); }
+        clicked => { Arranging.take-message-back(); }
+
+        Rectangle {
+            x: 6px;
+            y: 8px;
+            width: parent.width - 12px;
+            height: parent.height - 16px;
+            border-radius: 4px;
+            border-width: 1px;
+            border-color: Theme.on-mark.with-alpha(undo.has-hover ? 1 : 0.4);
+            background: undo.pressed ? Theme.on-mark.with-alpha(0.2) : transparent;
+        }
+        undo-text := Text {
+            // The button has a longer name of its own.
+            accessible-role: none;
+            text: "Undo";
+            color: Theme.on-mark;
+            font-size: Theme.text-size;
+            font-weight: 700;
+        }
+    }
+}

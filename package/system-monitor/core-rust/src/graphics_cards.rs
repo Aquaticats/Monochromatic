@@ -11,17 +11,19 @@
 //! export class GraphicsCards { names(): Map<string, string>; read(sheet: Sheet): void }
 //! ```
 
-/// The description of a line and the places of the groups.
+/// The description of a line and the place of its first graph.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type FirstGraph, type Line, type Unit, place } from './a_line.ts';
+/// import { type FirstGraph, FirstPlace, type Line, Part, Shows, type Unit } from './a_line.ts';
 /// ```
 use crate::a_line::{
     FirstGraph,
+    FirstPlace,
     Line,
+    Part,
+    Shows,
     Unit,
-    place,
 };
 /// The number after names that are there more than once.
 ///
@@ -30,6 +32,16 @@ use crate::a_line::{
 /// import { tellApart } from './equal_names.ts';
 /// ```
 use crate::equal_names::tell_apart;
+/// The kernel's files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type KernelFolders, numberIn } from './folders_of_the_kernel.ts';
+/// ```
+use crate::folders_of_the_kernel::{
+    KernelFolders,
+    number_in,
+};
 /// What adding up memory gives.
 ///
 /// In TS you'd write (pseudocode):
@@ -148,6 +160,7 @@ impl GraphicsCards {
     ///     `None` from the crate means the driver does not tell.
     pub fn read(
         &mut self,
+        folders: &KernelFolders,
         sheet: &mut Sheet,
     ) {
         if self.cards.is_none() {
@@ -169,6 +182,7 @@ impl GraphicsCards {
         };
         for card in cards {
             put(card, &names, sheet);
+            put_memory_use(&card.pci().to_string(), folders, &names, sheet);
         }
     }
 
@@ -255,9 +269,74 @@ fn memory_line(
             key: format!("graphics/{address}/memory"),
             title: format!("{name} memory"),
             stacked: false,
-            place: place::GRAPHICS_MEMORY,
+            starts_hidden: false,
+            place: FirstPlace::of(Part::GraphicsCard, address, Shows::Amount),
         },
     };
+}
+
+/// What:
+///     A line in the graph that shows how busy a card is.
+fn use_line(
+    address: &str,
+    name: &str,
+    about: String,
+    what: &str,
+    line_name: &str,
+) -> Line {
+    return Line {
+        key: format!("graphics/{address}/{what}"),
+        name: line_name.to_string(),
+        about,
+        unit: Unit::Percent,
+        adds_up_to: None,
+        shares_of_the_whole: 1,
+        is_used_space: false,
+        is_headline: false,
+        first_graph: FirstGraph {
+            key: format!("graphics/{address}/use"),
+            title: format!("{name} use"),
+            stacked: false,
+            starts_hidden: false,
+            place: FirstPlace::of(Part::GraphicsCard, address, Shows::Use),
+        },
+    };
+}
+
+/// What:
+///     How busy the memory of a card is,
+///     which AMD's driver writes into a file of its own.
+/// Why:
+///     It tells whether the memory holds the card back.
+///     The clock speed of the memory does not:
+///     with several screens it stays at its highest step while the card has nothing to do.
+///     `sysinfo` does not read it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const putMemoryUse = ({ address, folders, names, sheet }: Args): void => ...;
+/// ```
+fn put_memory_use(
+    address: &str,
+    folders: &KernelFolders,
+    names: &CardNames,
+    sheet: &mut Sheet,
+) {
+    let file: std::path::PathBuf = folders
+        .sys
+        .join(format!("bus/pci/devices/{address}/mem_busy_percent"));
+    // Other makers have no such file.
+    let Some(busy) = number_in(&file) else {
+        return;
+    };
+    let (name, about): (String, String) = names.get(address).cloned().unwrap_or_default();
+    sheet.put(
+        use_line(address, &name, about, "memory-use", "Memory"),
+        Reading {
+            value: busy,
+            top: Some(WHOLE),
+        },
+    );
 }
 
 /// The lines of one card.
@@ -270,22 +349,7 @@ fn put(
     let (name, about): (String, String) = names.get(&address).cloned().unwrap_or_default();
     if let Some(usage) = card.usage() {
         sheet.put(
-            Line {
-                key: format!("graphics/{address}/use"),
-                name: "In use".to_string(),
-                about: about.clone(),
-                unit: Unit::Percent,
-                adds_up_to: None,
-                shares_of_the_whole: 1,
-                is_used_space: false,
-                is_headline: false,
-                first_graph: FirstGraph {
-                    key: format!("graphics/{address}/use"),
-                    title: format!("{name} use"),
-                    stacked: false,
-                    place: place::GRAPHICS_USE,
-                },
-            },
+            use_line(&address, &name, about.clone(), "use", "In use"),
             Reading {
                 value: f64::from(usage),
                 top: Some(WHOLE),

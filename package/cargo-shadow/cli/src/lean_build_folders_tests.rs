@@ -413,6 +413,36 @@ fn ten_thousand_fixture_folders_are_judged_and_set_aside_in_under_a_minute() {
     let generous: u64 = FREE_SPACE_BOUND_BYTES + GIB;
     let free_room = move || return Some(generous);
     let deadline = Deadline::after(Duration::from_secs(120));
+    // The control beside the measured run: a tenth of the folders judged alone, so the comparison follows this machine's speed.
+    let control_base: PathBuf = root.path().join("control-base");
+    let control_count: usize = count / 10;
+    for index in 0..control_count {
+        let shard: String = format!("{:02x}", index % 256);
+        let key: String = format!("{:014x}", index);
+        let profile: PathBuf = control_base.join(&shard).join(&key).join("debug");
+        fs::create_dir_all(&profile).expect("control profile directory");
+        fs::write(profile.join(BUILD_LOCK), b"").expect("control build lock");
+    }
+    let control_trees: Vec<Tree> = trees_of(&control_base);
+    let control_environment: GuardEnvironment = real_environment();
+    let control_generous: u64 = FREE_SPACE_BOUND_BYTES + GIB;
+    let control_free_room = move || return Some(control_generous);
+    let control_started: Instant = Instant::now();
+    let control = start_build_folders(FolderCollectionRequest {
+        owners: &Default::default(),
+        base: &control_base,
+        trees: &control_trees,
+        age_bar_seconds: DAY_SECONDS,
+        environment: &control_environment,
+        now,
+        drive_total_bytes: fixture_drive_size(),
+        free_room: Box::new(control_free_room),
+        dry_run: false,
+        deadline: &deadline,
+        deleter: None,
+    });
+    let control_elapsed: Duration = control_started.elapsed();
+    let _ = control.job.expect("the control background job").finish();
     let started: Instant = Instant::now();
     let fast = start_build_folders(FolderCollectionRequest {
         owners: &Default::default(),
@@ -428,10 +458,13 @@ fn ten_thousand_fixture_folders_are_judged_and_set_aside_in_under_a_minute() {
         deleter: None,
     });
     let elapsed: Duration = started.elapsed();
-    eprintln!("measured {count} fixture folders judged and set aside in {elapsed:?}");
+    eprintln!(
+        "measured {count} fixture folders judged and set aside in {elapsed:?}, beside {control_count} in {control_elapsed:?}"
+    );
+    let scaled_control: Duration = control_elapsed * (count as u32 / control_count as u32);
     assert!(
-        elapsed < Duration::from_secs(60),
-        "judging and setting aside {count} folders took {elapsed:?}"
+        elapsed < scaled_control * 2,
+        "judging and setting aside {count} folders took {elapsed:?}, more than twice the control run's {control_elapsed:?} for {control_count} scaled to the count ({scaled_control:?})"
     );
     let finished = fast.job.expect("the background job").finish();
     let collection: FolderCollection = finished.collection;

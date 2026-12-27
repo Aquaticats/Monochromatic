@@ -363,8 +363,29 @@ fn a_command_in_an_unmounted_clone_asks_for_the_mount_and_refuses_when_it_cannot
         !slot.join("plain.txt").exists(),
         "the bare folder below the mount shows no tracked file"
     );
-    let ran: Output =
-        fixture.run_wrapper_at_with_handler(slot.as_path(), &["status", "--porcelain"]);
+    let clone: String = fixture.clone(name);
+    let before_request: String = fixture.intent_value(clone.as_str());
+    assert!(
+        before_request.ends_with(":mount"),
+        "the add left its mount request: {before_request}"
+    );
+    let mut command: Command =
+        fixture.wrapper_command_at(slot.as_path(), &["status", "--porcelain"]);
+    let child: Child = spawn_owned(&mut command).expect("the command in the bare folder starts");
+    fixture.wait_without_serving_the_handler("the command writes its own mount request", &|| {
+        return fixture.intent_value(clone.as_str()) != before_request;
+    });
+    let requested: String = fixture.intent_value(clone.as_str());
+    assert!(
+        requested.ends_with(":mount"),
+        "the command asked for the mount: {requested}"
+    );
+    assert_ne!(
+        requested, before_request,
+        "the command wrote a fresh request nonce"
+    );
+    fixture.serve_the_real_handler_until_end(&child);
+    let ran: Output = output_of_the_started_child(child);
     let said: String = String::from_utf8_lossy(ran.stderr.as_slice()).into_owned();
     let listed: String = String::from_utf8_lossy(ran.stdout.as_slice()).into_owned();
     assert!(ran.status.success(), "the command failed: {said}");
@@ -413,11 +434,25 @@ fn a_command_in_an_unmounted_clone_asks_for_the_mount_and_refuses_when_it_cannot
     );
     assert!(refused_said.contains("is not mounted"), "{refused_said}");
     assert!(refused_said.contains("no file is lost"), "{refused_said}");
+    // What: the line for files in the bare folder names the command that moves them aside whole and mounts the clone.
+    // Why:  the file refusal has its own way forward; `Type the same command again` and `doctor` belong to the empty-folder line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(refused_said).toContain('cancel-worktree-removal');
+    // ```
     assert!(
-        refused_said.contains("Type the same command again"),
+        refused_said.contains("cancel-worktree-removal"),
         "{refused_said}"
     );
-    assert!(refused_said.contains("doctor"), "{refused_said}");
+    assert!(
+        refused_said.contains(blocked_slot.to_string_lossy().as_ref()),
+        "the printed command names the slot's path: {refused_said}"
+    );
+    assert!(
+        refused_said.contains("moves those files aside whole and mount"),
+        "{refused_said}"
+    );
     assert!(
         !fixture.mounted_at(blocked_slot.as_path()),
         "no mount covered the stray entry"
@@ -427,6 +462,106 @@ fn a_command_in_an_unmounted_clone_asks_for_the_mount_and_refuses_when_it_cannot
         b"kept\n",
         "the stray entry was not changed"
     );
+    // What: the printed command, read from between the backticks the refusal prints it in.
+    // Why:  running the exact text the person reads proves the way forward it names works.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const printed = refused_said.split('Type `')[1].split('`')[0];
+    // ```
+    let printed_start: usize = refused_said
+        .find("Type `")
+        .expect("the refusal prints the command after Type")
+        + "Type `".len();
+    let printed_end: usize = refused_said[printed_start..]
+        .find('`')
+        .expect("the printed command ends at a backtick")
+        + printed_start;
+    let printed: &str = &refused_said[printed_start..printed_end];
+    assert!(
+        printed.starts_with("git monochromatic-git-policy-cli cancel-worktree-removal -- "),
+        "the printed command is the cancel command: {printed}"
+    );
+    // What: a shell that runs the printed command from the main checkout with the fixture's environment.
+    // Why:  the refusal tells the person to type it from there, and the handler must answer its mount request.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const child = spawnOwned(bash, ['-c', printed], { cwd: fixture.root, env: fixtureEnvironment });
+    // await fixture.serveTheRealHandlerUntilEnd(child);
+    // ```
+    let mut shell: Command = Command::new("/bin/bash");
+    shell
+        .current_dir(fixture.root.as_path())
+        .env_clear()
+        .env(
+            "PATH",
+            format!("{}:/usr/bin:/bin", fixture.bin_folder().display()),
+        )
+        .env("HOME", fixture.home_folder())
+        .env("XDG_RUNTIME_DIR", fixture.runtime_folder())
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env(
+            "GIT_CONFIG_GLOBAL",
+            crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG,
+        )
+        .env("GIT_AUTHOR_NAME", "Fixture")
+        .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
+        .env("GIT_COMMITTER_NAME", "Fixture")
+        .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .args(["-c", printed]);
+    // What: the shell running the printed command, started in a group of its own so its pattern stands.
+    // Why:  the arm owns this child and ends it however the arm ends.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const running = spawnOwned(&shell);
+    // ```
+    let running: Child = spawn_owned(&mut shell).expect("the printed command starts");
+    fixture.serve_the_real_handler_until_end(&running);
+    let cancelled: Output = output_of_the_started_child(running);
+    let cancelled_said: String = String::from_utf8_lossy(cancelled.stderr.as_slice()).into_owned();
+    assert!(cancelled.status.success(), "{cancelled_said}");
+    assert!(
+        fixture.mounted_at(blocked_slot.as_path()),
+        "the printed cancel command mounts the clone at its slot: {cancelled_said}"
+    );
+    // What: the kept folder the cancel command names in its report.
+    // Why:  the stray file moved there whole and is not hidden inside the mounted clone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folder = cancelled_said.split('were moved to ')[1].split(', where')[0];
+    // ```
+    let kept_start: usize = cancelled_said
+        .find("were moved to ")
+        .expect("the cancel report names the kept folder")
+        + "were moved to ".len();
+    let kept_end: usize = cancelled_said[kept_start..]
+        .find(", where")
+        .expect("the kept folder's path ends before the report's next words")
+        + kept_start;
+    let kept: PathBuf = PathBuf::from(&cancelled_said[kept_start..kept_end]);
+    assert_eq!(
+        std::fs::read(kept.join("stranger.txt").as_path())
+            .expect("the stray entry is kept in the named folder"),
+        b"kept\n",
+        "the stray entry was moved aside whole"
+    );
+    assert!(
+        !blocked_slot.join("stranger.txt").exists(),
+        "the bare folder's stray entry no longer stands before the mounted clone"
+    );
+    // What: remove the fixture's kept folder after its file was checked.
+    // Why:  the next control on this guest expects the checkout's trash parent to hold only its own kept folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // rmSync(kept, { recursive: true });
+    // ```
+    std::fs::remove_dir_all(kept.as_path()).expect("the fixture's kept folder goes");
     fixture.clear_the_slot(blocked);
 }
 

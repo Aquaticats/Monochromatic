@@ -65,7 +65,7 @@ use crate::voyage_api::{
 /// Why:
 ///     The JSON names `model`,
 ///     `input` and `truncation` exactly,
-///     and deliberately has no `input_type` because this tool embeds passages themselves.
+///     and deliberately has no `input_type` because this tool embeds places themselves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -75,7 +75,7 @@ use crate::voyage_api::{
 struct EmbeddingRequest<'a> {
     /// The model name every vector in the answer belongs to.
     model: &'static str,
-    /// The passage texts in the order the answer's indexes refer to.
+    /// The place texts in the order the answer's indexes refer to.
     input: &'a [&'a str],
     /// False asks Voyage to refuse an over-long text rather than silently cut it.
     truncation: bool,

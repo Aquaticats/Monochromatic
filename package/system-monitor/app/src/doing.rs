@@ -78,12 +78,18 @@ pub enum Doing {
     Moving {
         /// Where the pointer is.
         at: Spot,
+        /// Whether nothing was selected before,
+        /// so nothing is afterwards either.
+        is_selected_for_this: bool,
     },
     /// The selected graphs are being resized.
     Resizing {
         /// The graph whose corner is dragged.
         id: i32,
-        /// Its size in tenths if it were let go now.
+        /// Its size in twelfths if it were let go now.
         size: (u8, u8),
+        /// Whether nothing was selected before,
+        /// so nothing is afterwards either.
+        is_selected_for_this: bool,
     },
 }

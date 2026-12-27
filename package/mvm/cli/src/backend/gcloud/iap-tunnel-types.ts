@@ -31,6 +31,13 @@ export type TunnelState = {
 };
 
 /**
+ WebSocket close code IAP sends when it does not know the instance yet
+ (Google Cloud IAP troubleshooting FAQ, error codes 4047; seen on real machines
+ on 2026-12-26).
+ */
+export const IAP_LOOKUP_FAILED_CLOSE_CODE = 4_047;
+
+/**
  The tunnel server refused the token, or closed or failed the handshake.
 
  @internal
@@ -40,6 +47,50 @@ export class IapTunnelRefusedError extends Error {
    Name a log prints beside the words.
    */
   override readonly name = 'IapTunnelRefusedError';
+
+  /**
+   WebSocket close code when the server closed the connection, or absent.
+   */
+  readonly closeCode?: number;
+
+  /**
+   Binds a refusal to the close code the server sent, when any.
+
+   @param message - words describing the refusal
+
+   @param options - cause and WebSocket close code, when any
+   */
+  constructor(
+    message: string,
+    options?: {
+      readonly cause?: unknown;
+      readonly closeCode?: number;
+    },
+  ) {
+    super(
+      message,
+      options?.cause === undefined ? undefined : { cause: options.cause, },
+    );
+    if (options?.closeCode !== undefined)
+      this.closeCode = options.closeCode;
+  }
+}
+
+/**
+ Whether a failure is IAP's close saying it does not know the instance yet.
+
+ @param error - failure to inspect
+
+ @returns whether it carries close code 4047
+
+ @example
+ ```ts
+ isIapLookupFailedError(new IapTunnelRefusedError('x', { closeCode: 4047 })); // true
+ ```
+ */
+export function isIapLookupFailedError(error: unknown,): boolean {
+  return (error instanceof IapTunnelRefusedError)
+    && (error.closeCode === IAP_LOOKUP_FAILED_CLOSE_CODE);
 }
 
 /**
@@ -82,6 +133,14 @@ export type IapTunnelOptions = {
    Longest the first handshake may take.
    */
   readonly connectTimeoutMs?: number;
+  /**
+   Delay before asking again when IAP does not know the instance yet.
+   */
+  readonly notKnownRetryPauseMs?: number;
+  /**
+   Longest all asks may last while IAP does not know the instance yet.
+   */
+  readonly notKnownRetryBoundMs?: number;
   /**
    Delay before the first reconnect try.
    */

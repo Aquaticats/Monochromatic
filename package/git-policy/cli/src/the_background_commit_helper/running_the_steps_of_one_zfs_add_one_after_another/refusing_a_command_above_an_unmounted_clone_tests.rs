@@ -26,12 +26,30 @@ use super::super::unfinished_add_recovery_slots::Standing;
 use crate::converting_the_main_checkout::single_owner_claim::BusyOwner;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::record_naming;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_folder::REQUESTS_FOLDER_NAME;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::{
+    publish_under,
+    record_naming,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
+    binding_name,
+    claim_prefix,
+    home_folder,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_arguments::{
+    CancelInvocation,
+    parse_cancel_arguments,
+};
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::a_printed_command_and_its_words::{
+    command_of,
+    the_words,
+};
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::ffi::OsString;
+use std::os::unix::ffi::OsStringExt as _;
 use std::path::{
     Path,
     PathBuf,
@@ -98,6 +116,7 @@ impl UnmountedCloneSeams for StandIn {
                 MountBack::ClaimHeldByAnother(_) => {
                     *self.waited.borrow_mut() = true;
                 }
+                MountBack::RemovedWhileWaiting => {}
             }
             return Ok(next);
         }
@@ -231,6 +250,24 @@ impl MountWaitClock for FakeClock {
     }
 }
 
+/// Feed the cancel command a printed line shows to the real parser.
+fn assert_cancel_command_parses_to_slot(
+    line: &str,
+    slot: &str,
+) {
+    let command: String = command_of(
+        line,
+        "git monochromatic-git-policy-cli cancel-worktree-removal ",
+    );
+    let words: Vec<Vec<u8>> =
+        the_words(command.as_str()).expect("the printed command reads as shell words");
+    let arguments: Vec<OsString> = words.into_iter().skip(3).map(OsString::from_vec).collect();
+    match parse_cancel_arguments(arguments.as_slice()) {
+        Ok(CancelInvocation::Cancel(request)) => assert_eq!(request.slot, slot, "{line}"),
+        other => panic!("the printed cancel command {command:?} did not parse: {other:?}"),
+    }
+}
+
 /// A mounted clone runs as usual,
 /// and asks for nothing.
 #[test]
@@ -306,6 +343,9 @@ fn an_unmounted_clone_beside_a_live_removal_is_refused_in_one_line() {
     assert!(line.contains("is not mounted"), "{line}");
     assert!(line.contains("no file is lost"), "{line}");
     assert!(line.contains("process 77"), "{line}");
+    assert!(line.contains("destruction plan"), "{line}");
+    assert!(!line.contains("A live removal"), "{line}");
+    assert_cancel_command_parses_to_slot(line.as_str(), "topic");
     assert!(line.contains("Type the same command again"), "{line}");
     assert!(line.contains("doctor"), "{line}");
     assert!(line.contains("cancel-worktree-removal"), "{line}");
@@ -467,6 +507,7 @@ fn files_in_the_bare_folder_are_named_with_the_command_that_moves_them_aside() {
         line.contains("moves those files aside whole and mount"),
         "{line}"
     );
+    assert_cancel_command_parses_to_slot(line.as_str(), "topic");
     assert!(!*requested.borrow(), "no mount request is written");
     assert!(!*waited.borrow(), "nothing is waited for");
     assert!(entered.borrow().is_none());
@@ -609,6 +650,125 @@ fn a_wait_after_a_few_seconds_says_what_it_waits_for() {
     assert_eq!(notes.len(), 1, "{notes:?}");
     assert!(notes[0].contains("waits until the worktree"), "{notes:?}");
     assert!(notes[0].contains("process 88"), "{notes:?}");
+    remove(root.as_path());
+}
+
+/// A mount that lands between the first look and the listing answers as usual.
+#[test]
+fn a_mount_landing_between_the_look_and_the_listing_runs_as_usual() {
+    let (common, slot, root, record) = a_case("mount-between-look-and-list");
+    let (mut seams, requested, waited, entered) = a_stand_in(None, Some(7));
+    seams.cwd_on_mounted_device = false;
+    seams.files = Some((vec![OsString::from("plain.txt")], false));
+    seams.mount_script = RefCell::new(VecDeque::from([None, Some(7)]));
+    let standing: Standing = standing_at_an_unmounted_clone(
+        common.as_path(),
+        "topic",
+        &record,
+        slot.as_path(),
+        Some(slot.as_path()),
+        &seams,
+    );
+    assert_eq!(standing, Standing::Usual);
+    assert!(!*requested.borrow(), "the mount needs no request");
+    assert!(!*waited.borrow());
+    assert_eq!(
+        entered.borrow().as_deref(),
+        Some(slot.as_path()),
+        "the shell enters the mounted folder"
+    );
+    remove(root.as_path());
+}
+
+/// A binding record gone or naming another clone when the claim is held refuses in one line.
+#[test]
+fn a_removed_worktree_during_the_wait_is_refused_in_one_line() {
+    let (common, slot, root, record) = a_case("removed-while-wait");
+    let (mut seams, requested, waited, entered) = a_stand_in(None, None);
+    seams.request_script = RefCell::new(VecDeque::from([MountBack::RemovedWhileWaiting]));
+    let Standing::Refused(line): Standing = standing_at_an_unmounted_clone(
+        common.as_path(),
+        "topic",
+        &record,
+        slot.as_path(),
+        Some(slot.as_path()),
+        &seams,
+    ) else {
+        panic!("a removed worktree must be refused");
+    };
+    assert_eq!(line.lines().count(), 1, "{line}");
+    assert!(line.contains("removed while the command waited"), "{line}");
+    assert!(!*requested.borrow(), "no mount request was made");
+    assert!(!*waited.borrow());
+    assert!(entered.borrow().is_none());
+    remove(root.as_path());
+}
+
+/// The live request reads the binding record again once the claim is held and finds it gone.
+#[test]
+fn a_live_mount_request_reports_the_record_gone_without_a_request_record() {
+    let (common, slot, root, record) = a_case("live-record-gone");
+    let home: PathBuf = home_folder(common.as_path());
+    std::fs::create_dir_all(home.as_path()).expect("the claim folder");
+    let live: LiveTheUnmountedClone = LiveTheUnmountedClone;
+    let answer: MountBack = <LiveTheUnmountedClone as UnmountedCloneSeams>::request_mount_back(
+        &live,
+        common.as_path(),
+        "topic",
+        &record,
+        slot.as_path(),
+    )
+    .expect("the missing record is an answer");
+    assert!(
+        matches!(answer, MountBack::RemovedWhileWaiting),
+        "the record is gone after the claim: {answer:?}"
+    );
+    assert!(
+        !common.join(REQUESTS_FOLDER_NAME).exists(),
+        "no request record was left"
+    );
+    let after: crate::converting_the_main_checkout::single_owner_claim::ClaimOutcome =
+        crate::converting_the_main_checkout::single_owner_claim::take_claim(
+            home.as_path(),
+            claim_prefix("topic").as_os_str(),
+        )
+        .expect("the claim can be taken after the answer");
+    let _claim = match after {
+        crate::converting_the_main_checkout::single_owner_claim::ClaimOutcome::Held(claim) => claim,
+        other => panic!("the claim was released: {other:?}"),
+    };
+    remove(root.as_path());
+}
+
+/// The live request reads the binding record again once the claim is held and finds another clone.
+#[test]
+fn a_live_mount_request_reports_another_clone_without_a_request_record() {
+    let (common, slot, root, record) = a_case("live-record-other");
+    let mut other: BindingRecord = record.clone();
+    other.clone_dataset = String::from("tank/monochromatic-git-worktree-clone-datasets/two");
+    publish_under(common.as_path(), &other, "topic");
+    let home: PathBuf = home_folder(common.as_path());
+    assert!(
+        home.join(binding_name("topic")).is_file(),
+        "the other clone's record is filed"
+    );
+    let live: LiveTheUnmountedClone = LiveTheUnmountedClone;
+    let answer: MountBack = <LiveTheUnmountedClone as UnmountedCloneSeams>::request_mount_back(
+        &live,
+        common.as_path(),
+        "topic",
+        &record,
+        slot.as_path(),
+    )
+    .expect("another clone's record is an answer");
+    assert!(
+        matches!(answer, MountBack::RemovedWhileWaiting),
+        "the record names another clone: {answer:?}"
+    );
+    assert!(
+        !common.join(REQUESTS_FOLDER_NAME).exists(),
+        "no request record was left"
+    );
     remove(root.as_path());
 }
 

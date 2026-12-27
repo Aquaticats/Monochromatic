@@ -25,24 +25,39 @@ use crate::known_lines::KnownLines;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Line, type Unit } from '@monochromatic-dev/system-monitor';
+/// import { type FirstPlace, type Line, type Unit } from '@monochromatic-dev/system-monitor';
 /// ```
 use monochromatic_system_monitor::{
+    FirstPlace,
     Line,
     Unit,
 };
+/// What:
+///     `HashMap` finds a value by its key and `HashSet` remembers which values it holds,
+///     both in the same time however many there are.
+/// Why:
+///     A computer with many threads has hundreds of lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `Map` and `Set`.
+/// ```
+use std::collections::{
+    HashMap,
+    HashSet,
+};
 
 /// How wide a graph is at first,
-/// in tenths of the page.
+/// in twelfths of the page.
 pub const FIRST_WIDTH: u8 = 2;
 
 /// How high a graph is at first,
-/// in tenths of the page.
+/// in twelfths of the page.
 pub const FIRST_HEIGHT: u8 = 1;
 
 /// The widest and highest a graph can be:
 /// the whole page.
-pub const WHOLE_PAGE: u8 = 10;
+pub const WHOLE_PAGE: u8 = 12;
 
 /// What:
 ///     One graph of the page.
@@ -76,9 +91,9 @@ pub struct Graph {
     pub is_total: bool,
     /// Whether its lines are drawn on top of each other.
     pub is_stacked: bool,
-    /// The width in tenths of the page.
+    /// The width in twelfths of the page.
     pub width: u8,
-    /// The least height in tenths of the page.
+    /// The least height in twelfths of the page.
     /// A higher neighbour in the same row stretches it.
     pub height: u8,
     /// Whether a person put it away.
@@ -203,19 +218,6 @@ impl Arrangement {
         return id;
     }
 
-    /// Whether a line is in one of the graphs.
-    fn has(
-        &self,
-        line: &Line,
-    ) -> bool {
-        for graph in &self.graphs {
-            if graph.keys().contains(&&line.key) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     /// What:
     ///     Takes lines out of a graph that count something else than its first line does.
     ///     The answer says whether there were any.
@@ -258,17 +260,41 @@ impl Arrangement {
         known: &KnownLines,
     ) -> bool {
         let mut has_changed: bool = self.take_strangers_out(known);
+        // The lines that have a graph. To ask every graph about every line would take the square of their number,
+        // and the window asks for all of this several times while it opens.
+        let mut placed: HashSet<String> = HashSet::new();
+        for graph in &self.graphs {
+            for key in graph.keys() {
+                placed.insert(key.clone());
+            }
+        }
+        // The same lines by the graph they start in.
+        let mut companions: HashMap<&str, Vec<&String>> = HashMap::new();
         for line in known.all() {
-            if self.has(line) {
+            if placed.contains(&line.key) {
+                // `entry` finds the list of a graph, new or not.
+                companions
+                    .entry(&line.first_graph.key)
+                    .or_default()
+                    .push(&line.key);
+            }
+        }
+        for line in known.all() {
+            // `insert` says whether the line is new.
+            if !placed.insert(line.key.clone()) {
                 continue;
             }
             has_changed = true;
-            if self.join_companions(line, known) {
+            let family: &mut Vec<&String> = companions.entry(&line.first_graph.key).or_default();
+            let has_joined: bool = self.join_companions(line, family);
+            family.push(&line.key);
+            if has_joined {
                 continue;
             }
             // Behind the last graph that belongs in front of it.
             let mut place: usize = 0;
-            let mut first_place: u32 = 0;
+            // `FirstPlace::default()` is the smallest place there is.
+            let mut first_place: FirstPlace = FirstPlace::default();
             for (position, graph) in self.graphs.iter().enumerate() {
                 // A line can be found later than the others, like that of a sensor that answers late.
                 // Until then its graph stays with the one before it, where the settings file has it.
@@ -290,7 +316,7 @@ impl Arrangement {
                     is_stacked: line.first_graph.stacked,
                     width: FIRST_WIDTH,
                     height: FIRST_HEIGHT,
-                    is_hidden: false,
+                    is_hidden: line.first_graph.starts_hidden,
                     span: None,
                 },
             );
@@ -310,21 +336,15 @@ impl Arrangement {
     fn join_companions(
         &mut self,
         line: &Line,
-        known: &KnownLines,
+        companions: &[&String],
     ) -> bool {
-        let mut companions: Vec<&String> = Vec::new();
-        for other in known.all() {
-            // A companion that has no graph yet either says nothing about where this one belongs.
-            if other.first_graph.key == line.first_graph.key && self.has(other) {
-                companions.push(&other.key);
-            }
-        }
+        // A companion that has no graph yet either says nothing about where this one belongs, so it is not in the list.
         if companions.is_empty() {
             return false;
         }
         let mut is_taken: bool = false;
         for graph in &mut self.graphs {
-            is_taken |= graph.take_in(&line.key, &companions);
+            is_taken |= graph.take_in(&line.key, companions);
         }
         return is_taken;
     }
@@ -348,13 +368,18 @@ fn unit_of(
 fn first_place_in(
     graph: &Graph,
     known: &KnownLines,
-) -> Option<u32> {
-    let mut place: Option<u32> = None;
+) -> Option<FirstPlace> {
+    let mut place: Option<FirstPlace> = None;
     for key in graph.keys() {
         if let Some(line) = known.get(key) {
-            // `get_or_insert` answers what is there, and puts this place in where nothing is.
-            let earliest: &mut u32 = place.get_or_insert(line.first_graph.place);
-            *earliest = line.first_graph.place.min(*earliest);
+            let earlier: bool = match &place {
+                Some(earliest) => line.first_graph.place < *earliest,
+                None => true,
+            };
+            if earlier {
+                // `clone` copies the place, because the line keeps its own.
+                place = Some(line.first_graph.place.clone());
+            }
         }
     }
     return place;

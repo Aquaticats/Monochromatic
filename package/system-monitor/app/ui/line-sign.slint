@@ -1,0 +1,33 @@
+import { Arranging } from "arranging.slint";
+import { Readings } from "readings.slint";
+import { Theme } from "theme.slint";
+
+// What a line looks like, for the place in front of its name: a short piece with its dashes, or a block of colour for a
+// part of a stack, which is drawn as a filled band.
+export component LineSign inherits Rectangle {
+    in property <int> graph;
+    in property <int> line;
+    in property <bool> is-band;
+
+    property <string> dashes: Readings.sample-outline(self.graph, self.line, self.width, self.height / 2, Arranging.version);
+
+    // One repetition of every pattern fits.
+    width: 14px;
+    height: 8px;
+    if root.is-band: Rectangle {
+        border-radius: 2px;
+        background: Theme.line-color(root.line);
+    }
+    if !root.is-band && root.dashes == "": Rectangle {
+        height: 2px;
+        background: Theme.line-color(root.line);
+    }
+    if !root.is-band && root.dashes != "": Path {
+        width: 100%;
+        height: 100%;
+        fit: preserve;
+        commands: root.dashes;
+        stroke: Theme.line-color(root.line);
+        stroke-width: 2px;
+    }
+}

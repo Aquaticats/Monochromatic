@@ -4,10 +4,12 @@ import { Graph } from "graph.slint";
 import { GraphMenu } from "graph-menu.slint";
 import { ProblemBar } from "problem-bar.slint";
 import { GraphLook, Pointer, Readings } from "readings.slint";
+import { ResetDialog } from "reset-dialog.slint";
 import { RightEdge } from "right-edge.slint";
 import { BottomBar, TopBar } from "selecting-bars.slint";
 import { Settings } from "settings.slint";
 import { SettingsPanel } from "settings-panel.slint";
+import { Snackbar } from "snackbar.slint";
 import { Theme } from "theme.slint";
 import { ValuesUnderPointer } from "values-under-pointer.slint";
 
@@ -16,8 +18,9 @@ export { Arranging, Pointer, Readings, Settings, Theme }
 export component App inherits Window {
     in property <[GraphLook]> graphs;
 
-    title: "Monochromatic System Monitor";
+    title: Readings.is-frozen ? "Frozen: Monochromatic System Monitor" : "Monochromatic System Monitor";
     background: Theme.background;
+    default-font-family: Theme.text-font;
     preferred-width: 1280px;
     preferred-height: 800px;
     min-width: 320px;
@@ -29,6 +32,10 @@ export component App inherits Window {
     property <length> page-width: self.width - Theme.gap - self.right-edge;
     // The bars of selecting cover a part of the page. The graphs keep their sizes, so nothing jumps while a person selects.
     property <length> page-height: self.height - 2 * Theme.gap;
+    // A twelfth of the page with its gap. The gaps come out of the shares: twelve graphs of a twelfth and their eleven gaps
+    // fill the page exactly.
+    property <length> across: (self.page-width + Theme.gap) / Arranging.whole-page;
+    property <length> down: (self.page-height + Theme.gap) / Arranging.whole-page;
     property <length> panel-width: min(self.width, 340px);
     property <length> bar-height: Arranging.is-selecting ? 40px : 0px;
     property <length> problem-height: Settings.problem == "" ? 0px : problem.height;
@@ -127,6 +134,10 @@ export component App inherits Window {
                 Settings.is-open = true;
                 return accept;
             }
+            if event.modifiers.control && !event.modifiers.alt && !event.modifiers.shift && (event.text == "f" || event.text == "F") {
+                Readings.freeze(!Readings.is-frozen);
+                return accept;
+            }
             if event.text == Key.Menu || (event.text == Key.F10 && event.modifiers.shift) {
                 root.show-place(Arranging.menu-place);
                 menu.x = Arranging.menu-place.x + page.content-x + 12px;
@@ -152,7 +163,7 @@ export component App inherits Window {
             vertical-scrollbar-policy: always-off;
             horizontal-scrollbar-policy: always-off;
             content-width: self.visible-width;
-            content-height: max(self.visible-height, graphs.preferred-height + 2 * Theme.gap);
+            content-height: max(self.visible-height, Arranging.rows-height * root.down + Theme.gap);
 
             // The space between the graphs and after the last one. Without a place of its own, an element inside a scrolled
             // page is centred in all of the page, while its percentages count only the part that is seen.
@@ -165,25 +176,19 @@ export component App inherits Window {
                 pointer-event(event) => { root.follow-the-pointer(event, self.mouse-x, self.mouse-y); }
             }
 
-            graphs := FlexboxLayout {
-                x: Theme.gap;
-                y: Theme.gap;
-                width: root.page-width;
-                height: self.preferred-height;
-                alignment: start;
-                spacing: Theme.gap;
-
-                // The gaps come out of the shares: ten graphs of a tenth and their nine gaps fill the page exactly.
-                // A hundredth of a dot less keeps rounding from pushing the last one into the next row.
-                for look in root.graphs: Graph {
-                    look: look;
-                    min-width: self.preferred-width;
-                    max-width: self.preferred-width;
-                    preferred-width: (root.page-width + Theme.gap) * look.width / 10 - Theme.gap - 0.01px;
-                    min-height: self.preferred-height;
-                    preferred-height: (root.page-height + Theme.gap) * look.height / 10 - Theme.gap;
-                    pointer-event(event, x, y) => { root.follow-the-pointer(event, x + graphs.x, y + graphs.y); }
-                }
+            // The program knows where each graph stands, because it has to know what the pointer is at. Each graph works out
+            // its own place from that. A layout here would do the same once more, and again for each graph while they are made.
+            for look in root.graphs: Graph {
+                property <length> left: Theme.gap + look.left * root.across;
+                property <length> top: Theme.gap + look.top * root.down;
+                look: look;
+                steady-width: look.width * root.across - Theme.gap;
+                steady-height: look.height * root.down - Theme.gap;
+                x: round(self.left / 1px) * 1px;
+                y: round(self.top / 1px) * 1px;
+                width: round((self.left + self.steady-width) / 1px) * 1px - self.x;
+                height: round((self.top + self.steady-height) / 1px) * 1px - self.y;
+                pointer-event(event, x, y) => { root.follow-the-pointer(event, x, y); }
             }
 
             if Arranging.doing == Doing.boxing: Rectangle {
@@ -242,7 +247,7 @@ export component App inherits Window {
         text: Settings.problem;
         visible: Settings.problem != "";
     }
-    if Settings.missing != "": ProblemBar {
+    if Settings.missing != "": missing := ProblemBar {
         y: root.height - self.height - root.bar-height;
         width: 100%;
         text: Settings.missing;
@@ -268,6 +273,13 @@ export component App inherits Window {
     }
 
     menu := GraphMenu { }
+
+    // Over the bars that can stand at the bottom.
+    if Arranging.message != "": Snackbar {
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height - 16px - root.bar-height - (Settings.missing == "" ? 0px : problem.height);
+        width: min(root.width - 32px, max(self.preferred-width, 260px));
+    }
 
     if Pointer.graph >= 0 && Arranging.doing == Doing.nothing: ValuesUnderPointer {
         // The settings cover the right side.
@@ -299,6 +311,21 @@ export component App inherits Window {
             color: Theme.on-mark;
             font-size: Theme.text-size;
             font-weight: 600;
+        }
+    }
+
+    // Over everything else.
+    if Arranging.asks-to-reset: ResetDialog {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        height: 100%;
+        closed => {
+            Arranging.asks-to-reset = false;
+            // The settings take the keyboard back themselves.
+            if !Settings.is-open {
+                keys.focus();
+            }
         }
     }
 }

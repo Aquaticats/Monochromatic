@@ -60,6 +60,33 @@ fn this_computer_tells_its_load_and_its_memory() {
     assert_eq!(keys.len(), count);
 }
 
+/// Every graph can take its place at the first look,
+/// although speeds only have a number at the second.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the first look knows every line', () => ...);
+/// ```
+#[test]
+fn the_first_look_knows_every_line() {
+    let kernel: AKernel = AKernel::new();
+    kernel.write("proc/loadavg", "1.00 1.00 1.00 1/1 1\n");
+    kernel.write("proc/vmstat", "pswpin 1\npswpout 1\n");
+    kernel.write(
+        "proc/diskstats",
+        "8 0 sda 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1\n",
+    );
+    kernel.write("sys/block/sda/device/model", "A disk");
+    let mut everything: Everything = Everything {
+        folders: kernel.folders.clone(),
+        ..Everything::default()
+    };
+    let first: usize = everything.read().lines().len();
+    assert!(everything.sheet.knows("disk/sda/read"));
+    assert!(everything.sheet.knows("swap/in"));
+    assert_eq!(everything.read().lines().len(), first);
+}
+
 #[test]
 fn what_is_gone_leaves_a_gap() {
     let kernel: AKernel = AKernel::new();

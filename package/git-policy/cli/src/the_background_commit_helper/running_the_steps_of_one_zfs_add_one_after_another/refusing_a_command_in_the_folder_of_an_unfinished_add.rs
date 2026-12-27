@@ -87,12 +87,21 @@ use super::unfinished_add_recovery_slots::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { LiveTheUnmountedClone, standingAtAnUnmountedClone } from './refusing-a-command-above-an-unmounted-clone';
+/// import { standingAtAnUnmountedClone } from './refusing-a-command-above-an-unmounted-clone';
 /// ```
-use super::refusing_a_command_above_an_unmounted_clone::{
-    LiveTheUnmountedClone,
-    standing_at_an_unmounted_clone,
-};
+use super::refusing_a_command_above_an_unmounted_clone::standing_at_an_unmounted_clone;
+/// Import what that rule asks the real computer.
+/// What:
+///  `LiveTheUnmountedClone` reads the mount table and the bare folder and asks root for the mount.
+/// Why:
+///  A control hands the rule made-up answers;
+///  a typed command hands it these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LiveTheUnmountedClone } from './the-mount-request-and-seams-of-a-command-above-an-unmounted-clone';
+/// ```
+use super::the_mount_request_and_seams_of_a_command_above_an_unmounted_clone::LiveTheUnmountedClone;
 /// Import the shared question whether a live claim owner is the commit service's try.
 /// What:
 ///  `the_live_owner_is_a_try_to_settle` answers whether the attempt record names `owner` as its running try.

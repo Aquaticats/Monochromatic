@@ -17,7 +17,10 @@
 /// ```ts
 /// import { type Readings } from './generated/app.ts';
 /// ```
-use crate::generated::Readings;
+use crate::generated::{
+    Limit,
+    Readings,
+};
 /// The state.
 ///
 /// In TS you'd write (pseudocode):
@@ -84,6 +87,25 @@ pub fn answer_for_drawing(
     readings.on_band_outline(move |graph, line, width, height, _second| {
         return outlines(&state_of_bands, graph, line, width, height).1;
     });
+    let state_of_limits: Shared = Rc::clone(shared);
+    readings.on_limit_line(move |graph, width, height, _second| {
+        let (turned, down): (f32, f32) = state_of_limits
+            .borrow_mut()
+            .monitor
+            .limit_line(graph, width, height);
+        return Limit {
+            turned,
+            down,
+        };
+    });
+    let state_of_samples: Shared = Rc::clone(shared);
+    readings.on_sample_outline(move |graph, line, width, down, _version| {
+        return state_of_samples
+            .borrow()
+            .monitor
+            .sample_outline(graph, position(line), width, down)
+            .into();
+    });
     let state_of_scales: Shared = Rc::clone(shared);
     readings.on_scale_text(move |graph, share, width, height, _second| {
         return state_of_scales
@@ -146,6 +168,17 @@ pub fn answer_for_the_pointer(
             .borrow()
             .monitor
             .has_readings_under(graph, share);
+    });
+    let state_of_moments: Shared = Rc::clone(shared);
+    readings.on_seconds_under(move |graph, share| {
+        return state_of_moments
+            .borrow()
+            .monitor
+            .seconds_under(graph, share);
+    });
+    let state_of_marks: Shared = Rc::clone(shared);
+    readings.on_share_at(move |graph, seconds_ago, _second| {
+        return state_of_marks.borrow().monitor.share_at(graph, seconds_ago);
     });
     let state: Shared = Rc::clone(shared);
     readings.on_age_text_under(move |graph, share, _second| {

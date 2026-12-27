@@ -2,8 +2,8 @@
 
 What the owner decided about the page,
 what was measured for it,
-and what is still to build.
-Nothing here is in the program yet.
+and how it was built.
+Everything here is in the program since 2026-12-26.
 
 ## The owner's decisions of 2026-12-26
 
@@ -37,6 +37,51 @@ Quoted from the chat:
   "we can and should do better than pretext,
   especially on perf".
 
+- What to build,
+  through the question tool:
+  "Everything (Recommended)",
+  which was this record and the rest of the brief:
+  twelfths,
+  the order by device,
+  the same moment on every graph,
+  freezing with a visible sign,
+  the load of one minute,
+  tighter scales and a message that takes a change back.
+
+- Later the same day,
+  through the question tool and in the chat:
+  - The graph of a graphics card's memory clock:
+    "Start hidden (Recommended)",
+    after "Is dedicated GPU mem clock even a useful metric,
+    ever?"
+  - How busy the memory of a card is:
+    "In the "RX 7600 use" graph (Recommended)".
+  - ""Reset layout" should show a confirmation dialog."
+  - The launch:
+    "takes 2s now.
+    Unacceptable.
+    Target 100ms".
+    "Definitely do everything that can be async async."
+    "And try to make the font wait 0.
+    You may embed in this",
+    with Roboto Flex and Roboto Mono.
+  - The window:
+    "it should remember window size/position whenever it can",
+    and for desktops on Wayland,
+    where that needs a changed copy of winit:
+    "Only size and maximized".
+
+- On 2026-12-27,
+  in the chat:
+  - Clicking:
+    "make clicking anywhere in a graph no longer select it unless there are already selected graphs.
+    Clicking on the checkmark still does."
+  - After 0.2.0 had opened without a title bar:
+    "There's no title bar now?"
+    The program had noted full screen for the window,
+    beyond "Only size and maximized",
+    and no longer does.
+
 Everything below is **Written by Claude** and open to the owner's veto.
 
 ## The red line
@@ -58,7 +103,10 @@ Everything below is **Written by Claude** and open to the owner's veto.
   a shadow takes more than half a second to draw at first without a graphics card
   (`ui/values-under-pointer.slint`).
 - Above the limit the scale grows and the line stays where the limit is.
-  Today `down` in `src/drawing.rs` flattens such readings at the top.
+
+- Of several lines with limits of their own the one closest to its limit decides,
+  and the line stands at that limit.
+  The rule is `src/limit_line.rs`.
 
 ### Where limits come from
 
@@ -81,6 +129,7 @@ Everything below is **Written by Claude** and open to the owner's veto.
   For the Ryzen 9 7950X
   [it is 95 °C](https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-9-7950x.html).
   A model that is not in the table has no limit.
+  `core-rust/bin/highest-temperatures-amd-publishes.ts` writes the table from AMD's list.
 - Clock speeds:
   `cpuinfo_max_freq` for threads,
   the last level of `pp_dpm_sclk` and `pp_dpm_mclk` for AMD graphics cards.
@@ -111,6 +160,13 @@ partly while this work compiled:
   of the whole processor in 6%.
 - Everything else with a limit stayed below 90%,
   apart from single seconds of the graphics card's use.
+
+The built program showed one more:
+the memory of the owner's RX 7600 runs at the highest of its clock speeds even while the card has little to do.
+In one graph with the core it kept the line red,
+and hid how close the core was to its own limit.
+The owner chose "Split into two graphs (Recommended)" in the question tool,
+so the core and the memory of a card have a clock graph each.
 
 ## The colours of the lines
 
@@ -164,6 +220,8 @@ which are counted along the line whatever they hit.
 
 ### Measured
 
+### The prototype
+
 Real readings of the owner's computer at the two sizes a graph has on its screens,
 three patterns,
 on that computer while it was busy.
@@ -202,11 +260,194 @@ Middle values of all lines:
   so the most expensive case adds 0.16% of one processor thread.
   The time of the graphics card is not measured.
 
+### The finished crate
+
+The first comparison ran on other lines than these,
+so the prototype,
+the finished crate and Slint's dashes took turns on the same ones:
+the readings of the page to look at,
+at two sizes,
+with 183 points and gaps in the middle line.
+Middle values of four rounds:
+
+- One new reading:
+  12 ns for both.
+- A whole line:
+  1,470 ns for the crate,
+  1,270 ns for the prototype and 2,700 ns for Slint's dashes.
+- What a pen has to do for a whole line:
+  330 ns.
+
+### The graphics card
+
+The whole program at 1280 by 720 dots and scale 2,
+three rounds of 30 seconds,
+two windows of the new program and one of version 0.1.0 at the same time.
+The Radeon 610M drew all of them,
+and the kernel counts the time each program keeps it busy (`drm-engine-gfx`):
+
+- The new program:
+  8.6 to 10.4 ms each second,
+  9.4 ms on average.
+- Version 0.1.0:
+  8.4 to 8.9 ms,
+  8.6 ms on average.
+
+The light is one of several things that are new,
+so it costs less than the difference,
+which is about a thousandth of what this chip can do.
+
+### The screen reader
+
+Orca was run on the built program and what it said was recorded.
+At first it said "Undo" after a graph was hidden:
+everything inside a region that is read out by itself is read out,
+and the last of it cut off the rest.
+Now only the sentence is such a region,
+and it has the title of the graph,
+so hiding a second graph is heard too.
+
 ### Limits
 
 Where several lines jump up and down every two dots,
 no pattern tells them apart without colour.
 The line under the pointer still gets thicker.
+
+## The rest of the brief
+
+- The first place of a graph is the part of the computer,
+  the device and what the graph shows (`FirstPlace` in `core-rust/src/a_line.rs`).
+  Each reader builds it from what it knows.
+  Everything about a graphics card stands together because both of its readers know the address of its slot,
+  and the temperature of the Wi-Fi chip stands beside its connection because both are on the same device.
+- A scale ends at 1,
+  1.2,
+  1.5,
+  2,
+  2.5,
+  3,
+  4,
+  5,
+  6 or 8 with zeros after it.
+  No graph is more than a third empty above its highest reading,
+  apart from the least scale each unit has.
+- The previous scale is not held on to:
+  a peak keeps the scale up for as long as the graph shows it.
+- A frozen view is a copy of the past readings.
+  Reading goes on behind it with the same limit of memory.
+- The message at the bottom belongs to one change.
+  `Page::steps` could not tell whether that is still the newest one,
+  because a changed settings file is no step and can be taken back too.
+
+## The launch
+
+Two seconds were what the owner saw on 2026-12-26,
+and 100 ms are the target.
+Measured on that day and the next on the owner's computer,
+in a hidden session of KWin and in `package/nested-wayland-session/cli`,
+always in turns and always while other work went on.
+All times are from the start of the program.
+
+The program of that evening was newer than the published 0.1.0 and still called itself that.
+In the last comparison,
+15 starts each,
+all graphs were there after 460 ms in the middle with the published 0.1.0,
+455 ms with the program of that evening
+and 105 ms with 0.3.0-alpha.1.
+
+Before,
+the steps came one after the other:
+the graphics card for 26 ms,
+the list of the computer's fonts for 27 ms,
+the window for about 45 ms,
+a question to the kernel about ZFS for 90 ms,
+a pause of 200 ms between two looks
+and a first picture with graphs for about 80 ms.
+Its lines began after about 1.4 s.
+
+What changed,
+with what it brought:
+
+- The first look starts first and beside everything else,
+  and names every line even without a number.
+  So the graphs do not wait for the pause and are in the first picture.
+- ZFS is asked on a thread of its own.
+- Roboto Flex and Roboto Mono are inside the program,
+  so nothing waits for a list of fonts.
+- The program tells the window where each graph stands.
+  Before,
+  a layout in the window worked out all places again for each graph that was made.
+  Without that and with a list of lines that is looked up instead of searched,
+  the window comes after about 37 ms instead of 80 ms.
+- The window waits for the first look,
+  one second at most.
+  A test had found a launch in which the graphics card was faster,
+  and the first picture was empty.
+
+One launch of 120 ms,
+with every call to the graphics card written to a log,
+which slows it down:
+16 ms until Vulkan is loaded,
+15 ms for opening the card,
+6 ms in which Slint asks for the cards twice more,
+8 ms for the window and its graphs,
+10 ms for the desktop's answer,
+7 ms for reading the shaders,
+16 ms for text and shapes,
+14 ms for the first 11 pipelines
+and the rest for filling the buffers.
+
+What was tried or looked at and brings nothing:
+
+- Pipelines on another thread:
+  the time goes into wgpu's translation of the shader,
+  which it does again for each pipeline and does not keep.
+- Reading the program and the driver ahead,
+  in nine launches each with their files dropped from memory:
+  130 ms in the middle with it and 146 ms without,
+  while single launches differed by more than 100 ms.
+- Switching off the extra Vulkan layers of Steam,
+  MangoHud and others:
+  91 to 98 ms at best with and without them.
+- A thread for the list of cards:
+  `sysinfo::Gpus` cannot move between threads.
+
+GitHub's build is as fast as one made on the owner's computer.
+In turns,
+15 starts each,
+while far more other work was going on:
+231 ms in the middle and 110 ms at best for the published program,
+216 ms and 98 ms for the other.
+So 100 ms are reached when the computer has room,
+and not while it is this busy.
+
+A test holds the time of the program's own work below that of the driver,
+because a number of milliseconds would only tell how busy the test computer is.
+
+## The memory clock of a graphics card
+
+The owner's RX 7600 has four monitors and holds its memory at 1,124 MHz,
+the highest of its four steps:
+in each of 40 seconds,
+while the card was mostly idle.
+In the same seconds the kernel's `mem_busy_percent` went from 3% to 37%.
+So the clock says which step the driver chose and the load says what the memory does,
+and the page shows the load.
+The clock is still read,
+because it explains why an idle card draws much power or why one is slow.
+
+## The place of the window on Wayland
+
+KWin 6.8 offers `xdg_session_manager_v1` and keeps the position,
+the size and whether a window was maximized
+(`XdgToplevelSessionData` in its `src/xdgshellwindow.cpp`).
+A program has to ask for them before the first message of its window.
+winit 0.30.13 sends that message inside `Window::new` and leaves no way in.
+The owner decided against a changed copy of winit,
+so the position comes back on X11 only.
+A winit that offers this,
+or a hook before that message,
+is what to wait for.
 
 ## Page to look at
 
@@ -218,7 +459,12 @@ not the program's renderer.
 
 ## Pictures
 
-Drawn by a prototype with the program's own renderer,
+Those of the README show the program itself after five minutes on the owner's computer,
+in `package/nested-wayland-session/cli` with `--scale 2`.
+The graphs of a VPN are hidden there,
+because the name of its connection is nobody's business.
+
+These were drawn by a prototype with the program's own renderer,
 in `package/nested-wayland-session/cli`.
 The levels of the red line are real readings multiplied to reach them,
 apart from the graph above the limit,
@@ -229,6 +475,8 @@ which is as it was read.
 - [Red line, dark](screenshots/2026-12-26-red-line-and-dashes/red-line-from-88-percent-to-over-the-limit-dark.png)
   and [light](screenshots/2026-12-26-red-line-and-dashes/red-line-from-88-percent-to-over-the-limit-light.png)
 
-The prototype's source is beside them as text:
-[the layout](evidence/dash-layout-prototype.rs.txt)
-and [its measurement](evidence/dash-layout-measurement.rs.txt).
+- [The built program with the pointer on the first graph](screenshots/2026-12-26-built/pointer-on-the-processor.png):
+  every graph marks the same moment
+
+The prototype became [`package/dash-layout/core-rust`](../../../dash-layout/core-rust/README.md).
+[Its measurement](evidence/dash-layout-measurement.rs.txt) stays as the record of the numbers under "Measured".

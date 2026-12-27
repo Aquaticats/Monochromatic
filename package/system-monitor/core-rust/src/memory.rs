@@ -11,17 +11,19 @@
 //! export class Memory { read({ folders, seconds, sheet }): void }
 //! ```
 
-/// The description of a line and the places of the groups.
+/// The description of a line and the place of its first graph.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type FirstGraph, type Line, type Unit, place } from './a_line.ts';
+/// import { type FirstGraph, FirstPlace, type Line, Part, Shows, type Unit } from './a_line.ts';
 /// ```
 use crate::a_line::{
     FirstGraph,
+    FirstPlace,
     Line,
+    Part,
+    Shows,
     Unit,
-    place,
 };
 /// Where the kernel's files are.
 ///
@@ -34,11 +36,12 @@ use crate::folders_of_the_kernel::KernelFolders;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Reading, type Sheet } from './sheet_of_readings.ts';
+/// import { type Reading, type Sheet, withoutAnEnd } from './sheet_of_readings.ts';
 /// ```
 use crate::sheet_of_readings::{
     Reading,
     Sheet,
+    without_an_end,
 };
 /// Counters into speeds.
 ///
@@ -82,6 +85,9 @@ const PROGRAMS: &str = "Programs";
 ///     Swap and the memory of graphics cards add up with it:
 ///     a language model can be split between the three.
 pub const MEMORY_IN_USE: &str = "memory in use";
+
+/// The name of swap among the devices of the memory.
+const SWAP: &str = "swap";
 
 /// What adding up what moves in and out of swap gives.
 const SWAP_TRAFFIC: &str = "swap traffic";
@@ -134,12 +140,13 @@ fn graph(
     key: &str,
     title: &str,
     stacked: bool,
-    place: u32,
+    place: FirstPlace,
 ) -> FirstGraph {
     return FirstGraph {
         key: key.to_string(),
         title: title.to_string(),
         stacked,
+        starts_hidden: false,
         place,
     };
 }
@@ -167,7 +174,12 @@ fn put_memory(
     let programs: u64 = memory
         .mem_total
         .saturating_sub(memory.mem_free + memory.buffers + files + zfs);
-    let parts: FirstGraph = graph("memory", "Memory", true, place::MEMORY);
+    let parts: FirstGraph = graph(
+        "memory",
+        "Memory",
+        true,
+        FirstPlace::of(Part::Memory, "", Shows::Amount),
+    );
     for (key, name, value) in [
         ("memory/programs", PROGRAMS, Some(programs)),
         // `then_some` makes `Some` only when the condition holds: no ZFS, no line for it.
@@ -201,7 +213,12 @@ fn put_memory(
                 Unit::Bytes,
                 // `free --total` adds the two up as well: together they are what does not fit elsewhere.
                 Some(MEMORY_IN_USE),
-                &graph("swap", "Swap", false, place::SWAP),
+                &graph(
+                    "swap",
+                    "Swap",
+                    false,
+                    FirstPlace::of(Part::Memory, SWAP, Shows::Amount),
+                ),
             ),
             Reading {
                 value: memory.swap_total.saturating_sub(memory.swap_free) as f64,
@@ -253,7 +270,12 @@ impl Memory {
                 return;
             }
         };
-        let traffic: FirstGraph = graph("swap-traffic", "Swap traffic", false, place::SWAP_TRAFFIC);
+        let traffic: FirstGraph = graph(
+            "swap-traffic",
+            "Swap traffic",
+            false,
+            FirstPlace::of(Part::Memory, SWAP, Shows::Speed),
+        );
         for (key, name, count) in [("swap/in", "In", "pswpin"), ("swap/out", "Out", "pswpout")] {
             // `counts.0` is the first field of a type whose fields have no names: here the map itself.
             let Some(number) = counts.0.get(count) else {
@@ -263,13 +285,10 @@ impl Memory {
             let Ok(pages) = u64::try_from(*number) else {
                 continue;
             };
-            let Some(speed) = self
-                .counters
-                .per_second(key, pages * procfs::page_size(), seconds)
-            else {
-                continue;
-            };
-            sheet.put(
+            let speed: Option<f64> =
+                self.counters
+                    .per_second(key, pages * procfs::page_size(), seconds);
+            sheet.put_when_known(
                 line(
                     key,
                     name,
@@ -277,10 +296,7 @@ impl Memory {
                     Some(SWAP_TRAFFIC),
                     &traffic,
                 ),
-                Reading {
-                    value: speed,
-                    top: None,
-                },
+                speed.map(without_an_end),
             );
         }
     }
@@ -294,7 +310,12 @@ impl Memory {
         seconds: f64,
         sheet: &mut Sheet,
     ) {
-        let size: FirstGraph = graph("zfs-cache-size", "ZFS cache", false, place::ZFS_CACHE);
+        let size: FirstGraph = graph(
+            "zfs-cache-size",
+            "ZFS cache",
+            false,
+            FirstPlace::of(Part::ZfsCache, "", Shows::Amount),
+        );
         for (key, name, value) in [
             ("zfs-cache/size", "In use", cache.size),
             ("zfs-cache/target", "Size it aims for", cache.target),
@@ -314,16 +335,14 @@ impl Memory {
             "zfs-cache-reads",
             "ZFS cache reads",
             true,
-            place::ZFS_CACHE + 1,
+            FirstPlace::of(Part::ZfsCache, "", Shows::Operations),
         );
         for (key, name, count) in [
             ("zfs-cache/hits", "Answered from memory", cache.hits),
             ("zfs-cache/misses", "Read from a disk", cache.misses),
         ] {
-            let Some(speed) = self.counters.per_second(key, count, seconds) else {
-                continue;
-            };
-            sheet.put(
+            let speed: Option<f64> = self.counters.per_second(key, count, seconds);
+            sheet.put_when_known(
                 line(
                     key,
                     name,
@@ -331,10 +350,7 @@ impl Memory {
                     Some(READS_THROUGH_ZFS),
                     &reads,
                 ),
-                Reading {
-                    value: speed,
-                    top: None,
-                },
+                speed.map(without_an_end),
             );
         }
     }

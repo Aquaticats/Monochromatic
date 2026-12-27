@@ -13,10 +13,14 @@
 //!   the options the program accepts
 //! - `history.rs`:
 //!   the last readings of every line
+//! - `what_was_read.rs`:
+//!   the readings of a second,
+//!   and all that are kept
 //! - `thinning.rs`:
 //!   the moments worth a point
 //! - `scale.rs`:
-//!   the number at the top of a graph
+//!   the number at the top of a graph,
+//!   and where a value stands
 //! - `amounts.rs`:
 //!   numbers as text
 //! - `path_text.rs`:
@@ -36,8 +40,15 @@
 //!   why graphs cannot be merged and lines cannot be added up
 //! - `shown_line.rs`:
 //!   how a graph shows its lines
+//! - `values_of_a_graph.rs`:
+//!   what a graph shows at a moment,
+//!   and the end of its scale
+//! - `dashed_outline.rs`:
+//!   lines with dashes
 //! - `drawing.rs`:
 //!   the outlines of a graph
+//! - `limit_line.rs`:
+//!   how close a graph is to a limit
 //! - `merging.rs`:
 //!   merging graphs and taking them apart
 //! - `arranging.rs`:
@@ -60,18 +71,25 @@
 //! - `what_the_pointer_does.rs`:
 //!   clicks,
 //!   drags and boxes
+//! - `what_a_drag_shows.rs`:
+//!   the box,
+//!   the bar and the outline of a drag
+//! - `words_for_hidden_graphs.rs`:
+//!   the sentence about graphs that were hidden
 //! - `what_the_menu_does.rs`:
 //!   the commands for selected graphs
 //! - `what_a_key_does.rs`:
 //!   the keyboard
-//! - `older_settings.rs`:
-//!   layouts of an earlier test build
+//! - `graphs_in_percent.rs`:
+//!   settings files of version 0.1.0
 //! - `settings.rs`:
 //!   what is kept between two starts
 //! - `settings_text.rs`:
 //!   the text of the settings file
 //! - `settings_file.rs`:
 //!   the file it is kept in
+//! - `window_place.rs`:
+//!   the size of the window and where it was
 //! - `monitor.rs`:
 //!   the state of the program
 //! - `what_a_graph_says.rs`:
@@ -84,8 +102,10 @@
 //!   the state with the rows the window follows
 //! - `window_answers.rs`:
 //!   what the window asks for each second
-//! - `scale_font.rs`:
-//!   the font of the numbers beside a graph
+//! - `own_fonts.rs`:
+//!   the fonts the program brings along
+//! - `letters_of_other_scripts.rs`:
+//!   letters these fonts lack
 //! - `window_page.rs`:
 //!   what the window has to know about the page
 //! - `window_arranging.rs`:
@@ -119,6 +139,8 @@ mod arrangement;
 mod arranging;
 /// The options the program accepts.
 mod command_line;
+/// Lines with dashes.
+mod dashed_outline;
 /// What the pointer is in the middle of.
 mod doing;
 /// The outlines of a graph.
@@ -141,14 +163,20 @@ mod generated;
 mod gpu_device;
 /// Titles and names of lines.
 mod graph_names;
+/// Settings files of version 0.1.0.
+mod graphs_in_percent;
 /// The past readings.
 mod history;
 /// Every line that was ever read.
 mod known_lines;
 /// How the window is drawn.
 mod launcher;
+/// Letters the program's own fonts lack.
+mod letters_of_other_scripts;
 /// The license notices the program carries.
 mod licenses;
+/// How close a graph is to a limit.
+mod limit_line;
 /// Lines and readings for tests.
 #[cfg(test)]
 mod lines_for_tests;
@@ -156,8 +184,8 @@ mod lines_for_tests;
 mod merging;
 /// The state of the program.
 mod monitor;
-/// Layouts of an earlier test build.
-mod older_settings;
+/// The fonts the program brings along.
+mod own_fonts;
 /// The graphs,
 /// the selection and the way back.
 mod page;
@@ -171,8 +199,6 @@ mod program;
 mod reading_thread;
 /// The end of a scale.
 mod scale;
-/// The font of the numbers beside a graph.
-mod scale_font;
 /// Which graphs are selected.
 mod selection;
 /// What is kept between two starts.
@@ -189,6 +215,11 @@ mod thinning;
 mod time_span;
 /// What lies at a place of the page.
 mod under_the_pointer;
+/// The values of a graph and the end of its scale.
+mod values_of_a_graph;
+/// The box,
+/// the bar and the outline of a drag.
+mod what_a_drag_shows;
 /// The texts of a graph.
 mod what_a_graph_says;
 /// The keyboard.
@@ -202,6 +233,8 @@ mod what_the_menu_does;
 /// Clicks,
 /// drags and boxes.
 mod what_the_pointer_does;
+/// The readings that are kept.
+mod what_was_read;
 /// The window.
 mod window;
 /// What the window asks for each second.
@@ -210,10 +243,14 @@ mod window_answers;
 mod window_arranging;
 /// What the window has to know about the page.
 mod window_page;
+/// The size of the window and where it was.
+mod window_place;
 /// The settings in the window.
 mod window_settings;
 /// The state with the rows the window follows.
 mod window_state;
+/// The sentence about graphs that were hidden.
+mod words_for_hidden_graphs;
 
 // `pub use` hands an item on under this crate's own name, like `export { ... } from`.
 /// What the command line can ask for.

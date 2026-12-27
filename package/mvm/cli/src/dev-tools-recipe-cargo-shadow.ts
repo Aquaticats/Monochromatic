@@ -22,9 +22,11 @@ import {
 } from './dev-tools-recipe-paths.ts';
 import {
   downloadInLock,
+  LOCK_ARTIFACT_OF,
   TOOLCHAIN_LOCK_FILE_NAME,
   type DownloadedRelease,
 } from './backend/run-commit/toolchain-lock-read.ts';
+import type { DevToolsArchitecture, } from './dev-tools-recipe-systems.ts';
 
 //region Constants
 
@@ -98,6 +100,8 @@ function shellQuotedWord(word: string,): string {
 
  @param lockText - lock text to read instead of the folder's own file
 
+ @param architecture - architecture the archive must run on, x64 when omitted
+
  @returns release, address and sha256 from the lock
 
  @throws Error when the lock cannot be read or lacks the row or a field
@@ -108,9 +112,11 @@ function shellQuotedWord(word: string,): string {
  ```
  */
 export async function cargoShadowReleaseInLock({
+  architecture = 'x64',
   root,
   lockText,
 }: {
+  readonly architecture?: DevToolsArchitecture;
   readonly root: string;
   readonly lockText?: string;
 },): Promise<CargoShadowRelease> {
@@ -125,6 +131,7 @@ export async function cargoShadowReleaseInLock({
     'utf8',
   );
   return downloadInLock({
+    artifact: LOCK_ARTIFACT_OF[architecture],
     lock: JSON.parse(text,),
     row: CARGO_SHADOW_ROW,
   },);

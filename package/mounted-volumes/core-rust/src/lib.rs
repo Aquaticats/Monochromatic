@@ -65,6 +65,3 @@ pub use crate::reading_this_computer::{
 /// Which of them holds a path,
 /// likewise.
 pub use crate::the_volume_holding_a_path::volume_holding;
-/// The one hang limit every test waits under.
-#[cfg(test)]
-mod time_limits_for_tests;

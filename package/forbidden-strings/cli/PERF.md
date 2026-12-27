@@ -1,14 +1,8 @@
 # Performance
 
 Note 2026-11-04T22:23:58-05:00:
-the program `cli-git-native` is renamed `monochromatic-git-policy-cli`,
-the command word `git cli-git` becomes `git monochromatic-git-policy-cli`,
-the settings file `cli-git.config.jsonc` becomes `monochromatic-git-policy-cli.config.jsonc`,
-and the folders,
-logs and service units that carry `cli-git` carry `monochromatic-git-policy-cli`
-(the list is in `doc/planning/git-policy-cli-program-rename.md`).
-The new names arrive with the first release after this date;
-this repository switches its installed program and its settings file when it installs that release.
+`cli-git-native` and `git cli-git` are now `monochromatic-git-policy-cli` and `git monochromatic-git-policy-cli`;
+[the rename](../../../doc/planning/git-policy-cli-program-rename.md) lists the other new names.
 This record keeps the names of its time.
 
 > Scratch-path note:
@@ -892,7 +886,7 @@ The shift is **unrelated to the walker fix**:
 - Repo content changed between benches:
    tracked file count grew from ~2700 to 2860 (+5%);
    tracked byte volume shifted from ~21 MiB to 19.8 MiB.
-   New content under `package/pi-plugin/auto-mode/src/` triggers two true rule violations (rules 104 and 319 in
+   New content under `package-paused/pi-plugin/auto-mode/src/` triggers two true rule violations (rules 104 and 319 in
   `signals.unit.test.ts`) and apparently more AC prefix-match queueing
   that drives extra per-file `find_all` invocations.
 - Math sanity:

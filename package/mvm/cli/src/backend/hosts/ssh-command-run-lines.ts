@@ -1,0 +1,200 @@
+/**
+ One long-lived command on a host computer, handed line by line over the kept
+ SSH connection. A call that never reached the host is tried once on a fresh
+ connection, because nothing ran; a connection that breaks after a command was
+ sent raises an error saying its result is unknown.
+
+ @module
+ */
+
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
+import {
+  hostKeptOptions,
+  hostSshCommand,
+} from './ssh-command.ts';
+import {
+  hostConnectionBroke,
+  hostWasNeverSent,
+} from './ssh-client.ts';
+import { runHostSshStream, } from './ssh-stream-client.ts';
+import {
+  dropKeptConnection,
+  HostConnectionBrokeError,
+} from './ssh-command-run.ts';
+import {
+  hostSocketFolder,
+  hostSocketPath,
+  NO_HOST_SOCKET_FOLDER,
+} from './socket.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
+
+/**
+ Runs one long-lived command on a host with no deadline, handing each line its
+ standard output writes to a sink as it arrives. A call the kept connection
+ never handed over is tried once on a fresh connection, because nothing ran;
+ a connection that breaks after a command was sent raises
+ {@link HostConnectionBrokeError}, never a wrong result.
+
+ @param alias - SSH alias of the host
+
+ @param words - command words for the host
+
+ @param input - text handed to its standard input, when any
+
+ @param onStdoutLine - sink receiving each completed line without its line ending
+
+ @param signal - abort signal that stops the ssh process
+
+ @returns status and the client's own messages and stderr
+
+ @throws {@link HostConnectionBrokeError} when a sent command's connection broke
+
+ @example
+ ```ts
+ await runOnHostLines({ alias: 'a-host', onStdoutLine: () => {}, words: ['powershell', '-File', 'x.ps1'] });
+ ```
+ */
+export async function runOnHostLines({
+  alias,
+  words,
+  input,
+  onStdoutLine,
+  signal,
+}: {
+  readonly alias: string;
+  readonly words: readonly string[];
+  readonly input?: string;
+  readonly onStdoutLine: (line: string,) => void;
+  readonly signal?: AbortSignal;
+},): Promise<{
+  readonly status?: number;
+  readonly messages: string;
+  readonly stderr: string;
+  readonly aborted: boolean;
+  readonly retried: boolean;
+}> {
+  /**
+   Logger scoped to this call.
+   */
+  const rl = tagged({
+    tag: runOnHostLines.name,
+    l,
+  },);
+  /**
+   Folder sockets and message files stand in, when one can be used.
+   */
+  const folder = await hostSocketFolder();
+  if (folder === NO_HOST_SOCKET_FOLDER) {
+    throw new Error('no runtime folder can hold SSH message files: set XDG_RUNTIME_DIR to an absolute path',);
+  }
+  /**
+   Folder sockets and message files stand in, narrowed for the closure below.
+   */
+  const folderPath: string = folder;
+  /**
+   Socket of the kept connection.
+   */
+  const socket = await hostSocketPath({
+    alias,
+    folder: folderPath,
+  },);
+  /**
+   Options of this call: the kept connection's.
+   */
+  const options = hostKeptOptions(socket,);
+  /**
+   Program and leading words that run ssh.
+   */
+  const [program, ...leading] = hostSshCommand();
+  /**
+   Runs the streaming ssh call once.
+
+   @returns what the call answered
+   */
+  async function once(): Promise<Awaited<ReturnType<typeof runHostSshStream>>> {
+    return await runHostSshStream({
+      args: [
+        ...options,
+        '-T',
+        alias,
+        ...words,
+      ],
+      folder: folderPath,
+      leading,
+      ...(input === undefined ? {} : { input, }),
+      onStdoutLine,
+      program,
+      ...(signal === undefined ? {} : { signal, }),
+    },);
+  }
+  /**
+   What the call over the kept connection answered.
+   */
+  const answer = await once();
+  if (answer.aborted) {
+    return {
+      ...(answer.status === undefined ? {} : { status: answer.status, }),
+      aborted: true,
+      messages: answer.messages,
+      retried: false,
+      stderr: answer.stderr,
+    };
+  }
+  if ((!answer.receivedStdout) && hostWasNeverSent(answer.messages,)) {
+    rl.warn(`the kept SSH connection to host ${alias} no longer answered, so mvm dropped it and made it again once`,);
+    await dropKeptConnection({
+      alias,
+      folder,
+      socket,
+    },);
+    /**
+     What the call on the connection made again answered.
+     */
+    const fresh = await once();
+    if (fresh.aborted) {
+      return {
+        ...(fresh.status === undefined ? {} : { status: fresh.status, }),
+        aborted: true,
+        messages: fresh.messages,
+        retried: true,
+        stderr: fresh.stderr,
+      };
+    }
+    if ((fresh.status === undefined) || hostConnectionBroke(fresh.messages,)) {
+      await dropKeptConnection({
+        alias,
+        folder,
+        socket,
+      },);
+      throw new HostConnectionBrokeError({ alias, },);
+    }
+    return {
+      ...(fresh.status === undefined ? {} : { status: fresh.status, }),
+      aborted: false,
+      messages: fresh.messages,
+      retried: true,
+      stderr: fresh.stderr,
+    };
+  }
+  if ((answer.status === undefined) || hostConnectionBroke(answer.messages,)) {
+    rl.warn(`the kept SSH connection to host ${alias} broke, so mvm dropped it for the next call to make again`,);
+    await dropKeptConnection({
+      alias,
+      folder,
+      socket,
+    },);
+    throw new HostConnectionBrokeError({ alias, },);
+  }
+  return {
+    ...(answer.status === undefined ? {} : { status: answer.status, }),
+    aborted: false,
+    messages: answer.messages,
+    retried: false,
+    stderr: answer.stderr,
+  };
+}

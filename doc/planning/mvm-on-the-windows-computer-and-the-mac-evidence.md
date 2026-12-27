@@ -3173,3 +3173,704 @@ account or owner machine name is written here.
   its `notes` folder was empty,
   UTM listed no `mvm-auto-trial-*` machine,
   and the disposable key folder was empty.
+
+## Dev tools in the Linux base on the Mac
+
+**Written by Claude**,
+2026-12-27,
+unapproved and non-final.
+Measured on host `m1` through the worktree's `node package/mvm/cli/src/cli.ts`,
+with a disposable `MVM_UTM_DATA_DIR` under the run's scratch folder and a short
+`XDG_RUNTIME_DIR`;
+one machine stood at a time,
+and the old baseline used a separate host root
+`/Volumes/MacData/mvm-mac-dev-tools-old` so the kept base stayed untouched.
+
+### The base and the real run
+
+The kept Linux base was made anew by the first run after commit `9921d378319`:
+its `base.json` holds `recipeDigest: e3017640963d9b9bea1c887da0a6832e` and
+`madeAt: 2026-12-27T01:45:17.557Z`.
+The run's command
+`uname -m; command -v node; node --version; git --version; cargo --version; echo MVM-OK`
+printed `aarch64`,
+`/usr/local/bin/node`,
+`v26.15.1`,
+`git version 2.56.1`,
+`cargo 1.103.0-nightly`,
+`cargo-shadow 0.1.5-alpha.68`,
+and `MVM-OK`;
+the run report was setup 388.24 s,
+command 0.10 s,
+longest setup part `asking, booting and first connection 243.92 s`,
+with base making included in that run's create.
+The run's copy was destroyed and UTM listed only the kept `mvm-base` stopped.
+
+### Time of a whole run-commit, two bases ready before each run
+
+Each run used the same command
+`uname -m; git log -1 --format=%h; ls package | head`,
+which names no pinned tool and so installs none during setup.
+The old base had no dev tools and was made by the old main code in the separate
+host root before the runs;
+the new base is the kept one with `madeAt: 2026-12-27T01:45:17.557Z`.
+
+- new,
+  2026-12-27T02:19:56Z:
+  setup 129.25 s,
+  longest setup part checkout 117.87 s,
+  command 0.00 s,
+  exit 0.
+- new,
+  2026-12-27T02:28:20Z:
+  setup 118.27 s,
+  checkout 105.97 s,
+  command 0.01 s,
+  exit 0.
+- old,
+  2026-12-27T02:33:42Z:
+  setup 164.79 s,
+  checkout 151.47 s,
+  command 0.00 s,
+  exit 0.
+- old,
+  2026-12-27T02:37:41Z:
+  setup 131.57 s,
+  checkout 119.02 s,
+  command 0.00 s,
+  exit 0.
+
+The order was new,
+new,
+old,
+old,
+not the requested old,
+new,
+old,
+new;
+the spread between two runs of one kind (new 118 to 129 s,
+old 132 to 165 s)
+is larger than the 3 to 36 s gap between the second new and second old run,
+so these four numbers do not rank the two bases.
+No base making was part of any of these four numbers.
+Afterwards the separate old host root and its UTM row were removed;
+only the kept base stood under `/Volumes/MacData/mvm`.
+
+### Green check and red proofs, 2026-12-27
+
+On a rented Beam machine from commit `4bd5f18c0ea`:
+`//package/mvm/cli:build` BUILD=0,
+`//package/mvm/cli:lint.types` TYPES=0,
+oxlint 0 warnings and 0 errors,
+OXLINT=0,
+`//:buildAndTest` on the changed test files passed:
+dev-tools-recipe 19 tests,
+dev-tools-recipe-pins 3,
+utm-base-freshness 8,
+utm.unit 29,
+utm-base 13,
+run-commit.unit 5.
+
+Four controls were shown red by patching the source inside the rented machine,
+then rebuilding and rerunning the one test file;
+each patch was restored after:
+
+- `row.name !== UTM_BASE_DISPLAY_NAME` changed to `startsWith`:
+  `deleteBaseRows removes only the exact mvm-base row` failed with
+  `expected [ 'UUID-OWNER' ] to deeply equal [ 'UUID-COPY', 'UUID-OWNER' ]`.
+- the `deleted.status !== 0` throw disabled:
+  `deleteBaseRows refuses with UTM's answer when a delete fails` failed with
+  `expected 'undefined' to include 'deleting the stale base row UUID-BASE…'`.
+- the `fresh !== undefined` branch of `chooseUtmBase` disabled:
+  `prefers a fresh base of this recipe over an older one` failed with
+  `expected { base: { …(2) }, kind: 'stale' } to deeply equal { base: { …(2) }, kind: 'fresh' }`.
+- `truncate -s` in the base build script changed to `echo no-truncate`:
+  `links the qemu-img helper to UTM frameworks` failed with
+  `expected 'set -e\nmkdir -p \'/Volumes/MacData/m…' to include 'truncate -s "$wanted_bytes" "$disk"'`.
+
+### Separate recipes, base removal race and bake wait line, 2026-12-27
+
+On a rented Beam machine from commit `bc9425c5c97`:
+`//package/mvm/cli:build` BUILD=0,
+`//package/mvm/cli:lint.types` TYPES=0,
+oxlint 0 warnings and 0 errors,
+OXLINT=0,
+utm-base-freshness 9 tests,
+utm-base 16 tests and utm 30 tests all passed.
+No real Mac run was made because no script sent to the Mac changed:
+only local hold handling,
+base selection and removal changed.
+
+Old-base removal now takes bases past a day and older bases of the kept recipe,
+leaving a younger base of another recipe until its day ends.
+Removal runs under the Mac's hold once the candidate list is nonempty,
+and a call with nothing to remove takes no hold wait.
+A machine checks its chosen base folder again under the same hold before the copy,
+choosing a standing base again when it left.
+A call that starts while a bake note stands waits up to four minutes on the hold
+and prints a line naming the base bake and the about four minutes.
+
+Four controls failed red when patched inside the rented machine,
+then rebuilt and rerun:
+
+- removal condition changed to `return true`:
+  `removes bases of the kept recipe and bases past a day, keeping a younger base of another recipe` failed with
+  `expected false to equal true` on the younger other-recipe base folder.
+- hold wrapper around removal bypassed:
+  `waits for the Mac hold before removing old bases, leaving them when the hold stays taken` failed with
+  `expected 'REMOVED' to include 'held by another maker'`.
+- `standingBaseForCopy` call in create replaced by the first base:
+  `chooses a standing base again when its chosen base leaves before the copy` failed with
+  `ENOENT: no such file or directory, lstat '.../host-root/base/mvm-base.utm'`.
+- waiting line removed:
+  `waits for another living process building here, says why and how long, and never ends it` failed with
+  `expected '' to include 'waiting for the Mac's hold for up to four minutes: a base bake holds it'`.
+
+## Linux Hyper-V base with dev tools, 2026-12-27
+
+**Written by Claude**,
+unapproved and non-final.
+Measured on `x13-win` through `mvm --backend hyper-v` from this worktree.
+
+- A fresh base made with commit `6cc04403e67` is
+  `ubuntu-24.04-amd64-20261227T014804Z-ba9b700d17ab.vhdx`,
+  its `.json` record carries the same digest
+  `ba9b700d17ab19ffa9237c827d03f353`,
+  and the old base went when no child disk named it.
+- Inside the base,
+  `cat /opt/mvm-dev-tools/manifest` starts with that digest;
+  `git --version`,
+  `node --version`,
+  `pants` and the other manifest tools answered from a `run-commit` checkout folder.
+- `run-commit --prefix hv --vcpus 2 --memory 2 -- 'uname -a; git log -1 --format=%h; ls package | head'`
+  on the new base:
+  setup 181.81 s,
+  checkout 160.45 s,
+  tools 0 s,
+  machine create 21.36 s,
+  command 0.01 s.
+  The old plain-base run of the same command on 2026-12-26 had
+  setup 144.66 s,
+  checkout 120.57 s,
+  tools about 24 s;
+  the base now skips the recipe install,
+  and the checkout time varies with the host's network.
+- A `run-commit` whose command named `pants` installed the workspace dependencies (`pants --version` selected the workspace preparation),
+  which took 3 min 26 s in the guest;
+  the new base does not change that rule,
+  which every backend shares.
+  A command that names neither a package nor a pinned tool starts no workspace install.
+
+### Follow-up, 2026-12-27 02:17
+
+- Checks on a rented Beam machine `windows-dev-tools`:
+  `//package/mvm/cli:build` printed `BUILD=0`,
+  `//package/mvm/cli:lint.types` printed `TYPES=0`,
+  `launcher exec -- oxlint <changed files>` printed
+  `Found 0 warnings and 0 errors` and `OXLINT=0`,
+  and the three unit test files printed
+  `[PASS] base-image.unit.test.ts: 8 tests`,
+  `[PASS] base-image-dev-tools.unit.test.ts: 5 tests`,
+  `[PASS] hyper-v.unit.test.ts: 9 tests`.
+- With the new controls removed on a rented machine and the package rebuilt,
+  `base-image.unit.test.ts` failed with
+  `expected true to equal false` at line 730 (old base removal)
+  and `expected false to equal true` at line 833 (old base kept while a child stands),
+  and `base-image-dev-tools.unit.test.ts` failed on the digest file name,
+  the one-day renewal,
+  the seed `poweroff` and the `-SizeBytes 50GB` script line.
+- The fresh base `ubuntu-24.04-amd64-20261227T014804Z-ba9b700d17ab.vhdx`
+  has a record with the same digest `ba9b700d17ab19ffa9237c827d03f353`;
+  the old base was removed by the bake's own old-base step.
+- Inside that base,
+  from `/root/mvm-run-commit/repository`,
+  `node`,
+  `pnpm`,
+  `pants`,
+  `monochromatic-lint`,
+  `cargo-nextest`,
+  `cargo-shadow`,
+  `cargo`,
+  `rustc`,
+  `rustup`,
+  `git`,
+  `git-lfs`,
+  `podman`
+  and `ssh` answered with the versions the manifest names.
+- The second new-base run of the same command as the old run took:
+  setup 220.48 s,
+  checkout 199.00 s,
+  tools 0 s.
+  Checkout time varied from 160.45 s to 199.00 s across the two new runs;
+  the tools step was 0 s in both because the base's manifest matched
+  `ba9b700d17ab19ffa9237c827d03f353`.
+
+### Fresh plain source and bake failure report, 2026-12-27 03:07
+
+- A bake on `x13-win` made a new plain base
+  `ubuntu-24.04-amd64-20261227T023406Z.vhdx` from Canonical's current cloud image
+  (publisher digest matched the cached image),
+  then baked the dev-tools base
+  `ubuntu-24.04-amd64-20261227T025047Z-ba9b700d17ab.vhdx` from that plain base in 467 s.
+  It removed the old tool base `...014804Z-ba9b700d17ab.vhdx`
+  and kept the newest plain base.
+- After that bake,
+  `run-commit` on `x13-win` printed
+  the Linux uname,
+  commit `2ebcd36a` and
+  `digest=ba9b700d17ab19ffa9237c827d03f353`;
+  setup 166.23 s,
+  checkout 143.76 s,
+  command 0.01 s,
+  machine gone in 3 s.
+- Host state after the run:
+  only `Win11-GPUP`,
+  the newest plain base,
+  the newest tool base,
+  and the
+  existing Windows base files;
+  no `mvm-*` scheduled task and no test machine.
+- Checks on rented `windows-dev-tools`:
+  `BUILD=0`,
+  `TYPES=0`,
+  `OXLINT=0` with
+  `Found 0 warnings and 0 errors`,
+  `[PASS] base-image.unit.test.ts: 9 tests`,
+  `[PASS] base-image-dev-tools.unit.test.ts: 6 tests`,
+  `[PASS] hyper-v.unit.test.ts: 9 tests`.
+- Controls cover a plain base being made when the publisher's digest differs or none stands,
+  sparing the newest plain base,
+  removing older plain and old tool bases,
+  keeping a base of another recipe younger than a day,
+  preferring a tool base of this recipe over a younger plain base,
+  and the guest's EFI status file and watch/parse result.
+
+## `run-commit` in a Windows machine, 2026-12-27
+
+**Written by Claude**,
+unapproved and non-final.
+Measured on `x13-win` through `mvm --backend hyper-v` from this worktree on 2026-12-27.
+One machine stood at a time:
+one throwaway machine with mvm's prefix,
+made with `--image windows --vcpus 2 --memory 4`,
+used for every probe below,
+and destroyed at 04:29:13 UTC.
+Before the machine:
+`mvm --backend hyper-v list` answered `no VMs found`,
+and the host's `mvm` folder held `base`,
+`notes` and `winapp` with an empty `notes`.
+After the destroy:
+`list` answered `no VMs found`,
+`leftovers` named only `winapp`,
+and the host's `mvm` folder and Windows base files were unchanged
+(`windows-server-2025-eval-20261226T160738Z.vhdx` 7,218,397,184 bytes,
+its `.json` 191 bytes,
+`windows-server-2025-eval.iso` 6,014,152,704 bytes,
+`windows-credentials.json` 39 bytes).
+No owner machine was listed,
+read or touched.
+The registry value `LongPathsEnabled` was set to 1 inside the throwaway guest only,
+and no restart,
+sign-out or host setting was made.
+
+### Machine and command times
+
+- `create` at 03:59:16 UTC took 52.3 s wall:
+  `making Windows Hyper-V machine` at 03:59:19.998,
+  PowerShell Direct answered as the base name at 03:59:37.691,
+  and answered as the renamed computer at 04:00:09.141.
+- Short `exec` calls took 5.3 to 11.2 s,
+  each through PowerShell Direct from the host.
+- `push` of one small file took under the tool's 10 s round,
+  and `pull` of a 17-byte file took 6.6 s and matched byte for byte (`hello from windows`,
+  no newline).
+- `destroy` at 04:29:13 took 3.9 s.
+- A command that downloaded and expanded Git and Node ran past the 15 s host bound
+  and the `mvm exec` call ended `host x13-win did not answer within 15000 ms`
+  after 1 m 25 s of wall time.
+  The guest work stopped partway:
+  10 s later PortableGit was present and the Node zip was not.
+  `DEFAULT_COMMAND_TIMEOUT_MS = 15_000` is in
+  `package/mvm/cli/src/backend/hosts/ssh-command.ts`,
+  and `runWindowsMachineHostScript` in
+  `package/mvm/cli/src/backend/hyper-v/windows-machine-host-script.ts`
+  passes no `deadlineMs` for `exec`.
+  The probe calls after that raised the bound with `MVM_HOST_COMMAND_TIMEOUT_MS`.
+
+### What the kept Windows base brings
+
+One `exec` at 04:00:30 UTC listed,
+for each name on the probe list,
+`FOUND` with its path or `MISSING`:
+
+- Missing:
+  `git`,
+  `git-lfs`,
+  `node`,
+  `npm`,
+  `pnpm`,
+  `npx`,
+  `python`,
+  `python3`,
+  `py`,
+  `rustc`,
+  `cargo`,
+  `cl`,
+  `gcc`,
+  `clang`,
+  `make`,
+  `cmake`,
+  `pants`,
+  `pwsh`,
+  `sh`,
+  `bash`,
+  `7z`.
+- Present:
+  `wsl` (`C:\Windows\system32\wsl.exe`),
+  `ssh`,
+  `tar`,
+  `curl`.
+- PowerShell reported `5.1.26100.1591`,
+  the OS `Microsoft Windows Server 2025 Standard Evaluation`,
+  and the architecture `AMD64`.
+- `C:\Program Files\Git\cmd\git.exe` and `C:\Program Files\nodejs\node.exe` were absent.
+
+Other probes in the same machine:
+
+- `HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem` `LongPathsEnabled` was `0`.
+- `whoami /priv` listed `SeCreateSymbolicLinkPrivilege` as `Disabled` for the token,
+  and `New-Item -ItemType SymbolicLink` in `C:\mvm-work` succeeded anyway,
+  with `LinkType` `SymbolicLink`.
+- A 480-character path failed in PowerShell with `Could not find a part of the path`.
+- `Set-Content` wrote `hi` as bytes `104,105,13,10` (CRLF).
+- `C:` held 8,218,521,600 bytes used and 34,591,686,656 free;
+  total physical memory was 4,293,853,184 bytes.
+- `Invoke-WebRequest -Method Head https://github.com` answered `200`.
+- `Get-MpComputerStatus` `RealTimeProtectionEnabled` was `True`.
+
+### Tools fetched inside the guest
+
+- PortableGit 2.56.1.windows.2
+  (`PortableGit-2.56.1.2-64-bit.7z.exe`,
+  69,576,064 bytes) and
+  Node v26.15.1 (`node-v26.15.1-win-x64.zip`)
+  were fetched from their public releases inside the guest.
+- The first Node download ended `curl: (56) Failure when receiving data from the peer` after 15.2 s;
+  with `--retry 5 --retry-all-errors` the same download took 18,078 ms,
+  and `Expand-Archive` took 8,809 ms.
+- PortableGit's download and expansion both finished inside the untimed span of the first call
+  (started 04:01:41 UTC,
+  ended by the 15 s bound at 1 m 25 s,
+  work found done at 04:03:22);
+  their split times were not measured.
+- `git --version` answered `git version 2.56.1.windows.2`,
+  `git lfs version` answered `git-lfs/3.8.1 (GitHub; windows amd64; go 1.27.3; ...)`,
+  and Node answered `v26.15.1`.
+- With no system configuration asked by name,
+  `git config --system --get core.autocrlf` answered `true`,
+  `core.symlinks` answered `false`,
+  and `core.longpaths` answered nothing with status 1.
+- `usr\bin\sh.exe` and `bin\bash.exe` were present in the Git tree.
+
+### The whole way once by hand
+
+All in the same machine,
+inside `C:\mvm-work`.
+
+- `git init --quiet` took 103 ms.
+- `git fetch --quiet --depth=1 origin 838a6eaa0ab00e2a06e4f5a0076f7b7a911a507f`
+  (the pushed `origin/main` commit of the repository,
+  over the public HTTPS URL)
+  took 141,802 ms with exit 0 in the first measured call.
+- `git checkout --quiet --force --detach` of that commit then took 9,902 ms and ended 128
+  with `error: unable to create file ...: Filename too long` on many paths
+  and `fatal: cannot create directory at '...': Filename too long`.
+  The pack held 59,758 objects and 281,407 KiB.
+- A second fetch call after the errors printed `From https://github.com/Aquaticats/Monochromatic`
+  and took 2 m 9.687 s;
+  its final exit status was not readable because PowerShell's error action
+  and `Select-Object -First` ended the call 1,
+  and the following `git rev-parse --verify <commit>^{commit}` answered the hash.
+- A checkout of the same commit with `-c core.longpaths=true` took 172,192 ms with exit 0;
+  `git rev-parse HEAD` answered the commit.
+- `git status --porcelain` had 0 lines,
+  and `README.md` held 0 carriage-return bytes out of its first 4,001,
+  because the repository's `.gitattributes` sets `* text=auto eol=lf`.
+- The longest tracked path inside the repository measured on this computer is 264 characters,
+  313 with a checkout prefix;
+  from this tree 27 tracked paths would exceed 260 characters inside a checkout root,
+  and the longest file path seen in the Windows checkout was 287 characters.
+- `node --test package/ide/app/bin/test-name-part.test.ts` in the checkout
+  took 356 ms and printed:
+  `tests 2`,
+  `pass 2`,
+  `fail 0`.
+  That test imports only `node:assert/strict`,
+  `node:test` and a relative `.ts` file,
+  so it needs no dependency install.
+- Node with unset `core.longpaths` and `LongPathsEnabled=0` read a 287-character tracked path
+  (`fs.statSync` answered 1674 bytes).
+  Windows PowerShell 5.1 `Test-Path` on the same path answered `False`
+  before and after setting `LongPathsEnabled` to 1 in the same session,
+  without a restart.
+- With `core.symlinks=false` the index's symbolic-link entry
+  `package/async-prompt/cli/src/keeping_results_for_a_prompt/uses/knowing_the_operating_system`
+  checked out as a regular file of 34 bytes holding the target path.
+  After removing it and running
+  `git -c core.symlinks=true checkout --quiet --force -- <path>`,
+  the entry was a real link with `LinkType` `SymbolicLink`,
+  exit 0.
+  A whole-tree checkout with `-c core.symlinks=true` in one call did not finish
+  within the 6 m 40 s the outer command allowed:
+  the git process was gone afterwards with 4 changed entries in `git status`
+  and `HEAD` unchanged,
+  so that tree state was not used for the measurements above.
+
+### What the shared guest script keeps and what Windows needs
+
+Read from:
+`package/mvm/cli/src/backend/run-commit/commit-checkout.ts`,
+`run-commit-phase-scripts.ts`,
+`run-commit-core.ts`,
+`package/mvm/cli/src/backend/hyper-v/run-commit-port.ts`,
+`package/mvm/cli/src/backend/host-run-commit/port.ts`.
+
+- The Linux script reaches the machine as `sh -c <script>` (`run-commit-guest-phases.ts`).
+  Neither `sh` nor `sudo` exists in the base;
+  Git's `sh.exe` exists only after Git is installed.
+- The script's Linux-only pieces are:
+  `set -eu` POSIX quoting,
+  `flock --nonblock`,
+  `chown --recursive`,
+  `mount --bind` of a fresh `/tmp` (a kept-template provider only),
+  `/proc/uptime` metrics,
+  the `xargs --null ... sh -c` line clearing ignored files,
+  and reading the command status from a file.
+- The Hyper-V port keeps no template:
+  `createTemplate`,
+  `listTemplates` and `removeTemplate` do nothing
+  (`host-run-commit/port.ts`),
+  so the lock,
+  the fresh temporary folder,
+  the ignored-file clearing and the template metrics never have a later run to protect on Hyper-V.
+- The Windows `exec` path (`machine-command.ts`,
+  `windows-machine-host.ts`)
+  captures both streams and the exit code and prints them after the command ends;
+  it does not stream output while the command runs,
+  and has no separate `connection-lost` outcome.
+- Windows `streamCommand` on hyper-v would call `sh -c`,
+  which the base lacks,
+  and the `sudo --non-interactive --` prefix of
+  `hyper-v/run-commit-port.ts` would be the first word.
+
+### The shell a person's command runs in
+
+How `exec` builds the command (read from:
+`windows-machine-scripts.ts`,
+`windowsMachineCommandBody`):
+one word after `--` is the whole line passed to `powershell.exe -NoProfile -NonInteractive -EncodedCommand`;
+several words become `& 'word' 'word' ...` with each word PowerShell single-quoted;
+a line matching `cmd(.exe)? ...` becomes `& 'cmd.exe' '/c' '<rest>'`;
+the process exits with `$LASTEXITCODE` when set,
+and 1 when the body throws.
+
+Each case ran once in the throwaway machine;
+values are what the guest printed.
+
+- **PowerShell, one word** (5.8 s):
+  `-- 'Write-Output "spaces: two words"; Write-Output "percent: 50%"; Write-Output "dollar-literal: `$HOME"; Write-Output "dollar-value-length: $($env:COMPUTERNAME.Length -gt 0)"; exit 7'`
+  printed `spaces: two words`, `percent: 50%`,
+  `dollar-literal: $HOME`, `dollar-value-length: True`,
+  and `mvm` exited 7.
+  PowerShell parsed the line: `$NAME` expanded, a backtick escaped the dollar sign,
+  and `%` stayed literal.
+- **PowerShell,
+  several words to a native program** (7.1 s):
+  `-- node.exe -e 'console.log(JSON.stringify(process.argv.slice(1)))' 'two words' '50%' '$HOME' "it's" 'a"b' 'semi;colon'`
+  printed `["two words","50%","$HOME","it's","ab semi;colon"]`.
+  A second call (5.3 s) with words `a"b`,
+  `x;y`,
+  `it's`,
+  `semi;colon`
+  printed `["ab x;y it's semi;colon"]`.
+  The same Node command on this computer answered
+  `["/usr/bin/node","a\"b","x;y","it's","semi;colon"]`.
+  So spaces,
+  `$`,
+  `%`,
+  `;` and a single quote arrived unchanged,
+  while an embedded double quote in one word was dropped and the rest of the arguments
+  came as one word (Windows PowerShell 5.1's native argument passing).
+- **PowerShell,
+  native exit status** (5.4 s):
+  `-- node.exe -e 'process.exit(7)'` gave `mvm` exit 7.
+- **`cmd /c`,
+  one word** (5.9 s):
+  `-- 'cmd /c echo cmd_percent_%COMPUTERNAME% & echo cmd_quoted_"a b" & exit /b 7'`
+  printed `cmd_percent_<the guest's computer name>`,
+  `cmd_quoted_"a b"`,
+  and `mvm` exited 7.
+- **Git's `sh`,
+  script file,
+  several words** (5.7 s),
+  after `push` of the script:
+  `-- 'C:\mvm-work\git\bin\sh.exe' 'C:\mvm-work\probe.sh' 'two words' '50%' '$HOME' "it's"`
+  printed `argc=4`,
+  `arg=two words`,
+  `arg=50%`,
+  `arg=$HOME`,
+  `arg=its`,
+  plus the script's own `percent=50%`,
+  `single=it's`,
+  `spaces=two words`,
+  `dollar-literal=$HOME`,
+  and `mvm` exited 7.
+  The apostrophe in `it's` was lost before `sh.exe` saw it.
+- **Git's `sh -c`,
+  word as PowerShell code** (5.5 s):
+  `-- '& C:\mvm-work\git\bin\sh.exe -c "printf ...; exit 7"'`
+  printed the readings without newlines (`spaces=anbnpercent=50%n...`) and exited 7:
+  PowerShell 5.1 dropped the double quotes before `sh` read its format string.
+- **Git's `sh -c`,
+  several words** (5.5 s) ended with only `spaces=an` and exit 0 for the same reason.
+- **A missing transient failure:**
+  one `exec` call ended after 3.8 s with
+  `New-PSSession : ... The Hyper-V socket target process has ended` and status 1;
+  the same call 13 s later answered normally.
+  Its cause was not investigated.
+- `pwsh` was absent,
+  so PowerShell 7's argument passing was not tried.
+
+### What has to be baked in, and what a run does without it
+
+- Without tools in the base:
+  a run fetches and expands Git and Node inside the guest before its checkout
+  (18.1 s + 8.8 s for Node;
+  PortableGit inside an untimed span up to 85 s),
+  sets `core.longpaths=true` and `core.symlinks=true` itself if links must be real,
+  and fails its checkout on 27 paths if it does not.
+- With Git,
+  Git LFS,
+  Node and `pnpm` in the base,
+  the measured fetched-checkout steps still took 141.8 s (fetch) and 172.2 s (checkout) on 2 vCPUs,
+  so tools alone do not bring the command's start under one or two minutes.
+- Not measured:
+  the time with those tools baked in,
+  the effect of a Defender exclusion or a warm repository cache in the base,
+  a run with `pnpm install` on Windows,
+  and PowerShell 7 with double quotes in words.
+
+## Windows Hyper-V `exec` streams, has no command limit and hands words over, 2026-12-27
+
+**Written by Claude**,
+unapproved and non-final.
+Measured on `x13-win` through `mvm --backend hyper-v` from this worktree on 2026-12-27.
+One throwaway Windows machine made through mvm with `--image windows --vcpus 2 --memory 4`
+stood while the probes ran and was destroyed at 05:23:24 UTC.
+Before the machine,
+`mvm --backend hyper-v list --host x13-win` answered `no VMs found`,
+and the host's `mvm` folder held `base`,
+`notes` and `winapp`.
+After the destroy,
+the same list answered `no VMs found`,
+`leftovers` named only `winapp`,
+and the host's `mvm` folder held the same three entries.
+No machine of the owner,
+no setting and no other folder was touched.
+
+### What was wrong and why the 15 s bound arrived late
+
+- `windowsMachineExec` called `runWindowsMachineHostScript` without `deadlineMs`,
+  so `runOnHost` used `DEFAULT_COMMAND_TIMEOUT_MS` (15 000 ms) from
+  `package/mvm/cli/src/backend/hosts/ssh-command.ts`
+  as the bound of the whole command.
+- The 1 min 25 s wall time of the earlier failure had the 15 s bound as one term.
+  The call's ssh client had opened the kept connection with `ControlPersist=60`;
+  when the bound sent `SIGKILL` to the ssh client,
+  the master process kept the call's output pipes open up to 60 s,
+  and `runCommandKeepingItsOutput` waited for those pipes to close before the
+  error could return.
+  The host calls before the exec script (marker read,
+  base write,
+  script upload) and the cleanup after it added the rest.
+  On this run a signal that killed the ssh client left the same wait open past
+  60 s until the local stream ends were destroyed;
+  after the fix the same interrupt returned in 4.6 s.
+- Both streams were captured into memory and came back only after the command ended.
+  On this run both streams travel as base64 progress lines from the guest through
+  PowerShell Direct and the host PowerShell to the kept SSH session,
+  and mvm decodes each chunk into the caller's stream as it arrives.
+- Several words after `--` went through PowerShell 5.1's native argument builder,
+  which does not escape a double quote or a backslash before the closing quote
+  and drops an empty argument.
+  A word with a double quote merged with the next word,
+  and an empty word was not seen by the program.
+- A transient `New-PSSession` failure saying
+  `The Hyper-V socket target process has ended` happened before the command
+  started.
+  mvm now tries the whole attempt once more only when no `S <pid>` line arrived,
+  so a command that had started is never run twice.
+
+### Measured on the real machine
+
+- **A 90 s command,
+  one line every 10 s**:
+  a PowerShell line printed line 1 at 05:04:42 UTC and line 9 at 05:06:02 UTC,
+  slept another 10 s and printed `done` at 05:06:12 UTC.
+  Each line arrived at this computer in the same second it was printed
+  (times:
+  05:04:42,
+  05:04:52,
+  05:05:02,
+  05:05:12,
+  05:05:22,
+  05:05:32,
+  05:05:42,
+  05:05:52,
+  05:06:02 and 05:06:12 for `done`).
+  The call exited 0 and was not cut off at 15 s.
+- **Words handed over unchanged**:
+  a tiny native probe compiled inside the machine from pushed C# source
+  printed its `argv` as base64.
+  Running it with words `two words`,
+  `50%`,
+  `$HOME`,
+  `it's`,
+  `a"b`,
+  `trail\` and an empty word gave 7 arguments whose decoded values were exactly
+  those words,
+  including the embedded double quote,
+  the trailing backslash and the empty word.
+  The probe files stood under a folder named `mvm-` in the guest.
+- **Exit status**:
+  `mvm exec` with one PowerShell word `exit 7` exited 7,
+  and with several words `cmd.exe /c 'exit 7'` exited 7.
+- **Standard input**:
+  `mvm exec --stdin` with two piped lines printed
+  `got=hello stdin line|second|`.
+- **Bytes,
+  UTF-8 and a long line**:
+  one word wrote a 20 000-character line ending in `ü`,
+  a short `ü` line and stderr `err ü`.
+  The captured stdout held 20 014 bytes,
+  20 000 `x` characters and `ü`,
+  and stderr was `err ü\r\n`.
+- **Ctrl-C**:
+  a line wrote `started` to a guest file,
+  printed a tick each second and wrote `ended` after 120 ticks.
+  A SIGINT sent to the mvm process at 05:21:50 UTC made mvm exit 130;
+  reading the guest file afterwards gave `started`,
+  never `ended`,
+  so the command ended in the machine.
+- **One connect attempt per test**:
+  one session-open failure before start was retried once and the command ran once;
+  a failure after the `S <pid>` line reported that the result was unknown and the
+  stand-in saw one run.
+- **The stand-in host**:
+  the controls for stream arrival,
+  no command deadline,
+  word quoting,
+  one retry only before start,
+  unknown result after start,
+  startup bound and interrupt cleanup all run against the shared ssh stand-in
+  in `src/backend/hyper-v/windows-machine.unit.test.ts`.

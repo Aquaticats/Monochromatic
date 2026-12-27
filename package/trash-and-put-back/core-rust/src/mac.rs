@@ -89,6 +89,8 @@ use objc2_foundation::NSFileManager;
 /// ```ts
 /// import { pathToFileURL } from 'node:url';
 /// ```
+use objc2_foundation::NSString;
+/// Import Apple's address type.
 use objc2_foundation::NSURL;
 
 /// Import why a move failed.
@@ -139,6 +141,9 @@ const WRITE_FAILED: isize = 512;
 /// Carbon's code for "that is not a folder" (`errFSNotAFolder`),
 /// under Foundation's 512 when the trash folder cannot be one.
 const NOT_A_FOLDER: isize = -1407;
+/// Foundation's code for "no such file" (`NSFileNoSuchFileError`),
+/// which the FAT driver answers for a decomposed path even though the file is there.
+const FILE_NOT_FOUND: isize = 4;
 
 /// What:
 ///     `fn is_no_folder_underneath(error) -> bool` looks at the errors Apple packed inside this one.
@@ -232,21 +237,47 @@ fn move_failure(
     };
 }
 
-/// Moves `path` to the trash of its volume and keeps the place the system chose.
-pub(crate) fn move_to_trash(path: &Path) -> Result<Trashed, MoveFailure> {
+/// What:
+///     `fn composed_path(path) -> PathBuf` writes the path in the composed Unicode form macOS stores names in.
+/// Why:
+///     On FAT `read_dir` gives every name decomposed,
+///     and Foundation's trash call and the rename both answer "no such file" for that form;
+///     the composed form works.
+fn composed_path(path: &Path) -> PathBuf {
+    let Some(text) = path.to_str() else {
+        return path.to_path_buf();
+    };
+    let name = NSString::from_str(text);
+    let composed = name.precomposedStringWithCanonicalMapping();
+    return PathBuf::from(composed.to_string());
+}
+
+/// Whether `path` itself is there,
+/// without following a link.
+fn path_is_there(path: &Path) -> bool {
+    return std::fs::symlink_metadata(path).is_ok();
+}
+
+/// What:
+///     `fn trash_once(path) -> Result<Trashed, (MoveFailure, bool)>` asks the system to trash `path`,
+///     and says whether a failure was "no such file".
+/// Why:
+///     The retry with composed paths happens only on that answer while the file is there.
+fn trash_once(path: &Path) -> Result<Trashed, (MoveFailure, bool)> {
     // What:     `from_file_path` makes Apple's address from the name's own bytes. `let Some(address) = .. else`
     //           leaves when there is none: `Some` is the "there is one" case of `Option`, `Err(..)` the failed
     //           case of `Result`.
-    // Why:      An address made from a string has its accented letters split in two, and a FAT drive then answers
-    //           that the file does not exist (seen on macOS with "Track ü.flac").
+    // Why:      The trash call takes the path the way the program got it;
+    //           the caller tries the composed form on "no such file".
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const address = pathToFileURL(path);
     // ```
     let Some(address) = NSURL::from_file_path(path) else {
-        return Err(MoveFailure::Other(
-            "the path makes no file address".to_string(),
+        return Err((
+            MoveFailure::Other("the path makes no file address".to_string()),
+            false,
         ));
     };
     // What:     `let mut landed = None;` is an empty slot the call may fill: `mut` lets it change.
@@ -261,7 +292,7 @@ pub(crate) fn move_to_trash(path: &Path) -> Result<Trashed, MoveFailure> {
     if let Err(error) = NSFileManager::defaultManager()
         .trashItemAtURL_resultingItemURL_error(&address, Some(&mut landed))
     {
-        return Err(move_failure(path, &error));
+        return Err((move_failure(path, &error), error.code() == FILE_NOT_FOUND));
     }
     // What:     `and_then` goes from the slot to the address's path when both are there.
     // Why:      The file has moved whether or not the system says where to.
@@ -274,6 +305,24 @@ pub(crate) fn move_to_trash(path: &Path) -> Result<Trashed, MoveFailure> {
         path,
         landed.and_then(|url| return url.to_file_path()),
     ));
+}
+
+/// Moves `path` to the trash of its volume and keeps the place the system chose.
+/// A "no such file" answer while the file is there is asked once more with the composed path.
+pub(crate) fn move_to_trash(path: &Path) -> Result<Trashed, MoveFailure> {
+    match trash_once(path) {
+        Ok(trashed) => return Ok(trashed),
+        Err((failure, not_found)) => {
+            let composed = composed_path(path);
+            if not_found && path_is_there(path) && composed != path {
+                return match trash_once(&composed) {
+                    Ok(trashed) => Ok(trashed),
+                    Err((again, _)) => Err(again),
+                };
+            }
+            return Err(failure);
+        }
+    }
 }
 
 /// What:
@@ -356,8 +405,38 @@ fn put_back_failure(error: &std::io::Error) -> PutBackFailure {
     };
 }
 
+/// One try at putting the file back with the paths as given.
+fn put_back_once(
+    place: &Path,
+    original: &Path,
+) -> Result<(), PutBackFailure> {
+    // `parent()` is the folder of the path, when it has one; `create_dir_all` is `mkdir -p`.
+    if let Some(folder) = original.parent()
+        && let Err(error) = std::fs::create_dir_all(folder)
+    {
+        return Err(put_back_failure(&error));
+    }
+    let error = match rename_keeping_others(place, original) {
+        Ok(()) => return Ok(()),
+        Err(error) => error,
+    };
+    // What:     `raw_os_error()` is the system's own number; `ENOTSUP` means the file system cannot do the
+    //           exclusive rename (exFAT, for one).
+    // Why:      Those drives still have a trash, so another way is needed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (error.code !== 'ENOTSUP') throw error;
+    // ```
+    if error.raw_os_error() != Some(libc::ENOTSUP) {
+        return Err(put_back_failure(&error));
+    }
+    return move_onto_a_claimed_name(place, original);
+}
+
 /// Moves the file from its place in the trash back to its old name,
 /// making the old folder again when it is gone.
+/// A "no such file" answer while the trashed file is there is asked once more with both paths composed.
 pub(crate) fn put_back(trashed: &Trashed) -> Result<(), PutBackFailure> {
     // `let Some(place) = .. else` leaves when the system named no place.
     let Some(place) = &trashed.place else {
@@ -369,27 +448,17 @@ pub(crate) fn put_back(trashed: &Trashed) -> Result<(), PutBackFailure> {
     {
         return Err(PutBackFailure::NotInTrash);
     }
-    // `parent()` is the folder of the path, when it has one; `create_dir_all` is `mkdir -p`.
-    if let Some(folder) = trashed.original.parent()
-        && let Err(error) = std::fs::create_dir_all(folder)
-    {
-        return Err(put_back_failure(&error));
-    }
-    let Err(error) = rename_keeping_others(place, &trashed.original) else {
+    let Err(failure) = put_back_once(place, &trashed.original) else {
         return Ok(());
     };
-    // What:     `raw_os_error()` is the system's own number; `ENOTSUP` means the file system cannot do the
-    //           exclusive rename (FAT and exFAT drives).
-    // Why:      Those drives still have a trash, so another way is needed.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (error.code !== 'ENOTSUP') throw error;
-    // ```
-    if error.raw_os_error() != Some(libc::ENOTSUP) {
-        return Err(put_back_failure(&error));
+    if matches!(failure, PutBackFailure::NotInTrash) && path_is_there(place) {
+        let composed_place = composed_path(place);
+        let composed_original = composed_path(&trashed.original);
+        if composed_place != *place || composed_original != trashed.original {
+            return put_back_once(&composed_place, &composed_original);
+        }
     }
-    return move_onto_a_claimed_name(place, &trashed.original);
+    return Err(failure);
 }
 
 /// What:

@@ -57,7 +57,6 @@ on:
           - throws/core
           - toml-edit/core
           - type-guard/core
-          - watch-restart/cli
 
 permissions: {}
 

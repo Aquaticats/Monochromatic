@@ -16,6 +16,17 @@
 //! }
 //! ```
 
+/// The dashed lines of a graph.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Dashes, patternOf, sampleOutline } from './dashed_outline.ts';
+/// ```
+use crate::dashed_outline::{
+    Dashes,
+    pattern_of,
+    sample_outline,
+};
 /// The outlines of a graph.
 ///
 /// In TS you'd write (pseudocode):
@@ -27,13 +38,13 @@ use crate::drawing::{
     Frame,
     draw,
 };
-/// The past readings.
+/// How close a graph is to a limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { History } from './history.ts';
+/// import { limitLine } from './limit_line.ts';
 /// ```
-use crate::history::History;
+use crate::limit_line::limit_line;
 /// The graphs and the selection.
 ///
 /// In TS you'd write (pseudocode):
@@ -65,16 +76,23 @@ use crate::shown_line::{
 /// import { FIRST_SPAN } from './time_span.ts';
 /// ```
 use crate::time_span::FIRST_SPAN;
-/// The description of a line and a reading.
+/// The readings.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Line, type Reading } from '@monochromatic-dev/system-monitor';
+/// import { type Moment, WhatWasRead } from './what_was_read.ts';
 /// ```
-use monochromatic_system_monitor::{
-    Line,
-    Reading,
+use crate::what_was_read::{
+    Moment,
+    WhatWasRead,
 };
+/// The description of a line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Line } from '@monochromatic-dev/system-monitor';
+/// ```
+use monochromatic_system_monitor::Line;
 /// What:
 ///     `HashMap` finds a value by its key,
 ///     like a `Map`.
@@ -92,26 +110,25 @@ use std::collections::HashMap;
 const KEPT_AT_LEAST: u32 = 3_600;
 
 /// What:
-///     The readings of one second,
-///     as they come from the thread that reads.
+///     What goes on behind a frozen view.
+/// Why:
+///     The view shows a moment that is over,
+///     and reading goes on,
+///     so nothing is missing once the view is live again.
+///     Both sets of readings keep the same length of time,
+///     so a view can stay frozen for days without taking more memory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Moment = { newLines: Line[]; readings: (Reading | undefined)[]; missing?: string; skipped: number };
+/// type Behind = { read: WhatWasRead; newLines: Line[] };
 /// ```
-#[derive(Clone, Debug, Default)]
-pub struct Moment {
-    /// Lines that were not there before,
-    /// in the order of their positions.
-    pub new_lines: Vec<Line>,
-    /// The readings of all lines,
-    /// by position.
-    pub readings: Vec<Option<Reading>>,
-    /// Why something this computer has cannot be shown,
-    /// told once.
-    pub missing: Option<String>,
-    /// How many seconds passed without a reading before this one.
-    pub skipped: u64,
+#[derive(Debug)]
+struct Behind {
+    /// The readings up to now.
+    read: WhatWasRead,
+    /// Lines that came since the view was frozen.
+    /// They get their graphs when it is live again.
+    new_lines: Vec<Line>,
 }
 
 /// A drawing with the size it was made for.
@@ -130,17 +147,22 @@ pub struct Monitor {
     page: Page,
     /// The version of the page that `shown` belongs to.
     shown_version: u32,
-    /// The readings.
-    pub(crate) history: History,
-    /// The newest natural end of each line's scale,
-    /// by position.
-    tops: Vec<Option<f64>>,
+    /// The readings the view shows.
+    pub(crate) read: WhatWasRead,
+    /// What goes on while the view is frozen,
+    /// or `None` while it is live.
+    behind: Option<Behind>,
+    /// See `redraws`.
+    redraws: u32,
     /// How each graph shows its lines,
     /// by its name.
     shown: HashMap<i32, Shown>,
     /// The drawings of this second,
     /// by the name of their graph.
     kept: HashMap<i32, Kept>,
+    /// The dashed lines of each graph,
+    /// which go on from one second to the next.
+    dashes: HashMap<i32, Dashes>,
     /// How many seconds a graph shows.
     span: u32,
     /// Whether used space is shown in percent.
@@ -156,10 +178,12 @@ impl Default for Monitor {
         return Self {
             page: Page::default(),
             shown_version: 0,
-            history: History::new(KEPT_AT_LEAST as usize + 1),
-            tops: Vec::new(),
+            read: WhatWasRead::new(KEPT_AT_LEAST as usize + 1),
+            behind: None,
+            redraws: 0,
             shown: HashMap::new(),
             kept: HashMap::new(),
+            dashes: HashMap::new(),
             span: FIRST_SPAN,
             is_space_in_percent: true,
             steps: 0,
@@ -199,31 +223,19 @@ impl Monitor {
         &mut self,
         moment: Moment,
     ) {
+        // `as_mut` lends what is inside the `Option` for changing.
+        if let Some(behind) = self.behind.as_mut() {
+            behind.read.write_down(&moment);
+            behind.new_lines.extend(moment.new_lines);
+            return;
+        }
         self.kept.clear();
-        self.history.skip(moment.skipped);
-        let mut values: Vec<Option<f64>> = Vec::with_capacity(moment.readings.len());
-        for reading in &moment.readings {
-            let mut value: Option<f64> = None;
-            if let Some(known) = reading {
-                value = Some(known.value);
-            }
-            values.push(value);
+        if moment.is_the_last_once_more {
+            // The dashes have the old numbers of this moment already.
+            self.dashes.clear();
         }
-        self.history.push(values);
+        let has_new_tops: bool = self.read.write_down(&moment);
         let has_new_lines: bool = !moment.new_lines.is_empty();
-        // `resize` makes the list as long as the readings and fills new places with `None`.
-        self.tops
-            .resize(self.tops.len().max(moment.readings.len()), None);
-        let mut has_new_tops: bool = false;
-        for (known, reading) in self.tops.iter_mut().zip(&moment.readings) {
-            // A line without a reading keeps the end it had.
-            if let Some(newest) = reading
-                && newest.top != *known
-            {
-                *known = newest.top;
-                has_new_tops = true;
-            }
-        }
         if has_new_lines {
             self.page.learn(moment.new_lines);
         }
@@ -232,8 +244,59 @@ impl Monitor {
         }
     }
 
+    /// What:
+    ///     Stops the view at this moment,
+    ///     or lets it go on.
+    ///     Everything a person can look at stays as it is while the view is frozen:
+    ///     outlines,
+    ///     values,
+    ///     limits and what lies under the pointer.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// freeze(isFrozen: boolean): void
+    /// ```
+    pub fn freeze(
+        &mut self,
+        is_frozen: bool,
+    ) {
+        if is_frozen == self.is_frozen() {
+            return;
+        }
+        if is_frozen {
+            self.behind = Some(Behind {
+                read: self.read.clone(),
+                new_lines: Vec::new(),
+            });
+            return;
+        }
+        // `take` moves what is inside out and leaves `None`.
+        if let Some(behind) = self.behind.take() {
+            self.read = behind.read;
+            if !behind.new_lines.is_empty() {
+                self.page.learn(behind.new_lines);
+            }
+            self.show_again();
+        }
+    }
+
+    /// Whether the view stands still.
+    pub fn is_frozen(&self) -> bool {
+        return self.behind.is_some();
+    }
+
+    /// What:
+    ///     Goes up each time the graphs have to be drawn anew for another reason than a new second.
+    /// Why:
+    ///     A frozen view is not drawn every second,
+    ///     and a person can still rearrange it.
+    pub fn redraws(&self) -> u32 {
+        return self.redraws;
+    }
+
     /// Works out anew how each graph shows its lines.
     fn show_again(&mut self) {
+        self.redraws = self.redraws.wrapping_add(1);
         self.shown_version = self.page.version();
         self.kept.clear();
         self.shown.clear();
@@ -243,14 +306,25 @@ impl Monitor {
             let lines: Option<Shown> = shown(
                 graph,
                 &self.page.known,
-                &self.tops,
+                &self.read.tops,
                 self.is_space_in_percent,
             );
             if let Some(found) = lines {
                 self.shown.insert(graph.id, found);
             }
         }
-        self.history.keep(longest as usize + 1);
+        self.read.history.keep(longest as usize + 1);
+        if let Some(behind) = self.behind.as_mut() {
+            behind.read.history.keep(longest as usize + 1);
+        }
+        // The dashes of a graph that is gone go with it.
+        let mut still_shown: HashMap<i32, Dashes> = HashMap::new();
+        for graph in self.shown.keys() {
+            if let Some(dashes) = self.dashes.remove(graph) {
+                still_shown.insert(*graph, dashes);
+            }
+        }
+        self.dashes = still_shown;
     }
 
     /// How a graph shows its lines.
@@ -357,7 +431,9 @@ impl Monitor {
         let lines: &Shown = self.shown.get(&graph)?;
         // `matches!` with an `if` is true only for a value that also meets the condition.
         if !matches!(self.kept.get(&graph), Some(kept) if kept.frame == frame) {
-            let drawing: Drawing = draw(lines, &self.history, frame);
+            // `entry` finds the place of a graph, new or not; `or_default` fills a new one.
+            let dashes: &mut Dashes = self.dashes.entry(graph).or_default();
+            let drawing: Drawing = draw(lines, &self.read.history, frame, dashes);
             self.kept.insert(
                 graph,
                 Kept {
@@ -367,6 +443,57 @@ impl Monitor {
             );
         }
         return Some(&self.kept.get(&graph)?.drawing);
+    }
+
+    /// What:
+    ///     How far the limit line of a graph has turned,
+    ///     and how many dots below the top of the drawing it stands.
+    ///     A graph without a limit has a line at its top that never turns.
+    /// Why:
+    ///     The line stands where the limit is,
+    ///     also while a reading above it makes the scale longer.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// limitLine(args: { graph: number; width: number; height: number }): { turned: number; down: number }
+    /// ```
+    pub fn limit_line(
+        &mut self,
+        graph: i32,
+        width: f32,
+        height: f32,
+    ) -> (f32, f32) {
+        /// How thick the line is.
+        const THICKNESS: f32 = 1.0;
+        /// A line at the top that has not turned.
+        const GREY: (f32, f32) = (0.0, 0.0);
+        let Some(drawing) = self.drawing(graph, width, height) else {
+            return GREY;
+        };
+        let top: f64 = drawing.top;
+        let Some(lines) = self.shown.get(&graph) else {
+            return GREY;
+        };
+        let Some(line) = limit_line(lines, &self.read.history) else {
+            return GREY;
+        };
+        let share: f32 = (line.limit / top).clamp(0.0, 1.0) as f32;
+        return (line.turned, (height - THICKNESS).max(0.0) * (1.0 - share));
+    }
+
+    /// The short piece of a line beside its name,
+    /// or empty text for a line without gaps.
+    pub fn sample_outline(
+        &self,
+        graph: i32,
+        line: usize,
+        width: f32,
+        down: f32,
+    ) -> String {
+        return match self.shown.get(&graph) {
+            Some(lines) => sample_outline(pattern_of(lines, line), width, down),
+            None => String::new(),
+        };
     }
 }
 

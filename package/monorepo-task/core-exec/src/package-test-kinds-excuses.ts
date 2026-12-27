@@ -244,7 +244,7 @@ export function excuseListOf({ text, }: { readonly text: string; },): ExcuseList
 
  @example
  ```ts
- ownTestsExcuseOf({ text, folder: 'package/pi-plugin/auto-mode' });
+ ownTestsExcuseOf({ text, folder: 'package/claude-code-plugin/hook-type' });
  ```
  */
 export function ownTestsExcuseOf({

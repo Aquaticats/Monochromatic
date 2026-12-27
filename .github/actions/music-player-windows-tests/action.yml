@@ -13,6 +13,10 @@ inputs:
   msys_hit:
     description: MSYS2 cache restore status for the GNU target.
     required: false
+  tests_only:
+    description: Run only tests, including the packages the desktop app is built from.
+    required: false
+    default: 'false'
 runs:
   using: composite
   steps:
@@ -125,10 +129,24 @@ runs:
       working-directory: package/music-player/desktop-app
       shell: bash
       run: cargo nextest run --locked --target "$TARGET" --no-fail-fast
+    # Every package the app is built from has tests of its own for Windows. The list comes from the app's Cargo metadata
+    # and each runs into the app's target directory, so the app's compiled dependencies are reused. Only the tests-only
+    # path runs them, after the app's tests.
+    - name: Run the tests of the packages the app is built from (Windows)
+      if: ${{ !cancelled() && inputs.tests_only == 'true' }}
+      shell: bash
+      env:
+        SLINT_EMIT_DEBUG_INFO: '1'
+        CARGO_INCREMENTAL: '0'
+        CARGO_PROFILE_DEV_DEBUG: '0'
+        CARGO_TERM_COLOR: 'always'
+      run: node package/monorepo-task/core-exec/src/music-player-windows-tests-action.ts test-app-packages
     # Keep the entry lean: this package's own outputs change on every commit and are rebuilt anyway.
     - name: Prune this package's own artifacts from the cache directory
       if: ${{ !cancelled() && steps.build-binary.outcome == 'success' && steps.cargo-cache.outputs.cache-hit != 'true' && inputs.save_cache == 'true' }}
       shell: bash
+      env:
+        TESTS_ONLY: ${{ inputs.tests_only }}
       run: node package/monorepo-task/core-exec/src/music-player-windows-tests-action.ts prune
     - name: Save the cargo and target cache
       if: ${{ !cancelled() && steps.build-binary.outcome == 'success' && steps.cargo-cache.outputs.cache-hit != 'true' && inputs.save_cache == 'true' }}

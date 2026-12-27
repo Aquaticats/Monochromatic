@@ -1,12 +1,14 @@
 //! What:
 //!     Where each graph stands on the page.
 //! Why:
-//!     The window lays the graphs out itself,
-//!     as a row that wraps,
-//!     and the program has to know the same places to tell what a pointer touches.
-//!     Sizes are tenths of the page,
+//!     The program has to know the places to tell what a pointer touches,
+//!     so it tells them to the window too.
+//!     A layout in the window would work out the same once more,
+//!     and did so again for each graph while the window was made,
+//!     which took half of the time of a launch.
+//!     Sizes are twelfths of the page,
 //!     so whole numbers are enough:
-//!     a row is full at ten.
+//!     a row is full at twelve.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -26,7 +28,7 @@ use crate::arrangement::{
 };
 
 /// What:
-///     A graph with its place in tenths of the page.
+///     A graph with its place in twelfths of the page.
 ///     `u32` is a whole number that cannot be negative.
 ///
 /// In TS you'd write (pseudocode):
@@ -37,9 +39,9 @@ use crate::arrangement::{
 pub struct Placed {
     /// The graph.
     pub id: i32,
-    /// Tenths from the left edge.
+    /// Twelfths from the left edge.
     pub left: u32,
-    /// Tenths from the top of the first row.
+    /// Twelfths from the top of the first row.
     pub top: u32,
     /// Its width.
     pub width: u32,
@@ -154,7 +156,7 @@ impl Area {
 ///     without the space around it.
 /// Why:
 ///     The gaps come out of the shares:
-///     ten graphs of a tenth and their nine gaps fill a row exactly.
+///     twelve graphs of a twelfth and their eleven gaps fill a row exactly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,9 +176,9 @@ pub struct PageSize {
 /// The methods of the size.
 impl PageSize {
     /// What:
-    ///     A tenth of the page with its gap,
+    ///     A twelfth of the page with its gap,
     ///     across and down.
-    fn tenth(&self) -> (f32, f32) {
+    fn twelfth(&self) -> (f32, f32) {
         let whole: f32 = f32::from(WHOLE_PAGE);
         return (
             (self.width + self.gap) / whole,
@@ -189,7 +191,7 @@ impl PageSize {
         &self,
         placed: &Placed,
     ) -> Area {
-        let (across, down) = self.tenth();
+        let (across, down) = self.twelfth();
         return Area {
             x: self.gap + placed.left as f32 * across,
             y: self.gap + placed.top as f32 * down,
@@ -199,21 +201,21 @@ impl PageSize {
     }
 
     /// What:
-    ///     The size in tenths that comes closest to one in dots.
+    ///     The size in twelfths that comes closest to one in dots.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// tenths({ width, height }: Size): [number, number]
+    /// twelfths({ width, height }: Size): [number, number]
     /// ```
-    pub fn tenths(
+    pub fn twelfths(
         &self,
         width: f32,
         height: f32,
     ) -> (u8, u8) {
-        let (across, down) = self.tenth();
+        let (across, down) = self.twelfth();
         return (
-            closest_tenths((width + self.gap) / across),
-            closest_tenths((height + self.gap) / down),
+            closest_twelfths((width + self.gap) / across),
+            closest_twelfths((height + self.gap) / down),
         );
     }
 }
@@ -238,10 +240,10 @@ pub struct Landing {
 /// How thick the bar is.
 const THICKNESS_OF_THE_MARK: f32 = 4.0;
 
-/// A number of tenths as a whole one between a tenth and the whole page.
-fn closest_tenths(tenths: f32) -> u8 {
+/// A number of twelfths as a whole one between a twelfth and the whole page.
+fn closest_twelfths(twelfths: f32) -> u8 {
     // `as u8` stops at 0 and 255, also for numbers beyond them.
-    return (tenths.round() as u8).clamp(1, WHOLE_PAGE);
+    return (twelfths.round() as u8).clamp(1, WHOLE_PAGE);
 }
 
 /// How far the pointer is from a graph:

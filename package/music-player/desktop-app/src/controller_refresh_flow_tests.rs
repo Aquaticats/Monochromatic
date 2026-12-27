@@ -62,14 +62,34 @@ fn done_reports(rig: &Rig) -> usize {
         .count();
 }
 
+/// What:
+/// `wait_for_done_reports` pumps reports until `count` refresh sweeps have ended,
+/// and answers `false` when they do not come.
+/// Why:
+/// the end of a sweep is a report of its own,
+/// so a test waits for it and not for an amount of time that is too short on a slow machine.
+fn wait_for_done_reports(
+    rig: &mut Rig,
+    count: usize,
+) -> bool {
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
+    while Instant::now() < deadline {
+        rig.pump();
+        if done_reports(rig) >= count {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(40));
+    }
+    return false;
+}
+
 #[test]
 fn a_replaced_file_is_measured_again_and_the_list_is_left_alone() {
     let mut rig = Rig::new(
         "flow-replace",
         &[("a.flac", "tone.flac"), ("b.flac", "tone.wav")],
     );
-    rig.open();
-    assert!(rig.wait_for_peaks("a.flac", 1));
+    rig.open_and_measure(&["a.flac", "b.flac"]);
     rig.settle();
     let generation = rig.controller.analysis_generation;
     let path = rig.root.join("a.flac");
@@ -117,8 +137,7 @@ fn an_added_file_is_listed_in_place_announced_and_measured_without_a_new_load() 
         "flow-add",
         &[("a.flac", "tone.flac"), ("c.flac", "tone.wav")],
     );
-    rig.open();
-    assert!(rig.wait_for_peaks("c.flac", 1));
+    rig.open_and_measure(&["a.flac", "c.flac"]);
     rig.settle();
     let generation = rig.controller.analysis_generation;
     rig.put("b.flac", "tone.mp3");
@@ -164,8 +183,7 @@ fn a_deleted_file_leaves_the_list_and_nothing_is_decoded() {
             ("c.flac", "tone.mp3"),
         ],
     );
-    rig.open();
-    assert!(rig.wait_for_peaks("c.flac", 1));
+    rig.open_and_measure(&["a.flac", "b.flac", "c.flac"]);
     rig.settle();
     let before: usize = ["a.flac", "b.flac", "c.flac"]
         .iter()
@@ -276,8 +294,7 @@ fn overlapping_events_run_one_sweep_and_one_follow_up_that_covers_them_all() {
             ("c.flac", "tone.mp3"),
         ],
     );
-    rig.open();
-    assert!(rig.wait_for_peaks("c.flac", 1));
+    rig.open_and_measure(&["a.flac", "b.flac", "c.flac"]);
     rig.settle();
     let sweeps_before = done_reports(&rig);
     rig.put("a.flac", "tone.opus");
@@ -298,6 +315,11 @@ fn overlapping_events_run_one_sweep_and_one_follow_up_that_covers_them_all() {
         "the follow-up covered the files named while the first sweep ran"
     );
     assert!(rig.wait_for_peaks("b.flac", 2));
+    assert!(
+        wait_for_done_reports(&mut rig, sweeps_before + 2),
+        "both sweeps ended"
+    );
+    // A third one would have to come now.
     rig.settle();
     assert_eq!(
         done_reports(&rig) - sweeps_before,
@@ -312,15 +334,18 @@ fn a_file_replaced_twice_while_a_sweep_runs_ends_with_the_last_content_measured(
         "flow-twice",
         &[("a.flac", "tone.flac"), ("b.flac", "tone.wav")],
     );
-    rig.open();
-    assert!(rig.wait_for_peaks("b.flac", 1));
+    rig.open_and_measure(&["a.flac", "b.flac"]);
     rig.settle();
+    let sweeps_before = done_reports(&rig);
     let path = rig.root.join("a.flac");
     rig.put("a.flac", "tone.mp3");
     rig.controller.handle_command(named(path.clone(), false));
     rig.put("a.flac", "tone.opus");
     rig.controller.handle_command(named(path.clone(), false));
-    rig.settle();
+    assert!(
+        wait_for_done_reports(&mut rig, sweeps_before + 2),
+        "the sweep of the first replacement and the one that followed it ended"
+    );
     assert!(
         rig.controller.peaks.get_path(&path).is_some(),
         "the content that is on disk now has its decision"
@@ -374,8 +399,7 @@ fn an_event_for_a_file_that_did_not_change_decodes_nothing() {
         "flow-unchanged",
         &[("a.flac", "tone.flac"), ("b.flac", "tone.wav")],
     );
-    rig.open();
-    assert!(rig.wait_for_peaks("b.flac", 1));
+    rig.open_and_measure(&["a.flac", "b.flac"]);
     rig.settle();
     let path = rig.root.join("a.flac");
     // A touch with no change of size or time, as an attribute event or a read-write cycle leaves it.
@@ -458,8 +482,7 @@ fn a_named_file_whose_decision_is_already_stored_is_not_decoded_even_in_a_new_ge
         "flow-stored",
         &[("a.flac", "tone.flac"), ("b.flac", "tone.wav")],
     );
-    rig.open();
-    assert!(rig.wait_for_peaks("b.flac", 1));
+    rig.open_and_measure(&["a.flac", "b.flac"]);
     rig.settle();
     // A later run of the app starts with an empty set of claims but the stored decisions of the earlier run.
     rig.controller.shared_by_sweeps = Arc::default();
@@ -612,6 +635,10 @@ fn a_reported_broken_file_is_retried_after_the_reported_lock_was_poisoned() {
             .any(|update| return matches!(update, Update::Unplayable(_)))),
         "the broken file is reported"
     );
+    assert!(
+        rig.wait_for_peaks("good.flac", 1),
+        "the good file is measured before it is replaced"
+    );
     rig.settle();
     let before = {
         let updates = rig.updates.lock().expect("the sink is not poisoned");
@@ -709,7 +736,7 @@ fn an_opened_folder_is_read_once_also_with_the_watcher() {
     );
     rig.put("two/deeper/c.flac", "tone.wav");
     assert!(
-        told.recv_timeout(crate::time_limits_for_tests::A_HANG)
+        told.recv_timeout(monochromatic_waiting_in_tests::A_HANG)
             .is_ok(),
         "a song added in a folder below is told"
     );

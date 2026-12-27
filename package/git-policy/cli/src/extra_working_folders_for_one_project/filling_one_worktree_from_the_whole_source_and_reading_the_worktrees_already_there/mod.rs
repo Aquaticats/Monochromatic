@@ -7,7 +7,6 @@
 //! and reads the worktrees already there:
 //! the operands of a worktree command,
 //! the branch each registration holds,
-//! the processes working inside them,
 //! the two commands that finish or remove one an interrupted add left,
 //! and the record of one a removal kept.
 //!
@@ -28,17 +27,6 @@
 //! - `worktree_operands.rs`:
 //!   the operands of one `git worktree` subcommand,
 //!   read the way Git's own option parser leaves them.
-//! - `worktree_process_inside_answers.rs`:
-//!   the answers one read of a process gives,
-//!   and the words a person reads about the process that keeps a worktree.
-//! - `worktree_process_inside_deleted_suffix.rs`:
-//!   the suffix the kernel appends to a descriptor's target after the file is unlinked.
-//! - `worktree_process_inside_parents_and_children_of_this_command.rs`:
-//!   the programs that led to this command and those it started,
-//!   whose command lines keep no worktree.
-//! - `worktree_process_inside.rs`:
-//!   whether any process is working inside a folder,
-//!   which keeps a landed worktree.
 //! - `worktree_landed_registrations.rs`:
 //!   the linked worktrees a repository registers,
 //!   with the branch each one has checked out.
@@ -177,16 +165,3 @@ pub mod worktree_finish_commands;
 /// The linked worktrees a repository registers,
 /// with the branch each one has checked out.
 pub mod worktree_landed_registrations;
-
-/// Whether any process is working inside a folder,
-/// which keeps a landed worktree.
-/// The answers one read of a process gives,
-/// and the words a person reads about the process that keeps a worktree.
-pub mod worktree_process_inside_answers;
-
-/// The suffix the kernel appends to a descriptor's target after the file is unlinked.
-pub mod worktree_process_inside_deleted_suffix;
-
-pub mod worktree_process_inside;
-/// The programs that led to this command and those it started.
-pub(crate) mod worktree_process_inside_parents_and_children_of_this_command;

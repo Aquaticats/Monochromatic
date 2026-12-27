@@ -146,6 +146,10 @@ export type SessionOptions = {
   readonly accent: string;
   readonly appArgs?: readonly string[];
   /**
+   Mount points put into the session unit's own namespace, each `source:target` as systemd `BindPaths=` takes it.
+   */
+  readonly bindPaths?: readonly string[];
+  /**
    Command words placed before the app binary, such as an `strace` wrapper that records file opens.
    */
   readonly appPrefix?: readonly string[];
@@ -166,6 +170,10 @@ export type SessionOptions = {
   readonly keepSettingsDefaults?: boolean;
   readonly label: string;
   readonly library: string;
+  /**
+   True when the caller already gave the session its own addresses and the unit must keep its Wayland display name.
+   */
+  readonly privateEnvironment?: boolean;
   readonly scheme: 'dark' | 'light';
   /**
    Output scale the compositor renders at, which multiplies the pixel size of every screenshot (`--scale`). A capture
@@ -263,11 +271,13 @@ export function sessionEnvironment(
     binDir,
     host,
     extraEnv,
+    privateEnvironment = false,
   }: {
     readonly binDir: string;
     readonly display: DisplayMode;
     readonly extraEnv?: Readonly<Record<string, string>>;
     readonly host: HostEnvironment;
+    readonly privateEnvironment?: boolean;
     readonly sinkName: string;
     readonly xdg: string;
   },
@@ -276,7 +286,7 @@ export function sessionEnvironment(
    The variables of the unit, before a headless session loses the display ones.
    */
   const environment = {
-    ...display.kind === 'visible' ? { WAYLAND_DISPLAY: host.waylandDisplay, } : {},
+    ...(display.kind === 'visible') || privateEnvironment ? { WAYLAND_DISPLAY: host.waylandDisplay, } : {},
     XDG_RUNTIME_DIR: host.runtimeDir,
     PIPEWIRE_NODE: sinkName,
     RUST_LOG: 'info,music_player=debug',
@@ -302,7 +312,7 @@ export function sessionEnvironment(
     MUSIC_PLAYER_COLOR_SCHEME: '',
     ...extraEnv,
   };
-  return display.kind === 'visible' ? environment : withoutHostDisplay(environment,);
+  return ((display.kind === 'visible') || privateEnvironment) ? environment : withoutHostDisplay(environment,);
 }
 
 /**
@@ -401,8 +411,18 @@ export function systemdRunArguments(
     `--property=StandardOutput=append:${logPath}`,
     `--property=StandardError=append:${logPath}`,
     ...display.kind === 'headless'
-      ? [`--property=UnsetEnvironment=${HOST_DISPLAY_VARIABLES.join(' ',)}`,]
+      ? [
+        `--property=UnsetEnvironment=${
+          HOST_DISPLAY_VARIABLES.filter(function kept(name,) {
+            return !((options.privateEnvironment === true) && (name === 'WAYLAND_DISPLAY'));
+          },)
+            .join(' ',)
+        }`,
+      ]
       : [],
+    ...options.bindPaths?.map(function bindPath(path,) {
+      return `--property=BindPaths=${path}`;
+    },) ?? [],
     ...Object.entries(environment,)
       .map(function setenv([key, value,]: EnvironmentEntry,): string {
         return `--setenv=${key}=${value}`;
@@ -514,6 +534,7 @@ export function sessionLaunchArguments(
       binDir,
       host,
       ...extraEnv === undefined ? {} : { extraEnv, },
+      ...options.privateEnvironment === undefined ? {} : { privateEnvironment: options.privateEnvironment, },
     },),
     compositorPath,
     socket,

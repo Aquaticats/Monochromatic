@@ -667,5 +667,53 @@ await describe({
         },),);
       },
     },),
+    it({
+      name: 'builds an Arm Linux script with every artifact of that architecture and no x64 path',
+      fn: async () => {
+        /**
+         Arm recipe of the repository lock.
+         */
+        const arm = await devToolsRecipeOf({
+          architecture: 'arm64',
+          root: REPO_ROOT,
+        },);
+        /**
+         x64 recipe of the same lock.
+         */
+        const x64 = await devToolsRecipeOf({ root: REPO_ROOT, },);
+        expect(arm.digest,).not.toBe(x64.digest,);
+        /**
+         Beginning and end of every file name the Arm script has to fetch. The lock names the versions and the daily
+         update moves them, so each entry leaves the version open.
+         */
+        const files = [
+          { ends: '-linux-arm64.tar.gz', starts: 'node-v', },
+          { ends: '-linux_aarch64', starts: 'pants.', },
+          { ends: '-aarch64-unknown-linux-gnu.tar.gz', starts: 'monochromatic-lint-', },
+          { ends: '-aarch64-unknown-linux-gnu.tar.gz', starts: 'monochromatic-cargo-shadow-', },
+          { ends: '-aarch64-unknown-linux-gnu.tar.gz', starts: 'cargo-nextest-', },
+          { ends: '.tar.gz', starts: 'git-lfs-linux-arm64-v', },
+        ];
+        /**
+         The script cut at every slash, so a file name stands at the beginning of its part.
+         */
+        const parts = arm.script
+          .split('/',);
+        expect(files.filter(function isMissing(wanted,) {
+          return !parts.some(function namesIt(part,) {
+            return part.startsWith(wanted.starts,) && part.includes(wanted.ends,);
+          },);
+        },),).toEqual([],);
+        expect(arm.script,).toContain('pnpm-linux-arm64.tar.gz',);
+        expect(arm.script,).toContain('podman-linux-arm64.tar.gz',);
+        expect(arm.script,).toContain('podman-linux-arm64/usr/local/bin',);
+        expect(arm.script,).toContain('aarch64-unknown-linux-gnu/rustup-init',);
+        expect(arm.script,).toContain('aarch64-unknown-linux-gnu/bin',);
+        expect(arm.script,).not.toContain('x86_64-unknown-linux-gnu',);
+        expect(arm.script,).not.toContain('podman-linux-amd64',);
+        expect(arm.script,).not.toContain('linux-x64',);
+        expect(x64.script,).toContain('x86_64-unknown-linux-gnu',);
+      },
+    },),
   ],
 },);

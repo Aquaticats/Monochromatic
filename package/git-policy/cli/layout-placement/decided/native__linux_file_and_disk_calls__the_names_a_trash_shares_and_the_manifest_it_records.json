@@ -1,0 +1,14 @@
+{
+  "native/linux_file_and_disk_calls/the_names_a_trash_shares_and_the_manifest_it_records/worktree_trash_exclude_line.rs": {
+    "crate": "cli",
+    "folder": "the_names_a_trash_shares_and_the_manifest_it_records",
+    "file": "worktree_trash_exclude_line",
+    "why": "It is the repository's own exclude line that keeps a standing trash out of every git add --all, so it stands with the trash names every trash file shares and no folder of the wrapper uses a folder of the extra worktrees."
+  },
+  "native/linux_file_and_disk_calls/the_names_a_trash_shares_and_the_manifest_it_records/worktree_trash_own_manifest.rs": {
+    "crate": "cli",
+    "folder": "the_names_a_trash_shares_and_the_manifest_it_records",
+    "file": "worktree_trash_own_manifest",
+    "why": "It is the manifest a trash carries inside itself, read back through the trash names and manifest this folder already holds, so it stands with those names."
+  }
+}

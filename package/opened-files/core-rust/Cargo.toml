@@ -23,6 +23,10 @@ shadow_unrelated = "deny"
 name = "monochromatic_opened_files"
 path = "src/lib.rs"
 
+[dev-dependencies]
+# The hang limit and waits every test uses (package/waiting-in-tests/core-rust).
+monochromatic-waiting-in-tests = { path = "../../waiting-in-tests/core-rust", version = "=0.1.0-alpha.1" }
+
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 # Times the address reader at two input sizes in turns (`src/linux/uris_speed_tests.rs`); this crate goes to no registry.
 monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-input-size/core-rust", version = "=0.1.0" }
@@ -84,5 +88,5 @@ objc2-foundation = { version = ">=0.3.2", default-features = false }
 tracing = ">=0.1.45"
 windows = ">=0.101.0"
 windows-core = ">=0.101.0"
-zbus = ">=6.8.0"
+zbus = ">=6.9.0"
 zruntime = { version = ">=0.2.5", default-features = false }

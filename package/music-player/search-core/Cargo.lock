@@ -263,6 +263,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 
 [[package]]
+name = "monochromatic-waiting-in-tests"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -287,9 +291,9 @@ dependencies = [
 
 [[package]]
 name = "proc-macro2"
-version = "1.0.107"
+version = "1.0.109"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
+checksum = "34611df00ec4384840ce3db3961b9140195898b223594a99760834a95c39a2b0"
 dependencies = [
  "unicode-ident",
 ]
@@ -338,6 +342,7 @@ dependencies = [
  "icu_locale_fallback",
  "icu_normalizer",
  "icu_provider",
+ "monochromatic-waiting-in-tests",
  "tracing",
  "unicode-normalization",
  "uniffi",
@@ -555,7 +560,7 @@ dependencies = [
 [[package]]
 name = "uniffi"
 version = "0.33.0"
-source = "git+https://github.com/Aquaticat/uniffi-rs?rev=5e58bb004d0b8bf822142bc5d42d85568d8e268d#5e58bb004d0b8bf822142bc5d42d85568d8e268d"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
 dependencies = [
  "anyhow",
  "uniffi_core",
@@ -566,7 +571,7 @@ dependencies = [
 [[package]]
 name = "uniffi_core"
 version = "0.33.0"
-source = "git+https://github.com/Aquaticat/uniffi-rs?rev=5e58bb004d0b8bf822142bc5d42d85568d8e268d#5e58bb004d0b8bf822142bc5d42d85568d8e268d"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -578,7 +583,7 @@ dependencies = [
 [[package]]
 name = "uniffi_internal_macros"
 version = "0.33.0"
-source = "git+https://github.com/Aquaticat/uniffi-rs?rev=5e58bb004d0b8bf822142bc5d42d85568d8e268d#5e58bb004d0b8bf822142bc5d42d85568d8e268d"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
 dependencies = [
  "anyhow",
  "indexmap",
@@ -590,7 +595,7 @@ dependencies = [
 [[package]]
 name = "uniffi_macros"
 version = "0.33.0"
-source = "git+https://github.com/Aquaticat/uniffi-rs?rev=5e58bb004d0b8bf822142bc5d42d85568d8e268d#5e58bb004d0b8bf822142bc5d42d85568d8e268d"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
 dependencies = [
  "camino",
  "fs-err",
@@ -606,7 +611,7 @@ dependencies = [
 [[package]]
 name = "uniffi_meta"
 version = "0.33.0"
-source = "git+https://github.com/Aquaticat/uniffi-rs?rev=5e58bb004d0b8bf822142bc5d42d85568d8e268d#5e58bb004d0b8bf822142bc5d42d85568d8e268d"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
 dependencies = [
  "anyhow",
  "siphasher",
@@ -617,7 +622,7 @@ dependencies = [
 [[package]]
 name = "uniffi_pipeline"
 version = "0.33.0"
-source = "git+https://github.com/Aquaticat/uniffi-rs?rev=5e58bb004d0b8bf822142bc5d42d85568d8e268d#5e58bb004d0b8bf822142bc5d42d85568d8e268d"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
 dependencies = [
  "anyhow",
  "heck",

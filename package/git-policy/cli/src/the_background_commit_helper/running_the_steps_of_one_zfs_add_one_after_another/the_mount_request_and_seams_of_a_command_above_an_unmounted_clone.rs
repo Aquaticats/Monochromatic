@@ -25,6 +25,10 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     home_folder,
     open_or_create_home,
 };
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::{
+    BindingReading,
+    read_binding_reading,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_reversing_request::{
     ExpectedMount,
     LiveTheMountRequest,
@@ -84,6 +88,9 @@ pub(super) enum MountBack {
     Mounted,
     /// Another live process holds the slot's claim.
     ClaimHeldByAnother(BusyOwner),
+    /// The binding record is gone or names another clone,
+    /// so the worktree was removed while the command waited.
+    RemovedWhileWaiting,
     /// The request was made and the mount did not come back within the wait.
     Failed(String),
 }
@@ -244,32 +251,46 @@ impl UnmountedCloneSeams for LiveTheUnmountedClone {
             ClaimOutcome::Held(claim) => claim,
             ClaimOutcome::Busy(owner) => return Ok(MountBack::ClaimHeldByAnother(owner)),
         };
+        let fresh: BindingRecord = match read_binding_reading(home.as_path(), slot) {
+            BindingReading::Record(fresh) => *fresh,
+            BindingReading::Absent => {
+                let _released = claim.release();
+                return Ok(MountBack::RemovedWhileWaiting);
+            }
+            BindingReading::Unreadable {
+                reason,
+            } => {
+                let _released = claim.release();
+                return Ok(MountBack::Failed(reason));
+            }
+        };
+        if fresh.clone_dataset != record.clone_dataset || fresh.clone_guid != record.clone_guid {
+            let _released = claim.release();
+            return Ok(MountBack::RemovedWhileWaiting);
+        }
         if self
-            .mount_device(slot_path, record.clone_dataset.as_str())?
+            .mount_device(slot_path, fresh.clone_dataset.as_str())?
             .is_some()
         {
             let _released = claim.release();
             return Ok(MountBack::Mounted);
         }
-        if let Err(reason) = take_out_the_standing_plan(common_dir, record) {
+        if let Err(reason) = take_out_the_standing_plan(common_dir, &fresh) {
             let _released = claim.release();
             return Ok(MountBack::Failed(reason));
         }
-        let Some(clone_guid) = record.clone_guid else {
+        let Some(clone_guid) = fresh.clone_guid else {
             let _released = claim.release();
             return Err(String::from("the record names no clone GUID"));
         };
-        let request: LiveTheMountRequest = match LiveTheMountRequest::open(
-            common_dir,
-            record.clone_dataset.as_str(),
-            clone_guid,
-        ) {
-            Ok(request) => request,
-            Err(refusal) => {
-                let _released = claim.release();
-                return Ok(MountBack::Failed(refusal.message()));
-            }
-        };
+        let request: LiveTheMountRequest =
+            match LiveTheMountRequest::open(common_dir, fresh.clone_dataset.as_str(), clone_guid) {
+                Ok(request) => request,
+                Err(refusal) => {
+                    let _released = claim.release();
+                    return Ok(MountBack::Failed(refusal.message()));
+                }
+            };
         let intent = match the_reversing_intent() {
             Ok(intent) => intent,
             Err(refusal) => {
@@ -286,7 +307,7 @@ impl UnmountedCloneSeams for LiveTheUnmountedClone {
         };
         let expected: ExpectedMount = ExpectedMount {
             clone_guid,
-            clone_dataset: record.clone_dataset.clone(),
+            clone_dataset: fresh.clone_dataset.clone(),
             slot_path: slot_path.to_path_buf(),
             nonce: intent.nonce,
         };

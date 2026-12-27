@@ -23,7 +23,7 @@ use ide_app::language::reply::{
 fn superseded_request_is_retried_then_reported_as_superseded() {
     let Some(root) = support::child_root() else {
         support::run_child(
-            "requests::superseded_request_is_retried_then_reported_as_superseded",
+            "requests::request_lifecycle::superseded_request_is_retried_then_reported_as_superseded",
             support::standard,
         );
         return;
@@ -61,7 +61,10 @@ fn superseded_request_is_retried_then_reported_as_superseded() {
 #[test]
 fn unanswered_request_times_out() {
     let Some(root) = support::child_root() else {
-        support::run_child("requests::unanswered_request_times_out", support::standard);
+        support::run_child(
+            "requests::request_lifecycle::unanswered_request_times_out",
+            support::standard,
+        );
         return;
     };
     let mut probe = Probe::new(&root, support::scripted(&root, &[("HOVER", "silent")], 1));
@@ -80,7 +83,7 @@ fn unanswered_request_times_out() {
 fn request_keeps_the_request_timeout_while_the_start_allowance_is_longer() {
     let Some(root) = support::child_root() else {
         support::run_child(
-            "requests::request_keeps_the_request_timeout_while_the_start_allowance_is_longer",
+            "requests::request_lifecycle::request_keeps_the_request_timeout_while_the_start_allowance_is_longer",
             support::standard,
         );
         return;
@@ -105,7 +108,7 @@ fn request_keeps_the_request_timeout_while_the_start_allowance_is_longer() {
 fn reply_overtaken_by_a_reload_or_file_switch_is_dropped() {
     let Some(root) = support::child_root() else {
         support::run_child(
-            "requests::reply_overtaken_by_a_reload_or_file_switch_is_dropped",
+            "requests::request_lifecycle::reply_overtaken_by_a_reload_or_file_switch_is_dropped",
             support::standard,
         );
         return;
@@ -150,7 +153,7 @@ fn reply_overtaken_by_a_reload_or_file_switch_is_dropped() {
 fn superseded_answer_for_reloaded_text_is_dropped_by_the_fence() {
     let Some(root) = support::child_root() else {
         support::run_child(
-            "requests::superseded_answer_for_reloaded_text_is_dropped_by_the_fence",
+            "requests::request_lifecycle::superseded_answer_for_reloaded_text_is_dropped_by_the_fence",
             support::standard,
         );
         return;

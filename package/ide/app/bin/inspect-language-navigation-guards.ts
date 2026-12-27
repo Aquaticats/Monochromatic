@@ -27,7 +27,15 @@ import {
   sep
 } from 'node:path';
 import { containerBounds } from './container-bounds.ts';
-import { gpuArguments } from './gpu-arguments.ts';
+import {
+  guardFeatureArguments,
+  guardPodmanArguments,
+  guardRenderModeLine,
+  guardRenderModeOf,
+  hostHasGraphicsCard,
+  resolveGuardCache
+} from './guard-inspection-container.ts';
+import { replaceGuardCaseAnchor } from './guard-case-anchor.ts';
 import { ranOneTest } from './nextest-run-summary.ts';
 import {
   cases,
@@ -59,18 +67,28 @@ const privateRoot = join(
 if (((await stat(privateRoot))
   .mode
   & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
-if (((process.env
-  .usage_cache
-  === undefined) || (process.env
-    .usage_cache
-    === ''))) throw new Error('Provide the disposable Cargo target-cache directory');
 /**
- The cache value.
+ The cache value, defaulting to a folder under the package's target folder.
  */
-const cache = (await realpath(process.env
-  .usage_cache));
-if ((!cache.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cache))
-  .isDirectory())) throw new Error(`Target cache must be a disposable directory below ${  privateRoot}`);
+const cache = (await resolveGuardCache({
+  value: process.env
+    .usage_cache
+    ?? '',
+  privateRoot,
+  packageFolder: process.cwd()
+}));
+/**
+ Whether the container renders through the hardware GPU or the CPU test feature.
+ */
+const renderMode = guardRenderModeOf({
+  hasGraphicsCard: await hostHasGraphicsCard(),
+  needsGraphics: true
+});
+console.log(guardRenderModeLine(renderMode));
+/**
+ The cargo feature arguments added only when the CPU Vulkan adapter is used.
+ */
+const featureArguments = guardFeatureArguments(renderMode);
 /**
  A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
  */
@@ -142,64 +160,6 @@ type RunResult = {
 };
 
 /**
- `text` with one occurrence of `before` replaced by `after`.
-
-
-
-
-
- @returns the edited text
-
- @throws when `before` occurs fewer than `occurrence` + 1 times
- 
- @param text - source of the file to mutate
- 
- @param before - anchor that the guard exists to protect; absence means the guard moved with its code
- 
- @param after - replacement that removes the guard
- 
- @param occurrence - zero-based match to replace, for anchors that repeat
- */
-function replaceOne({
-  text,
-  before,
-  after,
-  occurrence = 0
-}: {
-  readonly text: string;
-  readonly before: string;
-  readonly after: string;
-  readonly occurrence?: number;
-}): string {
-  /**
-   The start value.
-   */
-  const start = (function findOccurrence(): number {
-    /**
-     The offset value.
-     */
-    let offset = 0;
-    /**
-     The position value.
-     */
-    let position = -1;
-    for (let index = 0; index <= occurrence; index++) {
-      position = text.indexOf(
-        before,
-        offset
-      );
-      if (position < 0) throw new Error(`Mutation source anchor is absent: ${  before}`);
-      offset = position + before.length;
-    }
-    return position;
-  })();
-  return text.slice(
-    0,
-    start
-  ) + after
-    + text.slice(start + before.length);
-}
-/**
  An optional comma-separated list reruns only the named guards.
  */
 const only = ((process.env
@@ -238,30 +198,15 @@ const baselined = new Set();
 async function podman(command: readonly string[]): Promise<ProcessResult<string>> {
   return (await spawnProcess({
     program: 'podman',
-    args: [
-      'run',
-      '--rm',
-      '--network=none',
-      ...containerLimits.limitArguments,
-      '--security-opt',
-      'label=disable',
-      '--volume',
-      `${source  }:/work`,
-      '--volume',
-      `${cache  }:/work/target`,
-      '--volume',
-      `${cargoHome  }:/cargo`,
-      '--workdir',
-      '/work',
-      ...containerLimits.environmentArguments,
-      '--env',
-      'SLINT_EMIT_DEBUG_INFO=1',
-      ...gpuArguments,
-      '--env',
-      'HELIX_RUNTIME=/work/target/debug/runtime',
-      'localhost/monochromatic/ide',
-      ...command,
-    ],
+    args: guardPodmanArguments({
+      source,
+      cache,
+      cargoHome,
+      packageFolder: origin,
+      containerLimits,
+      renderMode,
+      command,
+    }),
     options: {
       encoding: 'utf8',
       maxBuffer: 16 * BYTES_PER_KIBIBYTE
@@ -315,6 +260,7 @@ async function run({
     'nextest',
     'run',
     '--offline',
+    ...featureArguments,
     '--bin',
     'monochromatic-ide',
     '--filter-expr',
@@ -410,7 +356,7 @@ for (const item of selected) {
     /**
      The changed value.
      */
-    const changed = replaceOne({
+    const changed = replaceGuardCaseAnchor({
       text: original,
       before: item.before,
       after: item.after,

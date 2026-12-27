@@ -6714,14 +6714,15 @@ the words and how it is built.
   Android's own reader (`MediaExtractor`) goes from this dialog:
   what the player can play,
   the package can read.
-- The dialog opens at once when the file answers quickly,
-  with everything in it.
-  When a drive is slow it opens as tall as the window allows and says that it is reading,
+- The click starts the read on its own thread and the window keeps running.
+  The dialog opens when the facts arrive or after 120 ms,
+  whichever is first
+  (the 120 ms are **Written by Claude**:
+  of the 4,428 files in the owner's library 99.8 of 100 were read within 66 ms,
+  measured 2026-12-26).
+  When the facts arrive first the dialog opens with everything in it.
+  When the wait ends first it opens as tall as the window allows and says that it is reading,
   so nothing moves when the rows come.
-bash-output-filter:
-  output passed the filter's 120000-byte bound,
-  forwarding 169061 bytes after it unfiltered
-
 ### D189. Show in file manager selects the song (2026-12-26T20:53:03-05:00)
 
 The owner:
@@ -6736,3 +6737,86 @@ The owner:
 - The window does not wait for the file manager.
 - The code is a package of its own,
   `package/show-in-file-manager/core-rust`.
+
+### D190. A file Symphonia refuses without good reason goes to FFmpeg (2026-12-26T22:26:48-05:00)
+
+The owner:
+"Auto fallback to ffmpeg for cases where symphonia is too strict or outright wrong (and we can prove)."
+
+It follows from the answer to "Why webm can't?":
+Symphonia refuses a whole file for a missing entry that no player needs,
+and FFmpeg reads the same file
+([the proof for WebM and Matroska](../../../doc/troubleshooting/symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md)).
+
+What this means in the player (**Written by Claude**):
+
+- The player holds a list of proven refusals:
+  the format,
+  the words Symphonia answers with,
+  and the page that proves that the file is valid or that the missing entry is not needed to play it.
+  Only an answer on this list sends a file to FFmpeg.
+  Any other error stays what it is today:
+  a damaged file is told as one that cannot be played.
+- It happens without a setting and without a message,
+  as with HE-AAC.
+- FFmpeg is the one installed on the computer,
+  found and started as for HE-AAC;
+  the player still brings none
+  (the owner on 2026-12-17:
+  "HE-AAC uses an installed FFmpeg on desktop,
+  without bundling it").
+  Without it such a file cannot be played,
+  as today.
+- "Outright wrong" also means a file Symphonia plays without an error but with the wrong sound.
+  No answer gives such a file away,
+  so its entry on the list names what the file says of itself.
+  The first is FLAC with 32 bits per sample:
+  Symphonia 0.6.1 has one bit too few where it puts two channels together,
+  and loud samples come out wrong by up to full scale
+  ([the proof](../../../doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md))
+  (added 2026-12-26,
+  **Written by Claude**).
+- Each entry has a test with an invented file that Symphonia must refuse.
+  When a later Symphonia reads it,
+  that test fails and the entry goes.
+- Playing,
+  measuring and seeking use the same way.
+
+The player lists files ending in `.webm`,
+`.mkv` and `.mka` from then on,
+in both apps
+(**Written by Claude**).
+Without that the proven refusals could not occur:
+all of them are in these formats.
+They are treated as `.mp4` files are today:
+one with a picture is listed too,
+and its sound is played.
+Telling them apart would mean opening every such file while the folder is read,
+which a slow drive pays for with each one.
+
+Not covered by the owner's words:
+Android,
+where an app finds no installed FFmpeg.
+There such a file stays refused.
+
+### D191. UniFFI comes from its makers' newest commit (2026-12-26T23:54:56-05:00)
+
+The owner:
+"Fix our fault and try to track latest UniFFI."
+Earlier the same day:
+"We don't need our own copy of uniffi since upstream merged our pr,
+right?"
+
+- The Android app takes UniFFI from `mozilla/uniffi-rs`,
+  newest `main`,
+  and no longer from the fork `Aquaticat/uniffi-rs`.
+- "Our fault":
+  the loader of the unit tests made a new copy of the host library at every call.
+  It makes one for each class loader
+  (Java refuses to load one file into two of them).
+- "Track":
+  the daily update moves UniFFI like every other dependency,
+  and a commit that breaks the app's tests is found by the checks after the push,
+  so it already reached `main` and the checks stop further work there
+  (how that is built is **Written by Claude**).
+- It goes back to released versions once a release has the setting `loader_function`.

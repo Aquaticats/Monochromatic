@@ -549,7 +549,6 @@ await describe({
               'package/jsonc-edit/core-rust',
               'package/git-policy/cli.fuzz',
               'package/music-player/desktop-app',
-              'package/terminal/app',
               'package/linter/monochromatic-lint-closure',
               'package/media-controls/core-rust',
               'package/wg/cli-quicker-exempt',
@@ -744,9 +743,9 @@ await describe({
               .filter(function declaresOne(folder: string,): boolean {
                 return declaresWindowTest(BUILD_FILES.get(folder,) ?? '',);
               },);
-            expect(windowed,).toContain('package/file-manager/app',);
-            expect(windowed,).toContain('package/file-manager/variant-qt',);
-            expect(windowed,).toContain('package/terminal/app',);
+            expect(windowed,).toContain('package/browser-selector/desktop-app',);
+            expect(windowed,).toContain('package/ide/app',);
+            expect(windowed,).toContain('package/system-monitor/app',);
             /**
              What a change of the compositor's sources selects.
              */
@@ -836,39 +835,6 @@ await describe({
               all: false,
               packages: [],
             },);
-          },
-        },),
-        it({
-          name: 'selects the ide of this checkout when the Containerfile of the terminal image it builds from changes, not for the terminal\'s sources',
-          fn: async () => {
-            /**
-             The crates of this checkout one changed path selects.
-
-             @param path - the changed path
-
-             @returns their folders
-
-             @example
-             ```ts
-             await selectedBy('package/terminal/app/Containerfile');
-             ```
-             */
-            async function selectedBy(path: string,): Promise<readonly string[]> {
-              return (await selectTestedCrates({
-                changed: {
-                  start: BASE,
-                  paths: new Set([path,],),
-                },
-                redPackages: [],
-                testable: TESTABLE,
-                headCommit: HEAD,
-                textAt: async function textAt() {
-                  return '';
-                },
-              },)).packages;
-            }
-            expect(await selectedBy('package/terminal/app/Containerfile',),).toContain('package/ide/app',);
-            expect(await selectedBy('package/terminal/app/src/main.rs',),).not.toContain('package/ide/app',);
           },
         },),
         it({

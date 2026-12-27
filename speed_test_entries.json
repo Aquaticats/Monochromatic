@@ -328,8 +328,8 @@
   },
   "package/nested-wayland-session/starting-a-program-in-a-test-rust": {
     "covered-by": {
-      "package": "package/terminal/app",
-      "reason": "its cost is the test's that starts a window through it: the first-window test of package/terminal/app runs through it."
+      "package": "package/browser-selector/desktop-app",
+      "reason": "its cost is the test's that starts a window through it: the window tests of package/browser-selector/desktop-app run through it."
     }
   },
   "package/null-record/core": {
@@ -383,12 +383,6 @@
       "reason": "its cost is the caller's: the speed test of package/music-player/desktop-app runs through it."
     }
   },
-  "package/pi-plugin/auto-mode": {
-    "nothing-takes-time": "the package is a placeholder that exports nothing until its rebuild lands, so nothing runs."
-  },
-  "package/pi-plugin/cost-dismissal": {
-    "nothing-takes-time": "its default extension registers no handlers and stays off, so no code runs in a session."
-  },
   "package/pi-shared/extension-verification": {
     "covered-by": {
       "package": "package/pi-plugin/guardrail",
@@ -418,9 +412,6 @@
   },
   "package/pnpm-override/stub-throwing": {
     "nothing-takes-time": "it is a workspace stub that only throws, so nothing in it takes time."
-  },
-  "package/runtime-error/bun": {
-    "nothing-takes-time": "its scripts are fixtures that each stop at once with a chosen runtime error, so they have no speed of their own to hold."
   },
   "package/scratch/parent": {
     "covered-by": {
@@ -496,6 +487,9 @@
   },
   "package/upstream-fork/pify": {
     "nothing-takes-time": "it returns one proxy around a function or module, and each member read checks the selection rules and each call forwards once to the wrapped function and settles one promise with its callback, so no work of its own grows with an input's size."
+  },
+  "package/waiting-in-tests/core-rust": {
+    "nothing-takes-time": "It holds the time after which a Rust test gives up waiting, and the waits themselves. Only tests use it, and each wait lasts as long as what the test waits for."
   },
   "package/windows-firewall/windows-access-rust": {
     "covered-by": {

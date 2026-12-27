@@ -19,6 +19,7 @@ import {
 
 import {
   GUEST_BACKENDS,
+  type GuestBackendKind,
 } from './guest-backend.ts';
 import {
   runOneGuestShare,
@@ -218,7 +219,7 @@ export async function runAOneGuestShareWithStandIn({
   readonly name: string;
   readonly ending: 'ends' | 'prepare-fails';
   readonly destroyRefusal?: string;
-  readonly backendKind?: 'beam' | 'gcloud';
+  readonly backendKind?: GuestBackendKind;
 },): Promise<StandInShareAnswer> {
   /**
    The folder this scenario keeps its stand-in state and logs in.
@@ -343,8 +344,13 @@ export async function runAOneGuestShareWithStandIn({
    The environment's previous stand-in root, restored when the share ends.
    */
   const previousRoot = environment.MVM_STAND_IN_ROOT ?? '';
+  /**
+   The environment's previous suite owner process number, restored when the share ends.
+   */
+  const previousOwner = environment.ZFS_SUITE_OWNER_PID ?? '';
   environment.PATH = bin;
   environment.MVM_STAND_IN_ROOT = state;
+  environment.ZFS_SUITE_OWNER_PID = String(process.pid,);
   /**
    Restores the environment when this function leaves scope.
    */
@@ -352,6 +358,7 @@ export async function runAOneGuestShareWithStandIn({
     [Symbol.dispose]: function restore(): void {
       environment.PATH = previousPath;
       environment.MVM_STAND_IN_ROOT = previousRoot;
+      environment.ZFS_SUITE_OWNER_PID = previousOwner;
     },
   };
   /**

@@ -130,33 +130,6 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its tests resolve disposable crates offline with the registry crates its fixture manifest names, and call the fs-id crate whose locked dependencies they build',
   },
   {
-    folder: 'package/file-manager/app',
-    needs: [
-      ...WINDOW_TEST_NEEDS,
-      'apt:strace',
-    ],
-    reason: 'its window tests start the built program in the nested compositor, count its disk work under strace until its first window, and time that window against a GTK window built with cc',
-  },
-  {
-    folder: 'package/file-manager/variant-gtk-sticky',
-    needs: [...WINDOW_TEST_NEEDS,],
-    reason: WINDOW_TEST_REASON,
-  },
-  {
-    folder: 'package/file-manager/variant-qt',
-    needs: [
-      ...WINDOW_TEST_NEEDS,
-      'apt:qml-qt6',
-      'apt:qml6-module-qtqml-workerscript',
-      'apt:qml6-module-qtquick',
-      'apt:qml6-module-qtquick-controls',
-      'apt:qml6-module-qtquick-templates',
-      'apt:qml6-module-qtquick-window',
-      'apt:qt6-wayland',
-    ],
-    reason: 'its tests load its QML scenes with the Qt QML runtime, and its window test starts the built program on Qt\'s Wayland platform in the nested compositor',
-  },
-  {
     folder: 'package/ide/app',
     needs: [
       ...WINDOW_TEST_NEEDS,
@@ -241,6 +214,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its search speed test compares wall-clock times, and beside other crates one of its two controls took 10.2 ms in each of its turns where the other took 1.7, so the comparison said nothing (run 51992088245)',
   },
   {
+    folder: 'package/podman-shadow/cli',
+    needs: ['user-namespaces',],
+    reason: 'its tests of a folder that Podman cannot see mount one inside a user namespace of their own',
+  },
+  {
     folder: 'package/podman/lean',
     needs: ['runs-alone',],
     reason: 'its cleanup speed test compares the processor time of one pass with that of a program that does nothing, and a pass took 8 ms alone (run 51989568214) and 34 beside other crates (run 51992088245), over its bound',
@@ -249,6 +227,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/search-shadow/cli',
     needs: ['tool:ripgrep',],
     reason: 'its tests hold its ripgrep flag lists against the installed ripgrep’s manual and a table measured on the version the lock names',
+  },
+  {
+    folder: 'package/show-in-file-manager/core-rust',
+    needs: ['apt:dbus',],
+    reason: 'its tests start a private dbus-daemon',
   },
   {
     folder: 'package/nested-wayland-session/starting-a-program-in-a-test-rust',
@@ -263,18 +246,6 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'apt:mesa-vulkan-drivers',
     ],
     reason: 'its window test starts the built program in the nested compositor, and the program draws with Vulkan alone, for which Mesa has a software driver',
-  },
-  {
-    folder: 'package/terminal/app',
-    needs: [
-      ...WINDOW_TEST_NEEDS,
-      // slint-viewer, the smallest Slint window the terminal's speed test compares with, links these two.
-      'apt:libgbm1',
-      'apt:libinput10',
-      'tool:slint-viewer',
-      'tool:zig',
-    ],
-    reason: 'its test task fetches the Ghostty inputs with zig and runs Cargo in a container it builds without zig, and its window test runs on the host alone, timing its first window against one of slint-viewer',
   },
   {
     folder: 'package/wg/cli-quicker-exempt',

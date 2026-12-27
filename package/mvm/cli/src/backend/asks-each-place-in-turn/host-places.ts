@@ -22,6 +22,7 @@ import {
   listsName,
   provesAbsence,
 } from './chain-listings.ts';
+import { processIdentityOf, } from '../end-with-process.ts';
 import {
   markReady,
   newRecord,
@@ -321,15 +322,28 @@ export async function tryHostPlaces({
       continue;
     }
     /**
+     Owner process identity the create named for its end, when it named one.
+     */
+    const ownerIdentity = (args.endWithProcess === undefined)
+      ? undefined
+      // oxlint-disable-next-line no-await-in-loop -- hosts are asked one at a time, stopping at the first that answers
+      : await processIdentityOf({
+        pid: args.endWithProcess,
+        records: ctx.records,
+      },);
+    /**
      Creating record written before the host creates, so a process killed
      during the create still leaves a record that finds the machine.
      */
     // oxlint-disable-next-line no-await-in-loop -- hosts are asked one at a time, stopping at the first that answers
     const creating = await newRecord({
       ctx,
+      ...(ownerIdentity === undefined ? {} : { identity: ownerIdentity, }),
       host: place.alias,
       name: args.name,
-      ...((args.forOneCommand === true) ? { owner: 'run' as const, } : {}),
+      ...((args.forOneCommand === true) || (ownerIdentity !== undefined)
+        ? { owner: 'run' as const, }
+        : {}),
       provider: place.backend,
       state: 'creating',
     },);

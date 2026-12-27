@@ -65,6 +65,9 @@
 //!   and the comparison every attach makes.
 //! - `clone_mount_readiness_parse.rs`:
 //!   the record's parse and its own refusals.
+//! - `root_folders_record.rs`:
+//!   the root half's own folders record,
+//!   written beside the v1 readiness record and read by doctor alone.
 //! - `clone_mount_readiness_file_refusals.rs`:
 //!   why the readiness directory or its record was refused,
 //!   and the sentence a person reads.
