@@ -414,6 +414,9 @@ and fails naming which is missing.
 writing and reading a web page's long link through the request and message format
 must take time that grows no faster than the link's length,
 timed with `package/time-growth-with-input-size/core-rust`.
+The test writes and reads each link 64 times,
+because links of 4 and 16 MiB lie outside the processor's cache,
+where copying memory alone takes 9 to 12 times as long at 16 MiB as at 4.
 `test.wayland` builds the repository's nested compositor and runs both programs inside it,
 headless,
 each test with a home,

@@ -26,7 +26,7 @@ its actions and its records stay as they are.
 Why it saves time:
 GitHub runs 20 jobs of this account at once and the rest wait,
 over 15 minutes for the first job of run 51943912178,
-where a Namespace machine comes in about ten seconds.
+where a Namespace machine comes in about ten seconds and a Mac in 29 (run 51940339228).
 
 What runs there:
 
@@ -59,11 +59,6 @@ What runs there:
 - The Mac file of every release of the music player
   ([the player's decision](music-player-releases.md)).
 
-The other long jobs of the push checks,
-the Android app and the Git wrapper's among them,
-follow,
-as [the register of CI defects](../handover/ci-defects-and-the-work-that-fixes-them.md) says.
-
 What stays on GitHub's machines:
 
 - The daily run,
@@ -77,6 +72,13 @@ What stays on GitHub's machines:
   the owner's choice that day);
   before,
   it asked only for people who never had a change accepted here.
+- The Android app checks.
+  Each of their two legs took 8 minutes on a Namespace machine of 16 processors with an empty cache
+  and 8 on one of 8 processors with a full one
+  (runs 51966338478 and 51967463857),
+  because Gradle does not use more processors there;
+  GitHub's take 12 to 21 minutes and 16 in the middle,
+  so a move saves about eight minutes and not twelve.
 - The release of a Rust crate.
   Its jobs waited for a machine for most of the 33 minutes of run 51943652747
   while the Rust tests held up to twelve of GitHub's twenty;
@@ -92,10 +94,12 @@ What stays on GitHub's machines:
   `gh variable set PUSH_CHECKS_ON_GITHUB_MACHINES --body true`.
 
 What it costs:
-the plan holds 250,000 unit minutes a month,
+the plan holds 160 Linux processors at once and 250,000 unit minutes a month,
 one for each processor with 2 GB and minute
 ([Namespace's prices](https://namespace.so/pricing)).
 The push checks used 4,339 minutes on GitHub's machines of four processors in 161 runs of one day,
+43% of them for Clippy,
+the Rust tests and the closure rule,
 which would use up the month within two weeks,
 so a job moves when it has become cheap enough,
 and not all at once.
@@ -105,7 +109,7 @@ the plan's first day in use,
 1,102 by 15 runs of the push checks on `main`,
 11,476 by push checks that sessions started for their branches,
 and 14,804 by trials and by the music player's runs of a branch.
-A minute of a Mac counts ten times.
+A minute of a Mac counts ten times and one on an Apple machine with Linux seven times.
 From 20:25 UTC to 02:40 UTC the next day it was 7,392 more,
 without three Windows jobs:
 2,812 by `main`,
@@ -232,6 +236,9 @@ From [GitHub Actions limits](https://docs.github.com/en/actions/reference/limits
 At measured peak (59 run-starts/hour at 3 minutes or less per job),
 average occupancy is about 3 of the 20 concurrent slots.
 The cap binds only if individual jobs become long.
+A run GitHub lists as queued can have most of its jobs running;
+count jobs,
+not runs.
 
 ## Scaling plan for fuzz and mutation workflows
 
