@@ -6075,7 +6075,11 @@ Other image writers can call `devToolsRecipeOf({ root, system })` from [the reci
 to get the same script and digest for `ubuntu` or `cachyos`,
 and run `machineTracesRemovalScript()` right before a bake shuts down
 to remove machine identity,
-host keys and account traces.
+host keys,
+and account traces,
+including the shell histories of bash,
+zsh,
+fish and PowerShell.
 
 ### Checking a download
 
