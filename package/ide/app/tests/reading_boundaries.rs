@@ -29,7 +29,11 @@ use helix_core::graphemes::{
 ///  the production code row height,
 ///  and the production shaped geometry.
 use ide_app::{
-    caret_motion::line_end,
+    caret_motion::{
+        Motion,
+        line_end,
+        moved,
+    },
     document::{
         Document,
         ReadingAffinity,
@@ -203,6 +207,35 @@ fn every_pixel_hits_the_nearest_grapheme_boundary() {
                 "{name} row {}: the end of the line was unreachable",
                 row.row
             );
+        }
+    }
+    for (name, source) in FIXTURES {
+        let document = Document::new(source);
+        let text = document.text().slice(..);
+        let end = text.len_chars();
+        let mut head = 0;
+        while head < end {
+            let next = moved(text, head, Motion::Right);
+            assert_eq!(
+                ensure_grapheme_boundary_next(text, next),
+                next,
+                "{name}: a Right key at {head} hit inside a grapheme at {next}"
+            );
+            assert!(next > head, "{name}: a Right key at {head} did not advance");
+            head = next;
+        }
+        while head > 0 {
+            let previous = moved(text, head, Motion::Left);
+            assert_eq!(
+                ensure_grapheme_boundary_next(text, previous),
+                previous,
+                "{name}: a Left key at {head} hit inside a grapheme at {previous}"
+            );
+            assert!(
+                previous < head,
+                "{name}: a Left key at {head} did not move back"
+            );
+            head = previous;
         }
     }
     let mut shaper = TextShaper::new();
