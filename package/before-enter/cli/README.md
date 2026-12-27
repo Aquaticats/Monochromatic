@@ -83,7 +83,7 @@ and runs the rewritten line so `old.tmp` stays:
 </picture>
 </a>
 
-**Known issue**:
+Known issue:
 in bash the prompt row goes blank while the question is shown,
 so the typed line appears only as choice 0
 ([issue 7212](https://github.com/Aquaticats/Monochromatic/issues/7212)).
