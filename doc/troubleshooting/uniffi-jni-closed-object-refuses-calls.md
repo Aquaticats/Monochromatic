@@ -99,6 +99,42 @@ It says `cloneInterface(closed)` crashes the JVM on main.
 [PR #3083][pr-3083] is open for the JNA generator and implements the issue's option 3.
 No open or closed issue found for the JNI receiver call or for `close()` racing a running call.
 
+### Why commit `482095c1b` removed the JNI call counter
+
+Commit `482095c1ba1b` is the merge of [PR #3033][pr-3033].
+Its message says it added `Reference.ReachabilityFence` so a handle is not freed while lowered,
+and "removed the completely unneeded `callCounter` on `uniffi-bindgen-kotlin-jni`".
+A PR comment by bendk says the same and calls it "not really being used".
+The parent JNI `Class.kt` had `callCounter` set to 1 and decremented only in `destroy()`;
+no JNI method call incremented it.
+So it was dead code:
+the count could never be above 1 and it never waited for a running call.
+This reason does not argue against the patch.
+The reachability fence keeps the Kotlin wrapper from garbage collection while its handle is lowered
+or borrowed,
+but it cannot stop an explicit `close()` from running the cleaner.
+PR #3033 review comments [6241403200][pr-3033-review] and [6698973816][pr-3033-review-2] show
+that by-reference lowering was first uncovered and later fenced;
+fences still do not cover `close()`.
+In [PR #3083][pr-3083],
+bendk prefers option 2 from issue #3034
+(wire Kotlin `close()` to a Rust `close(&self)` and release handles by reference count)
+as the long-term design,
+and notes that atomic counters cost more than `@Synchronized`.
+The patch extends the existing Kotlin `close()` semantics to JNI without changing Rust APIs.
+
+### Would a smaller change suffice?
+
+Checking `wasDestroyed` in `lowerObjectRef*` and `uniffiCloneHandle()` and throwing
+covers a call after `close()` and a closed object passed as an argument,
+without the counter.
+It does not cover a `close()` that runs while another thread is inside a call:
+`destroy()` would still free the Rust value at once,
+and the running call would keep using it.
+So the smaller check is enough only for the refusal cases,
+not for the running-call case in this page.
+The counter is needed to defer `uniffiCleanable?.clean()` until the last retained call releases.
+
 ## Verification
 
 - Version under test:
@@ -202,4 +238,7 @@ I used an AI coding assistant to prepare this change.
 
 [issue-3034]: https://github.com/mozilla/uniffi-rs/issues/3034
 [issue-3034-comment]: https://github.com/mozilla/uniffi-rs/issues/3034#issuecomment-7102890682
+[pr-3033]: https://github.com/mozilla/uniffi-rs/pull/3033
+[pr-3033-review]: https://github.com/mozilla/uniffi-rs/pull/3033#issuecomment-6241403200
+[pr-3033-review-2]: https://github.com/mozilla/uniffi-rs/pull/3033#issuecomment-6698973816
 [pr-3083]: https://github.com/mozilla/uniffi-rs/pull/3083
