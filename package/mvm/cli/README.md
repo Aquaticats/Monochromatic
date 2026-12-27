@@ -3656,18 +3656,13 @@ and the two backends compare the ask against that number:
 a size listed with 4 meets `--memory 4`.
 
 On OVHcloud the listed number counts thousands of mebibytes,
-not gibibytes.
-Two billed runs on 2026-11-28 asked for two vCPUs and 4 GiB and took the size `d2-4`.
-Inside the guest the firmware's memory device read `Size: 4000 MB`,
-the kernel's boot line read `Memory: 2901048K/4095460K available`,
-and the run's own total read `MemTotal:        3906276 kB`,
-which is 3815 MiB.
-So a size listed with 4 holds 4000 MiB,
+not gibibytes:
+a size listed with 4 holds 4000 MiB,
 which is 3.91 GiB,
 and neither 4 GiB nor 4 GB counted in thousands.
-OVHcloud's own guide to the OpenStack client prints the same `4000` in that size's RAM column.
-One size was measured that day,
-and the rule this section states is that measurement's.
+The billed runs and the guest's own memory lines behind that,
+OVHcloud's published `4000`,
+and the note that one size was measured are in [the OVHcloud backend decision][ovh-memory-measurement].
 
 The line a create prints says both numbers.
 The figure OVHcloud lists stays,
@@ -4110,6 +4105,7 @@ and its instance time was the one-minute minimum.
 [hetzner-server-types]: https://docs.hetzner.com/cloud/servers/overview#:~:text=Every%20dedicated%20resources%20instance%20has%20its%20own%20dedicated%20CPU%20resources
 [ovh-flex]: https://docs.ovhcloud.com/en/guides/public-cloud/compute/resize-instance-manager#:~:text=Flex%20instances%20allow%20resizing%20to%20higher%20or%20lower%20models
 [ovh-getting-started]: https://docs.ovhcloud.com/en/guides/public-cloud/compute/getting-started#:~:text=single%2050%20GB%20disk%2C%20allows%20resizing%20to%20higher%20or%20lower%20models
+[ovh-memory-measurement]: ../../../doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md#what-a-sizes-memory-number-comes-to-inside-the-guest
 [ovh-pricing]: https://us.ovhcloud.com/resources/blog/public-cloud-the-end-of-all-inclusive-pricing/#:~:text=choose%20a%20flex%20instance%20that%20only%20includes%2050%20GB%20of%20local%20disk
 
 ## What the `mvm` command runs

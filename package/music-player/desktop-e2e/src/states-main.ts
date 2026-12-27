@@ -106,7 +106,7 @@ export async function checkMainLibrary(
   recorder.setGroup('states',);
   await recorder.check({
     id: 'states/reading',
-    title: 'while the folder is read the window says "Reading your library" and the deck is off, not "No folder is open"',
+    title: 'while the folder is read the deck is off and the window does not say "No folder is open"',
     body: async function readingShowsReadingState(): Promise<string> {
       /**
        The state while the scan is paused.
@@ -120,7 +120,15 @@ export async function checkMainLibrary(
         condition: state.first_run_title !== 'No folder is open',
         message: `the pane said "${state.first_run_title}"`,
       },);
-      return `pane "${state.first_run_title}", deck_disabled ${state.deck_disabled}, shot ${await session.shot('states-reading',)}`;
+      /**
+       What the window shows while it reads: the reading pane, or the streamed rows with no pane.
+       */
+      const shown = state.first_run_title === ''
+        ? 'streamed rows shown'
+        : `pane "${state.first_run_title}"`;
+      return `${shown}, folder "${state.folder}", deck_disabled ${state.deck_disabled}, shot ${
+        await session.shot('states-reading',)
+      }`;
     },
   },);
   await recorder.check({

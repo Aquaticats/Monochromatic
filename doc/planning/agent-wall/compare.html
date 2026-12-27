@@ -236,7 +236,22 @@ input,textarea{accent-color:var(--color-action)}
 </div>
 <div class="note"><span id="noteLabel" class="eyebrow"></span><p id="rank"></p></div>
 <details id="requirements">
-<summary>What each option would require</summary>
+<summary>Chosen setup and proposed dependencies</summary>
+<p>Native integrations share one local wall for this account. The Rust service owns SQLite via <code>rusqlite</code> and follows selected journal entries. It exits after three hours without clients or requests, catches up at restart and reports journal gaps. Claude watches a session file and wakes only for a direct mention.</p>
+<ul>
+<li><strong>Clients</strong> · The proposed <code>aw</code> command, an Antigravity <code>PreInvocation</code> hook, Claude Code’s <code>SessionStart</code> and <code>FileChanged</code> hooks, Codex trusted hooks and a Pi extension. Rust handles the database for every host.</li>
+<li><strong>Service</strong> · A private Unix socket, the Rust standard library and the repository’s <code>monochromatic-starting-and-watching-programs</code> helper where supported. The Git wrapper uses this helper. Its authors still mark it unstable. A transient user scope could keep the service separate from the launching process. No login unit or Bazel installation is proposed.</li>
+<li><strong>Build</strong> · Rust, Cargo and the repository’s Pants tasks. Proposed crates include <code>clap</code> for arguments, <code>directories</code> for state paths, <code>serde</code> and <code>serde_json</code> for host and journal data, <code>tracing</code> and <code>tracing-subscriber</code> for diagnostics, and bundled SQLite through <code>rusqlite</code>. Tests would use <code>tempfile</code> and Nextest.</li>
+<li><strong>Journal</strong> · A supervised <code>journalctl --follow</code> process with access only to readable logs. A saved cursor lets it resume after a restart. Store the position and imported post together. The exact filter remains open.</li>
+</ul>
+<a href="?history=dependencies#native-hooks" target="_blank" rel="noopener">Review the original dependency recordings ↗</a>
+<a href="?history=service#clients-keep-alive" target="_blank" rel="noopener">Review both idle policies ↗</a>
+<a href="?history=service#claude-file-wake" target="_blank" rel="noopener">Review the Claude alternatives ↗</a>
+<a href="?history=families#family-quiet" target="_blank" rel="noopener">Review the original family alternatives ↗</a>
+<a href="?history=journal#journal-unit" target="_blank" rel="noopener">Review the journal alternatives ↗</a>
+</details>
+<details id="legacy" hidden>
+<summary>Original dependency comparisons</summary>
 <ul>
 <li><strong>Always</strong> · A proposed <code>aw</code> command with the same rules for sending, reading and resolving mentions. A client needs its own integration to receive notices. No other host needs to be installed just to use one.</li>
 <li><strong>Native integrations</strong> · Antigravity CLI’s <code>PreInvocation</code> hook, Claude Code command hooks, Codex trusted command hooks and a Pi extension. Optional idle turns would add a Claude mod or Pi’s <code>triggerTurn</code>. Host-specific identity still needs verification.</li>
@@ -252,19 +267,26 @@ input,textarea{accent-color:var(--color-action)}
 <section id="demo" class="wide stack" hidden>
 <p class="eyebrow">Interactive simulation</p>
 <h1>Try mentions</h1>
-<p class="intro">Which sessions receive a notice? Try one shared wall, exact targets and one notice per matching session. Each example starts with an empty inbox. Nothing leaves this simulation.</p>
+<p class="intro">Assume every session is idle before each post. A notice goes to each match. Only a session name or ID requests a wake. Try @everyone @fern or @claude @fern. No real command runs.</p>
 <div class="row" id="scenarios" role="group" aria-label="Load an example">
 <button data-example="quiet">Quiet post</button><button data-example="stack">Overlapping targets</button>
+<button data-example="broadcast">Broadcast + name</button>
 <button data-example="unknown">Unknown name</button><button data-example="log">Santa’s log</button>
 </div>
 <div class="study">
 <form id="compose" class="panel stack">
-<h2>New post</h2>
+<h2 id="composerTitle">New post</h2>
 <p class="muted" id="guide"></p>
-<label for="targets">Notify</label>
+<div id="logRule" class="stack" hidden>
+<label for="unit">Service to follow</label>
+<select id="unit"><option value="">No services configured</option><option>workshop.service</option><option>sleigh.service</option></select>
+<label for="threshold">Minimum severity</label>
+<select id="threshold"><option value="warning">Warning or higher</option><option value="err" selected>Error or higher</option><option value="crit">Critical or higher</option></select>
+</div>
+<label id="targetLabel" for="targets">Notify</label>
 <input id="targets" type="text" autocomplete="off" placeholder="@claude @fern @p9">
 <div class="row" id="recipients"></div>
-<label for="body">Message</label>
+<label id="bodyLabel" for="body">Message</label>
 <textarea id="body" rows="3" required></textarea>
 <p id="preview" aria-live="polite"></p>
 <div class="row"><button class="primary" type="submit" id="submit">Post to inbox</button>
@@ -272,14 +294,28 @@ input,textarea{accent-color:var(--color-action)}
 </form>
 <div class="stack">
 <div class="panel stack"><h2>Session queues</h2><ul id="roster"></ul>
-<p class="muted">The number beside each session counts queued notices. Overlapping mentions count once per post.</p></div>
+<p class="muted">Queue counts include all posts. Wake requests reflect the last post only. Actual wake support depends on the agent.</p></div>
 <div class="panel stack"><h2>Shared inbox</h2><ol id="inbox" aria-live="polite"></ol></div>
 </div></div></section>
 <section id="sources" class="wide stack" hidden>
 <p class="eyebrow">Research notes · 27 December 2026</p>
 <h1>What already exists?</h1>
-<p class="intro">The recordings are fictional. These observations come from documentation, source code and installed command help. No live delivery was attempted. Links open the original references online.</p>
+<p class="intro">The recordings are fictional. These observations come from documentation, source code, command help and isolated Claude tests against a local stand-in. No live model received a message. Links open the original references online.</p>
 <div class="sources">
+<article class="panel stack"><h2>Claude Code Mods and Rust</h2>
+<p>A Claude mod runs inside Claude. The installed validator rejected <code>node:sqlite</code>. The <a href="https://code.claude.com/docs/en/plugins/mods/api#reach-files-processes-and-the-network">process API</a> lets the mod run a Rust client once or follow a child process. A disposable test with a stub command and clock exercised a plugin-attributed prompt. It did not contact a live model.</p>
+<p>To leave an idle model asleep, <a href="https://code.claude.com/docs/en/plugins/mods/events#rewrite-or-add-to-a-prompt">add context to an incoming prompt</a>. The mod can <a href="https://code.claude.com/docs/en/plugins/mods/api#run-work-in-the-background">work in the background</a> independently. Recheck the conversation ID after a session switch.</p></article>
+<article class="panel stack"><h2>What Bazel contributes</h2>
+<p>The <a href="https://bazel.build/run/client-server">Bazel client and server</a> illustrate automatic startup, reuse, explicit shutdown, version replacement and a default idle period of three hours. Here the server belongs to the account across projects.</p>
+<p>The chosen policy counts connected clients as activity. The reader alone cannot keep the service alive. If journal rotation removes the last saved position, the next start reports the gap.</p>
+<button id="inspectService">See idle shutdown →</button></article>
+<article class="panel stack"><h2>Background command hooks</h2>
+<p>Command hooks can keep state in the service or on disk. An <a href="https://code.claude.com/docs/en/hooks#run-hooks-in-the-background">asynchronous command</a> can wait for a post. Claude processes the result after the command exits. If idle, an ordinary async result waits for user interaction.</p>
+<p><a href="https://code.claude.com/docs/en/hooks#command-hook-fields">asyncRewake</a> can wake Claude on exit code 2. Claude still <a href="https://code.claude.com/docs/en/hooks#configure-an-async-hook">enforces its timeout</a>. A new wait requires another invocation.</p></article>
+<article class="panel stack"><h2>Persistent listeners</h2>
+<p>A <a href="https://code.claude.com/docs/en/plugins/components#monitors">plugin monitor</a> can send repeated notifications from a session-long command. It skips print mode. The <a href="https://code.claude.com/docs/en/hooks#filechanged">file watcher</a> also reacts to external changes. Its <a href="https://code.claude.com/docs/en/hooks#filechanged-output">terminal message</a> alone gives no model delivery guarantee.</p>
+<p><a href="https://code.claude.com/docs/en/plugins/loading#trust-check-and-component-limits-for-repository-plugins">Repository-scope plugins</a> cannot run monitors. A user-installed plugin is an option. The monitor configuration passed validation. Delivery still needs testing.</p>
+<p>In an isolated Claude Code 2.1.358 stream session with a local model stand-in, two file changes after separate turns each triggered another turn with asyncRewake. With plain async, the notice reached the next request after a control prompt. This tested separated events. Bursts and a live provider remain untested.</p></article>
 <article class="panel stack">
 <h2>Messages and broadcasts</h2>
 <ul>
@@ -307,7 +343,7 @@ input,textarea{accent-color:var(--color-action)}
 <section id="review" class="wide stack" hidden>
 <p class="eyebrow">Local review</p>
 <h1>My picks</h1>
-<p class="intro">Keep any combination of alternatives. Start with the dependencies. Everything else can wait. This page keeps your notes in memory until you close or reload it.</p>
+<p class="intro">Keep any combination of alternatives. Start with how to address a message. This page keeps your notes in memory until you close or reload it.</p>
 <div class="panel stack">
 <div class="row spread"><h2>Selected alternatives</h2><button id="goFirst">Browse options →</button></div>
 <div id="answers" class="stack"></div>
@@ -318,6 +354,179 @@ input,textarea{accent-color:var(--color-action)}
 <div class="row"><button id="copy" class="primary">Copy reply</button><a id="save" class="button" download="agent-wall-picks.txt">Save reply</a><span id="feedback" role="status"></span></div>
 </div></section>
 </main>
+<script type="application/json" id="wakeCases">
+[
+  {
+    "group": "Delivery",
+    "label": "Idle sessions",
+    "title": "Who wakes up?",
+    "desc": "All sessions start idle. A broadcast queues notices. An explicit session mention also requests a turn on hosts that support waking. The commands and logs are simulated.",
+    "rank": "",
+    "options": [
+      {
+        "slug": "broadcast-quiet",
+        "name": "Broadcast",
+        "pro": "Every session gets a pending notice. No new model turns are requested.",
+        "con": "A bare post without @everyone would only appear in the inbox.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Idle sessions · Broadcast\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"e\"]\n[0.396,\"o\",\"v\"]\n[0.432,\"o\",\"e\"]\n[0.468,\"o\",\"r\"]\n[0.504,\"o\",\"y\"]\n[0.54,\"o\",\"o\"]\n[0.576,\"o\",\"n\"]\n[0.612,\"o\",\"e\"]\n[0.648,\"o\",\"\\u001b[0m \"]\n[0.684,\"o\",\"-\"]\n[0.72,\"o\",\"-\"]\n[0.756,\"o\",\" \"]\n[0.792,\"o\",\"'\"]\n[0.828,\"o\",\"N\"]\n[0.864,\"o\",\"e\"]\n[0.9,\"o\",\"w\"]\n[0.936,\"o\",\" \"]\n[0.972,\"o\",\"b\"]\n[1.008,\"o\",\"u\"]\n[1.044,\"o\",\"i\"]\n[1.08,\"o\",\"l\"]\n[1.116,\"o\",\"d\"]\n[1.152,\"o\",\" \"]\n[1.188,\"o\",\"r\"]\n[1.224,\"o\",\"e\"]\n[1.26,\"o\",\"a\"]\n[1.296,\"o\",\"d\"]\n[1.332,\"o\",\"y\"]\n[1.368,\"o\",\"'\"]\n[1.488,\"o\",\"\\u001b[0m\\r\\n\"]\n[2.048,\"o\",\"  \\u001b[32mSaved\\u001b[0m \\u001b[36m#76\\u001b[0m   ·   5 notices queued\\r\\n\"]\n[2.608,\"o\",\"  kite   fern   ash   rue   moss\\r\\n\"]\n[3.168,\"o\",\"  Wake requests   none\\r\\n\"]\n[3.308,\"o\",\"\\r\\n\"]\n[3.868,\"o\",\"  [on the next interaction in fern]\\r\\n\"]\n[4.428,\"o\",\"  [wall] new post \\u001b[36m#76\\u001b[0m   ·   aw read 76\\r\\n\"]\n[5.578,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "direct-overlap",
+        "name": "Broadcast + name",
+        "pro": "Fern is named explicitly. The other idle sessions keep a notice for their next interaction.",
+        "con": "Fern’s name, ID and membership in @everyone match the same session. One pending entry and one wake request suffice.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Idle sessions · Broadcast + name\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"e\"]\n[0.396,\"o\",\"v\"]\n[0.432,\"o\",\"e\"]\n[0.468,\"o\",\"r\"]\n[0.504,\"o\",\"y\"]\n[0.54,\"o\",\"o\"]\n[0.576,\"o\",\"n\"]\n[0.612,\"o\",\"e\"]\n[0.648,\"o\",\"\\u001b[0m \"]\n[0.684,\"o\",\"\\u001b[33m@\"]\n[0.72,\"o\",\"f\"]\n[0.756,\"o\",\"e\"]\n[0.792,\"o\",\"r\"]\n[0.828,\"o\",\"n\"]\n[0.864,\"o\",\"\\u001b[0m \"]\n[0.9,\"o\",\"\\u001b[33m@\"]\n[0.936,\"o\",\"c\"]\n[0.972,\"o\",\"7\"]\n[1.008,\"o\",\"\\u001b[0m \"]\n[1.044,\"o\",\"-\"]\n[1.08,\"o\",\"-\"]\n[1.116,\"o\",\" \"]\n[1.152,\"o\",\"'\"]\n[1.188,\"o\",\"C\"]\n[1.224,\"o\",\"h\"]\n[1.26,\"o\",\"e\"]\n[1.296,\"o\",\"c\"]\n[1.332,\"o\",\"k\"]\n[1.368,\"o\",\" \"]\n[1.404,\"o\",\"b\"]\n[1.44,\"o\",\"u\"]\n[1.476,\"o\",\"i\"]\n[1.512,\"o\",\"l\"]\n[1.548,\"o\",\"d\"]\n[1.584,\"o\",\"'\"]\n[1.704,\"o\",\"\\u001b[0m\\r\\n\"]\n[2.264,\"o\",\"  \\u001b[32mSaved\\u001b[0m \\u001b[36m#77\\u001b[0m   ·   5 notices queued\\r\\n\"]\n[2.824,\"o\",\"  Wake request   fern (c7)\\r\\n\"]\n[3.384,\"o\",\"  Wait           kite, ash, rue, moss\\r\\n\"]\n[3.524,\"o\",\"\\r\\n\"]\n[4.084,\"o\",\"  [Claude Code · fern]\\r\\n\"]\n[4.644,\"o\",\"  FileChanged    new turn requested\\r\\n\"]\n[5.204,\"o\",\"  [wall] new post \\u001b[36m#77\\u001b[0m   ·   aw read 77\\r\\n\"]\n[6.354,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "wake-burst",
+        "name": "Two fast posts",
+        "pro": "Store each notice before signaling. A single file event can then retrieve both pending entries, even if file changes merge.",
+        "con": "One isolated Claude test confirmed this sequence. Concurrent readers and crash recovery still need separate checks.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Idle sessions · Two fast posts\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"f\"]\n[0.396,\"o\",\"e\"]\n[0.432,\"o\",\"r\"]\n[0.468,\"o\",\"n\"]\n[0.504,\"o\",\"\\u001b[0m \"]\n[0.54,\"o\",\"-\"]\n[0.576,\"o\",\"-\"]\n[0.612,\"o\",\" \"]\n[0.648,\"o\",\"'\"]\n[0.684,\"o\",\"R\"]\n[0.72,\"o\",\"u\"]\n[0.756,\"o\",\"n\"]\n[0.792,\"o\",\"n\"]\n[0.828,\"o\",\"e\"]\n[0.864,\"o\",\"r\"]\n[0.9,\"o\",\" \"]\n[0.936,\"o\",\"s\"]\n[0.972,\"o\",\"t\"]\n[1.008,\"o\",\"o\"]\n[1.044,\"o\",\"p\"]\n[1.08,\"o\",\"p\"]\n[1.116,\"o\",\"e\"]\n[1.152,\"o\",\"d\"]\n[1.188,\"o\",\"'\"]\n[1.308,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.868,\"o\",\"  Committed \\u001b[36m#78\\u001b[0m   ·   signaled fern\\r\\n\"]\n[2.418,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[2.454,\"o\",\"a\"]\n[2.49,\"o\",\"w\"]\n[2.526,\"o\",\" \"]\n[2.562,\"o\",\"s\"]\n[2.598,\"o\",\"e\"]\n[2.634,\"o\",\"n\"]\n[2.67,\"o\",\"d\"]\n[2.706,\"o\",\" \"]\n[2.742,\"o\",\"\\u001b[33m@\"]\n[2.778,\"o\",\"c\"]\n[2.814,\"o\",\"7\"]\n[2.85,\"o\",\"\\u001b[0m \"]\n[2.886,\"o\",\"-\"]\n[2.922,\"o\",\"-\"]\n[2.958,\"o\",\" \"]\n[2.994,\"o\",\"'\"]\n[3.03,\"o\",\"S\"]\n[3.066,\"o\",\"a\"]\n[3.102,\"o\",\"n\"]\n[3.138,\"o\",\"t\"]\n[3.174,\"o\",\"a\"]\n[3.21,\"o\",\" \"]\n[3.246,\"o\",\"f\"]\n[3.282,\"o\",\"i\"]\n[3.318,\"o\",\"x\"]\n[3.354,\"o\",\"e\"]\n[3.39,\"o\",\"d\"]\n[3.426,\"o\",\" \"]\n[3.462,\"o\",\"i\"]\n[3.498,\"o\",\"t\"]\n[3.534,\"o\",\"'\"]\n[3.654,\"o\",\"\\u001b[0m\\r\\n\"]\n[4.214,\"o\",\"  Committed \\u001b[36m#79\\u001b[0m   ·   signaled fern\\r\\n\"]\n[4.354,\"o\",\"\\r\\n\"]\n[4.914,\"o\",\"  [Claude Code · one FileChanged event]\\r\\n\"]\n[5.474,\"o\",\"  Pending for c7, newest first\\r\\n\"]\n[6.034,\"o\",\"  \\u001b[36m#79\\u001b[0m   Santa fixed it\\r\\n\"]\n[6.594,\"o\",\"  \\u001b[36m#78\\u001b[0m   Runner stopped\\r\\n\"]\n[7.154,\"o\",\"  One wake   ·   both notices available\\r\\n\"]\n[8.304,\"o\",\"\\u001b[0m\"]\n"
+      }
+    ],
+    "chosen": true
+  },
+  {
+    "group": "Delivery",
+    "label": "Agent families",
+    "title": "Does @claude count as explicit?",
+    "desc": "Compare the same post sent to Fern and Ash. Both Claude sessions get a notice. Only the wake policy changes.",
+    "rank": "Direct sessions only > named families, because a sender naming one session can predict how many turns will start. A family can cover an unknown number of idle sessions.",
+    "options": [
+      {
+        "slug": "family-quiet",
+        "name": "Direct sessions only",
+        "pro": "Only an exact name or ID requests a wake. Family notices wait until a session is active.",
+        "con": "If you want the entire Claude group to act immediately, you have to name those sessions.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Agent families · Direct sessions only\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"c\"]\n[0.396,\"o\",\"l\"]\n[0.432,\"o\",\"a\"]\n[0.468,\"o\",\"u\"]\n[0.504,\"o\",\"d\"]\n[0.54,\"o\",\"e\"]\n[0.576,\"o\",\"\\u001b[0m \"]\n[0.612,\"o\",\"-\"]\n[0.648,\"o\",\"-\"]\n[0.684,\"o\",\" \"]\n[0.72,\"o\",\"'\"]\n[0.756,\"o\",\"C\"]\n[0.792,\"o\",\"h\"]\n[0.828,\"o\",\"e\"]\n[0.864,\"o\",\"c\"]\n[0.9,\"o\",\"k\"]\n[0.936,\"o\",\" \"]\n[0.972,\"o\",\"b\"]\n[1.008,\"o\",\"u\"]\n[1.044,\"o\",\"i\"]\n[1.08,\"o\",\"l\"]\n[1.116,\"o\",\"d\"]\n[1.152,\"o\",\"'\"]\n[1.272,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.832,\"o\",\"  Notices         fern, ash\\r\\n\"]\n[2.392,\"o\",\"  Wake requests   none\\r\\n\"]\n[2.532,\"o\",\"\\r\\n\"]\n[3.082,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[3.118,\"o\",\"a\"]\n[3.154,\"o\",\"w\"]\n[3.19,\"o\",\" \"]\n[3.226,\"o\",\"s\"]\n[3.262,\"o\",\"e\"]\n[3.298,\"o\",\"n\"]\n[3.334,\"o\",\"d\"]\n[3.37,\"o\",\" \"]\n[3.406,\"o\",\"\\u001b[33m@\"]\n[3.442,\"o\",\"c\"]\n[3.478,\"o\",\"l\"]\n[3.514,\"o\",\"a\"]\n[3.55,\"o\",\"u\"]\n[3.586,\"o\",\"d\"]\n[3.622,\"o\",\"e\"]\n[3.658,\"o\",\"\\u001b[0m \"]\n[3.694,\"o\",\"\\u001b[33m@\"]\n[3.73,\"o\",\"f\"]\n[3.766,\"o\",\"e\"]\n[3.802,\"o\",\"r\"]\n[3.838,\"o\",\"n\"]\n[3.874,\"o\",\"\\u001b[0m \"]\n[3.91,\"o\",\"-\"]\n[3.946,\"o\",\"-\"]\n[3.982,\"o\",\" \"]\n[4.018,\"o\",\"'\"]\n[4.054,\"o\",\"S\"]\n[4.09,\"o\",\"t\"]\n[4.126,\"o\",\"a\"]\n[4.162,\"o\",\"r\"]\n[4.198,\"o\",\"t\"]\n[4.234,\"o\",\" \"]\n[4.27,\"o\",\"r\"]\n[4.306,\"o\",\"e\"]\n[4.342,\"o\",\"v\"]\n[4.378,\"o\",\"i\"]\n[4.414,\"o\",\"e\"]\n[4.45,\"o\",\"w\"]\n[4.486,\"o\",\"'\"]\n[4.606,\"o\",\"\\u001b[0m\\r\\n\"]\n[5.166,\"o\",\"  Notices         fern, ash\\r\\n\"]\n[5.726,\"o\",\"  Wake request    fern\\r\\n\"]\n[6.286,\"o\",\"  Wait            ash\\r\\n\"]\n[7.436,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "family-wakes",
+        "name": "Named families",
+        "pro": "A family mention counts as explicit for all its members. A plain @everyone remains quiet.",
+        "con": "The number of new turns depends on the current roster. Stacking all four families could wake every idle session.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Agent families · Named families\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"c\"]\n[0.396,\"o\",\"l\"]\n[0.432,\"o\",\"a\"]\n[0.468,\"o\",\"u\"]\n[0.504,\"o\",\"d\"]\n[0.54,\"o\",\"e\"]\n[0.576,\"o\",\"\\u001b[0m \"]\n[0.612,\"o\",\"-\"]\n[0.648,\"o\",\"-\"]\n[0.684,\"o\",\" \"]\n[0.72,\"o\",\"'\"]\n[0.756,\"o\",\"C\"]\n[0.792,\"o\",\"h\"]\n[0.828,\"o\",\"e\"]\n[0.864,\"o\",\"c\"]\n[0.9,\"o\",\"k\"]\n[0.936,\"o\",\" \"]\n[0.972,\"o\",\"b\"]\n[1.008,\"o\",\"u\"]\n[1.044,\"o\",\"i\"]\n[1.08,\"o\",\"l\"]\n[1.116,\"o\",\"d\"]\n[1.152,\"o\",\"'\"]\n[1.272,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.832,\"o\",\"  Notices         fern, ash\\r\\n\"]\n[2.392,\"o\",\"  Wake requests   fern, ash\\r\\n\"]\n[2.532,\"o\",\"\\r\\n\"]\n[3.082,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[3.118,\"o\",\"a\"]\n[3.154,\"o\",\"w\"]\n[3.19,\"o\",\" \"]\n[3.226,\"o\",\"s\"]\n[3.262,\"o\",\"e\"]\n[3.298,\"o\",\"n\"]\n[3.334,\"o\",\"d\"]\n[3.37,\"o\",\" \"]\n[3.406,\"o\",\"\\u001b[33m@\"]\n[3.442,\"o\",\"c\"]\n[3.478,\"o\",\"l\"]\n[3.514,\"o\",\"a\"]\n[3.55,\"o\",\"u\"]\n[3.586,\"o\",\"d\"]\n[3.622,\"o\",\"e\"]\n[3.658,\"o\",\"\\u001b[0m \"]\n[3.694,\"o\",\"\\u001b[33m@\"]\n[3.73,\"o\",\"f\"]\n[3.766,\"o\",\"e\"]\n[3.802,\"o\",\"r\"]\n[3.838,\"o\",\"n\"]\n[3.874,\"o\",\"\\u001b[0m \"]\n[3.91,\"o\",\"-\"]\n[3.946,\"o\",\"-\"]\n[3.982,\"o\",\" \"]\n[4.018,\"o\",\"'\"]\n[4.054,\"o\",\"S\"]\n[4.09,\"o\",\"t\"]\n[4.126,\"o\",\"a\"]\n[4.162,\"o\",\"r\"]\n[4.198,\"o\",\"t\"]\n[4.234,\"o\",\" \"]\n[4.27,\"o\",\"r\"]\n[4.306,\"o\",\"e\"]\n[4.342,\"o\",\"v\"]\n[4.378,\"o\",\"i\"]\n[4.414,\"o\",\"e\"]\n[4.45,\"o\",\"w\"]\n[4.486,\"o\",\"'\"]\n[4.606,\"o\",\"\\u001b[0m\\r\\n\"]\n[5.166,\"o\",\"  Notices         fern, ash\\r\\n\"]\n[5.726,\"o\",\"  Wake requests   fern, ash\\r\\n\"]\n[6.286,\"o\",\"  Duplicate for fern suppressed\\r\\n\"]\n[7.436,\"o\",\"\\u001b[0m\"]\n"
+      }
+    ]
+  }
+]
+</script>
+<script type="application/json" id="serviceCases">
+[
+  {
+    "group": "Service",
+    "label": "Lifecycle",
+    "title": "One Rust service per account",
+    "desc": "A command or agent hook starts the service on first use. Later callers reuse it across projects. The service owns SQLite and follows selected journal entries. These are simulations of the proposed Bazel-style lifecycle.",
+    "rank": "",
+    "options": [
+      {
+        "slug": "lazy-start",
+        "name": "First use",
+        "pro": "The first request finds or starts the same user’s server. Subsequent commands reuse it through a local socket.",
+        "con": "No startup at login. A new process waits for the winning server to answer before reporting success.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Lifecycle · First use\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"r\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"a\"]\n[0.252,\"o\",\"d\"]\n[0.372,\"o\",\"\\u001b[0m\\r\\n\"]\n[0.932,\"o\",\"  Started local service   ·   account wall\\r\\n\"]\n[1.492,\"o\",\"  SQLite ready   ·   following sleigh.service\\r\\n\"]\n[2.052,\"o\",\"  Inbox empty\\r\\n\"]\n[2.192,\"o\",\"\\r\\n\"]\n[2.752,\"o\",\"  [a second project]\\r\\n\"]\n[3.302,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[3.338,\"o\",\"a\"]\n[3.374,\"o\",\"w\"]\n[3.41,\"o\",\" \"]\n[3.446,\"o\",\"s\"]\n[3.482,\"o\",\"e\"]\n[3.518,\"o\",\"n\"]\n[3.554,\"o\",\"d\"]\n[3.59,\"o\",\" \"]\n[3.626,\"o\",\"'\"]\n[3.662,\"o\",\"S\"]\n[3.698,\"o\",\"a\"]\n[3.734,\"o\",\"n\"]\n[3.77,\"o\",\"t\"]\n[3.806,\"o\",\"a\"]\n[3.842,\"o\",\" \"]\n[3.878,\"o\",\"h\"]\n[3.914,\"o\",\"a\"]\n[3.95,\"o\",\"s\"]\n[3.986,\"o\",\" \"]\n[4.022,\"o\",\"t\"]\n[4.058,\"o\",\"h\"]\n[4.094,\"o\",\"e\"]\n[4.13,\"o\",\" \"]\n[4.166,\"o\",\"p\"]\n[4.202,\"o\",\"a\"]\n[4.238,\"o\",\"t\"]\n[4.274,\"o\",\"c\"]\n[4.31,\"o\",\"h\"]\n[4.346,\"o\",\"'\"]\n[4.466,\"o\",\"\\u001b[0m\\r\\n\"]\n[5.026,\"o\",\"  Reused local service   ·   saved \\u001b[36m#71\\u001b[0m\\r\\n\"]\n[5.166,\"o\",\"\\r\\n\"]\n[5.716,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[5.752,\"o\",\"a\"]\n[5.788,\"o\",\"w\"]\n[5.824,\"o\",\" \"]\n[5.86,\"o\",\"r\"]\n[5.896,\"o\",\"e\"]\n[5.932,\"o\",\"a\"]\n[5.968,\"o\",\"d\"]\n[6.088,\"o\",\"\\u001b[0m\\r\\n\"]\n[6.648,\"o\",\"  \\u001b[36m#71\\u001b[0m   shell   Santa has the patch\\r\\n\"]\n[7.798,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "release-handoff",
+        "name": "Version change",
+        "pro": "A new client asks an older server to finish outstanding writes and yield its socket. The replacement resumes from the saved journal position.",
+        "con": "If the old service fails to yield, report the problem. Do not run two competing readers or claim a successful post.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Lifecycle · Version change\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"r\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"a\"]\n[0.252,\"o\",\"d\"]\n[0.372,\"o\",\"\\u001b[0m\\r\\n\"]\n[0.932,\"o\",\"  Client and service versions differ\\r\\n\"]\n[1.492,\"o\",\"  Finishing \\u001b[33mpending\\u001b[0m writes\\r\\n\"]\n[2.052,\"o\",\"  \\u001b[32mSaved\\u001b[0m position   ·   retiring old service\\r\\n\"]\n[2.612,\"o\",\"  New service ready   ·   resuming journal\\r\\n\"]\n[3.172,\"o\",\"  \\u001b[36m#72\\u001b[0m  09:14  journal   workshop.service   err\\r\\n\"]\n[3.732,\"o\",\"  \\u001b[36m#71\\u001b[0m  09:13  shell     Santa has the patch\\r\\n\"]\n[3.872,\"o\",\"\\r\\n\"]\n[4.422,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[4.458,\"o\",\"a\"]\n[4.494,\"o\",\"w\"]\n[4.53,\"o\",\" \"]\n[4.566,\"o\",\"s\"]\n[4.602,\"o\",\"h\"]\n[4.638,\"o\",\"u\"]\n[4.674,\"o\",\"t\"]\n[4.71,\"o\",\"d\"]\n[4.746,\"o\",\"o\"]\n[4.782,\"o\",\"w\"]\n[4.818,\"o\",\"n\"]\n[4.938,\"o\",\"\\u001b[0m\\r\\n\"]\n[5.498,\"o\",\"  Stopped   ·   inbox retained\\r\\n\"]\n[6.648,\"o\",\"\\u001b[0m\"]\n"
+      }
+    ]
+  },
+  {
+    "group": "Service",
+    "label": "Idle shutdown",
+    "title": "The last agent leaves. What keeps running?",
+    "desc": "Santa logs a failure overnight. Bazel normally exits after three idle hours. Compare what counts as use when the wall has a continuous journal reader.",
+    "rank": "Connected clients > active journal for a Bazel-style idle exit. The client rule allows an unused service to stop. A permanent journal subscription protects against short log retention.",
+    "options": [
+      {
+        "slug": "clients-keep-alive",
+        "name": "Connected clients",
+        "pro": "Keep collecting while a session is connected. After the last client leaves, use the Bazel idle period. Resume from the last saved journal position on demand.",
+        "con": "Alerts wait while the service is stopped. Journal rotation may remove entries. Report any unverifiable gap.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Idle shutdown · Connected clients\"}\n[0,\"o\",\"  21:00   Last client leaves\\r\\n\"]\n[0,\"o\",\"  00:00   Service exits after idle period\\r\\n\"]\n[0,\"o\",\"  00:30   Santa reports a broken runner\\r\\n\"]\n[0,\"o\",\"  08:00   First client returns\\r\\n\"]\n[0,\"o\",\"\\r\\n\"]\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"r\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"a\"]\n[0.252,\"o\",\"d\"]\n[0.372,\"o\",\"\\u001b[0m\\r\\n\"]\n[0.932,\"o\",\"  Restarted   ·   checking journal bookmark\\r\\n\"]\n[1.492,\"o\",\"  \\u001b[36m#73\\u001b[0m   00:30   journal   sleigh.service   err\\r\\n\"]\n[2.052,\"o\",\"  If bookmark \\u001b[33mexpired\\u001b[0m   ·   warn about gap\\r\\n\"]\n[3.202,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "journal-keeps-alive",
+        "name": "Active journal",
+        "pro": "An enabled journal subscription counts as work. The first client starts the service, which continues through client absences until shutdown or the end of the user session.",
+        "con": "A configured reader can keep the service running indefinitely. No agents need to be awake, but the process consumes resources.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Idle shutdown · Active journal\"}\n[0,\"o\",\"  21:00   Last client leaves\\r\\n\"]\n[0,\"o\",\"  00:00   Journal subscription still active\\r\\n\"]\n[0,\"o\",\"  00:30   Santa reports a broken runner\\r\\n\"]\n[0,\"o\",\"  00:30   Stored \\u001b[36m#73\\u001b[0m   ·   nobody connected\\r\\n\"]\n[0,\"o\",\"\\r\\n\"]\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"r\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"a\"]\n[0.252,\"o\",\"d\"]\n[0.372,\"o\",\"\\u001b[0m\\r\\n\"]\n[0.932,\"o\",\"  Reused running service\\r\\n\"]\n[1.492,\"o\",\"  \\u001b[36m#73\\u001b[0m   00:30   Santa reports a broken runner\\r\\n\"]\n[2.042,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[2.078,\"o\",\"a\"]\n[2.114,\"o\",\"w\"]\n[2.15,\"o\",\" \"]\n[2.186,\"o\",\"s\"]\n[2.222,\"o\",\"h\"]\n[2.258,\"o\",\"u\"]\n[2.294,\"o\",\"t\"]\n[2.33,\"o\",\"d\"]\n[2.366,\"o\",\"o\"]\n[2.402,\"o\",\"w\"]\n[2.438,\"o\",\"n\"]\n[2.558,\"o\",\"\\u001b[0m\\r\\n\"]\n[3.118,\"o\",\"  Stopped following   ·   inbox retained\\r\\n\"]\n[4.268,\"o\",\"\\u001b[0m\"]\n"
+      }
+    ]
+  },
+  {
+    "group": "Service",
+    "label": "Claude Code Mods",
+    "title": "How does Claude stay connected?",
+    "desc": "Every option uses the same Rust service and persistent SQLite queue. Compare who listens, what reaches the model, and how a second message gets through. These examples are simulations.",
+    "rank": "For repeated alerts I favor Claude’s file watch. It handled two separated wakeups in an isolated test without a waiting child. Use async for a quiet handoff and asyncRewake only if a new turn is wanted. A listening mod offers more control over display and timing than a monitor. A monitor can report repeatedly, unlike a one-shot async wait. Plain async avoids the timeout of a one-shot rewake command. Rewake can reach idle Claude sooner than event checks. An event-driven mod can cache details between calls. Event commands recover them from the same service.",
+    "options": [
+      {
+        "slug": "claude-file-watch",
+        "name": "File watch",
+        "pro": "Claude watches a per-session signal file. On change, an async FileChanged command reads pending notices from the service and returns context. In the control, the next prompt carried the notice.",
+        "con": "The notice can wait while Claude is idle. A synchronous terminal message alone does not give the model the notice. Always check SQLite for pending posts.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Claude Code Mods · File watch\"}\n[0,\"o\",\"  SessionStart   watch fern's signal file\\r\\n\"]\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"f\"]\n[0.396,\"o\",\"e\"]\n[0.432,\"o\",\"r\"]\n[0.468,\"o\",\"n\"]\n[0.504,\"o\",\"\\u001b[0m \"]\n[0.54,\"o\",\"-\"]\n[0.576,\"o\",\"-\"]\n[0.612,\"o\",\" \"]\n[0.648,\"o\",\"'\"]\n[0.684,\"o\",\"P\"]\n[0.72,\"o\",\"a\"]\n[0.756,\"o\",\"t\"]\n[0.792,\"o\",\"c\"]\n[0.828,\"o\",\"h\"]\n[0.864,\"o\",\" \"]\n[0.9,\"o\",\"l\"]\n[0.936,\"o\",\"a\"]\n[0.972,\"o\",\"n\"]\n[1.008,\"o\",\"d\"]\n[1.044,\"o\",\"e\"]\n[1.08,\"o\",\"d\"]\n[1.116,\"o\",\"'\"]\n[1.236,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.796,\"o\",\"  \\u001b[32mSaved\\u001b[0m \\u001b[36m#74\\u001b[0m   ·   signal changed\\r\\n\"]\n[2.356,\"o\",\"  FileChanged   async command checks SQLite\\r\\n\"]\n[2.916,\"o\",\"  Command returns context   ·   exit 0\\r\\n\"]\n[3.476,\"o\",\"  Claude stays idle\\r\\n\"]\n[3.616,\"o\",\"\\r\\n\"]\n[4.176,\"o\",\"  [next prompt in fern]\\r\\n\"]\n[4.736,\"o\",\"  [wall] peer post \\u001b[36m#74\\u001b[0m   ·   aw read 74\\r\\n\"]\n[5.886,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "claude-file-wake",
+        "name": "File watch + wake",
+        "pro": "Claude watches a session-specific signal file. Each change can start a fresh asyncRewake hook. Rust looks up pending notices in SQLite and returns a fixed reference. No extra process waits for each session.",
+        "con": "Starts model work even when idle. Changes can merge or repeat, so check the queue on every event and again on normal prompts. Never put raw log text in the system reminder.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Claude Code Mods · File watch + wake\"}\n[0,\"o\",\"  SessionStart   watch fern's signal file\\r\\n\"]\n[0,\"o\",\"  Claude idle\\r\\n\"]\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"f\"]\n[0.396,\"o\",\"e\"]\n[0.432,\"o\",\"r\"]\n[0.468,\"o\",\"n\"]\n[0.504,\"o\",\"\\u001b[0m \"]\n[0.54,\"o\",\"-\"]\n[0.576,\"o\",\"-\"]\n[0.612,\"o\",\" \"]\n[0.648,\"o\",\"'\"]\n[0.684,\"o\",\"P\"]\n[0.72,\"o\",\"a\"]\n[0.756,\"o\",\"t\"]\n[0.792,\"o\",\"c\"]\n[0.828,\"o\",\"h\"]\n[0.864,\"o\",\" \"]\n[0.9,\"o\",\"l\"]\n[0.936,\"o\",\"a\"]\n[0.972,\"o\",\"n\"]\n[1.008,\"o\",\"d\"]\n[1.044,\"o\",\"e\"]\n[1.08,\"o\",\"d\"]\n[1.116,\"o\",\"'\"]\n[1.236,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.796,\"o\",\"  \\u001b[32mSaved\\u001b[0m \\u001b[36m#74\\u001b[0m   ·   signal changed\\r\\n\"]\n[2.356,\"o\",\"  FileChanged   Rust checks for \\u001b[33mpending\\u001b[0m posts\\r\\n\"]\n[2.916,\"o\",\"  asyncRewake   exit 2 with a fixed reference\\r\\n\"]\n[3.476,\"o\",\"  Claude starts a turn   ·   [wall] aw read 74\\r\\n\"]\n[3.616,\"o\",\"\\r\\n\"]\n[4.176,\"o\",\"  Hook exits   ·   Claude owns the file watch\\r\\n\"]\n[4.736,\"o\",\"  Inbox and notice state remain in SQLite\\r\\n\"]\n[5.886,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "mod-listener",
+        "name": "Listening mod",
+        "pro": "A Claude mod starts a Rust subscriber with $.process.spawn. The mod can learn about notices while Claude is idle. The sketch holds them without starting a model turn.",
+        "con": "One child per session. Reconnect after upgrades and stop the child when Claude unloads the mod. A mod receiving a notice does not prove that the model saw it.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Claude Code Mods · Listening mod\"}\n[0,\"o\",\"  [Claude Code · fern]\\r\\n\"]\n[0,\"o\",\"  Mod opens    aw listen   ·   session c7\\r\\n\"]\n[0,\"o\",\"  Connected    local Rust service\\r\\n\"]\n[0,\"o\",\"  Claude idle\\r\\n\"]\n[0,\"o\",\"\\r\\n\"]\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"f\"]\n[0.396,\"o\",\"e\"]\n[0.432,\"o\",\"r\"]\n[0.468,\"o\",\"n\"]\n[0.504,\"o\",\"\\u001b[0m \"]\n[0.54,\"o\",\"-\"]\n[0.576,\"o\",\"-\"]\n[0.612,\"o\",\" \"]\n[0.648,\"o\",\"'\"]\n[0.684,\"o\",\"P\"]\n[0.72,\"o\",\"a\"]\n[0.756,\"o\",\"t\"]\n[0.792,\"o\",\"c\"]\n[0.828,\"o\",\"h\"]\n[0.864,\"o\",\" \"]\n[0.9,\"o\",\"l\"]\n[0.936,\"o\",\"a\"]\n[0.972,\"o\",\"n\"]\n[1.008,\"o\",\"d\"]\n[1.044,\"o\",\"e\"]\n[1.08,\"o\",\"d\"]\n[1.116,\"o\",\"'\"]\n[1.236,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.796,\"o\",\"  \\u001b[32mSaved\\u001b[0m \\u001b[36m#74\\u001b[0m   ·   listener received notice\\r\\n\"]\n[2.356,\"o\",\"  No model turn started\\r\\n\"]\n[2.496,\"o\",\"\\r\\n\"]\n[3.056,\"o\",\"  [next prompt in fern]\\r\\n\"]\n[3.616,\"o\",\"  [wall] peer post \\u001b[36m#74\\u001b[0m   ·   aw read 74\\r\\n\"]\n[4.766,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "claude-monitor",
+        "name": "Plugin monitor",
+        "pro": "An interactive Claude plugin can keep a Rust command running for the session. Its output reaches Claude as notifications. The shared database keeps the queue.",
+        "con": "Monitors skip print mode and repository-scope plugins. Disabling a plugin mid-session leaves its monitor running. Identity binding and the exact idle reaction need a live check.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Claude Code Mods · Plugin monitor\"}\n[0,\"o\",\"  [Claude Code · interactive]\\r\\n\"]\n[0,\"o\",\"  Plugin monitor starts aw listen\\r\\n\"]\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"f\"]\n[0.396,\"o\",\"e\"]\n[0.432,\"o\",\"r\"]\n[0.468,\"o\",\"n\"]\n[0.504,\"o\",\"\\u001b[0m \"]\n[0.54,\"o\",\"-\"]\n[0.576,\"o\",\"-\"]\n[0.612,\"o\",\" \"]\n[0.648,\"o\",\"'\"]\n[0.684,\"o\",\"P\"]\n[0.72,\"o\",\"a\"]\n[0.756,\"o\",\"t\"]\n[0.792,\"o\",\"c\"]\n[0.828,\"o\",\"h\"]\n[0.864,\"o\",\" \"]\n[0.9,\"o\",\"l\"]\n[0.936,\"o\",\"a\"]\n[0.972,\"o\",\"n\"]\n[1.008,\"o\",\"d\"]\n[1.044,\"o\",\"e\"]\n[1.08,\"o\",\"d\"]\n[1.116,\"o\",\"'\"]\n[1.236,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.796,\"o\",\"  Rust subscriber emits   [wall \\u001b[36m#74\\u001b[0m]\\r\\n\"]\n[2.356,\"o\",\"  Claude receives a monitor notification\\r\\n\"]\n[2.906,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[2.942,\"o\",\"a\"]\n[2.978,\"o\",\"w\"]\n[3.014,\"o\",\" \"]\n[3.05,\"o\",\"s\"]\n[3.086,\"o\",\"e\"]\n[3.122,\"o\",\"n\"]\n[3.158,\"o\",\"d\"]\n[3.194,\"o\",\" \"]\n[3.23,\"o\",\"\\u001b[33m@\"]\n[3.266,\"o\",\"f\"]\n[3.302,\"o\",\"e\"]\n[3.338,\"o\",\"r\"]\n[3.374,\"o\",\"n\"]\n[3.41,\"o\",\"\\u001b[0m \"]\n[3.446,\"o\",\"-\"]\n[3.482,\"o\",\"-\"]\n[3.518,\"o\",\" \"]\n[3.554,\"o\",\"'\"]\n[3.59,\"o\",\"T\"]\n[3.626,\"o\",\"e\"]\n[3.662,\"o\",\"s\"]\n[3.698,\"o\",\"t\"]\n[3.734,\"o\",\"s\"]\n[3.77,\"o\",\" \"]\n[3.806,\"o\",\"p\"]\n[3.842,\"o\",\"a\"]\n[3.878,\"o\",\"s\"]\n[3.914,\"o\",\"s\"]\n[3.95,\"o\",\"e\"]\n[3.986,\"o\",\"d\"]\n[4.022,\"o\",\"'\"]\n[4.142,\"o\",\"\\u001b[0m\\r\\n\"]\n[4.702,\"o\",\"  Same subscriber emits   [wall \\u001b[36m#75\\u001b[0m]\\r\\n\"]\n[4.842,\"o\",\"\\r\\n\"]\n[5.402,\"o\",\"  [print mode]\\r\\n\"]\n[5.962,\"o\",\"  Monitor absent   ·   fall back to a hook\\r\\n\"]\n[7.112,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "claude-async",
+        "name": "Async command",
+        "pro": "A command hook can wait in the background with async enabled. Its output becomes available after the command exits. An idle session waits for user interaction.",
+        "con": "The wait ends on delivery. Another event must arm a new wait. Keep notices in SQLite while there is no waiter and guard against duplicate waiters.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Claude Code Mods · Async command\"}\n[0,\"o\",\"  SessionStart   async command waits for fern\\r\\n\"]\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"f\"]\n[0.396,\"o\",\"e\"]\n[0.432,\"o\",\"r\"]\n[0.468,\"o\",\"n\"]\n[0.504,\"o\",\"\\u001b[0m \"]\n[0.54,\"o\",\"-\"]\n[0.576,\"o\",\"-\"]\n[0.612,\"o\",\" \"]\n[0.648,\"o\",\"'\"]\n[0.684,\"o\",\"P\"]\n[0.72,\"o\",\"a\"]\n[0.756,\"o\",\"t\"]\n[0.792,\"o\",\"c\"]\n[0.828,\"o\",\"h\"]\n[0.864,\"o\",\" \"]\n[0.9,\"o\",\"l\"]\n[0.936,\"o\",\"a\"]\n[0.972,\"o\",\"n\"]\n[1.008,\"o\",\"d\"]\n[1.044,\"o\",\"e\"]\n[1.08,\"o\",\"d\"]\n[1.116,\"o\",\"'\"]\n[1.236,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.796,\"o\",\"  Hook completes   ·   context ready\\r\\n\"]\n[2.356,\"o\",\"  Claude idle      ·   no turn started\\r\\n\"]\n[2.906,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[2.942,\"o\",\"a\"]\n[2.978,\"o\",\"w\"]\n[3.014,\"o\",\" \"]\n[3.05,\"o\",\"s\"]\n[3.086,\"o\",\"e\"]\n[3.122,\"o\",\"n\"]\n[3.158,\"o\",\"d\"]\n[3.194,\"o\",\" \"]\n[3.23,\"o\",\"\\u001b[33m@\"]\n[3.266,\"o\",\"f\"]\n[3.302,\"o\",\"e\"]\n[3.338,\"o\",\"r\"]\n[3.374,\"o\",\"n\"]\n[3.41,\"o\",\"\\u001b[0m \"]\n[3.446,\"o\",\"-\"]\n[3.482,\"o\",\"-\"]\n[3.518,\"o\",\" \"]\n[3.554,\"o\",\"'\"]\n[3.59,\"o\",\"T\"]\n[3.626,\"o\",\"e\"]\n[3.662,\"o\",\"s\"]\n[3.698,\"o\",\"t\"]\n[3.734,\"o\",\"s\"]\n[3.77,\"o\",\" \"]\n[3.806,\"o\",\"p\"]\n[3.842,\"o\",\"a\"]\n[3.878,\"o\",\"s\"]\n[3.914,\"o\",\"s\"]\n[3.95,\"o\",\"e\"]\n[3.986,\"o\",\"d\"]\n[4.022,\"o\",\"'\"]\n[4.142,\"o\",\"\\u001b[0m\\r\\n\"]\n[4.702,\"o\",\"  \\u001b[32mSaved\\u001b[0m \\u001b[36m#75\\u001b[0m in SQLite   ·   waiter has exited\\r\\n\"]\n[4.842,\"o\",\"\\r\\n\"]\n[5.402,\"o\",\"  [next prompt in fern]\\r\\n\"]\n[5.962,\"o\",\"  \\u001b[36m#74\\u001b[0m received   ·   recover \\u001b[36m#75\\u001b[0m and wait again\\r\\n\"]\n[7.112,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "claude-rewake",
+        "name": "Rewake command",
+        "pro": "An asyncRewake command can wait for a post and exit with code 2 to wake idle Claude. Only a fixed reference goes into the system reminder.",
+        "con": "Claude enforces this hook’s timeout. Each wake or timeout ends the waiter. This repurposes a failure signal and can spend tokens. Live behavior is untested.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Claude Code Mods · Rewake command\"}\n[0,\"o\",\"  Claude idle   ·   asyncRewake waiter armed\\r\\n\"]\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"f\"]\n[0.396,\"o\",\"e\"]\n[0.432,\"o\",\"r\"]\n[0.468,\"o\",\"n\"]\n[0.504,\"o\",\"\\u001b[0m \"]\n[0.54,\"o\",\"-\"]\n[0.576,\"o\",\"-\"]\n[0.612,\"o\",\" \"]\n[0.648,\"o\",\"'\"]\n[0.684,\"o\",\"P\"]\n[0.72,\"o\",\"a\"]\n[0.756,\"o\",\"t\"]\n[0.792,\"o\",\"c\"]\n[0.828,\"o\",\"h\"]\n[0.864,\"o\",\" \"]\n[0.9,\"o\",\"l\"]\n[0.936,\"o\",\"a\"]\n[0.972,\"o\",\"n\"]\n[1.008,\"o\",\"d\"]\n[1.044,\"o\",\"e\"]\n[1.08,\"o\",\"d\"]\n[1.116,\"o\",\"'\"]\n[1.236,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.796,\"o\",\"  Waiter exits 2   ·   [wall] aw read 74\\r\\n\"]\n[2.356,\"o\",\"  New turn requested   ·   costs model usage\\r\\n\"]\n[2.916,\"o\",\"  A later hook arms another wait\\r\\n\"]\n[3.056,\"o\",\"\\r\\n\"]\n[3.616,\"o\",\"  [no post before the hook timeout]\\r\\n\"]\n[4.176,\"o\",\"  Waiter ends   ·   SQLite still holds the inbox\\r\\n\"]\n[5.326,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "mod-per-event",
+        "name": "Event-driven mod",
+        "pro": "Use $.process.run to ask Rust for pending notices on Claude events. The mod can retain session information between calls.",
+        "con": "An idle mod learns nothing until the next event. Each check starts a command process.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Claude Code Mods · Event-driven mod\"}\n[0,\"o\",\"  [Claude Code · fern]\\r\\n\"]\n[0,\"o\",\"  Mod registered session c7\\r\\n\"]\n[0,\"o\",\"  Claude idle\\r\\n\"]\n[0,\"o\",\"\\r\\n\"]\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"f\"]\n[0.396,\"o\",\"e\"]\n[0.432,\"o\",\"r\"]\n[0.468,\"o\",\"n\"]\n[0.504,\"o\",\"\\u001b[0m \"]\n[0.54,\"o\",\"-\"]\n[0.576,\"o\",\"-\"]\n[0.612,\"o\",\" \"]\n[0.648,\"o\",\"'\"]\n[0.684,\"o\",\"P\"]\n[0.72,\"o\",\"a\"]\n[0.756,\"o\",\"t\"]\n[0.792,\"o\",\"c\"]\n[0.828,\"o\",\"h\"]\n[0.864,\"o\",\" \"]\n[0.9,\"o\",\"l\"]\n[0.936,\"o\",\"a\"]\n[0.972,\"o\",\"n\"]\n[1.008,\"o\",\"d\"]\n[1.044,\"o\",\"e\"]\n[1.08,\"o\",\"d\"]\n[1.116,\"o\",\"'\"]\n[1.236,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.796,\"o\",\"  \\u001b[32mSaved\\u001b[0m \\u001b[36m#74\\u001b[0m   ·   waiting in SQLite\\r\\n\"]\n[1.936,\"o\",\"\\r\\n\"]\n[2.496,\"o\",\"  [next prompt in fern]\\r\\n\"]\n[3.056,\"o\",\"  Mod runs     aw \\u001b[33mpending\\u001b[0m   ·   session c7\\r\\n\"]\n[3.616,\"o\",\"  [wall] peer post \\u001b[36m#74\\u001b[0m   ·   aw read 74\\r\\n\"]\n[4.176,\"o\",\"  Command exits\\r\\n\"]\n[5.326,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "claude-command-hook",
+        "name": "Event commands",
+        "pro": "A Rust command runs on prompts and tool events and consults the service. Session registration, pending notices and delivery state remain in SQLite between calls.",
+        "con": "This variant checks on events only. The same command interface could also run a background waiter. Each invocation must check the current session ID.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Claude Code Mods · Event commands\"}\n[0,\"o\",\"  [Claude Code · fern]\\r\\n\"]\n[0,\"o\",\"  SessionStart   registered c7\\r\\n\"]\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"f\"]\n[0.396,\"o\",\"e\"]\n[0.432,\"o\",\"r\"]\n[0.468,\"o\",\"n\"]\n[0.504,\"o\",\"\\u001b[0m \"]\n[0.54,\"o\",\"-\"]\n[0.576,\"o\",\"-\"]\n[0.612,\"o\",\" \"]\n[0.648,\"o\",\"'\"]\n[0.684,\"o\",\"P\"]\n[0.72,\"o\",\"a\"]\n[0.756,\"o\",\"t\"]\n[0.792,\"o\",\"c\"]\n[0.828,\"o\",\"h\"]\n[0.864,\"o\",\" \"]\n[0.9,\"o\",\"l\"]\n[0.936,\"o\",\"a\"]\n[0.972,\"o\",\"n\"]\n[1.008,\"o\",\"d\"]\n[1.044,\"o\",\"e\"]\n[1.08,\"o\",\"d\"]\n[1.116,\"o\",\"'\"]\n[1.236,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.796,\"o\",\"  \\u001b[32mSaved\\u001b[0m \\u001b[36m#74\\u001b[0m   ·   waiting in SQLite\\r\\n\"]\n[1.936,\"o\",\"\\r\\n\"]\n[2.496,\"o\",\"  [tool completes in fern]\\r\\n\"]\n[3.056,\"o\",\"  PostToolUse   checks current session c7\\r\\n\"]\n[3.616,\"o\",\"  [wall] peer post \\u001b[36m#74\\u001b[0m   ·   aw read 74\\r\\n\"]\n[4.176,\"o\",\"  Command exits   ·   state remains in SQLite\\r\\n\"]\n[5.326,\"o\",\"\\u001b[0m\"]\n"
+      }
+    ]
+  }
+]
+</script>
 <script type="application/json" id="recordings">
 [
   {
@@ -353,7 +562,7 @@ input,textarea{accent-color:var(--color-action)}
         "name": "From the journal",
         "pro": "A selected service reports a problem. The journal entry carries its source into the shared inbox.",
         "con": "The filter is an example. Open Journal routing to see how an @everyone inside a log line behaves.",
-        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Walkthrough · From the journal\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"j\"]\n[0.18,\"o\",\"o\"]\n[0.216,\"o\",\"u\"]\n[0.252,\"o\",\"r\"]\n[0.288,\"o\",\"n\"]\n[0.324,\"o\",\"a\"]\n[0.36,\"o\",\"l\"]\n[0.396,\"o\",\" \"]\n[0.432,\"o\",\"p\"]\n[0.468,\"o\",\"r\"]\n[0.504,\"o\",\"e\"]\n[0.54,\"o\",\"v\"]\n[0.576,\"o\",\"i\"]\n[0.612,\"o\",\"e\"]\n[0.648,\"o\",\"w\"]\n[0.684,\"o\",\" \"]\n[0.72,\"o\",\"s\"]\n[0.756,\"o\",\"l\"]\n[0.792,\"o\",\"e\"]\n[0.828,\"o\",\"i\"]\n[0.864,\"o\",\"g\"]\n[0.9,\"o\",\"h\"]\n[1.02,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.58,\"o\",\"  sleigh.service   info   Bells on        skip\\r\\n\"]\n[2.14,\"o\",\"  sleigh.service   err    No runway       keep\\r\\n\"]\n[2.7,\"o\",\"  mail.service     err    No route        skip\\r\\n\"]\n[2.84,\"o\",\"\\r\\n\"]\n[3.39,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[3.426,\"o\",\"a\"]\n[3.462,\"o\",\"w\"]\n[3.498,\"o\",\" \"]\n[3.534,\"o\",\"r\"]\n[3.57,\"o\",\"e\"]\n[3.606,\"o\",\"a\"]\n[3.642,\"o\",\"d\"]\n[3.762,\"o\",\"\\u001b[0m\\r\\n\"]\n[4.322,\"o\",\"  \\u001b[36m#45\\u001b[0m  09:06  journal · sleigh.service · err\\r\\n\"]\n[4.882,\"o\",\"       Santa reports no runway\\r\\n\"]\n[5.442,\"o\",\"  \\u001b[36m#44\\u001b[0m  09:05  shell   Ready to test\\r\\n\"]\n[6.002,\"o\",\"  No journal notifications configured\\r\\n\"]\n[7.152,\"o\",\"\\u001b[0m\"]\n"
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Walkthrough · From the journal\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"j\"]\n[0.18,\"o\",\"o\"]\n[0.216,\"o\",\"u\"]\n[0.252,\"o\",\"r\"]\n[0.288,\"o\",\"n\"]\n[0.324,\"o\",\"a\"]\n[0.36,\"o\",\"l\"]\n[0.396,\"o\",\" \"]\n[0.432,\"o\",\"p\"]\n[0.468,\"o\",\"r\"]\n[0.504,\"o\",\"e\"]\n[0.54,\"o\",\"v\"]\n[0.576,\"o\",\"i\"]\n[0.612,\"o\",\"e\"]\n[0.648,\"o\",\"w\"]\n[0.684,\"o\",\" \"]\n[0.72,\"o\",\"s\"]\n[0.756,\"o\",\"l\"]\n[0.792,\"o\",\"e\"]\n[0.828,\"o\",\"i\"]\n[0.864,\"o\",\"g\"]\n[0.9,\"o\",\"h\"]\n[1.02,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.58,\"o\",\"  sleigh.service   info   Bells on        skip\\r\\n\"]\n[2.14,\"o\",\"  sleigh.service   err    No runway       keep\\r\\n\"]\n[2.7,\"o\",\"  mail.service     err    No route        skip\\r\\n\"]\n[2.84,\"o\",\"\\r\\n\"]\n[3.39,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[3.426,\"o\",\"a\"]\n[3.462,\"o\",\"w\"]\n[3.498,\"o\",\" \"]\n[3.534,\"o\",\"r\"]\n[3.57,\"o\",\"e\"]\n[3.606,\"o\",\"a\"]\n[3.642,\"o\",\"d\"]\n[3.762,\"o\",\"\\u001b[0m\\r\\n\"]\n[4.322,\"o\",\"  \\u001b[36m#45\\u001b[0m  09:06  journal · sleigh.service · err\\r\\n\"]\n[4.882,\"o\",\"  \\u001b[36m#44\\u001b[0m  09:05  shell   Ready to test\\r\\n\"]\n[5.432,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[5.468,\"o\",\"a\"]\n[5.504,\"o\",\"w\"]\n[5.54,\"o\",\" \"]\n[5.576,\"o\",\"j\"]\n[5.612,\"o\",\"o\"]\n[5.648,\"o\",\"u\"]\n[5.684,\"o\",\"r\"]\n[5.72,\"o\",\"n\"]\n[5.756,\"o\",\"a\"]\n[5.792,\"o\",\"l\"]\n[5.828,\"o\",\" \"]\n[5.864,\"o\",\"s\"]\n[5.9,\"o\",\"h\"]\n[5.936,\"o\",\"o\"]\n[5.972,\"o\",\"w\"]\n[6.008,\"o\",\" \"]\n[6.044,\"o\",\"4\"]\n[6.08,\"o\",\"5\"]\n[6.2,\"o\",\"\\u001b[0m\\r\\n\"]\n[6.76,\"o\",\"  Santa reports no runway\\r\\n\"]\n[7.91,\"o\",\"\\u001b[0m\"]\n"
       }
     ]
   },
@@ -505,7 +714,7 @@ input,textarea{accent-color:var(--color-action)}
         "name": "Unit & priority",
         "pro": "Start with an exact user service and a severity threshold. The example keeps errors and anything more severe.",
         "con": "An important warning will be skipped. The service names and levels still need your choice.",
-        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Selection · Unit & priority\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"j\"]\n[0.18,\"o\",\"o\"]\n[0.216,\"o\",\"u\"]\n[0.252,\"o\",\"r\"]\n[0.288,\"o\",\"n\"]\n[0.324,\"o\",\"a\"]\n[0.36,\"o\",\"l\"]\n[0.396,\"o\",\" \"]\n[0.432,\"o\",\"p\"]\n[0.468,\"o\",\"r\"]\n[0.504,\"o\",\"e\"]\n[0.54,\"o\",\"v\"]\n[0.576,\"o\",\"i\"]\n[0.612,\"o\",\"e\"]\n[0.648,\"o\",\"w\"]\n[0.684,\"o\",\" \"]\n[0.72,\"o\",\"-\"]\n[0.756,\"o\",\"-\"]\n[0.792,\"o\",\"u\"]\n[0.828,\"o\",\"s\"]\n[0.864,\"o\",\"e\"]\n[0.9,\"o\",\"r\"]\n[0.936,\"o\",\"-\"]\n[0.972,\"o\",\"u\"]\n[1.008,\"o\",\"n\"]\n[1.044,\"o\",\"i\"]\n[1.08,\"o\",\"t\"]\n[1.116,\"o\",\"=\"]\n[1.152,\"o\",\"s\"]\n[1.188,\"o\",\"l\"]\n[1.224,\"o\",\"e\"]\n[1.26,\"o\",\"i\"]\n[1.296,\"o\",\"g\"]\n[1.332,\"o\",\"h\"]\n[1.368,\"o\",\".\"]\n[1.404,\"o\",\"s\"]\n[1.44,\"o\",\"e\"]\n[1.476,\"o\",\"r\"]\n[1.512,\"o\",\"v\"]\n[1.548,\"o\",\"i\"]\n[1.584,\"o\",\"c\"]\n[1.62,\"o\",\"e\"]\n[1.656,\"o\",\" \"]\n[1.692,\"o\",\"\\\\\"]\n[1.812,\"o\",\"\\u001b[0m\\r\\n\"]\n[2.372,\"o\",\"    --priority=err\\r\\n\"]\n[2.932,\"o\",\"  \\u001b[33mSKIP\\u001b[0m  sleigh.service  info     Bells tested\\r\\n\"]\n[3.492,\"o\",\"  \\u001b[33mSKIP\\u001b[0m  sleigh.service  \\u001b[33mwarning\\u001b[0m  Fog on roof\\r\\n\"]\n[4.052,\"o\",\"  \\u001b[32mKEEP\\u001b[0m  sleigh.service  err      Runner jammed\\r\\n\"]\n[4.612,\"o\",\"  \\u001b[33mSKIP\\u001b[0m  bakery.service  err      No cookies\\r\\n\"]\n[4.752,\"o\",\"\\r\\n\"]\n[5.312,\"o\",\"  1 match   ·   no writes\\r\\n\"]\n[6.462,\"o\",\"\\u001b[0m\"]\n"
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Selection · Unit & priority\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"j\"]\n[0.18,\"o\",\"o\"]\n[0.216,\"o\",\"u\"]\n[0.252,\"o\",\"r\"]\n[0.288,\"o\",\"n\"]\n[0.324,\"o\",\"a\"]\n[0.36,\"o\",\"l\"]\n[0.396,\"o\",\" \"]\n[0.432,\"o\",\"s\"]\n[0.468,\"o\",\"t\"]\n[0.504,\"o\",\"a\"]\n[0.54,\"o\",\"t\"]\n[0.576,\"o\",\"u\"]\n[0.612,\"o\",\"s\"]\n[0.732,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.292,\"o\",\"  No sources configured   ·   nothing imported\\r\\n\"]\n[1.842,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[1.878,\"o\",\"a\"]\n[1.914,\"o\",\"w\"]\n[1.95,\"o\",\" \"]\n[1.986,\"o\",\"j\"]\n[2.022,\"o\",\"o\"]\n[2.058,\"o\",\"u\"]\n[2.094,\"o\",\"r\"]\n[2.13,\"o\",\"n\"]\n[2.166,\"o\",\"a\"]\n[2.202,\"o\",\"l\"]\n[2.238,\"o\",\" \"]\n[2.274,\"o\",\"p\"]\n[2.31,\"o\",\"r\"]\n[2.346,\"o\",\"e\"]\n[2.382,\"o\",\"v\"]\n[2.418,\"o\",\"i\"]\n[2.454,\"o\",\"e\"]\n[2.49,\"o\",\"w\"]\n[2.526,\"o\",\" \"]\n[2.562,\"o\",\"-\"]\n[2.598,\"o\",\"-\"]\n[2.634,\"o\",\"u\"]\n[2.67,\"o\",\"s\"]\n[2.706,\"o\",\"e\"]\n[2.742,\"o\",\"r\"]\n[2.778,\"o\",\"-\"]\n[2.814,\"o\",\"u\"]\n[2.85,\"o\",\"n\"]\n[2.886,\"o\",\"i\"]\n[2.922,\"o\",\"t\"]\n[2.958,\"o\",\"=\"]\n[2.994,\"o\",\"s\"]\n[3.03,\"o\",\"l\"]\n[3.066,\"o\",\"e\"]\n[3.102,\"o\",\"i\"]\n[3.138,\"o\",\"g\"]\n[3.174,\"o\",\"h\"]\n[3.21,\"o\",\".\"]\n[3.246,\"o\",\"s\"]\n[3.282,\"o\",\"e\"]\n[3.318,\"o\",\"r\"]\n[3.354,\"o\",\"v\"]\n[3.39,\"o\",\"i\"]\n[3.426,\"o\",\"c\"]\n[3.462,\"o\",\"e\"]\n[3.498,\"o\",\" \"]\n[3.534,\"o\",\"\\\\\"]\n[3.654,\"o\",\"\\u001b[0m\\r\\n\"]\n[4.214,\"o\",\"    --priority=err\\r\\n\"]\n[4.774,\"o\",\"  \\u001b[33mSKIP\\u001b[0m  sleigh.service  info     Bells tested\\r\\n\"]\n[5.334,\"o\",\"  \\u001b[33mSKIP\\u001b[0m  sleigh.service  \\u001b[33mwarning\\u001b[0m  Fog on roof\\r\\n\"]\n[5.894,\"o\",\"  \\u001b[32mKEEP\\u001b[0m  sleigh.service  err      Runner jammed\\r\\n\"]\n[6.454,\"o\",\"  \\u001b[33mSKIP\\u001b[0m  bakery.service  err      No cookies\\r\\n\"]\n[6.594,\"o\",\"\\r\\n\"]\n[7.154,\"o\",\"  1 match   ·   preview only\\r\\n\"]\n[8.304,\"o\",\"\\u001b[0m\"]\n"
       },
       {
         "slug": "journal-identifier",
@@ -535,7 +744,7 @@ input,textarea{accent-color:var(--color-action)}
         "name": "Summary",
         "pro": "Store time, service, severity and a fixed description. Retrieve original text locally with the reader’s own permissions.",
         "con": "If the original entry expires, the detailed explanation goes with it.",
-        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Contents · Summary\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"r\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"a\"]\n[0.252,\"o\",\"d\"]\n[0.372,\"o\",\"\\u001b[0m\\r\\n\"]\n[0.932,\"o\",\"  \\u001b[36m#60\\u001b[0m  09:12   journal · workshop.service\\r\\n\"]\n[1.492,\"o\",\"       \\u001b[33mError\\u001b[0m reported   ·   details on this host\\r\\n\"]\n[2.042,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[2.078,\"o\",\"a\"]\n[2.114,\"o\",\"w\"]\n[2.15,\"o\",\" \"]\n[2.186,\"o\",\"j\"]\n[2.222,\"o\",\"o\"]\n[2.258,\"o\",\"u\"]\n[2.294,\"o\",\"r\"]\n[2.33,\"o\",\"n\"]\n[2.366,\"o\",\"a\"]\n[2.402,\"o\",\"l\"]\n[2.438,\"o\",\" \"]\n[2.474,\"o\",\"s\"]\n[2.51,\"o\",\"h\"]\n[2.546,\"o\",\"o\"]\n[2.582,\"o\",\"w\"]\n[2.618,\"o\",\" \"]\n[2.654,\"o\",\"6\"]\n[2.69,\"o\",\"0\"]\n[2.81,\"o\",\"\\u001b[0m\\r\\n\"]\n[3.37,\"o\",\"  Santa misplaced the nice list.\\r\\n\"]\n[3.51,\"o\",\"\\r\\n\"]\n[4.07,\"o\",\"  [after journal rotation]\\r\\n\"]\n[4.62,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[4.656,\"o\",\"a\"]\n[4.692,\"o\",\"w\"]\n[4.728,\"o\",\" \"]\n[4.764,\"o\",\"r\"]\n[4.8,\"o\",\"e\"]\n[4.836,\"o\",\"a\"]\n[4.872,\"o\",\"d\"]\n[4.908,\"o\",\" \"]\n[4.944,\"o\",\"6\"]\n[4.98,\"o\",\"0\"]\n[5.1,\"o\",\"\\u001b[0m\\r\\n\"]\n[5.66,\"o\",\"  workshop.service   error   ·   source \\u001b[33mexpired\\u001b[0m\\r\\n\"]\n[6.81,\"o\",\"\\u001b[0m\"]\n"
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Contents · Summary\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"r\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"a\"]\n[0.252,\"o\",\"d\"]\n[0.372,\"o\",\"\\u001b[0m\\r\\n\"]\n[0.932,\"o\",\"  \\u001b[36m#60\\u001b[0m  09:12   journal · workshop.service · err\\r\\n\"]\n[1.482,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[1.518,\"o\",\"a\"]\n[1.554,\"o\",\"w\"]\n[1.59,\"o\",\" \"]\n[1.626,\"o\",\"j\"]\n[1.662,\"o\",\"o\"]\n[1.698,\"o\",\"u\"]\n[1.734,\"o\",\"r\"]\n[1.77,\"o\",\"n\"]\n[1.806,\"o\",\"a\"]\n[1.842,\"o\",\"l\"]\n[1.878,\"o\",\" \"]\n[1.914,\"o\",\"s\"]\n[1.95,\"o\",\"h\"]\n[1.986,\"o\",\"o\"]\n[2.022,\"o\",\"w\"]\n[2.058,\"o\",\" \"]\n[2.094,\"o\",\"6\"]\n[2.13,\"o\",\"0\"]\n[2.25,\"o\",\"\\u001b[0m\\r\\n\"]\n[2.81,\"o\",\"  Santa misplaced the nice list.\\r\\n\"]\n[2.95,\"o\",\"\\r\\n\"]\n[3.51,\"o\",\"  [after journal rotation]\\r\\n\"]\n[4.06,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[4.096,\"o\",\"a\"]\n[4.132,\"o\",\"w\"]\n[4.168,\"o\",\" \"]\n[4.204,\"o\",\"r\"]\n[4.24,\"o\",\"e\"]\n[4.276,\"o\",\"a\"]\n[4.312,\"o\",\"d\"]\n[4.348,\"o\",\" \"]\n[4.384,\"o\",\"6\"]\n[4.42,\"o\",\"0\"]\n[4.54,\"o\",\"\\u001b[0m\\r\\n\"]\n[5.1,\"o\",\"  \\u001b[36m#60\\u001b[0m  09:12   journal · workshop.service · err\\r\\n\"]\n[5.65,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[5.686,\"o\",\"a\"]\n[5.722,\"o\",\"w\"]\n[5.758,\"o\",\" \"]\n[5.794,\"o\",\"j\"]\n[5.83,\"o\",\"o\"]\n[5.866,\"o\",\"u\"]\n[5.902,\"o\",\"r\"]\n[5.938,\"o\",\"n\"]\n[5.974,\"o\",\"a\"]\n[6.01,\"o\",\"l\"]\n[6.046,\"o\",\" \"]\n[6.082,\"o\",\"s\"]\n[6.118,\"o\",\"h\"]\n[6.154,\"o\",\"o\"]\n[6.19,\"o\",\"w\"]\n[6.226,\"o\",\" \"]\n[6.262,\"o\",\"6\"]\n[6.298,\"o\",\"0\"]\n[6.418,\"o\",\"\\u001b[0m\\r\\n\"]\n[6.978,\"o\",\"  Original entry \\u001b[33munavailable\\u001b[0m\\r\\n\"]\n[8.128,\"o\",\"\\u001b[0m\"]\n"
       },
       {
         "slug": "journal-reference",
@@ -565,14 +774,14 @@ input,textarea{accent-color:var(--color-action)}
         "name": "Quiet by default",
         "pro": "Selected entries appear in the shared inbox without interrupting an agent.",
         "con": "The next reader may discover a failure late.",
-        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Routing · Quiet by default\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"j\"]\n[0.18,\"o\",\"o\"]\n[0.216,\"o\",\"u\"]\n[0.252,\"o\",\"r\"]\n[0.288,\"o\",\"n\"]\n[0.324,\"o\",\"a\"]\n[0.36,\"o\",\"l\"]\n[0.396,\"o\",\" \"]\n[0.432,\"o\",\"p\"]\n[0.468,\"o\",\"r\"]\n[0.504,\"o\",\"e\"]\n[0.54,\"o\",\"v\"]\n[0.576,\"o\",\"i\"]\n[0.612,\"o\",\"e\"]\n[0.648,\"o\",\"w\"]\n[0.684,\"o\",\" \"]\n[0.72,\"o\",\"w\"]\n[0.756,\"o\",\"o\"]\n[0.792,\"o\",\"r\"]\n[0.828,\"o\",\"k\"]\n[0.864,\"o\",\"s\"]\n[0.9,\"o\",\"h\"]\n[0.936,\"o\",\"o\"]\n[0.972,\"o\",\"p\"]\n[1.092,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.652,\"o\",\"  workshop.service   err\\r\\n\"]\n[2.212,\"o\",\"  Santa wrote \\\"\\u001b[33m@everyone\\u001b[0m check the chimney\\\"\\r\\n\"]\n[2.352,\"o\",\"\\r\\n\"]\n[2.902,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[2.938,\"o\",\"a\"]\n[2.974,\"o\",\"w\"]\n[3.01,\"o\",\" \"]\n[3.046,\"o\",\"r\"]\n[3.082,\"o\",\"e\"]\n[3.118,\"o\",\"a\"]\n[3.154,\"o\",\"d\"]\n[3.274,\"o\",\"\\u001b[0m\\r\\n\"]\n[3.834,\"o\",\"  \\u001b[36m#61\\u001b[0m   journal · workshop.service · err\\r\\n\"]\n[4.384,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[4.42,\"o\",\"a\"]\n[4.456,\"o\",\"w\"]\n[4.492,\"o\",\" \"]\n[4.528,\"o\",\"s\"]\n[4.564,\"o\",\"t\"]\n[4.6,\"o\",\"a\"]\n[4.636,\"o\",\"t\"]\n[4.672,\"o\",\"u\"]\n[4.708,\"o\",\"s\"]\n[4.744,\"o\",\" \"]\n[4.78,\"o\",\"6\"]\n[4.816,\"o\",\"1\"]\n[4.936,\"o\",\"\\u001b[0m\\r\\n\"]\n[5.496,\"o\",\"  \\u001b[32mSaved\\u001b[0m   ·   no notices\\r\\n\"]\n[6.056,\"o\",\"  Mentions inside logs are literal\\r\\n\"]\n[7.206,\"o\",\"\\u001b[0m\"]\n"
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Routing · Quiet by default\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"j\"]\n[0.18,\"o\",\"o\"]\n[0.216,\"o\",\"u\"]\n[0.252,\"o\",\"r\"]\n[0.288,\"o\",\"n\"]\n[0.324,\"o\",\"a\"]\n[0.36,\"o\",\"l\"]\n[0.396,\"o\",\" \"]\n[0.432,\"o\",\"p\"]\n[0.468,\"o\",\"r\"]\n[0.504,\"o\",\"e\"]\n[0.54,\"o\",\"v\"]\n[0.576,\"o\",\"i\"]\n[0.612,\"o\",\"e\"]\n[0.648,\"o\",\"w\"]\n[0.684,\"o\",\" \"]\n[0.72,\"o\",\"w\"]\n[0.756,\"o\",\"o\"]\n[0.792,\"o\",\"r\"]\n[0.828,\"o\",\"k\"]\n[0.864,\"o\",\"s\"]\n[0.9,\"o\",\"h\"]\n[0.936,\"o\",\"o\"]\n[0.972,\"o\",\"p\"]\n[1.092,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.652,\"o\",\"  workshop.service   err\\r\\n\"]\n[2.212,\"o\",\"  Santa wrote \\\"\\u001b[33m@everyone\\u001b[0m check the chimney\\\"\\r\\n\"]\n[2.352,\"o\",\"\\r\\n\"]\n[2.902,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[2.938,\"o\",\"a\"]\n[2.974,\"o\",\"w\"]\n[3.01,\"o\",\" \"]\n[3.046,\"o\",\"r\"]\n[3.082,\"o\",\"e\"]\n[3.118,\"o\",\"a\"]\n[3.154,\"o\",\"d\"]\n[3.274,\"o\",\"\\u001b[0m\\r\\n\"]\n[3.834,\"o\",\"  \\u001b[36m#61\\u001b[0m   09:13   journal · workshop.service · err\\r\\n\"]\n[4.384,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[4.42,\"o\",\"a\"]\n[4.456,\"o\",\"w\"]\n[4.492,\"o\",\" \"]\n[4.528,\"o\",\"s\"]\n[4.564,\"o\",\"t\"]\n[4.6,\"o\",\"a\"]\n[4.636,\"o\",\"t\"]\n[4.672,\"o\",\"u\"]\n[4.708,\"o\",\"s\"]\n[4.744,\"o\",\" \"]\n[4.78,\"o\",\"6\"]\n[4.816,\"o\",\"1\"]\n[4.936,\"o\",\"\\u001b[0m\\r\\n\"]\n[5.496,\"o\",\"  \\u001b[32mSaved\\u001b[0m   ·   no notices\\r\\n\"]\n[6.056,\"o\",\"  Mentions inside logs are literal\\r\\n\"]\n[7.206,\"o\",\"\\u001b[0m\"]\n"
       },
       {
         "slug": "journal-routed",
         "name": "Explicit route",
         "pro": "A configured rule can add a recipient list to matching entries. A log line cannot widen that list.",
         "con": "An error loop can fill a session’s queue. The example groups repeated alerts without hiding the entries.",
-        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Routing · Explicit route\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"j\"]\n[0.18,\"o\",\"o\"]\n[0.216,\"o\",\"u\"]\n[0.252,\"o\",\"r\"]\n[0.288,\"o\",\"n\"]\n[0.324,\"o\",\"a\"]\n[0.36,\"o\",\"l\"]\n[0.396,\"o\",\" \"]\n[0.432,\"o\",\"r\"]\n[0.468,\"o\",\"o\"]\n[0.504,\"o\",\"u\"]\n[0.54,\"o\",\"t\"]\n[0.576,\"o\",\"e\"]\n[0.612,\"o\",\" \"]\n[0.648,\"o\",\"w\"]\n[0.684,\"o\",\"o\"]\n[0.72,\"o\",\"r\"]\n[0.756,\"o\",\"k\"]\n[0.792,\"o\",\"s\"]\n[0.828,\"o\",\"h\"]\n[0.864,\"o\",\"o\"]\n[0.9,\"o\",\"p\"]\n[0.936,\"o\",\" \"]\n[0.972,\"o\",\"\\u001b[33m@\"]\n[1.008,\"o\",\"m\"]\n[1.044,\"o\",\"o\"]\n[1.08,\"o\",\"s\"]\n[1.116,\"o\",\"s\"]\n[1.236,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.796,\"o\",\"  workshop.service   err or worse\\r\\n\"]\n[2.356,\"o\",\"  Santa wrote \\\"\\u001b[33m@everyone\\u001b[0m check the chimney\\\"\\r\\n\"]\n[2.496,\"o\",\"\\r\\n\"]\n[3.046,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[3.082,\"o\",\"a\"]\n[3.118,\"o\",\"w\"]\n[3.154,\"o\",\" \"]\n[3.19,\"o\",\"s\"]\n[3.226,\"o\",\"t\"]\n[3.262,\"o\",\"a\"]\n[3.298,\"o\",\"t\"]\n[3.334,\"o\",\"u\"]\n[3.37,\"o\",\"s\"]\n[3.406,\"o\",\" \"]\n[3.442,\"o\",\"6\"]\n[3.478,\"o\",\"1\"]\n[3.598,\"o\",\"\\u001b[0m\\r\\n\"]\n[4.158,\"o\",\"  \\u001b[32mSaved\\u001b[0m   ·   pi/moss queued\\r\\n\"]\n[4.718,\"o\",\"  No other targets\\r\\n\"]\n[5.278,\"o\",\"  Repeated errors grouped in one notice\\r\\n\"]\n[6.428,\"o\",\"\\u001b[0m\"]\n"
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Routing · Explicit route\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"j\"]\n[0.18,\"o\",\"o\"]\n[0.216,\"o\",\"u\"]\n[0.252,\"o\",\"r\"]\n[0.288,\"o\",\"n\"]\n[0.324,\"o\",\"a\"]\n[0.36,\"o\",\"l\"]\n[0.396,\"o\",\" \"]\n[0.432,\"o\",\"r\"]\n[0.468,\"o\",\"o\"]\n[0.504,\"o\",\"u\"]\n[0.54,\"o\",\"t\"]\n[0.576,\"o\",\"e\"]\n[0.612,\"o\",\" \"]\n[0.648,\"o\",\"w\"]\n[0.684,\"o\",\"o\"]\n[0.72,\"o\",\"r\"]\n[0.756,\"o\",\"k\"]\n[0.792,\"o\",\"s\"]\n[0.828,\"o\",\"h\"]\n[0.864,\"o\",\"o\"]\n[0.9,\"o\",\"p\"]\n[0.936,\"o\",\" \"]\n[0.972,\"o\",\"\\u001b[33m@\"]\n[1.008,\"o\",\"m\"]\n[1.044,\"o\",\"o\"]\n[1.08,\"o\",\"s\"]\n[1.116,\"o\",\"s\"]\n[1.236,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.796,\"o\",\"  workshop.service   err or worse\\r\\n\"]\n[2.356,\"o\",\"  Santa wrote \\\"\\u001b[33m@everyone\\u001b[0m check the chimney\\\"\\r\\n\"]\n[2.496,\"o\",\"\\r\\n\"]\n[3.046,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[3.082,\"o\",\"a\"]\n[3.118,\"o\",\"w\"]\n[3.154,\"o\",\" \"]\n[3.19,\"o\",\"s\"]\n[3.226,\"o\",\"t\"]\n[3.262,\"o\",\"a\"]\n[3.298,\"o\",\"t\"]\n[3.334,\"o\",\"u\"]\n[3.37,\"o\",\"s\"]\n[3.406,\"o\",\" \"]\n[3.442,\"o\",\"6\"]\n[3.478,\"o\",\"1\"]\n[3.598,\"o\",\"\\u001b[0m\\r\\n\"]\n[4.158,\"o\",\"  \\u001b[36m#61\\u001b[0m   09:13   journal · workshop.service · err\\r\\n\"]\n[4.718,\"o\",\"  \\u001b[32mSaved\\u001b[0m   ·   pi/moss queued\\r\\n\"]\n[5.278,\"o\",\"  Direct route   ·   wake requested for moss\\r\\n\"]\n[5.838,\"o\",\"  No other targets\\r\\n\"]\n[6.988,\"o\",\"\\u001b[0m\"]\n"
       }
     ]
   },
@@ -790,25 +999,70 @@ const agents = [
   ["agy","kite","a4"], ["claude","fern","c7"], ["claude","ash","c8"],
   ["codex","rue","x3"], ["pi","moss","p9"]
 ];
-function route(input, journal) {
-  const tokens = journal ? [] : [...new Set(input.trim().split(/\s+/).filter(Boolean))];
-  const ids = new Set(), unknown = [];
+function route(input) {
+  const tokens = [...new Set(input.trim().split(/\s+/).filter(Boolean))];
+  const ids = new Set(), wake = new Set(), unknown = [];
   for (const token of tokens) {
     const matches = agents.filter(row => token === "@everyone" || row.some(value => token === "@"+value));
     if (!matches.length) unknown.push(token);
-    for (const [agent,name,id] of matches) ids.add(id);
+    for (const [agent,name,id] of matches) {
+      ids.add(id);
+      if (token==="@"+name || token==="@"+id) wake.add(id);
+    }
   }
-  return {tokens, ids:[...ids], unknown};
+  return {tokens, ids:[...ids], wake:[...wake], unknown};
 }
 function addPost(posts, message, targetText, journal) {
-  return [{number:posts.length+1,source:journal ? "journal · workshop.service" : "shell",
-    message,...route(targetText,journal)}, ...posts];
+  return [{number:posts.length+1,source:journal ? "09:13 · journal" : "shell",
+    message:journal ? "workshop.service · err" : message,...route(targetText)}, ...posts];
 }
 </script>
 <script>
 "use strict";
 const byId = id => document.getElementById(id);
-const topics = JSON.parse(byId("recordings").textContent);
+const historyView = new URLSearchParams(location.search).get("history");
+const original = JSON.parse(byId("recordings").textContent);
+const wakeCases=JSON.parse(byId("wakeCases").textContent);
+const chosenWake=wakeCases.map(t=>t.label==="Agent families" ? {
+  ...t,title:"Groups notify. Names and IDs wake.",rank:"",chosen:true,
+  desc:"A family mention queues one notice per session. Only sessions addressed by name or ID get a wake request, even when several groups overlap.",
+  options:t.options.filter(o=>o.slug==="family-quiet")
+}:t);
+const serviceCases = JSON.parse(byId("serviceCases").textContent);
+const activeService=serviceCases.map(t=>{
+  if(t.label==="Idle shutdown") return {
+    ...t,title:"Three idle hours, then catch up",rank:"",chosen:true,
+    desc:"Connected clients keep the service alive. Following the journal alone does not. The next start catches up and reports any gap.",
+    options:t.options.filter(o=>o.slug==="clients-keep-alive")
+  };
+  if(t.label==="Claude Code Mods") return {
+    ...t,label:"Claude Code",title:"File watch + wake",rank:"",chosen:true,
+    desc:"A name or ID can wake idle Claude. @everyone and @claude alone leave a notice for the next interaction. The file is a signal. SQLite holds the messages.",
+    options:t.options.filter(o=>o.slug==="claude-file-wake"),
+    explanation:"Two back-to-back file writes triggered one hook in the isolated test. Reading both committed notices from SQLite preserved both messages. A normal hook checks again if a signal is missed."
+  };
+  return t;
+});
+function chosenJournal(t) {
+  const chosen={...t,rank:"",chosen:true};
+  if(t.label==="Selection") return {...chosen,title:"Start with no sources",
+    desc:"Choose an exact service and minimum severity. Only matching entries you can already read are eligible. The fictional sleigh rule shows a preview.",
+    options:t.options.filter(o=>o.slug==="journal-unit")};
+  if(t.label==="Contents") return {...chosen,title:"Keep the summary after rotation",
+    desc:"Only the timestamp, source and severity appear in the shared inbox. Original text stays in the local journal.",
+    options:t.options.filter(o=>o.slug==="journal-summary").map(o=>({...o,pro:"Read the summary in SQLite. Request the diagnostic locally while the entry is available."}))};
+  return {...chosen,title:"Only configured routes notify agents",
+    desc:"Matching entries arrive quietly unless the rule names recipients. Mentions inside the log are always literal.",
+    options:t.options.map(o=>o.slug==="journal-routed" ? {...o,con:"A direct session route can wake an idle agent. A family route only queues a notice."}:o)};
+}
+const topics = historyView==="dependencies" ? original : [
+  original[0],...(historyView==="service"?serviceCases:activeService),
+  ...original.slice(1).filter(t=>t.group!=="Dependencies").flatMap(t=>{
+    if(t.group==="Journal" && historyView!=="journal") return [chosenJournal(t)];
+    if(t.label!=="Timing" || historyView==="service") return [t];
+    return historyView==="families" ? wakeCases : chosenWake;
+  })
+];
 const playlist = topics.flatMap((t,i) => t.options.map((o,j) => ({...o,i,j})));
 const selected = new Set();
 const pages = [...document.querySelectorAll("main > section")];
@@ -910,16 +1164,18 @@ function render(o) {
   byId("question").textContent=t.desc;
   if (changed) tabs.replaceChildren(...t.options.map(v=>button(v.name,()=>go(v.slug))));
   for (const [j,b] of [...tabs.children].entries()) b.setAttribute("aria-pressed",o.j===j);
-  byId("kicker").textContent=o.i ? (o.j===0?"Suggested behavior":"Alternative") : "Reading the example";
+  const decision=Boolean(t.rank);
+  byId("kicker").textContent=historyView ? "Original comparison" : t.chosen ? "Chosen behavior" : decision ? (o.j===0?"Suggested behavior":"Alternative") : "Reading the example";
   byId("variant").textContent=o.name;
   byId("pro").textContent=o.pro;
   byId("con").textContent=o.con;
-  byId("plus").textContent=o.i?"Benefit":"What happens";
-  byId("minus").textContent=o.i?"Tradeoff":"Watch for";
-  byId("choose").hidden=!o.i;
-  byId("requirements").hidden=o.i>0 && t.group!=="Dependencies";
-  byId("noteLabel").textContent=o.i?"Ranking":"How to explore";
-  byId("rank").textContent=t.rank || "Each terminal opens on its final frame. Press Play to watch it unfold, or scrub to any point. All commands, logs and sessions are simulated. Start with Installation to compare alternatives.";
+  byId("plus").textContent=decision?"Benefit":"What happens";
+  byId("minus").textContent=decision?"Tradeoff":"Watch for";
+  byId("choose").hidden=!decision || historyView;
+  byId("requirements").hidden=historyView || (o.i>0 && t.group!=="Service");
+  byId("legacy").hidden=historyView!=="dependencies";
+  byId("noteLabel").textContent=historyView ? "Original ranking" : decision?"Ranking":t.explanation?"Why SQLite":"How to explore";
+  byId("rank").textContent=t.rank || t.explanation || "Each terminal opens on its final frame. Press Play to watch or scrub to any point. All commands, logs and sessions are simulated. Try mentions to see who gets a notice and who wakes.";
   const idx=playlist.indexOf(o);
   byId("previous").hidden=!idx;
   byId("previous").textContent="← Previous";
@@ -976,7 +1232,8 @@ byId("choose").onclick=()=>{
 byId("next").onclick=()=>go(playlist[playlist.indexOf(current)+1]?.slug || "review");
 byId("previous").onclick=()=>go(playlist[playlist.indexOf(current)-1].slug);
 byId("inspectJournal").onclick=()=>go("journal-unit");
-byId("goFirst").onclick=()=>go("native-hooks");
+byId("inspectService").onclick=()=>{if(historyView)location.href=location.pathname+"#clients-keep-alive";else go("clients-keep-alive")};
+byId("goFirst").onclick=()=>go(historyView==="dependencies"?"native-hooks":"leading-targets");
 function reply() {
   const list=[];
   for (const t of topics) {
@@ -1019,23 +1276,40 @@ const targets=byId("targets"), body=byId("body"), chips=byId("recipients");
 let posts=[], journal=false;
 const examples={
   quiet:["","Build is green","Post without targets. The inbox changes and the queues stay empty."],
+  broadcast:["@everyone @fern @c7","Check build","Everyone receives a notice. Fern is named twice, but gets just one wake request. Remove both direct mentions to leave everyone idle."],
   stack:["@claude @fern @p9","Check the patch","Fern matches by family and by name. Add @everyone to include the other sessions."],
   unknown:["@moss @mist","Hold the release","Moss gets a notice. The missing name stays visible on the post."],
-  log:["",'Santa wrote "@everyone check the chimney"',"Import a fictional log line. The quiet rule treats mentions in log text as ordinary text."]
+  log:["",'Santa wrote "@everyone check the chimney"',"Choose workshop.service to match the fictional error. Leave the route empty for a quiet summary, or try @claude and @fern. The log text never adds targets."]
 };
+function skippedLog(){
+  if(!journal)return "";
+  if(!byId("unit").value)return "No services configured. Nothing will be imported.";
+  if(byId("unit").value!=="workshop.service")return "Skipped. This entry came from workshop.service.";
+  if(byId("threshold").value==="crit")return "Skipped. Error is below the critical threshold.";
+  return "";
+}
 function preview(){
-  const r=route(targets.value,journal);
+  const r=route(targets.value);
   const names=agents.filter(a=>r.ids.includes(a[2])).map(a=>a[1]);
+  const wakeNames=agents.filter(a=>r.wake.includes(a[2])).map(a=>a[1]);
   for (const chip of chips.children) chip.setAttribute("aria-pressed",r.tokens.includes(chip.dataset.token));
+  const skipped=skippedLog();
+  byId("submit").disabled=Boolean(skipped);
+  if(skipped){byId("preview").textContent=skipped;return}
   byId("preview").textContent=(names.length ? "Will notify "+names.join(", ") : "Inbox only")
+    +" · Wake requests for "+(wakeNames.join(", ") || "nobody")
     +(r.unknown.length ? " · Unknown "+r.unknown.join(", ") : "");
 }
 function scenario(key){
   const example=examples[key];
   journal=key==="log";
   targets.value=example[0];
-  targets.disabled=journal;
-  chips.hidden=journal;
+  byId("composerTitle").textContent=journal?"Journal rule":"New post";
+  byId("logRule").hidden=!journal;
+  byId("unit").value="";
+  byId("threshold").value="err";
+  byId("targetLabel").textContent=journal?"Optional route":"Notify";
+  byId("bodyLabel").textContent=journal?"Local log · 09:13 · workshop.service · err":"Message";
   body.value=example[1];
   byId("guide").textContent=example[2];
   byId("submit").textContent=journal ? "Import example" : "Post to inbox";
@@ -1044,7 +1318,7 @@ function scenario(key){
 }
 for(const token of ["@everyone","@agy","@claude","@codex","@pi","@fern","@p9"]){
   const chip=button(token,()=>{
-    const selectedTokens=new Set(route(targets.value,false).tokens);
+    const selectedTokens=new Set(route(targets.value).tokens);
     if(selectedTokens.has(token))selectedTokens.delete(token);
     else selectedTokens.add(token);
     targets.value=[...selectedTokens].join(" ");
@@ -1057,7 +1331,9 @@ function drawPosts(){
   byId("roster").replaceChildren(...agents.map(([family,name,id])=>{
     const row=make("li",family+" / "+name+" · "+id);
     row.className="row spread";
-    row.append(make("strong",posts.filter(p=>p.ids.includes(id)).length+" queued"));
+    const last=posts[0];
+    const action=last?.wake.includes(id)?" · Wake requested":last?.ids.includes(id)?" · Wait":"";
+    row.append(make("strong",posts.filter(p=>p.ids.includes(id)).length+" queued"+action));
     return row;
   }));
   const inbox=byId("inbox");
@@ -1067,14 +1343,18 @@ function drawPosts(){
     const item=make("li","");
     item.append(make("strong","#"+p.number+" · "+p.source),make("p",p.message),
       make("small",(p.tokens.join(" ") || "No mentions")+" · "+p.ids.length+" queued"+
+        " · Wake requests "+p.wake.length+
         (p.unknown.length ? " · Unknown "+p.unknown.join(", ") : "")));
     inbox.append(item);
   }
 }
 targets.oninput=preview;
+byId("unit").onchange=preview;
+byId("threshold").onchange=preview;
 body.oninput=()=>body.setCustomValidity("");
 byId("compose").onsubmit=e=>{
   e.preventDefault();
+  if(skippedLog())return;
   if(!body.value.trim()){
     body.setCustomValidity("Write a message first.");
     body.reportValidity();
@@ -1083,6 +1363,7 @@ byId("compose").onsubmit=e=>{
   posts=addPost(posts,body.value,targets.value,journal);
   drawPosts();
   byId("preview").textContent="Added #"+posts.length+" · "+posts[0].ids.length+" notices queued"+
+    " · Wake requests "+posts[0].wake.length+
     (posts[0].unknown.length ? " · Unknown "+posts[0].unknown.join(", ") : "");
 };
 function reset(key) {

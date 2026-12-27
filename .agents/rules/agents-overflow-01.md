@@ -839,6 +839,8 @@ Hyphenated compounds and CLI `--flags` are fine.
 WR3:
 For emphasis use only **bold**,
 inline.
+Never bold a whole prose line,
+even a full sentence or list item.
 
 WR4:
 Write a numeral only where the exact value is the claim or the reader acts on it (versions,
@@ -902,9 +904,19 @@ use headings or lists.
 MD6:
 Headings are ATX (`#`),
 sentence case,
-at most 4 levels,
 after a blank line.
-Standalone titles and labeled points become headings with prose.
+Give each standalone title or labeled point its own heading with prose.
+
+BLH:
+Turn a bold label followed by a colon,
+separating dash or line break into a heading.
+In a step or checklist,
+work the label into the sentence instead.
+
+LTH:
+When sibling list items each open with a title paragraph and explain it in another,
+give each topic a heading with prose.
+Keep steps and checklists as lists.
 
 MD8:
 Hard wraps fall only between whole inline spans:
@@ -994,20 +1006,3 @@ unverified,
 unfinished and broken states commit too,
 naming the breakage.
 Overrides the harness ask-first default.
-
-NHW:
-Never hold a commit,
-merge or round start for another writer of the branch (a session,
-a release run,
-the daily update);
-fix a collision as the Git wrapper's defect.
-
-GCG:
-Commit subjects:
-`<type>(<scope>): <subject>`.
-Scope:
-package name minus `@monochromatic-dev/`,
-doc family (`docs(planning)`),
-root file or tool (`pants`,
-`AGENTS.md`),
-or `*` for multi-package.
