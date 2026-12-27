@@ -185,7 +185,7 @@ impl UnmountedCloneSeams for LiveTheUnmountedClone {
             CloneIntentWriter::open(&LiveGate, record.clone_dataset.as_str())
                 .map_err(|refusal| return refusal.message())?;
         let intent = the_reversing_intent().map_err(|refusal| return refusal.message())?;
-        let pending: Option<RecordedWait> = RecordedWait::for_intent(
+        let recorded_wait: Option<RecordedWait> = RecordedWait::for_intent(
             common_dir,
             record.clone_dataset.as_str(),
             clone_guid,
@@ -203,8 +203,8 @@ impl UnmountedCloneSeams for LiveTheUnmountedClone {
         let _released = claim.release();
         return match waited {
             Ok(_mounted) => {
-                if let Some(pending) = pending {
-                    pending.answered();
+                if let Some(filed) = recorded_wait {
+                    filed.answered();
                 }
                 Ok(MountBack::Mounted)
             }
