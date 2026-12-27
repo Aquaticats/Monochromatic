@@ -296,6 +296,7 @@ fn install_recorded(
     snapshot: &SnapshotSource<'_>,
     ceiling: &crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_ceiling::CopyCeiling,
     claim_moment: Option<SystemTime>,
+    keep_existing_differences: bool,
 ) -> Result<(PendingJournal, Outcome), WorktreeCopyError> {
     let opened = open_install_log(pending.journal.stage_container.as_path())?;
     let mut intended: BTreeSet<Vec<u8>> =
@@ -365,6 +366,7 @@ fn install_recorded(
     let claim: DestinationClaim<'_> = DestinationClaim {
         intended: &claimed,
         moment: claim_moment,
+        keep_existing_differences,
     };
     let result: Result<Installed, WorktreeCopyError> = install_snapshot(
         staged.stage_root.as_path(),
@@ -429,9 +431,16 @@ pub fn complete_journal(
     snapshot: &SnapshotSource<'_>,
     ceiling: &crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_ceiling::CopyCeiling,
     claim_moment: Option<SystemTime>,
+    keep_existing_differences: bool,
 ) -> Result<Outcome, WorktreeCopyError> {
     let started: std::time::Instant = std::time::Instant::now();
-    let (latest, outcome) = install_recorded(pending, snapshot, ceiling, claim_moment)?;
+    let (latest, outcome) = install_recorded(
+        pending,
+        snapshot,
+        ceiling,
+        claim_moment,
+        keep_existing_differences,
+    )?;
     let recorded: std::time::Duration = started.elapsed();
     remove_pending_journal(&latest)?;
     debug(

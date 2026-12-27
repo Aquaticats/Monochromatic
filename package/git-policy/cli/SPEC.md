@@ -6069,6 +6069,11 @@ Any remaining difference is source instability and blocks destination mutation.
 Preflight every existing destination manifest entry before creating any path.
 Accept an exact match even when the destination does not ignore that path.
 Never overwrite or remove a differing destination entry.
+A destination entry of the staged kind written after the copy claimed its stage is kept and named;
+and the fallback path of an add keeps every differing destination entry of the staged kind whatever its moment,
+names the kept entries in one line (three by name and how many more),
+and copies the rest,
+while every other caller still refuses a differing entry written before its claim.
 Create absent entries exclusively and retain the Git-created worktree on any failure.
 Install a regular file as a hard link to its staged copy,
 so it appears atomically with its final bytes and mode;
@@ -6852,6 +6857,8 @@ and every step reads the state a kill at the step before it leaves:
   naming `node_modules` at the root and in every package only when the worktree has it,
   and what still comes,
   with the copy running before the records go so a kill before or during the copy leaves the records the next add finishes,
+  the copy keeping every differing entry of the staged kind that already stands in the worktree,
+  naming the kept entries in one line (three by name and how many more) while copying the rest,
   with advice a person can follow at that same name:
   a later ZFS clone needs another worktree name such as `<slot>-2`.
   Git writes the worktree's index at the end of its checkout,
