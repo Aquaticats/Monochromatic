@@ -127,4 +127,3 @@ pub struct Space {
 /// Deterministic layout checks over fixed advances and asymmetric side bearings.
 #[cfg(test)]
 mod tests;
-// proof run: one changed line in a crate the app uses
