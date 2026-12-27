@@ -54,10 +54,11 @@ export const CLOSURE_MEASURED_SETUP_MILLISECONDS: number = 180_000;
 
 /**
  The time the shared crates of a cut family, `package/git-policy/cli` and its dependencies, take to build again on the
- leg that takes the larger crate. Measured from push run 52093709795 of 2026-12-27 UTC, where `cli.mutation` alone took
- PLACEHOLDER seconds beside its warm 415.95 seconds of run 52077064578.
+ leg that takes the larger crate: about 30 seconds on a GitHub machine. Push run 52093709795 of 2026-12-27 UTC checked
+ `cli.mutation` alone in 309.4 seconds against its 415.95 seconds warm in run 52077064578, whose warm Cargo builds ran
+ 1.44 times slower than this run's, leaving the shared build a small share of the check.
  */
-export const CLOSURE_CUT_FAMILY_SHARED_BUILD_MILLISECONDS: number = 235_000;
+export const CLOSURE_CUT_FAMILY_SHARED_BUILD_MILLISECONDS: number = 30_000;
 
 /**
  How many times faster one Namespace machine of 16 processors checks packages than the list of GitHub's measured times
@@ -411,8 +412,8 @@ function estimatedMillisecondsOf({ packages, }: { readonly packages: string; },)
    The total so far.
    */
   let total = 0;
-  for (const part of shardPartsOf({ packages, },)) {
-    total += part.milliseconds;
+  for (const folder of selectedFoldersOf({ packages, },)) {
+    total += closurePackageMillisecondsOf({ folder, },);
   }
   return total;
 }
