@@ -7132,15 +7132,14 @@ Every guest's domain carries a virtio memory balloon that reports the pages the 
 <memballoon model="virtio" freePageReporting="on"/>
 ```
 
-A guest's freed page stays charged to the host for the guest's whole life,
+Without that element a guest's freed page stays charged to the host for the guest's whole life,
 even though the guest calls the memory free.
+With it,
+a guest measured after one build was charged 5.52 GiB instead of 7.98 GiB,
+and 3.24 GiB once it had dropped its own page cache.
+A page the host has already swapped out cannot be returned.
 The [decision that turned reporting on](../../../doc/decision/mvm-guests-report-free-pages.md#why)
-records why the element is needed,
-the measured saving,
-and its limits.
-After the guest dropped its own page cache,
-reporting on left 3.24 GiB charged;
-a page the host has already swapped out cannot be returned.
+records the readings and their limits.
 `doc/planning/mvm-guest-memory-held-for-a-rounds-life.md` holds the measurement.
 
 ## Architecture
