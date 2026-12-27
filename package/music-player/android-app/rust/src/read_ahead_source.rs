@@ -112,6 +112,9 @@ pub(crate) struct HeldSource {
     /// Bytes of the measuring room this source holds,
     /// given back when it is thrown away.
     reserved: usize,
+    /// The held file,
+    /// when this source reads one.
+    held: Option<HeldFile>,
 }
 
 /// What the decoder reads of `held`,
@@ -124,6 +127,7 @@ pub(super) fn source_of(
         reader: held.leading_reader(),
         length,
         reserved: 0,
+        held: Some(held),
     };
 }
 
@@ -138,7 +142,30 @@ pub(crate) fn reader_source(
         reader: held.reader(),
         length,
         reserved: 0,
+        held: Some(held.clone()),
     };
+}
+
+/// [`reader_source`] with a reader whose wait for a missing piece can be ended.
+pub(crate) fn reader_source_that_can_be_interrupted(
+    held: &HeldFile,
+    length: Option<u64>,
+) -> HeldSource {
+    return HeldSource {
+        reader: held.reader_that_can_be_interrupted(),
+        length,
+        reserved: 0,
+        held: Some(held.clone()),
+    };
+}
+
+/// Operations on a held audio source.
+impl HeldSource {
+    /// Gives the held file of this source,
+    /// or nothing for a file read from the drive.
+    pub(crate) fn held_file(&self) -> Option<HeldFile> {
+        return self.held.clone();
+    }
 }
 
 /// Starts reading `drive` ahead,

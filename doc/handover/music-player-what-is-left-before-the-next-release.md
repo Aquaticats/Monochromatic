@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-27 05:36 (UTC-05:00).
+State of 2026-12-27 08:32 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -93,35 +93,46 @@ and 4 lost their mend in a later change.
   (`8c1b140453a`).
 - The next alpha,
   0.2.1-alpha.5,
-  is put together on `feat/music-player-both-apps-list-webm-and-matroska-files`.
-  - Joined there and checked:
-    WebM and Matroska in both apps and the installed FFmpeg for files Symphonia refuses
-    ([D190](../../package/music-player/design/decisions.md);
-    green on Linux,
-    Windows,
-    the Mac and Android and in the checks of the running desktop app),
-    the song after a hard stop (D192) and how films are offered and told (D193).
-  - Being built,
-    each on a branch of its own:
-    the volume slider in Settings (D194) on
-    `feat/music-player-desktop-app-volume-slider-in-settings` and
-    `feat/music-player-android-app-volume-slider-in-settings`,
-    which share one small part in `package/sound-engine`;
-    and File details for a file that FFmpeg plays on
-    `fix/music-player-desktop-app-file-details-name-what-ffmpeg-plays`.
-  - Being measured on `docs/audit-music-player-webm-and-ffmpeg-on-the-desktop-used-like-a-person`:
-    whether an FFmpeg process outlives the player,
-    and whether a gap is heard.
-    A process that stays keeps the alpha from coming out.
+  landed on `main` on 2026-12-27 at 08:30 (`a713cd033ab`);
+  its release run started with it.
+  - It holds WebM and Matroska in both apps and the installed FFmpeg for files Symphonia refuses
+    ([D190](../../package/music-player/design/decisions.md)),
+    the song after a hard stop (D192),
+    how films are offered and told (D193),
+    the volume slider in Settings of both apps (D194),
+    a mended patch for the Flatpak
+    ([zbus 6.9.0](../troubleshooting/zbus-6-inside-a-flatpak-with-xdg-dbus-proxy-before-0-1-6.md))
+    and shell lines in the READMEs that work in fish,
+    bash,
+    zsh and pwsh.
+  - Checked on it:
+    a dry run of the whole release with every platform
+    ([52103159657](https://github.com/Aquaticats/Monochromatic/actions/runs/52103159657)),
+    Windows and the Mac
+    ([52103162550](https://github.com/Aquaticats/Monochromatic/actions/runs/52103162550)),
+    and the checks of the running desktop app.
+  - Also checked before it landed:
+    Linux and Android in full on its last code,
+    the slider of both apps used by hand
+    (the emulator found two faults at the ends of the Android slider and one for screen readers;
+    all are mended),
+    and [the sound of the desktop slider](../audit/music-player-the-sound-of-the-desktop-volume-slider.md).
+    Its pictures were shown to the owner at 08:14.
   - Then:
-    join them,
-    set the version,
-    run the whole checks of both apps,
-    Windows and the Mac,
-    and the running desktop app once more on the joined state,
-    look at pictures of the slider and show them to the owner,
-    land,
-    and install the release on the computer and the phone.
+    install the release on the computer and the phone,
+    and write its record into the release runbook.
+- After that alpha,
+  each on a branch of its own:
+  - File details for a file only FFmpeg reads,
+    `fix/music-player-desktop-app-file-details-name-what-ffmpeg-plays`;
+    read and found good,
+    the trial with an `ffprobe` that never answers is being made.
+  - The divider lines of Settings in tabletop posture,
+    which cut through the text,
+    `fix/music-player-android-app-divider-lines-move-with-the-text-in-tabletop`.
+  - The README pictures of Settings with the slider,
+    `docs/music-player-readme-pictures-of-the-desktop-settings-show-the-volume-slider` and
+    `docs/music-player-readme-pictures-of-the-android-settings-show-the-volume-slider`.
 - Not decided:
   what Android,
   and a computer without FFmpeg,
@@ -140,6 +151,14 @@ and 4 lost their mend in a later change.
   An alpha leaves it out (D185).
   Until that is on `main`,
   the run is started by hand on a rented machine.
+  The code is written and read;
+  its two trial releases at GitHub are missing,
+  one that passes and one that has to fail.
+  The first reached 151 of 152 checks there on 2026-12-27;
+  the check that failed killed the player after its measuring had already ended,
+  and is being made to kill by state.
+  A branch that changes the workflow builds every platform in a dry run whatever `platforms` says,
+  so these two never run at the same time.
   The CI session adds ARM64 Linux to the job `tests` of the same workflow at the same time;
   whoever lands second merges.
 - The owner opens issues at Symphonia

@@ -85,7 +85,8 @@ fn a_track_is_played_paused_sought_and_ended_through_the_engine() {
     assert_eq!(next_sound(&speaker, |_| return true), 0.25);
 
     engine.set_volume(0.5);
-    assert_eq!(next_sound(&speaker, |_| return true), 0.125);
+    // The volume glides down within a hundredth of a second and then stays exactly there.
+    next_sound(&speaker, |sample| return sample == 0.125);
     engine.set_normalization_gain(0.25);
     // Only the positive first part of the track counts: the negative second part is below this too.
     next_sound(&speaker, |sample| return sample > 0.0 && sample < 0.125);

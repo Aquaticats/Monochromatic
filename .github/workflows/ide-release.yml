@@ -124,16 +124,21 @@ jobs:
     name: tests (${{ matrix.arch }})
     needs: detect
     if: ${{ needs.detect.outputs.should_build == 'true' }}
-    # One leg per architecture the release ships. The x64 leg reads no cache a branch can write, so on a Namespace
-    # machine it takes no cache label; while the repository variable PUSH_CHECKS_ON_GITHUB_MACHINES is true it uses
-    # ubuntu-latest, the way back of doc/decision/ci-provider.md. The arm64 leg always uses GitHub's ubuntu-24.04-arm.
+    # One leg per architecture the release ships. preferred is the JSON of the runner a leg takes, and runner the one it
+    # takes while the repository variable PUSH_CHECKS_ON_GITHUB_MACHINES is true, the way back of
+    # doc/decision/ci-provider.md. The Namespace machine takes no cache label: a release reads no cache a branch can write.
+    # The arm64 leg prefers GitHub's runner, as the build's does.
     strategy:
       fail-fast: false
       matrix:
         include:
         - arch: x64
+          runner: ubuntu-latest
+          preferred: '["nscloud-ubuntu-24.04-amd64-16x32-with-features", "namespace-features:container.privileged=true"]'
         - arch: arm64
-    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || (vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true' && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-24.04-amd64-16x32-with-features", "namespace-features:container.privileged=true"]')) }}
+          runner: ubuntu-24.04-arm
+          preferred: '"ubuntu-24.04-arm"'
+    runs-on: ${{ (vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true') && matrix.runner || fromJSON(matrix.preferred) }}
     # The push checks' rust-tests job has 90 minutes: a leg stops starting crates after 50, and a crate's task may hang
     # to its own limit. This job took 33 minutes on GitHub's ubuntu-latest in trial run 51938422124 and 11 minutes on a
     # Namespace machine in dry run 52005098646 (2026-12-26).

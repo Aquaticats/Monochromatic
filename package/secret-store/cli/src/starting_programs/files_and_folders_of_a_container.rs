@@ -20,7 +20,10 @@
 /// ```ts
 /// import { realpathSync, statSync } from 'node:fs';
 /// ```
-use std::fs;
+use std::fs::{
+    self,
+    File,
+};
 
 /// What:
 /// The standard library's part for errors.
@@ -58,6 +61,18 @@ use std::path::{
 /// import { journal } from '../telling_the_person/lines_in_the_journal.ts';
 /// ```
 use crate::telling_the_person::lines_in_the_journal::journal;
+
+/// What:
+/// The exclusive lock of the certificate folder of one door.
+/// Why:
+/// The sweep leaves the folder while its door lives,
+/// also after the door is killed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { lockCertificateFolderForItsDoor } from '../certificate_folder_of_a_container/locks_and_stale_folders_of_certificates.ts';
+/// ```
+use crate::certificate_folder_of_a_container::locks_and_stale_folders_of_certificates::lock_certificate_folder_for_its_door;
 
 /// What:
 /// Checks a file named by an option and gives back its absolute path.
@@ -140,6 +155,20 @@ pub(super) fn check_certificates_folder(path: &Path) -> Result<PathBuf, String> 
         ));
     }
     return Ok(resolved);
+}
+
+/// What:
+/// Takes the exclusive lock on the certificates folder of one container.
+/// Why:
+/// The returned handle keeps the lock until the door ends,
+/// and the sweep removes only folders that no door holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lockCertificatesFolder(path: string): File;
+/// ```
+pub(super) fn lock_certificates_folder(path: &Path) -> Result<File, String> {
+    return lock_certificate_folder_for_its_door(path);
 }
 
 /// What:

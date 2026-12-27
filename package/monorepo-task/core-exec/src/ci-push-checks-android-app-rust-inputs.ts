@@ -43,7 +43,6 @@ const APP_MANIFEST = 'package/music-player/android-app/rust/Cargo.toml';
  */
 const OTHER_REQUIRED_FILES: readonly string[] = [
   '.cargo/config.toml',
-  'chromapm.lock.json',
   'clippy.toml',
   'package/music-player/android-app/BUILD',
 ];
