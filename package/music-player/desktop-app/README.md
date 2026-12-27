@@ -2269,8 +2269,11 @@ Selecting another Settings row from the wide list leaves the Text size page for 
 The summary line under the row says `Default sizes` while all four are at their defaults and `Custom sizes` otherwise,
 and follows every change at once.
 
-The Playback group has two 72 px rows with the usual 2 px gap and the group rounding over both:
-Auto-play on select on top and Volume below it (D194).
+The Playback group has two rows with the usual 2 px gap and the group rounding over both:
+Auto-play on select on top,
+72 px high,
+and Volume below it (D194),
+114 px high for its slider.
 [D129](../design/decisions.md#d129-auto-play-on-select-a-setting-that-brings-back-play-on-select-default-off-2026-10-14)
 records the switch row's icon circle,
 supporting line and switch measures.
@@ -2288,36 +2291,38 @@ the switch sits under the supporting line and the text wraps;
 
 The Volume row has the same 40 px playback icon circle with a speaker,
 the title `Volume`,
-the whole percentage as text (`100%`),
+the whole percentage as the second line (`100%`),
 and below it the slider over the width of the text column.
 At 0% the text says `0%, silent` and the icon is the speaker crossed out.
-The row is 72 px tall and nothing else in Settings moves except the rows below it.
 The slider takes whole percentages.
-At 100% every sample is bit for bit as before the slider existed;
+At 100% every sample stays bit for bit as the engine made it;
 between the ends every sample is multiplied by the third power of the percentage as a fraction,
 so the low end can be set finely.
 A change is heard while it moves with a ramp of a hundredth of a second.
 A drag is written to `app_volume_percent` in the session file when it ends,
 not at every step,
 and an unreadable kept value counts as 100%.
-The touch area starts one finger's width before the track's left end,
-and that piece counts as 0%,
-so dragging to the left end gives 0% rather than 1% or 2%.
-The target is at least 48 px high.
+The first 12 px of the slider,
+a quarter of a touch target,
+are 0%,
+and from there to the right end the percentages are even,
+so 0% is easy to hit and every percentage can be reached.
+The slider is 48 px high.
 A screen reader hears a slider named `Volume` with its percentage.
 With the row's ring,
 Left and Right move by 5,
 Home is 0 and End is 100,
 while Up and Down continue through the rows as before.
 The mouse wheel over the slider scrolls the page and changes nothing.
-The engine applies the volume after each song's level and clamp,
-so a song's level,
+The output applies the volume to the block it is about to play,
+after the ring that holds a second of finished sound,
+so a change is heard with the next block (`package/sound-engine/core-rust/src/app_volume_stage.rs`).
+A song's level,
 the crossing to the next song and a measurement are the same at every percentage;
 at 0% only zeros leave while the place goes on,
 and the first sample after a start already has the kept volume.
 The app's volume stays on this device and never goes into the music folder,
 so the phone does not make the computer quiet.
-MPRIS Volume stays as it was.
 
 The row icons are Material Symbols Outlined `queue_music` and `play_circle`,
 listed with their source in [the package's third-party icons list](../README.md#third-party-icons).
