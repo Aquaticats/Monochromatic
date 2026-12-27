@@ -309,10 +309,10 @@ export async function askGcloudUntilItAnswers<Answer,>({
     if ((attempt > 0) && ((signal?.aborted === true) || (Date.now() >= deadline)))
       break;
     try {
-      // oxlint-disable-next-line no-await-in-loop -- one try of the call at a time, so a late answer is awaited before the next
       /**
        What this try answered.
        */
+      // oxlint-disable-next-line no-await-in-loop -- one try of the call at a time, so a late answer is awaited before the next
       const answer = await ask(attempt,);
       last.answer = answer;
       /**

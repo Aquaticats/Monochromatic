@@ -511,6 +511,59 @@ await describe({
       },
     },),
     it({
+      name: 'ends an interrupted wait at once without asking the bound out',
+      fn: async () => {
+        await using fixture = await prepareGcloudHttpsFixture({ project: PROJECT, },);
+        const standIn = createGcloudHttpsWriteStandIn();
+        seedInstance(standIn, FULL_NAME,);
+        await using server = await startGcloudHttpsServer(function always503(
+          request: IncomingMessage,
+          response: ServerResponse,
+          url: URL,
+        ) {
+          if ((request.method === 'DELETE') && url.pathname.includes('/instances/')) {
+            answerFailure(response, 'try later',);
+            return;
+          }
+          standIn.handler(
+            request,
+            response,
+            url,
+          );
+        },);
+        const cut = await withGcloudHttpsEnvironment({
+          apiUrl: server.apiUrl,
+          extra: {
+            [GCLOUD_ANSWER_PAUSE_ENV]: String(PAUSE_MS,),
+            [GCLOUD_ANSWER_WAIT_ENV]: String(WAIT_MS,),
+          },
+          fixture,
+          work: async () => {
+            const controller = new AbortController();
+            const started = Date.now();
+            setTimeout(
+              function abortIt() {
+                controller.abort();
+              },
+              PAUSE_MS,
+            );
+            const outcome = await deleteGcloudInstance({
+              fullName: FULL_NAME,
+              project: projectOf(fixture,),
+              signal: controller.signal,
+              zone: ZONE,
+            },);
+            return {
+              elapsedMs: Date.now() - started,
+              outcome,
+            };
+          },
+        },);
+        expect(cut.outcome.apiUnanswered,).toBe(true,);
+        expect(cut.elapsedMs,).toBeLessThan(WAIT_MS,);
+      },
+    },),
+    it({
       name: 'asks a disk delete again after one 503 with the same request id and ends the disk',
       fn: async () => {
         await using fixture = await prepareGcloudHttpsFixture({ project: PROJECT, },);

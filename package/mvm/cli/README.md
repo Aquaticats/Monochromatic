@@ -2526,8 +2526,14 @@ poll interval when they hold positive whole numbers,
 for a slow host or a test that supplies its own waits.
 `MVM_GCLOUD_LIST_TIMEOUT_MS`,
 `MVM_GCLOUD_ANSWER_WAIT_MS` and `MVM_GCLOUD_ANSWER_PAUSE_MS` override the one-minute listing deadline,
-the two-minute bounded wait for an answer and the two-second pause between two tries
+the two-minute bounded wait for an answer and the first pause between two tries,
+which doubles up to fifteen seconds,
 the same way.
+A Compute Engine delete or disk label write that got no answer is asked again with the same request id
+inside that two-minute bound;
+not found on a repeat is done,
+and a delete still unanswered at the bound is settled by one read of the listings,
+which reports a machine or disk gone when the listing no longer names it.
 A command on a fresh instance is tried again every two seconds while IAP answers
 `4047: 'Failed to lookup instance'` or `4003: 'failed to connect to backend'`,
 up to 120 seconds;
