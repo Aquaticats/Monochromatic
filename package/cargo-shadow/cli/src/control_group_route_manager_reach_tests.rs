@@ -54,8 +54,8 @@ use crate::control_group_route_discovery::ASKING_AGAIN_ATTEMPTS;
 /// import { RouteSettings, detectRoute } from 'crate/control_group_route_discovery';
 /// ```
 use crate::control_group_route_discovery::{
-    detect_route,
     RouteSettings,
+    detect_route,
 };
 /// What:
 /// `use crate::control_group_route_manager_reach::{MANAGER_FILES_DIRECTORY, MANAGER_SOCKET, SESSION_BUS_SOCKET};` imports the

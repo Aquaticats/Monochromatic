@@ -26,9 +26,9 @@ use std::time::{
 
 // Imports `crate::bounded_run::{Bound, RunError, outpu...`.
 use crate::bounded_run::{
-    output_within,
     Bound,
     RunError,
+    output_within,
 };
 use crate::bounded_run_progress::output_within_until_no_sign_of_work;
 

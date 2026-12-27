@@ -20,9 +20,9 @@
 use std::fs;
 // Imports `std::os::unix::fs::{PermissionsExt, symlink}`.
 use std::os::unix::fs::{
-    symlink,
     OpenOptionsExt,
     PermissionsExt,
+    symlink,
 };
 use std::process::Command;
 // Imports `std::path::{Path, PathBuf}`.
@@ -58,6 +58,8 @@ use crate::constants::WARNING_LEAD;
 use crate::git_base::resolve_trust_base_with;
 // Imports `crate::git_differential_tests::{Fixture, TO...`.
 use crate::git_differential_tests::{
+    Fixture,
+    TOPIC_TRACKS_BASE,
     assert_agrees,
     assert_agrees_at,
     assert_declines,
@@ -68,8 +70,6 @@ use crate::git_differential_tests::{
     oracle,
     write_config,
     write_ref,
-    Fixture,
-    TOPIC_TRACKS_BASE,
 };
 // Imports `crate::git_refs::{GitProgram, NativeEnviron...`.
 use crate::git_refs::{

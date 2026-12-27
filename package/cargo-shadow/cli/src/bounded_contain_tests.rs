@@ -23,9 +23,9 @@ use std::time::{
 };
 
 use crate::bounded_run::{
-    output_within,
     Bound,
     RunError,
+    output_within,
 };
 use crate::crates::LockSnapshot;
 use crate::journal::begin;

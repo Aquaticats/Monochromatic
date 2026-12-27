@@ -129,11 +129,11 @@ use super::{
 /// The shared fixtures of a delegated scope (the route,
 /// the waits and the not-run line).
 use crate::cgroup_test_support::{
+    NOT_RUN_PREFIX,
     delegated_route,
     start_in_scope,
     this_test_needs_a_delegated_scope,
     wait_up_to,
-    NOT_RUN_PREFIX,
 };
 /// What:
 /// `use crate::control_group::retire::{KILL_REAP_GRACE, RETIRE_BOUND, retire, retire_unit};` imports the step under
@@ -148,13 +148,13 @@ use crate::cgroup_test_support::{
 /// import { RETIRE_BOUND, retire, retireUnit } from 'crate/control_group/retire';
 /// ```
 use crate::control_group::retire::{
-    retire,
-    retire_unit,
-    Emptiness,
     AN_EMPTY_LINE_WAS_READ_THEN,
+    Emptiness,
     MAY_BE_LEFT_LOADED,
     NO_MEMBER_IS_SHOWN_LEFT,
     RETIRE_BOUND,
+    retire,
+    retire_unit,
 };
 /// What:
 /// `use crate::control_group::{ControlGroup, Membership, Record, Route, View, namespace_id, query, view_of};` imports the scope
@@ -170,13 +170,13 @@ use crate::control_group::retire::{
 /// import { ControlGroup, Membership, Record, Route, View, namespaceId, query, viewOf } from 'crate/control_group';
 /// ```
 use crate::control_group::{
-    namespace_id,
-    query,
-    view_of,
     ControlGroup,
     Membership,
     Record,
     Route,
+    namespace_id,
+    query,
+    view_of,
 };
 /// What:
 /// `use crate::control_group_process_identity::parse_stat;` imports the reader of a `stat` file's state letter.
@@ -222,8 +222,8 @@ use crate::failpoints::retire_reads::{
 /// import { Point, arm } from 'crate/failpoints';
 /// ```
 use crate::failpoints::{
-    arm,
     Point,
+    arm,
 };
 
 /// How long a planted unit is given to appear in the manager.

@@ -76,8 +76,8 @@ use std::time::{
 /// import { thisTestNeedsADelegatedScope } from 'crate/cgroup_test_support';
 /// ```
 use crate::cgroup_test_support::{
-    this_test_needs_a_delegated_scope,
     NOT_RUN_PREFIX,
+    this_test_needs_a_delegated_scope,
 };
 /// What:
 /// `use crate::control_group::{RouteSettings, detect_route};` imports the discovery and the settings that replace the program it
@@ -91,8 +91,8 @@ use crate::cgroup_test_support::{
 /// import { RouteSettings, detectRoute } from 'crate/control_group';
 /// ```
 use crate::control_group::{
-    detect_route,
     RouteSettings,
+    detect_route,
 };
 /// What:
 /// `use crate::control_group_route_discovery::ASKING_AGAIN_ATTEMPTS;` imports how many times the question is put before a
