@@ -856,7 +856,7 @@ fn an_existing_index_or_a_held_lock_ends_the_install_untouched() {
     );
     assert_eq!(
         std::fs::read(admin.join("index")).expect("index"),
-        whole_index_bytes()
+        b"theirs"
     );
     assert!(!admin.join("index.lock").exists(), "our lock went");
     remove(root.as_path());
@@ -885,7 +885,7 @@ fn an_index_written_before_the_publication_is_not_replaced() {
     assert!(error.contains("cannot be put in place"), "{error}");
     assert_eq!(
         std::fs::read(admin.join("index")).expect("index"),
-        whole_index_bytes()
+        b"theirs"
     );
     assert!(!admin.join("index.lock").exists(), "our lock went");
     remove(root.as_path());
