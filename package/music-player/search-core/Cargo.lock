@@ -560,7 +560,7 @@ dependencies = [
 [[package]]
 name = "uniffi"
 version = "0.33.0"
-source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=2e66b4d8e031838acb67b9b3f0c60dab97d9055f#2e66b4d8e031838acb67b9b3f0c60dab97d9055f"
 dependencies = [
  "anyhow",
  "uniffi_core",
@@ -571,7 +571,7 @@ dependencies = [
 [[package]]
 name = "uniffi_core"
 version = "0.33.0"
-source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=2e66b4d8e031838acb67b9b3f0c60dab97d9055f#2e66b4d8e031838acb67b9b3f0c60dab97d9055f"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -583,7 +583,7 @@ dependencies = [
 [[package]]
 name = "uniffi_internal_macros"
 version = "0.33.0"
-source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=2e66b4d8e031838acb67b9b3f0c60dab97d9055f#2e66b4d8e031838acb67b9b3f0c60dab97d9055f"
 dependencies = [
  "anyhow",
  "indexmap",
@@ -595,7 +595,7 @@ dependencies = [
 [[package]]
 name = "uniffi_macros"
 version = "0.33.0"
-source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=2e66b4d8e031838acb67b9b3f0c60dab97d9055f#2e66b4d8e031838acb67b9b3f0c60dab97d9055f"
 dependencies = [
  "camino",
  "fs-err",
@@ -611,7 +611,7 @@ dependencies = [
 [[package]]
 name = "uniffi_meta"
 version = "0.33.0"
-source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=2e66b4d8e031838acb67b9b3f0c60dab97d9055f#2e66b4d8e031838acb67b9b3f0c60dab97d9055f"
 dependencies = [
  "anyhow",
  "siphasher",
@@ -622,7 +622,7 @@ dependencies = [
 [[package]]
 name = "uniffi_pipeline"
 version = "0.33.0"
-source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=2e66b4d8e031838acb67b9b3f0c60dab97d9055f#2e66b4d8e031838acb67b9b3f0c60dab97d9055f"
 dependencies = [
  "anyhow",
  "heck",
