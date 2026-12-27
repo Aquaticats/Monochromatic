@@ -1,7 +1,7 @@
 # What the gallery captures
 
 Unapproved and non-final.
-Captured with the gallery at commit `791bc5acb68b` in the nested Wayland compositor (monochromatic-nested-wayland-session 0.7.1),
+Captured with the gallery at commit `b66500be8bf2` in the nested Wayland compositor (monochromatic-nested-wayland-session 0.7.1),
 headless,
 with a private appearance portal and a private PipeWire null sink.
 Every desktop image below was written by `pants --no-pantsd run //package/music-player/readme-gallery:capture.desktop`,
@@ -64,6 +64,14 @@ the smallest window the app allows,
 whose `min-width` is 360 px in `desktop-app/ui/app_window.slint`;
 the app sets no smallest height,
 and 800 shows the deck and the first rows
+
+### two-pane-tall
+
+1012 by 916 logical pixels,
+captured at scale 3.
+
+the two-pane window 116 px taller,
+because the Volume row of D194 made the Settings list 116 px longer and the Permissions row the Settings pictures name otherwise leaves the window
 
 ## How the gallery is laid out
 
@@ -173,7 +181,7 @@ with the page's own status text
 
 the Settings list beside the template editor,
 with Templates,
-Playback,
+Playback including the Volume row,
 Appearance,
 Memory and About
 
@@ -1004,14 +1012,14 @@ drawn from the same session and cropped to the app's own card
   82387 bytes,
   SSIMULACRA 2 85.74 at `q70 s6 444 ssim`
 
-### `desktop-template-none-two-pane-light.avif`
+### `desktop-template-none-two-pane-tall-light.avif`
 
 - View:
   the template editor over a library of loose files only,
   where the example track sits in no folder (D137)
 - Window shape:
-  two-pane,
-  3036 by 2400 pixels
+  two-pane-tall,
+  3036 by 2748 pixels
 - Colour scheme:
   light
 - Accent:
@@ -1022,20 +1030,20 @@ drawn from the same session and cropped to the app's own card
   the README column,
   which the image fills without a width attribute
 - PNG capture:
-  `desktop-template-none-two-pane-light.png`,
-  356777 bytes
+  `desktop-template-none-two-pane-tall-light.png`,
+  388374 bytes
 - AVIF:
-  42087 bytes,
-  SSIMULACRA 2 85.35 at `q50 s6 444 ssim`
+  57272 bytes,
+  SSIMULACRA 2 85.10 at `q60 s6 420 ssim`
 
-### `desktop-template-none-two-pane-dark.avif`
+### `desktop-template-none-two-pane-tall-dark.avif`
 
 - View:
   the template editor over a library of loose files only,
   where the example track sits in no folder (D137)
 - Window shape:
-  two-pane,
-  3036 by 2400 pixels
+  two-pane-tall,
+  3036 by 2748 pixels
 - Colour scheme:
   dark
 - Accent:
@@ -1046,11 +1054,11 @@ drawn from the same session and cropped to the app's own card
   the README column,
   which the image fills without a width attribute
 - PNG capture:
-  `desktop-template-none-two-pane-dark.png`,
-  362088 bytes
+  `desktop-template-none-two-pane-tall-dark.png`,
+  393952 bytes
 - AVIF:
-  46696 bytes,
-  SSIMULACRA 2 85.40 at `q60 s6 422 ssim`
+  63694 bytes,
+  SSIMULACRA 2 86.82 at `q60 s6 444 ssim`
 
 ### `desktop-trash-two-pane-light.avif`
 
@@ -1194,17 +1202,17 @@ drawn from the same session and cropped to the app's own card
   55755 bytes,
   SSIMULACRA 2 85.05 at `q60 s6 444 ssim`
 
-### `desktop-settings-two-pane-light.avif`
+### `desktop-settings-two-pane-tall-light.avif`
 
 - View:
   the Settings list beside the template editor,
   with Templates,
-  Playback,
+  Playback including the Volume row,
   Appearance,
   Memory and About
 - Window shape:
-  two-pane,
-  3036 by 2400 pixels
+  two-pane-tall,
+  3036 by 2748 pixels
 - Colour scheme:
   light
 - Accent:
@@ -1215,19 +1223,19 @@ drawn from the same session and cropped to the app's own card
   the README column,
   which the image fills without a width attribute
 - PNG capture:
-  `desktop-settings-two-pane-light.png`,
-  336630 bytes
+  `desktop-settings-two-pane-tall-light.png`,
+  376905 bytes
 - AVIF:
-  40974 bytes,
-  SSIMULACRA 2 85.31 at `q50 s6 444 ssim`
+  56354 bytes,
+  SSIMULACRA 2 85.04 at `q60 s6 420 ssim`
 
-### `desktop-text-size-two-pane-light.avif`
+### `desktop-text-size-two-pane-tall-light.avif`
 
 - View:
   the Text size page of four size steppers and Reset beside the settings list
 - Window shape:
-  two-pane,
-  3036 by 2400 pixels
+  two-pane-tall,
+  3036 by 2748 pixels
 - Colour scheme:
   light
 - Accent:
@@ -1238,19 +1246,20 @@ drawn from the same session and cropped to the app's own card
   the README column,
   which the image fills without a width attribute
 - PNG capture:
-  `desktop-text-size-two-pane-light.png`,
-  295851 bytes
+  `desktop-text-size-two-pane-tall-light.png`,
+  322559 bytes
 - AVIF:
-  the settings search has not run yet
+  82300 bytes,
+  SSIMULACRA 2 85.00 at `q60 s6 444 ssim`
 
-### `desktop-memory-two-pane-light.avif`
+### `desktop-memory-two-pane-tall-light.avif`
 
 - View:
   the Memory for track levels page beside the settings list,
   with a chosen whole-MB limit and Reset to Automatic active
 - Window shape:
-  two-pane,
-  3036 by 2400 pixels
+  two-pane-tall,
+  3036 by 2748 pixels
 - Colour scheme:
   light
 - Accent:
@@ -1261,19 +1270,20 @@ drawn from the same session and cropped to the app's own card
   the README column,
   which the image fills without a width attribute
 - PNG capture:
-  `desktop-memory-two-pane-light.png`,
-  282924 bytes
+  `desktop-memory-two-pane-tall-light.png`,
+  298878 bytes
 - AVIF:
-  the settings search has not run yet
+  81840 bytes,
+  SSIMULACRA 2 85.37 at `q70 s6 422 ssim`
 
-### `desktop-licenses-two-pane-light.avif`
+### `desktop-licenses-two-pane-tall-light.avif`
 
 - View:
   the notices opened from Settings,
   beside the list when both panes fit
 - Window shape:
-  two-pane,
-  3036 by 2400 pixels
+  two-pane-tall,
+  3036 by 2748 pixels
 - Colour scheme:
   light
 - Accent:
@@ -1284,11 +1294,11 @@ drawn from the same session and cropped to the app's own card
   the README column,
   which the image fills without a width attribute
 - PNG capture:
-  `desktop-licenses-two-pane-light.png`,
-  369902 bytes
+  `desktop-licenses-two-pane-tall-light.png`,
+  902221 bytes
 - AVIF:
-  35911 bytes,
-  SSIMULACRA 2 85.54 at `q50 s6 422 ssim`
+  132886 bytes,
+  SSIMULACRA 2 85.31 at `q60 s6 420 ssim`
 
 ### `desktop-copy-two-pane-light.avif`
 
@@ -1595,17 +1605,17 @@ drawn from the same session and cropped to the app's own card
   58512 bytes,
   SSIMULACRA 2 85.87 at `q60 s6 422 ssim`
 
-### `desktop-settings-two-pane-dark.avif`
+### `desktop-settings-two-pane-tall-dark.avif`
 
 - View:
   the Settings list beside the template editor,
   with Templates,
-  Playback,
+  Playback including the Volume row,
   Appearance,
   Memory and About
 - Window shape:
-  two-pane,
-  3036 by 2400 pixels
+  two-pane-tall,
+  3036 by 2748 pixels
 - Colour scheme:
   dark
 - Accent:
@@ -1616,19 +1626,19 @@ drawn from the same session and cropped to the app's own card
   the README column,
   which the image fills without a width attribute
 - PNG capture:
-  `desktop-settings-two-pane-dark.png`,
-  341526 bytes
+  `desktop-settings-two-pane-tall-dark.png`,
+  382537 bytes
 - AVIF:
-  45459 bytes,
-  SSIMULACRA 2 85.47 at `q60 s6 422 ssim`
+  62620 bytes,
+  SSIMULACRA 2 86.95 at `q60 s6 444 ssim`
 
-### `desktop-text-size-two-pane-dark.avif`
+### `desktop-text-size-two-pane-tall-dark.avif`
 
 - View:
   the Text size page of four size steppers and Reset beside the settings list
 - Window shape:
-  two-pane,
-  3036 by 2400 pixels
+  two-pane-tall,
+  3036 by 2748 pixels
 - Colour scheme:
   dark
 - Accent:
@@ -1639,19 +1649,20 @@ drawn from the same session and cropped to the app's own card
   the README column,
   which the image fills without a width attribute
 - PNG capture:
-  `desktop-text-size-two-pane-dark.png`,
-  299043 bytes
+  `desktop-text-size-two-pane-tall-dark.png`,
+  326196 bytes
 - AVIF:
-  the settings search has not run yet
+  84890 bytes,
+  SSIMULACRA 2 85.50 at `q60 s6 420 iq`
 
-### `desktop-memory-two-pane-dark.avif`
+### `desktop-memory-two-pane-tall-dark.avif`
 
 - View:
   the Memory for track levels page beside the settings list,
   with a chosen whole-MB limit and Reset to Automatic active
 - Window shape:
-  two-pane,
-  3036 by 2400 pixels
+  two-pane-tall,
+  3036 by 2748 pixels
 - Colour scheme:
   dark
 - Accent:
@@ -1662,19 +1673,20 @@ drawn from the same session and cropped to the app's own card
   the README column,
   which the image fills without a width attribute
 - PNG capture:
-  `desktop-memory-two-pane-dark.png`,
-  286554 bytes
+  `desktop-memory-two-pane-tall-dark.png`,
+  302646 bytes
 - AVIF:
-  the settings search has not run yet
+  74285 bytes,
+  SSIMULACRA 2 86.05 at `q60 s6 420 iq`
 
-### `desktop-licenses-two-pane-dark.avif`
+### `desktop-licenses-two-pane-tall-dark.avif`
 
 - View:
   the notices opened from Settings,
   beside the list when both panes fit
 - Window shape:
-  two-pane,
-  3036 by 2400 pixels
+  two-pane-tall,
+  3036 by 2748 pixels
 - Colour scheme:
   dark
 - Accent:
@@ -1685,11 +1697,11 @@ drawn from the same session and cropped to the app's own card
   the README column,
   which the image fills without a width attribute
 - PNG capture:
-  `desktop-licenses-two-pane-dark.png`,
-  375310 bytes
+  `desktop-licenses-two-pane-tall-dark.png`,
+  913658 bytes
 - AVIF:
-  33752 bytes,
-  SSIMULACRA 2 85.81 at `q50 s6 420 iq`
+  144989 bytes,
+  SSIMULACRA 2 86.13 at `q60 s6 444 ssim`
 
 ### `desktop-copy-two-pane-dark.avif`
 
