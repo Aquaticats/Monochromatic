@@ -2423,23 +2423,14 @@ A landed worktree is removed provided all of these hold:
    leaves the worktree kept by this rule;
    a process whose working folder,
    root,
-   program or open file is in the worktree keeps it;
-   a process that hides its working folder keeps nothing by itself,
-   whoever it is:
-   the rule reads the evidence the kernel still answers,
-   which is its command line,
-   and only a readable path in the worktree on that command line keeps it;
-   a command line counts for no other process,
-   so typing `git worktree remove <path>`,
-   or running it from a script,
-   is not working in the worktree;
-   nor does it count for a hidden program that led to the removal,
-   a parent of the removing process such as a `sudo` or a shell outside its user namespace,
-   or for one that process started;
-   where a parent ended or its number passed to another process while it was read,
-   no parent is left out;
-   no program's name or kind decides this rule or appears in its reason;
-   a process table that cannot be listed,
+   program or open file is in the worktree keeps it.
+   A process that hides its working folder keeps nothing by itself,
+   and only a readable path in the worktree on its command line keeps it.
+   [The rule for a hidden process][hidden-process-rule] holds its edge cases,
+   including what a command line counts for,
+   the parent chain it leaves out,
+   and that no program's name or kind decides it.
+   A process table that cannot be listed,
    or whose listing breaks off partway,
    is no reading and keeps the worktree,
    the landed sweep keeping it for a later pass and logging one line saying so;
@@ -3041,19 +3032,18 @@ and nothing else in that Git directory is.
 ## What the commit service's own removal keeps
 
 The commit service removes a worktree or a leftover folder by itself
-when it asks who works in the folder with the process table it can read.
-It asks that in a container or sandbox as outside one:
-a visible process working there keeps the folder,
-and is named in the reason;
-what it cannot see keeps nothing.
-A table it cannot read keeps the folder for a later pass.
-
-Everything else that protects work is asked in a container as outside:
+only after it asks who works in the folder with the process table it can read:
+it asks that in a container or sandbox as outside one,
+a visible process working there keeps the folder and is named in the reason,
+what it cannot see keeps nothing,
+and a table it cannot read keeps the folder for a later pass.
+It asks the other protections the same way:
 tracked changes,
-untracked and ignored files nothing proves are the wrapper's,
+untracked or ignored files it cannot prove are the wrapper's,
 a lock,
 a worktree registered inside,
-and the second look right before the removal.
+and a second look right before the removal.
+The specification's [same section][commit-service-removal] states the exact rule.
 
 A `git worktree remove` you type inside a container works as it does anywhere else:
 you asked for it.
@@ -11574,11 +11564,10 @@ pants --no-pantsd run //package/git-policy/cli:test.service-manager.install -- -
 
 Both proofs run every command inside the container as the container's own root,
 and the folder Git writes inside it (`/work`) is given to that user before the first Git call
-(`package/git-policy/cli.container-tests/src/service_manager_proof_worktrees.rs`):
-this host's `git` AppArmor profile grants that folder to its owner alone,
-and refuses the `dac_override` capability a process of another user needs to write there,
-so a Git call made as anybody but the folder's owner stops the proof before its first commit
-(`doc/troubleshooting/git-cannot-mkdir-inside-the-container-proof.md`).
+(`package/git-policy/cli.container-tests/src/service_manager_proof_worktrees.rs`),
+so a Git call made as anybody but the folder's owner stops the proof there.
+[The container-proof note][container-proof-folder-handover]
+names the host `git` AppArmor rules that give that folder to its owner alone.
 
 ### The release gate
 
@@ -14912,6 +14901,10 @@ leave > age-out > stop once,
 because everything past the first interrupts a commit somebody asked for,
 and 8 leftovers are a small price for never failing one.
 
+[hidden-process-rule]: SPEC.md#a-process-that-hides-its-working-folder-keeps-nothing-by-itself
+[commit-service-removal]: SPEC.md#what-the-commit-services-own-removal-keeps
+[container-proof-folder-handover]:
+  ../../../doc/troubleshooting/git-cannot-mkdir-inside-the-container-proof.md#what-fixed-it-the-folder-is-given-to-the-user-git-runs-as
 [gate-run-lines]:
   ../../../doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md#how-to-tell
 [gate-fixture-root-measurement]:
