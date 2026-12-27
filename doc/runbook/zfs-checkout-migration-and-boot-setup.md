@@ -1969,9 +1969,10 @@ The removal prints one line saying the space is freed later and what it waits fo
 and `git monochromatic-git-policy-cli doctor` lists the clone's name,
 its `used` size,
 who holds it and since when.
-The commit service destroys the clone when the last copy is gone,
-a later wrapper command takes the owed plan up when the service is gone,
-and the boot unit leaves an owed clone unmounted.
+The destruction is owed until the last copy of the mount is gone;
+[the plan's head and who takes it up](../../package/git-policy/cli/SPEC.md#which-states-a-removal-passes-without-a-force) in `SPEC.md`
+states what the commit service,
+a later wrapper command and the boot unit do then.
 Such a removal cannot be cancelled,
 and the cancel command says so.
 A new worktree of the same name can be a clone again while the old clone is still owed.

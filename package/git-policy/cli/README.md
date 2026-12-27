@@ -2954,22 +2954,9 @@ Nothing of the clone's own snapshots is destroyed before the clone itself can go
 The removal prints one line saying the space is freed later and what it waits for,
 and such a removal cannot be cancelled;
 `cancel-worktree-removal` says so plainly.
-The commit service destroys the clone when the last copy is gone,
-learning each holder's end from a pidfd of the processes it saw in a thread that does not keep the service alive,
-and a later wrapper command takes the record up when the service is gone.
-It destroys the clone's live snapshots newer than its own creation transaction group,
-not the snapshot names the plan recorded,
-because hourly snapshots can rotate while the clone waits,
-and it sends them in requests split by the same 64 KiB budget the removal uses.
-It acts on the name that carries the plan's GUID.
-Before listing the clone's snapshots and before each snapshot request and the head destroy,
-it checks that the name still answers the plan's GUID,
-and refuses with both names and both GUIDs when they differ.
-A process that cannot read the clone's pool says nothing about the owed clone,
-and leaves the plan to the commit service.
-A missing parent in a pool the process can read still refuses.
-If the pool answers `dataset is busy` once more,
-the plan stays as it is.
+The destruction is owed until the last copy of the mount is gone;
+[the plan's head and who takes it up](SPEC.md#which-states-a-removal-passes-without-a-force) in `SPEC.md`
+states what destroys the clone then and which snapshots it destroys.
 `doctor` lists each owed destruction by name,
 size,
 holder and since when,

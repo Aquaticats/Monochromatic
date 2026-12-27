@@ -8646,9 +8646,7 @@ which this release's management grammar admits.
 A removal whose plan has head `owed` cannot be cancelled,
 and `cancel-worktree-removal` says plainly that this removal cannot be cancelled.
 
-A removal's plan whose head is `owed` records a clone whose folder and Git entry are already gone
-and whose destruction waits for the last copy of its mount.
-The commit service takes that plan up after its upkeep and destroys the clone when the last copy is gone.
+The commit service takes an owed plan up after its upkeep and destroys the clone when the last copy is gone.
 It destroys the clone's live snapshots newer than its own creation transaction group,
 not the snapshot names the plan recorded,
 because hourly snapshots can rotate while the clone waits,
