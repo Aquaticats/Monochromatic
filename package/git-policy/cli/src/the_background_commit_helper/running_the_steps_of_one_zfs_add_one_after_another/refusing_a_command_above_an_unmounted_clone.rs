@@ -17,7 +17,6 @@
 //! ```
 
 use super::unfinished_add_recovery_slots::Standing;
-pub(super) use super::the_mount_request_and_seams_of_a_command_above_an_unmounted_clone::LiveTheUnmountedClone;
 use super::the_mount_request_and_seams_of_a_command_above_an_unmounted_clone::{
     LiveMountWaitClock,
     MountBack,
@@ -28,6 +27,7 @@ use super::the_wait_and_lines_of_a_command_above_an_unmounted_clone::{
     after_the_mount,
     files_below_mount_line,
     not_mounted_line,
+    removed_while_waiting_line,
     wait_for_mount_while_claim_held,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
@@ -82,6 +82,7 @@ pub(super) fn standing_at_an_unmounted_clone_with_clock<S: UnmountedCloneSeams>(
             Err(_reason) => {
                 return Standing::Refused(not_mounted_line(
                     record,
+                    slot,
                     slot_path,
                     main,
                     None,
@@ -95,17 +96,36 @@ pub(super) fn standing_at_an_unmounted_clone_with_clock<S: UnmountedCloneSeams>(
     match seams.files_besides_git(slot_path) {
         Ok(None) => {}
         Ok(Some((names, more))) => {
-            return Standing::Refused(files_below_mount_line(
-                record,
-                slot_path,
-                main,
-                names.as_slice(),
-                more,
-            ));
+            match seams.mount_device(slot_path, record.clone_dataset.as_str()) {
+                Ok(Some(device)) => {
+                    return after_the_mount(slot_path, process_start, device, seams);
+                }
+                Ok(None) => {
+                    return Standing::Refused(files_below_mount_line(
+                        record,
+                        slot,
+                        slot_path,
+                        main,
+                        names.as_slice(),
+                        more,
+                    ));
+                }
+                Err(_reason) => {
+                    return Standing::Refused(not_mounted_line(
+                        record,
+                        slot,
+                        slot_path,
+                        main,
+                        None,
+                        Some("whether the clone is mounted at its slot could not be read"),
+                    ));
+                }
+            }
         }
         Err(reason) => {
             return Standing::Refused(not_mounted_line(
                 record,
+                slot,
                 slot_path,
                 main,
                 None,
@@ -115,6 +135,9 @@ pub(super) fn standing_at_an_unmounted_clone_with_clock<S: UnmountedCloneSeams>(
     }
     match seams.request_mount_back(common_dir, slot, record, slot_path) {
         Ok(MountBack::Mounted) => {}
+        Ok(MountBack::RemovedWhileWaiting) => {
+            return Standing::Refused(removed_while_waiting_line(slot_path));
+        }
         Ok(MountBack::ClaimHeldByAnother(_owner)) => {
             return wait_for_mount_while_claim_held(
                 common_dir,
@@ -129,6 +152,7 @@ pub(super) fn standing_at_an_unmounted_clone_with_clock<S: UnmountedCloneSeams>(
         Ok(MountBack::Failed(reason)) => {
             return Standing::Refused(not_mounted_line(
                 record,
+                slot,
                 slot_path,
                 main,
                 None,
@@ -138,6 +162,7 @@ pub(super) fn standing_at_an_unmounted_clone_with_clock<S: UnmountedCloneSeams>(
         Err(reason) => {
             return Standing::Refused(not_mounted_line(
                 record,
+                slot,
                 slot_path,
                 main,
                 None,
@@ -152,6 +177,7 @@ pub(super) fn standing_at_an_unmounted_clone_with_clock<S: UnmountedCloneSeams>(
         Ok(None) => {
             return Standing::Refused(not_mounted_line(
                 record,
+                slot,
                 slot_path,
                 main,
                 None,
@@ -161,6 +187,7 @@ pub(super) fn standing_at_an_unmounted_clone_with_clock<S: UnmountedCloneSeams>(
         Err(_reason) => {
             return Standing::Refused(not_mounted_line(
                 record,
+                slot,
                 slot_path,
                 main,
                 None,

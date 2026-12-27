@@ -60,13 +60,13 @@ fn lies_in_slot(
 ///  and the person must know none is lost and that cancel-worktree-removal moves them aside whole.
 pub(super) fn files_below_mount_line(
     record: &BindingRecord,
+    slot: &str,
     slot_path: &Path,
     main: &Path,
     names: &[OsString],
     more: bool,
 ) -> String {
-    let operand: String =
-        operand_after_the_end_of_options(slot_path.as_os_str().as_encoded_bytes());
+    let operand: String = operand_after_the_end_of_options(slot.as_bytes());
     let listed: String = listed_slot_entries_text(names, more);
     return format!(
         "the worktree {} is not mounted, and the bare folder below the mount point holds files written there ({listed}). This command did not run there, and no file is lost. Type `git monochromatic-git-policy-cli cancel-worktree-removal {operand}` from {}: it moves those files aside whole and mounts the clone of dataset {}.",
@@ -78,7 +78,7 @@ pub(super) fn files_below_mount_line(
 
 /// What:
 ///  The one line for a worktree that is not mounted,
-///  either because a live removal holds it
+///  either because another command holds it while a plan that names the clone stands
 ///  or because the mount did not come back within the bound.
 /// Why:
 ///  A person must know that the command did not run in the bare folder,
@@ -87,16 +87,16 @@ pub(super) fn files_below_mount_line(
 ///  every refusal from this rule keeps those words.
 pub(super) fn not_mounted_line(
     record: &BindingRecord,
+    slot: &str,
     slot_path: &Path,
     main: &Path,
-    live_removal_pid: Option<i64>,
+    plan_holder_pid: Option<i64>,
     after_mount: Option<&str>,
 ) -> String {
-    let operand: String =
-        operand_after_the_end_of_options(slot_path.as_os_str().as_encoded_bytes());
-    let cause: String = match (live_removal_pid, after_mount) {
+    let operand: String = operand_after_the_end_of_options(slot.as_bytes());
+    let cause: String = match (plan_holder_pid, after_mount) {
         (Some(pid), _) => format!(
-            "A live removal (process {pid}) holds this slot now, so wait for it to end before typing the command again."
+            "Another command (process {pid}) holds this slot while a destruction plan that names the clone stands, so the worktree cannot be mounted until that command ends."
         ),
         (None, Some(reason)) => {
             format!("The mount request did not put the clone back within its bound ({reason}).")
@@ -115,12 +115,22 @@ pub(super) fn not_mounted_line(
 }
 
 /// What:
-///  Wait for another command's claim to end or its mount to appear,
-///  looking at the mount and
-///  the claim at each look.
+///  The one line for a worktree whose binding record is gone or names another clone once the claim is held.
 /// Why:
-///  A command that finds its claim held by another command asking for the same mount goes on once
-///  the mount stands,
+///  A removal that finished while the command waited destroyed the clone;
+///  the command must not ask root for the old clone or leave a request record.
+pub(super) fn removed_while_waiting_line(slot_path: &Path) -> String {
+    return format!(
+        "the worktree {} was removed while the command waited: its binding record is gone or names another clone, so this command did not run there and it asked root for nothing.",
+        slot_path.display()
+    );
+}
+
+/// What:
+///  Wait for another command's claim to end or its mount to appear,
+///  looking at the mount and the claim at each look.
+/// Why:
+///  A command that finds another command asking for the same mount goes on once the mount stands,
 ///  whoever's request it was;
 ///  a live removal is refused at the second look a second apart,
 ///  and a claim holder that ends hands the slot over at the next look.
@@ -147,6 +157,7 @@ pub(super) fn wait_for_mount_while_claim_held<S: UnmountedCloneSeams>(
             Err(reason) => {
                 return Standing::Refused(not_mounted_line(
                     record,
+                    slot,
                     slot_path,
                     main,
                     None,
@@ -160,6 +171,7 @@ pub(super) fn wait_for_mount_while_claim_held<S: UnmountedCloneSeams>(
                     Ok(Some(device)) => after_the_mount(slot_path, process_start, device, seams),
                     Ok(None) | Err(_) => Standing::Refused(not_mounted_line(
                         record,
+                        slot,
                         slot_path,
                         main,
                         None,
@@ -167,9 +179,13 @@ pub(super) fn wait_for_mount_while_claim_held<S: UnmountedCloneSeams>(
                     )),
                 };
             }
+            Ok(MountBack::RemovedWhileWaiting) => {
+                return Standing::Refused(removed_while_waiting_line(slot_path));
+            }
             Ok(MountBack::Failed(reason)) => {
                 return Standing::Refused(not_mounted_line(
                     record,
+                    slot,
                     slot_path,
                     main,
                     None,
@@ -198,6 +214,7 @@ pub(super) fn wait_for_mount_while_claim_held<S: UnmountedCloneSeams>(
                     if same_holder && seen_long_enough {
                         return Standing::Refused(not_mounted_line(
                             record,
+                            slot,
                             slot_path,
                             main,
                             Some(now_owner.pid),
@@ -219,6 +236,7 @@ pub(super) fn wait_for_mount_while_claim_held<S: UnmountedCloneSeams>(
                     );
                     return Standing::Refused(not_mounted_line(
                         record,
+                        slot,
                         slot_path,
                         main,
                         None,
@@ -239,6 +257,7 @@ pub(super) fn wait_for_mount_while_claim_held<S: UnmountedCloneSeams>(
             Err(reason) => {
                 return Standing::Refused(not_mounted_line(
                     record,
+                    slot,
                     slot_path,
                     main,
                     None,
