@@ -188,7 +188,9 @@ export async function convertedBaseHere({ cloudImage, }: { readonly cloudImage: 
   /**
    Whether the local VHDX must be converted again.
    */
-  const needsConvert = renewal.downloaded || (!localStands) || (!sameSource);
+  const needsConvert = renewal.downloaded
+    || (!localStands)
+    || (!sameSource);
   if (needsConvert) {
     await writeCacheFileIntoPlace({
       destPath: localPath,
