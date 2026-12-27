@@ -72,9 +72,15 @@ pub(crate) enum ListingCall {
     /// The listing ended.
     Finish,
     /// Page rows were sent.
-    Page(Vec<PathBuf>),
+    Page(
+        /// The songs of the rows.
+        Vec<PathBuf>,
+    ),
     /// Time locks of a folder were tried.
-    Locks(Vec<String>),
+    Locks(
+        /// The folder's name parts below the opened one.
+        Vec<String>,
+    ),
 }
 
 /// Shareable handle holding only channel senders to the peak-cache actor thread.
