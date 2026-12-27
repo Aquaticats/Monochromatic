@@ -32,7 +32,10 @@ import {
   fetchCrate,
   type CrateFetcher,
 } from './ci-push-checks-rust-tests-run.ts';
-import { crateFailingLinesOf, } from './ci-push-checks-rust-tests-task.ts';
+import {
+  crateFailingLinesOf,
+  crateTestEnvironmentOf,
+} from './ci-push-checks-rust-tests-task.ts';
 import {
   cachedCompositorVerdictOf,
   compositorFailureOf,
@@ -153,6 +156,7 @@ async function runWindowTask({
     file: PANTS_PROGRAM,
     args: pantsExportCodegenArgsOf({ task, },),
     cwd,
+    environment: crateTestEnvironmentOf({ cwd, },),
   },);
 }
 

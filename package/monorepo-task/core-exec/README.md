@@ -3976,6 +3976,10 @@ on Linux,
 in its own job,
 `rust-tests`,
 which needs only `quick`.
+Each crate test puts this package's `cargo-nextest` link first on `PATH`,
+and `CARGO_HOME/bin` on `PATH` after it,
+which adds `--no-fail-fast` to a `nextest run` that names no fail-fast option,
+so every red test of a red crate is named.
 Each matrix leg is one shard,
 which fetches each of its crates' locked dependencies and runs the target through Pants.
 `ci-push-checks-rust-tests-run.ts` runs up to the machine's share of crates at once,
