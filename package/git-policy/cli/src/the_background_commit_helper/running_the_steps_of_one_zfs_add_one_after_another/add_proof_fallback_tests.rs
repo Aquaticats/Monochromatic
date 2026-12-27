@@ -83,7 +83,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_around_o
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_amount::amount_a_copy_would_take;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_ceiling::CopyCeiling;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::CopySelection;
-use super::super::add_proof_fallback_checkout::{
+use super::super::add_proof_fallback_finish::{
     finish_the_ignored_state_and_repair,
     what_the_worktree_has_and_what_comes,
 };

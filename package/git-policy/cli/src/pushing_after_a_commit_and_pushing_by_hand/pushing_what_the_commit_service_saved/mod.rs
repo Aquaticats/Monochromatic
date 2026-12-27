@@ -115,6 +115,10 @@
 //!   applied to the list the service loop reads.
 //! - `service_handoff_push_notices.rs`:
 //!   what a command says about the pushes this worktree holds.
+//! - `queued_push_service_answer.rs`:
+//!   the answer a queued push gives when no claim decides:
+//!   whether a service process of this worktree runs,
+//!   or what the wake answered.
 //! - `service_handoff_queued_push_notices.rs`:
 //!   what a command says about the pushes this worktree queued and no service has claimed.
 //! - `what_configured_refspecs_make_of_a_branch.rs`:
@@ -180,6 +184,11 @@ pub mod push_record_of_a_moved_branch;
 
 /// What a command says about the pushes this worktree holds.
 pub mod service_handoff_push_notices;
+
+/// The answer a queued push gives when no claim decides:
+/// whether a service process of this worktree runs,
+/// or what the wake answered.
+mod queued_push_service_answer;
 
 /// What a command says about the pushes this worktree queued and no service has claimed.
 pub mod service_handoff_queued_push_notices;
