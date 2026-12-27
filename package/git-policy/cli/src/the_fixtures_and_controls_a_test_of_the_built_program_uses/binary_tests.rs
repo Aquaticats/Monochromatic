@@ -23,7 +23,7 @@ pub fn zfs_zed_profile_is_enforced() -> bool {
         return false;
     }
     return std::fs::read_to_string("/sys/kernel/security/apparmor/profiles")
-        .map(|text| text.lines().any(|line| return line == "zed (enforce)"))
+        .map(|text| return text.lines().any(|line| return line == "zed (enforce)"))
         .unwrap_or(false);
 }
 
