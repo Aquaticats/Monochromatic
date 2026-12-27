@@ -209,7 +209,7 @@ jobs:
         include:
         - arch: x64
         - arch: arm64
-    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-latest' }}
+    runs-on: ${{ (matrix.arch == 'arm64') && 'ubuntu-26.04-arm' || 'ubuntu-latest' }}
     # The push checks' rust-tests job has 90 minutes: a leg stops starting crates after 50, and a crate's task may hang
     # to its own limit. The measured release Rust tests took 19 minutes on x64 (run 51766589841, 2026-12-25).
     timeout-minutes: 90
