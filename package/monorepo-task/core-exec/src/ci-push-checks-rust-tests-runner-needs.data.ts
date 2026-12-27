@@ -21,7 +21,8 @@ import type { PackageRunnerNeed, } from './ci-push-checks-package-tests-runner-n
 /**
  What every window test needs beyond its crate's compile: the libraries the nested compositor
  (`package/nested-wayland-session/cli`) is built with, Mesa's EGL and OpenGL ES with its software rasterizer, which draws
- on a runner that has no graphics card, `dbus-daemon` for the session bus and a font.
+ on a runner that has no graphics card, `dbus-daemon` for the session bus, a font, and `uidmap` so the build target's
+ `//:podman` dependency can answer `podman version` on a runner whose image has podman but no `newuidmap`.
  */
 const WINDOW_TEST_NEEDS: readonly string[] = [
   'apt:dbus',
@@ -33,6 +34,7 @@ const WINDOW_TEST_NEEDS: readonly string[] = [
   'apt:libgles2',
   'apt:libwayland-dev',
   'apt:libxkbcommon-dev',
+  'apt:uidmap',
 ];
 
 /**
@@ -208,6 +210,7 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'apt:qml6-module-qtquick-window',
       'apt:qt6-wayland',
       'apt:speech-dispatcher',
+      'apt:uidmap',
       'apt:wl-clipboard',
       'apt:zenity',
       FIREFOX_NEED,
