@@ -79,13 +79,21 @@ function isCodeLine(line: string): boolean {
 }
 
 /**
+ The `permissions` a workflow or job block declares.
+ */
+type DeclaredPermissions = {
+  readonly declared: boolean;
+  readonly entries: ReadonlyMap<string, string>;
+};
+
+/**
  The `permissions` entries a workflow or job block declares.
 
  @param lines - lines of the workflow or one job
 
- @returns the scope and access entries, or undefined when the block declares no `permissions` key
+ @returns whether the block declares `permissions` and its scope and access entries
  */
-function permissionsOf(lines: readonly string[]): ReadonlyMap<string, string> | undefined {
+function permissionsOf(lines: readonly string[]): DeclaredPermissions {
   /**
    Line of the `permissions` key.
    */
@@ -94,7 +102,10 @@ function permissionsOf(lines: readonly string[]): ReadonlyMap<string, string> | 
       .startsWith('permissions:');
   });
   if (at === (-1))
-    return undefined;
+    return {
+      declared: false,
+      entries: new Map(),
+    };
   /**
    Text after the key on the same line.
    */
@@ -102,30 +113,36 @@ function permissionsOf(lines: readonly string[]): ReadonlyMap<string, string> | 
     .slice('permissions:'.length)
     .trim() ?? '';
   if (inline === '{}')
-    return new Map();
+    return {
+      declared: true,
+      entries: new Map(),
+    };
   const block = blockBelow({
     lines,
     at,
     stopsAt: indentOf(lines[at] ?? '') + 1,
   });
-  return new Map(block
-    .filter(function isEntry(line) {
-      return (line.trim() !== '') && isCodeLine(line);
-    })
-    .map(function entryOf(line) {
-      /**
-       Position of the colon after the scope.
-       */
-      const colon = line.indexOf(':');
-      return [
-        line.slice(
-          0,
-          colon,
-        ).trim(),
-        line.slice(colon + 1)
-          .trim(),
-      ] as const;
-    }));
+  return {
+    declared: true,
+    entries: new Map(block
+      .filter(function isEntry(line) {
+        return (line.trim() !== '') && isCodeLine(line);
+      })
+      .map(function entryOf(line) {
+        /**
+         Position of the colon after the scope.
+         */
+        const colon = line.indexOf(':');
+        return [
+          line.slice(
+            0,
+            colon,
+          ).trim(),
+          line.slice(colon + 1)
+            .trim(),
+        ] as const;
+      })),
+  };
 }
 
 /**
@@ -148,12 +165,12 @@ function needsOf(job: JobBlock): readonly string[] {
   return line.trim()
     .slice('needs:'.length)
     .replaceAll(
-      '[',
-      '',
+    '[',
+    ''
     )
     .replaceAll(
-      ']',
-      '',
+    ']',
+    ''
     )
     .split(',')
     .map(function trimmed(entry) {
@@ -269,14 +286,22 @@ function jobRunsOnNamespace({
 /**
  The job that attests the archives of the run.
 
- @returns the job that runs the attestation action, or undefined when no job does
+ @returns the job that runs the attestation action
+
+ @throws Error when no job attests the archives
  */
-function signingJobOf(): JobBlock | undefined {
-  return publishJobs.find(function attests(job) {
-    return job.lines.some(function usesAttest(line) {
+function signingJobOf(): JobBlock {
+  /**
+   The job that runs the attestation action.
+   */
+  const job = publishJobs.find(function attests(candidate) {
+    return candidate.lines.some(function usesAttest(line) {
       return isCodeLine(line) && line.includes('actions/attest-build-provenance@');
     });
   });
+  if (job === undefined)
+    throw new Error('The publish workflow holds no job that attests the archives.');
+  return job;
 }
 
 /**
@@ -303,7 +328,7 @@ await describe({
         /**
          The workflow's top-level permissions, which jobs without their own inherit.
          */
-        const topLevel = permissionsOf(publishLines) ?? new Map<string, string>();
+        const topLevel = permissionsOf(publishLines).entries;
         /**
          The jobs that run on a Namespace machine.
          */
@@ -323,7 +348,8 @@ await describe({
           /**
            The job's effective permissions.
            */
-          const permissions = permissionsOf(job.lines) ?? topLevel;
+          const declaredPermissions = permissionsOf(job.lines);
+          const permissions = declaredPermissions.declared ? declaredPermissions.entries : topLevel;
           /**
            Whether the job holds contents: read and nothing else.
            */
@@ -400,9 +426,7 @@ await describe({
          The job that attests the archives.
          */
         const signingJob = signingJobOf();
-        expect(signingJob?.id).toBe('attest-binary');
-        if (signingJob === undefined)
-          return;
+        expect(signingJob.id).toBe('attest-binary');
         /**
          The signing job's text without comments.
          */
@@ -411,7 +435,7 @@ await describe({
           .join('\n');
         expect(text).toContain('runs-on: ubuntu-latest');
         expect(text).toContain('pattern: archive.*');
-        expect(text).toContain('subject-path: ${{ runner.temp }}/archives/*');
+        expect(text).toContain(`subject-path: \${{ runner.temp }}/archives/*`);
         expect(conditionOf(signingJob)).toContain('!inputs.dry-run');
       },
     }),
@@ -422,9 +446,6 @@ await describe({
          The job that attests the archives.
          */
         const signingJob = signingJobOf();
-        expect(signingJob).toBeDefined();
-        if (signingJob === undefined)
-          return;
         for (const id of releaseJobIds) {
           /**
            The release or merge job.
