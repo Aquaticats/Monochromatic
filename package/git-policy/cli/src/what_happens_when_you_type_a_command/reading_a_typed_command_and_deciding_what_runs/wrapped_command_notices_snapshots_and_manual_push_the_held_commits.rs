@@ -131,6 +131,7 @@ pub(super) fn show_held_commits<F: RepositoryFacts>(
                     commit_name_of(&context, held).as_str(),
                     standing.as_slice(),
                     crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::after_an_earlier(held),
+                    !crate::the_background_commit_helper::landing_commits::held_commit_replay::cannot_be_carried(context, held),
                 ));
             }
             crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::Conflicts {

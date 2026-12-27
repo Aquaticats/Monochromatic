@@ -41,6 +41,7 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
     attribute_tree_variables_on_the_runtime,
 };
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::is_zero_object;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
@@ -320,6 +321,11 @@ pub fn onto(
         scratch: message_folder.path(),
         signing: None,
     };
+    let old_is_a_commit: bool = !is_zero_object(held.old.as_str());
+    let old_parents: Option<Vec<String>> = match old_is_a_commit {
+        true => parents_of(git, held.repository.as_path(), held.old.as_str()),
+        false => None,
+    };
     let mut head: String = current.to_string();
     let mut base: String = held.old.clone();
     let mut written: Vec<String> = Vec::new();
@@ -334,8 +340,10 @@ pub fn onto(
                 because: format!("the commit {prepared} cannot be read"),
             };
         };
+        let is_amend: bool = old_parents.as_ref() == Some(&parents);
         match parents.len() {
             1 => {}
+            0 if !old_is_a_commit || is_amend => {}
             0 => {
                 return Replay::Cannot {
                     because: format!(
@@ -343,6 +351,7 @@ pub fn onto(
                     ),
                 };
             }
+            _ if is_amend => {}
             many => {
                 return Replay::Cannot {
                     because: format!(
@@ -351,9 +360,15 @@ pub fn onto(
                 };
             }
         }
-        let merge_base = match crate::the_background_commit_helper::landing_commits::held_commit_base_behind::merge_base_for(git, held, base.as_str(), prepared.as_str(), message_folder.path()) {
-            Ok(tree) => tree,
-            Err(because) => return Replay::Cannot { because },
+        let merge_base: String = if is_amend {
+            held.old.clone()
+        } else if is_zero_object(held.old.as_str()) && is_zero_object(base.as_str()) {
+            head.clone()
+        } else {
+            match crate::the_background_commit_helper::landing_commits::held_commit_base_behind::merge_base_for(git, held, base.as_str(), prepared.as_str(), message_folder.path()) {
+                Ok(tree) => tree,
+                Err(because) => return Replay::Cannot { because },
+            }
         };
         let merged: String = match merged_tree(
             git,
@@ -410,6 +425,50 @@ pub fn onto(
     return Replay::Replayed {
         commits: written,
     };
+}
+
+/// What:
+///  Whether a held batch names a commit the settlement cannot carry onto a moved branch:
+///  a commit concluding a merge,
+///  or one whose signature it cannot write again.
+/// Why:
+///   The held answer must not promise a landing that does not come;
+///  a merge conclusion stays kept with the command that lands it named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// cannotBeCarried(git, held) // true when one of its commits is a merge conclusion or signed
+/// ```
+pub(crate) fn cannot_be_carried(
+    git: &GitContext,
+    held: &Held,
+) -> bool {
+    let old_is_a_commit: bool = !is_zero_object(held.old.as_str());
+    let old_parents: Option<Vec<String>> = match old_is_a_commit {
+        true => parents_of(git, held.repository.as_path(), held.old.as_str()),
+        false => None,
+    };
+    for prepared in &held.commits {
+        let Some(parents) = parents_of(git, held.repository.as_path(), prepared.as_str()) else {
+            return true;
+        };
+        let is_amend: bool = old_parents.as_ref() == Some(&parents);
+        if parents.len() > 1 && !is_amend {
+            return true;
+        }
+        if parents.is_empty() && old_is_a_commit && !is_amend {
+            return true;
+        }
+        let Some(raw) = raw_commit(git, held.repository.as_path(), prepared.as_str()) else {
+            return true;
+        };
+        if let Some(fields) = stored_commit_fields(raw.as_slice())
+            && fields.is_signed()
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// The branch value the held commit expects,

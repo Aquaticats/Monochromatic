@@ -125,6 +125,34 @@ const HELD_COMMIT_LANDS_BY_ITSELF: &str = "this commit is kept and lands by itse
 const HELD_COMMIT_LANDS_AFTER_AN_EARLIER: &str = "this commit is kept and lands after the earlier held commit of this branch, in the order the commits were made, as soon as the lock is gone: the worktree's service moves the branch past that earlier commit first and then this one while it runs, and a command in that worktree settles them the same way otherwise; a conflict with the branch stays held";
 
 /// What:
+///  The sentence for a held commit whose change the settlement cannot carry onto a moved branch:
+///  it stays kept and the command that lands it is named.
+/// Why:
+///  A merge conclusion or a signed commit is kept when the branch moves;
+///  promising that it lands after an earlier commit is a promise that does not come.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// staysKeptWords(held, commit, afterEarlier) // names the kept ref, the cherry-pick command and the record
+/// ```
+fn stays_kept_words(
+    held: &Held,
+    commit: &str,
+    after_earlier: bool,
+) -> String {
+    let reference: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_scratch_ref_names_and_values::scratch_ref(held.seq);
+    let record: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::path_of(held.git_dir.as_path(), held.seq).display().to_string();
+    let place: &str = if after_earlier {
+        "it does not land after the earlier held commit of this branch by itself"
+    } else {
+        "it does not land by itself if the branch moves"
+    };
+    return format!(
+        "the commit {commit} is kept and stays kept while the branch moves: the settlement does not carry its change onto a moved branch, so {place}; it is kept at `{reference}`. After the branch has moved, land it with `git cherry-pick --mainline 1 {reference}`, then remove the record at `{record}`"
+    );
+}
+
+/// What:
 ///  The words a commit ends with when a lock nothing proves gone kept its branch write from happening,
 ///  on standard error,
 ///  with exit `0`.
@@ -146,8 +174,12 @@ pub fn answer(
     commit: &str,
     waiting: usize,
     after_earlier: bool,
+    can_be_carried: bool,
 ) -> String {
-    let lands: &str = if after_earlier {
+    let kept: String = stays_kept_words(held, commit, after_earlier);
+    let lands: &str = if !can_be_carried {
+        kept.as_str()
+    } else if after_earlier {
         HELD_COMMIT_LANDS_AFTER_AN_EARLIER
     } else {
         HELD_COMMIT_LANDS_BY_ITSELF
@@ -202,8 +234,12 @@ pub fn waiting(
     commit: &str,
     standing: &[PathBuf],
     lands_after_an_earlier: bool,
+    can_be_carried: bool,
 ) -> String {
-    let lands: &str = if lands_after_an_earlier {
+    let kept: String = stays_kept_words(held, commit, lands_after_an_earlier);
+    let lands: &str = if !can_be_carried {
+        kept.as_str()
+    } else if lands_after_an_earlier {
         HELD_COMMIT_LANDS_AFTER_AN_EARLIER
     } else {
         HELD_COMMIT_LANDS_BY_ITSELF
