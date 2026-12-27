@@ -81,6 +81,21 @@ export type AndroidAppTask = {
 const PACKAGE = '//package/music-player/android-app';
 
 /**
+ The task that builds the app's native library and writes the jniLibs the APKs carry.
+ */
+export const ANDROID_APP_BUILD_NATIVE_TASK: string = `${PACKAGE}:build:native`;
+
+/**
+ The task that depends on {@link ANDROID_APP_BUILD_NATIVE_TASK} and so runs it in the same leg.
+ */
+export const ANDROID_APP_RUST_BUILD_DEPENDENT_TASK: string = `${PACKAGE}:test:instrumented:build`;
+
+/**
+ The task that checks the app's Rust part with Clippy on both ABIs.
+ */
+export const ANDROID_APP_RUST_CLIPPY_TASK: string = `${PACKAGE}:lint:clippy`;
+
+/**
  The host checks in the order they run: the quickest verdicts first, and the APK build, the longest, last.
  */
 export const ANDROID_APP_TASKS: readonly AndroidAppTask[] = [
@@ -93,7 +108,7 @@ export const ANDROID_APP_TASKS: readonly AndroidAppTask[] = [
     },
   },
   {
-    task: `${PACKAGE}:lint:clippy`,
+    task: ANDROID_APP_RUST_CLIPPY_TASK,
     title: 'Clippy of the native library, both ABIs',
     clears: [],
     evidenceOf({ lines, },): AndroidAppEvidence {
@@ -142,7 +157,7 @@ export const ANDROID_APP_TASKS: readonly AndroidAppTask[] = [
     },
   },
   {
-    task: `${PACKAGE}:test:instrumented:build`,
+    task: ANDROID_APP_RUST_BUILD_DEPENDENT_TASK,
     title: 'the APKs of the device tests, built and not run',
     clears: [
       ANDROID_APP_APK,
