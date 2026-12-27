@@ -351,9 +351,8 @@ fn a_look_that_is_left_asks_no_more_folders_of_its_folder() {
     let (mut controller, _updates) = test_controller(&app, &home);
     let (finished_in, finished) = mpsc::channel::<u64>();
     controller.music_folder_start.look_finished = Some(finished_in);
-    let gate = crate::folder_question::hung_drive::ListingGate::hold_after_listing(
-        &root_a.join("first"),
-    );
+    let gate =
+        crate::folder_question::hung_drive::ListingGate::hold_after_listing(&root_a.join("first"));
     controller.handle_command(Command::OpenRoot {
         root: root_a.clone(),
         select: None,
@@ -442,9 +441,8 @@ fn a_look_that_is_left_sends_nothing_more_to_the_private_cache() {
     let (mut controller, _updates) = test_controller(&app, &home);
     let (finished_in, finished) = mpsc::channel::<u64>();
     controller.music_folder_start.look_finished = Some(finished_in);
-    let gate = crate::folder_question::hung_drive::ListingGate::hold_after_listing(
-        &root_a.join("first"),
-    );
+    let gate =
+        crate::folder_question::hung_drive::ListingGate::hold_after_listing(&root_a.join("first"));
     controller.handle_command(Command::OpenRoot {
         root: root_a.clone(),
         select: None,
@@ -497,7 +495,9 @@ fn a_look_that_is_left_sends_nothing_more_to_the_private_cache() {
         "B's rows reached the private cache"
     );
     assert!(
-        b_calls.iter().any(|call| return matches!(call, crate::peakcache::ListingCall::Finish)),
+        b_calls
+            .iter()
+            .any(|call| return matches!(call, crate::peakcache::ListingCall::Finish)),
         "B's listing ended"
     );
     controller.peaks.clear_listing_calls();

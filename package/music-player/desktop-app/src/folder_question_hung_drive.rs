@@ -276,11 +276,10 @@ impl Drop for ListingGate {
 /// Wait after one folder's listing was read,
 /// when a test holds it.
 pub(crate) fn wait_after_listing(folder: &Path) {
-    let state: Option<Arc<State>> = crate::mutex_poison_recovery::lock_recovering_from_poison(
-        &AFTER_LISTING,
-    )
-    .as_ref()
-    .and_then(|map| return map.get(folder).cloned());
+    let state: Option<Arc<State>> =
+        crate::mutex_poison_recovery::lock_recovering_from_poison(&AFTER_LISTING)
+            .as_ref()
+            .and_then(|map| return map.get(folder).cloned());
     let Some(state) = state else {
         return;
     };
