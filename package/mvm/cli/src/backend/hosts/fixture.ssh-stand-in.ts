@@ -3611,6 +3611,11 @@ async function runPowerShellScript({
         diskPath.lastIndexOf('\\'),
       ),
     );
+    if (script.includes('New-Item -ItemType Directory -Force -Path $mvmParent',))
+      await mkdir(
+        diskParent,
+        { recursive: true, },
+      );
     if (!await pathStands(diskParent,))
       return {
         status: 1,
