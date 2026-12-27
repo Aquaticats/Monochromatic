@@ -238,10 +238,7 @@ export async function sweepEndedRunMachines({
   /**
    Folder lines for later commands live in.
    */
-  const messagesDir = join(
-    records.dir,
-    RUN_SWEEP_MESSAGE_DIRECTORY_NAME,
-  );
+  const messagesDir = join(records.dir, RUN_SWEEP_MESSAGE_DIRECTORY_NAME,);
   try {
     await printBackgroundMessages({
       dir: messagesDir,
@@ -367,10 +364,7 @@ export async function workOnEndedRunMachines({
   /**
    Folder lines for later commands live in.
    */
-  const messagesDir = join(
-    records.dir,
-    RUN_SWEEP_MESSAGE_DIRECTORY_NAME,
-  );
+  const messagesDir = join(records.dir, RUN_SWEEP_MESSAGE_DIRECTORY_NAME,);
   /**
    Mark of this computer, so a record copied from another computer is skipped.
    */
