@@ -670,7 +670,7 @@ impl Session {
             ),
             Shell::Pwsh => (
                 format!(
-                    "function global:prompt {{ [Console]::Out.Write(\"$([char]27)]99;ready$([char]7)\"); return '{PROMPT}' }}\n"
+                    "function global:prompt {{ if (-not $global:__before_enter_redrawing_prompt) {{ [Console]::Out.Write(\"$([char]27)]99;ready$([char]7)\") }}; return '{PROMPT}' }}\n"
                 ),
                 home.join("config")
                     .join("powershell")
