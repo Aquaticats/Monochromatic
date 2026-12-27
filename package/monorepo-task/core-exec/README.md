@@ -3378,23 +3378,34 @@ and the root files the root `BUILD` gives every test.
 The declared inputs are not complete:
 they were written by a generator that was removed and are kept by hand since.
 A change to a file no entry names starts the tests that read it only when another change selects their package.
+The root `BUILD`'s `external_inputs_package_monorepo-task_core-exec` target names every file outside the package that
+the unit tests open,
+except workspace dependency sources that `workspace_sources_package_monorepo-task_core-exec` already names
+and the root files and tools every test is given.
 The `package-test-kinds` check (`src/package-test-kinds-foreign-reads.ts`) runs on every push over the whole checkout:
 it refuses a TypeScript unit test that names a tracked file outside its package in a string literal and no declaration
 covers,
 naming the test,
 the file and the line to add to the root `BUILD`'s
 `external_inputs_package_<path with / as _>` target.
-A path a test only names,
-such as a citation in a message or a fixture list,
-stands in `FOREIGN_READ_EXEMPTIONS` with
-its reason,
-and an exemption that no longer matches a literal fails the check.
-The check reads the text,
-not what a test process opens:
-a path composed at run time from a variable,
-a file loaded through a registry package's own entry,
-or a file a program opens without an import or a declared input stays invisible;
-any of those is tested only when a change to a file the check does see selects that package.
+A test that only names sample paths,
+such as a fixture path passed to a selection function or a path written into a fixture checkout,
+stands in `FOREIGN_READ_EXEMPTIONS` as a test with the reason
+`hands made-up changes to a selection`,
+not path by path;
+an exemption that no longer matches a foreign literal in its test fails the check.
+The check still refuses an excused test's literal passed directly to a file-reading call,
+such as `readFile(...)` or `readFileSync(join(root, '...'))`.
+It does not see a path held in a variable,
+built by a template,
+returned by a helper that reads the file,
+or opened by a child process;
+a test that gains such a read stays invisible until a change selects its package.
+A test that reads much of the repository runs in the `package-test-kinds` quick check on every push
+(`src/package-test-kinds-quick-checks.ts`),
+not in the package's unit test task,
+so its whole-tree reads do not select the suite on every change;
+the unit test runner leaves those files to the quick check.
 
 #### What counts as a pass
 
@@ -5851,7 +5862,9 @@ It fails for a package without a kind of test it needs,
 for a package without a speed test and no entry that says why (`HFM`),
 for an entry of the excuse list that no longer holds,
 for a test file no task runs,
-for a TypeScript unit test that names a tracked file of another package and no declaration covers it
+for a TypeScript unit test that names a tracked file of another package and no declaration covers it,
+for a test exemption that no longer holds,
+for a repository-reading test whose quick check failed
 ("The declared inputs are not complete" below),
 for a Rust crate without a format check,
 for a test,
@@ -5864,8 +5877,10 @@ and its parts are the `src/package-test-kinds-*.ts`,
 `src/ci-push-checks-test-tasks*.ts`,
 `src/ci-push-checks-pants-reads-build-files.ts` and
 `src/package-test-kinds-foreign-reads.ts` siblings.
-It imports Node builtins only,
-so the step runs before any dependency is installed.
+Its own program imports Node builtins only.
+The tests that read much of the repository start as child Node processes from source
+(`src/package-test-kinds-quick-checks.ts`),
+using the workspace dependencies the quick job installs before its checks.
 Run it on a checkout with:
 
 ```sh

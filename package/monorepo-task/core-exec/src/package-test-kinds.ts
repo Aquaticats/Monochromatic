@@ -23,6 +23,7 @@ import { reportTestTasks, } from './ci-push-checks-test-tasks-run-check.ts';
 import { checkPackageTestKinds, } from './package-test-kinds-check.ts';
 import { reportForeignFileReads, } from './package-test-kinds-foreign-reads.ts';
 import { messageOf, } from './package-test-kinds-messages.ts';
+import { reportQuickChecks, } from './package-test-kinds-quick-checks.ts';
 import {
   checkoutTreeOf,
   type CheckoutTree,
@@ -103,6 +104,12 @@ async function reportEverything({ root, }: { readonly root: string; },): Promise
    Whether a unit test names a file of another package that no declaration covers.
    */
   const foreignReads = await reportForeignFileReads({ tree, },);
+  /**
+   Whether a test that reads much of the repository failed, run only on this checkout rather than a planted one.
+   */
+  const quickChecks = resolve(root,) === resolve(process.cwd(),)
+    ? await reportQuickChecks({ root, },)
+    : false;
   if (unreadable) {
     console.error('test tasks: not judged, since a file Pants cannot read may have lost targets',);
     return true;
@@ -113,6 +120,7 @@ async function reportEverything({ root, }: { readonly root: string; },): Promise
   const tasks = await reportTestTasks({ tree, },);
   return kinds
     || foreignReads
+    || quickChecks
     || tasks;
 }
 

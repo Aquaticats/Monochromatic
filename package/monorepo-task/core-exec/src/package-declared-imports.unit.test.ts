@@ -30,9 +30,11 @@ import {
   atTypesNameOfPackage,
   importedSpecifiers,
   packageNameOfSpecifier,
+} from './import-specifiers-in-source.ts';
+import {
   trackedPackageFileSets,
   type PackageManifest,
-} from '../dist/final/node/testing.mjs';
+} from './repository-package-files.ts';
 
 //region Scan
 

@@ -25,6 +25,7 @@ import {
   rootDeclarationsOf,
   type RootDeclarations,
 } from './ci-push-checks-package-tests-declared-inputs.ts';
+import { QUICK_CHECK_TEST_FILE_SET, } from './package-test-kinds-quick-checks.ts';
 import {
   packageFolderOf,
   testLanguageByName,
@@ -33,29 +34,48 @@ import {
   textsOf,
   type CheckoutTree,
 } from './package-test-kinds-tree.ts';
+import { readPathLiteralsOf, } from './package-test-kinds-typescript-reads.ts';
 import { typeScriptFactsOf, } from './package-test-kinds-typescript.ts';
 
 //region The paths only named, never opened
 
 /**
- One file outside its package that a test names without opening, with why no declaration is owed for it.
+ One file outside its package that a test names without opening, or one test that only names sample paths, with why no
+ declaration is owed for it.
 
- A path the test opens is never excused here: it is declared in the root `BUILD` instead.
+ A path the test opens is never excused here: it is declared in the root `BUILD` instead. An excused test is still
+ refused when it gains a literal passed directly to a file-reading call.
  */
-export type ForeignReadExemption = {
-  /**
-   The package folder the test stands in.
-   */
-  readonly folder: string;
-  /**
-   The path pattern the test names without opening.
-   */
-  readonly pattern: string;
-  /**
-   Why the path needs no declaration.
-   */
-  readonly reason: string;
-};
+export type ForeignReadExemption =
+  | {
+    /**
+     The package folder the test stands in.
+     */
+    readonly folder: string;
+    /**
+     The path pattern the test names without opening.
+     */
+    readonly pattern: string;
+    /**
+     Why the path needs no declaration.
+     */
+    readonly reason: string;
+  }
+  | {
+    /**
+     The test file that only names sample paths.
+     */
+    readonly test: string;
+    /**
+     Why none of its paths needs a declaration.
+     */
+    readonly reason: string;
+  };
+
+/**
+ Why a test that only names sample paths needs no declaration for any of them.
+ */
+const SAMPLE_PATH_REASON = 'hands made-up changes to a selection';
 
 /**
  The paths a test names without opening, each with its reason.
@@ -102,6 +122,46 @@ export const FOREIGN_READ_EXEMPTIONS: readonly ForeignReadExemption[] = [
     pattern: 'package/claude-code-plugin/source/src/cli/spawn-claude.ts',
     reason: 'a test writes a stand-in program at that path in a fixture home and never opens the repository\'s file',
   },
+  ...[
+    'ci-push-checks-android-app-selection',
+    'ci-push-checks-browser-tests',
+    'ci-push-checks-catalogue-coverage',
+    'ci-push-checks-closure-rust-inputs',
+    'ci-push-checks-container-tests',
+    'ci-push-checks-lint-exemptions',
+    'ci-push-checks-lint-rule-changes',
+    'ci-push-checks-linter-kotlin-selection',
+    'ci-push-checks-oxlint-shared-inputs',
+    'ci-push-checks-plugin-bundles',
+    'ci-push-checks-rust-sample',
+    'ci-push-checks-rust-tests',
+    'ci-push-checks-windows-firewall',
+    'ci-push-checks',
+    'crate-release-archive-step',
+    'crate-release-helpers',
+    'daily-update',
+    'forbidden-strings-cli-install-logic',
+    'ide-release-archive',
+    'merge-group-scope-workflows',
+    'music-player-app-packages-tests',
+    'music-player-desktop-tests-check',
+    'music-player-flatpak-job',
+    'music-player-release-detect',
+    'music-player-release-plan',
+    'music-player-release-public-check',
+    'package-test-kinds-foreign-reads',
+    'music-player-release-selection',
+    'music-player-speed-baseline',
+    'music-player-windows-tests-action',
+    'product-release-tests-packages',
+    'release-build-check-programs',
+    'system-monitor-release-archive',
+  ].map(function testExemption(name: string,): ForeignReadExemption {
+    return {
+      test: `package/monorepo-task/core-exec/src/${name}.unit.test.ts`,
+      reason: SAMPLE_PATH_REASON,
+    };
+  },),
 ];
 
 //endregion The paths only named, never opened
@@ -259,7 +319,8 @@ export async function foreignReadFindingsOf({
    */
   const testFiles = tree.paths
     .filter(function isATestFile(path: string,): boolean {
-      return testLanguageByName(path,) === 'typescript';
+      return !QUICK_CHECK_TEST_FILE_SET.has(path,)
+        && (testLanguageByName(path,) === 'typescript');
     },);
   /**
    The texts of those files.
@@ -290,10 +351,14 @@ export async function foreignReadFindingsOf({
       declared,
     },);
     /**
+     The text of the test.
+     */
+    const sourceText = texts.get(testFile,) ?? '';
+    /**
      Every literal the test holds outside its package, naming a tracked file.
      */
     const foreign = new Set(typeScriptFactsOf({
-      sourceText: texts.get(testFile,) ?? '',
+      sourceText,
     },)
       .literals
       .map(function trimmed(literal,) {
@@ -312,13 +377,27 @@ export async function foreignReadFindingsOf({
           },)
           && tracked.has(literal,);
       },),);
+    /**
+     The exemption that excuses this whole test, when it only names sample paths.
+     */
+    const testExemptionIndex = exemptions.findIndex(function isForTest(exemption,): boolean {
+      return ('test' in exemption) && (exemption.test === testFile);
+    },);
+    /**
+     The literals this excused test passes to a file-reading call.
+     */
+    const readLiterals = testExemptionIndex === (-1)
+      ? new Set<string>()
+      : readPathLiteralsOf({ sourceText, },);
+    if ((testExemptionIndex !== (-1)) && (foreign.size > 0)) used.add(testExemptionIndex,);
     for (const path of foreign) {
       /**
        Whether an exemption names this read.
        */
       let isExempt = false;
       for (const [index, exemption,] of exemptions.entries()) {
-        if ((exemption.folder !== folder)
+        if (('test' in exemption)
+          || (exemption.folder !== folder)
           || (!anyPathMatches({
             path,
             patterns: [exemption.pattern,],
@@ -328,6 +407,7 @@ export async function foreignReadFindingsOf({
         break;
       }
       if (isExempt) continue;
+      if ((testExemptionIndex !== (-1)) && (!readLiterals.has(path,))) continue;
       if (anyPathMatches({
         path,
         patterns,
@@ -344,8 +424,18 @@ export async function foreignReadFindingsOf({
   const foldersPresent = new Set(testFiles.map(function folderOf(testFile,) {
     return packageFolderOf(testFile,);
   },),);
+  /**
+   The tests the tree holds, so an exemption for a test the tree has never heard of is not stale.
+   */
+  const testsPresent = new Set(testFiles,);
   for (const [index, exemption,] of exemptions.entries()) {
-    if (used.has(index,) || (!foldersPresent.has(exemption.folder,))) continue;
+    if (used.has(index,)) continue;
+    if ('test' in exemption) {
+      if (!testsPresent.has(exemption.test,)) continue;
+      findings.add(`${exemption.test}: the foreign read exemption for the test no longer holds (${exemption.reason}); remove its entry from FOREIGN_READ_EXEMPTIONS in package-test-kinds-foreign-reads.ts`,);
+      continue;
+    }
+    if (!foldersPresent.has(exemption.folder,)) continue;
     findings.add(`${exemption.folder}: the foreign read exemption for ${exemption.pattern} no longer holds (${exemption.reason}); remove its entry from FOREIGN_READ_EXEMPTIONS in package-test-kinds-foreign-reads.ts`,);
   }
   return [...findings,]

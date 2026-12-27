@@ -219,6 +219,51 @@ await describe({
           },
         },),
         it({
+          name: 'excuses a test that only names sample paths, and still refuses a literal it passes to a file-reading call',
+          fn: async () => {
+            /**
+             The exemption of one test that only names sample paths.
+             */
+            const exemptions = [{
+              test: 'package/a/b/src/probe.unit.test.ts',
+              reason: 'hands made-up changes to a selection',
+            },];
+            expect(await foreignReadFindingsOf({
+              tree: plantedForeignRead({
+                rootBuild: rootBuildWith([],),
+                testText: "selection(['package/c/d/src/foreign.txt',]);\n",
+              },),
+              exemptions,
+            },),).toStrictEqual([],);
+            expect(await foreignReadFindingsOf({
+              tree: plantedForeignRead({
+                rootBuild: rootBuildWith([],),
+                testText: "await readFile(join(root, 'package/c/d/src/foreign.txt'));\n",
+              },),
+              exemptions,
+            },),).toStrictEqual([
+              'package/a/b/src/probe.unit.test.ts reads package/c/d/src/foreign.txt outside package/a/b, which no declaration names; add "package/c/d/src/foreign.txt", to the sources of files(name="external_inputs_package_a_b", ...) in the root BUILD, creating that target when the package has none',
+            ],);
+          },
+        },),
+        it({
+          name: 'refuses a test exemption whose test holds no foreign path any more',
+          fn: async () => {
+            expect(await foreignReadFindingsOf({
+              tree: plantedForeignRead({
+                rootBuild: rootBuildWith([],),
+                testText: 'export {};\n',
+              },),
+              exemptions: [{
+                test: 'package/a/b/src/probe.unit.test.ts',
+                reason: 'hands made-up changes to a selection',
+              },],
+            },),).toStrictEqual([
+              'package/a/b/src/probe.unit.test.ts: the foreign read exemption for the test no longer holds (hands made-up changes to a selection); remove its entry from FOREIGN_READ_EXEMPTIONS in package-test-kinds-foreign-reads.ts',
+            ],);
+          },
+        },),
+        it({
           name: 'states a reason for every exemption of this repository',
           fn: async () => {
             for (const exemption of FOREIGN_READ_EXEMPTIONS) {
@@ -231,13 +276,6 @@ await describe({
     describe({
       name: 'this checkout',
       children: [
-        it({
-          name: 'names no undeclared foreign file read over the whole repository',
-          fn: async () => {
-            expect(await foreignReadFindingsOf({ tree: REPOSITORY_TREE, },),).toStrictEqual([],);
-          },
-          timeout: 120_000,
-        },),
         it({
           name: 'starts package/mvm/cli for a change of the ZFS guest install file',
           fn: async () => {

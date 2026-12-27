@@ -550,7 +550,7 @@ const QUICK_CHECKS: readonly PushCheck[] = [
     marker: `${MARKER_MASTHEAD}-package-test-kinds-v1`,
     reads: ['package/',],
     wholeTree: false,
-    alwaysRun: false,
+    alwaysRun: true,
   },
   {
     id: 'catalog-specifiers',
