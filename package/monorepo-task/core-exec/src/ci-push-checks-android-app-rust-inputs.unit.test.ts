@@ -165,7 +165,10 @@ await describe({
               'utf8',
             );
             const lock = JSON.parse(lockText,) as {
-              readonly tools: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+              readonly tools: Readonly<Record<string, {
+                readonly version: string;
+                readonly [key: string]: unknown;
+              }>>;
             };
             /**
              The lock with one row's version changed.
@@ -183,7 +186,7 @@ await describe({
                   ...lock.tools,
                   [row]: {
                     ...current,
-                    version: `${String(current.version ?? '')}-changed`,
+                    version: `${current.version}-changed`,
                   },
                 },
               },);
