@@ -247,6 +247,7 @@ async function attemptGuestShare({
       : await runSuiteShare({
         guestOptions,
         filterset: addSuiteFiltersetOf(assignedNames,),
+        assignedNames,
         timings,
       },);
     /**

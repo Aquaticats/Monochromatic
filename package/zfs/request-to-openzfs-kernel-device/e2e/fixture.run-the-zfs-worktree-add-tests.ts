@@ -8,6 +8,10 @@
  ```
  */
 
+import {
+  refuseZedDenialsLines,
+} from './apparmor-zed-profile.ts';
+
 /**
  Reuse the exact Cargo selection of the build. An unqualified nextest run would rebuild a wrapper
  without the test switches and let the interrupted adds go to completion.
@@ -417,6 +421,7 @@ export function addTestSteps({
     account ? 'log=/root/step10-account.log' : 'log=/root/step10-suite.log',
     `if ${runner} --no-fail-fast --status-level pass --filterset "${selection}" > "$log" 2>&1; then status=0; else status=$?; fi`,
     'tail --lines=100 "$log"',
+    ...refuseZedDenialsLines(),
     'test "$status" = 0',
     ...checkAddLog(role,),
   ];

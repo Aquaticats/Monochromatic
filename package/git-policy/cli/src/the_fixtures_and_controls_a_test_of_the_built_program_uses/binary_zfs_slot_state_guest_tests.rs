@@ -928,13 +928,17 @@ struct ARemovalToRun<'a> {
 /// The sweeper that could not start.
 fn beside_a_sweeper(run: impl FnOnce() -> Output) -> Output {
     let sweeper_binary: PathBuf = super::support_installed_name::installed_name("sweep");
+    let sweeper_words: Vec<String> =
+        super::support_installed_name::handler_words(sweeper_binary.as_path());
     let mut sweeper_command: Command = Command::new("sh");
     sweeper_command
         .args([
             "-c",
-            "while :; do \"$0\" >/dev/null 2>&1; sleep 1; done",
-            shown(sweeper_binary.as_path()),
+            "while :; do \"$@\" >/dev/null 2>&1; sleep 1; done",
+            "sweeper",
+            sweeper_words[0].as_str(),
         ])
+        .args(sweeper_words.iter().skip(1))
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
@@ -1697,8 +1701,9 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
     let replaced_log_error: std::fs::File = replaced_log_file
         .try_clone()
         .expect("the handler log clone");
+    let replaced_binary: PathBuf = super::support_installed_name::installed_name("sweep");
     let mut replaced_handler: Command =
-        Command::new(super::support_installed_name::installed_name("sweep"));
+        super::support_installed_name::handler_command(replaced_binary.as_path());
     replaced_handler
         .env(
             PHASE_SIGNAL_VARIABLE,
@@ -1802,8 +1807,9 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
             killed.clone.as_str(),
         ],
     );
+    let killed_binary: PathBuf = super::support_installed_name::installed_name("sweep");
     let mut killed_handler: Command =
-        Command::new(super::support_installed_name::installed_name("sweep"));
+        super::support_installed_name::handler_command(killed_binary.as_path());
     killed_handler.env(
         PHASE_SIGNAL_VARIABLE,
         format!("zfs-slot-record-before-end:kill:{}", killed_phase.display()),

@@ -443,7 +443,8 @@ struct Scene {
 fn sweep() -> (Option<i32>, String) {
     // What: the built handler's default invocation, as the command the bounded wait takes.
     // Why:  the handler walks every clone of the guest, and one that never answers must fail at the ceiling.
-    let mut command: Command = Command::new(crate::support_installed_name::installed_name("step9"));
+    let binary: PathBuf = crate::support_installed_name::installed_name("step9");
+    let mut command: Command = crate::support_installed_name::handler_command(binary.as_path());
     let out: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
         .expect("the sweep runs and answers within the arm's ceiling");
     return (
@@ -1243,14 +1244,16 @@ fn m7_two_removals() {
         // What: the first handler's command, built inside the thread that runs it.
         // Why:  the bounded wait takes the command by `&mut`, and a handler that never answers must fail this arm
         //  at the ceiling rather than hold the guest run.
-        let mut command: Command = Command::new(first_link);
+        let mut command: Command =
+            crate::support_installed_name::handler_command(first_link.as_path());
         return output_of_within_bound(&mut command, COMMAND_CEILING)
             .expect("the first handler runs and answers within the arm's ceiling");
     });
     let second = std::thread::spawn(move || {
         // What: the second handler's command, built the same way in its own thread.
         // Why:  both removals run side by side, and each takes the same bound.
-        let mut command: Command = Command::new(second_link);
+        let mut command: Command =
+            crate::support_installed_name::handler_command(second_link.as_path());
         return output_of_within_bound(&mut command, COMMAND_CEILING)
             .expect("the second handler runs and answers within the arm's ceiling");
     });

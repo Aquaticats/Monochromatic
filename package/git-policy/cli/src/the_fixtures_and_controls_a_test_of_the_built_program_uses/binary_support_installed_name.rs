@@ -27,7 +27,11 @@ use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root
     ROOT_GROUP_WORD,
     ZEDLET_START_NAME,
 };
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::process::Command;
 
 /// What:
 ///  The installed name's link to the built wrapper,
@@ -65,6 +69,67 @@ pub(crate) fn installed_name_for(
     let _removed: std::io::Result<()> = std::fs::remove_file(link.as_path());
     std::os::unix::fs::symlink(program, link.as_path()).expect("the installed name's link");
     return link;
+}
+
+/// What:
+///  The path the product installs the root half at,
+///  which the `zed` profile's local rules allow to execute.
+/// Why:
+///  A process started under `zed` may execute the handler only at this path,
+///  so every guest control that starts
+///  the handler puts it here first (or checks the product already did) and starts it through `aa-exec`.
+pub const INSTALLED_ROOT_HALF: &str =
+    "/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets";
+
+/// Put `program` at [`INSTALLED_ROOT_HALF`] and answer that path.
+/// A test that runs the wrapper's root modes under the `zed` profile calls this before starting them.
+pub fn install_root_half(program: &Path) -> PathBuf {
+    let link: PathBuf = PathBuf::from(INSTALLED_ROOT_HALF);
+    let folder: &Path = link.parent().expect("the installed root half has a folder");
+    std::fs::create_dir_all(folder).expect("the installed root half's folder");
+    let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
+    std::os::unix::fs::symlink(program, link.as_path()).expect("the installed root half's link");
+    return link;
+}
+
+/// The command that starts the root half at `program` under the `zed` profile when the guest loaded it in enforce mode.
+/// The handler runs at [`INSTALLED_ROOT_HALF`] because the profile's local rules allow executing it there.
+pub fn handler_command(program: &Path) -> Command {
+    if crate::zfs_zed_profile_is_enforced() {
+        let installed: PathBuf = install_root_half(program);
+        let mut command: Command = Command::new("aa-exec");
+        command.args(["--profile", "zed", "--"]).arg(installed);
+        return command;
+    }
+    return Command::new(program);
+}
+
+/// The shell words that start the root half at `program`,
+/// for a test that builds a shell loop around it.
+pub fn handler_words(program: &Path) -> Vec<String> {
+    if crate::zfs_zed_profile_is_enforced() {
+        let installed: PathBuf = install_root_half(program);
+        return vec![
+            String::from("aa-exec"),
+            String::from("--profile"),
+            String::from("zed"),
+            String::from("--"),
+            installed.display().to_string(),
+        ];
+    }
+    return vec![program.display().to_string()];
+}
+
+/// The command that starts the root half already standing at [`INSTALLED_ROOT_HALF`] under the `zed` profile.
+/// Controls whose own fixture puts the file there (the add suite's installed link,
+/// or an old-root stand-in) use this.
+pub fn installed_handler_command() -> Command {
+    if crate::zfs_zed_profile_is_enforced() {
+        let mut command: Command = Command::new("aa-exec");
+        command.args(["--profile", "zed", "--", INSTALLED_ROOT_HALF]);
+        return command;
+    }
+    return Command::new(INSTALLED_ROOT_HALF);
 }
 
 /// The words a unit,

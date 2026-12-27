@@ -557,7 +557,7 @@ pub(super) fn sweep() -> Run {
     // What: the handler's default invocation, built as the command the bounded wait takes.
     // Why:  the walk of every clone of the guest is the call this arm is about, so a walk that never answers must fail
     //  at the ceiling rather than hold the guest run.
-    let mut command: Command = Command::new(binary);
+    let mut command: Command = crate::support_installed_name::handler_command(binary.as_path());
     let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
         .expect("the sweep runs and answers within the arm's ceiling");
     return Run {
@@ -578,7 +578,7 @@ fn start_probe() -> Run {
     let started: Instant = Instant::now();
     // What: the probe mode of the same handler, built as the command the bounded wait takes.
     // Why:  the probe reads the guest's kernel and its pool, so an answer that never comes is ended by the ceiling.
-    let mut command: Command = Command::new(binary);
+    let mut command: Command = crate::support_installed_name::handler_command(binary.as_path());
     command
         .args(crate::support_installed_name::root_mode_words())
         .arg("start-probe");
@@ -2343,7 +2343,8 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
     // The flags removed in place: the mount keeps its number, so only a fresh read sees the cleared flags.
     // What: the sweep under the change, started in a group of its own and ended with this test thread.
     // Why:  a sweep an arm's failed assertion never reached would walk the guest's pool past the run that made it.
-    let mut running_command: Command = Command::new(binary.clone());
+    let mut running_command: Command =
+        crate::support_installed_name::handler_command(binary.as_path());
     running_command
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -2406,7 +2407,8 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
             .next()
             .unwrap_or_default()
             .to_string();
-        let mut replaced_command: Command = Command::new(binary.clone());
+        let mut replaced_command: Command =
+            crate::support_installed_name::handler_command(binary.as_path());
         replaced_command
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
@@ -2471,7 +2473,8 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
         restored_line.starts_with("attached "),
         "the swap arm starts from this clone's mount standing at the slot: {restored_line}"
     );
-    let mut swapped_command: Command = Command::new(binary);
+    let mut swapped_command: Command =
+        crate::support_installed_name::handler_command(binary.as_path());
     swapped_command
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());

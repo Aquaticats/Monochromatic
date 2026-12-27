@@ -6662,6 +6662,13 @@ and every step reads the state a kill at the step before it leaves:
 - The root half also mounts the add's origin snapshot read-only at a private place for a moment
   (owner's words,
   2026-12-25).
+  Under the workstation's `zed` AppArmor profile its local rules are the repository file
+  `doc/apparmor-zed-local-rules`
+  with the checkout and account paths filled in;
+  the ZFS guest suite installs the apparmor.d `zed` profile with those rules in enforce mode,
+  starts every handler it runs through `aa-exec --profile zed`,
+  and refuses the suite when the guest logged a refusal of that profile
+  (`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`).
   The account writes the clone's local property `org.monochromatic:git-worktree-origin-snapshot-mount-request`
   with the request grammar `v1|<nonce>|<mount|unmount>|<clone GUID>|<snapshot GUID>|<snapshot creation txg>|<account>|<add pid>|<add birth>`.
   The handler proves the request against the pool and the checkout's account,
