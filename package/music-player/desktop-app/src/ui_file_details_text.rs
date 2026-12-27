@@ -85,15 +85,19 @@ pub(super) fn known_for(
     modified: &Option<String>,
     created: &Option<String>,
 ) -> KnownByTheApp {
-    let measure = screen
-        .details_target
-        .as_deref()
-        .and_then(|path| return screen.measures.get(path));
+    let measure = match screen.details_target.as_deref() {
+        Some(path) => screen.measures.get(path),
+        None => None,
+    };
+    let duration_secs = match measure {
+        Some(found) => found.duration_secs,
+        None => None,
+    };
     return KnownByTheApp {
         size_bytes,
         modified: modified.clone(),
         created: created.clone(),
-        duration_secs: measure.and_then(|found| return found.duration_secs),
+        duration_secs,
         true_peak: true_peak_text(measure.as_ref()),
         playback_level: format_playback_level(screen.details_playback_level),
     };
