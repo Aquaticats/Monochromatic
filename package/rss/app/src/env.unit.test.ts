@@ -1,8 +1,9 @@
 /**
  Regression coverage for issue 2632: `RSS_PORT` and `RSS_FETCH_INTERVAL_MS`
- accepted empty strings, zero, fractional values, and out-of-range numbers, so
- an empty port bound an ephemeral port and a zero interval froze the fetch
- cache salt at "Infinity".
+ accepted empty strings, fractional values, and out-of-range numbers, so an
+ empty port bound an ephemeral port and a zero interval froze the fetch cache
+ salt at "Infinity". Port zero is now an accepted port that asks the operating
+ system to choose a free one.
  */
 
 import { execFile, } from 'node:child_process';
@@ -44,9 +45,9 @@ const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,
 const CHILD_DEADLINE_MS = 30_000;
 
 /**
- Lowest valid TCP port number.
+ Lowest valid TCP port number, zero asking the operating system to choose one.
  */
-const LOWEST_PORT = 1;
+const LOWEST_PORT = 0;
 
 /**
  Highest valid TCP port number.
@@ -73,8 +74,13 @@ const VALID_ENV_CASES: readonly {
 }[] = [
   {
     variable: 'RSS_PORT',
-    value: '1',
+    value: String(LOWEST_PORT,),
     expectedFragment: `"PORT":${String(LOWEST_PORT,)}`,
+  },
+  {
+    variable: 'RSS_PORT',
+    value: '1',
+    expectedFragment: '"PORT":1',
   },
   {
     variable: 'RSS_PORT',
@@ -105,11 +111,6 @@ const INVALID_ENV_CASES: readonly {
     variable: 'RSS_PORT',
     value: '',
     reason: 'empty string',
-  },
-  {
-    variable: 'RSS_PORT',
-    value: '0',
-    reason: 'zero',
   },
   {
     variable: 'RSS_PORT',
