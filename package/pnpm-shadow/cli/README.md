@@ -398,7 +398,7 @@ The shared text describes the three parts,
 `126`,
 and what the kernel answers
 ([what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-refused-start)).
-A start that did not happen prints them on standard error,
+A refused start prints the parts below on standard error,
 in the order the shared text gives:
 
 - `pnpm-shadow: could not start <the program>: <what happened>`;

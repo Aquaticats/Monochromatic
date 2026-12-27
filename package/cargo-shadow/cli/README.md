@@ -1284,7 +1284,7 @@ a folder on the way to it,
 a `noexec` mount,
 or a file another process holds open for writing.
 
-A start that did not happen prints them on standard error
+A refused start prints these parts on standard error
 (see [the shared text](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-refused-start)):
 
 - `cargo-shadow: <what the check found>`,
@@ -1299,8 +1299,7 @@ Each of the other two says its own parts in its own README:
 `package/pnpm-shadow/cli/README.md` and `package/search-shadow/cli/README.md`.
 A sentence about a sibling's output has no check behind it in this crate,
 so none is kept here.
-`126` is the shell's convention for a program that was found and could not be started,
-and every site of the shadow mode that reports a refused start returns it and prints that part,
+Every site of the shadow mode that reports a refused start returns `126` and prints that part,
 so a script that keys on a status reads a start that did not happen as one
 (`src/refused_start.rs`).
 A message that is not a start's keeps its own words and its own status.
