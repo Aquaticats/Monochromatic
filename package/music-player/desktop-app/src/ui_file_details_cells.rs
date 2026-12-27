@@ -47,7 +47,7 @@ pub(super) const BELOW_TEXT_LIMIT_CHARS: usize = 256;
 const LABEL_WIDTH_PROBE: &str = "Encoder settings";
 /// A safe upper width for one ASCII glyph at the body size,
 /// so a short value needs no shaping call.
-const ASCII_GLYPH_MAX_PX: f32 = 16.0;
+const ASCII_GLYPH_MAX_PX: f32 = 14.0;
 /// A safe lower width for one glyph,
 /// so a value clearly wider than its cell needs no shaping call.
 const GLYPH_MIN_PX: f32 = 2.0;
