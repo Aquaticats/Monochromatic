@@ -84,14 +84,18 @@ and 4 lost their mend in a later change.
   (D184,
   `a84bb32c485`).
   The package that starts and watches programs is left to the Git tool's session (7329).
+- The helpers those tests wait with are one package for tests,
+  `package/waiting-in-tests/core-rust`
+  (`8c1b140453a`).
 - Being worked on (**Written by Claude**):
-  the run on Windows and the Mac tests only the app,
-  so the changed Windows and Mac tests of those packages are on `main` and have run on neither system.
-  `ci/music-player-tests-on-windows-and-mac-the-packages-of-the-app-too` lets that run test the packages too;
-  its first green run proves them.
-- Being worked on (**Written by Claude**):
-  the helpers those tests wait with move from their copies into one package for tests,
-  on `refactor/waiting-in-tests-one-package-for-the-waits-of-rust-tests`.
+  `ci/music-player-tests-on-windows-and-mac-the-packages-of-the-app-too` lets the run on Windows and the Mac
+  test the packages the app is built from as well.
+  All eighteen pass on Windows.
+  On the Mac one fails:
+  on a FAT drive a song does not come back from the trash (`package/trash-and-put-back`);
+  it stays in the trash,
+  and its cause is being looked for.
+  The branch also mends an answer of `package/debounced-folder-watch` that the player does not use.
 - Being worked on:
   File details shows every tag and every fact of a song
   ([D188](../../package/music-player/design/decisions.md)).
@@ -114,6 +118,30 @@ and 4 lost their mend in a later change.
 - When both are on `main`:
   release 0.2.1-alpha.4,
   then the owner's phone and computer (D187).
+- After 0.2.1-alpha.4:
+  UniFFI comes from its makers again and no longer from a copy of our own.
+  The owner on 2026-12-26:
+  "We don't need our own copy of uniffi since upstream merged our pr,
+  right?"
+  The copy's only commit is [upstream's pull request 3130](https://github.com/mozilla/uniffi-rs/pull/3130),
+  merged on 2026-12-21.
+  No release holds it yet,
+  so the three pins in `rust-catalog.toml` go to a commit of upstream's `main`
+  (**Written by Claude**).
+  Being worked on,
+  on `fix/uniffi-kotlin-jni-a-closed-object-refuses-calls-instead-of-reading-freed-memory`.
+- On the same branch:
+  in the Kotlin code UniFFI generates,
+  a method called on a closed object reads freed memory instead of failing,
+  also in upstream's newest code.
+  A test for the new File details dialog found it on 2026-12-26.
+  The app keeps itself from such a call.
+  A patch and a text for upstream are prepared;
+  nothing is sent before the owner has read the text.
+- Being written down:
+  why Symphonia refuses some WebM and Matroska files that FFmpeg reads,
+  on `docs/troubleshooting-symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid`.
+  The player lists neither ending.
 - With the CI session:
   the checks of the Android app at GitHub
   ([what was measured](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).

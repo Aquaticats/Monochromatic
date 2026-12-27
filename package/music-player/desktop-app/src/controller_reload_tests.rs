@@ -326,7 +326,7 @@ fn a_playing_file_that_is_replaced_goes_on_at_the_same_place_with_the_new_audio_
         !announced.contains(&Seen::Position(0.0)),
         "the seek bar does not flash to zero"
     );
-    let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while rig.controller.pending_peak.is_some() {
         rig.controller.poll_pending_peak();
         assert!(
@@ -474,7 +474,7 @@ fn an_unchanged_file_is_not_loaded_again() {
 fn the_peak_and_the_gain_follow_the_new_file() {
     let mut rig = Rig::new("gain", true);
     rig.play_to(0.5);
-    let first_peak_deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let first_peak_deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while !rig.updates().contains(&Seen::Peak) {
         rig.controller.poll_pending_peak();
         assert!(
@@ -492,7 +492,7 @@ fn the_peak_and_the_gain_follow_the_new_file() {
     rig.replace(3, 440.7, 32_700.0);
     rig.controller.reload_current_when_its_file_changed();
     rig.flush();
-    let new_peak_deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let new_peak_deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while rig
         .updates()
         .iter()

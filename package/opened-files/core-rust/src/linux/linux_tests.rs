@@ -39,7 +39,8 @@ use zbus::connection::Builder;
 use zbus::fdo::RequestNameFlags;
 
 use super::*;
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
+use monochromatic_waiting_in_tests::wait_until;
 
 /// How long a stalled holder is allowed to hold up a start in the tests that check the bound.
 const STALL_BOUND: Duration = Duration::from_millis(500);
@@ -230,18 +231,6 @@ fn holder_that_never_answers(
         calls,
         answers,
     );
-}
-
-/// Waits until the holder has received at least one call.
-fn wait_for_a_call(
-    calls: &AtomicUsize,
-    what: &str,
-) {
-    let deadline = Instant::now() + A_HANG;
-    while calls.load(Ordering::SeqCst) == 0 {
-        assert!(Instant::now() < deadline, "{what}: the holder got no call");
-        std::thread::sleep(Duration::from_millis(20));
-    }
 }
 
 #[test]
@@ -542,7 +531,9 @@ fn a_holder_that_does_not_answer_ends_at_the_bound_and_the_start_goes_on_alone()
         let started = hand_over_on(&address, APP, &song, STALL_BOUND);
         let _ = ended_tx.send((matches!(started, Started::Alone), started_at.elapsed()));
     });
-    wait_for_a_call(&calls, "the Open call");
+    wait_until("the holder got the Open call", || {
+        return calls.load(Ordering::SeqCst) > 0;
+    });
     let (alone, elapsed) = ended_rx
         .recv_timeout(A_HANG)
         .expect("the call ends since the holder never answers");
@@ -570,7 +561,9 @@ fn a_holder_that_does_not_answer_activate_ends_at_the_bound_and_the_start_goes_o
         let started = hand_over_on(&address, APP, &[], STALL_BOUND);
         let _ = ended_tx.send((matches!(started, Started::Alone), started_at.elapsed()));
     });
-    wait_for_a_call(&calls, "the Activate call");
+    wait_until("the holder got the Activate call", || {
+        return calls.load(Ordering::SeqCst) > 0;
+    });
     let (alone, elapsed) = ended_rx
         .recv_timeout(A_HANG)
         .expect("the activation ends since the holder never answers");

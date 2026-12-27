@@ -5,7 +5,7 @@ use crate::command::{
     Command,
     Update,
 };
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
 use std::io::{
     ErrorKind,
     Read,

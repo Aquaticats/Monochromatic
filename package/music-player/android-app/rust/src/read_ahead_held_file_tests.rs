@@ -39,7 +39,7 @@ use std::time::{
 };
 
 /// How long a test waits for something that has to come.
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
 use truepeak_core::{
     Policy,
     ReadAt,

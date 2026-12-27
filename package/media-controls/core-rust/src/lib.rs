@@ -38,9 +38,6 @@ mod media_controls_thread;
 /// which the crate answers itself.
 #[cfg(target_os = "macos")]
 mod the_position_command_of_the_mac;
-/// Holds the one hang limit the tests wait under.
-#[cfg(test)]
-pub(crate) mod time_limits_for_tests;
 /// Which request a press stands for.
 mod what_a_press_asks_for;
 /// The words of `playwire`,

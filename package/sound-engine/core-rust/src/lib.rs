@@ -340,6 +340,3 @@ pub use self::ring_producer_records::{
 #[cfg(all(test, unix))]
 #[path = "ring_producer_speed_tests.rs"]
 mod ring_producer_speed_tests;
-/// The one hang limit every test waits under.
-#[cfg(test)]
-mod time_limits_for_tests;

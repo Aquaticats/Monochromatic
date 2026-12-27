@@ -90,7 +90,7 @@ const WAV_HEADER_BYTES: u32 = 44;
 /// The same figure and reason as the crate's own tests:
 /// it only ends a test that would wait for ever,
 /// so it says nothing about how fast the player is.
-const A_HANG: Duration = Duration::from_secs(300);
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// What:
 /// Pause between two looks at the screen or the log.

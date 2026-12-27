@@ -48,9 +48,9 @@ fn keys_are_known_by_their_letters() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('tenths stay between one and ten', () => ...);
+/// test('twelfths stay on the page', () => ...);
 /// ```
 #[test]
-fn tenths_stay_between_one_and_ten() {
-    assert_eq!([-5, 1, 7, 300].map(tenths), [1, 1, 7, 10]);
+fn twelfths_stay_on_the_page() {
+    assert_eq!([-5, 1, 7, 300].map(twelfths), [1, 1, 7, WHOLE_PAGE]);
 }

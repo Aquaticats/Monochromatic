@@ -1,0 +1,41 @@
+[package]
+name = "monochromatic-dash-layout"
+version = "0.1.0"
+authors = ["Aquaticat"]
+categories = ["graphics"]
+edition = "2024"
+homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/dash-layout/core-rust"
+include = [
+  "src/**/*.rs",
+  "Cargo.toml",
+  "Cargo.lock",
+  "README.md",
+  "LICENSES/*.txt",
+]
+keywords = ["dash", "line", "chart", "graph"]
+license = "LGPL-3.0-or-later"
+publish = false
+readme = "README.md"
+repository = "https://github.com/Aquaticats/Monochromatic.git"
+description = "Lays out the dashes of a line so that no peak and no valley falls into a gap, one point at a time."
+
+[lints.clippy]
+complexity = { level = "allow", priority = -1 }
+disallowed_methods = "deny"
+implicit_return = "deny"
+needless_return = "allow"
+shadow_reuse = "deny"
+shadow_same = "deny"
+shadow_unrelated = "deny"
+
+[lib]
+name = "monochromatic_dash_layout"
+path = "src/lib.rs"
+
+[dev-dependencies]
+# Fails a test when time grows much faster than the input.
+monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-input-size/core-rust", version = "=0.1.0" }
+
+# Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
+# Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
+[workspace]

@@ -35,6 +35,7 @@ name = "monochromatic-fs-id"
 version = "0.1.0"
 dependencies = [
  "monochromatic-mounted-volumes",
+ "monochromatic-waiting-in-tests",
  "rustix",
  "tracing",
  "winapi-util",
@@ -47,6 +48,10 @@ dependencies = [
  "libc",
  "windows-sys 0.101.0",
 ]
+
+[[package]]
+name = "monochromatic-waiting-in-tests"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "pin-project-lite"

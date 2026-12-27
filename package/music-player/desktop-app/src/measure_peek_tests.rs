@@ -104,7 +104,7 @@ fn cached_exact_decision_supplies_the_peak_and_its_length() {
         duration_secs: 3.5,
     };
     cache.upsert_path(&track, decision);
-    let hang = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let hang = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while cache.get_path(&track).is_none() {
         assert!(
             std::time::Instant::now() < hang,

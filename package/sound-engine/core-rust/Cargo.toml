@@ -24,6 +24,10 @@ description = "The sound engine of the music players: the output's underrun mete
 name = "monochromatic_sound_engine"
 path = "src/lib.rs"
 
+[dev-dependencies]
+# The hang limit and waits every test uses (package/waiting-in-tests/core-rust).
+monochromatic-waiting-in-tests = { path = "../../waiting-in-tests/core-rust", version = "=0.1.0-alpha.1" }
+
 [target.'cfg(unix)'.dev-dependencies]
 # The measurement of the meter's reporting path (`src/audio_meter_speed_tests.rs`). This crate goes to no registry, so it can depend on it.
 monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-input-size/core-rust", version = "=0.1.0" }

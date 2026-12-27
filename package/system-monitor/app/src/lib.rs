@@ -13,10 +13,14 @@
 //!   the options the program accepts
 //! - `history.rs`:
 //!   the last readings of every line
+//! - `what_was_read.rs`:
+//!   the readings of a second,
+//!   and all that are kept
 //! - `thinning.rs`:
 //!   the moments worth a point
 //! - `scale.rs`:
-//!   the number at the top of a graph
+//!   the number at the top of a graph,
+//!   and where a value stands
 //! - `amounts.rs`:
 //!   numbers as text
 //! - `path_text.rs`:
@@ -36,8 +40,15 @@
 //!   why graphs cannot be merged and lines cannot be added up
 //! - `shown_line.rs`:
 //!   how a graph shows its lines
+//! - `values_of_a_graph.rs`:
+//!   what a graph shows at a moment,
+//!   and the end of its scale
+//! - `dashed_outline.rs`:
+//!   lines with dashes
 //! - `drawing.rs`:
 //!   the outlines of a graph
+//! - `limit_line.rs`:
+//!   how close a graph is to a limit
 //! - `merging.rs`:
 //!   merging graphs and taking them apart
 //! - `arranging.rs`:
@@ -60,12 +71,14 @@
 //! - `what_the_pointer_does.rs`:
 //!   clicks,
 //!   drags and boxes
+//! - `words_for_hidden_graphs.rs`:
+//!   the sentence about graphs that were hidden
 //! - `what_the_menu_does.rs`:
 //!   the commands for selected graphs
 //! - `what_a_key_does.rs`:
 //!   the keyboard
-//! - `older_settings.rs`:
-//!   layouts of an earlier test build
+//! - `graphs_in_percent.rs`:
+//!   settings files of version 0.1.0
 //! - `settings.rs`:
 //!   what is kept between two starts
 //! - `settings_text.rs`:
@@ -119,6 +132,8 @@ mod arrangement;
 mod arranging;
 /// The options the program accepts.
 mod command_line;
+/// Lines with dashes.
+mod dashed_outline;
 /// What the pointer is in the middle of.
 mod doing;
 /// The outlines of a graph.
@@ -141,6 +156,8 @@ mod generated;
 mod gpu_device;
 /// Titles and names of lines.
 mod graph_names;
+/// Settings files of version 0.1.0.
+mod graphs_in_percent;
 /// The past readings.
 mod history;
 /// Every line that was ever read.
@@ -149,6 +166,8 @@ mod known_lines;
 mod launcher;
 /// The license notices the program carries.
 mod licenses;
+/// How close a graph is to a limit.
+mod limit_line;
 /// Lines and readings for tests.
 #[cfg(test)]
 mod lines_for_tests;
@@ -156,8 +175,6 @@ mod lines_for_tests;
 mod merging;
 /// The state of the program.
 mod monitor;
-/// Layouts of an earlier test build.
-mod older_settings;
 /// The graphs,
 /// the selection and the way back.
 mod page;
@@ -189,6 +206,8 @@ mod thinning;
 mod time_span;
 /// What lies at a place of the page.
 mod under_the_pointer;
+/// The values of a graph and the end of its scale.
+mod values_of_a_graph;
 /// The texts of a graph.
 mod what_a_graph_says;
 /// The keyboard.
@@ -202,6 +221,8 @@ mod what_the_menu_does;
 /// Clicks,
 /// drags and boxes.
 mod what_the_pointer_does;
+/// The readings that are kept.
+mod what_was_read;
 /// The window.
 mod window;
 /// What the window asks for each second.
@@ -214,6 +235,8 @@ mod window_page;
 mod window_settings;
 /// The state with the rows the window follows.
 mod window_state;
+/// The sentence about graphs that were hidden.
+mod words_for_hidden_graphs;
 
 // `pub use` hands an item on under this crate's own name, like `export { ... } from`.
 /// What the command line can ask for.
