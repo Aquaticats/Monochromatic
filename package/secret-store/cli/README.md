@@ -369,6 +369,14 @@ that is the one that starts.
   because the service is already in reach there.
   `podman build` gets the same in every step,
   and nothing of `secret` stays in the finished image.
+  The image's own list of certificates is used when it has one,
+  also when that list is a link as on Arch,
+  Fedora and Alpine;
+  without one the list of this computer counts.
+  A container without `/etc/hosts` or `/etc/resolv.conf`,
+  such as one started with `podman run --no-hosts`,
+  still gets the stand-ins,
+  with an empty file in place of the missing one.
 - No website can be reached from a container:
   `echo $CONTAINERS_CONF_OVERRIDE` shows whether you name settings of your own to Podman.
   Those stay as they are,

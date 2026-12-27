@@ -557,35 +557,67 @@ fn write_lists(
     folder: &Path,
     lists: &TheTwoLists,
 ) -> Result<(), String> {
-    for (name, contents) in [
-        (OURS_FILE, lists.ours.as_slice()),
-        (ALL_AND_OURS_FILE, lists.all_and_ours.as_slice()),
-    ] {
-        let path: PathBuf = folder.join(name);
-        // What:
-        // `fetch_add` takes one number for this file and leaves the next for another write.
-        // Why:
-        // The temporary file must not collide with one that another container is writing.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const number = nextTemporaryNumber++;
-        // ```
-        let number: u64 = NEXT_TEMPORARY_NUMBER.fetch_add(1, Ordering::Relaxed);
-        let temporary_name: String = format!(".{name}.new-{}-{number}", std::process::id());
-        let temporary: PathBuf = folder.join(temporary_name);
-        write_in_one_step(
-            &path,
-            &temporary,
-            contents,
-            Access {
-                mode: 0o644,
-                group: None,
-            },
-        )
-        .map_err(|problem| return format!("{} cannot be written: {problem}", path.display()))?;
-    }
+    let _ours: PathBuf = write_a_file_in_the_folder(folder, OURS_FILE, &lists.ours)?;
+    let _all_and_ours: PathBuf =
+        write_a_file_in_the_folder(folder, ALL_AND_OURS_FILE, &lists.all_and_ours)?;
     return Ok(());
+}
+
+/// What:
+/// Makes an empty file in the folder with the certificates.
+/// Why:
+/// A container without names or hosts still gets its door,
+/// with an empty file in place of the missing one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function makeEmptyFileInTheFolder(folder: string, name: string): string
+/// ```
+pub fn make_empty_file_in_the_folder(
+    folder: &Path,
+    name: &str,
+) -> Result<PathBuf, String> {
+    return write_a_file_in_the_folder(folder, name, &[]);
+}
+
+/// What:
+/// Writes one file in the folder under a temporary name and moves it into place at once.
+/// Why:
+/// Another container can read the folder at any moment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeAFileInTheFolder(folder: string, name: string, contents: Uint8Array): string
+/// ```
+fn write_a_file_in_the_folder(
+    folder: &Path,
+    name: &str,
+    contents: &[u8],
+) -> Result<PathBuf, String> {
+    let path: PathBuf = folder.join(name);
+    // What:
+    // `fetch_add` takes one number for this file and leaves the next for another write.
+    // Why:
+    // The temporary file must not collide with one that another container is writing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const number = nextTemporaryNumber++;
+    // ```
+    let number: u64 = NEXT_TEMPORARY_NUMBER.fetch_add(1, Ordering::Relaxed);
+    let temporary_name: String = format!(".{name}.new-{}-{number}", std::process::id());
+    let temporary: PathBuf = folder.join(temporary_name);
+    write_in_one_step(
+        &path,
+        &temporary,
+        contents,
+        Access {
+            mode: 0o644,
+            group: None,
+        },
+    )
+    .map_err(|problem| return format!("{} cannot be written: {problem}", path.display()))?;
+    return Ok(path);
 }
 
 /// What:

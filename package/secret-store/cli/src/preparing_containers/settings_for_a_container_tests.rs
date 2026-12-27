@@ -454,6 +454,71 @@ fn the_list_of_the_image_or_of_this_computer() {
     );
 }
 
+/// A missing names or hosts file is replaced by an empty one in the certificate folder.
+#[test]
+fn a_missing_names_or_hosts_file_gets_an_empty_one() {
+    for kind in ["hosts-missing", "names-missing", "both-missing"] {
+        let trial = trial(&format!("settings-{kind}"));
+        let mut mounts: Vec<String> = Vec::new();
+        if kind != "hosts-missing" && kind != "both-missing" {
+            mounts.push(format!(
+                r#"{{ "destination": "/etc/hosts", "type": "bind", "source": "{}" }}"#,
+                trial.hosts.display()
+            ));
+        }
+        if kind != "names-missing" && kind != "both-missing" {
+            mounts.push(format!(
+                r#"{{ "destination": "/etc/resolv.conf", "type": "bind", "source": "{}" }}"#,
+                trial.names.display()
+            ));
+        }
+        let input: String = format!(
+            r#"{{ "process": {{ "env": ["GH_TOKEN={}"] }}, "root": {{ "path": "rootfs" }}, "mounts": [{}], "linux": {{ "namespaces": [{}] }} }}"#,
+            stand_in(),
+            mounts.join(", "),
+            ITS_OWN,
+        );
+        let (output, log) = change(&trial, &input);
+        assert!(log.is_empty(), "{kind}: {log:?}");
+        let config: Value =
+            serde_json::from_slice(&output.expect("is changed")).expect("is JSON");
+        let folder = PathBuf::from(
+            mount_at(&config, "/dev/secret-store").expect("is mounted")["source"]
+                .as_str()
+                .expect("is a path"),
+        );
+        let hooks = config["hooks"]["createRuntime"]
+            .as_array()
+            .expect("is a list");
+        let args: Vec<String> = hooks
+            .last()
+            .expect("has a hook")["args"]
+            .as_array()
+            .expect("is a list")
+            .iter()
+            .map(|one| return one.as_str().expect("is text").to_owned())
+            .collect();
+        let names = PathBuf::from(&args[args.iter().position(|one| return one == "--names").expect("names") + 1]);
+        let hosts = PathBuf::from(&args[args.iter().position(|one| return one == "--hosts").expect("hosts") + 1]);
+        assert!(names.is_file(), "{kind}: names exists");
+        assert!(hosts.is_file(), "{kind}: hosts exists");
+        if kind == "hosts-missing" || kind == "both-missing" {
+            assert_eq!(fs::read(&hosts).expect("reads"), b"", "{kind}");
+            assert_eq!(hosts.parent(), Some(folder.as_path()), "{kind}");
+        }
+        if kind == "names-missing" || kind == "both-missing" {
+            assert_eq!(fs::read(&names).expect("reads"), b"", "{kind}");
+            assert_eq!(names.parent(), Some(folder.as_path()), "{kind}");
+        }
+        if kind == "hosts-missing" {
+            assert_eq!(names, trial.names);
+        }
+        if kind == "names-missing" {
+            assert_eq!(hosts, trial.hosts);
+        }
+    }
+}
+
 /// A later failure of one container keeps the folder shared with another.
 #[test]
 fn a_later_failure_keeps_the_shared_folder() {

@@ -144,7 +144,7 @@ use crate::starting_programs::settings_for_programs::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ALL_AND_OURS_IN_THE_CONTAINER, FOLDER_IN_THE_CONTAINER, OURS_IN_THE_CONTAINER, folderBase, listsForAnImage, makeFolderWithLists } from './certificate_lists_for_a_container.ts';
+/// import { ALL_AND_OURS_IN_THE_CONTAINER, FOLDER_IN_THE_CONTAINER, OURS_IN_THE_CONTAINER, folderBase, listsForAnImage, makeEmptyFileInTheFolder, makeFolderWithLists } from './certificate_lists_for_a_container.ts';
 /// ```
 use crate::preparing_containers::certificate_lists_for_a_container::{
     ALL_AND_OURS_IN_THE_CONTAINER,
@@ -152,6 +152,7 @@ use crate::preparing_containers::certificate_lists_for_a_container::{
     OURS_IN_THE_CONTAINER,
     folder_base,
     lists_for_an_image,
+    make_empty_file_in_the_folder,
     make_folder_with_lists,
 };
 
@@ -179,6 +180,18 @@ const SMALL_SECRET_FILE: u64 = 64 * 1024;
 /// ```
 const NAMES_FILE: &str = "/etc/resolv.conf";
 const HOSTS_FILE: &str = "/etc/hosts";
+
+/// What:
+/// The names of the empty files in the folder with the certificates.
+/// Why:
+/// A container without names or hosts gets these in place of the missing ones.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const EMPTY_NAMES_FILE = 'empty-resolv.conf', EMPTY_HOSTS_FILE = 'empty-hosts';
+/// ```
+const EMPTY_NAMES_FILE: &str = "empty-resolv.conf";
+const EMPTY_HOSTS_FILE: &str = "empty-hosts";
 
 /// What:
 /// What the settings of a container are changed around.
@@ -445,19 +458,21 @@ fn read_a_small_file(
 
 /// What:
 /// The source of one file that Podman mounts into the container.
+/// `None` means that the container has no such file.
 /// Why:
-/// The door gives the container's own settings for names and hosts to the program outside.
+/// The door gives the container's own settings for names and hosts to the program outside,
+/// or an empty file when it has none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function aFileOfTheContainer(config: any, bundle: string, root: string, destination: string): string
+/// function aFileOfTheContainer(config: any, bundle: string, root: string, destination: string): string | undefined
 /// ```
 fn a_file_of_the_container(
     config: &Value,
     bundle: &Path,
     root: &Path,
     destination: &str,
-) -> Result<PathBuf, String> {
+) -> Option<PathBuf> {
     let mut source: Option<PathBuf> = None;
     if let Some(mounts) = config.get("mounts").and_then(Value::as_array) {
         for mount in mounts {
@@ -478,11 +493,9 @@ fn a_file_of_the_container(
         None => root.join(destination.trim_start_matches('/')),
     };
     if !found.is_file() {
-        return Err(format!(
-            "the container has no {destination} file for its network settings"
-        ));
+        return None;
     }
-    return Ok(found);
+    return Some(found);
 }
 
 /// What:
@@ -677,17 +690,32 @@ pub fn settings_for_one_container(
         }
     }
     let network: Network = network_of(&config, around.look_in_run_secrets)?;
-    let names_hosts: Option<(PathBuf, PathBuf)> = if network == Network::ItsOwn {
-        Some((
-            a_file_of_the_container(&config, bundle, &root, NAMES_FILE)?,
-            a_file_of_the_container(&config, bundle, &root, HOSTS_FILE)?,
-        ))
-    } else {
-        None
-    };
+    let names_hosts_in_the_container: Option<(Option<PathBuf>, Option<PathBuf>)> =
+        if network == Network::ItsOwn {
+            Some((
+                a_file_of_the_container(&config, bundle, &root, NAMES_FILE),
+                a_file_of_the_container(&config, bundle, &root, HOSTS_FILE),
+            ))
+        } else {
+            None
+        };
     let lists = lists_for_an_image(&root, &around.ours_list, &around.computer_list)?;
     let port: u16 = service_port()?;
     let folder: PathBuf = make_folder_with_lists(&around.folder_base, &lists)?;
+    let names_hosts: Option<(PathBuf, PathBuf)> = match names_hosts_in_the_container {
+        Some((names, hosts)) => {
+            let names: PathBuf = match names {
+                Some(path) => path,
+                None => make_empty_file_in_the_folder(&folder, EMPTY_NAMES_FILE)?,
+            };
+            let hosts: PathBuf = match hosts {
+                Some(path) => path,
+                None => make_empty_file_in_the_folder(&folder, EMPTY_HOSTS_FILE)?,
+            };
+            Some((names, hosts))
+        }
+        None => None,
+    };
     let certificates = CertificateFiles {
         ours: OURS_IN_THE_CONTAINER.to_owned(),
         all_and_ours: ALL_AND_OURS_IN_THE_CONTAINER.to_owned(),
