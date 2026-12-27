@@ -86,8 +86,8 @@ a single watched Source Root and broad codec coverage.
    Shuffle the folder shuffles it.
    Shuffle all spans the whole queue,
    shuffled.
-   In order stops at the end of the folder (D2:
-  "In order = play to the end of the folder and stop"):
+   In order stops at the end of the folder
+   ([D2](../design/decisions.md#d2-the-mode-control-also-defines-end-of-folder-behaviour)):
    the player pauses with the first track of the folder loaded,
    and Play starts the folder again.
    No later decision supersedes D2 or D6.
@@ -461,16 +461,13 @@ so that a drive that is gone does not open the folder that lists every drive.
 
 ## A folder being read for the first time
 
-While a folder is read for the first time without a saved list,
-the window lists the songs found so far as soon as the walk reports them,
-and again each time their number has doubled,
-or when the walk waits for a folder so rows are not kept back.
-The folder a person is looking at stays on the screen when more rows arrive.
-A row pressed during the walk plays at once;
-while no track is loaded the transport stays off.
-The first rows of an imitated distant share appeared after 2.7,
-2.8 and 6.5 seconds;
-the cause of the last time is not known.
+While a folder without a saved list is read for the first time,
+the songs found so far appear in the window while the walk goes on,
+also when the walk waits for a folder,
+and a pressed row plays at once.
+[D157](../design/decisions.md#d157-what-the-desktop-window-shows-while-a-folder-is-walked-for-the-first-time-2026-12-24)
+records the rest,
+including the measured wait on an imitated distant share.
 
 ## Songs and folders opened from outside
 
@@ -603,15 +600,12 @@ and `music-player` takes any number of songs and folders there.
   with `LSHandlerRank` `Alternate` (Written by Claude),
   so Finder's Open With and a drop on the Dock icon offer the running player;
   `src/playback_tests.rs` keeps the plist's types equal to `AUDIO_EXTENSIONS`.
-  The plist refers only to types macOS itself declares:
-  macOS already maps `.flac` to `org.xiph.flac` and `.ogg`,
-  `.oga` and `.opus` to
-  `org.xiph.ogg-audio`,
-  so no imported type is declared.
+  The plist refers only to types macOS itself declares,
+  listed under "macOS" in the [plan](../design/plan-songs-opened-from-a-file-manager.md#macos).
   After Slint makes its event loop and before the app runs,
   `songs_from_a_later_start::listen_for_files_opened_in_finder` (Written by Claude)
   adds the method to winit's delegate class through
-  [`opened-files`](../../opened-files/core-rust/README.md);
+  [`opened-files`](../../opened-files/core-rust/README.md#on-macos);
   the method hands the file addresses' path bytes to the same delivery state as on Linux,
   so a song,
   a folder,
@@ -623,28 +617,10 @@ and `music-player` takes any number of songs and folders there.
   2026-12-25,
   Written by Claude)
   built and ad-hoc signed the bundle,
-  installed it in `/Applications` and registered it with `lsregister`.
-  `open -a` while closed and while running,
-  three songs at once,
-  a folder,
-  one song from each of two folders,
-  a name with spaces,
-  an umlaut and CJK letters,
-  and `open <song>` without `-a` after the runner set the default WAV handler
-  all reached the player through `application:openURLs:`;
-  `lsregister -dump` listed the claimed audio and folder UTIs and their `Alternate` rank.
-  Two pictures from that trial are beside the plan:
-  [a song opened while closed](../design/mac-opens-songs-one-song.png) and
-  [one song from each of two folders](../design/mac-opens-songs-common-folder.png);
-  both show only the player and the invented names.
-  The runner had no sound device:
-  the log says `the sound output did not open` with `Sample rate 44100 Hz is not supported`,
-  and the window shows `No sound output` while the chosen song is still selected and
-  `now playing emitted` names it.
-  A song with `ü` in its name was chosen and then let go again:
-  macOS hands the letter over in two parts,
-  the disk stores it as one,
-  and the player compares names byte by byte.
+  installed it in `/Applications` and registered it with `lsregister`,
+  and showed `application:openURLs:` reaching the player for the cases and with the two pictures
+  in [the plan's macOS trial](../design/plan-songs-opened-from-a-file-manager.md#macos);
+  the runner had no sound device and showed `No sound output`.
   Not yet shown on the Mac:
   Finder itself with a signed and notarized bundle,
   a drop on the Dock icon,
@@ -721,22 +697,8 @@ These words are proposed and not decided.
 
 ## Flatpak
 
-Installed from the player's own repository or from the released single file,
-it is updated by `flatpak update`:
-
-```sh
-flatpak install --user https://music-player-flatpak.aquaticat.workers.dev/music-player.flatpakref
-flatpak install --user dev.monochromatic.musicplayer.flatpak
-```
-
-The single file carries the repository's address,
-the runtime repository and the public signing key:
-installing it does not need the repository to answer,
-and `flatpak update` later brings newer releases from it.
-Both start with `flatpak run dev.monochromatic.musicplayer`,
-and the runtime comes from Flathub.
-The installation gives the player the Music folder permission from the start,
-and the manifest lets it ask the system about drives so an eject lets go of them.
+The player installs as a Flatpak from [the package README's install steps](../README.md#install);
+the installed app starts with `flatpak run dev.monochromatic.musicplayer`.
 
 Each release adds its build to the repository
 ([how it is run](../../../doc/runbook/music-player-flatpak-repository.md)).
@@ -1697,16 +1659,7 @@ so a pulled-out output and a changed default output ask for the priority again w
 
 ### Installing with the setup file
 
-Download `music-player-<version>-windows-x64-setup.exe`,
-or `music-player-<version>-windows-arm64-setup.exe` on an arm64 PC,
-from the release assets and run it once.
-It installs for the current account only and asks no rights question;
-Windows warns that it does not know the publisher,
-so choose **More info** and **Run anyway**.
-No program starts with Windows.
-Afterwards Music Player is in the Start menu,
-under **Open with** and in **Default apps**,
-and Windows' media panel names it.
+[The package README](../README.md#windows) gives the install steps and what the setup adds and removes.
 The setup file is built from `windows/music-player.iss` with Inno Setup;
 its name,
 version,
@@ -1762,7 +1715,8 @@ rustc finds the Visual Studio installation through vswhere.
   the nightly pinned in the repository `chromapm.lock.json`,
   and `cmake` (4.x is fine).
 - No LLVM and no PATH change are needed;
-  earlier versions of this package required LLVM's `bin` on PATH for `lld-link.exe`.
+  [the linker decision](../../../doc/decision/music-player-windows-linkers.md)
+  records the earlier `lld-link.exe` pin and what was measured.
 - Run `pants --no-pantsd export-codegen //package/music-player/desktop-app:build` (release) or `:test` (needs `cargo-nextest`).
   The output is `target\release\music-player.exe`.
 
@@ -2212,20 +2166,16 @@ Selecting another Settings row from the wide list leaves the Text size page for 
 The summary line under the row says `Default sizes` while all four are at their defaults and `Custom sizes` otherwise,
 and follows every change at once.
 
-The Playback group is one switch row in the same 72 px form:
-the `autoplay` icon circle,
-the title Auto-play on select,
-one supporting line that states what selecting does,
-and a Material 3 switch (52 by 32 px,
-a 24 px thumb).
+The Playback group is one switch row in the same 72 px form,
+Auto-play on select;
+[D129](../design/decisions.md#d129-auto-play-on-select-a-setting-that-brings-back-play-on-select-default-off-2026-10-14)
+records its icon circle,
+supporting line and switch measures.
 Click,
 Space and Enter toggle it in place and save `auto_play_on_select` at once;
 it opens no editor,
 is never a selected row,
 and in the wide form the detail pane keeps the selected template's editor.
-The state is shown by the thumb position,
-the track fill (the accent when on,
-the canvas with an outline border when off) and the check or cross mark in the thumb.
 The keyboard position reaches the row as the last stop of the list (Down and End),
 with the focus ring of the group corners.
 Under 300 px of row width,
@@ -2233,13 +2183,8 @@ which is the list pane of a window between 600 and about 910 px,
 the switch sits under the supporting line and the text wraps;
 `AutoPlaySwitch` in `ui/settings.slint` draws the switch for both places.
 
-The row icons are Material Symbols Outlined (weight 400,
-grade 0,
-24 px,
-unfilled) `queue_music` and `play_circle` from [google/material-design-icons][material-icons],
-commit `49d4db35df873165d6bd6ba09b063c7dafbac2f4`
-(`symbols/web/queue_music/materialsymbolsoutlined/queue_music_24px.svg` and
-`symbols/web/play_circle/materialsymbolsoutlined/play_circle_24px.svg`).
+The row icons are Material Symbols Outlined `queue_music` and `play_circle`,
+listed with their source in [the package's third-party icons list](../README.md#third-party-icons).
 They are embedded as Slint `Path` commands in `ui/settings.slint`,
 with no icon font and no network access at run time.
 The SVG files use a `viewBox` of `0 -960 960 960`;
@@ -2248,16 +2193,12 @@ the embedded data is the same outline moved onto a 24 by 24 grid
 `L`,
 `Q` and `Z` commands,
 with a matching `viewbox` of 24.
-The files close each contour with a line back to its start before `Z`,
-which Slint's femtovg renderer draws as a wrong shape (the three bars of `queue_music` became one blob),
-so that redundant line is dropped;
-a test pins the form of the data.
-The icons are licensed under the Apache License 2.0.
-The text is `LICENSES/Apache-2.0.txt` in this package,
+Each contour drops the line back to its start before `Z` for the Slint femtovg defect in
+[the femtovg note](../../../doc/troubleshooting/slint-femtovg-path-closing-line-before-z.md),
+and a test pins the form of the data.
+Their license text is `LICENSES/Apache-2.0.txt` in this package,
 next to the font license,
 and the same file sits at the repository root.
-
-[material-icons]: https://github.com/google/material-design-icons
 
 ## Text size
 
@@ -2555,7 +2496,8 @@ The result list's scrollbar track starts where the rounded shape ends.
 The matcher,
 ranking,
 results and indexes live in the shared [`search-core`](../search-core) crate,
-which the desktop app depends on by path.
+which the desktop app depends on by path;
+[the package README](../README.md#shared-search-core) describes the crate's shared parts.
 The shared crate holds the whole-index `search_index.rs` and the immutable-parts `search_index_parts.rs`.
 The desktop service uses `SearchIndexParts`.
 Each part stores display paths and normalized titles in one shared text buffer with end offsets
@@ -2920,10 +2862,10 @@ as a browser does for a text input;
 the Search query field has no ring of its own,
 because its caret already shows where the typing goes.
 
-The ring is the pair Firefox paints for `:focus-visible`,
-hugging the element instead of its bounding box:
-a 2 px ring in the `primary` role flush against the element's edge and a 1 px ring in the `on-primary` role around it,
-so the ring is readable on any surface.
+The ring is two solid rings hugging the element instead of its bounding box
+([D117](../design/decisions.md#d117-a-focus-ring-is-only-a-ring-drawn-the-way-firefox-draws-it-but-hugging-the-element-2026-10-12)):
+a 2 px ring in the `primary` role flush against the element's edge
+and a 1 px ring in the `on-primary` role around it.
 Both follow the element's own shape:
 each corner's radius grows by the widths inside the ring,
 so a pill stays a pill,
@@ -3863,15 +3805,14 @@ and a notice that replaces the pill under the pointer must be held too.
 
 #### What colour the pill takes
 
-The Undo and notice pill takes the theme's inverse roles (D8 as amended on 2026-12-04):
+The Undo and notice pill takes the theme's inverse roles
+[D8 as amended on 2026-12-04](../design/decisions.md#d8-move-to-trash--delete-immediately-offer-undo-revised-2026-09-03)
+chose:
 `Theme.inverse-surface` as its fill,
 `Theme.inverse-on-surface` for its text,
 its glyph,
 its dismiss icon and the dismiss control's hover and pressed layer,
 and `Theme.inverse-primary` for the `Undo` label and the `Undo` control's hover and pressed layer.
-That is what Material 3's own snackbar uses,
-whose action's ripple takes the action's own colour,
-so the pill is dark on the light list and light on the dark one and stands out in both.
 `ui/theme.slint` builds the three out of roles `src/theme_roles.rs` already derives
 (the scheme's on-surface,
 the scheme's canvas and the other scheme's primary,
@@ -3879,9 +3820,6 @@ which is how the Android theme maps them),
 so no colour is derived for the pill alone and the baseline literals stay the ones
 `the_literals_in_theme_slint_equal_the_baseline_derivation` keeps equal.
 
-Until that record the pill was `Theme.surface-high`,
-which is 1.23 to 1 against the white list and 1.28 to 1 against the black one,
-so its edge barely showed.
 The error message keeps `Theme.error-container` and `Theme.on-error-container` (D83).
 Its text and its `Undo` label hold the AA floor `src/theme_roles_tests.rs` already holds every other text pair to,
 at rest and under the hover and pressed layers,
@@ -3892,10 +3830,10 @@ the pressed label fell below the 4.5 floor for some dark-scheme accents,
 to 4.387 to 1 at worst (accent `#008758`).
 
 The D117 focus ring around the `Undo` and dismiss controls takes `Theme.inverse-primary` near
-and `Theme.inverse-surface` around it (D117 as amended on 2026-12-04),
+and `Theme.inverse-surface` around it
+([D117 as amended on 2026-12-04](../design/decisions.md#d117-a-focus-ring-is-only-a-ring-drawn-the-way-firefox-draws-it-but-hugging-the-element-2026-10-12)),
 so it keeps the accent the ring carries everywhere else;
-`primary` would reach only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one,
-while `Theme.inverse-primary` holds 4.5 to 1 or better on the pill under every swept accent.
+D117 records why `primary` fails the 3 to 1 ring test on the pill and `Theme.inverse-primary` passes.
 The error card keeps the theme's `primary` and `on-primary` pair.
 `src/ui_overlay_colours_tests.rs` reads the fill,
 the text,

@@ -16,7 +16,9 @@ Android's Gradle build runs the Kotlin generator in `android-app/uniffi-bindgen`
 The native library in `android-app/rust` includes the matching JNI scaffolding.
 R8 keeps the generated runtime and bindings.
 
-The catalog pins `Aquaticat/uniffi-rs` for the [loader decision][owner-answers-loading].
+The catalog pins the newest `mozilla/uniffi-rs` main revision recorded in `rust-catalog.toml` for the [loader decision][owner-answers-loading].
+Note 2026-12-27:
+the setting merged upstream as `2e66b4d8e031` in pull request 3130.
 The [library-loading record](../../doc/troubleshooting/uniffi-jni-generated-kotlin-loads-library-by-name-with-no-hook.md)
 includes the Robolectric failure and the standalone reproduction.
 A throwaway prototype backs the revision
@@ -369,10 +371,14 @@ What stays in each app (the thin adapter):
 
 - **The UniFFI fork.**
   The host binding test failed with a by-name load after the app loaded its private copy.
-   The catalog pins `uniffi`,
-   `uniffi-bindgen-kotlin-jni` and `uniffi-bindgen-kotlin-jni-runtime` to one revision of `Aquaticat/uniffi-rs`.
+   The catalog pins these three UniFFI entries:
+   `uniffi`,
+   `uniffi-bindgen-kotlin-jni` and `uniffi-bindgen-kotlin-jni-runtime`.
+   They point at the newest `mozilla/uniffi-rs` main revision recorded in `rust-catalog.toml`.
+   Note 2026-12-27:
+   the loader setting merged upstream as `2e66b4d8e031`.
    Its `loader_function` setting calls the application loader without editing generated code.
-   The pins return to a crates.io release once one contains every fix the project uses.
+   The pins return to a crates.io release once 0.34 or a later release contains every fix the project uses.
 
 - **The UI reads snapshots per action,
    not per frame.**

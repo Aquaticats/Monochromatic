@@ -120,7 +120,7 @@ private fun generatedDisplayPath(index: Int): String {
 class SharedSearchBindingsHostTest {
     /**
      * Builds a generated index, appends generated names and searches one of them.
-     * The generated Kotlin calls the app's loader through the fork's loader_function setting,
+     * The generated Kotlin calls the app's loader through UniFFI's loader_function setting,
      * so the case passes under Robolectric against the host library.
      */
     @Test(timeout = 60_000)
