@@ -65,8 +65,7 @@ impl HeldReads {
     }
 }
 
-/// A real file whose reads between two offsets answer `WouldBlock`
-/// from a closed gate,
+/// A real file whose reads between two offsets answer `WouldBlock` from a closed gate,
 /// so the reading thread can still answer a later piece another reader waits for.
 struct ReadsHeldBetween {
     /// The file behind the gate.
