@@ -1524,9 +1524,10 @@ TODO | DONE
 
 Steps 17 and 18 point the two mirrors at the copies the first publish wrote,
 and step 19's four-name check is what proves all four agree.
-A later publish rewrites those copies through its `aws` and `fastly` jobs,
-and its `verify` job asserts all four names by itself,
+Steps 17 to 19 run only after the first publish;
+later publishes rewrite the mirrors and check all four names themselves,
 so none of these steps runs again.
+The design's [After the first publish only][design-after-first-publish] section gives the jobs that do it.
 
 #### Step 17. CloudFront: the live switch, with the old configuration saved
 
@@ -1984,3 +1985,5 @@ Do them in any order except where an item says otherwise.
   Whether the certificate covers the name after the move is unmeasured,
   and so is the exact status a deployed Compute service returns for its `Settings not found` error.
   Steps 11 and 18 read both.
+
+[design-after-first-publish]: DESIGN.site-update-of-2026-12.md#after-the-first-publish-only

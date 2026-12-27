@@ -1137,6 +1137,7 @@ Your settings and cache stay when you remove it under Installed apps.
 While Music Player runs,
 setup and removal ask you to close it first.
 The setup stores the program under `%LOCALAPPDATA%\Programs\Music Player`,
+an uninstaller beside it,
 a shortcut and registry entries under your account;
 the plain programs named in this section store none of that.
 
