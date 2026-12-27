@@ -10,6 +10,7 @@ use crate::standard_tag_entry::{
     rating_text,
     yes_no,
 };
+/// Import the standard tag type from symphonia.
 use symphonia::core::meta::StandardTag;
 /// Standard tags whose home is the release part;
 /// others return `None`.
@@ -81,42 +82,54 @@ pub(crate) fn standard_tag_in_release(standard: &StandardTag) -> Option<Standard
             "Original date",
             v.to_string(),
             false,
-            Part::OriginalDate(3),
+            Part::OriginalDate {
+                rank: 3,
+            },
         )),
         StandardTag::OriginalRecordingTime(v) => Some(entry(
             Section::Release,
             "Original date",
             v.to_string(),
             false,
-            Part::OriginalDate(4),
+            Part::OriginalDate {
+                rank: 4,
+            },
         )),
         StandardTag::OriginalRecordingYear(v) => Some(entry(
             Section::Release,
             "Original date",
             v.to_string(),
             false,
-            Part::OriginalDate(1),
+            Part::OriginalDate {
+                rank: 1,
+            },
         )),
         StandardTag::OriginalReleaseDate(v) => Some(entry(
             Section::Release,
             "Original date",
             v.to_string(),
             false,
-            Part::OriginalDate(5),
+            Part::OriginalDate {
+                rank: 5,
+            },
         )),
         StandardTag::OriginalReleaseTime(v) => Some(entry(
             Section::Release,
             "Original date",
             v.to_string(),
             false,
-            Part::OriginalDate(6),
+            Part::OriginalDate {
+                rank: 6,
+            },
         )),
         StandardTag::OriginalReleaseYear(v) => Some(entry(
             Section::Release,
             "Original date",
             v.to_string(),
             false,
-            Part::OriginalDate(2),
+            Part::OriginalDate {
+                rank: 2,
+            },
         )),
         StandardTag::Owner(v) => plain(Section::Release, "Owner", v.to_string()),
         StandardTag::Part(v) => plain(Section::Release, "Part", v.to_string()),

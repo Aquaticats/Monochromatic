@@ -109,15 +109,15 @@ pub(crate) struct Gathered {
 /// date or other row.
 pub(crate) fn gather_tags(records: &[TagRecord]) -> Gathered {
     let mut gathered = Gathered::default();
-    for record in records.iter().filter(|record| {
-        return !record.from_id3v1;
-    }) {
-        place_record(&mut gathered, record);
+    for record in records.iter() {
+        if !record.from_id3v1 {
+            place_record(&mut gathered, record);
+        }
     }
-    for record in records.iter().filter(|record| {
-        return record.from_id3v1;
-    }) {
-        place_id3v1_record(&mut gathered, record);
+    for record in records.iter() {
+        if record.from_id3v1 {
+            place_id3v1_record(&mut gathered, record);
+        }
     }
     gathered
         .pairs
@@ -168,8 +168,12 @@ fn entry_is_filled(
         return true;
     }
     return match entry.part {
-        Part::Date(_) => gathered.recording.has_label(entry.label),
-        Part::OriginalDate(_) => gathered.release.has_label(entry.label),
+        Part::Date {
+            ..
+        } => gathered.recording.has_label(entry.label),
+        Part::OriginalDate {
+            ..
+        } => gathered.release.has_label(entry.label),
         Part::Plain => plain_is_filled(gathered, entry),
         _ => false,
     };
@@ -214,10 +218,14 @@ fn apply_entry(
         return;
     }
     match entry.part {
-        Part::Date(rank) => gathered
+        Part::Date {
+            rank,
+        } => gathered
             .recording
             .add_ranked(entry.label, &entry.value, rank),
-        Part::OriginalDate(rank) => gathered.release.add_ranked(entry.label, &entry.value, rank),
+        Part::OriginalDate {
+            rank,
+        } => gathered.release.add_ranked(entry.label, &entry.value, rank),
         Part::Plain => place_plain(gathered, entry, raw_text),
         _ => return,
     }
@@ -270,17 +278,35 @@ pub(crate) fn recording_group(gathered: &Gathered) -> FactGroup {
     };
 }
 
+/// Orders Release rows by their place in the release order.
+fn compare_release_rows(
+    left: &FactRow,
+    right: &FactRow,
+) -> std::cmp::Ordering {
+    return release_rank(&left.label).cmp(&release_rank(&right.label));
+}
+
+/// Finds one Release label's rank,
+/// putting unknown labels last.
+fn release_rank(label: &str) -> usize {
+    let mut index = 0;
+    while index < RELEASE_ORDER.len() {
+        if RELEASE_ORDER[index] == label {
+            return index;
+        }
+        index += 1;
+    }
+    return RELEASE_ORDER.len();
+}
+
 /// Builds the Release rows,
 /// including the movement pair and any movement names.
 pub(crate) fn release_rows(gathered: &Gathered) -> Vec<FactRow> {
     let mut rows: Vec<FactRow> = gathered.release.rows_in_order(RELEASE_ORDER);
-    let names: Vec<String> = gathered
-        .movement_names
-        .iter()
-        .map(|name| {
-            return clean_text(name);
-        })
-        .collect();
+    let mut names: Vec<String> = Vec::new();
+    for name in gathered.movement_names.iter() {
+        names.push(clean_text(name));
+    }
     let pair = gathered.pairs.movement_text();
     let movement_value = match (names.is_empty(), pair) {
         (true, None) => None,
@@ -298,15 +324,7 @@ pub(crate) fn release_rows(gathered: &Gathered) -> Vec<FactRow> {
             value,
             stands_below_its_label: false,
         });
-        rows.sort_by_key(|row| {
-            let rank = RELEASE_ORDER
-                .iter()
-                .position(|label| {
-                    return *label == row.label;
-                })
-                .unwrap_or(RELEASE_ORDER.len());
-            return rank;
-        });
+        rows.sort_by(compare_release_rows);
     }
     return rows;
 }

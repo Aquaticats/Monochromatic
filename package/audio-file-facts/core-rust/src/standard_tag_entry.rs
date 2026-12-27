@@ -75,12 +75,16 @@ pub(crate) enum Part {
     EpisodeNumber,
     /// A TV episode total in an episode pair.
     EpisodeTotal,
-    /// A release or recording date;
-    /// larger ranks are more exact.
-    Date(u8),
-    /// An original date;
-    /// larger ranks are more exact.
-    OriginalDate(u8),
+    /// A release or recording date.
+    Date {
+        /// Larger ranks are more exact.
+        rank: u8,
+    },
+    /// An original date.
+    OriginalDate {
+        /// Larger ranks are more exact.
+        rank: u8,
+    },
 }
 
 /// One standard tag placed in a section with its finished text.

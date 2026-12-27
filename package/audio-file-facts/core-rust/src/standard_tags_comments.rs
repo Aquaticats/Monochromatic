@@ -7,6 +7,7 @@ use crate::standard_tag_entry::{
     entry,
     plain,
 };
+/// Import the standard tag type from symphonia.
 use symphonia::core::meta::StandardTag;
 /// Standard tags whose home is the comments part;
 /// others return `None`.
