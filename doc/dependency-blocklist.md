@@ -351,7 +351,7 @@ module.exports.Stream = Stream;
 The pattern uses `Object.defineProperty` per key instead of the more idiomatic `Object.assign(module.exports, Stream)`
 because `Stream.Readable` inherits a getter-only `promises` accessor,
 so `Object.assign` throws `TypeError` under strict mode in Node 22+;
-[the readable-stream decision](../decision/readable-stream-shim.md#packagepnpm-overrideshim-readable-streamindexcjs)
+[the readable-stream decision](decision/readable-stream-shim.md#packagepnpm-overrideshim-readable-streamindexcjs)
 has the prototype chain and the message.
 
 The shim also ships five 3-line files under `lib/_stream_*.cjs` (`_stream_readable.cjs`,
