@@ -177,12 +177,12 @@ export async function deleteGcloudInstance({
     confirmGone: {
       kind: 'instances',
       name: fullName,
+      zone,
     },
     deadlineMs: DELETE_TIMEOUT_MS,
     project,
     ...((signal === undefined) ? {} : { signal, }),
     what: `deleting Google Cloud instance ${fullName} in ${zone}`,
-    zone,
   },);
   if ((!answer.timedOut) && (answer.status === 0)) {
     await closeGcloudConnections({

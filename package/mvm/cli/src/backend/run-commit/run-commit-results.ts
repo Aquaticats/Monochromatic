@@ -55,9 +55,46 @@ export type RunCommitResultFailure = {
 //region Targets
 
 /**
- Maps each guest result path to the host file name its copy is written to.
+ Last path part of a guest path in the named style, without either separator.
+
+ @param guestPath - guest path to take the last part of
+
+ @param style - path style the guest uses
+
+ @returns last path part
+
+ @example
+ ```ts
+ guestBasenameOf(String.raw`C:\Temp\out.txt`, 'windows'); // 'out.txt'
+ ```
+ */
+function guestBasenameOf({
+  guestPath,
+  style,
+}: {
+  readonly guestPath: string;
+  readonly style: 'posix' | 'windows';
+},): string {
+  if (style === 'posix')
+    return basename(guestPath,);
+  return guestPath
+    .split('\\')
+    .join('/')
+    .split('/')
+    .filter(function notEmpty(part: string,): boolean {
+      return part !== '';
+    },)
+    .at(-1,)
+    ?? '';
+}
+
+/**
+ Maps each guest result path to the host file name its copy is written to in
+ the guest path style named.
 
  @param guestPaths - paths the caller named after `--pull`
+
+ @param style - path style the guest uses, posix when omitted
 
  @returns each guest path with its host file name
 
@@ -65,17 +102,28 @@ export type RunCommitResultFailure = {
 
  @example
  ```ts
- resultTargetsOf(['/root/log.txt']); // [{ guestPath: '/root/log.txt', hostPath: 'log.txt' }]
+ resultTargetsForOs({ guestPaths: ['C:\\Temp\\out.txt'], style: 'windows' });
  ```
  */
-export function resultTargetsOf(guestPaths: readonly string[],): readonly RunCommitResultTarget[] {
+export function resultTargetsForOs({
+  guestPaths,
+  style = 'posix',
+}: {
+  readonly guestPaths: readonly string[];
+  readonly style?: 'posix' | 'windows';
+},): readonly RunCommitResultTarget[] {
   return guestPaths.map(function targetOf(guestPath: string,): RunCommitResultTarget {
-    if ((guestPath.length === 0) || guestPath.endsWith('/',))
+    if ((guestPath.length === 0)
+      || guestPath.endsWith('/',)
+      || ((style === 'windows') && guestPath.endsWith('\\')))
       throw new Error(`run-commit --pull needs a file path, and '${guestPath}' names no file`,);
     /**
      The host file name of the guest path.
      */
-    const hostPath = basename(guestPath,);
+    const hostPath = guestBasenameOf({
+      guestPath,
+      style,
+    },);
     if (
       (hostPath === '')
         || (hostPath === '.')
@@ -90,16 +138,61 @@ export function resultTargetsOf(guestPaths: readonly string[],): readonly RunCom
 }
 
 /**
+ Maps each guest result path to the host file name its copy is written to in
+ the POSIX guest path style.
+
+ @param guestPaths - paths the caller named after `--pull`
+
+ @returns each guest path with its host file name
+
+ @throws Error when a path names a folder or has no usable file name
+
+ @example
+ ```ts
+ resultTargetsOf(['/root/log.txt']); // [{ guestPath: '/root/log.txt', hostPath: 'log.txt' }]
+ ```
+ */
+export function resultTargetsOf(guestPaths: readonly string[],): readonly RunCommitResultTarget[] {
+  return resultTargetsForOs({
+    guestPaths,
+    style: 'posix',
+  },);
+}
+
+/**
  The absolute guest path one named result file has inside the checkout.
 
  @param guestPath - path the caller named, relative to the checkout unless absolute
 
  @returns the absolute guest path
  */
-function resolvedGuestPathOf(guestPath: string,): string {
-  return guestPath.startsWith('/',)
-    ? guestPath
-    : `${RUN_COMMIT_REPOSITORY_DIR}/${guestPath}`;
+function resolvedGuestPathOf({
+  guestPath,
+  repositoryDir,
+  style,
+}: {
+  readonly guestPath: string;
+  readonly repositoryDir: string;
+  readonly style: 'posix' | 'windows';
+},): string {
+  if (style === 'posix') {
+    return guestPath.startsWith('/',)
+      ? guestPath
+      : `${repositoryDir}/${guestPath}`;
+  }
+  /**
+   Whether the guest path names an absolute Windows path.
+   */
+  const absolute = guestPath.startsWith('\\',)
+    || ((guestPath.length > 2)
+      && (guestPath.charAt(1,) === ':')
+      && ((guestPath.charAt(2,) === '\\') || (guestPath.charAt(2,) === '/')));
+  if (absolute)
+    return guestPath;
+  return `${repositoryDir}\\${guestPath.replaceAll(
+    '/',
+    '\\',
+  )}`;
 }
 
 //endregion Targets
@@ -124,10 +217,14 @@ function resolvedGuestPathOf(guestPath: string,): string {
  ```
  */
 export async function bringBackRunCommitResults({
+  guestCheckoutDir = RUN_COMMIT_REPOSITORY_DIR,
+  guestPathStyle = 'posix',
   machineName,
   pullFile,
   targets,
 }: {
+  readonly guestCheckoutDir?: string;
+  readonly guestPathStyle?: 'posix' | 'windows';
   readonly machineName: string;
   readonly pullFile: (input: {
     readonly name: string;
@@ -146,7 +243,11 @@ export async function bringBackRunCommitResults({
        File bytes pulled out of the guest.
        */
       const bytes = await pullFile({
-        guestPath: resolvedGuestPathOf(target.guestPath,),
+        guestPath: resolvedGuestPathOf({
+          guestPath: target.guestPath,
+          repositoryDir: guestCheckoutDir,
+          style: guestPathStyle,
+        },),
         name: machineName,
       },);
       await writeFile(

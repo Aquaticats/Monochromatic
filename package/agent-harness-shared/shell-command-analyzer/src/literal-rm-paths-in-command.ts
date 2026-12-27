@@ -32,7 +32,7 @@ import {
   type ScriptFileCandidate,
   scriptFilesACommandRuns,
 } from './script-files-a-command-runs.ts';
-import { isShellScriptFile, } from './shell-script-file.ts';
+import { isShellScriptFile, } from './shell-script-language.ts';
 
 //region Logging
 

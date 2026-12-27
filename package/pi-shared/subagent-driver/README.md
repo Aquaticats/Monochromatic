@@ -7168,8 +7168,16 @@ because they hold provider keys in clear and the rules file names both;
 the shell start-up files
 (`~/.bashrc`,
 `~/.bash_profile`,
-`~/.profile`),
+`~/.profile`,
+zsh's `.zshrc`,
+`.zshenv` and `.zprofile` under `ZDOTDIR` or the home folder,
+fish's `config.fish`,
+`conf.d/*.fish` and `fish_variables` under `XDG_CONFIG_HOME` or `~/.config`,
+and PowerShell 7's `profile.ps1` and `Microsoft.PowerShell_profile.ps1` there too),
 because a token exported for a terminal lives there and `sed -n '40,70p' ~/.bashrc` was one leak;
+the reader gives each shell's exported assignment its own quoting and escapes
+or stops the run when it cannot read a credential line exactly,
+and a file that is not there is no source while one that cannot be read stops the run;
 and the driver's own environment's credential-named variables,
 because `environment-without-credentials.ts` takes them out of Pi's environment
 while an ancestor process still holds them,
