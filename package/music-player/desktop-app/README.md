@@ -3692,10 +3692,21 @@ on the thread and server line of [the desktop notification crate](../../desktop-
 ### File details
 
 Choose **File details** in a track menu to inspect that file while playback continues.
-The [dialog](ui/file_details.slint) keeps its filename and full folder path,
-then one scrolling list with group headings,
-ordinary label and value rows,
-and long comments or lyrics below their label across the full width (D188).
+The [dialog](ui/file_details.slint) is at most 840 px wide with 16 px margins,
+keeps its filename and full folder path,
+then one scrolling list of group headings and fact cells (D188).
+Each cell shows its label and its value right below it,
+both aligned to the start.
+Cells stand in equal-width columns with a 16 px gap,
+filled left to right then downwards,
+with one to five columns chosen from the drawn width of `Encoder settings`.
+Every group starts a new row,
+a value too wide for its cell takes a full-width row,
+long comments and lyrics span the full width,
+and chapters show a narrow time column beside each title.
+Duration,
+Bit rate,
+True peak and Playback level always keep their cell.
 Use **Close**,
 `Escape` or a click outside the dialog to dismiss it;
 Up and Down,
@@ -3703,6 +3714,8 @@ PageUp and PageDown,
 Home and End,
 the wheel,
 touch and the scrollbar move the list.
+The list builds only the rows in view and cuts long texts into bounded paragraphs,
+so a song with many tags opens without a long pause.
 Long names and folders wrap and Close stays in view.
 
 [The shared facts package](../../audio-file-facts/core-rust/README.md) reads the header,
