@@ -37,9 +37,17 @@ The [Bazel client and server](https://bazel.build/run/client-server) and the
 [local Git service](../../package/git-policy/cli/README.md#L14085-L14114)
 inform the proposed lifecycle.
 An existing [per-person service](secret-store-first-version.md#L49-L58) treats an open connection as use.
-Which activity keeps the wall running is still open.
+
+## Service lifetime recorded at 2026-12-27T04:44:53-05:00
+
+The owner chose “Connected clients (Recommended) · Stop after three idle hours,
+then catch up from the saved journal position.
+Report any gap if logs expired.”
+An active client connection keeps the service running.
+The journal reader alone does not keep it alive.
+Codex recorded this after the [overnight example](../planning/agent-wall/compare.html#clients-keep-alive).
+
 No Bazel installation,
-daemon timeout,
 log filter,
 automatic model turn or additional dependency has been approved by these answers.
 No implementation or independent design review yet.
