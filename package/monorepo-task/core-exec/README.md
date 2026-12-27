@@ -3035,13 +3035,15 @@ The call runs before the window test when it holds a lint task,
 and after the window test when only test tasks share it.
 A package with one such task runs that task alone as before.
 Each task's `task-time <task> <milliseconds>` line holds the time Pants prints on its own completed line for that
-address,
-not the whole call's time.
+address in the joint call or in an earlier call of the package,
+not the whole call's time;
+when Pants cached an empty wrapper's own line,
+its dependencies' completed times are added.
 
 A joint call is green only when it ends with status 0,
 prints no line that Pants ran no target,
 and prints a completed
-line for every address it was given.
+line for every task or one of the targets it runs after.
 Otherwise,
 including when one address matched nothing while another ran,
 each task in the call runs once more alone,
