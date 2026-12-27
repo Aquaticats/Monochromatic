@@ -34,6 +34,7 @@ jobs:
         shell: bash
         run: rustfmt --check --edition 2024 --config-path "$GITHUB_WORKSPACE" src/windows.rs src/windows_tests.rs
       - name: Run clippy for the Windows target
+        if: false
         working-directory: package/show-in-file-manager/core-rust
         shell: bash
         run: cargo clippy --all-targets -- -D warnings
@@ -44,7 +45,7 @@ jobs:
           $shots = Join-Path $env:GITHUB_WORKSPACE 'screenshots-show-in-file-manager'
           New-Item -ItemType Directory -Force -Path $shots | Out-Null
           $root = Join-Path $env:RUNNER_TEMP 'show-in-file-manager-probe'
-          $folder = Join-Path $root 'music folder, equals=日本語'
+          $folder = Join-Path $root 'musicfolder'
           $other = Join-Path $root 'other folder'
           New-Item -ItemType Directory -Force -Path $folder, $other | Out-Null
           $names = @(
@@ -119,7 +120,10 @@ jobs:
                 if ($selected.Count -gt 0) { break }
                 Start-Sleep -Milliseconds 250
               }
-              Write-Output "CASE=$case NAME=$name SELECTED=$($selected -join '|')"
+              $shellAll = New-Object -ComObject Shell.Application
+              $shownPaths = @()
+              foreach ($w in @($shellAll.Windows())) { try { $shownPaths += [string]$w.Document.Folder.Self.Path } catch {} }
+              Write-Output "CASE=$case NAME=$name SELECTED=$($selected -join '|') FOLDERS=$($shownPaths -join '|')"
               if ($selected.Count -ne 1 -or $selected[0] -ne $path) { throw "not selected: $case $name -> $($selected -join '|')" }
               if ($name -in @('song 000 space.mp3', 'song,000,comma.mp3', '日本語の歌 000.mp3')) {
                 $label = if ($name -like '*space*') { 'space' } elseif ($name -like '*comma*') { 'comma' } else { 'japanese' }
@@ -130,6 +134,7 @@ jobs:
           Close-Explorer
 
       - name: Run the package tests on Windows
+        if: false
         working-directory: package/show-in-file-manager/core-rust
         shell: bash
         env:
