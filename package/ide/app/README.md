@@ -3494,10 +3494,9 @@ and `render/MainMinimap.kt`.
   A press is mapped through the layout the window has when it lands,
   and that layout is not final for a while:
   the hints of lines no request has asked about arrive later and take rows.
-  The window therefore keeps the last press until something else moves the view,
-  the caret,
-  the text or the view's size,
-  and when a new layout is installed while all of them still hold,
+  The window therefore keeps the last press until something else moves the view or the caret,
+  changes the text or resizes the view,
+  and when a new layout is installed while none of those has happened,
   the same press is mapped through the new layout,
   and the view and the caret go there in the frame that shows the new rows.
   The new place is what is left behind then,
