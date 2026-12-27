@@ -111,7 +111,7 @@ export const cases: Guard[] = [
     before: 'rereading everything shown"\n        );\n        lock(shared).pending.everything = true;',
     after: 'rereading everything shown"\n        );',
     integration: watch,
-    test: 'recovery::queue_overflow_requests_a_full_reread',
+    test: 'recovery::a_queue_overflow_event_requests_a_full_reread',
     failure: "an overflowed queue's full reread was not reported"
   },
   {
@@ -263,7 +263,7 @@ export const cases: Guard[] = [
   {
     name: 'limit-left',
     file: 'src/change_watch/reconcile.rs',
-    before: 'if watches.limit.is_some() && watches.limited.is_empty() {',
+    before: 'if watches.limit.is_some() && watches.limited.is_empty() && !pass.established.is_empty() {',
     after: 'if false {',
     lib: true,
     test: 'change_watch::reconcile::tests::freed_watches_end_the_limit_state',

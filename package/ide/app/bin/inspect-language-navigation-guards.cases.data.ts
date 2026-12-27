@@ -136,8 +136,8 @@ export const cases: Guard[] = [
   {
     name: 'launch-refused-explained',
     file: 'src/native/language/message.rs',
-    before: '        ServerState::LaunchRefused { reason } => Some(format!(\n            "{server} was not started, so {wanted} is not available for this file: {reason}."\n        )),',
-    after: '        ServerState::LaunchRefused { reason: _ } => None,',
+    before: '        ServerState::LaunchRefused {\n            reason,\n        } => Some(format!(\n            "{server} was not started, so {wanted} is not available for this file: {reason}."\n        )),',
+    after: '        ServerState::LaunchRefused {\n            reason: _,\n        } => None,',
     test: 'native::language::state_tests::refused_launch_is_explained_with_its_reason',
     failure: 'the refused launch was not explained'
   },

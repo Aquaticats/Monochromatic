@@ -128,6 +128,7 @@ export const cases: Guard[] = [
     file: 'src/find.rs',
     before: 'if query.is_empty() {',
     after: 'if false {',
+    occurrence: 0,
     integration: 'find',
     test: 'empty_query_matches_nothing',
     failure: equality
@@ -256,6 +257,7 @@ export const cases: Guard[] = [
     file: 'src/native/find/session.rs',
     before: 'if !find.open {',
     after: 'if false {',
+    occurrence: 0,
     native: true,
     test: 'native_find_reports_refused_text_and_clears_for_empty_text',
     failure: 'an edit reached the closed find bar'
