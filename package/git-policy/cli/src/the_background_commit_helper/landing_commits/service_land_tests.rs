@@ -5029,7 +5029,7 @@ fn write_kept_merge_record(
         );
     }
     // Three parents keep the record from ever being carried, so it stays a kept record while this control runs.
-    let mut arguments: Vec<&str> = vec![
+    let arguments: Vec<&str> = vec![
         "commit-tree",
         tree.as_str(),
         "-p",
