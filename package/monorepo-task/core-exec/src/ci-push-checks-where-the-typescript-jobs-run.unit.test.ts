@@ -248,7 +248,8 @@ await describe({
           packages: ['package/pi-plugin/bash-poke',],
         },);
         expect(withApt.packageTests?.matrix,).toBe('[{"shard":1,"shards":1}]',);
-        expect(withApt.oxlint?.matrix,).toBe('[{"shard":1,"shards":1}]',);
+        // Linting reads source and runs no package test, so the Oxlint leg can still take a Namespace machine.
+        expect(withApt.oxlint?.matrix,).toBe('[{"shard":1,"shards":1,"namespace":true}]',);
         /**
          The plan naming a package that needs jar instead.
          */
@@ -258,6 +259,7 @@ await describe({
           packages: ['package/monorepo-task/core-exec',],
         },);
         expect(withJar.packageTests?.matrix,).toBe('[{"shard":1,"shards":1}]',);
+        expect(withJar.oxlint?.matrix,).toBe('[{"shard":1,"shards":1,"namespace":true}]',);
       },
     },),
   ],

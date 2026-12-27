@@ -15,16 +15,9 @@
 import {
   listedFoldersOf,
   shardCountOfWork,
-  shardFoldersOf,
   shardMatrixOf,
 } from './ci-push-checks-per-package-shards.ts';
-import { orderedFoldersOf, } from './ci-push-checks-per-package-selection.ts';
-import type { PackageRunnerNeed, } from './ci-push-checks-package-tests-runner-needs.ts';
-import { PACKAGE_TEST_RUNNER_NEEDS, } from './ci-push-checks-tested-package-runner-needs.data.ts';
-import {
-  namespaceCanMeetNeedsOf,
-  takesNamespaceMachineForTheTypeScriptJobs,
-} from './ci-push-checks-where-the-typescript-jobs-run.ts';
+import { takesNamespaceMachineForTheTypeScriptJobs, } from './ci-push-checks-where-the-typescript-jobs-run.ts';
 
 export {
   parsePackageShard as parseOxlintShard,
@@ -112,18 +105,14 @@ export function shardCountOf({ packages, }: { readonly packages: string; },): nu
 /**
  The matrix a workflow's `fromJSON` reads for the Oxlint shards.
 
- A leg whose packages need something a Namespace machine cannot meet stays on GitHub, and so does every leg when the
- plan did not ask for a Namespace machine.
+ Oxlint reads source and runs no package test, so a Namespace machine can lint every package; a leg stays on GitHub only
+ when the plan did not ask for a Namespace machine.
 
  @param packages - the plan's package list, `*` for every package, or empty when nothing is selected
 
  @param machines - the machine choice the hand-started run asked for
 
  @param runnerName - the name of the runner the plan runs on
-
- @param needs - the runner needs data
-
- @param lintedFolders - the folders that declare an Oxlint task, which `*` stands for; without them `*` stays on GitHub
 
  @returns one JSON line holding the matrix's legs as an array
 
@@ -137,35 +126,15 @@ export function oxlintShardMatrixOf({
   packages,
   machines = 'github',
   runnerName = '',
-  needs = PACKAGE_TEST_RUNNER_NEEDS,
-  lintedFolders,
 }: {
   readonly packages: string;
   readonly machines?: string;
   readonly runnerName?: string;
-  readonly needs?: readonly PackageRunnerNeed[];
-  readonly lintedFolders?: Iterable<string>;
 },): string {
   /**
    How many shards the selection needs.
    */
   const shards = shardCountOf({ packages, },);
-  /**
-   Whether the selection stands for every linted folder.
-   */
-  const everyPackage = packages.trim() === '*';
-  /**
-   The selection's package folders in the order the shards deal them; when `*` names no linted folder, nothing here
-   can name a leg as safe for a Namespace machine.
-   */
-  const folders = everyPackage
-    ? [...lintedFolders ?? [],].toSorted(function byPath(
-      left: string,
-      right: string,
-    ): number {
-      return left.localeCompare(right,);
-    },)
-    : orderedFoldersOf(listedFoldersOf({ packages, },),);
   /**
    Whether this run asks the TypeScript jobs for Namespace machines.
    */
@@ -175,19 +144,8 @@ export function oxlintShardMatrixOf({
   },);
   return shardMatrixOf({
     shards,
-    namespaceOf: function legTakesNamespace(index: number,): boolean {
-      if (!asksForNamespace) return false;
-      if (everyPackage && (lintedFolders === undefined)) return false;
-      return namespaceCanMeetNeedsOf({
-        folders: shardFoldersOf({
-          folders,
-          shard: {
-            index: index + 1,
-            total: shards,
-          },
-        },),
-        needs,
-      },);
+    namespaceOf: function legTakesNamespace(): boolean {
+      return asksForNamespace;
     },
   },);
 }
