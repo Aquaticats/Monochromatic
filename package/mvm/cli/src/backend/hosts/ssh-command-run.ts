@@ -48,7 +48,7 @@ const NO_OPEN_NEEDED: unique symbol = Symbol('a socket already stands, so no ssh
 /**
  Returned when the call may go on over the kept connection.
  */
-const CALL_GOES_ON: unique symbol = Symbol('the command is sent over the socket that already stands',);
+const CALL_GOES_ON: unique symbol = Symbol('a kept connection carries this command',);
 
 /**
  Raised when a host did not answer in time: asleep, off the network, or its lid
