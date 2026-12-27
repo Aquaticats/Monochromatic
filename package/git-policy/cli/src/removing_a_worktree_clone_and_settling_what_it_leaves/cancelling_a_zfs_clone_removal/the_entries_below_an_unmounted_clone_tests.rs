@@ -83,6 +83,17 @@ fn every_entry_but_the_pointer_moves_into_one_new_folder_of_its_own() {
     assert!(!slot_path.join("notes.txt").exists());
     assert!(!slot_path.join("nested").exists());
     assert!(slot_path.join(".git").is_file());
+    let manifest = crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::read(
+        checkout.as_path(),
+        name.as_str(),
+    )
+    .expect("the kept folder says what it is");
+    assert!(manifest.kept);
+    let doctor = super::kept_slot_entries_doctor_report(common_dir.as_path());
+    assert!(
+        doctor.contains(folder.to_string_lossy().as_ref()),
+        "{doctor}"
+    );
 }
 
 #[test]

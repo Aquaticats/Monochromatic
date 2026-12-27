@@ -21,6 +21,12 @@
 
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_process_inside::process_working_inside;
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_exclude_line::ensure_trash_is_excluded;
+use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of;
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::{
+    TrashManifest,
+    is_trash_name,
+};
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_reversing_request::{
@@ -285,6 +291,48 @@ pub fn set_aside_entries_below_unmounted_clone(
             });
         }
     };
+    let kept_handle = match std::fs::File::open(kept.as_path()) {
+        Ok(handle) => handle,
+        Err(error) => {
+            let _removed = std::fs::remove_dir(kept.as_path());
+            return Err(SetAsideRefusal::Refused {
+                said: format!(
+                    "the kept folder {} could not be opened ({error})",
+                    kept.display()
+                ),
+            });
+        }
+    };
+    let kept_identity = match identity_of(&kept_handle) {
+        Ok(identity) => identity,
+        Err(error) => {
+            let _removed = std::fs::remove_dir(kept.as_path());
+            return Err(SetAsideRefusal::Refused {
+                said: format!(
+                    "the kept folder {} could not be identified ({error})",
+                    kept.display()
+                ),
+            });
+        }
+    };
+    let name: String = kept
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let manifest = TrashManifest {
+        name,
+        trash: kept_identity,
+        entries: Vec::new(),
+        kept: true,
+        copied_git: None,
+        inherited: 0,
+    };
+    if let Err(said) = worktree_trash_own_manifest::write(checkout, &manifest) {
+        let _removed = std::fs::remove_dir(kept.as_path());
+        return Err(SetAsideRefusal::Refused {
+            said,
+        });
+    }
     let mut moved: Vec<OsString> = Vec::new();
     for name in names {
         let from: PathBuf = slot_path.join(name.as_os_str());
@@ -366,6 +414,49 @@ pub fn mount_a_clone_at_its_slot(
         Ok(_proof) => Ok(()),
         Err(refusal) => Err(refusal.message()),
     };
+}
+
+/// What:
+///  The `doctor` lines for kept folders this route made below `.claude/cli-git-trash`.
+/// Why:
+///  The scan on every Git command stays silent because the kept manifest says the folder is kept,
+///  and `doctor` is where a person is reminded that those files are still there to remove.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lines = keptSlotEntriesDoctorReport(commonDir);
+/// ```
+pub fn kept_slot_entries_doctor_report(common_dir: &Path) -> String {
+    let checkout: &Path = common_dir.parent().unwrap_or(common_dir);
+    let parent: PathBuf = checkout.join(TRASH_PARENT);
+    let Ok(listing) = std::fs::read_dir(parent.as_path()) else {
+        return String::new();
+    };
+    let mut lines: String = String::new();
+    for entry in listing.flatten() {
+        let name: String = entry.file_name().to_string_lossy().into_owned();
+        if !is_trash_name(name.as_str()) {
+            continue;
+        }
+        let Some(manifest) = worktree_trash_own_manifest::read(checkout, name.as_str()) else {
+            continue;
+        };
+        if !manifest.kept
+            || !manifest.entries.is_empty()
+            || manifest.inherited != 0
+            || manifest.copied_git.is_some()
+        {
+            continue;
+        }
+        lines.push_str(
+            format!(
+                "monochromatic-git-policy-cli: kept files moved from below an unmounted clone are at {}; every one of them is kept there until you remove that folder yourself.\n",
+                entry.path().display()
+            )
+            .as_str(),
+        );
+    }
+    return lines;
 }
 
 /// Controls stay out of the release executable.

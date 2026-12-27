@@ -8856,6 +8856,12 @@ and the removal's command path asks the same reversal at its stop points through
   and reports that folder's path in its answer.
   The move is one rename on one filesystem:
   when the kept folder cannot stand on the slot's filesystem nothing is moved and the message says so.
+  The kept folder carries a kept trash manifest with no recorded entries,
+  so the scan on Git commands stays silent about it,
+  the trash service never empties it,
+  and `doctor` names it once as files to keep or remove.
+  Both commands take the slot's claim before moving any entry,
+  so two commands or a command and the service cannot move and mount beside each other.
   It then asks the handler for one `mount` request under a fresh nonce,
   waits for that request's answer with its bound,
   and checks the receipt and the live mount.

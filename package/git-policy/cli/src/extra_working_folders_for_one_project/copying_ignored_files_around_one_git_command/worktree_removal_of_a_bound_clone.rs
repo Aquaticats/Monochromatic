@@ -93,6 +93,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_z
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::RemovalEntry;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::read_the_recorded_binding;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::take_the_removals_claim;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reading::read_the_removal;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::{
     LiveRemovalReads,
@@ -445,6 +446,18 @@ pub fn the_removal_with(
             }
         };
         let checkout: &Path = request.common_dir.parent().unwrap_or(request.common_dir);
+        let _recovery_claim = match take_the_removals_claim(request.common_dir, slot.as_str()) {
+            Ok(claim) => claim,
+            Err(stop) => {
+                return Some(BoundSlotRemovalAnswer {
+                    stderr: format!(
+                        "The bare slot folder below the unmounted clone `{slot}` was not touched, because this removal could not take the slot's claim: {}\n",
+                        stop.message()
+                    ),
+                    code: REFUSED_EXIT_CODE,
+                });
+            }
+        };
         match set_aside_entries_below_unmounted_clone(
             checkout,
             request.common_dir,
