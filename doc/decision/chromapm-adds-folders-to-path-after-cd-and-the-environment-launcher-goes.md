@@ -64,8 +64,9 @@ No `BUILD` file changes.
 
 - The steps of the daily update are `pnpm`,
   `cargo-shadow`,
-  `node` and `mvm`.
-  None needs them from outside.
+  `node` and `pants`.
+  Only the tasks of `pants` need them,
+  so the daily update has to start our own `pants`.
 - `cargo-shadow`,
   the `gradlew` files and the writer of library checksums read the values by themselves.
 - `slint-lsp` wants two values when an editor starts it.
