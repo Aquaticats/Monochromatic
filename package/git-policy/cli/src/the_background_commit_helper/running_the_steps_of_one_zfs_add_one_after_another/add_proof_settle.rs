@@ -30,10 +30,15 @@ use super::add_proof_fallback::{
 };
 use super::add_proof_fallback_checkout::{
     TheClonesFate,
+    finish_the_ignored_state_and_repair,
     gits_own_checkout_ended,
     release_and_checkout_with_git,
     remove_the_adds_records,
+    what_the_worktree_has_and_what_comes,
 };
+use super::add_route_run_end::TheAddsRepair;
+use super::add_proof_retry::settled_fallback_line;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::is_a_given_up_clone;
 use super::add_proof_fallback_safe_checkout::hold_fallback_step;
 use super::add_proof_left_over_comparison_clone::{
     AnUnansweredHandler,
@@ -216,8 +221,21 @@ fn run_the_retry_settle(
         steps.route.slot.as_str(),
         record,
     )? {
+        let left_for_service: bool = is_a_given_up_clone(
+            steps.route.common_dir.as_path(),
+            record.clone_dataset.as_str(),
+        );
+        let repair: TheAddsRepair = finish_the_ignored_state_and_repair(steps)?;
         remove_the_adds_records(steps)?;
-        return Ok(RetrySettleEnd::FellBack(Vec::new()));
+        let has_node_modules: bool = steps.route.destination.join("node_modules").exists();
+        let after: String =
+            what_the_worktree_has_and_what_comes(&repair, left_for_service, has_node_modules);
+        return Ok(RetrySettleEnd::FellBack(vec![settled_fallback_line(
+            steps.route.slot.as_str(),
+            "the proof retry settle ended with Git's own checkout",
+            reason,
+            after.as_str(),
+        )]));
     }
     let held_clone: bool = a_verified_mounted_clone_is_held(steps, record)?;
     // What: the origin snapshot mount is asked to go before the clone that carries its request is destroyed.
@@ -301,11 +319,20 @@ fn run_the_retry_settle(
     {
         hold_fallback_step(steps, "fallback-before-checkout")?;
         steps.stops.after("fallback-before-checkout");
-        let lines: Vec<String> =
+        let mut lines: Vec<String> =
             release_and_checkout_with_git(steps, record, TheClonesFate::Destroyed)?;
         hold_fallback_step(steps, "fallback-checked-out")?;
         steps.stops.after("fallback-checked-out");
+        let repair: TheAddsRepair = finish_the_ignored_state_and_repair(steps)?;
         remove_the_adds_records(steps)?;
+        let has_node_modules: bool = steps.route.destination.join("node_modules").exists();
+        let after: String = what_the_worktree_has_and_what_comes(&repair, false, has_node_modules);
+        lines.push(settled_fallback_line(
+            steps.route.slot.as_str(),
+            "the second clone made to compare the slot could not go",
+            reason,
+            after.as_str(),
+        ));
         return Ok(RetrySettleEnd::FellBack(lines));
     }
     return_the_slot_to_registered(steps, record)?;

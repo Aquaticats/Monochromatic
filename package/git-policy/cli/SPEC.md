@@ -4063,7 +4063,7 @@ with the same force:
   because the person ends them or leaves the worktree and the refusal is the only complete list;
   with hundreds the sentence stays as short and only the comma-separated numbers grow),
   and says that nothing was removed and that `--force` takes the folder anyway
-  (`process_working_inside` in `src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside.rs`).
+  (`process_working_inside` in `src/removing_a_worktree_clone_and_settling_what_it_leaves/processes_working_inside_a_folder/worktree_process_inside.rs`).
   The same reading serves both routes,
   the person's own removal and the landed sweep,
   and it asks only readable evidence:
@@ -4077,7 +4077,7 @@ with the same force:
   and only a readable path in the worktree on its command line keeps it;
   [the rule for a hidden process](#a-process-that-hides-its-working-folder-keeps-nothing-by-itself)
   states what a command line counts for and which parents and children it leaves out
-  (`process_working_inside` in `src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside.rs`).
+  (`process_working_inside` in `src/removing_a_worktree_clone_and_settling_what_it_leaves/processes_working_inside_a_folder/worktree_process_inside.rs`).
 - The worktree is clean by the proof of `worktree_clean.rs`,
   unless Git counts a force from the command's words.
   Git's own removal makes that proof only when the force is zero
@@ -6019,6 +6019,11 @@ Any remaining difference is source instability and blocks destination mutation.
 Preflight every existing destination manifest entry before creating any path.
 Accept an exact match even when the destination does not ignore that path.
 Never overwrite or remove a differing destination entry.
+A destination entry of the staged kind written after the copy claimed its stage is kept and named;
+and the fallback path of an add keeps every differing destination entry of the staged kind whatever its moment,
+names the kept entries in one line (three by name and how many more),
+and copies the rest,
+while every other caller still refuses a differing entry written before its claim.
 Create absent entries exclusively and retain the Git-created worktree on any failure.
 Install a regular file as a hard link to its staged copy,
 so it appears atomically with its final bytes and mode;
@@ -6612,6 +6617,13 @@ and every step reads the state a kill at the step before it leaves:
 - The root half also mounts the add's origin snapshot read-only at a private place for a moment
   (owner's words,
   2026-12-25).
+  Under the workstation's `zed` AppArmor profile its local rules are the repository file
+  `doc/apparmor-zed-local-rules`
+  with the checkout and account paths filled in;
+  the ZFS guest suite installs the apparmor.d `zed` profile with those rules in enforce mode,
+  starts every handler it runs through `aa-exec --profile zed`,
+  and refuses the suite when the guest logged a refusal of that profile
+  (`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`).
   The account writes the clone's local property `org.monochromatic:git-worktree-origin-snapshot-mount-request`
   with the request grammar `v1|<nonce>|<mount|unmount>|<clone GUID>|<snapshot GUID>|<snapshot creation txg>|<account>|<add pid>|<add birth>`.
   The handler proves the request against the pool and the checkout's account,
@@ -6629,6 +6641,15 @@ and every step reads the state a kill at the step before it leaves:
   since a record names the nonce,
   so the person's own `doctor` reads them while no other account does,
   and files its receipt under `/run/git-worktree-origin-snapshot-mount-results/<clone GUID>`.
+  When root cannot make its own origin snapshot folders,
+  a refusal is filed in the clone mount results folder `/run/git-worktree-clone-mount-results/<clone GUID>.origin-snapshot`,
+  and the add's wait reads it there,
+  naming the act and path that failed,
+  the system's own words and AppArmor's local rules as one thing to look at;
+  a results folder that does not exist yet is the ordinary state before the first answer and no reading error,
+  and the sweep records an origin snapshot refusal as a journal entry because ZED sends standard error to `/dev/null`.
+  The suffixed name keeps old and new clone-mount receipt readers from taking it for a clone receipt,
+  and like a clone receipt nothing removes it when its clone is gone.
   It refuses a request naming another dataset,
   snapshot,
   creation transaction or account,
@@ -6661,7 +6682,15 @@ and every step reads the state a kill at the step before it leaves:
   A root half that never answers its mount request and whose unmount is not proved gone leaves the attempted clone and its origin snapshot standing:
   the clone is set aside with its records for the commit service,
   the worktree is made by Git's own checkout at the same slot,
-  and one line says why the add took longer and what is left for the service;
+  its ignored files are copied from the main checkout through the same stage route an ordinary add uses
+  with the main checkout's leave-out rule,
+  so caches and run records are left out and Cargo build folders are filled by the commit service afterwards,
+  its package-manager state is repaired as after a clone,
+  and the last line says what the worktree has,
+  naming `node_modules` at the root and in every package only when the worktree has `node_modules`
+  and otherwise saying the ignored files of the main checkout are there,
+  and what still comes,
+  while one earlier line says why the add took longer and what is left for the service;
   a late mount goes by the ordinary sweep because its record names an ended add.
   The commit service removes an untouched set-aside clone together with its origin snapshot,
   and keeps both with a clone that holds anything of a person's.
@@ -6768,11 +6797,20 @@ and every step reads the state a kill at the step before it leaves:
   the capture,
   the settle marker,
   the two inventories and the binding last,
-  and prints a line naming Git's own checkout as the route that made the worktree,
+  copies the ignored files of the main checkout into the worktree through the same stage route an ordinary add uses,
+  before the add's records are removed,
+  with the main checkout's leave-out rule so caches and run records are left out and Cargo build folders are filled after,
+  repairs its package-manager state as after a clone,
+  and prints a last line naming Git's own checkout as the route that made the worktree,
   the spent bound and the last refusal,
+  what the worktree has,
+  naming `node_modules` at the root and in every package only when the worktree has it,
+  and what still comes,
+  with the copy running before the records go so a kill before or during the copy leaves the records the next add finishes,
+  the copy keeping every differing entry of the staged kind that already stands in the worktree,
+  naming the kept entries in one line (three by name and how many more) while copying the rest,
   with advice a person can follow at that same name:
-  nothing more is needed for this worktree,
-  and a later ZFS clone needs another worktree name such as `<slot>-2`.
+  a later ZFS clone needs another worktree name such as `<slot>-2`.
   Git writes the worktree's index at the end of its checkout,
   so a registration that holds the index names a slot whose checkout ended when files stand beside the slot's
   `.git` pointer,
@@ -7062,7 +7100,66 @@ a wrapped Git command other than a management command whose start directory,
   `cloned` and `mounted`,
   the command goes on to the settling described next.
 
-A record at `filled` costs the command nothing more than the reading of the record folder it makes anyway.
+A record at `filled` is answered by whether its clone is mounted at its slot:
+one look at the mount table lets a mounted clone run as it would anywhere.
+When the clone is not mounted there
+(a `known unmounted clone`,
+including a removal that was cut off after its unmount),
+a wrapped Git command whose start directory,
+`--git-dir` or `--work-tree` lies in the slot first lists the bare folder below the mount:
+when it holds entries besides `.git`,
+it looks at the mount again before refusing;
+a mount that landed meanwhile answers as usual,
+and otherwise it refuses in one line saying files lie there,
+that none is lost,
+and naming `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>`,
+which moves them aside whole and mounts the clone.
+Otherwise the command takes the slot's claim as a removal does and reads its binding record again;
+if the record is gone or names another clone,
+it says in one line that the worktree was removed while the command waited,
+asks root for nothing and leaves no record.
+When the record still names the clone,
+it looks at the mount once the claim is held,
+writes a `mount` request under a fresh nonce while holding it,
+waits for that request's receipt within the protocol's bound,
+so a refusal from root comes back at once with its step and reason,
+and enters the mounted worktree from the command's start folder before Git starts.
+A command that finds the claim held by another command writes no request:
+at each look it checks whether the clone is mounted and goes on once it is,
+whoever's request it was,
+takes the claim and asks for itself once the holder ends,
+and refuses in one line naming that other command and the standing destruction plan
+when a plan names the clone and the same holder still holds the claim at two looks one second apart.
+It stops at the same bound and prints one line naming the clone and holder after a few seconds of waiting.
+Whoever finds the worktree mounted goes on,
+including a shell left in the bare folder,
+which enters the mounted folder before its command runs.
+A command already finding its clone mounted compares the device its own working folder stands on with the mount at the slot,
+one stat when its working folder lies in the slot,
+and enters the mounted folder when the shell still stands in the bare underlay below the mount;
+a command naming the slot from outside with `-C` or an ordinary checkout does neither.
+The commit service and its detached helpers do not write into a filled clone's worktree while its clone is unmounted:
+the saved-merge install,
+the fast-forward's worktree update,
+the relink and prewarm jobs,
+the landing's index and worktree update,
+and the owed-index settle and stat refresh each read the same rule first.
+An unmounted clone or an unreadable mount state makes that work leave the worktree whole and pending,
+write one line naming it to the service journal,
+and go on in a later round once the clone is mounted at its slot again;
+the jobs hold no unbounded wait and each worktree's work goes on independently.
+When a live removal holds the slot's claim,
+files lie in the bare folder,
+or the mount cannot come back within the bound,
+the command ends with a failure and one line that says the worktree is not mounted,
+that no file is lost,
+and what to type.
+`git worktree list`,
+`git worktree remove`,
+the add or removal of that slot,
+`doctor` and `cancel-worktree-removal` keep their own routes.
+A record at `filled` costs a command elsewhere the reading of the record folder it makes anyway,
+and a command in a mounted slot one look at the mount table.
 Every wrapped Git command other than a management command meets unfinished adds at phases `snapshotted`,
 `cloned` and `mounted` before any Git query starts:
 an add at that slot and a removal of it go to their own routes.
@@ -7574,8 +7671,8 @@ one `evidence` line per source,
 and `next safe action`,
 which names the commands and the mount-intent property a person may use.
 An unmounted clone's action says that the checkout lives on the clone dataset and that no tracked file is deleted.
-No command mounts an existing clone in this release,
-so that action names the intended-state property a person may write and the sweep that attaches it.
+A wrapped Git command typed in the slot asks the root handler for that mount under a fresh nonce and waits with the protocol's bound;
+the action also names the intended-state property a person may write and the sweep that attaches it.
 On entering removal the state and evidence describe the slot before any destructive step.
 The next safe action asks the caller to stay out until the command finishes.
 A fresh attempt and a resumed destruction plan both replace the advice for an idle mount.
@@ -8276,9 +8373,24 @@ and `README.md`'s passage says the same in a person's words):
 - No force refuses Git's cleanliness refusal and the two states the answers added,
   and it refuses the removal of a clone unmounted from its slot,
   because nothing reads whether that clone's worktree holds changes;
-  that refusal names the one force that passes it,
-  and a removal that resumes its own plan goes on,
-  because its first run read the clone while it was mounted.
+  that refusal names the one force that passes it.
+  A removal that resumes its own plan runs Git's cleanliness reading whenever the clone is mounted at its slot,
+  plan or no plan,
+  because a Git command can mount a clone back after an earlier removal was killed.
+  An unmounted resume goes on when the clone's standing desired-state request is still the unmount request the plan records,
+  matched by nonce,
+  loss or no loss;
+  when the standing request is a mount,
+  cannot be read,
+  or belongs to another run,
+  the clone may hold work nobody has read and the removal refuses with the sentence of an unmounted clone.
+  Whoever mounts a clone back takes a plan that witnessed nothing out of effect first:
+  a command above an unmounted clone does it while holding the slot's claim and after looking at the mount,
+  before writing the request;
+  `cancel-worktree-removal` does it after the mount has answered.
+  So a later removal starts fresh;
+  a plan that records a loss stays,
+  and its clone's standing mount request makes a later unmounted unforced removal refuse.
 - Every other refusal of this removal refuses at every count:
   the three of 2026-11-26,
   which are a mount no record names,
@@ -8300,7 +8412,9 @@ a removal goes without a force in the four states where the files are clean and 
 and the other five stay refused
 (the question is in `doc/handover/questions-for-the-owner.md`,
 "Nine shapes Git removes without a force and the wrapper's cleanliness proof refuses";
-the answer is carried by the round's brief until the coordinating session records it).
+the answer is recorded in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"A worktree removal follows Git without a force in four states: \"Follow Git for four\"").
 A removal without a force refuses at least what Git's own removal refuses.
 Which of the states Git's own removal deletes without a force are passed here is
 the owner's answer and not this proof's own reading:
@@ -8532,9 +8646,7 @@ which this release's management grammar admits.
 A removal whose plan has head `owed` cannot be cancelled,
 and `cancel-worktree-removal` says plainly that this removal cannot be cancelled.
 
-A removal's plan whose head is `owed` records a clone whose folder and Git entry are already gone
-and whose destruction waits for the last copy of its mount.
-The commit service takes that plan up after its upkeep and destroys the clone when the last copy is gone.
+The commit service takes an owed plan up after its upkeep and destroys the clone when the last copy is gone.
 It destroys the clone's live snapshots newer than its own creation transaction group,
 not the snapshot names the plan recorded,
 because hourly snapshots can rotate while the clone waits,
@@ -8783,7 +8895,9 @@ and the removal's command path asks the same reversal at its stop points through
   A lookup error other than a missing name refuses cancellation with exit `1` and names the file.
   A plan or an unmount request independently proves a removal.
   The later cleanup can still retain staging records.
-- A slot no removal has touched refuses with the command's own sentence and exit `2`,
+- A slot no removal has touched,
+  or one whose binding is still an unfinished add,
+  refuses with the command's own sentence and exit `2`,
   because nothing about the slot is a removal to cancel.
   That answer is the whole of what this release does with such a slot,
   and it reads the slot's records and never the pool.
@@ -8799,7 +8913,24 @@ and the removal's command path asks the same reversal at its stop points through
   reports every snapshot already destroyed,
   and restores none of them.
 - When the mount still needs reversing,
-  it asks the handler for one `mount` request under a fresh nonce and checks the receipt and the live mount.
+  it first checks that no process works in the bare slot folder,
+  moves every entry in that folder except its `.git` pointer into one new kept folder named by forty lowercase hexadecimal digits under `.claude/cli-git-trash`,
+  and reports that folder's path in its answer.
+  The move is one rename on one filesystem:
+  when the kept folder cannot stand on the slot's filesystem nothing is moved and the message says so.
+  The kept folder carries a kept trash manifest with no recorded entries,
+  so the scan on Git commands stays silent about it,
+  the trash service never empties it,
+  and `doctor` names it once as files to keep or remove.
+  Both commands take the slot's claim before moving any entry,
+  so two commands or a command and the service cannot move and mount beside each other.
+  A refusal after the entries moved aside names the kept folder,
+  and the removal goes on only when the slot reads as a mounted managed clone after the mount request answered.
+  It then asks the handler for one `mount` request under a fresh nonce,
+  waits for that request's answer with its bound,
+  and checks the receipt and the live mount.
+  A `mount` request already on a `filled` clone with no plan and no staged record is an unfinished cancellation,
+  so a second cancellation goes on where the first stopped instead of refusing as nothing to cancel.
   The check for permission to remove the staging folder and record runs after that.
   A retained folder can therefore return exit 1 after the clone is back.
   The report identifies the failed cleanup and leaves the mount and the folder in place.
@@ -9262,19 +9393,13 @@ a holder's record this account may not read,
 a namespace whose tasks could not be listed,
 a read of what a task holds that was refused,
 and a holder of a kind the table does not end by ending its blockers) and ends nothing.
-A read the holder scan could not finish is not one of them:
-by the owner's answer of 2026-12-01 no unfinished read of the scan stops a two-force removal,
-at either placement,
-and the report prints how many reads were unfinished
-(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-"One answer of 2026-12-01:
-no unfinished read of the holder scan stops a two-force removal").
 Those are the reads `the_tasks_the_act_weighs`
 (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`)
 makes,
 with no never-end set,
 requester or plan,
 which is what lets them run before the unmount as well as after the plan.
+A read the holder scan could not finish makes none of these refusals.
 A two-force removal therefore reads this account's holders twice before the unmount
 and once after the plan.
 One scan of the mount namespaces answers the two positions before the unmount,
@@ -9536,17 +9661,8 @@ The executable therefore builds the arm itself and threads it down every frame o
 and the seam it travels by lives in `foundation`
 (`src/the_parts_that_run_as_root_and_the_scans_they_make/the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam/the_holders_a_forced_removal_hands_over.rs`),
 which every one of those frames already names.
-The count reaches the arm in three places,
-and only two forces reach it at all:
-`the_read_and_its_refusals_before_the_locks_answer`,
-before the entry answers a person's lock and asks the root handler for the unmount,
-and `end_the_holders_the_read_passed`,
-after the last refusal the removal can make from a read and before that request,
-both over the holders one fresh scan saw;
-and `before_the_removal_acts` once,
-after the entry unmounted the clone and wrote the plan,
-and before this removal's first destroy,
-over the holders a second fresh scan saw.
+Only two forces reach the arm at all:
+the count reaches it at the two positions before the unmount and at `before_the_removal_acts` after the plan.
 At one force or none the removal's entry stops at those holders after the plan,
 with the sentence that says the clone stays unmounted and names `cancel-worktree-removal`,
 and the root handler's unmount turn has already refused a holder its own scan named
@@ -9954,7 +10070,7 @@ the owner chose "Skip own parent chain".
   and the reason it gives for its own process is its own words:
   "this command is working in it,
   because it was started in that folder"
-  (`this_command_working_in_the_folder_keeps_it` in `src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside_tests.rs`,
+  (`this_command_working_in_the_folder_keeps_it` in `src/removing_a_worktree_clone_and_settling_what_it_leaves/processes_working_inside_a_folder/worktree_process_inside_tests.rs`,
   whose doc gives the defect a skip of the command's own number brought back:
   it removed that folder,
   which a cross-vendor audit of the landed sweep reproduced).
@@ -12217,6 +12333,15 @@ the sweep's state (`finished`,
 `failed` or `never`) and its nonce
 where one applies,
 and the time with its offset.
+The account's half and root's half are installed separately,
+so this v1 record keeps its exact shape in every release.
+Root writes whether the installed root half could make and use every folder this release needs,
+including the origin snapshot mount and results folders,
+into a separate root-owned `0644` file named `root-folders` beside it,
+which only `doctor` reads.
+A missing `root-folders` file is said plainly as this root half does not say,
+with no finding;
+a not-ready state is a finding under `folders` and an `unknown` state is unknown.
 
 An attach is admitted only when the record names this boot,
 the caller's pool and the caller's checkout,
@@ -12689,7 +12814,8 @@ The propagation service's reload reaches the step as well,
 because that service asks the boot gate to reload,
 and the gate's `ExecReload=` runs `boot-reconcile`.
 
-An unmount at a slot reaches the copies other mount namespaces hold only when the checkout's mount is shared.
+An unmount at a slot reaches the copies other mount namespaces hold only when the checkout's mount is shared,
+as the real-pool trial showed.
 A checkout an older boot made private is made shared here,
 so it changes over at the next root run or boot:
 
@@ -12731,6 +12857,7 @@ so it changes over at the next root run or boot:
   the act that refused and the kernel's error number.
   A refusal files no receipt and still writes the record,
   and the writer reads its own record back before it calls the write done.
+  `doctor` will print it beside the live tag once its line is wired.
 
 When root's copy of the program is older than `0.6.1-alpha.110`,
 a private checkout refused by an attach or reported by `doctor` names that copy and the commands that replace it first,
@@ -12745,6 +12872,7 @@ slave and unbindable,
 and one that is not the checkout's,
 each driven through the step as root,
 beside the measurement of the provisional systemd trigger the accepted design asks for.
+This release ships neither the trigger nor its findings.
 
 #### Which ZFS events run a sweep
 
@@ -12944,6 +13072,43 @@ which records the guest rounds that exist now;
 step 22 sizes it from the acceptance workload and replaces the value.
 The wait polls once every 50 milliseconds,
 which is a bounded interval and not a measured latency.
+
+A wait for an unmount receipt,
+its reversal's mount receipt,
+an add's origin snapshot receipt or an add's mount goes on past the 30 second deadline while the request is alive:
+while the clone's own pool writes one transaction group slowly in its `/proc/spl/kstat/zfs/<pool>/txgs` file,
+the normal bound the owner reported on 2026-12-26,
+or while a root process runs the installed root half,
+whose pass still answers the request.
+OpenZFS `zfs-2.4.5`,
+the module version this host reports,
+`module/zfs/spa_stats.c` `spa_txg_history_show` writes state `S` for `TXG_STATE_SYNCED`
+and counts `sync = times[SYNCED] - times[WAIT_FOR_SYNC]`,
+while `spa_txg_history_init_io` records `WAIT_FOR_SYNC`;
+so `S` is the group syncing now,
+starting at `birth + otime + qtime + wtime`,
+and `C` holds a completed group's `stime`.
+A group in state `S` writing for at least 0.5 seconds keeps the wait going,
+and the newest group in state `C` with a sync time of at least 0.5 seconds keeps it going until a quick committed group follows.
+Groups in `Q` and `W` wait for the group that is writing.
+The pool always keeps one group in state `O` for its five-second timeout,
+so an open group never keeps the wait going.
+Only the clone's own pool is read;
+another pool's slow disk says nothing about this request.
+The wait ends on the matching receipt as before,
+and no wait goes on past its ceiling of 10 minutes:
+at the ceiling the command ends with what it saw,
+that the filed request stays,
+and what to type,
+as at the deadline today.
+A dead root half with a healthy pool still ends the wait at the deadline,
+and the report says that the root half is not running and the pool is not writing slowly.
+Where the `txgs` file cannot be read the report says so,
+and that reading keeps no wait alive on its own.
+Reading `txgs` needs no privilege.
+A wait past 5 seconds prints one warning line naming the slow write group and its seconds,
+or the root half still running its pass.
+The receipt wait that the mounted command makes is not covered by this extension.
 
 #### The folder of unanswered requests
 
@@ -13659,6 +13824,13 @@ Which of those threads a scan's rights reach is therefore settled by the capabil
 and not by the kind of task.
 
 #### What the scan cannot show
+
+A scan whose own namespace or own mounts could not be recorded is still read for a process of the handler's own
+namespace:
+its own `/proc/self/ns/mnt` and `/proc/self/mountinfo` name the namespace and the clone's mount points.
+So a process that holds only an open folder below the clone,
+such as `du`,
+is named with its program and process number rather than left as "a holder in another session".
 
 A clear result is never proof that nothing holds the clone.
 The scan sees what a live thread's namespace file names:
@@ -17660,7 +17832,8 @@ now inside these bounds:
   (one that names nobody does not keep the lock),
   that no process of a complete scan (Linux,
   every readable process,
-  within `HOLDER_SCAN_TIME_BUDGET`) has open,
+  within `HOLDER_SCAN_TIME_BUDGET`;
+  a scan that did not finish removes nothing) has open,
   this process has no other descriptor on,
   and no live Git using this very index is removed and the commit lands (owner,
   2026-11-07,
@@ -17676,6 +17849,7 @@ now inside these bounds:
   and a descriptor record that cannot be read keeps nothing.
   A process which cannot be read keeps nothing:
   the scan counts it as unreadable in the proof and it does not keep the lock.
+  A descriptor whose record names the lock and which the scan cannot identify still keeps the lock.
   The removed lock and any PID file that named nobody are set aside in the common Git directory's
   `monochromatic-git-policy-cli/discarded/<stamp>` folder as `index.lock-inode-<inode>`.
   The service removes it for a commit,
@@ -20203,18 +20377,12 @@ and otherwise the wrapper says what it found and prints the command that clears 
 - "You should (almost) never be waiting."
 - "Invoke real git as rarely as possible."
 - "Fix even pre-existing issues of the pkgs you own."
-- Git's own file-system monitor is off in the person's global configuration,
-  by the owner's decision of 2026-11-03
-  (see the README section "Git's own fsmonitor";
-  `git monochromatic-git-policy-cli doctor` says so),
-  and the Git the wrapper starts for its own work passes `-c core.fsmonitor=false`
-  (owner decision,
-  2026-11-10;
-  see "Real Git starts with traditional hooks off").
-  Nothing here sets,
+- Nothing here sets,
   unsets or pins `core.fsmonitor`,
   and no tier of the judgement counts the daemon's descriptors
-  or working directory as evidence of anything.
+  or working directory as evidence of anything
+  (the person's own configuration and the wrapper's Git are in
+  "Real Git starts with traditional hooks off" and the README section "Git's own fsmonitor").
 
 #### What Git guarantees about who holds a lock
 
@@ -21103,33 +21271,21 @@ and its queries.
 A command the person typed is forwarded and keeps the person's setting.
 Git's own file-watching daemon registers a watch on every directory of the work tree before it answers,
 and a Git that reads the index waits for it for up to `fsmonitor.startTimeout` (60 s by default),
-so a commit step must not depend on the daemon being there or starting;
-two steps of one commit waited 60 s each for it
+so a commit step must not depend on the daemon being there or starting
 (`doc/troubleshooting/git-fsmonitor-daemon-start-wait.md`).
 A program `core.fsmonitor` names is not reached by the hooks path or by any event switch
 (measured on Git 2.56.0,
 including with `hook.fsmonitor-watchman.enabled=false`),
 which is why the setting itself is passed.
-Owner decisions,
-in order,
-quoted with the date each was superseded:
-"To stop the fsmonitor program - we don't need to."
-(kept the wrapper from stopping the monitor;
-superseded 2026-11-03),
-"If git's fsmonitor is fundamentally broken and cannot be easily or meaningfully worked around,
-disable git's fsmonitor globally entirely and make doctor say so."
-(2026-11-03;
-recorded in `README.md`,
-"Git's own fsmonitor"),
-and,
-asked "Should the wrapper switch fsmonitor off for its own internal Git commands only?",
-"B:
-off for internal Git (Recommended)" (2026-11-10;
-`package/git-policy/cli/README.md`,
-"The wrapper's own Git and fsmonitor";
-that questions-file section left for it on 2026-11-19;
-this amends the decision of 2026-11-03,
-which stands for the person's own Git).
+The owner decided on 2026-11-10 that the wrapper's own Git passes `-c core.fsmonitor=false`
+(recorded under "Switch it off for the wrapper's own Git only (adopted 2026-11-10)" in
+`doc/troubleshooting/git-fsmonitor-daemon-start-wait.md`;
+that questions-file section left for it on 2026-11-19),
+which amends the decision of 2026-11-03 that stands for the person's own Git
+(recorded under "Disable the built-in monitor globally (adopted)" in the same document).
+The owner's first answer,
+"To stop the fsmonitor program - we don't need to.",
+kept the wrapper from stopping the monitor until the decision of 2026-11-03 superseded it.
 So the setting is off in the person's global configuration,
 `git monochromatic-git-policy-cli doctor` says so,
 and the wrapper still neither starts nor stops a monitor daemon.
@@ -27370,14 +27526,8 @@ and stay;
 a program that is a hook event is switched off.
 `core.fsmonitor` is among them,
 and the wrapper's own Git passes `-c core.fsmonitor=false` rather than relying on the person's setting;
-a command the person typed keeps it:
-it is off in the person's global configuration
-(owner decisions,
-2026-11-03 and 2026-11-10,
-the later one asking "Should the wrapper switch fsmonitor off for its own internal Git commands only?"
-and answering "B:
-off for internal Git (Recommended)"),
-and `git monochromatic-git-policy-cli doctor` says so.
+a command the person typed keeps it
+("Real Git starts with traditional hooks off" states the decisions and the configuration).
 The configuration file has no command or executable field
 ([`Configuration`](README.md#configuration) in `README.md`),
 and a `postCommit` key is a configuration error
@@ -30711,9 +30861,6 @@ stops the command with an `engine-failure` event with code `content-unavailable`
 whose message names the real Git and the remedy (point the wrapper at a working Git,
 then run the command again).
 Read-only commands are never checked.
-The constant moves with the test image's Git:
-when the gate image's `git` package moves to a newer release,
-the constant is raised to it with the first gate run on that release.
 Code written while the minimum was 2.55.0 assumed no feature introduced after 2.55.0,
 and no test now runs on an older Git,
 so behavior on one is untested.

@@ -19,6 +19,7 @@
  */
 export const DEV_TOOLS_PACKAGES: readonly string[] = [
   'acl',
+  'apparmor-utils',
   'autoconf',
   'automake',
   'bash',
@@ -70,6 +71,7 @@ export const DEV_TOOLS_PACKAGES: readonly string[] = [
 
 /**
  The packages the recipe installs on CachyOS, named as pacman names them.
+ `apparmor-utils` stays out: only the Ubuntu guest of the ZFS suite loads AppArmor rules.
  `build-essential` is `base-devel`, `g++` is part of `gcc`, `libc6-dev` is
  part of `glibc`, `git-man` is part of `git`, `libcurl4-openssl-dev` is part
  of `curl`, `libelf-dev` is `libelf`, `openssh-server` is part of `openssh`,

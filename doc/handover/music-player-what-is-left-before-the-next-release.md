@@ -115,18 +115,13 @@ and 4 lost their mend in a later change.
   [issue 7331](https://github.com/Aquaticats/Monochromatic/issues/7331) holds what was learned.
   The READMEs of both apps name the limit when the WebM branch lands,
   because it edits the same lists there.
-- Being worked on:
-  the checks that drive the running desktop app (`package/music-player/desktop-e2e`),
-  on `fix/music-player-desktop-e2e-the-checks-ask-for-the-player-as-it-is-today`.
-  On 2026-12-27 eight of them were red with 0.2.1-alpha.4,
-  and six of these also with 0.2.1-alpha.3:
-  they ask for what the player no longer does,
-  or cannot pass as root.
-  The other two read the list one key too early.
-  Once,
-  with 0.2.1-alpha.3,
-  Alt+1 did not move the keyboard to the folder list;
-  whether the check or the player failed there is being found out.
+- Before a version is published,
+  its desktop app goes once through the checks that drive the running app
+  (`package/music-player/desktop-e2e`,
+  about five minutes on a rented machine with eight processors,
+  as an ordinary user;
+  what the machine needs is in the package's README).
+  They fit the player since 2026-12-27.
 - The owner opens issues at Symphonia
   (2026-12-26:
   "I'm still going to open issues on Symphonia,

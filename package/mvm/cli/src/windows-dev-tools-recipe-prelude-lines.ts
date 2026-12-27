@@ -15,6 +15,7 @@ import {
   psQuoted,
   WINDOWS_DEV_TOOLS_DIGEST_PLACEHOLDER,
 } from './windows-dev-tools-recipe-helpers.ts';
+import { windowsNativeProgramFunctionLines, } from './windows-native-program-lines.ts';
 
 //region Constants
 
@@ -52,11 +53,11 @@ export function preludeLinesOf(): readonly string[] {
     '  exit 0',
     '}',
     'New-Item -ItemType Directory -Force -Path $Root, $Workspace, $Downloads | Out-Null',
+    ...windowsNativeProgramFunctionLines(),
     'function Get-VerifiedDownload {',
     '  param([string]$Url, [string]$Destination, [string]$Sha256)',
     '  if (-not (Test-Path -LiteralPath $Destination)) {',
-    '    & curl.exe --fail --silent --show-error --location --retry 2 --output $Destination $Url',
-    '    if ($LASTEXITCODE -ne 0) { throw "mvm dev tools: download failed ($LASTEXITCODE) from $Url" }',
+    '    Invoke-MvmNative -Name \'download\' -FilePath \'curl.exe\' -Arguments @(\'--fail\', \'--silent\', \'--show-error\', \'--location\', \'--retry\', \'5\', \'--retry-all-errors\', \'--output\', $Destination, $Url)',
     '  }',
     '  $actual = (Get-FileHash -LiteralPath $Destination -Algorithm SHA256).Hash.ToLowerInvariant()',
     '  if ($actual -ne $Sha256.ToLowerInvariant()) {',
@@ -75,11 +76,10 @@ export function preludeLinesOf(): readonly string[] {
     '  if (Test-Path -LiteralPath $Destination) { Remove-Item -LiteralPath $Destination -Recurse -Force }',
     '  New-Item -ItemType Directory -Force -Path $Destination | Out-Null',
     '  if ($StripComponents -gt 0) {',
-    '    & tar.exe -xf $Archive -C $Destination --strip-components=$StripComponents',
+    '    Invoke-MvmNative -Name \'extract\' -FilePath \'tar.exe\' -Arguments @(\'-xf\', $Archive, \'-C\', $Destination, (\'--strip-components=\' + $StripComponents))',
     '  } else {',
-    '    & tar.exe -xf $Archive -C $Destination',
+    '    Invoke-MvmNative -Name \'extract\' -FilePath \'tar.exe\' -Arguments @(\'-xf\', $Archive, \'-C\', $Destination)',
     '  }',
-    '  if ($LASTEXITCODE -ne 0) { throw "mvm dev tools: could not extract $Archive" }',
     '}',
     'function Use-ToolPath {',
     '  param([string]$Directory)',
@@ -91,8 +91,7 @@ export function preludeLinesOf(): readonly string[] {
     '    $env:Path = "$Directory;$env:Path"',
     '  }',
     '}',
-    String.raw`& reg.exe add 'HKLM\SYSTEM\CurrentControlSet\Control\FileSystem' /v LongPathsEnabled /t REG_DWORD /d 1 /f | Out-Null`,
-    'if ($LASTEXITCODE -ne 0) { throw \'mvm dev tools: could not enable Windows long paths\' }',
+    String.raw`Invoke-MvmNative -Name 'long-paths' -FilePath 'reg.exe' -Arguments @('add', 'HKLM\SYSTEM\CurrentControlSet\Control\FileSystem', '/v', 'LongPathsEnabled', '/t', 'REG_DWORD', '/d', '1', '/f')`,
   ];
 }
 

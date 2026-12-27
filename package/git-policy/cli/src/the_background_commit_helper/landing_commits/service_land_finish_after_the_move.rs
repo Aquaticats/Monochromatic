@@ -15,6 +15,7 @@
 //! const done = finishAfterMove(git, intent, lock, journal, followsMove) // true: every obligation of the batch is settled
 //! ```
 
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::wait_line_before_a_service_write;
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::autostash_carry::carry_stages;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::holding_the_lock_after_it_is_placed::{
     IndexLock,
@@ -132,6 +133,10 @@ fn follow_up_with(
     // ```ts
     // using step = git.stepRecord.enter(`the update of the index in ${repository}`);
     // ```
+    if let Some(line) = wait_line_before_a_service_write(repository) {
+        error(line.as_str());
+        return false;
+    }
     let _step = git
         .step_record
         .enter(format!("the update of the index in {}", repository.display()).as_str());

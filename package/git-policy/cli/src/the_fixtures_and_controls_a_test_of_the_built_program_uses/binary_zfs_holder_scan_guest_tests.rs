@@ -445,7 +445,7 @@ fn handler(arguments: &[&str]) -> Run {
     } else {
         crate::support_installed_name::root_mode_words().to_vec()
     };
-    let mut command: Command = Command::new(binary);
+    let mut command: Command = crate::support_installed_name::handler_command(binary.as_path());
     command.args(words).args(arguments);
     // What: the built handler's one run, given to the bounded wait.
     // Why:  the scan reads every task of the guest, and a scan that never answers must fail this arm at the ceiling
@@ -1450,6 +1450,7 @@ fn reduced_capability_scan(
         return None;
     }
     let binary: PathBuf = crate::support_installed_name::installed_name("holder-scan");
+    let handler_words: Vec<String> = crate::support_installed_name::handler_words(binary.as_path());
     let path: String =
         format!("{sbin}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin");
     // What: the reduced-capability handler, built as the command the bounded wait takes.
@@ -1457,10 +1458,8 @@ fn reduced_capability_scan(
     //  never answers must fail this arm at the ceiling.
     let mut command: Command = Command::new("setpriv");
     command
-        .args([
-            "--bounding-set=-sys_ptrace",
-            binary.display().to_string().as_str(),
-        ])
+        .arg("--bounding-set=-sys_ptrace")
+        .args(handler_words.iter())
         .args(crate::support_installed_name::root_mode_words())
         .args(["holder-scan", "--dataset", clone])
         .env("PATH", path)

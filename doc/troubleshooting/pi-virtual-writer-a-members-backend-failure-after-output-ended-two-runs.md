@@ -62,23 +62,18 @@ so no other member's frame in the record matched no reading of the pool's.
 ## What the answer is on the wire
 
 The text is the `openai` SDK's printing of a mid-stream frame whose payload was a bare JSON string,
-the same shape the completion failure has
-(`doc/troubleshooting/pi-virtual-writer-a-members-completion-failure-ended-five-rounds.md`):
+the same shape the completion failure has:
 
 ```text
 "Error from inference backend: engine-core error: engine core reported fatal failure"
 ```
 
-`APIError.makeMessage` prints `${status} ${JSON.stringify(error)}`,
-so a string body keeps its two quotation marks,
-and a frame that carried no status prints none
-(`openai` 7.59.0 `core/error.mjs`,
-`makeMessage`;
-the frame is thrown by `core/streaming.mjs`,
-in the `data.error` branch).
-Pi's `normalizeProviderError` finds no object to unwrap and keeps that message,
-and `formatProviderError` adds no prefix
-(`@earendil-works/pi-ai` dist/utils/error-body.js).
+A string body keeps its two quotation marks,
+no status opens the text,
+and Pi's provider error keeps that message unchanged
+([What the answer is on the wire](pi-virtual-writer-a-members-completion-failure-ended-five-rounds.md#what-the-answer-is-on-the-wire)
+gives the `makeMessage` line,
+the branch that throws the frame with no status and the Pi code).
 
 Measured,
 not inferred:
@@ -159,16 +154,11 @@ Commits `faa546bd9d` (the red control),
 
 `package/pi-plugin/rate-limit-fallback/src/rate-limit-evidence.ts:276` gains `BACKEND_FAILURE_WORDINGS = ['error from inference backend:',]`,
 and `package/pi-plugin/rate-limit-fallback/src/rate-limit-evidence.ts:301` gains `isBackendFailure`,
-which reads it after every reading in section `One reading names the member's own backend` and only when no refusal status was exposed and no status opens the text.
+which reads it after every other reading and only when no status opens the text.
 The prefix is the provider's declaration that its serving failed rather than the request,
-and a status a provider answers about the request itself outranks it:
-a 400,
-a 401,
-a 403,
-a 404,
-a 413 or a 422 is read where it was,
-a refused login is a 401,
-and the recorded 500 is read by its status.
+and a status a provider answers about the request itself outranks it
+([Order and refusal policy](../../package/pi-plugin/rate-limit-fallback/README.md#order-and-refusal-policy)
+gives the full rule and the statuses that outrank it).
 
 ### Both readings share one arm, so the two arms cannot drift apart
 

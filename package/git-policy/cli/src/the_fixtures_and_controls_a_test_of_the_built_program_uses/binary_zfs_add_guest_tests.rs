@@ -162,6 +162,57 @@ impl Drop for RootHalfWithoutTheRequest {
     }
 }
 
+/// What the installed root half was before a `zed` handler start set it aside:
+/// a symlink target,
+/// a file's bytes and mode,
+/// or nothing.
+enum InstalledRootHalfSetAside {
+    Symlink(PathBuf),
+    File(Vec<u8>, std::fs::Permissions),
+    Absent,
+}
+
+impl InstalledRootHalfSetAside {
+    fn take() -> Self {
+        let link: PathBuf =
+            PathBuf::from(INSTALLED_ROOT_HALF_FOLDER).join(INSTALLED_ROOT_HALF_NAME);
+        match std::fs::symlink_metadata(link.as_path()) {
+            Ok(metadata) if metadata.file_type().is_symlink() => {
+                return Self::Symlink(
+                    std::fs::read_link(link.as_path()).expect("the old root half link reads"),
+                );
+            }
+            Ok(metadata) => {
+                let bytes: Vec<u8> =
+                    std::fs::read(link.as_path()).expect("the old root half reads");
+                return Self::File(bytes, metadata.permissions());
+            }
+            Err(_) => return Self::Absent,
+        }
+    }
+}
+
+impl Drop for InstalledRootHalfSetAside {
+    fn drop(&mut self) {
+        let link: PathBuf =
+            PathBuf::from(INSTALLED_ROOT_HALF_FOLDER).join(INSTALLED_ROOT_HALF_NAME);
+        let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
+        match self {
+            Self::Symlink(target) => {
+                std::os::unix::fs::symlink(target, link.as_path())
+                    .expect("the old root half link returns");
+            }
+            Self::File(bytes, permissions) => {
+                std::fs::write(link.as_path(), bytes.as_slice())
+                    .expect("the old root half returns");
+                std::fs::set_permissions(link.as_path(), permissions.clone())
+                    .expect("the old root half's mode returns");
+            }
+            Self::Absent => {}
+        }
+    }
+}
+
 /// The kernel's mount number of the mount standing at `path`,
 /// or zero.
 fn mount_id_at(path: &Path) -> u64 {
@@ -256,6 +307,103 @@ fn the_child_has_ended_without_reaping(child: &Child) -> bool {
         return true;
     };
     return state == "Z" || state == "X";
+}
+
+/// What:
+///  A child frozen with `SIGSTOP` for as long as a root handler pass runs,
+///  and continued again when this value drops.
+/// Why:
+///  Under the AppArmor `zed` profile the real handler can run only from the installed path,
+///  so a control that plants an old root half there must move it aside for each handler pass.
+///  A child that read that path during the pass would see this build's root half instead of the planted one,
+///  so the child stands still from before the swap until the planted file is back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = pauseChild(child); // SIGSTOP
+/// try { runHandler(); } finally { held.release(); } // SIGCONT
+/// ```
+struct ChildFrozenForTheRootHandler {
+    /// The process number this file's own start returned,
+    /// which only this control signals.
+    pid: libc::pid_t,
+}
+
+impl Drop for ChildFrozenForTheRootHandler {
+    fn drop(&mut self) {
+        // What: `libc::kill(pid, SIGCONT)` lets the frozen child run again.
+        // Why:  a child left frozen would hold the rest of the arm until the test ends.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // process.kill(child.pid, 'SIGCONT');
+        // ```
+        let _continued: libc::c_int = unsafe { libc::kill(self.pid, libc::SIGCONT) };
+    }
+}
+
+/// What:
+///  Freeze `child` with `SIGSTOP` and wait until the kernel shows it stopped,
+///  or answer nothing when it has already ended.
+/// Why:
+///  The handler pass must not overlap any instruction the child runs that reads the installed root half.
+///  Waiting for the stopped state before the caller swaps the file closes the window a bare signal leaves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const frozen = stopChild(child); // waits until /proc/<pid>/stat says T
+/// ```
+fn freeze_the_child_for_the_root_handler(child: &Child) -> Option<ChildFrozenForTheRootHandler> {
+    if the_child_has_ended_without_reaping(child) {
+        return None;
+    }
+    // What: the child's own process number as the signal call takes it.
+    // Why:  the number came from this control's start of the child, never from a search or a file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pid = child.pid;
+    // ```
+    let pid: libc::pid_t =
+        libc::pid_t::try_from(child.id()).expect("a process ID fits the pid type");
+    let stopped: libc::c_int = unsafe { libc::kill(pid, libc::SIGSTOP) };
+    if stopped != 0 {
+        return None;
+    }
+    let started: Instant = Instant::now();
+    loop {
+        let record: String = match std::fs::read_to_string(format!("/proc/{pid}/stat")) {
+            Ok(text) => text,
+            Err(_gone) => {
+                return Some(ChildFrozenForTheRootHandler {
+                    pid,
+                });
+            }
+        };
+        // What: the state letter after the command's bracketed name in the process record.
+        // Why:  `T` is a stopped process and `t` a tracing stop, both of which will not run until continued.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const state = record.slice(record.lastIndexOf(')') + 2, record.lastIndexOf(')') + 3);
+        // ```
+        let state: Option<&str> = record
+            .rsplit_once(')')
+            .and_then(|(_before, after)| return after.split_whitespace().next());
+        if matches!(state, Some("T") | Some("t")) {
+            return Some(ChildFrozenForTheRootHandler {
+                pid,
+            });
+        }
+        if matches!(state, Some("Z") | Some("X") | None) {
+            return None;
+        }
+        assert!(
+            started.elapsed() < WAIT,
+            "the child did not stop for the root handler pass before the bound"
+        );
+        std::thread::sleep(Duration::from_millis(1));
+    }
 }
 
 /// What:
@@ -772,7 +920,22 @@ impl Fixture {
         super::zfs_sweep_guest::forget_the_sweep_window();
         let binary: PathBuf =
             super::support_installed_name::installed_name_for("add-handler", &self.wrapper);
-        let mut command: Command = Command::new(binary);
+        // What: under `zed` the handler starts at the installed path, so an old-root stand-in there is
+        //  set aside for this start and put back after it.
+        // Why:  the `zed` profile allows executing the handler only at its installed path, and the old-root
+        //  controls need their help text at that same path while the real handler still mounts clones.
+        let restored: Option<InstalledRootHalfSetAside> = if crate::zfs_zed_profile_is_enforced() {
+            let set_aside: InstalledRootHalfSetAside = InstalledRootHalfSetAside::take();
+            crate::support_installed_name::install_root_half(self.wrapper.as_path());
+            Some(set_aside)
+        } else {
+            None
+        };
+        let mut command: Command = if restored.is_some() {
+            super::support_installed_name::installed_handler_command()
+        } else {
+            super::support_installed_name::handler_command(binary.as_path())
+        };
         command
             .env(
                 "PATH",
@@ -816,6 +979,34 @@ impl Fixture {
         }
     }
 
+    /// What:
+    ///  Run one pass of the real root handler while `child` is frozen,
+    ///  so no instruction of the child reads the installed root half during the swap.
+    /// Why:
+    ///  A control that planted an old root half there must have it stand for every look the child makes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const frozen = freezeChild(child);
+    /// try { runTheRealHandler(); } finally { frozen.release(); }
+    /// ```
+    pub(super) fn run_the_real_handler_while_the_child_is_frozen(
+        &self,
+        child: &Child,
+    ) {
+        // What: the freeze is held across the handler call, and its drop continues the child after the old file is back.
+        // Why:  the handler's own drop restores the planted root half before this guard continues the child.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // using frozen = freezeTheChild(child);
+        // this.runTheRealHandler();
+        // ```
+        let _frozen: Option<ChildFrozenForTheRootHandler> =
+            freeze_the_child_for_the_root_handler(child);
+        self.run_the_real_handler();
+    }
+
     /// Serve the real handler until this test's add child ends.
     pub(super) fn serve_the_real_handler_until_end(
         &self,
@@ -826,7 +1017,7 @@ impl Fixture {
             if the_child_has_ended_without_reaping(child) {
                 return;
             }
-            self.run_the_real_handler();
+            self.run_the_real_handler_while_the_child_is_frozen(child);
             std::thread::sleep(POLL);
         }
         panic!("the add did not end before the bound while the real handler served it");
@@ -844,7 +1035,7 @@ impl Fixture {
             if the_child_has_ended_without_reaping(child) {
                 return None;
             }
-            self.run_the_real_handler();
+            self.run_the_real_handler_while_the_child_is_frozen(child);
             let now: String = waiting_text(until);
             if !now.is_empty() && now != previous {
                 return Some(now);
@@ -4213,7 +4404,7 @@ fn wait_for_waiting_change(
 ) -> String {
     let started: Instant = Instant::now();
     loop {
-        fixture.run_the_real_handler();
+        fixture.run_the_real_handler_while_the_child_is_frozen(child);
         let now: String = waiting_text(until);
         if !now.is_empty() && now != previous {
             return now;
@@ -4243,7 +4434,7 @@ fn wait_for_the_capture_hold_serving_the_handler(
 ) -> String {
     let started: Instant = Instant::now();
     loop {
-        fixture.run_the_real_handler();
+        fixture.run_the_real_handler_while_the_child_is_frozen(child);
         let waiting: String =
             std::fs::read_to_string(release.with_extension("waiting")).unwrap_or_default();
         if !waiting.is_empty() {
@@ -4436,6 +4627,7 @@ fn a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason() {
     let _old_root_half = fixture.root_half_without_the_request();
     let _restore = fixture.shared_restore(Some("proof-retry-every"));
     fixture.prepare_the_real_handler();
+    let _ignored = write_ignored_node_modules(&fixture);
     let release: PathBuf = PathBuf::from(PROOF_RETRY_EVERY_RELEASE);
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
     let _stale_waiting: std::io::Result<()> =
@@ -4535,6 +4727,8 @@ fn a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason() {
         fixture.binding("proof-retry-every").is_none(),
         "the fallback removes its binding"
     );
+    assert_ignored_node_modules_usable(&fixture, "proof-retry-every");
+    assert_last_line_says_what_the_worktree_has(said.as_str());
     let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
     fixture.clear_the_slot("proof-retry-every");
     fixture.restore_the_proof_retry_file();
@@ -4971,7 +5165,7 @@ impl Fixture {
                     until.display()
                 );
             }
-            self.run_the_real_handler();
+            self.run_the_real_handler_while_the_child_is_frozen(child);
             let now: String = waiting_text(until);
             if !now.is_empty() && now != previous {
                 return now;
@@ -6003,6 +6197,10 @@ mod unfinished_add;
 /// A service that died while it proved a gone clone at its private slot.
 #[path = "binary_zfs_add_settle_death_guest_tests.rs"]
 mod settle_death;
+
+/// Files in the bare slot folder below an unmounted clone are kept before the mount returns.
+#[path = "binary_zfs_add_slot_entries_guest_tests.rs"]
+mod slot_entries;
 
 //endregion The grant split, as the delegated account
 
@@ -7283,6 +7481,135 @@ fn an_edit_of_a_tracked_file_between_the_snapshot_and_the_proof_refuses_nothing(
 }
 
 //endregion The live checkout changes between the snapshot and the proof
+
+/// The ignored package folders one control writes into the main checkout.
+/// Why:
+///  The controls of the fallback path need `node_modules` at the root and in a package,
+///  and the shared checkout must be left as it was for the next arm.
+pub(super) struct ControlNodeModules {
+    root: PathBuf,
+    exclude: PathBuf,
+    before: Option<Vec<u8>>,
+}
+
+impl Drop for ControlNodeModules {
+    fn drop(&mut self) {
+        let _restored: std::io::Result<()> = match self.before.as_ref() {
+            Some(bytes) => std::fs::write(self.exclude.as_path(), bytes.as_slice()),
+            None => std::fs::remove_file(self.exclude.as_path()),
+        };
+        let _root_gone: std::io::Result<()> =
+            std::fs::remove_dir_all(self.root.join("node_modules").as_path());
+        let _package_gone: std::io::Result<()> = std::fs::remove_dir_all(
+            self.root
+                .join("packages")
+                .join("one")
+                .join("node_modules")
+                .as_path(),
+        );
+        let _one_gone: std::io::Result<()> =
+            std::fs::remove_dir_all(self.root.join("packages").join("one").as_path());
+        let _packages_gone: std::io::Result<()> =
+            std::fs::remove_dir_all(self.root.join("packages").as_path());
+    }
+}
+
+/// Write ignored `node_modules` folders at the root and in one package,
+/// each with an executable program,
+/// and restore the checkout when dropped.
+pub(super) fn write_ignored_node_modules(fixture: &Fixture) -> ControlNodeModules {
+    let root: PathBuf = fixture.root.clone();
+    let exclude: PathBuf = root.join(".git").join("info").join("exclude");
+    if let Some(parent) = exclude.parent() {
+        std::fs::create_dir_all(parent).expect("the git exclude folder");
+    }
+    let before: Option<Vec<u8>> = std::fs::read(exclude.as_path()).ok();
+    let mut text: Vec<u8> = before.clone().unwrap_or_default();
+    if !String::from_utf8_lossy(text.as_slice()).contains("node_modules/") {
+        text.extend_from_slice(b"node_modules/\n");
+    }
+    std::fs::write(exclude.as_path(), text.as_slice()).expect("the git exclude rule");
+    for (folder, marker) in [
+        (root.join("node_modules").join("usable"), "root-usable\n"),
+        (
+            root.join("packages")
+                .join("one")
+                .join("node_modules")
+                .join("usable"),
+            "package-usable\n",
+        ),
+    ] {
+        std::fs::create_dir_all(folder.as_path()).expect("the ignored node_modules folder");
+        let program: PathBuf = folder.join("print.sh");
+        std::fs::write(
+            program.as_path(),
+            format!("#!/bin/sh\necho {}", marker.trim_end()).as_bytes(),
+        )
+        .expect("the program in node_modules");
+        std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o755))
+            .expect("the program's mode");
+    }
+    return ControlNodeModules {
+        root,
+        exclude,
+        before,
+    };
+}
+
+/// Run the programs in both copied `node_modules` folders and require their answers.
+pub(super) fn assert_ignored_node_modules_usable(
+    fixture: &Fixture,
+    name: &str,
+) {
+    let slot: PathBuf = fixture.slot(name);
+    for (relative, wanted) in [
+        ("node_modules/usable/print.sh", "root-usable"),
+        (
+            "packages/one/node_modules/usable/print.sh",
+            "package-usable",
+        ),
+    ] {
+        let program: PathBuf = slot.join(relative);
+        assert!(
+            program.is_file(),
+            "the ignored file {relative} was copied into the worktree at {}",
+            slot.display()
+        );
+        let mut command: Command = Command::new(program.as_path());
+        command.current_dir(slot.as_path());
+        let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+            .expect("the copied program runs within the arm's ceiling");
+        assert!(
+            output.status.success(),
+            "the copied program {relative} runs: {}",
+            String::from_utf8_lossy(output.stderr.as_slice())
+        );
+        assert_eq!(
+            String::from_utf8_lossy(output.stdout.as_slice()).trim(),
+            wanted,
+            "the copied program {relative} answers from the new worktree"
+        );
+    }
+}
+
+/// The last line of the add names what the worktree has and what still comes.
+pub(super) fn assert_last_line_says_what_the_worktree_has(said: &str) {
+    let last: String = said
+        .lines()
+        .filter(|line| return !line.trim().is_empty())
+        .next_back()
+        .unwrap_or("")
+        .to_string();
+    assert!(
+        last.contains("ignored files")
+            && last.contains("`node_modules` at the root and in every package"),
+        "the last line says what the worktree has: {last}"
+    );
+    assert!(
+        last.contains("commit service") || last.contains("nothing more is needed"),
+        "the last line says what still comes: {last}"
+    );
+}
 
 /// Guest controls of the changes a person makes before a fill and of a whole clone recorded as cloned.
 #[path = "binary_zfs_add_claims_and_kept_guest_tests.rs"]

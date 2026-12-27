@@ -159,11 +159,23 @@ fn the_lines_name_the_attempt_the_reason_and_the_route_that_finished() {
     let started: String = fallback_started_line(SLOT, PROOF_ATTEMPT_BOUND, a_refusal().as_str());
     assert!(started.contains("all 2 attempts"), "{started}");
     assert!(started.contains("Git's own checkout"), "{started}");
-    let line: String = fallback_route_line(SLOT, PROOF_ATTEMPT_BOUND, a_refusal().as_str());
+    let after: String = String::from(
+        "The worktree has the ignored files of the main checkout, including `node_modules` at the root and in every package; nothing more is needed for this worktree.",
+    );
+    let line: String = fallback_route_line(
+        SLOT,
+        PROOF_ATTEMPT_BOUND,
+        a_refusal().as_str(),
+        after.as_str(),
+    );
     assert!(line.contains("Git's own checkout"), "{line}");
     assert!(line.contains(a_refusal().as_str()), "{line}");
     assert!(
-        line.contains("Nothing more is needed for this worktree"),
+        line.contains("ignored files") && line.contains("node_modules"),
+        "{line}"
+    );
+    assert!(
+        line.contains("nothing more is needed for this worktree"),
         "{line}"
     );
     assert!(

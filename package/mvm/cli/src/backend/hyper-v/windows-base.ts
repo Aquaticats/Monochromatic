@@ -1,41 +1,65 @@
 /**
  Which Windows base disk a Hyper-V host offers: the newest whole one that has
- not run out, renewed once it is older than 30 days, refused once its 180-day
- evaluation clock has run out, cleared after a maker died, and made while
- holding the host so two callers never make one at once.
+ not run out, with a base carrying this checkout's dev-tools recipe preferred
+ over a plain one, renewed once it is older than 30 days, refused once its
+ 180-day evaluation clock has run out, cleared after a maker died, and made
+ while holding the host so two callers never make one at once. A create never
+ waits for a dev-tools bake when any whole base stands: it uses a standing base
+ at once and starts a bake beside it in the background, saying so in one line.
 
  @module
  */
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import {
+  devToolsLockRoot,
+} from '../../dev-tools-image.ts';
 import {
   hostOsFor,
   type HostEntry,
 } from '../hosts/config.ts';
 import { hostRootFolder, } from '../hosts/host-files.ts';
 import {
-  acquireHostHold,
-  releaseHostHold,
-} from '../hosts/host-hold.ts';
-import {
-  HYPERV_WINDOWS_BASE_FILE_PREFIX,
-  windowsBaseNeedsRenewal,
-  windowsBaseRanOut,
-} from './windows-base-facts.ts';
-import {
   baseFolderOf,
   type FoundBase,
-  type HyperVBaseRecord,
 } from './base-image-facts.ts';
 import {
+  inspectCandidate,
   isWholeBase,
-  listBaseCandidates,
 } from './base-image-host.ts';
 import { removeOldBases, } from './base-image-making.ts';
+import { NO_LOCK_ROOT, } from '../run-commit/run-commit-work-needs.ts';
 import { clearWindowsBaseLeftovers, } from './windows-base-clearing.ts';
 import { makeWindowsBase, } from './windows-base-making.ts';
+import {
+  windowsBaseBakeNote,
+  windowsBaseDevToolsDigestOf,
+  windowsBaseNoLockNote,
+} from './windows-base-dev-tools-recipe.ts';
+import {
+  startHyperVWindowsBaseBake,
+} from './windows-base-dev-tools-start.ts';
+import {
+  baseForUse,
+  baseFresh,
+  fileNameOf,
+  listWindowsBaseCandidates,
+  newestPlainOf,
+  newestWholeFirst,
+  NO_FOUND_BASE,
+  NO_PLAIN_BASE,
+  refuseRanOutBase,
+} from './windows-base-listing.ts';
+import { whileHoldingHost, } from './windows-base-host-hold.ts';
+import {
+  clearWindowsBaseBakeFailure,
+  NO_WINDOWS_BASE_BAKE_FAILURE,
+  readWindowsBaseBakeFailure,
+  windowsBaseBakeFailedLine,
+} from './windows-base-bake-failure.ts';
+
+export { listWindowsBaseCandidates, } from './windows-base-listing.ts';
 
 //region Constants
 
@@ -44,201 +68,56 @@ import { makeWindowsBase, } from './windows-base-making.ts';
  */
 const l = tagged({ tag: 'mvm', },);
 
-/**
- Longest wait of one immediate look at the host's hold before the caller tells
- that it waits.
- */
-const HOLD_LOOK_WAIT_MS = 1;
-
 //endregion Constants
 
-//region Helpers
-
-/**
- Whole Windows bases sorted newest record first.
-
- @param bases - bases found on the host
-
- @returns whole bases, newest first
- */
-function newestWholeFirst(bases: readonly FoundBase[],): readonly FoundBase[] {
-  return bases
-    .filter(function wholeOnly(candidate,) {
-      return isWholeBase(candidate,);
-    },)
-    .toSorted(function newestFirst(
-      left,
-      right,
-    ) {
-      /**
-       Moment the left base was made.
-       */
-      const leftAt = Date.parse(
-        left.record
-          ?.madeAt
-          ?? '',
-      );
-      /**
-       Moment the right base was made.
-       */
-      const rightAt = Date.parse(
-        right.record
-          ?.madeAt
-          ?? '',
-      );
-      return rightAt - leftAt;
-    },);
-}
-
-/**
- Lists the Windows base candidates in the base folder, ignoring Linux bases.
-
- @param alias - SSH alias of the host
-
- @param folder - base folder on the host
-
- @returns Windows base candidates
-
- @example
- ```ts
- const bases = await listWindowsBaseCandidates({ alias: 'win-host', folder: 'C:\\ProgramData\\mvm\\base' });
- ```
- */
-export async function listWindowsBaseCandidates({
-  alias,
-  folder,
-}: {
-  readonly alias: string;
-  readonly folder: string;
-},): Promise<readonly FoundBase[]> {
-  return await listBaseCandidates({
-    alias,
-    filePrefix: HYPERV_WINDOWS_BASE_FILE_PREFIX,
-    folder,
-  },);
-}
-
-/**
- Tries to take the host's hold with one immediate look, answering whether it
- was free.
-
- @param alias - SSH alias of the host
-
- @returns whether the hold was taken at once
- */
-async function holdAtOnce({ alias, }: { readonly alias: string; },): Promise<boolean> {
-  try {
-    await acquireHostHold({
-      alias,
-      os: 'windows',
-      waitMs: HOLD_LOOK_WAIT_MS,
-    },);
-    return true;
-  }
-  catch (error: unknown) {
-    tagged({
-      tag: holdAtOnce.name,
-      l,
-    },)
-      .debug(`the host hold was not free at once: ${caughtValueText(error,)}`,);
-    return false;
-  }
-}
-
-/**
- Holds the host for one maker's whole work, releasing it when the work ends,
- and tells in one line when the caller has to wait.
-
- @param alias - SSH alias of the host
-
- @param onLine - one-line progress sink
-
- @param work - work that runs under the hold
-
- @returns what the work answered
- */
-async function whileHoldingHost<T>({
-  alias,
-  onLine,
-  work,
-}: {
-  readonly alias: string;
-  readonly onLine: (line: string,) => void;
-  readonly work: () => Promise<T>;
-},): Promise<T> {
-  if (!await holdAtOnce({ alias, },)) {
-    onLine(`waiting for the Windows Hyper-V base on host ${alias}: another maker holds the host`,);
-    await acquireHostHold({
-      alias,
-      os: 'windows',
-    },);
-  }
-  /**
-   Releases the hold when this scope ends.
-   */
-  await using released = {
-    async [Symbol.asyncDispose](): Promise<void> {
-      await releaseHostHold({
-        alias,
-        os: 'windows',
-      },);
-    },
-  };
-  return await work();
-}
-
-/**
- Reads a base record's made moment in milliseconds.
-
- @param record - base's record
-
- @returns milliseconds since the epoch
- */
-function madeAtMilliseconds(record: HyperVBaseRecord,): number {
-  return Date.parse(record.madeAt,);
-}
-
-/**
- Refuses a whole base whose 180-day evaluation clock has run out.
-
- @param now - moment judged at
-
- @param record - base's record
-
- @param alias - SSH alias, for the refusal sentence
-
- @throws Error when the base has run out
- */
-function refuseRanOutBase({
-  alias,
-  now,
-  record,
-}: {
-  readonly alias: string;
-  readonly now: number;
-  readonly record: HyperVBaseRecord;
-},): void {
-  /**
-   Refusal sentence, empty when the base is still good.
-   */
-  const ranOut = windowsBaseRanOut({
-    madeAt: madeAtMilliseconds(record,),
-    now,
-  },);
-  if (ranOut !== '')
-    throw new Error(`${ranOut} (host ${alias})`,);
-}
-
-//endregion Helpers
-
 //region Answering the base path
+
+/**
+ The dev-tools digest this checkout would bake over one plain base, or the
+ sentinel when no lock file stands.
+
+ @param candidates - whole bases, newest first
+
+ @param lockRoot - folder holding this checkout's lock, or its sentinel
+
+ @returns digest, or {@link NO_LOCK_ROOT}
+ */
+async function expectedDigestOf({
+  candidates,
+  lockRoot: rootFolder,
+}: {
+  readonly candidates: readonly FoundBase[];
+  readonly lockRoot: string | typeof NO_LOCK_ROOT;
+},): Promise<string | typeof NO_LOCK_ROOT> {
+  if ((typeof rootFolder) === 'symbol')
+    return NO_LOCK_ROOT;
+  /**
+   Newest whole plain base.
+   */
+  const plain = newestPlainOf(candidates,);
+  if ((typeof plain) === 'symbol')
+    return NO_LOCK_ROOT;
+  if (plain.record === undefined)
+    return NO_LOCK_ROOT;
+  return await windowsBaseDevToolsDigestOf({
+    plain: {
+      fileName: plain.fileName,
+      size: plain.record
+        .size,
+    },
+    root: rootFolder,
+  },);
+}
+
 
 /**
  Answers the path of the read-only Windows Hyper-V base disk on a host that is
  there and whole, making it when none stands, clearing what a maker that died
  left, waiting in one line while another maker holds the host, renewing it
- once it is older than 30 days, and refusing one whose evaluation clock ran
- out.
+ once it is older than 30 days, refusing one whose evaluation clock ran out,
+ and preferring a base carrying this checkout's dev-tools recipe. When no
+ fresh dev-tools base stands it uses a standing base at once and starts a bake
+ beside this call in the background, saying so in one line.
 
  @param host - host entry whose alias reaches the Windows computer
 
@@ -281,27 +160,174 @@ export async function windowsBaseOf({
    */
   const now = Date.now();
   /**
+   Folder holding this checkout's lock file, or the absent sentinel.
+   */
+  const lockRoot = await devToolsLockRoot();
+  /**
    Whole Windows bases standing before this call, newest first.
    */
   const whole = newestWholeFirst(await listWindowsBaseCandidates({
     alias,
     folder,
   },),);
+
   /**
-   Newest whole Windows base, when one stands.
+   Starts the background dev-tools bake when no fresh base of this checkout's
+   recipe stands and says so in one line.
+
+   @param candidates - whole bases standing, newest first
+
+   @param current - the base this call answers with
+
+   @param expected - digest this checkout bakes, or the sentinel
+
+   @param folder - base folder on the host
+
+   @param lockRoot - folder holding this checkout's lock, or its sentinel
    */
-  const newest = whole.at(0,);
-  if (newest?.record !== undefined) {
-    refuseRanOutBase({
-      alias,
-      now,
-      record: newest.record,
+  async function startBakeWhenNeeded({
+    candidates,
+    current,
+    expected,
+    folder: hostFolder,
+    lockRoot: rootFolder,
+  }: {
+    readonly candidates: readonly FoundBase[];
+    readonly current: FoundBase;
+    readonly expected: string | typeof NO_LOCK_ROOT;
+    readonly folder: string;
+    readonly lockRoot: string | typeof NO_LOCK_ROOT;
+  },): Promise<void> {
+    if ((typeof rootFolder) === 'symbol') {
+      onLine(windowsBaseNoLockNote({
+        current: current.fileName,
+        root: process.cwd(),
+      },),);
+      return;
+    }
+    if ((typeof expected) === 'symbol')
+      return;
+    /**
+     Newest whole base carrying this recipe's digest.
+     */
+    const tool = candidates.find(function sameRecipe(candidate,) {
+      return candidate.record
+        ?.digest
+        === expected;
     },);
-    if (!windowsBaseNeedsRenewal({
-      madeAt: madeAtMilliseconds(newest.record,),
-      now,
-    },))
-      return newest.path;
+    /**
+     Whether that tool base is young enough to use.
+     */
+    const toolFresh = (tool?.record !== undefined)
+      && baseFresh({
+        now,
+        record: tool.record,
+      },);
+    if (toolFresh)
+      return;
+    /**
+     Failure recorded by the last bake of this host, when one stands.
+     */
+    const failure = await readWindowsBaseBakeFailure({
+      alias,
+      folder: hostFolder,
+      onLine,
+    },);
+    if (failure !== NO_WINDOWS_BASE_BAKE_FAILURE)
+      onLine(windowsBaseBakeFailedLine({
+        alias,
+        reason: failure.reason,
+      },),);
+    /**
+     Whether the background unit started.
+     */
+    const started = await startHyperVWindowsBaseBake({
+      alias,
+      rl: tagged({
+        tag: windowsBaseOf.name,
+        l,
+      },),
+      root: rootFolder,
+    },);
+    if (started) {
+      await clearWindowsBaseBakeFailure({
+        alias,
+        folder: hostFolder,
+        onLine,
+      },);
+    }
+    onLine(windowsBaseBakeNote({
+      alias,
+      current: current.fileName,
+      digest: expected,
+      started,
+    },),);
+  }
+
+  if (whole.length > 0) {
+    /**
+     Digest this checkout bakes over the newest plain base.
+     */
+    const expected = await expectedDigestOf({
+      candidates: whole,
+      lockRoot,
+    },);
+    /**
+     Base this call may use.
+     */
+    const chosen = baseForUse({
+      candidates: whole,
+      expected,
+    },);
+    if (chosen !== NO_FOUND_BASE) {
+      if (chosen.record !== undefined)
+        refuseRanOutBase({
+          alias,
+          now,
+          record: chosen.record,
+        },);
+      if ((chosen.record === undefined) || baseFresh({
+        now,
+        record: chosen.record,
+      },)) {
+        await startBakeWhenNeeded({
+          candidates: whole,
+          current: chosen,
+          expected,
+          folder,
+          lockRoot,
+        },);
+        /**
+         Whether the chosen base carries this checkout's recipe digest.
+         */
+        const sameRecipe = ((typeof expected) === 'string')
+          && (chosen.record
+            ?.digest
+            === expected);
+        if (sameRecipe && (whole.length > 1)) {
+          await removeOldBases({
+            alias,
+            fresh: chosen.fileName,
+            freshIsPlain: false,
+            ...(((typeof expected) === 'symbol') ? {} : { keepingDigest: expected, }),
+            older: whole,
+            onLine,
+            root,
+          },);
+        }
+        return chosen.path;
+      }
+      if ((typeof expected) === 'string') {
+        await startBakeWhenNeeded({
+          candidates: whole,
+          current: chosen,
+          expected,
+          folder,
+          lockRoot,
+        },);
+        return chosen.path;
+      }
+    }
   }
   return await whileHoldingHost({
     alias,
@@ -311,27 +337,45 @@ export async function windowsBaseOf({
        Whole Windows bases still standing once the hold is held, after any
        half-made state is cleared.
        */
-      const remaining = await clearWindowsBaseLeftovers({
+      const remaining = newestWholeFirst(await clearWindowsBaseLeftovers({
         alias,
         folder,
         onLine,
+      },),);
+      /**
+       Digest this checkout bakes over the newest remaining plain base.
+       */
+      const expected = await expectedDigestOf({
+        candidates: remaining,
+        lockRoot,
       },);
       /**
-       Newest whole Windows base after clearing.
+       Base this call may use after clearing.
        */
-      const fresh = newestWholeFirst(remaining,)
-        .at(0,);
-      if (fresh?.record !== undefined) {
-        refuseRanOutBase({
-          alias,
+      const fresh = baseForUse({
+        candidates: remaining,
+        expected,
+      },);
+      if (fresh !== NO_FOUND_BASE) {
+        if (fresh.record !== undefined)
+          refuseRanOutBase({
+            alias,
+            now,
+            record: fresh.record,
+          },);
+        if ((fresh.record === undefined) || baseFresh({
           now,
           record: fresh.record,
-        },);
-        if (!windowsBaseNeedsRenewal({
-          madeAt: madeAtMilliseconds(fresh.record,),
-          now,
-        },))
+        },)) {
+          await startBakeWhenNeeded({
+            candidates: remaining,
+            current: fresh,
+            expected,
+            folder,
+            lockRoot,
+          },);
           return fresh.path;
+        }
       }
       /**
        Path of the base this call made.
@@ -345,19 +389,40 @@ export async function windowsBaseOf({
       /**
        File name of the base this call made.
        */
-      const madeName = madePath.slice(
-        Math.max(
-          madePath.lastIndexOf('/',),
-          madePath.lastIndexOf('\\',),
-        ) + 1,
-      );
+      const madeName = fileNameOf(madePath,);
       await removeOldBases({
         alias,
         fresh: madeName,
         freshIsPlain: true,
+        ...(((typeof expected) === 'string') ? { keepingDigest: expected, } : {}),
         older: remaining,
         onLine,
         root,
+      },);
+      /**
+       The plain base just made, with its record read back for the bake note.
+       */
+      const plain = await inspectCandidate({
+        alias,
+        fileName: madeName,
+        folder,
+      },);
+      /**
+       Every whole base standing now, the plain one included.
+       */
+      const standing = [
+        plain,
+        ...remaining,
+      ];
+      await startBakeWhenNeeded({
+        candidates: standing,
+        current: plain,
+        expected: await expectedDigestOf({
+          candidates: standing,
+          lockRoot,
+        },),
+        folder,
+        lockRoot,
       },);
       return madePath;
     },

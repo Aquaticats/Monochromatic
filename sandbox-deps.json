@@ -3356,6 +3356,24 @@
         "version": "26.6.12"
       }
     },
+    "package/installing-a-user-unit/core-ts": {
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/intellij-plugin/islands-black": {
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -3942,6 +3960,10 @@
       "@monochromatic-dev/download-retry-core": {
         "kind": "workspace",
         "path": "package/download-retry/core"
+      },
+      "@monochromatic-dev/installing-a-user-unit-core-ts": {
+        "kind": "workspace",
+        "path": "package/installing-a-user-unit/core-ts"
       },
       "@monochromatic-dev/terminal-recording-recorder": {
         "kind": "workspace",
@@ -5838,6 +5860,10 @@
       "@monochromatic-dev/env-local-json-core": {
         "kind": "workspace",
         "path": "package/env-local-json/core"
+      },
+      "@monochromatic-dev/installing-a-user-unit-core-ts": {
+        "kind": "workspace",
+        "path": "package/installing-a-user-unit/core-ts"
       },
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",

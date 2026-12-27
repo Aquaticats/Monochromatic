@@ -101,7 +101,7 @@ use std::time::SystemTime;
 use tempfile::Builder;
 
 /// Where the file is inside the folder of all settings.
-const PLACE: &str = "monochromatic-dev/system-monitor/settings.toml";
+const PLACE: &str = "monochromatic-dev/system-monitor/settings.jsonc";
 
 /// What:
 ///     A folder for one kind of file of the person who started the program:

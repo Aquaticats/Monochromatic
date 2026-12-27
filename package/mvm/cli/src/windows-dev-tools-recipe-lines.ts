@@ -15,7 +15,6 @@ import {
   doneStepLineOf,
   psQuoted,
   startStepLineOf,
-  throwIfFailedLineOf,
   TOOL_FOLDER,
   toolFolderOf,
   verifiedDownloadLinesOf,
@@ -45,8 +44,15 @@ function vcRuntimeLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
       archiveName: 'vc_redist.x64.exe',
       release: pins.vcRedist,
     },),
-    String.raw`$vcInstall = Start-Process -FilePath $archive -ArgumentList '/install', '/quiet', '/norestart' -Wait -PassThru`,
-    'if (($vcInstall.ExitCode -ne 0) -and ($vcInstall.ExitCode -ne 3010)) { throw "mvm dev tools: vc_redist exited with status $($vcInstall.ExitCode)" }',
+    String.raw`$vcOut = Join-Path $Workspace 'vc-redist.out'`,
+    String.raw`$vcErr = Join-Path $Workspace 'vc-redist.err'`,
+    String.raw`$vcInstall = Start-Process -FilePath $archive -ArgumentList '/install', '/quiet', '/norestart' -RedirectStandardOutput $vcOut -RedirectStandardError $vcErr -PassThru -WindowStyle Hidden`,
+    '$null = $vcInstall.Handle',
+    '$vcInstall.WaitForExit()',
+    'if (Test-Path -LiteralPath $vcOut) { Get-Content -LiteralPath $vcOut | ForEach-Object { Write-Output ([string]$_) }; Remove-Item -LiteralPath $vcOut -Force -ErrorAction SilentlyContinue }',
+    'if (Test-Path -LiteralPath $vcErr) { Get-Content -LiteralPath $vcErr | ForEach-Object { Write-Output ([string]$_) }; Remove-Item -LiteralPath $vcErr -Force -ErrorAction SilentlyContinue }',
+    'if ($null -eq $vcInstall.ExitCode) { throw \'Windows gave no exit code for vc-redist\' }',
+    'if (($vcInstall.ExitCode -ne 0) -and ($vcInstall.ExitCode -ne 3010)) { throw ("mvm dev tools: step vc-redist failed with exit code " + $vcInstall.ExitCode) }',
     doneStepLineOf('vc-redist',),
   ];
 }
@@ -112,8 +118,7 @@ function powershellAndMinGwLinesOf(pins: WindowsDevToolsPins,): readonly string[
       tool: TOOL_FOLDER.mingw,
       variable: 'mingw',
     },),
-    String.raw`& (Join-Path $mingwDir 'mingw64\bin\ld.exe') --version`,
-    throwIfFailedLineOf('mvm dev tools: GNU ld did not run after installing MinGW-w64',),
+    String.raw`Invoke-MvmNative -Name 'mingw' -FilePath (Join-Path $mingwDir 'mingw64\bin\ld.exe') -Arguments @('--version')`,
   ];
 }
 
@@ -155,18 +160,16 @@ function gitLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
     `$gitDir = ${psQuoted(gitDir,)}`,
     'if (Test-Path -LiteralPath $gitDir) { Remove-Item -LiteralPath $gitDir -Recurse -Force }',
     'New-Item -ItemType Directory -Force -Path $gitDir | Out-Null',
-    String.raw`$extract = Start-Process -FilePath $archive -ArgumentList ("-o" + $gitDir), '-y' -Wait -PassThru`,
-    'if ($extract.ExitCode -ne 0) { throw "mvm dev tools: PortableGit exited with status $($extract.ExitCode)" }',
+    String.raw`Invoke-MvmNative -Name 'git' -FilePath $archive -Arguments @(('-o' + $gitDir), '-y')`,
     String.raw`Use-ToolPath (Join-Path $gitDir 'cmd')`,
     String.raw`Use-ToolPath (Join-Path $gitDir 'bin')`,
     String.raw`Use-ToolPath (Join-Path $gitDir 'usr\bin')`,
     String.raw`Use-ToolPath (Join-Path $gitDir 'mingw64\bin')`,
-    String.raw`& (Join-Path $gitDir 'cmd\git.exe') --version`,
-    throwIfFailedLineOf('mvm dev tools: git did not run after install',),
-    String.raw`& (Join-Path $gitDir 'cmd\git.exe') config --system core.longpaths true`,
-    throwIfFailedLineOf('mvm dev tools: could not set Git core.longpaths',),
-    String.raw`& (Join-Path $gitDir 'bin\bash.exe') --version`,
-    throwIfFailedLineOf('mvm dev tools: Git Bash did not run after install',),
+    String.raw`Invoke-MvmNative -Name 'git' -FilePath (Join-Path $gitDir 'cmd\git.exe') -Arguments @('--version')`,
+    String.raw`Invoke-MvmNative -Name 'git' -FilePath (Join-Path $gitDir 'cmd\git.exe') -Arguments @('config', '--system', 'core.longpaths', 'true')`,
+    String.raw`Invoke-MvmNative -Name 'git' -FilePath (Join-Path $gitDir 'cmd\git.exe') -Arguments @('config', '--system', 'core.symlinks', 'true')`,
+    String.raw`Invoke-MvmNative -Name 'git' -FilePath (Join-Path $gitDir 'cmd\git.exe') -Arguments @('config', '--system', 'core.autocrlf', 'false')`,
+    String.raw`Invoke-MvmNative -Name 'git' -FilePath (Join-Path $gitDir 'bin\bash.exe') -Arguments @('--version')`,
     doneStepLineOf('git',),
   ];
 }
@@ -201,23 +204,20 @@ function rustLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
     'New-Item -ItemType Directory -Force -Path $rustupHome, $cargoHome | Out-Null',
     '$env:RUSTUP_HOME = $rustupHome',
     '$env:CARGO_HOME = $cargoHome',
-    `& $archive -y --no-modify-path --profile minimal --default-host 'x86_64-pc-windows-gnu' --default-toolchain ${psQuoted(rustRelease,)}`,
-    throwIfFailedLineOf('mvm dev tools: rustup-init failed',),
+    `Invoke-MvmNative -Name 'rust' -FilePath $archive -Arguments @('-y', '--no-modify-path', '--profile', 'minimal', '--default-host', 'x86_64-pc-windows-gnu', '--default-toolchain', ${psQuoted(rustRelease,)})`,
     String.raw`$rustup = Join-Path $cargoHome 'bin\rustup.exe'`,
-    `& $rustup component add ${pins.rust
+    `Invoke-MvmNative -Name 'rust' -FilePath $rustup -Arguments @('component', 'add', ${pins.rust
       .components
-      .join(' ',)} --toolchain ${psQuoted(toolchain,)}`,
-    throwIfFailedLineOf('mvm dev tools: rustup component add failed',),
-    `& $rustup target add x86_64-pc-windows-gnu --toolchain ${psQuoted(toolchain,)}`,
-    throwIfFailedLineOf('mvm dev tools: rustup target add failed',),
-    `& $rustup default ${psQuoted(toolchain,)} | Out-Null`,
-    throwIfFailedLineOf('mvm dev tools: rustup default failed',),
+      .map(function componentWord(component,) {
+        return psQuoted(component,);
+      },)
+      .join(', ',)}, '--toolchain', ${psQuoted(toolchain,)})`,
+    `Invoke-MvmNative -Name 'rust' -FilePath $rustup -Arguments @('target', 'add', 'x86_64-pc-windows-gnu', '--toolchain', ${psQuoted(toolchain,)})`,
+    `Invoke-MvmNative -Name 'rust' -FilePath $rustup -Arguments @('default', ${psQuoted(toolchain,)})`,
     String.raw`Use-ToolPath (Join-Path $cargoHome 'bin')`,
     String.raw`[Environment]::SetEnvironmentVariable('RUSTUP_HOME', $rustupHome, 'Machine')`,
-    '& rustc --version',
-    throwIfFailedLineOf('mvm dev tools: rustc did not run after install',),
-    '& cargo --version',
-    throwIfFailedLineOf('mvm dev tools: cargo did not run after install',),
+    String.raw`Invoke-MvmNative -Name 'rust' -FilePath 'rustc.exe' -Arguments @('--version')`,
+    String.raw`Invoke-MvmNative -Name 'rust' -FilePath 'cargo.exe' -Arguments @('--version')`,
     doneStepLineOf('rust',),
   ];
 }
@@ -339,12 +339,18 @@ function markerLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
 export function windowsDevToolsScriptTemplateOf(pins: WindowsDevToolsPins,): string {
   return [
     ...preludeLinesOf(),
+    'try {',
     ...vcRuntimeLinesOf(pins,),
     ...nodeToolLinesOf(pins,),
     ...powershellAndMinGwLinesOf(pins,),
     ...gitLinesOf(pins,),
     ...rustLinesOf(pins,),
     ...markerLinesOf(pins,),
+    '  exit 0',
+    '} catch {',
+    '  Write-Output ("mvm dev tools: failed: " + $_.Exception.Message)',
+    '  exit 1',
+    '}',
     '',
   ].join('\n',);
 }

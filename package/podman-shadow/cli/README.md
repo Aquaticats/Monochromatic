@@ -286,7 +286,7 @@ Without lingering (`loginctl enable-linger`) the timer runs only while the accou
 #### Installing again
 
 The install never reloads the user manager
-(`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
+([the record of this workstation's reload](../../../doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md)).
 A manager that already holds one of the units is made to let go of it:
 the failed state of the service is cleared,
 the timer is stopped,
@@ -296,13 +296,12 @@ so a pass that is running is not cut.
 A manager that started with the timer enabled,
 which is every login or boot after an install,
 never lets go of it,
-and so does one whose pass is running.
+and so does one whose pass is running
+([the manager that started with the unit enabled](../../../doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md#a-manager-that-started-with-the-unit-enabled-keeps-it-and-no-reload-free-step-makes-it-read-the-new-file)).
 The install then starts the timer again when it was running,
 says which of the two the manager holds as an older copy,
 and exits 1.
 The files are written all the same.
-What a manager does with a unit it holds is measured in
-`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`.
 
 #### The pause process and `KillMode=process`
 

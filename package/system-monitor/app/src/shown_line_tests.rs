@@ -43,6 +43,7 @@ fn graph_of(
 ) -> Graph {
     return Graph {
         id: 1,
+        name: "of all".to_string(),
         lines: lines
             .all()
             .iter()

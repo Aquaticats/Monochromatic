@@ -36,7 +36,12 @@ use super::the_proof_inputs::{
 };
 use super::the_proof_live_clone::live_identity;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
+    home_folder,
+    plans_folder,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::read_binding;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_git_pointer::read_the_slot_git_pointer;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_name_refusal;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
@@ -237,13 +242,19 @@ pub(super) fn read_the_request(
         && intent.operation != MountOperation::Unmount
         && !staged_record_stands(input.home, recorded.clone_guid, input.slot)?
     {
-        return Err(CancelRefusal::NotBeingRemoved {
-            slot: String::from(input.slot),
-            found: format!(
-                "Its destruction plan is not there, no staged-folder record stands in the account's cache, and the clone's own property asks for `{}`.",
-                intent.operation.word()
-            ),
-        });
+        let filled: bool = match read_binding(home_folder(input.common_dir).as_path(), input.slot) {
+            Ok(binding) => binding.phase == Phase::Filled,
+            Err(_) => false,
+        };
+        if !(intent.operation == MountOperation::Mount && filled) {
+            return Err(CancelRefusal::NotBeingRemoved {
+                slot: String::from(input.slot),
+                found: format!(
+                    "Its destruction plan is not there, no staged-folder record stands in the account's cache, and the clone's own property asks for `{}`.",
+                    intent.operation.word()
+                ),
+            });
+        }
     }
     return Ok(intent);
 }
