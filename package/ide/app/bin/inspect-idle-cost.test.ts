@@ -186,3 +186,4 @@ void test('ends red and names the unmeasured settings when no sample is accepted
     assert.ok(run.stdout.includes('SUMMARY folders=1 sweep=10s accepted=0 rejected=4'), run.stdout);
   }
 });
+/* oxlint-enable test-import/require-eventual-artifact */

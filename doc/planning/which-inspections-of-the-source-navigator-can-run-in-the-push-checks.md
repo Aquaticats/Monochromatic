@@ -288,7 +288,7 @@ then measures CPU time,
 read calls,
 directory listings and log output of each for 60 s per folder count and run in the nested compositor.
 It is a measurement,
-not a pass or fail assertion.
+and a setting that accepts no sample ends the run red and names the setting.
 Needs the `cache` positional,
 a private memory-backed `XDG_RUNTIME_DIR` with mode 700,
 the Podman image and its build dependencies,
@@ -302,19 +302,28 @@ Deciding line:
 `missing required argument cache`.
 With the cache position it fails in 4.0 s with
 `Error: XDG_RUNTIME_DIR must name a private memory-backed directory for the live session logs`.
-With a tmpfs `XDG_RUNTIME_DIR` and the sibling crates baked into the image:
+Before the mend,
+with a tmpfs `XDG_RUNTIME_DIR` and the sibling crates baked into the image:
 green in 16.0 s,
-but every summary reads `accepted=0 rejected=0`,
+but every summary read `accepted=0 rejected=0`,
 `inotify_watches=none cpu_ms_per_s=none read_calls_per_s=none`,
 `listings_per_s=none log_lines_per_s=none`.
-`bin/inspect-idle-cost.ts` never imports `bin/inspect-idle-cost.samples-results.ts`,
-so no session or measurement runs and no `results.json` is written.
+`bin/inspect-idle-cost.ts` did not import `bin/inspect-idle-cost.samples-results.ts`,
+so no session or measurement ran and no `results.json` was written.
+Commit `cd4240f28cb` restored that import on 2026-12-26,
+which commit `c9b8fae67f1` had dropped while moving the results list
+into `bin/inspect-idle-cost.sample-records.ts`.
+The stand-in test `bin/inspect-idle-cost.test.ts` runs the script without a desktop
+and proves the measurement loop is called and that a run with no accepted sample ends red.
+The real measurement has not run since the mend;
+it still needs a desktop with a graphics card.
 Verdict:
 red as the job calls it (task fault);
-but its green exit is also a program fault,
-since it measured nothing.
+its earlier green exit without the import was a program fault,
+since it measured nothing,
+and that fault is mended.
 It stays a measurement by hand,
-and needs the missing import and a desktop with a graphics card first.
+and a real run still needs a desktop with a graphics card.
 
 ### `inspect.ignored-guards`
 
