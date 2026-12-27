@@ -179,11 +179,11 @@ fn read_everything(path: &Path) -> Loaded {
     let size_bytes = metadata.as_ref().map(std::fs::Metadata::len);
     let modified = metadata
         .as_ref()
-        .and_then(|meta| meta.modified().ok())
+        .and_then(|meta| return meta.modified().ok())
         .and_then(format_local_time);
     let created = metadata
         .as_ref()
-        .and_then(|meta| meta.created().ok())
+        .and_then(|meta| return meta.created().ok())
         .and_then(format_local_time);
     let facts = music_player::audio_file_facts::read_from_file(path);
     return Loaded {

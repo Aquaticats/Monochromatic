@@ -649,7 +649,7 @@ fn a_late_level_changes_only_its_cell_and_keeps_scroll_and_other_boxes() {
     let scroll_before =
         ElementHandle::find_by_element_id(&app, "FileDetailsDialog::details-scrollbar")
             .next()
-            .and_then(|bar| bar.accessible_value())
+            .and_then(|bar| return bar.accessible_value())
             .unwrap_or_default()
             .to_string();
     let rows_before = file_details_rows(&app);
@@ -677,7 +677,7 @@ fn a_late_level_changes_only_its_cell_and_keeps_scroll_and_other_boxes() {
                 || old.label != new.label
                 || old.kind != new.kind;
         })
-        .map(|(index, _)| index)
+        .map(|(index, _)| return index)
         .collect();
     assert_eq!(changed.len(), 1, "only the playback level cell changed");
     assert_eq!(
@@ -689,7 +689,7 @@ fn a_late_level_changes_only_its_cell_and_keeps_scroll_and_other_boxes() {
     let scroll_after =
         ElementHandle::find_by_element_id(&app, "FileDetailsDialog::details-scrollbar")
             .next()
-            .and_then(|bar| bar.accessible_value())
+            .and_then(|bar| return bar.accessible_value())
             .unwrap_or_default()
             .to_string();
     assert_eq!(scroll_before, scroll_after, "the scroll place stayed");
@@ -881,7 +881,7 @@ fn closing_drops_the_facts_the_awaited_answer_and_the_target() {
         assert!(state.awaited.is_none(), "the awaited answer is gone");
     }
     assert!(
-        read_state(|state| state.details_target.is_none()),
+        read_state(|state| return state.details_target.is_none()),
         "the target is gone"
     );
     assert!(file_details_rows(&app).is_empty());
@@ -1041,7 +1041,7 @@ fn many_tags_and_long_lyrics_open_a_window_through_few_built_rows() {
 fn scroll_value(app: &AppWindow) -> f32 {
     let text = ElementHandle::find_by_element_id(app, "FileDetailsDialog::details-scrollbar")
         .next()
-        .and_then(|bar| bar.accessible_value())
+        .and_then(|bar| return bar.accessible_value())
         .unwrap_or_default()
         .to_string();
     return text.parse::<f32>().unwrap_or(0.0);

@@ -218,7 +218,7 @@ fn flush_cells(
     for index in 0..columns {
         let (label, value) = batch
             .get(index)
-            .map(|(label, value)| (label.as_str(), value.as_str()))
+            .map(|(label, value)| return (label.as_str(), value.as_str()))
             .unwrap_or(("", ""));
         set_cell(&mut row, index, label, value);
     }

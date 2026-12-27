@@ -225,9 +225,13 @@ pub(crate) fn apply_update(
             let (shown_changed, details_changed) = {
                 let mut state = write_screen();
                 let target = state.details_target.clone();
-                let before = target.as_deref().and_then(|path| state.measures.get(path));
+                let before = target
+                    .as_deref()
+                    .and_then(|path| return state.measures.get(path));
                 apply_measures(&mut state.measures, measures);
-                let after = target.as_deref().and_then(|path| state.measures.get(path));
+                let after = target
+                    .as_deref()
+                    .and_then(|path| return state.measures.get(path));
                 let mut shown_changed = state.measures_touch_selected_page(measures);
                 // An installed decoder can disappear while its old measurements remain available.
                 if let Update::Measures(current) = update {

@@ -90,8 +90,8 @@ pub(super) fn rows_for_window(
     let logical_width = window.window().size().width as f32 / window.window().scale_factor();
     let card_width = (logical_width - 32.0).min(840.0).max(0.0);
     let list_width = (card_width - 48.0).max(0.0);
-    let context = with_existing_context(clone_context);
-    let Ok(context) = context else {
+    let context_result = with_existing_context(clone_context);
+    let Ok(context) = context_result else {
         return dialog_rows(
             name,
             folder,

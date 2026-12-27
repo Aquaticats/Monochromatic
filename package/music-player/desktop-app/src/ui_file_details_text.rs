@@ -88,12 +88,12 @@ pub(super) fn known_for(
     let measure = screen
         .details_target
         .as_deref()
-        .and_then(|path| screen.measures.get(path));
+        .and_then(|path| return screen.measures.get(path));
     return KnownByTheApp {
         size_bytes,
         modified: modified.clone(),
         created: created.clone(),
-        duration_secs: measure.and_then(|found| found.duration_secs),
+        duration_secs: measure.and_then(|found| return found.duration_secs),
         true_peak: true_peak_text(measure.as_ref()),
         playback_level: format_playback_level(screen.details_playback_level),
     };
