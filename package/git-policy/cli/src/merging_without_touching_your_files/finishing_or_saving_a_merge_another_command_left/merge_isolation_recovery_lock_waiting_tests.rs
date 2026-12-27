@@ -840,8 +840,12 @@ fn an_alpha_148_record_without_a_marker_is_still_read_as_that_release_read_it() 
         "refs/cli-git/kept/42",
     );
     let text: String = std::fs::read_to_string(record.as_path()).expect("the record");
-    let earlier: String = text.replace("\"schemaVersion\":6", "\"schemaVersion\":5");
-    assert_ne!(earlier, text, "the record is written at the current schema");
+    let earlier: String = text.replace(",\"installMarker\":true", "");
+    assert_ne!(earlier, text, "the record names the install marker field");
+    assert!(
+        earlier.contains("\"schemaVersion\":5"),
+        "the record keeps the schema version the installed release reads: {earlier}"
+    );
     std::fs::write(record.as_path(), earlier.as_bytes()).expect("the earlier record");
     std::fs::write(world.repo.join("f.txt"), b"f.txt feature\n")
         .expect("the merged bytes of one path");
@@ -1093,5 +1097,80 @@ fn a_file_saved_before_the_refused_branch_write_keeps_its_bytes_when_the_install
         "the record stays whole for the next command"
     );
     let _removed = std::fs::remove_file(lock.as_path());
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  A saved merge behind a branch lock that stays says one line naming the lock and what finishes the merge,
+///  once for each command,
+///  and the command goes on.
+/// Why:
+///  A merge waits whole while a reference lock can refuse its branch write,
+///  and a person who ran a command saw no line at all while it waited.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// write('.git/refs/heads/main.lock', ''); const outcomes = await recover(...); expect(outcome.action.kind).toBe('index-held'); expect(said.match(/waits for the branch lock/g)).toHaveLength(1);
+/// ```
+#[test]
+fn a_saved_merge_behind_a_branch_lock_that_stays_says_so_once_and_the_command_goes_on() {
+    let world: World = world("merge-recovery-saved-behind-branch-lock");
+    let record: PathBuf = deferred_record_of(
+        &world,
+        "46464646-0000-4000-8000-000000000046",
+        "refs/cli-git/kept/46",
+    );
+    let lock: PathBuf = world.git_dir.join("refs/heads/main.lock");
+    std::fs::write(lock.as_path(), b"").expect("the branch lock stands");
+    for round in 0..2 {
+        let mut said: Vec<u8> = Vec::new();
+        let outcomes =
+            recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+                .expect("the command goes on while the branch lock stands");
+        let text: String = String::from_utf8_lossy(said.as_slice()).into_owned();
+        assert_eq!(
+            outcomes[0].action,
+            MergeRecoveryAction::IndexHeld(IndexHeldAt {
+                the_merges_entries_in_the_checkout: false,
+                landed: false,
+                branch_moved: false,
+            }),
+            "the saved merge waits whole and the command goes on: {text}"
+        );
+        assert!(record.exists(), "the record stays whole: {text}");
+        assert_eq!(
+            text.matches("waits for the branch lock").count(),
+            1,
+            "one line says what it waits for in round {round}: {text}"
+        );
+        assert!(
+            text.contains(lock.to_string_lossy().as_ref()),
+            "the line names the lock: {text}"
+        );
+        assert!(
+            text.contains("A command run once that lock is free finishes the merge"),
+            "the line says what happens once the lock is free: {text}"
+        );
+        assert_eq!(
+            git_text(world.repo.as_path(), &["rev-parse", "main"]),
+            world.old_oid,
+            "the branch did not move while the branch lock stood: {text}"
+        );
+    }
+    std::fs::remove_file(lock.as_path()).expect("the branch lock goes");
+    let mut said: Vec<u8> = Vec::new();
+    let landed = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("the command after the lock lands the merge");
+    let text: String = String::from_utf8_lossy(said.as_slice()).into_owned();
+    assert_eq!(
+        landed[0].action,
+        MergeRecoveryAction::Completed,
+        "the saved merge lands once the lock is free: {text}"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", "main"]),
+        world.new_oid,
+        "the branch names the merge: {text}"
+    );
     remove(world.parent.as_path());
 }

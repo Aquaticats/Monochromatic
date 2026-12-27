@@ -71,6 +71,8 @@ use std::path::PathBuf;
 
 /// The sibling marker that says an install of this record began.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::install_marker;
+/// The record field that says its writer places the install marker before its first write.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::INSTALL_MARKER_FIELD;
 
 /// Directory,
 /// inside the worktree's Git directory,
@@ -84,18 +86,21 @@ pub const MERGE_INTENT_DIRECTORY: &str = MERGE_INTENT_FOLDER.current;
 /// version 4 adds the conflicted paths of a merge parked on a side ref,
 /// whose presence means the merge is parked because it conflicts;
 /// version 5 adds whether the merge was saved behind a held index lock,
-/// which makes it again from the commit that was typed rather than from the branch name;
-/// version 6 says its writer leaves the install marker before the first write of an install,
+/// which makes it again from the commit that was typed rather than from the branch name,
+/// and the `installMarker` field,
+///  which says its writer leaves the install marker before the first write of an install,
 /// so a worktree file over the branch's old index entry counts as that install's only when the marker stands;
-/// a record of an earlier version holds none of them,
-/// and every version is read,
-/// with the record left by 0.6.1-alpha.148 judged as that release judged it.
-pub const MERGE_INTENT_SCHEMA_VERSION: i64 =
-    crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::INSTALL_MARKER_SCHEMA_VERSION;
+/// the version stays 5 because 0.6.1-alpha.148 reads versions 1 to 5 and ignores fields it does not know,
+/// and a record of an earlier version holds none of them;
+/// every version is read,
+/// with a schema 5 record without `installMarker`,
+///  as 0.6.1-alpha.148 wrote it,
+///  judged as that release judged it.
+pub const MERGE_INTENT_SCHEMA_VERSION: i64 = 5;
 
 /// The versions an earlier release wrote,
 /// which this one still recovers.
-pub const EARLIER_MERGE_INTENT_SCHEMA_VERSIONS: &[i64] = &[1, 2, 3, 4, 5];
+pub const EARLIER_MERGE_INTENT_SCHEMA_VERSIONS: &[i64] = &[1, 2, 3, 4];
 
 /// Suffix of an intent record's file name.
 const RECORD_SUFFIX: &str = ".json";
@@ -260,6 +265,7 @@ pub fn encode_merge_intent(intent: &MergeIntent) -> String {
             encode_conflict_paths(paths.as_slice()).as_str(),
         );
     }
+    writer.boolean(INSTALL_MARKER_FIELD, true);
     return format!("{}\n", writer.finish());
 }
 
