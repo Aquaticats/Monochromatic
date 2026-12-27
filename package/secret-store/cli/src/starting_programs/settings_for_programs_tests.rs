@@ -20,10 +20,23 @@
 use super::{
     CertificateFiles,
     EVERY_GO_BETWEEN,
+    SETTINGS_OF_PODMAN,
     loads_code,
     to_go_through_the_service,
+    to_leave_containers_alone,
     to_trust_the_service,
 };
+
+/// What:
+/// A borrowed text of the system.
+/// Why:
+/// The value of a variable comes in this form.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: every text is a string.
+/// ```
+use std::ffi::OsStr;
 
 /// Variables that load code are recognised,
 /// and ordinary settings are not.
@@ -70,6 +83,30 @@ fn each_program_gets_the_right_file() {
             "/all"
         };
         assert_eq!(one.value, expected, "{one:?}");
+    }
+}
+
+/// Podman is told to keep the address out of containers.
+/// A file that the person chose stays,
+/// and a missing one is never named,
+/// because Podman would not start at all then.
+#[test]
+fn containers_are_left_alone() {
+    let file: &str = "/ours.conf";
+    for (is_there, named_already, is_named) in [
+        (true, None, true),
+        (true, Some(""), true),
+        (true, Some(file), true),
+        (true, Some("/theirs.conf"), false),
+        (false, None, false),
+        (false, Some(file), false),
+    ] {
+        let setting = to_leave_containers_alone(file, is_there, named_already.map(OsStr::new));
+        assert_eq!(
+            setting.map(|one| return (one.name, one.value)),
+            is_named.then(|| return (SETTINGS_OF_PODMAN.to_owned(), file.to_owned())),
+            "{is_there} {named_already:?}"
+        );
     }
 }
 

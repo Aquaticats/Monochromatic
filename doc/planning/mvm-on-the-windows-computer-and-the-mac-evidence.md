@@ -3325,3 +3325,122 @@ then rebuilt and rerun:
 - waiting line removed:
   `waits for another living process building here, says why and how long, and never ends it` failed with
   `expected '' to include 'waiting for the Mac's hold for up to four minutes: a base bake holds it'`.
+
+## Linux Hyper-V base with dev tools, 2026-12-27
+
+**Written by Claude**,
+unapproved and non-final.
+Measured on `x13-win` through `mvm --backend hyper-v` from this worktree.
+
+- A fresh base made with commit `6cc04403e67` is
+  `ubuntu-24.04-amd64-20261227T014804Z-ba9b700d17ab.vhdx`,
+  its `.json` record carries the same digest
+  `ba9b700d17ab19ffa9237c827d03f353`,
+  and the old base went when no child disk named it.
+- Inside the base,
+  `cat /opt/mvm-dev-tools/manifest` starts with that digest;
+  `git --version`,
+  `node --version`,
+  `pants` and the other manifest tools answered from a `run-commit` checkout folder.
+- `run-commit --prefix hv --vcpus 2 --memory 2 -- 'uname -a; git log -1 --format=%h; ls package | head'`
+  on the new base:
+  setup 181.81 s,
+  checkout 160.45 s,
+  tools 0 s,
+  machine create 21.36 s,
+  command 0.01 s.
+  The old plain-base run of the same command on 2026-12-26 had
+  setup 144.66 s,
+  checkout 120.57 s,
+  tools about 24 s;
+  the base now skips the recipe install,
+  and the checkout time varies with the host's network.
+- A `run-commit` whose command named `pants` installed the workspace dependencies (`pants --version` selected the workspace preparation),
+  which took 3 min 26 s in the guest;
+  the new base does not change that rule,
+  which every backend shares.
+  A command that names neither a package nor a pinned tool starts no workspace install.
+
+### Follow-up, 2026-12-27 02:17
+
+- Checks on a rented Beam machine `windows-dev-tools`:
+  `//package/mvm/cli:build` printed `BUILD=0`,
+  `//package/mvm/cli:lint.types` printed `TYPES=0`,
+  `launcher exec -- oxlint <changed files>` printed
+  `Found 0 warnings and 0 errors` and `OXLINT=0`,
+  and the three unit test files printed
+  `[PASS] base-image.unit.test.ts: 8 tests`,
+  `[PASS] base-image-dev-tools.unit.test.ts: 5 tests`,
+  `[PASS] hyper-v.unit.test.ts: 9 tests`.
+- With the new controls removed on a rented machine and the package rebuilt,
+  `base-image.unit.test.ts` failed with
+  `expected true to equal false` at line 730 (old base removal)
+  and `expected false to equal true` at line 833 (old base kept while a child stands),
+  and `base-image-dev-tools.unit.test.ts` failed on the digest file name,
+  the one-day renewal,
+  the seed `poweroff` and the `-SizeBytes 50GB` script line.
+- The fresh base `ubuntu-24.04-amd64-20261227T014804Z-ba9b700d17ab.vhdx`
+  has a record with the same digest `ba9b700d17ab19ffa9237c827d03f353`;
+  the old base was removed by the bake's own old-base step.
+- Inside that base,
+  from `/root/mvm-run-commit/repository`,
+  `node`,
+  `pnpm`,
+  `pants`,
+  `monochromatic-lint`,
+  `cargo-nextest`,
+  `cargo-shadow`,
+  `cargo`,
+  `rustc`,
+  `rustup`,
+  `git`,
+  `git-lfs`,
+  `podman`
+  and `ssh` answered with the versions the manifest names.
+- The second new-base run of the same command as the old run took:
+  setup 220.48 s,
+  checkout 199.00 s,
+  tools 0 s.
+  Checkout time varied from 160.45 s to 199.00 s across the two new runs;
+  the tools step was 0 s in both because the base's manifest matched
+  `ba9b700d17ab19ffa9237c827d03f353`.
+
+### Fresh plain source and bake failure report, 2026-12-27 03:07
+
+- A bake on `x13-win` made a new plain base
+  `ubuntu-24.04-amd64-20261227T023406Z.vhdx` from Canonical's current cloud image
+  (publisher digest matched the cached image),
+  then baked the dev-tools base
+  `ubuntu-24.04-amd64-20261227T025047Z-ba9b700d17ab.vhdx` from that plain base in 467 s.
+  It removed the old tool base `...014804Z-ba9b700d17ab.vhdx`
+  and kept the newest plain base.
+- After that bake,
+  `run-commit` on `x13-win` printed
+  the Linux uname,
+  commit `2ebcd36a` and
+  `digest=ba9b700d17ab19ffa9237c827d03f353`;
+  setup 166.23 s,
+  checkout 143.76 s,
+  command 0.01 s,
+  machine gone in 3 s.
+- Host state after the run:
+  only `Win11-GPUP`,
+  the newest plain base,
+  the newest tool base,
+  and the
+  existing Windows base files;
+  no `mvm-*` scheduled task and no test machine.
+- Checks on rented `windows-dev-tools`:
+  `BUILD=0`,
+  `TYPES=0`,
+  `OXLINT=0` with
+  `Found 0 warnings and 0 errors`,
+  `[PASS] base-image.unit.test.ts: 9 tests`,
+  `[PASS] base-image-dev-tools.unit.test.ts: 6 tests`,
+  `[PASS] hyper-v.unit.test.ts: 9 tests`.
+- Controls cover a plain base being made when the publisher's digest differs or none stands,
+  sparing the newest plain base,
+  removing older plain and old tool bases,
+  keeping a base of another recipe younger than a day,
+  preferring a tool base of this recipe over a younger plain base,
+  and the guest's EFI status file and watch/parse result.

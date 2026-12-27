@@ -3361,6 +3361,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-waiting-in-tests"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "moxcms"
 version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3421,6 +3425,7 @@ dependencies = [
  "monochromatic-speed-comparison-in-turns",
  "monochromatic-starting-and-watching-programs",
  "monochromatic-trash-and-put-back",
+ "monochromatic-waiting-in-tests",
  "objc2-app-kit 0.3.2",
  "objc2-foundation 0.3.2",
  "opus",

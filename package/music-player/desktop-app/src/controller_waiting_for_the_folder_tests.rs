@@ -15,10 +15,10 @@ use crate::engine::Engine;
 use crate::peakcache::CacheHandle;
 /// Import the session record.
 use crate::session::Session;
-/// Import the hang limit a wait for another thread gives up after.
-use crate::time_limits_for_tests::A_HANG;
 /// Import what a look finds.
 use crate::waiting_for_a_folder::Looked;
+/// Import the hang limit a wait for another thread gives up after.
+use monochromatic_waiting_in_tests::A_HANG;
 /// Import the owned path type.
 use std::path::PathBuf;
 /// Import the lock around the gate the default folder's finder waits at.
@@ -127,7 +127,7 @@ fn wait_for(
     updates: &Receiver<Update>,
     wanted: impl Fn(&Update) -> bool,
 ) -> Update {
-    let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     let mut others: Vec<String> = Vec::new();
     loop {
         let left = deadline.saturating_duration_since(Instant::now());
@@ -629,7 +629,7 @@ fn the_session_takes_the_new_path_before_the_restore_reads_it() {
         CacheHandle::open_degraded(),
     );
     controller.restore_when_there(before_path, 1.0);
-    let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     // The wait is over once the folder was found and its restore began.
     while controller.folder_wait.is_some() {
         assert!(Instant::now() < deadline, "the folder was not found");

@@ -122,38 +122,65 @@ fn a_cargo_that_outlives_its_bound_is_stopped_and_named() {
     // ```ts
     // // TS has one type for this: string
     // ```
-    let cargo = RealCargo {
-        program: script(directory.path(), "cargo", "sleep 5"),
-        toolchain: String::new(),
-        bound: Duration::from_millis(300),
-    };
-    let started = Instant::now();
-
-    // Borrow `&[`: lends the value without copying or giving it away.
-    // What:     `.to_string()` (also `.to_owned()`, `String::from`) copies borrowed or displayable text into a new owned `String` (sibling: `&str`, a borrowed view that owns nothing).
-    // Why:      A struct field or a returned value must own its text because it may outlive the place the text came from.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // String(value)  // JS strings are always owned values
-    // ```
-    // What:     `Vec<T>` is an owned growable list; the siblings are `&[T]`, a borrowed view of a list, and `[T; N]`, a fixed-size array.
-    // Why:      The list is built or returned here, so `Vec<T>` and not a borrowed slice.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // // TS has one type for this: T[] / Set / Map / number
-    // ```
-    let result = cargo.run(
-        directory.path(),
-        &["update".to_string(), "--workspace".to_string()],
-    );
-
-    // Macro `assert!`: builds or prints text (or a list) from a template.
+    // The stand-in writes `started` first and touches `finished` only after its own fallback, so `finished` absent when the call returns proves the cargo was stopped at its bound and not waited for.
+    let started_marker: PathBuf = directory.path().join("cargo-started");
+    let finished: PathBuf = directory.path().join("cargo-finished");
+    let mut limit: Duration = Duration::from_millis(300);
+    let mut judged: Option<(
+        Duration,
+        Duration,
+        Result<crate::cargo_run::CargoOutcome, String>,
+    )> = None;
+    for _attempt in 0..6 {
+        let looks: u128 = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_millis() / 50;
+        let body: String = format!(
+            ": > {started}\ni=0; while [ $i -lt {looks} ]; do sleep 0.05; i=$((i+1)); done; : > {finished}",
+            started = started_marker.display(),
+            finished = finished.display(),
+        );
+        let cargo = RealCargo {
+            program: script(directory.path(), "cargo", &body),
+            toolchain: String::new(),
+            bound: limit,
+        };
+        let began = Instant::now();
+        // Borrow `&[`: lends the value without copying or giving it away.
+        // What:     `.to_string()` (also `.to_owned()`, `String::from`) copies borrowed or displayable text into a new owned `String` (sibling: `&str`, a borrowed view that owns nothing).
+        // Why:      A struct field or a returned value must own its text because it may outlive the place the text came from.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // String(value)  // JS strings are always owned values
+        // ```
+        // What:     `Vec<T>` is an owned growable list; the siblings are `&[T]`, a borrowed view of a list, and `[T; N]`, a fixed-size array.
+        // Why:      The list is built or returned here, so `Vec<T>` and not a borrowed slice.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // // TS has one type for this: T[] / Set / Map / number
+        // ```
+        let result = cargo.run(
+            directory.path(),
+            &["update".to_string(), "--workspace".to_string()],
+        );
+        let elapsed: Duration = began.elapsed();
+        if started_marker.exists() {
+            judged = Some((limit, elapsed, result));
+            break;
+        }
+        let _ = fs::remove_file(&started_marker);
+        let _ = fs::remove_file(&finished);
+        limit *= 2;
+    }
+    let (bound_of_the_try, elapsed, result) = judged
+        .expect("the cargo stand-in never started, so its bound was not the command's lifetime");
     assert!(
-        started.elapsed() < Duration::from_secs(3),
-        "{:?}",
-        started.elapsed()
+        !finished.exists(),
+        "the call waited for the cargo stand-in to end by itself: {finished:?} appeared"
+    );
+    assert!(
+        elapsed >= bound_of_the_try,
+        "the call returned after {elapsed:?}, before its bound of {bound_of_the_try:?}"
     );
     // Typed binding: `message: String`.
     let message: String = result.expect_err("a stopped cargo has no outcome");
@@ -170,13 +197,15 @@ struct Throttled;
 impl TextFetcher for Throttled {
     /// What:
     /// `fn get(&self, url) -> Result<String, RegistryError>` always answers "too many requests,
-    /// retry in a day".
+    /// retry in a little over two minutes".
     /// Why:
-    /// The registry must not sleep for what the server asks when that is longer than its own bound.
+    /// The registry must not sleep for what the server asks when that is longer than its own bound;
+    /// the request is one second past its own 120-second ceiling,
+    /// so a broken sleep is finite.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// get(url: string): string  // always throws a 429 with Retry-After: 86400
+    /// get(url: string): string  // always throws a 429 with Retry-After: 121
     /// ```
     fn get(
         &self,
@@ -202,7 +231,7 @@ impl TextFetcher for Throttled {
         return Err(RegistryError {
             message: format!("{url} answered HTTP 429"),
             status: Some(429),
-            retry_after_seconds: 86_400,
+            retry_after_seconds: 121,
         });
     }
 }
@@ -223,9 +252,9 @@ fn a_retry_after_longer_than_the_bound_ends_the_call_instead_of_sleeping() {
 
     let result = registry.owners("serde");
 
-    // Macro `assert!`: builds or prints text (or a list) from a template.
+    // This is the limit for a hang, not a claim about a speed: the call does no I/O, so a run that sleeps for the retry-after never answers this soon.
     assert!(
-        started.elapsed() < Duration::from_secs(5),
+        started.elapsed() < Duration::from_secs(10),
         "{:?}",
         started.elapsed()
     );

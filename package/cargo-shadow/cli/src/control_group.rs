@@ -17,7 +17,7 @@
 //! Round 8 (contract `doc/planning/cargo-shadow-guarantees.md`,
 //! "The spawn route"):
 //! no thread of this program writes a `cgroup.procs` file.
-//! The program is started as `systemd-run --user --scope --quiet --collect --property=Delegate=yes`,
+//! The program is started as `systemd-run --user --scope --quiet --collect --property=Delegate=yes --expand-environment=no`,
 //! then one `--property=` argument for each limit the caller's own group imposes
 //! (`InheritedLimits::properties`),
 //! then `--property=RuntimeMaxSec=<the call's bound and the two waits of its end>`,
@@ -189,35 +189,6 @@ fn random_token() -> io::Result<String> {
         text.push_str(&format!("{byte:02x}"));
     }
     return Ok(text);
-}
-
-/// What:
-/// `fn escaped(argument: &std::ffi::OsStr) -> std::ffi::OsString` doubles every dollar sign of an argument.
-/// Why:
-/// `systemd-run` reads the command it is given like the command line of a unit:
-/// it turns two dollar signs into one and replaces a braced variable name by the value of the variable (probed on 2026-11-04),
-/// so an argument is encoded for that grammar at the point where it is handed over (STB),
-/// and the program receives the bytes it was given.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function escaped(argument: string): string
-/// ```
-fn escaped(argument: &std::ffi::OsStr) -> std::ffi::OsString {
-    /// The byte views of an operating-system string,
-    /// so escaping never assumes the argument is UTF-8.
-    use std::os::unix::ffi::{
-        OsStrExt,
-        OsStringExt,
-    };
-    let mut bytes: Vec<u8> = Vec::with_capacity(argument.len());
-    for byte in argument.as_bytes() {
-        bytes.push(*byte);
-        if *byte == b'$' {
-            bytes.push(b'$');
-        }
-    }
-    return std::ffi::OsString::from_vec(bytes);
 }
 
 /// The largest deadline the manager's own parser holds for `RuntimeMaxSec=`,
@@ -472,12 +443,14 @@ impl ControlGroup {
         scope_start_mark: Option<std::os::fd::RawFd>,
     ) -> Command {
         let mut launch: Command = Command::new(&route.systemd_run);
+        // `--expand-environment=no` hands every argument to the program verbatim, on every systemd release that has it (since 254, and a rented Ubuntu 24.04 machine has 255); without it systemd 262 collapses `$$` to `$` and systemd 255 does not.
         launch.args([
             "--user",
             "--scope",
             "--quiet",
             "--collect",
             "--property=Delegate=yes",
+            "--expand-environment=no",
         ]);
         // The manager's own end for this scope, so an empty unit no notification reached cannot stay active for ever.
         // It stands after the caller's limits because it is the scope's own property and not one of them.
@@ -498,7 +471,7 @@ impl ControlGroup {
                     let mut assignment: std::ffi::OsString = name.to_os_string();
                     assignment.push("=");
                     assignment.push(set);
-                    launch.arg(escaped(&assignment));
+                    launch.arg(&assignment);
                 }
             }
         } else {
@@ -519,19 +492,15 @@ impl ControlGroup {
         // if (scopeStartMark !== undefined) launch.args(['/bin/sh', '-c', theMarkerScript(scopeStartMark), 'sh'])
         // ```
         if let Some(descriptor) = scope_start_mark {
-            launch.arg(escaped(std::ffi::OsStr::new(
-                crate::scope_start_mark::THE_MARKERS_PROGRAM,
-            )));
-            launch.arg(escaped(std::ffi::OsStr::new("-c")));
-            launch.arg(escaped(std::ffi::OsStr::new(
-                &crate::scope_start_mark::the_marker_script(descriptor),
-            )));
+            launch.arg(crate::scope_start_mark::THE_MARKERS_PROGRAM);
+            launch.arg("-c");
+            launch.arg(crate::scope_start_mark::the_marker_script(descriptor));
             // The name the shell gives itself: what `$0` holds and nothing else.
-            launch.arg(escaped(std::ffi::OsStr::new("sh")));
+            launch.arg("sh");
         }
-        launch.arg(escaped(original.get_program()));
+        launch.arg(original.get_program());
         for argument in original.get_args() {
-            launch.arg(escaped(argument));
+            launch.arg(argument);
         }
         return launch;
     }

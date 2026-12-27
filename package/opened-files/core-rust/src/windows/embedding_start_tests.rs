@@ -86,7 +86,7 @@ use crate::Opened;
 /// import { Started } from '../lib';
 /// ```
 use crate::Started;
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// What:
 ///     `fresh_app_id` gives this test a pipe name of its own.

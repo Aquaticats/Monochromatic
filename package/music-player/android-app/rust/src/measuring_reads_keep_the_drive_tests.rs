@@ -126,8 +126,12 @@ use std::time::{
     Instant,
 };
 
-/// How long a test waits for something that has to come.
-use crate::time_limits_for_tests::A_HANG;
+/// How long a test waits for something that has to come,
+/// and the wait that gives up at it.
+use monochromatic_waiting_in_tests::{
+    A_HANG,
+    wait_until,
+};
 
 /// Songs the set holds.
 const SONGS: usize = 8;
@@ -146,8 +150,6 @@ const PLAYING_SONG: usize = SONGS;
 /// Room the playing song is held in,
 /// larger than its whole invented file.
 const PLAYING_ROOM: usize = 4 * 1024 * 1024;
-/// How often a poll looks whether a condition came true.
-const LOOK: Duration = Duration::from_millis(2);
 /// How many readers the wide case uses.
 const FOUR_READERS: usize = 4;
 /// File changes a hang may add.
@@ -163,38 +165,6 @@ const FULL_MEMORY_SWITCHES: usize = 2;
 /// ```
 fn stalled_soon() -> Duration {
     return STALLED_AFTER / 100;
-}
-
-/// Wait until `done` answers true,
-/// bounded by [`A_HANG`].
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function until(what: string, done: () => boolean): void {
-///   const start = performance.now();
-///   while (!done()) {
-///     if (performance.now() - start >= A_HANG) throw new Error('never saw ' + what);
-///     sleep(LOOK);
-///   }
-/// }
-/// ```
-fn until(
-    what: &str,
-    done: impl FnMut() -> bool,
-) {
-    let start = Instant::now();
-    let mut check = done;
-    // What:     `while !check()` repeats until the closure answers true.
-    // Why:      a test waits for an observable state instead of a fixed extra delay.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // while (!check()) { ... }
-    // ```
-    while !check() {
-        assert!(start.elapsed() < A_HANG, "never saw {what}");
-        std::thread::sleep(LOOK);
-    }
 }
 
 /// What the imitated card has seen.
@@ -615,7 +585,7 @@ fn play_a_song(
     // const held = holdDrive(playing, undefined, PLAYING_ROOM).held;
     // ```
     let held = hold_drive(Box::new(playing), None, PLAYING_ROOM).0;
-    until("the playing song is whole", || return held.is_whole());
+    wait_until("the playing song is whole", || return held.is_whole());
     return held;
 }
 
@@ -822,7 +792,7 @@ fn music_asked_for_in_the_middle_waits_behind_one_piece_at_most() {
             false,
         );
     });
-    until("a measuring read is served", || {
+    wait_until("a measuring read is served", || {
         return music_card.served() >= 1;
     });
     let held = play_a_song(&music_card, &song_file);
@@ -985,7 +955,7 @@ fn a_reader_that_ends_early_lets_the_others_go_on() {
         ));
     }
     early_done_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the early reader ends");
     for handle in handles {
         let _ignored = handle.recv_timeout(A_HANG).expect("a reader ends");

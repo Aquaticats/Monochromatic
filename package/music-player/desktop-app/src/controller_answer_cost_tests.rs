@@ -21,7 +21,7 @@ use crate::music_folder_library_service::{
 use crate::peakcache::CacheHandle;
 use crate::refresh_test_support::TempTree;
 use crate::sweep_report::KnownFact;
-use crate::time_limits_for_tests::returns_while_held;
+use monochromatic_waiting_in_tests::returns_while_held;
 use std::time::{
     Duration,
     Instant,
@@ -40,7 +40,7 @@ const BATCH: usize = 4;
 
 /// Wait for one worker event.
 fn next_event(library: &MusicFolderLibrary) -> MusicFolderEvent {
-    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     loop {
         // The answer a folder without a cache sends before it is ready is passed over.
         if let Some(event) = library

@@ -36,6 +36,10 @@
 //!   how full pools and disks are
 //! - `graphics_cards.rs`:
 //!   the use and memory of graphics cards
+//! - `highest_temperature_of_a_processor.rs`:
+//!   how hot a processor may get
+//! - `limit_of_a_sensor.rs`:
+//!   the highest number of a sensor
 //! - `sensor_chip.rs`:
 //!   what a sensor chip measures,
 //!   in words a person knows
@@ -50,7 +54,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export { type FirstGraph, type Line, type Unit } from './a_line.ts';
+//! export { type FirstGraph, FirstPlace, type Line, Part, Shows, type Unit } from './a_line.ts';
 //! export { type Reading, type Sheet } from './sheet_of_readings.ts';
 //! export { Everything } from './everything.ts';
 //! ```
@@ -73,6 +77,10 @@ mod everything;
 mod folders_of_the_kernel;
 /// Graphics cards.
 mod graphics_cards;
+/// How hot a processor may get.
+mod highest_temperature_of_a_processor;
+/// The highest number of a sensor.
+mod limit_of_a_sensor;
 /// The load and waiting.
 mod load_and_pressure;
 /// The memory.
@@ -98,7 +106,10 @@ mod zfs_cache;
 /// What a line is.
 pub use crate::a_line::{
     FirstGraph,
+    FirstPlace,
     Line,
+    Part,
+    Shows,
     Unit,
 };
 /// The reader of everything.

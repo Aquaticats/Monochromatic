@@ -529,3 +529,9 @@ with tests against stand-ins for the host's programs and one real run:
 - 2026-12-25 04:40,
   second version,
   after the reading by DeepSeek.
+- 2026-12-27 01:55,
+  the Linux Hyper-V base now carries the repository's dev tools from the shared recipe,
+  names and records its recipe digest,
+  is baked anew after one day or a recipe change beside a run,
+  and its old disk goes once no child stands on it;
+  measurements and the real run are in the evidence page.

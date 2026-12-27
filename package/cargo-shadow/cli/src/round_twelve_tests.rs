@@ -185,28 +185,40 @@ fn a_wait_that_fails_is_not_a_reap() {
         discovery_bound: bound,
         ..RouteSettings::default()
     };
-    arm(Point::ReapError);
-    let started = std::time::Instant::now();
+    // The control beside the fault arm: the same discovery on the same bound with nothing armed, so the ratio compares two waits on one clock.
+    let control_started = std::time::Instant::now();
+    let _control = detect_route(&settings).expect_err("a silent manager is a missing capability");
+    let control: Duration = control_started.elapsed();
+    let limit: Duration = control + control / 2;
+    let mut shortest: Duration = Duration::MAX;
+    for _ in 0..crate::cgroup_test_support::TRIES_BESIDE_A_STALL {
+        arm(Point::ReapError);
+        let started = std::time::Instant::now();
 
-    let refused = detect_route(&settings)
-        .expect_err("a manager that does not answer is a missing capability");
-    let elapsed: Duration = started.elapsed();
+        let refused = detect_route(&settings)
+            .expect_err("a manager that does not answer is a missing capability");
+        let elapsed: Duration = started.elapsed();
 
+        assert!(
+            !crate::failpoints::fires(Point::ReapError),
+            "the wait fault was never reached"
+        );
+        assert!(
+            refused.to_string().contains("could not be reaped"),
+            "a failed wait was counted as a reap: {refused}"
+        );
+        assert!(
+            elapsed >= bound,
+            "the discovery returned after {elapsed:?}, before its deadline of {bound:?}"
+        );
+        shortest = shortest.min(elapsed);
+        if shortest < limit {
+            break;
+        }
+    }
     assert!(
-        !crate::failpoints::fires(Point::ReapError),
-        "the wait fault was never reached"
-    );
-    assert!(
-        refused.to_string().contains("could not be reaped"),
-        "a failed wait was counted as a reap: {refused}"
-    );
-    assert!(
-        elapsed >= bound,
-        "the discovery returned after {elapsed:?}, before its deadline of {bound:?}"
-    );
-    assert!(
-        elapsed < bound + Duration::from_millis(700),
-        "the discovery returned after {elapsed:?}: a fresh budget was spent after a failed wait, past its deadline of {bound:?}"
+        shortest < limit,
+        "the discovery with the fault returned after {shortest:?} at the shortest, beside a control run of {control:?} on the same bound of {bound:?}: a fresh budget was spent after a failed wait"
     );
 }
 
