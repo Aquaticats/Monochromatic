@@ -130,6 +130,7 @@ export async function holdTheAddSuiteStopAndBackendClaims({
       'require-archive-listed': 'yes',
       'run-commit-record-after-listings': '3',
       'run-commit-sleep-ms': '400',
+      'run-commit-pull': 'yes',
     },
   },);
   /**
