@@ -19,9 +19,8 @@ unchanged nodes shared by reference.
 ## Why this exists
 
 The [2026-07 parser survey](../../../doc/troubleshooting/css-tooling.md#why-the-2026-07-pure-js-parser-survey)
-found no established pure-JS CSS parser that is at once lossless,
-nesting-correct,
-maintained and able to emit CSS;
+found that no established pure-JS parser could keep bytes and nesting,
+stay maintained and emit CSS;
 the survey records why each candidate failed.
 The `@csstools` tokenizer is spec-exact and byte-lossless but deliberately headless;
 this package supplies the head:
