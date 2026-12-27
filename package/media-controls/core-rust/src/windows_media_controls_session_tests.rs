@@ -46,11 +46,11 @@ use std::process::{
 /// import { MessageChannel } from 'node:worker_threads';
 /// ```
 use std::sync::mpsc;
-/// Import the span of time and the clock that only goes forward.
+/// Import the span of time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: `performance.now()` and numbers of milliseconds.
+/// // Built in: a number of milliseconds.
 /// ```
 use std::time::Duration;
 
