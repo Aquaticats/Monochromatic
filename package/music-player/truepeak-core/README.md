@@ -196,6 +196,14 @@ so playback cannot overflow the converter.
    `default_policy`:
    the shipped policy and the identity tuple
   that keys cache measurements.
+- `probe_inputs_from_file`,
+   `probe_inputs_from_stream`,
+   `probe_inputs_from_read_at`:
+   read the provenance and lossless bones inputs of a file.
+   A file that is not FLAC is answered from a short prefix,
+   its first 10 bytes or the 4 bytes behind an ID3 tag,
+   so measuring a long file never reads it whole for its inputs;
+   only a FLAC is read whole.
 - `seek_to_the_place`:
    the two steps both apps take after a seek,
    so that sound starts at the place asked for:

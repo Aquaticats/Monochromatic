@@ -249,32 +249,36 @@ fn mkv_reads_matroska_tags() {
 /// WebM SimpleTag metadata and header facts read through the invented EBML tree.
 #[test]
 fn webm_reads_format_length_channels_and_tags() {
-    let facts = read_facts(Box::new(Cursor::new(webm_file())), Some("webm")).expect("webm reads");
-    let groups = ordered_groups(Some(&facts), &app_for_tests());
-    assert_eq!(
-        find_row(&groups, "", "Title").map(row_text),
-        Some("Webm Song")
-    );
-    assert_eq!(
-        find_row(&groups, "", "Artist").map(row_text),
-        Some("Mkv Artist")
-    );
-    assert_eq!(
-        find_row(&groups, "Sound", "Format").map(row_text),
-        Some("PCM in WebM, 16-bit")
-    );
-    assert_eq!(
-        find_row(&groups, "Sound", "Duration").map(row_text),
-        Some("0:05")
-    );
-    assert_eq!(
-        find_row(&groups, "Sound", "Sample rate").map(row_text),
-        Some("48,000 Hz")
-    );
-    assert_eq!(
-        find_row(&groups, "Sound", "Channels").map(row_text),
-        Some("2 (stereo)")
-    );
+    for ending in ["webm", "WEBM", "WebM"] {
+        let facts =
+            read_facts(Box::new(Cursor::new(webm_file())), Some(ending)).expect("webm reads");
+        let groups = ordered_groups(Some(&facts), &app_for_tests());
+        assert_eq!(
+            find_row(&groups, "", "Title").map(row_text),
+            Some("Webm Song")
+        );
+        assert_eq!(
+            find_row(&groups, "", "Artist").map(row_text),
+            Some("Mkv Artist")
+        );
+        assert_eq!(
+            find_row(&groups, "Sound", "Format").map(row_text),
+            Some("PCM in WebM, 16-bit"),
+            "ending {ending}"
+        );
+        assert_eq!(
+            find_row(&groups, "Sound", "Duration").map(row_text),
+            Some("0:05")
+        );
+        assert_eq!(
+            find_row(&groups, "Sound", "Sample rate").map(row_text),
+            Some("48,000 Hz")
+        );
+        assert_eq!(
+            find_row(&groups, "Sound", "Channels").map(row_text),
+            Some("2 (stereo)")
+        );
+    }
 }
 
 /// Reading a header reads far less than a large file on disk.

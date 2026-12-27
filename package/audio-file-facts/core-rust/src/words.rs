@@ -194,7 +194,11 @@ pub(crate) fn format_name_for(
     codec_name: Option<&str>,
     extension: Option<&str>,
 ) -> String {
-    if extension == Some("webm") && matches!(container_short, "matroska" | "mkv") {
+    let is_webm = match extension {
+        Some(ending) => ending.eq_ignore_ascii_case("webm"),
+        None => false,
+    };
+    if is_webm && matches!(container_short, "matroska" | "mkv") {
         return format_display_name("webm", codec_name);
     }
     return format_display_name(container_short, codec_name);
