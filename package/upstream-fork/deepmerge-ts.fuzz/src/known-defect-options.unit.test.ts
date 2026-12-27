@@ -88,10 +88,13 @@ await describe({
             return utils.actions.defaultMerge;
           },
         },);
-        merge({ parent: { child: 1, }, }, { parent: { child: 2, }, },);
+        merge({ parent: { child: { a: 1, }, }, }, { parent: { child: { b: 2, }, }, },);
         const before = observed[0] as object;
         const updated = observed[1] as object;
-        expect(Reflect.get(before, 'parents',),).toEqual([{ child: 1, }, { child: 2, },],);
+        expect(Reflect.get(before, 'parents',),).toEqual([
+          { child: { a: 1, }, },
+          { child: { b: 2, }, },
+        ],);
         expect(Reflect.get(updated, 'parents',),).toBeUndefined();
         expect(Reflect.get(updated, 'key',),).toBe('probe',);
         expect(Reflect.get(updated, 'values',),).toEqual([1,],);

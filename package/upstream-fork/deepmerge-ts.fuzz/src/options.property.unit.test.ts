@@ -420,7 +420,8 @@ await describe({
               intoTally.endRun();
               if (modelOutcome.threw) {
                 const actual = outcomeOf(function runActual() {
-                  return intoMergeOf(plan,)(mutableTarget, ...sources,);
+                  intoMergeOf(plan,)(mutableTarget, ...sources,);
+                  return mutableTarget;
                 },);
                 expectOutcomeMatches({ actual, expected: modelOutcome, },);
                 return;
@@ -429,7 +430,8 @@ await describe({
               if (!prediction.modelled)
                 return;
               const actual = outcomeOf(function runActual() {
-                return intoMergeOf(plan,)(mutableTarget, ...sources,);
+                intoMergeOf(plan,)(mutableTarget, ...sources,);
+                return mutableTarget;
               },);
               expectOutcomeMatches({
                 actual,
@@ -477,7 +479,8 @@ await describe({
               fastIntoTally.endRun();
               if (modelOutcome.threw) {
                 const actual = outcomeOf(function runActual() {
-                  return target.deepmergeIntoFastUnsafeCustom(buildIntoOptions(plan,),)(mutableTarget, ...sources,);
+                  target.deepmergeIntoFastUnsafeCustom(buildIntoOptions(plan,),)(mutableTarget, ...sources,);
+                  return mutableTarget;
                 },);
                 expectOutcomeMatches({ actual, expected: modelOutcome, },);
                 return;
@@ -486,7 +489,8 @@ await describe({
               if (!prediction.modelled)
                 return;
               const actual = outcomeOf(function runActual() {
-                return target.deepmergeIntoFastUnsafeCustom(buildIntoOptions(plan,),)(mutableTarget, ...sources,);
+                target.deepmergeIntoFastUnsafeCustom(buildIntoOptions(plan,),)(mutableTarget, ...sources,);
+                return mutableTarget;
               },);
               expectOutcomeMatches({
                 actual,
