@@ -100,7 +100,7 @@ const NO_SCOPE_ANSWER_PATH: unique symbol = Symbol('scope answer path absent: en
 /**
  Sentinel saying no readable scope answer was remembered.
  */
-const NO_REMEMBERED_SCOPE_ANSWER: unique symbol = Symbol('remembered scope answer absent: no readable answer file stands',);
+const NO_REMEMBERED_SCOPE_ANSWER: unique symbol = Symbol('stored scope capability absent: no readable file stands in the runtime folder',);
 
 /**
  Answers of the scope question, by the environment settings it reads, so one
