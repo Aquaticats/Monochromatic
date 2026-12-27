@@ -290,7 +290,7 @@ input,textarea{accent-color:var(--color-action)}
 <section id="sources" class="wide stack" hidden>
 <p class="eyebrow">Research notes · 27 December 2026</p>
 <h1>What already exists?</h1>
-<p class="intro">The recordings are fictional. These observations come from documentation, source code and installed command help. No live delivery was attempted. Links open the original references online.</p>
+<p class="intro">The recordings are fictional. These observations come from documentation, source code, command help and isolated Claude tests against a local stand-in. No live model received a message. Links open the original references online.</p>
 <div class="sources">
 <article class="panel stack"><h2>Claude Code Mods and Rust</h2>
 <p>A Claude mod runs inside Claude. The installed validator rejected <code>node:sqlite</code>. The <a href="https://code.claude.com/docs/en/plugins/mods/api#reach-files-processes-and-the-network">process API</a> lets the mod run a Rust client once or follow a child process. A disposable test with a stub command and clock exercised a plugin-attributed prompt. It did not contact a live model.</p>
@@ -304,7 +304,8 @@ input,textarea{accent-color:var(--color-action)}
 <p><a href="https://code.claude.com/docs/en/hooks#command-hook-fields">asyncRewake</a> can wake Claude on exit code 2. Claude still <a href="https://code.claude.com/docs/en/hooks#configure-an-async-hook">enforces its timeout</a>. A new wait requires another invocation.</p></article>
 <article class="panel stack"><h2>Persistent listeners</h2>
 <p>A <a href="https://code.claude.com/docs/en/plugins/components#monitors">plugin monitor</a> can send repeated notifications from a session-long command. It skips print mode. The <a href="https://code.claude.com/docs/en/hooks#filechanged">file watcher</a> also reacts to external changes. Its <a href="https://code.claude.com/docs/en/hooks#filechanged-output">terminal message</a> alone gives no model delivery guarantee.</p>
-<p>Claude’s plugin validator accepted the monitor and async hook declarations in a disposable plugin. This tests configuration only. Idle behavior, repeated delivery and session changes remain to be proved in each real client.</p></article>
+<p><a href="https://code.claude.com/docs/en/plugins/loading#trust-check-and-component-limits-for-repository-plugins">Repository-scope plugins</a> cannot run monitors. A user-installed plugin is an option. The monitor configuration passed validation. Delivery still needs testing.</p>
+<p>In an isolated Claude Code 2.1.358 stream session with a local model stand-in, two file changes after separate turns each triggered another turn with asyncRewake. With plain async, the notice reached the next request after a control prompt. This tested separated events. Bursts and a live provider remain untested.</p></article>
 <article class="panel stack">
 <h2>Messages and broadcasts</h2>
 <ul>
@@ -396,8 +397,22 @@ input,textarea{accent-color:var(--color-action)}
     "label": "Claude Code Mods",
     "title": "How does Claude stay connected?",
     "desc": "Every option uses the same Rust service and persistent SQLite queue. Compare who listens, what reaches the model, and how a second message gets through. These examples are simulations.",
-    "rank": "For repeated notices with control over idle turns, I favor the listening mod over a monitor because it can hold a notice. A monitor reaches Claude more directly than a file watch. A file watch can react repeatedly, while an async command exits after a result. Plain async avoids the forced wake and timeout of asyncRewake. Rewake can reach idle Claude sooner than an event-driven mod. The mod can reuse in-memory session details while event commands consult the service. All keep durable state.",
+    "rank": "For repeated alerts I favor Claude’s file watch. It handled two separated wakeups in an isolated test without a waiting child. Use async for a quiet handoff and asyncRewake only if a new turn is wanted. A listening mod offers more control over display and timing than a monitor. A monitor can report repeatedly, unlike a one-shot async wait. Plain async avoids the timeout of a one-shot rewake command. Rewake can reach idle Claude sooner than event checks. An event-driven mod can cache details between calls. Event commands recover them from the same service.",
     "options": [
+      {
+        "slug": "claude-file-watch",
+        "name": "File watch",
+        "pro": "Claude watches a per-session signal file. On change, an async FileChanged command reads pending notices from the service and returns context. In the control, the next prompt carried the notice.",
+        "con": "The notice can wait while Claude is idle. A synchronous terminal message alone does not give the model the notice. Always check SQLite for pending posts.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Claude Code Mods · File watch\"}\n[0,\"o\",\"  SessionStart   watch fern's signal file\\r\\n\"]\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"f\"]\n[0.396,\"o\",\"e\"]\n[0.432,\"o\",\"r\"]\n[0.468,\"o\",\"n\"]\n[0.504,\"o\",\"\\u001b[0m \"]\n[0.54,\"o\",\"-\"]\n[0.576,\"o\",\"-\"]\n[0.612,\"o\",\" \"]\n[0.648,\"o\",\"'\"]\n[0.684,\"o\",\"P\"]\n[0.72,\"o\",\"a\"]\n[0.756,\"o\",\"t\"]\n[0.792,\"o\",\"c\"]\n[0.828,\"o\",\"h\"]\n[0.864,\"o\",\" \"]\n[0.9,\"o\",\"l\"]\n[0.936,\"o\",\"a\"]\n[0.972,\"o\",\"n\"]\n[1.008,\"o\",\"d\"]\n[1.044,\"o\",\"e\"]\n[1.08,\"o\",\"d\"]\n[1.116,\"o\",\"'\"]\n[1.236,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.796,\"o\",\"  \\u001b[32mSaved\\u001b[0m \\u001b[36m#74\\u001b[0m   ·   signal changed\\r\\n\"]\n[2.356,\"o\",\"  FileChanged   async command checks SQLite\\r\\n\"]\n[2.916,\"o\",\"  Command returns context   ·   exit 0\\r\\n\"]\n[3.476,\"o\",\"  Claude stays idle\\r\\n\"]\n[3.616,\"o\",\"\\r\\n\"]\n[4.176,\"o\",\"  [next prompt in fern]\\r\\n\"]\n[4.736,\"o\",\"  [wall] peer post \\u001b[36m#74\\u001b[0m   ·   aw read 74\\r\\n\"]\n[5.886,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "claude-file-wake",
+        "name": "File watch + wake",
+        "pro": "Claude watches a session-specific signal file. Each change can start a fresh asyncRewake hook. Rust looks up pending notices in SQLite and returns a fixed reference. No extra process waits for each session.",
+        "con": "Starts model work even when idle. Changes can merge or repeat, so check the queue on every event and again on normal prompts. Never put raw log text in the system reminder.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Claude Code Mods · File watch + wake\"}\n[0,\"o\",\"  SessionStart   watch fern's signal file\\r\\n\"]\n[0,\"o\",\"  Claude idle\\r\\n\"]\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"f\"]\n[0.396,\"o\",\"e\"]\n[0.432,\"o\",\"r\"]\n[0.468,\"o\",\"n\"]\n[0.504,\"o\",\"\\u001b[0m \"]\n[0.54,\"o\",\"-\"]\n[0.576,\"o\",\"-\"]\n[0.612,\"o\",\" \"]\n[0.648,\"o\",\"'\"]\n[0.684,\"o\",\"P\"]\n[0.72,\"o\",\"a\"]\n[0.756,\"o\",\"t\"]\n[0.792,\"o\",\"c\"]\n[0.828,\"o\",\"h\"]\n[0.864,\"o\",\" \"]\n[0.9,\"o\",\"l\"]\n[0.936,\"o\",\"a\"]\n[0.972,\"o\",\"n\"]\n[1.008,\"o\",\"d\"]\n[1.044,\"o\",\"e\"]\n[1.08,\"o\",\"d\"]\n[1.116,\"o\",\"'\"]\n[1.236,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.796,\"o\",\"  \\u001b[32mSaved\\u001b[0m \\u001b[36m#74\\u001b[0m   ·   signal changed\\r\\n\"]\n[2.356,\"o\",\"  FileChanged   Rust checks for \\u001b[33mpending\\u001b[0m posts\\r\\n\"]\n[2.916,\"o\",\"  asyncRewake   exit 2 with a fixed reference\\r\\n\"]\n[3.476,\"o\",\"  Claude starts a turn   ·   [wall] aw read 74\\r\\n\"]\n[3.616,\"o\",\"\\r\\n\"]\n[4.176,\"o\",\"  Hook exits   ·   Claude owns the file watch\\r\\n\"]\n[4.736,\"o\",\"  Inbox and notice state remain in SQLite\\r\\n\"]\n[5.886,\"o\",\"\\u001b[0m\"]\n"
+      },
       {
         "slug": "mod-listener",
         "name": "Listening mod",
@@ -409,15 +424,8 @@ input,textarea{accent-color:var(--color-action)}
         "slug": "claude-monitor",
         "name": "Plugin monitor",
         "pro": "An interactive Claude plugin can keep a Rust command running for the session. Its output reaches Claude as notifications. The shared database keeps the queue.",
-        "con": "Monitors skip print mode. Disabling the plugin mid-session leaves the monitor running. Identity binding and the exact idle reaction need a live check.",
+        "con": "Monitors skip print mode and repository-scope plugins. Disabling a plugin mid-session leaves its monitor running. Identity binding and the exact idle reaction need a live check.",
         "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Claude Code Mods · Plugin monitor\"}\n[0,\"o\",\"  [Claude Code · interactive]\\r\\n\"]\n[0,\"o\",\"  Plugin monitor starts aw listen\\r\\n\"]\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"f\"]\n[0.396,\"o\",\"e\"]\n[0.432,\"o\",\"r\"]\n[0.468,\"o\",\"n\"]\n[0.504,\"o\",\"\\u001b[0m \"]\n[0.54,\"o\",\"-\"]\n[0.576,\"o\",\"-\"]\n[0.612,\"o\",\" \"]\n[0.648,\"o\",\"'\"]\n[0.684,\"o\",\"P\"]\n[0.72,\"o\",\"a\"]\n[0.756,\"o\",\"t\"]\n[0.792,\"o\",\"c\"]\n[0.828,\"o\",\"h\"]\n[0.864,\"o\",\" \"]\n[0.9,\"o\",\"l\"]\n[0.936,\"o\",\"a\"]\n[0.972,\"o\",\"n\"]\n[1.008,\"o\",\"d\"]\n[1.044,\"o\",\"e\"]\n[1.08,\"o\",\"d\"]\n[1.116,\"o\",\"'\"]\n[1.236,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.796,\"o\",\"  Rust subscriber emits   [wall \\u001b[36m#74\\u001b[0m]\\r\\n\"]\n[2.356,\"o\",\"  Claude receives a monitor notification\\r\\n\"]\n[2.906,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[2.942,\"o\",\"a\"]\n[2.978,\"o\",\"w\"]\n[3.014,\"o\",\" \"]\n[3.05,\"o\",\"s\"]\n[3.086,\"o\",\"e\"]\n[3.122,\"o\",\"n\"]\n[3.158,\"o\",\"d\"]\n[3.194,\"o\",\" \"]\n[3.23,\"o\",\"\\u001b[33m@\"]\n[3.266,\"o\",\"f\"]\n[3.302,\"o\",\"e\"]\n[3.338,\"o\",\"r\"]\n[3.374,\"o\",\"n\"]\n[3.41,\"o\",\"\\u001b[0m \"]\n[3.446,\"o\",\"-\"]\n[3.482,\"o\",\"-\"]\n[3.518,\"o\",\" \"]\n[3.554,\"o\",\"'\"]\n[3.59,\"o\",\"T\"]\n[3.626,\"o\",\"e\"]\n[3.662,\"o\",\"s\"]\n[3.698,\"o\",\"t\"]\n[3.734,\"o\",\"s\"]\n[3.77,\"o\",\" \"]\n[3.806,\"o\",\"p\"]\n[3.842,\"o\",\"a\"]\n[3.878,\"o\",\"s\"]\n[3.914,\"o\",\"s\"]\n[3.95,\"o\",\"e\"]\n[3.986,\"o\",\"d\"]\n[4.022,\"o\",\"'\"]\n[4.142,\"o\",\"\\u001b[0m\\r\\n\"]\n[4.702,\"o\",\"  Same subscriber emits   [wall \\u001b[36m#75\\u001b[0m]\\r\\n\"]\n[4.842,\"o\",\"\\r\\n\"]\n[5.402,\"o\",\"  [print mode]\\r\\n\"]\n[5.962,\"o\",\"  Monitor absent   ·   fall back to a hook\\r\\n\"]\n[7.112,\"o\",\"\\u001b[0m\"]\n"
-      },
-      {
-        "slug": "claude-file-watch",
-        "name": "File watch",
-        "pro": "SessionStart can register an absolute path with watchPaths. The Rust service can touch a session-specific signal file. A FileChanged command can display a terminal notice.",
-        "con": "The terminal notice alone does not deliver text to the model. A prompt or tool hook must also read the durable queue. File changes may coalesce.",
-        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Claude Code Mods · File watch\"}\n[0,\"o\",\"  SessionStart   watch fern's signal file\\r\\n\"]\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"f\"]\n[0.396,\"o\",\"e\"]\n[0.432,\"o\",\"r\"]\n[0.468,\"o\",\"n\"]\n[0.504,\"o\",\"\\u001b[0m \"]\n[0.54,\"o\",\"-\"]\n[0.576,\"o\",\"-\"]\n[0.612,\"o\",\" \"]\n[0.648,\"o\",\"'\"]\n[0.684,\"o\",\"P\"]\n[0.72,\"o\",\"a\"]\n[0.756,\"o\",\"t\"]\n[0.792,\"o\",\"c\"]\n[0.828,\"o\",\"h\"]\n[0.864,\"o\",\" \"]\n[0.9,\"o\",\"l\"]\n[0.936,\"o\",\"a\"]\n[0.972,\"o\",\"n\"]\n[1.008,\"o\",\"d\"]\n[1.044,\"o\",\"e\"]\n[1.08,\"o\",\"d\"]\n[1.116,\"o\",\"'\"]\n[1.236,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.796,\"o\",\"  \\u001b[32mSaved\\u001b[0m \\u001b[36m#74\\u001b[0m   ·   changed signal file\\r\\n\"]\n[2.356,\"o\",\"  FileChanged   terminal shows new post\\r\\n\"]\n[2.916,\"o\",\"  Claude idle   ·   model has no new input\\r\\n\"]\n[3.056,\"o\",\"\\r\\n\"]\n[3.616,\"o\",\"  [next prompt in fern]\\r\\n\"]\n[4.176,\"o\",\"  Prompt hook checks SQLite via aw\\r\\n\"]\n[4.736,\"o\",\"  [wall] peer post \\u001b[36m#74\\u001b[0m   ·   aw read 74\\r\\n\"]\n[5.886,\"o\",\"\\u001b[0m\"]\n"
       },
       {
         "slug": "claude-async",
@@ -1123,7 +1131,7 @@ byId("next").onclick=()=>go(playlist[playlist.indexOf(current)+1]?.slug || "revi
 byId("previous").onclick=()=>go(playlist[playlist.indexOf(current)-1].slug);
 byId("inspectJournal").onclick=()=>go("journal-unit");
 byId("inspectService").onclick=()=>{if(historyView)location.href=location.pathname+"#clients-keep-alive";else go("clients-keep-alive")};
-byId("goFirst").onclick=()=>go(historyView==="dependencies"?"native-hooks":"mod-listener");
+byId("goFirst").onclick=()=>go(historyView==="dependencies"?"native-hooks":"claude-file-watch");
 function reply() {
   const list=[];
   for (const t of topics) {
