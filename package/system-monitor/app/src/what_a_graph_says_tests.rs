@@ -63,12 +63,14 @@ fn after_two_seconds() -> Monitor {
         readings: vec![free(1_500.0), free(400.0), up_to(30.0, 120.0)],
         missing: None,
         skipped: 0,
+        is_the_last_once_more: false,
     });
     monitor.take(Moment {
         new_lines: Vec::new(),
         readings: vec![free(3_000.0), None, up_to(60.0, 120.0)],
         missing: None,
         skipped: 0,
+        is_the_last_once_more: false,
     });
     return monitor;
 }
@@ -156,6 +158,7 @@ fn before_the_first_reading_the_newest_values_are_told() {
         readings: vec![free(2_000.0), None, None],
         missing: None,
         skipped: 5,
+        is_the_last_once_more: false,
     });
     let in_the_gap: f32 = 1.0 - 3.0 / 300.0;
     assert!(!monitor.has_readings_under(CLOCKS, in_the_gap));
@@ -178,6 +181,7 @@ fn the_sum_leaves_out_what_is_no_part_of_it() {
         readings: vec![up_to(20.0, 100.0), up_to(10.0, 100.0), up_to(60.0, 100.0)],
         missing: None,
         skipped: 0,
+        is_the_last_once_more: false,
     });
     assert_eq!(monitor.newest_sum_text(0), "30%");
     assert_eq!(monitor.sum_text_under(0, 1.0), "30%");
@@ -209,6 +213,7 @@ fn the_highest_line_is_found() {
         readings: vec![up_to(90.0, 1_000.0), up_to(80.0, 100.0), None],
         missing: None,
         skipped: 0,
+        is_the_last_once_more: false,
     });
     // In percent the second one is fuller, although it holds less.
     assert_eq!(monitor.highest_line(0), 1);
@@ -244,6 +249,7 @@ fn a_graph_says_what_it_belongs_to_when_all_its_lines_agree() {
         readings: vec![None, None, None, free(1.0)],
         missing: None,
         skipped: 0,
+        is_the_last_once_more: false,
     });
     assert_eq!(monitor.about(CLOCKS), "");
 }

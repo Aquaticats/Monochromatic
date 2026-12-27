@@ -120,9 +120,10 @@ export component Graph inherits Rectangle {
     // The place is counted from the top left corner of the page.
     callback pointer-event(event: PointerEvent, x: length, y: length);
 
-    // The layout rounds sizes to whole dots, so equal graphs differ by one. What fits must not differ between them.
-    property <length> steady-width: max(self.preferred-width, self.width - 1px);
-    property <length> steady-height: max(self.preferred-height, self.height - 1px);
+    // The edges are on whole dots, so equal graphs differ by one. What fits must not differ between them, so it is decided
+    // by these two, which are not rounded.
+    in property <length> steady-width;
+    in property <length> steady-height;
 
     property <length> edge: 7px;
     property <length> inner-width: self.steady-width - 2 * self.edge;

@@ -2700,6 +2700,7 @@ dependencies = [
  "toml_edit",
  "tracing",
  "tracing-subscriber",
+ "unicode-script",
 ]
 
 [[package]]

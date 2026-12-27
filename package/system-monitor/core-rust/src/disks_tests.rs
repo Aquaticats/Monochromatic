@@ -57,7 +57,9 @@ fn a_disk_has_a_speed_and_operations_and_its_partitions_have_none() {
     };
     kernel.write("proc/diskstats", &table(100));
     disks.read(&kernel.folders, 0.0, &mut sheet);
-    assert!(sheet.lines().is_empty());
+    // The disk takes its place at once, and its speed needs a second look.
+    assert_eq!(titles_of(&sheet), ["sda", "sda ops"]);
+    assert!(sheet.readings().iter().all(Option::is_none));
     kernel.write("proc/diskstats", &table(300));
     disks.read(&kernel.folders, 2.0, &mut sheet);
     assert_eq!(value_of(&sheet, "disk/sda/reads"), Some(100.0));
