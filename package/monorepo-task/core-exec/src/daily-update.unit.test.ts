@@ -442,14 +442,19 @@ await describe({
              Position of a command in the run.
              */
             const at = (label: string,): number => world.ran.indexOf(label,);
+            const lastAt = (label: string,): number => world.ran.lastIndexOf(label,);
+            expect(at('launcher exec -- node package/monorepo-task/core-exec/src/update-catalog-branch-revisions.ts',),)
+              .toBeLessThan(at('pants --no-pantsd export-codegen //:sync.files',),);
+            expect(at('pants --no-pantsd export-codegen //:sync.files',),)
+              .toBeLessThan(at('launcher exec -- cargo-shadow update',),);
             expect(at('pants --no-pantsd run //:catalog.tighten',),).toBeGreaterThan(at('launcher exec -- cargo-shadow update',),);
             expect(at('pants --no-pantsd run //:catalog.tighten',),).toBeGreaterThan(at('pants --no-pantsd export-codegen //:deps.update',),);
-            expect(at('pants --no-pantsd export-codegen //:sync.files',),).toBeGreaterThan(at('pants --no-pantsd run //:catalog.tighten',),);
-            expect(at('launcher exec -- cargo-shadow install',),).toBeGreaterThan(at('pants --no-pantsd export-codegen //:sync.files',),);
+            expect(lastAt('pants --no-pantsd export-codegen //:sync.files',),).toBeGreaterThan(at('pants --no-pantsd run //:catalog.tighten',),);
+            expect(at('launcher exec -- cargo-shadow install',),).toBeGreaterThan(lastAt('pants --no-pantsd export-codegen //:sync.files',),);
             expect(at('launcher exec -- cargo-shadow install --frozen-lockfile',),).toBeGreaterThan(
               at('launcher exec -- cargo-shadow install',),
             );
-            expect(at('launcher exec -- pnpm install',),).toBeGreaterThan(at('pants --no-pantsd export-codegen //:sync.files',),);
+            expect(at('launcher exec -- pnpm install',),).toBeGreaterThan(lastAt('pants --no-pantsd export-codegen //:sync.files',),);
             expect(at('launcher exec -- pnpm install --frozen-lockfile',),).toBeGreaterThan(
               at('launcher exec -- pnpm install',),
             );
