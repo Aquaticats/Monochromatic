@@ -21,6 +21,11 @@ use std::process::{
     Command,
     Stdio,
 };
+use std::sync::Arc;
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
+};
 use std::sync::mpsc;
 use std::sync::mpsc::Receiver;
 use std::time::{
@@ -156,15 +161,63 @@ fn raw_activate(
     });
 }
 
-/// Takes `app_id` on the bus at `address` without serving anything behind it.
-fn fake_owner(
+/// A holder that serves the application interface and never answers.
+struct NeverAnsweringHolder {
+    /// How many application calls arrived.
+    calls: Arc<AtomicUsize>,
+    /// How many answers it gave.
+    answers: Arc<AtomicUsize>,
+}
+
+#[zbus::interface(name = "org.freedesktop.Application")]
+impl NeverAnsweringHolder {
+    #[zbus(name = "Open")]
+    async fn open(
+        &self,
+        _uris: Vec<String>,
+        _platform_data: HashMap<String, zbus::OwnedVariant>,
+    ) -> zbus::fdo::Result<()> {
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        let result: zbus::fdo::Result<()> = std::future::pending().await;
+        self.answers.fetch_add(1, Ordering::SeqCst);
+        return result;
+    }
+
+    #[zbus(name = "Activate")]
+    async fn activate(
+        &self,
+        _platform_data: HashMap<String, zbus::OwnedVariant>,
+    ) -> zbus::fdo::Result<()> {
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        let result: zbus::fdo::Result<()> = std::future::pending().await;
+        self.answers.fetch_add(1, Ordering::SeqCst);
+        return result;
+    }
+}
+
+/// Takes `app_id` on the bus at `address` with a holder that never answers,
+/// and gives the connection,
+/// the calls it got and the answers it gave.
+fn holder_that_never_answers(
     address: &str,
     app_id: &str,
-) -> Connection {
+) -> (Connection, Arc<AtomicUsize>, Arc<AtomicUsize>) {
     let app = app_id.to_string();
+    let calls = Arc::new(AtomicUsize::new(0));
+    let answers = Arc::new(AtomicUsize::new(0));
+    let served_calls = Arc::clone(&calls);
+    let served_answers = Arc::clone(&answers);
+    let object_path = object_path_of(app_id);
     let built: zbus::Result<Connection> = bus_bound::step(A_HANG, async move {
         let connection: Connection = Builder::address(address)
             .method_timeout(A_HANG)
+            .serve_at(
+                object_path.as_str(),
+                NeverAnsweringHolder {
+                    calls: served_calls,
+                    answers: served_answers,
+                },
+            )
             .build()
             .await?;
         let _reply = connection
@@ -172,7 +225,23 @@ fn fake_owner(
             .await?;
         return Ok(connection);
     });
-    return built.expect("the fake owner connects and takes the name");
+    return (
+        built.expect("the holder connects and takes the name"),
+        calls,
+        answers,
+    );
+}
+
+/// Waits until the holder has received at least one call.
+fn wait_for_a_call(
+    calls: &AtomicUsize,
+    what: &str,
+) {
+    let deadline = Instant::now() + A_HANG;
+    while calls.load(Ordering::SeqCst) == 0 {
+        assert!(Instant::now() < deadline, "{what}: the holder got no call");
+        std::thread::sleep(Duration::from_millis(20));
+    }
 }
 
 #[test]
@@ -464,7 +533,7 @@ fn a_start_without_a_bus_goes_on_alone() {
 #[test]
 fn a_holder_that_does_not_answer_ends_at_the_bound_and_the_start_goes_on_alone() {
     let bus = start_bus();
-    let owner = fake_owner(&bus.address, APP);
+    let (_owner, calls, answers) = holder_that_never_answers(&bus.address, APP);
     let song = vec![PathBuf::from("/music/a.flac")];
     let (ended_tx, ended_rx) = mpsc::channel();
     let address = bus.address.clone();
@@ -473,6 +542,7 @@ fn a_holder_that_does_not_answer_ends_at_the_bound_and_the_start_goes_on_alone()
         let started = hand_over_on(&address, APP, &song, STALL_BOUND);
         let _ = ended_tx.send((matches!(started, Started::Alone), started_at.elapsed()));
     });
+    wait_for_a_call(&calls, "the Open call");
     let (alone, elapsed) = ended_rx
         .recv_timeout(A_HANG)
         .expect("the call ends since the holder never answers");
@@ -483,16 +553,16 @@ fn a_holder_that_does_not_answer_ends_at_the_bound_and_the_start_goes_on_alone()
         "the call did not wait for the bound: {elapsed:?}"
     );
     assert_eq!(
-        owner.method_timeout(),
-        Some(A_HANG),
-        "the stand-in holder still answers while the start gives up"
+        answers.load(Ordering::SeqCst),
+        0,
+        "the holder gave no answer"
     );
 }
 
 #[test]
 fn a_holder_that_does_not_answer_activate_ends_at_the_bound_and_the_start_goes_on_alone() {
     let bus = start_bus();
-    let owner = fake_owner(&bus.address, APP);
+    let (_owner, calls, answers) = holder_that_never_answers(&bus.address, APP);
     let (ended_tx, ended_rx) = mpsc::channel();
     let address = bus.address.clone();
     let handle = std::thread::spawn(move || {
@@ -500,6 +570,7 @@ fn a_holder_that_does_not_answer_activate_ends_at_the_bound_and_the_start_goes_o
         let started = hand_over_on(&address, APP, &[], STALL_BOUND);
         let _ = ended_tx.send((matches!(started, Started::Alone), started_at.elapsed()));
     });
+    wait_for_a_call(&calls, "the Activate call");
     let (alone, elapsed) = ended_rx
         .recv_timeout(A_HANG)
         .expect("the activation ends since the holder never answers");
@@ -510,9 +581,9 @@ fn a_holder_that_does_not_answer_activate_ends_at_the_bound_and_the_start_goes_o
         "the activation did not wait for the bound: {elapsed:?}"
     );
     assert_eq!(
-        owner.method_timeout(),
-        Some(A_HANG),
-        "the stand-in holder still answers while the start gives up"
+        answers.load(Ordering::SeqCst),
+        0,
+        "the holder gave no answer"
     );
 }
 

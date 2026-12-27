@@ -11,13 +11,15 @@ use crate::linux::creating_a_channel::of_a_test::{
     APerson,
     quiet,
 };
-use crate::linux::dbus_step_bound::DBUS_STEP_BOUND;
 use crate::linux::recording_server::{
     Behavior,
     Call,
     PrivateBus,
 };
 use crate::time_limits_for_tests::A_HANG;
+
+/// The short bound the silent server's poster is given.
+const SILENT_BOUND: Duration = Duration::from_millis(300);
 use crate::what_every_system_shares::notice::{
     Button,
     Sound,
@@ -314,23 +316,28 @@ fn a_missing_a_refusing_and_a_silent_server_are_errors_within_the_bound() {
         refuse_first: 1,
     });
     let silent = PrivateBus::start();
-    let (_slow, _slow_calls) = silent.serve_notifications(DBUS_STEP_BOUND * 10);
-    let expected: [(fn(&NotificationError) -> bool, bool); 3] = [
+    let (_slow, _slow_calls) = silent.serve_notifications(A_HANG);
+    let expected: [(fn(&NotificationError) -> bool, Duration, bool); 3] = [
         (
             |error| return matches!(error, NotificationError::NoService(_)),
+            A_HANG,
             false,
         ),
         (
             |error| return matches!(error, NotificationError::Other(_)),
+            A_HANG,
             false,
         ),
         (
             |error| return matches!(error, NotificationError::NoAnswer(_)),
+            SILENT_BOUND,
             true,
         ),
     ];
-    for (bus, (is_the_reason, waited)) in [&missing, &refusing, &silent].into_iter().zip(expected) {
-        let mut line = poster(bus, DBUS_STEP_BOUND);
+    for (bus, (is_the_reason, bound, waited)) in
+        [&missing, &refusing, &silent].into_iter().zip(expected)
+    {
+        let mut line = poster(bus, bound);
         let started = Instant::now();
         let Err(error) = line.post(&plain(), None) else {
             panic!("this server takes nothing");
@@ -338,7 +345,7 @@ fn a_missing_a_refusing_and_a_silent_server_are_errors_within_the_bound() {
         assert!(is_the_reason(&error), "{error:?}");
         if waited {
             assert!(
-                started.elapsed() >= DBUS_STEP_BOUND,
+                started.elapsed() >= bound,
                 "the silent server ended without waiting the bound: {:?}",
                 started.elapsed()
             );

@@ -3,27 +3,12 @@
 //! Plasma's gets the two texts it reads as markup encoded and the title as it is,
 //! any other job server gets all three as they are.
 
-use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::Arc;
-use std::sync::atomic::{
-    AtomicUsize,
-    Ordering,
-};
+use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 use std::time::Instant;
 
-use futures_util::StreamExt;
-use zbus::{
-    OwnedObjectPath,
-    OwnedVariant,
-};
-
-use crate::linux::dbus_step_bound::{
-    DBUS_STEP_BOUND,
-    connect,
-};
-use crate::linux::freedesktop::KUISERVER;
+use crate::linux::dbus_step_bound::DBUS_STEP_BOUND;
 use crate::linux::private_bus::PrivateBus;
 use crate::linux::progress::ProgressNotification;
 use crate::linux::progress_messages::JOB_ERROR_USER;
@@ -39,96 +24,6 @@ use crate::what_every_system_shares::progress_view::{
     ProgressLook,
     ProgressView,
 };
-
-/// A job server that counts how often it is asked who it is and never answers that.
-struct CountingJobServer {
-    /// The stand-in's connection,
-    /// kept so that the name stays taken.
-    _connection: zbus::Connection,
-    /// The messages the job server was handed.
-    handed: mpsc::Receiver<Handed>,
-    /// How often `GetServerInformation` arrived.
-    asked: Arc<AtomicUsize>,
-}
-
-/// Starts a job server on `bus` that counts `GetServerInformation` and never answers it.
-fn serve_counting_job_server(bus: &PrivateBus) -> CountingJobServer {
-    let connection = connect(
-        zbus::connection::Builder::address(bus.address.as_str()).name(KUISERVER),
-        A_HANG,
-    )
-    .expect("the counting job server starts");
-    let incoming = zbus::MessageStream::from(&connection);
-    let serving = connection.clone();
-    let (sender, handed) = mpsc::channel();
-    let asked = Arc::new(AtomicUsize::new(0));
-    let counted = Arc::clone(&asked);
-    std::thread::spawn(move || {
-        zbus::block_on(async move {
-            let mut messages = incoming;
-            while let Some(Ok(message)) = messages.next().await {
-                let header = message.header();
-                let Some(member) = header.member() else {
-                    continue;
-                };
-                match member.as_str() {
-                    "GetServerInformation" => {
-                        counted.fetch_add(1, Ordering::SeqCst);
-                    }
-                    "requestView" => {
-                        let (desktop_entry, _capabilities, hints): (
-                            String,
-                            i32,
-                            HashMap<String, OwnedVariant>,
-                        ) = message.body().deserialize().expect("a requestView body");
-                        let hint = |name: &str| {
-                            return hints
-                                .get(name)
-                                .and_then(|value| return String::try_from(value.clone()).ok());
-                        };
-                        let _ = sender.send(Handed::Requested {
-                            desktop_entry,
-                            name: hint("application-display-name"),
-                            icon: hint("application-icon-name"),
-                        });
-                        let view = OwnedObjectPath::try_from(
-                            "/org/kde/notificationmanager/jobs/JobView_1",
-                        )
-                        .expect("a valid object path");
-                        let _ = serving.reply(&header, &(view,)).await;
-                    }
-                    "update" => {
-                        let properties: HashMap<String, OwnedVariant> =
-                            message.body().deserialize().expect("an update body");
-                        let text = |name: &str| {
-                            return properties
-                                .get(name)
-                                .and_then(|value| return String::try_from(value.clone()).ok());
-                        };
-                        let _ = sender.send(Handed::Update {
-                            title: text("title"),
-                            count: text("infoMessage").expect("an update carries the count"),
-                        });
-                    }
-                    "terminate" => {
-                        let (code, reason, _hints): (u32, String, HashMap<String, OwnedVariant>) =
-                            message.body().deserialize().expect("a terminate body");
-                        let _ = sender.send(Handed::Terminate {
-                            code,
-                            reason,
-                        });
-                    }
-                    _ => {}
-                }
-            }
-        });
-    });
-    return CountingJobServer {
-        _connection: connection,
-        handed,
-        asked,
-    };
-}
 
 /// A title with the characters markup gives a meaning.
 const TITLE_WITH: &str = "R&D: <file> is > 1 GiB";
@@ -281,7 +176,7 @@ fn job_of(
 ) -> Texts {
     let bus = PrivateBus::start();
     // The stand-in lasts as long as its connection is kept.
-    let (_server, handed) = serve_jobs(&bus, says);
+    let (_server, handed, _asked) = serve_jobs(&bus, says);
     return run_a_job(&bus, &handed, title, count, reason);
 }
 
@@ -290,7 +185,7 @@ fn job_of(
 #[test]
 fn a_job_names_the_app_in_its_hints_and_no_desktop_entry() {
     let bus = PrivateBus::start();
-    let (_server, handed) = serve_jobs(&bus, SaysItIs::Plasma);
+    let (_server, handed, _asked) = serve_jobs(&bus, SaysItIs::Plasma);
     let mut shown = indicator(&bus, TITLE_WITHOUT);
     shown.open(&view(10, COUNT_WITHOUT)).expect("opened");
     let first = handed
@@ -351,7 +246,7 @@ fn plasmas_job_view_gets_why_a_job_failed_without_markup_characters_as_it_is() {
 fn a_job_server_that_says_it_is_another_program_gets_every_text_as_it_is() {
     let bus = PrivateBus::start();
     let (_notifications, _calls, _arrivals) = bus.serve_as_plasma(PathBuf::from("unused"));
-    let (_server, handed) = serve_jobs(&bus, SaysItIs::AnotherProgram);
+    let (_server, handed, _asked) = serve_jobs(&bus, SaysItIs::AnotherProgram);
     let job = run_a_job(&bus, &handed, TITLE_WITH, COUNT_WITH, REASON_WITH);
     assert_eq!(job, texts(TITLE_WITH, COUNT_WITH, REASON_WITH));
 }
@@ -367,16 +262,14 @@ fn a_job_server_that_serves_no_object_to_ask_gets_every_text_as_it_is() {
 #[test]
 fn a_job_server_that_never_says_who_it_is_gets_every_text_as_it_is_after_one_step() {
     let bus = PrivateBus::start();
-    // The counting stand-in is the case where the job server never says who it is.
-    let _ = SaysItIs::Nothing;
-    let server = serve_counting_job_server(&bus);
+    let (_server, handed, asked) = serve_jobs(&bus, SaysItIs::Nothing);
     let mut shown = indicator(&bus, TITLE_WITH);
     let opening = Instant::now();
     shown.open(&view(10, COUNT_WITH)).expect("opened");
     let waited = opening.elapsed();
     assert!(waited >= DBUS_STEP_BOUND, "the opening took {waited:?}");
     assert_eq!(
-        server.asked.load(Ordering::SeqCst),
+        asked.load(Ordering::SeqCst),
         1,
         "the opening asks the job server who it is once"
     );
@@ -385,12 +278,12 @@ fn a_job_server_that_never_says_who_it_is_gets_every_text_as_it_is_after_one_ste
         .close(&ProgressEnd::Failed(REASON_WITH.to_string()))
         .expect("closed");
     assert_eq!(
-        server.asked.load(Ordering::SeqCst),
+        asked.load(Ordering::SeqCst),
         1,
         "no step after the opening asks who the job server is"
     );
     assert_eq!(
-        read_texts(&server.handed),
+        read_texts(&handed),
         texts(TITLE_WITH, COUNT_WITH, REASON_WITH)
     );
 }

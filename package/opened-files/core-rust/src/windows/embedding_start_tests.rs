@@ -75,16 +75,15 @@ use super::{
 /// import type { Opened } from '../lib';
 /// ```
 use crate::Opened;
-/// Imports the crate's step bound and outcome.
+/// Imports the outcome of a start.
 /// What:
-///     `STEP_BOUND` is the three-second pipe bound;
-/// `Started` says which start decision happened.
+///     `Started` says which start decision happened.
 /// Why:
 ///     The test starts a real holder through the crate's entry point.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Started, STEP_BOUND } from '../lib';
+/// import { Started } from '../lib';
 /// ```
 use crate::Started;
 use crate::time_limits_for_tests::A_HANG;
