@@ -510,9 +510,7 @@ impl Drop for Turn {
         // const released = asking.holds(this.number);
         // ```
         let released = asking.holds(self.number);
-        if released {
-            asking.measuring = None;
-        }
+        if released {}
         drop(asking);
         if released {
             self.turns.changed.notify_all();
