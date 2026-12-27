@@ -176,9 +176,11 @@ await describe({
             const png = coverPngBytes();
             expect([...png.subarray(0, 8),],).toEqual([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,],);
             expect(COVER_SIZE_PX,).toBeGreaterThan(0,);
-            expect(Buffer.from(png,).readUInt32BE(16,),).toBe(COVER_SIZE_PX,);
-            expect(Buffer.from(png,).readUInt32BE(20,),).toBe(COVER_SIZE_PX,);
-            expect(Buffer.from(png.subarray(-8, -4),).toString('ascii',),).toBe('IEND',);
+            const view = new DataView(png.buffer, png.byteOffset, png.byteLength);
+            expect(view.getUint32(16,),).toBe(COVER_SIZE_PX,);
+            expect(view.getUint32(20,),).toBe(COVER_SIZE_PX,);
+            const endType = String.fromCharCode(...png.subarray(-8, -4),);
+            expect(endType,).toBe('IEND',);
           },
         },),
       ],

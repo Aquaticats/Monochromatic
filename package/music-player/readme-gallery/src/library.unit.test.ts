@@ -17,6 +17,7 @@ import {
   toneArguments,
   volumeFilter,
 } from './library.ts';
+import { titleWithoutNumber, } from './library-tags.ts';
 import {
   FULL_SCALE_SINE_TRUE_PEAK_DB,
   SAMPLE_RATE,
@@ -224,6 +225,40 @@ await describe({
             if (entry === undefined)
               return;
             expect(toneArguments({ entry, outputPath: '/out.flac', },),).toContain('-nostdin',);
+          },
+        },),
+        it({
+          name: 'writes the entry\'s invented tags into the file',
+          fn: async () => {
+            const [entry,] = galleryEntries();
+            if (entry === undefined)
+              return;
+            const args = toneArguments({ entry, outputPath: '/out.flac', },);
+            expect(args,).toContain('-metadata',);
+            expect(args,).toContain(`TITLE=${titleWithoutNumber(entry.title,)}`,);
+            expect(args,).toContain('LABEL=Example Lane Recordings',);
+          },
+        },),
+        it({
+          name: 'embeds a cover picture only when one is given',
+          fn: async () => {
+            const entries = galleryEntries();
+            const featured = entries.find(function isFeatured(entry,) {
+              return entry.relativePath === 'Aster Vale/Salt Garden/03 Paper Lanterns.flac';
+            },);
+            if (featured === undefined)
+              return;
+            const withPicture = toneArguments({ entry: featured, outputPath: '/out.flac', picturePath: '/cover.png', },);
+            expect(withPicture,).toContain('/cover.png',);
+            expect(withPicture,).toContain('attached_pic',);
+            expect(withPicture,).toContain('0:a:0',);
+            expect(withPicture,).toContain('1:v:0',);
+            expect(withPicture.some(function isLyrics(argument,): boolean {
+              return argument.startsWith('LYRICS=Paper lanterns over the salt garden,',);
+            },),).toBe(true,);
+            const withoutPicture = toneArguments({ entry: featured, outputPath: '/out.flac', },);
+            expect(withoutPicture,).not.toContain('/cover.png',);
+            expect(withoutPicture,).not.toContain('attached_pic',);
           },
         },),
       ],

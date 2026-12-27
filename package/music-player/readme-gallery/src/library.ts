@@ -27,6 +27,7 @@ import {
   join,
 } from 'node:path';
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   logger,
   tagged,
@@ -276,7 +277,7 @@ export async function buildLibrary(
     if (needsCover) {
       await unlink(coverPath,)
         .catch(function ignoreMissing(error: unknown,) {
-          rl.debug(`cover cleanup left ${String(error,)}`,);
+          rl.debug(`cover cleanup left ${caughtValueText(error,)}`,);
         },);
     }
   }
