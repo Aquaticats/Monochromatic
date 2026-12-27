@@ -3334,7 +3334,9 @@ or put the real Git's directory (for example `/usr/bin`) on the `PATH` of the pr
 Every start of the real Git sets `CLI_GIT_STARTED_AS_GIT`,
 so a monochromatic-git-policy-cli executable that a wrapper started as Git
 (another release,
-or a launcher without a record) stops on arrival with a message saying so;
+or a launcher without a record) stops on arrival with exit status 2 and a message saying so;
+[the wrapper never starts itself as Git](SPEC.md#the-wrapper-never-starts-itself-as-git) in `SPEC.md`
+names what the message says and the bound on a chain of starts;
 a hook,
 alias or editor that the real Git runs may still run an installed wrapper.
 The rule and the incident behind it are in `doc/planning/cli-git-no-self-invocation.md`.
