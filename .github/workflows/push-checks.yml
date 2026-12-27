@@ -92,6 +92,14 @@ env:
   GIT_HTTP_LOW_SPEED_LIMIT: ${{ (inputs.no-enforce-download-speed || vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
   GIT_HTTP_LOW_SPEED_TIME: '60'
 
+# A whole run nobody waits for, the schedule and a manual dispatch over the whole tree, holds at most 12 of GitHub's
+# 20 machines at once and leaves 8 for push runs, branch checks, releases and other repositories of the account. The
+# plan's bounded output is true only for those runs; a branch check for chosen checks or packages is unbounded and every
+# job after the plan takes a unique run group, as push, pull request and merge group jobs do. The bound and the numbered
+# slots are in package/monorepo-task/core-exec/src/ci-push-checks-nightly-machines.ts; the desktop player's Windows job
+# called from music-player-tests-on-windows-and-mac.yml holds one machine outside the slots, so a run that starts it
+# shares 11 slots. The plan itself holds no slot; fixed single-job slots and counted matrix slots both start at 0, with
+# the long single jobs on slots 8 to 10 and short single jobs on 0 to 7, and a Namespace leg takes no slot.
 jobs:
   plan:
     name: plan the push checks
@@ -107,6 +115,7 @@ jobs:
       GIT_HTTP_LOW_SPEED_LIMIT: '0'
     outputs:
       event: ${{ steps.plan.outputs.event }}
+      bounded: ${{ steps.plan.outputs.bounded }}
       head: ${{ steps.plan.outputs.head }}
       records: ${{ steps.plan.outputs.records }}
       checks-run: ${{ steps.plan.outputs.checks-run }}
@@ -623,6 +632,10 @@ jobs:
         if: ${{ !cancelled() && steps.plan.outputs.check-unit-toml-edit-core-carry != '' }}
         run: echo unit-toml-edit-core carried forward its last pass at this commit
   quick:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 0)) || format('push-checks-{0}-{1}', github.run_id, 'quick') }}
+      cancel-in-progress: false
+      queue: max
     name: quick checks
     needs: plan
     runs-on: ubuntu-latest
@@ -883,6 +896,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   oxlint-packages:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'oxlint-packages', matrix.shard) }}
+      cancel-in-progress: false
+      queue: max
     name: Oxlint package lint (${{ matrix.shard }}/${{ matrix.shards }})
     needs: plan
 # The linter is its own job, so no other check and no heavy job waits behind it; the last job still reads its outcome.
@@ -935,6 +952,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   package-tests:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'package-tests', matrix.shard) }}
+      cancel-in-progress: false
+      queue: max
     name: TypeScript package type checks and tests (${{ matrix.shard }}/${{ matrix.shards }})
     needs: plan
 # Every package's build, type check and unit tests, one package after another, so no other check waits behind them.
@@ -1015,6 +1036,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   browser-tests:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'browser-tests', matrix.shard) }}
+      cancel-in-progress: false
+      queue: max
     name: browser tests (${{ matrix.shard }}/${{ matrix.shards }})
     needs: plan
 # Each selected package's *.browser.test.ts files in three browsers and *.e2e.test.ts files in two, after what their pages
@@ -1073,6 +1098,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   rust-lint:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true' && matrix.namespace != true) && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'rust-lint', matrix.shard) }}
+      cancel-in-progress: false
+      queue: max
     name: Rust Clippy and rustfmt (${{ matrix.shard }}/${{ matrix.shards }})
     needs: plan
 # Each selected crate's format.rust.check and lint.clippy through Pants, in a job of its own with a record of its own, so
@@ -1155,6 +1184,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   closure-rust:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true' && matrix.namespace != true) && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'closure-rust', matrix.shard) }}
+      cancel-in-progress: false
+      queue: max
     name: closure rule check (${{ matrix.shard }}/${{ matrix.shards }})
     needs: plan
 # The closure rule compiles each selected Rust package, so it runs in its own job with the Rust toolchain, the Dylint
@@ -1238,6 +1271,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   rust-tests:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true' && matrix.namespace != true) && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'rust-tests', matrix.shard) }}
+      cancel-in-progress: false
+      queue: max
     name: Rust crate tests (${{ matrix.shard }}/${{ matrix.shards }})
     needs: plan
 # Every selected crate's own test target, one crate after another, so no other check waits behind them. Then the window
@@ -1353,6 +1390,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   container-tests:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'container-tests', matrix.shard) }}
+      cancel-in-progress: false
+      queue: max
     name: container tests (${{ matrix.shard }}/${{ matrix.shards }})
     needs: plan
 # The test tasks that need nothing but Podman, at night and in a manual run that names them. The tasks of one package run
@@ -1421,6 +1462,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   fuzz:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'fuzz', matrix.shard) }}
+      cancel-in-progress: false
+      queue: max
     name: fuzz runs (${{ matrix.shard }}/${{ matrix.shards }})
     needs: plan
 # The fuzz and smoke tasks of the .fuzz packages, at night and in a manual run that names them. The tasks of one package
@@ -1492,6 +1537,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   guard-inspections:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'guard-inspections', matrix.shard) }}
+      cancel-in-progress: false
+      queue: max
     name: guard inspections (${{ matrix.shard }}/${{ matrix.shards }})
     needs: plan
 # The guard inspections of the source navigator, at night and in a manual run that names them. The plan sizes
@@ -1541,6 +1590,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   heavy-linux:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 8)) || format('push-checks-{0}-{1}', github.run_id, 'heavy-linux') }}
+      cancel-in-progress: false
+      queue: max
     name: heavy Linux checks
     needs: plan
 # The heavy Linux checks that fit in ten minutes run in this job, which holds the checks the publish to the private registry
@@ -1715,6 +1768,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   build-monochromatic-lint:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 9)) || format('push-checks-{0}-{1}', github.run_id, 'build-monochromatic-lint') }}
+      cancel-in-progress: false
+      queue: max
     name: linter release build
     needs: plan
 # The linter's release build is a fast-subset task whose compile takes longer beside every other check of heavy-linux than
@@ -1750,6 +1807,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   cargo-shadow-suite:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 10)) || format('push-checks-{0}-{1}', github.run_id, 'cargo-shadow-suite') }}
+      cancel-in-progress: false
+      queue: max
     name: cargo-shadow suite
     needs: plan
 # The cargo-shadow suite is the only check that needs a lingering user manager, delegated control groups and unprivileged
@@ -1816,6 +1877,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   host-evidence-linux:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 1)) || format('push-checks-{0}-{1}', github.run_id, 'host-evidence-linux') }}
+      cancel-in-progress: false
+      queue: max
     name: Linux host evidence checks
     needs: plan
 # The four small Linux host-evidence checks share one checkout and one setup, and keep one record each: any one of them
@@ -1910,6 +1975,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   semantic-bridge-macos:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 2)) || format('push-checks-{0}-{1}', github.run_id, 'semantic-bridge-macos') }}
+      cancel-in-progress: false
+      queue: max
     name: readonly semantic bridge host evidence (macos)
     needs: plan
     if: ${{ !cancelled() && (needs.plan.outputs.check-semantic-bridge-macos-runs == 'true') }}
@@ -1938,6 +2007,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   semantic-bridge-windows:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 3)) || format('push-checks-{0}-{1}', github.run_id, 'semantic-bridge-windows') }}
+      cancel-in-progress: false
+      queue: max
     name: readonly semantic bridge host evidence (windows)
     needs: plan
     if: ${{ !cancelled() && (needs.plan.outputs.check-semantic-bridge-windows-runs == 'true') }}
@@ -1969,6 +2042,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   fs-id-macos:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 4)) || format('push-checks-{0}-{1}', github.run_id, 'fs-id-macos') }}
+      cancel-in-progress: false
+      queue: max
     name: filesystem identity host evidence (macos)
     needs: plan
     if: ${{ !cancelled() && (needs.plan.outputs.check-fs-id-macos-runs == 'true') }}
@@ -2002,6 +2079,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   fs-id-windows:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 5)) || format('push-checks-{0}-{1}', github.run_id, 'fs-id-windows') }}
+      cancel-in-progress: false
+      queue: max
     name: filesystem identity host evidence (windows)
     needs: plan
     if: ${{ !cancelled() && (needs.plan.outputs.check-fs-id-windows-runs == 'true') }}
@@ -2035,6 +2116,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   music-player-android-app:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'music-player-android-app', matrix.shard) }}
+      cancel-in-progress: false
+      queue: max
     name: Android music player and Kotlin linter checks (${{ matrix.shard }}/${{ matrix.shards }})
     needs: plan
 # The Rust inputs of build.native and lint.clippy: every crate Cargo resolves by path from the app's native crate, the one
@@ -2253,6 +2338,10 @@ jobs:
     with:
       machines: github
   music-player-desktop-tests:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 6)) || format('push-checks-{0}-{1}', github.run_id, 'music-player-desktop-tests') }}
+      cancel-in-progress: false
+      queue: max
     name: Judge the desktop player tests
     needs:
       - plan
@@ -2292,6 +2381,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   windows-firewall-tests:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 7)) || format('push-checks-{0}-{1}', github.run_id, 'windows-firewall-tests') }}
+      cancel-in-progress: false
+      queue: max
     name: Windows firewall tests
     needs: plan
 # The tests of the crates of package/windows-firewall, whose Windows code compiles and runs nowhere else. The plan selects
@@ -2363,6 +2456,10 @@ jobs:
 # check of a package the package tests leave to others, after the jobs of those checks. Each only starts the workflow, with a
 # token that may do that, and runs none of the repository's code.
   start-publish-after-package-tests:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 0)) || format('push-checks-{0}-{1}', github.run_id, 'start-publish-after-package-tests') }}
+      cancel-in-progress: false
+      queue: max
     name: start the registry publish
     needs:
       - plan
@@ -2384,6 +2481,10 @@ jobs:
         run: gh workflow run pnpr-publish.yml --repo "$REPOSITORY" --ref main --raw-field commit="$COMMIT" --raw-field run="$CHECKS_RUN_ID"
 
   start-publish-after-the-other-package-checks:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 0)) || format('push-checks-{0}-{1}', github.run_id, 'start-publish-after-the-other-package-checks') }}
+      cancel-in-progress: false
+      queue: max
     name: start the registry publish
     needs:
       - plan
@@ -2407,6 +2508,10 @@ jobs:
         run: gh workflow run pnpr-publish.yml --repo "$REPOSITORY" --ref main --raw-field commit="$COMMIT" --raw-field run="$CHECKS_RUN_ID"
 
   status:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 0)) || format('push-checks-{0}-{1}', github.run_id, 'status') }}
+      cancel-in-progress: false
+      queue: max
     name: one status for this commit
     needs:
       - plan
