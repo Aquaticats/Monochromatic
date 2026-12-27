@@ -354,6 +354,10 @@ inside the network of the container.
 Programs in there reach websites through it,
 and it closes when the container ends.
 It uses the names and hosts files of the container and leaves no file of its own.
+Each connection gets its own answer.
+A site that is slow to look up or connect does not hold up another connection.
+When the door reaches the number of open files it may keep,
+more connections wait until one ends instead of failing.
 
 A program of the container that wants that port itself cannot have it while the door listens:
 it gets `address already in use`.
