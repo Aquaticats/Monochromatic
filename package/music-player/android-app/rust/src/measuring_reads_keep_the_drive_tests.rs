@@ -916,9 +916,7 @@ fn a_hanging_reader_keeps_nobody_from_reading() {
     // What:     `for handle in handles` waits for each of the other readers to finish.
     // Why:      the hanging reader must not keep them from reading their songs.
     for handle in handles {
-        let (wall, cpu) = handle
-            .recv_timeout(A_HANG)
-            .expect("a reader ends");
+        let (wall, cpu) = handle.recv_timeout(A_HANG).expect("a reader ends");
         most_cpu = most_cpu.max(cpu);
         most_wall = most_wall.max(wall);
     }

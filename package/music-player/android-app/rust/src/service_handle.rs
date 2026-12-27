@@ -291,17 +291,6 @@ impl TruePeakService {
     }
 
     /// What:
-    ///     `#[cfg(test)] pub(crate) fn hold_actor_for_test(&self) -> mpsc::SyncSender<()>` blocks the actor
-    ///     thread inside a test-only read until the test drops the returned sender.
-    /// Why:
-    ///     The at-once answer test holds the actor busy and proves a table read still returns its gain.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// holdActorForTest(): () => void { /* queue Hold; await started; return release */ }
-    /// ```
-    /// How many read requests wait in the actor's queue in a test build.
-    /// What:
     ///     `queued_reads_for_test` counts the reads queued for the held actor.
     /// Why:
     ///     The walk test waits until its registration or walk end is queued behind the reported folders.
@@ -320,6 +309,16 @@ impl TruePeakService {
         return guard.reads.len();
     }
 
+    /// What:
+    ///     `#[cfg(test)] pub(crate) fn hold_actor_for_test(&self) -> mpsc::SyncSender<()>` blocks the actor
+    ///     thread inside a test-only read until the test drops the returned sender.
+    /// Why:
+    ///     The at-once answer test holds the actor busy and proves a table read still returns its gain.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// holdActorForTest(): () => void { /* queue Hold; await started; return release */ }
+    /// ```
     #[cfg(test)]
     pub(crate) fn hold_actor_for_test(&self) -> mpsc::SyncSender<()> {
         // What:     Build the started and release channels the hold read uses to signal and wait.

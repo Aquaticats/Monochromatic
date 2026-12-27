@@ -39,17 +39,6 @@ use super::{
 /// import type { Opened } from '../lib';
 /// ```
 use crate::Opened;
-/// Imports the crate's hang limit.
-/// What:
-///     `A_HANG` is how long a test waits for something that has to come.
-/// Why:
-///     The tests share the crate's limit for waits that have to come.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { A_HANG } from '../time_limits_for_tests';
-/// ```
-use crate::time_limits_for_tests::A_HANG;
 /// Imports the crate's step bound.
 /// What:
 ///     `STEP_BOUND` is the three-second longest step a start waits.
@@ -73,6 +62,17 @@ use crate::STEP_BOUND;
 /// import { Started } from '../lib';
 /// ```
 use crate::Started;
+/// Imports the crate's hang limit.
+/// What:
+///     `A_HANG` is how long a test waits for something that has to come.
+/// Why:
+///     The tests share the crate's limit for waits that have to come.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { A_HANG } from '../time_limits_for_tests';
+/// ```
+use crate::time_limits_for_tests::A_HANG;
 /// Imports the owned string,
 /// wide-string builder and path type for exact UTF-16 fixtures.
 /// What:
