@@ -246,6 +246,8 @@ The [runner](tests/isolated.ts) checks formatting,
 Clippy,
 the Rust build,
 Nextest and the model-facing messages in the four real clients.
+The [speed tests](src/speed_tests.rs) time the live roster and an inbox page at two sizes
+and count the SQLite statements one page read executes.
 The journal tests use fictional rows and a stand-in command.
 The release workflow also builds with `--release`,
 unpacks the archive and exercises its executable and adapters with the same client fixtures.

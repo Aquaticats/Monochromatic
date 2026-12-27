@@ -74,6 +74,19 @@ mod service;
 /// ```
 mod sessions;
 /// What:
+///     `speed_tests` times the reads on the hot path at two data sizes and counts one page's SQLite statements.
+/// Why:
+///     The growth and count checks live in a sidecar file compiled only by tests on Unix,
+///     where the shared clock exists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './speed.unit.test.ts';
+/// ```
+#[cfg(all(test, unix))]
+#[path = "speed_tests.rs"]
+mod speed_tests;
+/// What:
 ///     `store` creates posts and routes their deliveries in SQLite.
 /// Why:
 ///     The service initializes the schema there and calls it for `send` and `notify`.

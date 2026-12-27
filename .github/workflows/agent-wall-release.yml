@@ -47,6 +47,7 @@ jobs:
           sparse-checkout: |
             package/agent-wall/cli
             package/monorepo-task/core-exec/src
+            package/time-growth-with-input-size/core-rust/src
       - name: Give docker the list of files the image leaves out
         working-directory: package/agent-wall/cli
         run: cp .containerignore .dockerignore
@@ -54,7 +55,7 @@ jobs:
       - name: Install fresh clients and locked dependencies
         working-directory: package/agent-wall/cli
         run: |
-          docker build --pull --file Containerfile --tag agent-wall-release \
+          docker build --pull --file Containerfile --tag agent-wall-release --build-context time-growth=../../time-growth-with-input-size/core-rust/src \
             --memory="$BUILD_MEMORY" --cpu-period=100000 --cpu-quota="$BUILD_CPU_QUOTA" .
       - name: Test the release and extracted adapters with loopback providers
         # Allow the four two-minute client deadlines and the build and Rust suite
