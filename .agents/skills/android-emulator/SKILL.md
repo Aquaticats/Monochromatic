@@ -85,6 +85,14 @@ Always allow USB debugging on an emulator:
 accept the authorization dialog with always allow from this computer ticked,
 and never ask the user to approve it.
 
+EAS:
+Start an app on an emulator with `am start -n <package>/<activity>`;
+`am start -N` turns native debugging on and ART compiles with debug info,
+keeping one core busy.
+
+`-N` fills the main thread with `libart.so` optimizing-compiler samples and minor faults;
+see [the record](../../../doc/troubleshooting/android-emulator-am-start-native-debugging-keeps-art-compiling.md).
+
 EMS:
 Never run `wm density` or `wm size` on an emulator;
 change display size through Settings,
