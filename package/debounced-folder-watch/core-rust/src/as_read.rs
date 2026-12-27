@@ -209,6 +209,7 @@ pub struct KnownFolders {
 impl KnownFolders {
     /// Watch `folder` before it is listed;
     /// returns once the watch stands.
+    /// A folder below a tree the watcher registered in one request is watched already.
     /// Call it after the folder answered,
     /// so that a silent folder never holds up the registration thread.
     /// Answers whether the folder is watched;
@@ -295,6 +296,10 @@ impl Watched {
             if self.trees.contains(above) {
                 return true;
             }
+        }
+        // Where the watcher takes a whole tree at once, the root's registration covers every folder below it.
+        if !ONE_FOLDER_AT_A_TIME && folder.starts_with(&self.root) {
+            return true;
         }
         return folder == self.root || self.folders.contains(folder);
     }

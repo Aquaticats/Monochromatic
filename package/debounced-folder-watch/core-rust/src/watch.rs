@@ -714,8 +714,7 @@ fn watch_loop(
                 done,
             } => {
                 let mut folder_is_watched = false;
-                if crate::as_read::ONE_FOLDER_AT_A_TIME
-                    && let Some(current) = as_read.as_mut()
+                if let Some(current) = as_read.as_mut()
                     && current.opening == opening
                 {
                     folder_is_watched = current.folder_is_read(&mut watcher, folder);
