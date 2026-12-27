@@ -7,9 +7,12 @@
 use std::path::PathBuf;
 
 use super::{
-    PROOF_PAGE,
+    FileFact,
     PROVEN_REFUSALS,
+    Proof,
+    ProvenRefusal,
     RefusalFormat,
+    RefusalKind,
     proof_heading,
     proven_refusal,
 };
@@ -23,6 +26,10 @@ use crate::decode::{
     Source,
     ffmpeg,
     open,
+};
+use symphonia::core::formats::well_known::{
+    FORMAT_ID_FLAC,
+    FORMAT_ID_MKV,
 };
 
 /// EBML Void element ID.
@@ -358,36 +365,66 @@ fn proof_page_holds_each_listed_refusal_and_its_heading() {
         "every proven refusal has one invented fixture case"
     );
     for (entry, case) in PROVEN_REFUSALS.iter().zip(CASES) {
-        assert_eq!(entry.answer, case.answer);
+        assert_eq!(entry.listed_answer(), Some(case.answer));
         assert_eq!(entry.format, RefusalFormat::Matroska);
     }
     assert!(
-        !PROVEN_REFUSALS
-            .iter()
-            .any(|entry| return entry.answer.contains("missing track number")
-                || entry.answer.contains("missing codec id")),
+        !PROVEN_REFUSALS.iter().any(|entry| return entry
+            .listed_answer()
+            .is_some_and(|answer| return answer.contains("missing track number")
+                || answer.contains("missing codec id"))),
         "an element a player needs is not a proven refusal"
     );
-    let page_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../..")
-        .join(PROOF_PAGE);
-    let page = std::fs::read_to_string(&page_path).expect("the proof page is readable");
     for entry in PROVEN_REFUSALS {
-        assert!(
-            page.contains(entry.answer),
-            "the proof page lacks `{}`",
-            entry.answer
-        );
+        let Some(answer) = entry.listed_answer() else {
+            continue;
+        };
+        let page_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../..")
+            .join(entry.proof.page);
+        let page = std::fs::read_to_string(&page_path).expect("the proof page is readable");
+        assert!(page.contains(answer), "the proof page lacks `{answer}`");
         let heading = proof_heading(entry.proof);
         assert!(
             page.contains(heading),
             "the proof page lacks the heading `{heading}`"
         );
     }
+    let matroska_page = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../..")
+        .join(PROVEN_REFUSALS[0].proof.page);
+    let page = std::fs::read_to_string(&matroska_page).expect("the proof page is readable");
     assert!(
         page.contains("`mkv: missing track number`"),
         "the control refused element is on the proof page"
     );
+}
+
+/// A file-fact entry of the second kind matches only its declared format and facts.
+#[test]
+fn a_file_fact_entry_matches_the_declared_format_and_facts() {
+    let entry = ProvenRefusal {
+        format: RefusalFormat::Flac,
+        kind: RefusalKind::FileSaysWronglyDecoded {
+            file_says: FileFact {
+                bits_per_sample: Some(32),
+                sample_rate: None,
+            },
+            decodes_wrongly: FileFact {
+                bits_per_sample: Some(32),
+                sample_rate: None,
+            },
+        },
+        proof: Proof {
+            page: "doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md",
+            heading: "### 32-bit: predictor arithmetic in `i32`",
+        },
+    };
+    assert!(entry.matches_file_facts(FORMAT_ID_FLAC, Some(32), Some(44_100)));
+    assert!(!entry.matches_file_facts(FORMAT_ID_FLAC, Some(16), Some(44_100)));
+    assert!(!entry.matches_file_facts(FORMAT_ID_MKV, Some(32), Some(44_100)));
+    assert!(!entry.names_answer("mkv: missing info muxing app"));
+    assert_eq!(entry.listed_answer(), None);
 }
 
 /// Symphonia refuses each invented variant with the exact listed words.
