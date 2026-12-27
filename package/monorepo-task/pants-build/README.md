@@ -165,9 +165,8 @@ which takes under a second there and under three seconds with all tests moved th
 
 The root `//:check.files` target runs `file-enforcer check --outputs committed`,
 so its gate judges only tracked generated outputs and ignores gitignored local outputs.
-The gitignored files (`.cache/package-bin-dirs.json`,
-`.cache/path.bash`,
-`.cache/path.fish` and the skill mirrors) are per-checkout state,
+The gitignored files (the skill mirrors)
+are per-checkout state,
 written by `//:sync.files`,
 the login watch and the session-start hooks.
 A merge in a linked worktree therefore leaves the gate green without writing them,

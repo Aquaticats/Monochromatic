@@ -7,6 +7,10 @@
  */
 
 import { MOST_NAMESPACE_LEGS, } from './ci-push-checks-where-the-rust-jobs-run.ts';
+import {
+  MOST_NAMESPACE_LEGS_OXLINT,
+  MOST_NAMESPACE_LEGS_PACKAGE_TESTS,
+} from './ci-push-checks-where-the-typescript-jobs-run.ts';
 
 //region The words the matrix is read with
 
@@ -36,6 +40,24 @@ export type NamespaceLegsRead =
       readonly read: false;
       readonly problem: string;
     };
+
+/**
+ The most Namespace legs a check's workflow publishes an outcome for.
+
+ @param id - the check's id
+
+ @returns the number of static output names the workflow has for it
+
+ @example
+ ```ts
+ mostNamespaceLegsOf({ id: 'oxlint-packages' }); // 4
+ ```
+ */
+export function mostNamespaceLegsOf({ id, }: { readonly id: string; },): number {
+  if (id === 'oxlint-packages') return MOST_NAMESPACE_LEGS_OXLINT;
+  if (id === 'package-tests') return MOST_NAMESPACE_LEGS_PACKAGE_TESTS;
+  return MOST_NAMESPACE_LEGS;
+}
 
 /**
  The shard numbers the plan's matrix marks as Namespace legs for a check.
@@ -103,9 +125,13 @@ export function legShardsOf({
       }
       shards.push(shard,);
     }
-    if (shards.length > MOST_NAMESPACE_LEGS) return {
+    /**
+     The most Namespace legs this check's workflow publishes outcomes for.
+     */
+    const most = mostNamespaceLegsOf({ id, },);
+    if (shards.length > most) return {
       read: false,
-      problem: `its matrix names ${String(shards.length,)} Namespace legs, more than the ${String(MOST_NAMESPACE_LEGS,)} the workflow publishes outcomes for`,
+      problem: `its matrix names ${String(shards.length,)} Namespace legs, more than the ${String(most,)} the workflow publishes outcomes for`,
     };
     return {
       read: true,

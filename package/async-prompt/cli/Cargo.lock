@@ -495,6 +495,8 @@ dependencies = [
  "clap",
  "jiff",
  "monochromatic-jsonc-edit",
+ "monochromatic-putting-a-hook-into-every-shell",
+ "monochromatic-reading-a-shells-screen",
  "monochromatic-rewrite-template",
  "monochromatic-speed-comparison-in-turns",
  "portable-pty",
@@ -518,6 +520,23 @@ name = "monochromatic-jsonc-edit"
 version = "0.2.1"
 dependencies = [
  "serde",
+]
+
+[[package]]
+name = "monochromatic-putting-a-hook-into-every-shell"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "rustix",
+ "windows",
+ "zeroize",
+]
+
+[[package]]
+name = "monochromatic-reading-a-shells-screen"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "alacritty_terminal",
+ "rustix",
 ]
 
 [[package]]
@@ -1327,6 +1346,12 @@ dependencies = [
  "encoding_rs",
  "hashlink",
 ]
+
+[[package]]
+name = "zeroize"
+version = "1.9.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
 
 [[package]]
 name = "zmij"

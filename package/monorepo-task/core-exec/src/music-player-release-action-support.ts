@@ -1,7 +1,9 @@
 /**
- Helpers shared by the Music Player release composite actions' step programs: the word splitting an unquoted shell
- variable does, the Rust version pin check the two toolchain steps share, the host line `rustc -Vv` prints, the version
- `Cargo.toml` declares, and the two-program pipeline `tar | gzip` the package steps run.
+ Helpers shared by the Music Player release composite actions' step programs: the Rust version pin check the two
+ toolchain steps share, the host line `rustc -Vv` prints, the version `Cargo.toml` declares, and the two-program
+ pipeline `tar | gzip` the package steps run. The word splitting an unquoted shell variable does lives in
+ `shell-word-splitting.ts`, which step programs on the runner's own Node import directly; this module keeps
+ re-exporting it for the programs of these actions.
 
  Imports only `node:` modules, because a step runs on the runner's own Node before any workspace dependency is installed.
 
@@ -16,85 +18,11 @@ import {
   COMMAND_NOT_FOUND_STATUS,
   StepExitError,
 } from './github-actions-step-support-program.ts';
+import { splitWhitespace, } from './shell-word-splitting.ts';
+
+export { wordsOf, } from './shell-word-splitting.ts';
 
 //region Shell word splitting
-
-/**
- The characters the shell word split treats as whitespace.
- */
-const SHELL_WHITESPACE = ' \t\n\r\v\f';
-
-/**
- Whether a character is whitespace for the shell word split.
-
- @param character - The character to test
-
- @returns True for space, tab, line feed, carriage return, vertical tab and form feed
-
- @example
- ```ts
- const space = isShellWhitespace(' ',); // true
- ```
- */
-function isShellWhitespace(character: string,): boolean {
-  return SHELL_WHITESPACE.includes(character,);
-}
-
-/**
- Splits text on runs of whitespace the way bash splits an unquoted variable.
-
- @param text - Text to split
-
- @returns The words in order, empty when the text holds no non-whitespace character
-
- @example
- ```ts
- const words = splitWhitespace('--pids-limit=1024  --memory=4g',);
- ```
- */
-function splitWhitespace(text: string,): readonly string[] {
-  /**
-   The words found so far.
-   */
-  const words: string[] = [];
-  /**
-   Where the current word starts, or -1 between words.
-   */
-  const state = { start: -1, };
-  for (let index = 0; index < text.length; index += 1) {
-    if (isShellWhitespace(text[index] ?? '',)) {
-      if (state.start !== (-1)) {
-        words.push(text.slice(
-          state.start,
-          index,
-        ),);
-        state.start = -1;
-      }
-      continue;
-    }
-    if (state.start === (-1))
-      state.start = index;
-  }
-  if (state.start !== (-1))
-    words.push(text.slice(state.start,),);
-  return words;
-}
-
-/**
- Splits an unquoted shell variable's value into the words the shell would pass, on any run of whitespace.
-
- @param text - Variable text, such as `--pids-limit=1024`
-
- @returns The words, empty for an empty or whitespace-only value
-
- @example
- ```ts
- const words = wordsOf('--pids-limit=1024 --memory=4g',); // ['--pids-limit=1024', '--memory=4g']
- ```
- */
-export function wordsOf(text: string,): readonly string[] {
-  return splitWhitespace(text,);
-}
 
 /**
  Runs an ordered list of steps one after another, stopping at the first failure.

@@ -56,6 +56,9 @@ monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.
 # Checks capture names and compiles the shared rewrite.with grammar.
 monochromatic-rewrite-template = { path = "../../rewrite-template/core-rust", version = "=0.1.0-alpha.1" }
 
+# Puts a tool's hook into the start file of every shell, and takes it out.
+monochromatic-putting-a-hook-into-every-shell = { path = "../../putting-a-hook-into-every-shell/core-rust", version = "=0.1.0-alpha.1" }
+
 # Parses the JSON manifests of a package (src/reading_the_versions_of_c_gradle_terraform_and_package/reading_versions_from_json_manifests.rs).
 serde_json = { workspace = true }
 
@@ -129,6 +132,10 @@ portable-pty = { workspace = true }
 # Default features are off because the default `serde` feature has an open soundness issue
 # (doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md, E-13).
 alacritty_terminal = { workspace = true, default-features = false }
+
+# Real shell sessions on pseudo-terminals whose screen the screen tests read.
+[target.'cfg(unix)'.dev-dependencies]
+monochromatic-reading-a-shells-screen = { path = "../../reading-a-shells-screen/core-rust", version = "=0.1.0-alpha.1" }
 
 # The prompt runs on the shell's hot path: a smaller, link-time-optimized binary starts fastest.
 # A panicking prompt must unwind so it leaves no core dump of the typed line.

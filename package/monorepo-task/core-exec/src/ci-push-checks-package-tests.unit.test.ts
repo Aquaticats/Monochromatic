@@ -1341,6 +1341,7 @@ await describe({
             // No active package has a window test here or asks for Rust while the Electron packages are paused.
             expect(result.missing,).toStrictEqual([
               'window-test',
+              'android-sdk',
               'rust',
             ],);
             expect(allRunnerNeedWays()
@@ -2001,6 +2002,10 @@ await describe({
                   'user-manager',
                   'user-namespaces',
                   'system-node',
+                  'own-control-group',
+                  'hwmon',
+                  'mount-proc',
+                  'podman',
                   'scanner',
                   'tool:sops',
                   'tool:dprint',
@@ -2032,6 +2037,12 @@ await describe({
               userManager: true,
               userNamespaces: true,
               systemNode: true,
+              ownControlGroup: true,
+              hwmon: true,
+              mountProc: true,
+              podman: true,
+              jdk: false,
+              androidSdk: false,
               scanner: true,
               tools: [
                 'age',
@@ -2049,6 +2060,12 @@ await describe({
               userManager: false,
               userNamespaces: false,
               systemNode: false,
+              ownControlGroup: false,
+              hwmon: false,
+              mountProc: false,
+              podman: false,
+              jdk: false,
+              androidSdk: false,
               scanner: false,
               tools: [],
               rustToolchain: false,

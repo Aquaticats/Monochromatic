@@ -22,6 +22,9 @@ import {
 import {
   caughtValueText,
 } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  curlDownloadRetryFlags,
+} from '@monochromatic-dev/download-retry-core/ts';
 
 import {
   isExecutable,
