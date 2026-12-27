@@ -505,6 +505,7 @@ fn a_signed_merge_conclusion_is_landed_by_typing_git_merge_of_its_kept_ref() {
         "the held answer names git merge of the kept ref: {said}"
     );
     end_every_service(&mut scene);
+    std::fs::remove_file(lock.as_path()).expect("the lock goes before the abort");
     git(&scene.fixture, &scene.repo, &["merge", "--abort"]);
     std::fs::write(scene.repo.join("main.txt"), b"main\n").expect("main file");
     git(&scene.fixture, &scene.repo, &["add", "--", "main.txt"]);
@@ -513,7 +514,6 @@ fn a_signed_merge_conclusion_is_landed_by_typing_git_merge_of_its_kept_ref() {
         &scene.repo,
         &["commit", "--quiet", "--message=another session"],
     );
-    std::fs::remove_file(lock.as_path()).expect("the lock goes");
     let (merge_code, merge_said) = command(&scene, &["merge", "--", kept.as_str()]);
     assert_eq!(
         merge_code,
