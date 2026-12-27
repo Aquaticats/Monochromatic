@@ -207,11 +207,6 @@ export function createProviderRecordStore({
       readonly processStart: string;
       readonly computer: string
     }> {
-      if ((pid !== process.pid) && (!io.isAlive(pid,))) {
-        throw new Error(
-          `process ${String(pid,)} does not exist, so no machine can end with it; --end-with-process needs the number of a running process, and nothing was created`,
-        );
-      }
       /**
        Start time of the named process, or empty text when the platform has no `/proc`.
        */

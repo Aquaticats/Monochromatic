@@ -128,7 +128,6 @@ export async function tryProvider({
    */
   const creating = await newRecord({
     ctx,
-    ...(ownerIdentity === undefined ? {} : { identity: ownerIdentity, }),
     name,
     ...((args.forOneCommand === true) || (ownerIdentity !== undefined)
       ? { owner: 'run' as const, }
