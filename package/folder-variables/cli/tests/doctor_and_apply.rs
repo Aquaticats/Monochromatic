@@ -92,6 +92,7 @@ fn doctor_says_the_hook_is_not_loaded_and_ends_one() {
 #[test]
 fn doctor_reports_set_and_not_allowed_without_fault_for_a_value_not_allowed() {
     let world: World = world(Some(ALLOWED));
+    common::install_hook_lines(&world);
     let project: PathBuf = folder(&world, "work/proj");
     write_project(
         &project,
@@ -117,6 +118,7 @@ fn doctor_reports_set_and_not_allowed_without_fault_for_a_value_not_allowed() {
 #[test]
 fn doctor_says_the_usual_slip_of_another_folder_and_which_entry() {
     let world: World = world(Some(ALLOWED));
+    common::install_hook_lines(&world);
     let project: PathBuf = folder(&world, "work/dev/proj");
     write_project(&project, r#"{ "APP_ENV": "prod" }"#);
     let output_3 = run_doctor(&world, &project, true, &[]);

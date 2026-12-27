@@ -35,8 +35,10 @@ and shebangs for `ash`,
 `isShellScriptFile` answers whether a file is one of those.
 `shellScriptLanguageOf` names the language that reads it.
 Bash-syntax files keep the `unbash` readers.
-Fish and PowerShell files are read by line readers in their own shell words,
+Fish and PowerShell files are read in their own shell words,
 because the Bash parser does not read their syntax.
+Fish scripts use a line reader;
+PowerShell scripts use the same PowerShell 7 reader that judges Claude Code's `PowerShell` tool calls.
 
 ### Fish scripts
 
@@ -61,11 +63,8 @@ and Bash `<<WORD` syntax inside one is left alone.
 
 ### PowerShell scripts
 
-A PowerShell script's simple commands are read with PowerShell comments,
-single and double quotes,
-`@'...'@` and `@"..."@` here-strings,
-backtick escapes and line continuation,
-subexpressions and pipeline chains.
+A PowerShell script is read by the PowerShell 7 reader described below,
+the same reader that judges Claude Code's `PowerShell` tool calls.
 The deletion guard recognizes `Remove-Item` and its default aliases `del`,
 `erase`,
 `rd` and `ri` case-insensitively,
@@ -73,6 +72,8 @@ beside `rm`,
 `rmdir`,
 `unlink` and `shred`.
 It understands `-Path` and `-LiteralPath` with a separate or colon value,
+resolves shortened parameter names when only one parameter starts with them
+(`-Rec` for `-Recurse`),
 skips the values of the other PowerShell parameters it knows,
 and refuses `$d`,
 `${d}`,
@@ -88,14 +89,79 @@ A deletion command fed by a pipeline reports `another-program-supplies-the-paths
 A PowerShell here-string counts as a here-document for the script file guard,
 while a here-string inside a comment or an ordinary string does not.
 
-### What the line readers do not read
+### What the fish line reader does not read
 
-Fish and PowerShell scripts are not evaluated:
+A fish script is not evaluated:
 a variable assigned from a deletion program's name,
 an alias or function defined by the script,
-and a nested `fish -c` or `pwsh -Command` script string are not followed.
-PowerShell commands written inside an expression the tokenizer does not split are left alone,
+and a nested `fish -c` script string are not followed,
+and commands inside an expression the reader does not split are left alone,
 because refusing useful work is worse than missing a finding there.
+
+## PowerShell 7 reading and checks
+
+For Claude Code's `PowerShell` tool the package exports `readPowerShellCommands` and `checkPowerShellCommand`.
+PowerShell script files use the same reader.
+The reader tokenizes a PowerShell 7 subset into words and operators,
+keeping each word's source spelling,
+quoted value,
+literal characters,
+and whether a variable,
+subexpression,
+or splatting expression computes it.
+It reads ASCII single and double quotes and the typographic quotes PowerShell treats alike.
+It reads these like a single quote:
+U+2018,
+U+2019,
+U+201A and U+201B,
+and these like a double quote:
+U+201C,
+U+201D and U+201E.
+It walks statements,
+loops,
+script blocks,
+parenthesized expressions,
+here-strings,
+and literal nested `pwsh -Command` or `Invoke-Expression` scripts.
+Commands it cannot follow (an unterminated quote,
+here-string,
+block comment or group,
+a computed command name,
+and unread keywords or .NET type-member calls) come back as unread reasons rather than a silent allow.
+PowerShell scripts are not evaluated:
+a variable assigned from a deletion program's name,
+an alias or function defined by the script,
+and a computed nested script string are not followed,
+and commands inside an unread expression are left alone,
+because refusing useful work is worse than missing a finding there.
+
+`checkPowerShellCommand` applies the Bun test ban,
+process-name wait loops,
+real-Git mutations,
+and the literal deletion path rule to those commands.
+The deletion check covers `Remove-Item` and its aliases,
+`rm`,
+`rmdir`,
+`unlink`,
+`shred`,
+and `find -delete`,
+including paths another command supplies through a pipeline,
+variable paths,
+and collapsed targets such as `/`,
+a Windows drive root,
+a folder of Windows right under a drive (`C:\Users`,
+`C:\Windows`,
+`C:\Program Files`,
+`C:\Program Files (x86)`,
+`C:\ProgramData`),
+the home folder,
+a top-level folder,
+a doubled separator,
+or `undefined` and `null` segments.
+A PowerShell here-string is a string literal in a tool call and is not refused there;
+adding the first here-string to a script file is refused by the script file guard.
+An unread construct leaves the caller free to allow the call with a sentence for the agent.
+The reader is a subset of PowerShell 7 grammar and does not execute PowerShell.
 
 ## Every word and expression form
 

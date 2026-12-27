@@ -197,27 +197,25 @@ and the pattern has to fit the whole value then.
 ## Loading the hook
 
 Put `folder-variables` into a folder on `PATH`,
-then load the hook at the end of the start file of the shell:
+then type:
 
 ```sh
-# ~/.bashrc
-eval "$(folder-variables hook bash)"
+folder-variables init
 ```
 
-```sh
-# ~/.zshrc
-eval "$(folder-variables hook zsh)"
-```
-
-```fish
-# ~/.config/fish/config.fish
-folder-variables hook fish | source
-```
-
-```powershell
-# $PROFILE
-Invoke-Expression ((folder-variables hook pwsh) -join [Environment]::NewLine)
-```
+It shows the shells of this computer in a list,
+and the shells you tick get the hook in the file they read at start.
+`folder-variables init --every-shell` does that for all of them without a question,
+and `folder-variables init --no-shell` takes every line out again.
+A line that you wrote by hand,
+such as `eval "$(folder-variables init bash)"`,
+counts as there,
+and a line with the old `hook` command is replaced by the new line.
+`folder-variables init fish`,
+`bash`,
+`zsh` or `pwsh` prints the hook itself.
+The line works in shells without a prompt too,
+so an agent's program that reads the start file once finds the project's variables.
 
 The hook calls what was there before when it wraps `cd`;
 in bash it wraps `pushd` and `popd` the same way.
@@ -260,6 +258,7 @@ so `doctor` can tell a hooked shell from a child shell that only inherited the n
 First it names what is not in order:
 the hook is not loaded in this terminal,
 which includes a child shell that only inherited the hook number,
+a shell of this computer lacks the line in its start file and the command that adds it,
 a file cannot be read or has a mistake with its line,
 or a pattern allows more than it seems.
 Those make it end with status 1.

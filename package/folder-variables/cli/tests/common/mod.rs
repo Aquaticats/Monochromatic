@@ -37,7 +37,13 @@ use std::time::{
 };
 
 /// Import the shell names and prompt marks.
+use folder_variables::doing_what_is_asked::offering_to_every_shell::{
+    shell_with_a_hook,
+    tool,
+};
 use folder_variables::shells::Shell;
+use monochromatic_putting_a_hook_into_every_shell::settings_files_of_shells::SettingsFile;
+use monochromatic_putting_a_hook_into_every_shell::the_line_of_a_shell::line_for;
 
 /// Import portable-pty's terminal types.
 use portable_pty::{
@@ -50,6 +56,72 @@ use portable_pty::{
 
 /// Import the disposable folder maker.
 use tempfile::TempDir;
+
+/// What:
+/// The line that loads the hook in one shell.
+/// Why:
+/// A test writes it into the start file it gives the shell.
+pub fn hook_line(shell: Shell) -> String {
+    return line_for(&tool(), shell_with_a_hook(shell));
+}
+
+/// What:
+/// Writes the current line of folder-variables into all four start files of a world.
+/// Why:
+/// A test of something else can start from a computer whose shells have the hook.
+pub fn install_hook_lines(world: &World) {
+    let variable = |name: &str| -> Option<std::ffi::OsString> {
+        return match name {
+            "XDG_CONFIG_HOME" => Some(world.home.join(".config").into_os_string()),
+            "ZDOTDIR" => Some(world.home.clone().into_os_string()),
+            _ => None,
+        };
+    };
+    for shell in shells() {
+        let file = SettingsFile::of(shell_with_a_hook(shell), &world.home, variable);
+        file.add_the_line(&tool()).expect("add the line");
+    }
+}
+
+/// What:
+/// The start file that belongs to one shell in a world.
+/// Why:
+/// Tests of init check the file that the line is written into.
+pub fn start_file_of(
+    world: &World,
+    shell: Shell,
+) -> PathBuf {
+    return match shell {
+        Shell::Bash => world.home.join(".bashrc"),
+        Shell::Zsh => world.home.join(".zshrc"),
+        Shell::Fish => world.home.join(".config").join("fish").join("config.fish"),
+        Shell::Pwsh => world
+            .home
+            .join(".config")
+            .join("powershell")
+            .join("Microsoft.PowerShell_profile.ps1"),
+    };
+}
+
+/// What:
+/// Finds an executable program on PATH.
+/// Why:
+/// A test that installs into real shells needs their real paths.
+pub fn program_on_path(name: &str) -> PathBuf {
+    let Some(path_value) = std::env::var_os("PATH") else {
+        panic!("PATH is not set, so {name} cannot be found");
+    };
+    for folder in std::env::split_paths(&path_value) {
+        let candidate: PathBuf = folder.join(name);
+        if let Ok(metadata) = fs::metadata(&candidate)
+            && metadata.is_file()
+            && (metadata.permissions().mode() & 0o111) != 0
+        {
+            return candidate;
+        }
+    }
+    panic!("{name} is not installed on PATH");
+}
 
 /// The prompt every test shell prints.
 pub const PROMPT: &str = "P> ";
@@ -611,13 +683,13 @@ fn start_file(
     after_hook: &[String],
     prompt: &str,
 ) -> PathBuf {
-    let (first, marker, hook, path): (String, String, &str, PathBuf) = match shell {
+    let (first, marker, hook, path): (String, String, String, PathBuf) = match shell {
         Shell::Bash => (
             format!("PS1='{prompt}'\nHISTFILE=/dev/null\n"),
             String::from(
                 "__test_mark_prompt() { printf '\\033]99;ready\\007'; }\nif [[ ${PROMPT_COMMAND[*]-} != *__test_mark_prompt* ]]; then\n  if [[ $(declare -p PROMPT_COMMAND 2> /dev/null) == 'declare -a'* ]]; then\n    PROMPT_COMMAND+=(__test_mark_prompt)\n  else\n    PROMPT_COMMAND=\"${PROMPT_COMMAND:+$PROMPT_COMMAND$'\\n'}__test_mark_prompt\"\n  fi\nfi\n",
             ),
-            "eval \"$(folder-variables hook bash)\"",
+            hook_line(shell),
             world.home.join("bashrc"),
         ),
         Shell::Zsh => (
@@ -625,7 +697,7 @@ fn start_file(
             String::from(
                 "__test_mark_prompt() { print -rn -- $'\\e]99;ready\\a'; }\nprecmd_functions+=(__test_mark_prompt)\n",
             ),
-            "eval \"$(folder-variables hook zsh)\"",
+            hook_line(shell),
             world.home.join(".zshrc"),
         ),
         Shell::Fish => (
@@ -633,13 +705,13 @@ fn start_file(
             String::from(
                 "function __test_mark_prompt --on-event fish_prompt\n  printf '\\e]99;ready\\a'\nend\n",
             ),
-            "folder-variables hook fish | source",
+            hook_line(shell),
             world.home.join(".config").join("fish").join("config.fish"),
         ),
         Shell::Pwsh => (
             String::new(),
             String::new(),
-            "Invoke-Expression ((& folder-variables hook pwsh) -join [Environment]::NewLine)",
+            hook_line(shell),
             world.home.join("pwsh_start.ps1"),
         ),
     };
@@ -658,7 +730,7 @@ fn start_file(
         text.push('\n');
     }
     text.push_str(&marker);
-    text.push_str(hook);
+    text.push_str(&hook);
     text.push('\n');
     for line in after_hook {
         text.push_str(line);

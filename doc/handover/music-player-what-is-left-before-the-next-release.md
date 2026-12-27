@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-27 09:35 (UTC-05:00).
+State of 2026-12-27 10:27 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -112,20 +112,18 @@ and 4 lost their mend in a later change.
   a unit of the coordinating session waits until it is plugged in
   and installs it with its volume read as 0.
   Then the record in the release runbook gets its last sentence.
-- For the next alpha,
-  each on a branch of its own.
-  What is finished is brought together on `feat/music-player-what-follows-0.2.1-alpha.5`,
-  so that one check of each system serves all:
-  - File details for a file only FFmpeg reads,
-    `fix/music-player-desktop-app-file-details-name-what-ffmpeg-plays`;
-    read and found good and brought together;
-    an `ffprobe` that never answers becomes a scenario of `package/music-player/desktop-e2e`.
-  - The divider lines of Settings in tabletop posture,
-    which cut through the text,
-    `fix/music-player-android-app-divider-lines-move-with-the-text-in-tabletop`.
-  - The README pictures of Settings with the slider,
-    `docs/music-player-readme-pictures-of-the-desktop-settings-show-the-volume-slider` and
-    `docs/music-player-readme-pictures-of-the-android-settings-show-the-volume-slider`.
+- On `main` for the next alpha since 2026-12-27 10:26,
+  checked on Android,
+  Linux,
+  Windows and the Mac:
+  - File details asks an installed `ffprobe` about a file Symphonia cannot read.
+  - In tabletop posture the divider lines of Settings move with the text and no longer cut through it.
+  - The README pictures of Settings show the volume slider.
+  - The test of a film's stretch decides by state,
+    so a fast machine no longer fails it.
+
+  They are small,
+  so no alpha is made for them alone (**Written by Claude**).
 - Not decided:
   what Android,
   and a computer without FFmpeg,
@@ -144,16 +142,15 @@ and 4 lost their mend in a later change.
   An alpha leaves it out (D185).
   Until that is on `main`,
   the run is started by hand on a rented machine.
-  The code is written and read;
-  its two trial releases at GitHub are missing,
-  one that passes and one that has to fail.
-  The first reached 151 of 152 checks there on 2026-12-27;
-  the check that failed killed the player after its measuring had already ended,
-  and is being made to kill by state.
-  A branch that changes the workflow builds every platform in a dry run whatever `platforms` says,
-  so these two never run at the same time.
-  The CI session adds ARM64 Linux to the job `tests` of the same workflow at the same time;
-  whoever lands second merges.
+  Its trial releases at GitHub ended as meant on 2026-12-27:
+  [the intact program](https://github.com/Aquaticats/Monochromatic/actions/runs/52123456538) passed every check,
+  and [one with a broken Space key](https://github.com/Aquaticats/Monochromatic/actions/runs/52125852277)
+  was stopped before anything was published.
+  On a rented machine the suite passed three times in a row.
+  Missing before it lands:
+  two repeats of the green check at GitHub,
+  and the style findings in its new files.
+  Then both trial branches and their worktrees go.
 - The owner opens issues at Symphonia
   (2026-12-26:
   "I'm still going to open issues on Symphonia,

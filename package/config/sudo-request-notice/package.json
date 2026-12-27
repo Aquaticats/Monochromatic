@@ -11,7 +11,8 @@
     "@monochromatic-dev/async-time-core": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/desktop-notification-core": "workspace:*",
-    "@monochromatic-dev/logger-core": "workspace:*"
+    "@monochromatic-dev/logger-core": "workspace:*",
+    "@monochromatic-dev/shell-argument-core": "workspace:*"
   },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
@@ -19,7 +20,7 @@
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:"
   },
-  "version": "0.0.14",
+  "version": "0.0.16",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
