@@ -8,15 +8,24 @@ import { mkdtemp, mkdir, rm, writeFile, } from 'node:fs/promises';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { join, } from 'node:path';
 
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import bashPoke, { constants, } from '../dist/final/node/index.mjs';
+import bashPoke, {
+  constants,
+  executableExists,
+  executablesOnPath,
+} from '../dist/final/node/index.mjs';
 
-import { createFakePi, } from './test-fixtures.ts';
+import {
+  createFakeContext,
+  createFakePi,
+  type EventHandler,
+} from './test-fixtures.ts';
 
 //region Fixtures
 
@@ -100,6 +109,70 @@ async function writeSettingsFile(
   await writeFile(join(dir, 'pi-bash-poke.json', ), text, 'utf8', );
 }
 
+/**
+ Finds one executable on this process's `PATH`.
+ 
+ @param name - executable name to find
+ 
+ @returns absolute path of the first executable match
+ 
+ @throws when the executable is absent from `PATH`
+ 
+ @example
+ ```ts
+ await shellPathNamed('fish');
+ ```
+ */
+async function shellPathNamed(name: string, ): Promise<string> {
+  /**
+   Executable candidates on `PATH`, in path order.
+   */
+  const found = await executablesOnPath({
+    name,
+    pathValue: process.env.PATH ?? '',
+    exists: executableExists,
+  }, );
+  /**
+   First executable candidate, absent when none exists.
+   */
+  const [path] = found;
+  if (path === undefined)
+    throw new Error(`expected ${name} on PATH`);
+  return path;
+}
+
+/**
+ Retrieves the sole user_bash handler from a fake Pi API.
+ 
+ @param handlers - registrations recorded by the fake API
+ 
+ @returns the registered handler
+ 
+ @throws when the handler is absent or duplicated
+ 
+ @example
+ ```ts
+ onlyUserBashHandler(fake.handlers);
+ ```
+ */
+function onlyUserBashHandler(
+  handlers: ReadonlyMap<string, readonly EventHandler[]>,
+): EventHandler {
+  /**
+   Registered user_bash handlers.
+   */
+  const registered = handlers.get('user_bash', );
+  if (registered === undefined || registered.length !== 1)
+    throw new Error('expected one user_bash handler');
+  /**
+   Sole registered handler.
+   */
+  const [handler] = registered;
+  if (handler === undefined)
+    throw new Error('expected one user_bash handler');
+  return handler;
+}
+
 //endregion Fixtures
 
 await describe({
@@ -155,6 +228,49 @@ await describe({
         }
         expect(String(caught, ), ).toContain('unknown settings');
         expect(fake.handlers.size, ).toBe(0);
+      },
+    }, ),
+    it({
+      name: 'runs a visible command in the shellPath Pi settings name',
+      fn: async () => {
+        await using home = await createDisposableHome();
+        /**
+         Fish executable Pi's shellPath setting names.
+         */
+        const fishPath = await shellPathNamed('fish', );
+        const fake = createFakePi({
+          settings: { shellPath: fishPath, },
+        }, );
+        await bashPoke(fake.api, );
+        /**
+         Fake context binding the session created by this command.
+         */
+        const context = createFakeContext({ mode: 'tui', hasUI: true, }, );
+        /**
+         Result Pi records while the command runs.
+         */
+        const taken = await onlyUserBashHandler(fake.handlers, )({
+          type: 'user_bash',
+          command: 'printf "shell=fish:%s\\n" $FISH_VERSION',
+          excludeFromContext: false,
+          cwd: home.path,
+        }, context.ctx, ) as { result?: { output?: string; }; };
+        expect(taken.result?.output, ).toBe(constants.PENDING_NOTE);
+        /**
+         Deadline for the poke to arrive.
+         */
+        const deadline = Date.now() + 5_000;
+        while (fake.sentMessages.length === 0 && Date.now() < deadline)
+          // oxlint-disable-next-line no-await-in-loop -- polling waits for the spawned job to exit before the next check.
+          await wait(20, );
+        expect(fake.sentMessages, ).toHaveLength(1, );
+        /**
+         Poke message carrying the command output.
+         */
+        const [sent] = fake.sentMessages;
+        if (sent === undefined)
+          throw new Error('expected one poke');
+        expect(String(sent.message.content, ), ).toMatch(/shell=fish:\d+\.\d+/, );
       },
     }, ),
   ],
