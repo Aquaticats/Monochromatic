@@ -1,0 +1,75 @@
+/**
+ UTM list rows of the Mac's kept bases: deleting a stale row named as the base,
+ so a replaced or damaged base does not stop UTM from registering its
+ replacement.
+ */
+
+import {
+  utmBaseFolder,
+} from './config.ts';
+import { runMacScript, } from './utm-base-host-script.ts';
+import { utmList, } from './utm-list.ts';
+import {
+  posixQuote,
+  runUtmctl,
+} from './utmctl.ts';
+
+//region Constants
+
+/**
+ Name every kept UTM base bundle carries in UTM's list.
+ */
+export const UTM_BASE_DISPLAY_NAME = 'mvm-base';
+
+//endregion Constants
+
+//region Rows
+
+/**
+ Removes every UTM list row named as the base, so a replaced or damaged base
+ leaves no row that stops UTM from registering its replacement.
+
+ @param alias - SSH alias of the Mac
+
+ @returns nothing
+
+ @throws Error when UTM's list or delete refuses
+
+ @example
+ ```ts
+ await deleteBaseRows({ alias: 'm1' });
+ ```
+ */
+export async function deleteBaseRows({ alias, }: { readonly alias: string; },): Promise<void> {
+  /**
+   Rows UTM lists.
+   */
+  const rows = await utmList({ alias, },);
+  for (const row of rows) {
+    if (row.name !== UTM_BASE_DISPLAY_NAME)
+      continue;
+    // UTM's delete refuses a row whose bundle folder was removed, so stand the folder back up first.
+    // oxlint-disable-next-line no-await-in-loop -- one stale base row deleted at a time
+    await runMacScript({
+      alias,
+      script: `mkdir -p ${posixQuote(`${utmBaseFolder()}/base/mvm-base.utm`,)}`,
+    },);
+    // oxlint-disable-next-line no-await-in-loop -- one stale base row deleted at a time
+    const deleted = await runUtmctl({
+      alias,
+      args: [
+        'delete',
+        row.uuid,
+      ],
+    },);
+    if (deleted.status !== 0) {
+      /**
+       What UTM printed for its refusal.
+       */
+      const words = deleted.stderr.trim() || deleted.stdout.trim() || 'no output';
+      throw new Error(`deleting the stale base row ${row.uuid} in UTM failed: ${words}`,);
+    }
+  }
+}
+
+//endregion Rows

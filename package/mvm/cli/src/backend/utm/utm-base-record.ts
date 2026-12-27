@@ -19,14 +19,10 @@ import {
   removeHostNote,
   type HostNote,
 } from '../hosts/index.ts';
-import { utmBaseFolder, } from './config.ts';
 import { endUtmMachine, } from './utm-end.ts';
+import { deleteBaseRows, } from './utm-base-rows.ts';
 import { runMacScript, } from './utm-base-host-script.ts';
-import { utmList, } from './utm-list.ts';
-import {
-  posixQuote,
-  runUtmctl,
-} from './utmctl.ts';
+import { posixQuote, } from './utmctl.ts';
 
 //region Constants
 
@@ -39,11 +35,6 @@ export const BASE_NOTE_NAME = 'base';
  Name of the base's finished record inside its folder.
  */
 export const BASE_RECORD_FILE = 'base.json';
-
-/**
- Name every kept UTM base bundle carries in UTM's list.
- */
-export const UTM_BASE_DISPLAY_NAME = 'mvm-base';
 
 /**
  Pause between looks at a live base build's note, in milliseconds.
@@ -155,6 +146,9 @@ async function pathStands({
  @param bundle - base bundle path
 
  @returns the record, or {@link NO_READY_BASE} when no finished base stands
+
+ @example
+ 
  */
 export async function readReadyBaseRecord({
   alias,
@@ -200,48 +194,6 @@ export async function readReadyBaseRecord({
 }
 
 //endregion Reading
-
-//region Rows
-
-/**
- Removes every UTM list row named as the base, so a replaced or damaged base
- leaves no row that stops UTM from registering its replacement.
-
- @param alias - SSH alias of the Mac
-
- @throws Error when UTM's list or delete refuses
- */
-export async function deleteBaseRows({ alias, }: { readonly alias: string; },): Promise<void> {
-  /**
-   Rows UTM lists.
-   */
-  const rows = await utmList({ alias, },);
-  for (const row of rows) {
-    if (row.name !== UTM_BASE_DISPLAY_NAME)
-      continue;
-    // UTM's delete refuses a row whose bundle folder was removed, so stand the folder back up first.
-    // oxlint-disable-next-line no-await-in-loop -- one stale base row deleted at a time
-    await runMacScript({
-      alias,
-      script: `mkdir -p ${posixQuote(`${utmBaseFolder()}/base/mvm-base.utm`,)}`,
-    },);
-    // oxlint-disable-next-line no-await-in-loop -- one stale base row deleted at a time
-    const deleted = await runUtmctl({
-      alias,
-      args: [
-        'delete',
-        row.uuid,
-      ],
-    },);
-    if (deleted.status !== 0) {
-      throw new Error(`deleting the stale base row ${row.uuid} in UTM failed: ${deleted.stderr
-        .trim() || deleted.stdout
-        .trim() || 'no output'}`,);
-    }
-  }
-}
-
-//endregion Rows
 
 //region Maker identity
 

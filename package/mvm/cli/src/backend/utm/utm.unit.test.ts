@@ -28,6 +28,8 @@ import {
 import {
   basePrepareCommand,
   DEFAULT_LINUX_DISK_GIB,
+  devToolsLockRoot,
+  devToolsRecipeOf,
   HOST_ROOT_FOLDER_ENV,
   HOSTS_FILE_ENV,
   makeUtmMachine,
@@ -297,6 +299,20 @@ async function pathStands(path: string,): Promise<boolean> {
  */
 async function writeBaseReady(world: World,): Promise<void> {
   /**
+   Folder holding the repository lock the base recipe digest is read from.
+   */
+  const lockRoot = await devToolsLockRoot();
+  if ((typeof lockRoot) !== 'string')
+    throw new Error('the UTM test fixture needs a chromapm.lock.json',);
+  /**
+   Recipe digest of the Arm base the record names.
+   */
+  const recipe = await devToolsRecipeOf({
+    architecture: 'arm64',
+    root: lockRoot,
+    system: 'ubuntu',
+  },);
+  /**
    Base folder on the stand-in Mac.
    */
   const baseFolder = join(world.root, 'base',);
@@ -313,7 +329,10 @@ async function writeBaseReady(world: World,): Promise<void> {
       efiSourceSha256: 'efi',
       folder: baseFolder,
       imageSha256: 'image',
+      madeAt: new Date()
+        .toISOString(),
       qemuImgSourceSha256: 'qemu',
+      recipeDigest: recipe.digest,
       state: 'ready',
       uuid: 'UUID-BASE',
     },),

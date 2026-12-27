@@ -63,21 +63,48 @@ export function utmBaseNeedsRebuild({
 
 /**
  One ready base a call may choose from.
+
+ @example
+ ```ts
+ const base: UtmBaseForChoice = { madeAt: '2026-12-27T00:00:00.000Z', recipeDigest: 'a' };
+ ```
  */
 export type UtmBaseForChoice = {
+  /**
+   Recipe digest the base was baked with.
+   */
   readonly recipeDigest: string;
+  /**
+   Moment the base finished, as an ISO timestamp.
+   */
   readonly madeAt: string;
 };
 
 /**
  What a call found among the standing bases: a fresh base of its recipe, a base
  of its recipe only too old, a base of another recipe, or none.
+
+ @example
+ ```ts
+ const choice: UtmBaseChoice<UtmBaseForChoice> = { kind: 'missing' };
+ ```
  */
 export type UtmBaseChoice<T extends UtmBaseForChoice,> =
-  | { readonly kind: 'fresh'; readonly base: T; }
-    | { readonly kind: 'stale'; readonly base: T; }
-    | { readonly kind: 'other-recipe'; readonly base: T; }
-    | { readonly kind: 'missing'; };
+  | {
+    readonly kind: 'fresh';
+    readonly base: T;
+  }
+    | {
+      readonly kind: 'stale';
+      readonly base: T;
+    }
+    | {
+      readonly kind: 'other-recipe';
+      readonly base: T;
+    }
+    | {
+      readonly kind: 'missing';
+    };
 
 /**
  Chooses the base one call uses: a fresh base of this recipe when one stands,
@@ -110,7 +137,10 @@ export function chooseUtmBase<T extends UtmBaseForChoice,>({
    Bases sorted newest made moment first.
    */
   const newest = [...bases,]
-    .sort(function newestFirst(left, right,) {
+    .sort(function newestFirst(
+      left,
+      right,
+    ) {
       return Date.parse(right.madeAt,) - Date.parse(left.madeAt,);
     },);
   /**
@@ -125,22 +155,34 @@ export function chooseUtmBase<T extends UtmBaseForChoice,>({
         recipeDigest,
       },));
   },);
-  if (fresh !== undefined)
-    return { base: fresh, kind: 'fresh', };
+  if (fresh !== undefined) {
+    return {
+      base: fresh,
+      kind: 'fresh',
+    };
+  }
   /**
    Newest base of this recipe that is only too old.
    */
   const stale = newest.find(function staleOfRecipe(base,) {
     return base.recipeDigest === recipeDigest;
   },);
-  if (stale !== undefined)
-    return { base: stale, kind: 'stale', };
+  if (stale !== undefined) {
+    return {
+      base: stale,
+      kind: 'stale',
+    };
+  }
   /**
    Newest base of another recipe.
    */
   const other = newest[0];
-  if (other !== undefined)
-    return { base: other, kind: 'other-recipe', };
+  if (other !== undefined) {
+    return {
+      base: other,
+      kind: 'other-recipe',
+    };
+  }
   return { kind: 'missing', };
 }
 

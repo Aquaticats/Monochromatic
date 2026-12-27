@@ -65,9 +65,11 @@ export {
 } from './utm-base-freshness.ts';
 export {
   BASE_RECORD_FILE,
+} from './utm-base-record.ts';
+export {
   deleteBaseRows,
   UTM_BASE_DISPLAY_NAME,
-} from './utm-base-record.ts';
+} from './utm-base-rows.ts';
 export {
   makeUtmMachine,
   UTM_COPY_RESIZE_COMMAND,
