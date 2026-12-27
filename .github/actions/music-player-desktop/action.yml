@@ -89,6 +89,7 @@ runs:
         rust: ${{ steps.toolchain.outputs.version }}
         save_cache: ${{ inputs.save_cache }}
         msys_hit: ${{ steps.msys2-cache.outputs.cache-hit }}
+        tests_only: ${{ inputs.tests_only }}
 
     # Keep debug dependencies out of the release cache and free the ephemeral runner's disk space.
     - name: Clear the Windows test target directory
@@ -130,6 +131,18 @@ runs:
         CARGO_PROFILE_DEV_DEBUG: '0'
         CARGO_TERM_COLOR: 'always'
       run: cargo nextest run --locked --target "$TARGET" --no-fail-fast
+    # Every package the app is built from has tests of its own for macOS. The list comes from the app's Cargo metadata
+    # and each runs into the app's target directory, so the app's compiled dependencies are reused. Only the tests-only
+    # path runs them, after the app's tests.
+    - name: Run the tests of the packages the app is built from (macOS, tests only)
+      if: ${{ fromJSON(inputs.platform).os == 'macos' && inputs.alpha != 'true' && inputs.tests_only == 'true' && !cancelled() }}
+      shell: bash
+      env:
+        SLINT_EMIT_DEBUG_INFO: '1'
+        CARGO_INCREMENTAL: '0'
+        CARGO_PROFILE_DEV_DEBUG: '0'
+        CARGO_TERM_COLOR: 'always'
+      run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts test-app-packages
     # No test may write the person's configuration folder. The runner is fresh and the player has not run on it yet.
     - name: Check that no test wrote the configuration folder (macOS)
       if: ${{ fromJSON(inputs.platform).os == 'macos' && inputs.alpha != 'true' && !cancelled() }}
@@ -138,6 +151,8 @@ runs:
     - name: Prune this package's own artifacts from the macOS test cache
       if: ${{ fromJSON(inputs.platform).os == 'macos' && inputs.tests_only == 'true' && inputs.save_cache == 'true' && steps.mac-tests-cache.outputs.cache-hit != 'true' }}
       shell: bash
+      env:
+        TESTS_ONLY: 'true'
       run: node package/monorepo-task/core-exec/src/music-player-windows-tests-action.ts prune
     - name: Save the macOS test cache
       if: ${{ fromJSON(inputs.platform).os == 'macos' && inputs.tests_only == 'true' && inputs.save_cache == 'true' && steps.mac-tests-cache.outputs.cache-hit != 'true' }}

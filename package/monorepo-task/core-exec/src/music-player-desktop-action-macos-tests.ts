@@ -9,6 +9,7 @@ import {
   appendToRunnerFile,
   requiredEnvironment,
 } from './github-actions-step-support.ts';
+import { testAppPathPackages, } from './music-player-app-packages-tests.ts';
 import { downloadNextestArchive, } from './music-player-nextest-download.ts';
 
 /**
@@ -53,4 +54,19 @@ export async function installMacOsNextest(): Promise<void> {
     variable: 'GITHUB_PATH',
     text: `${destination}\n`,
   },);
+}
+
+/**
+ Runs cargo-nextest for every package the desktop app is built from on macOS, one after another in the app's target
+ directory, and fails at the end naming every package that failed.
+
+ @throws {@link StepExitError} With status 1 when any package failed
+
+ @example
+ ```ts
+ await testMacOsAppPackages();
+ ```
+ */
+export async function testMacOsAppPackages(): Promise<void> {
+  await testAppPathPackages();
 }
