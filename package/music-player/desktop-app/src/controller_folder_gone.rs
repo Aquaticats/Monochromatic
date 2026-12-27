@@ -287,7 +287,9 @@ impl Controller {
         }
         if !self.waiting_failures.walk_follows_a_look && self.look_at_the_folder() {
             self.waiting_failures.skipped.extend(files);
-            self.waiting_failures.skipped_no_sound.extend(no_sound_files);
+            self.waiting_failures
+                .skipped_no_sound
+                .extend(no_sound_files);
             return;
         }
         self.report_unplayable(files);

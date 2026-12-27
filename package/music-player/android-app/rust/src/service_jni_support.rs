@@ -50,13 +50,13 @@ use std::os::fd::{
 /// Import positional-read helpers for the owned descriptor.
 use std::os::unix::fs::FileExt;
 
+/// Import the cause classification of open errors.
+use crate::error::PlayerErrorCause;
 /// Import JNI helpers for reading Java strings through a borrowed environment.
 use crate::jni_call::{
     ReadJavaString,
     run_with_env,
 };
-/// Import the cause classification of open errors.
-use crate::error::PlayerErrorCause;
 /// Import the service actor handle.
 use crate::service::TruePeakService;
 /// Import the Android decoder opener and shared true-peak resolvers.

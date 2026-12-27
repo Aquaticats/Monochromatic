@@ -67,10 +67,7 @@ fn the_message_variants_have_no_source() {
 /// have the no-sound cause of their own.
 #[test]
 fn no_sound_errors_have_their_own_cause() {
-    for message in [
-        "no audio track",
-        "no packet of the track could be decoded",
-    ] {
+    for message in ["no audio track", "no packet of the track could be decoded"] {
         let error = PlayerError::Unsupported(message.to_string());
         assert_eq!(error.cause(), PlayerErrorCause::NoSound, "{message}");
     }

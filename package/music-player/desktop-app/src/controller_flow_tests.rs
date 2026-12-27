@@ -777,10 +777,7 @@ fn selecting_a_film_without_sound_answers_that_it_has_no_sound() {
 /// A film without sound that Next walks past is reported to the desktop as having no sound.
 #[test]
 fn next_skips_a_film_without_sound_and_reports_that_it_has_no_sound() {
-    let library = Library::new(
-        "next-no-sound",
-        &["A/1.flac", "A/2.mkv", "A/3.flac"],
-    );
+    let library = Library::new("next-no-sound", &["A/1.flac", "A/2.mkv", "A/3.flac"]);
     let mut controller = library.controller();
     open(&mut controller, &library);
     controller.handle_command(Command::SetPlaybackMode(PlaybackMode::InOrder));

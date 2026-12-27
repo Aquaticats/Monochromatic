@@ -1183,7 +1183,9 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 /// never on the main thread or the engine's worker,
 /// before the playing track gives way to it.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeStartRefusal<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeStartRefusal<
+    'local,
+>(
     _env: EnvUnowned<'local>,
     _class: JClass<'local>,
     fd: jint,

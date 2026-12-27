@@ -84,10 +84,7 @@ pub fn unplayable_message(paths: &[PathBuf]) -> String {
 pub fn no_sound_message(paths: &[PathBuf]) -> String {
     return match paths {
         [] => String::new(),
-        [only] => format!(
-            "{} can't be played. It has no sound.",
-            file_name_text(only)
-        ),
+        [only] => format!("{} can't be played. It has no sound.", file_name_text(only)),
         [first, rest @ ..] => format!(
             "{} files can't be played, including {}. They have no sound.",
             rest.len() + 1,
