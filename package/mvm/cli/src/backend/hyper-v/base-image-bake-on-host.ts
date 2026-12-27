@@ -115,11 +115,13 @@ export async function bakeHyperVDevToolsBase({
     /**
      Moment the left base was made.
      */
-    const leftAt = Date.parse(left.record?.madeAt ?? '',);
+    const leftSaved = left.record?.madeAt ?? '';
+    const leftAt = Date.parse(leftSaved,);
     /**
      Moment the right base was made.
      */
-    const rightAt = Date.parse(right.record?.madeAt ?? '',);
+    const rightSaved = right.record?.madeAt ?? '';
+    const rightAt = Date.parse(rightSaved,);
     return rightAt - leftAt;
   },)
     .at(0,);
@@ -211,7 +213,8 @@ export async function bakeHyperVDevToolsBase({
       /**
        Trimmed create output for the failure sentence.
        */
-      const output = created.stdout.trim();
+      const output = created.stdout
+        .trim();
       throw new Error(`making the Hyper-V base bake machine on host ${alias} failed with status ${String(created.status,)}: ${output}`,);
     }
     /**
@@ -253,7 +256,8 @@ export async function bakeHyperVDevToolsBase({
       /**
        Trimmed registration output for the failure sentence.
        */
-      const output = registered.stdout.trim();
+      const output = registered.stdout
+        .trim();
       throw new Error(`registering the base bake deadline task on host ${alias} failed: ${output}`,);
     }
     /**
@@ -268,7 +272,8 @@ export async function bakeHyperVDevToolsBase({
       /**
        Trimmed start output for the failure sentence.
        */
-      const output = started.stdout.trim();
+      const output = started.stdout
+        .trim();
       throw new Error(`starting the Hyper-V base bake machine on host ${alias} failed with status ${String(started.status,)}: ${output}`,);
     }
     if (!await waitBakeMachineOff({

@@ -79,9 +79,9 @@ export async function finishBakedBase({
   /**
    Whole length of the finished base.
    */
-  const size = Number(
-    lengthAnswer.stdout.trim(),
-  );
+  const lengthText = lengthAnswer.stdout
+    .trim();
+  const size = Number(lengthText,);
   /**
    Whether the length answer was a whole positive number.
    */
@@ -89,7 +89,7 @@ export async function finishBakedBase({
     && Number.isInteger(size,)
     && (size > 0);
   if (!lengthWhole)
-    throw new Error(`reading the length of the Hyper-V base ${fileName} on host ${alias} failed: ${lengthAnswer.stdout.trim()}`,);
+    throw new Error(`reading the length of the Hyper-V base ${fileName} on host ${alias} failed: ${lengthText}`,);
   await markReadOnlyOnHost({
     alias,
     file: basePath,
