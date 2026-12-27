@@ -168,7 +168,11 @@ and 4 lost their mend in a later change.
   where our own change was merged,
   they pass,
   so the branch pins that one.
-  Why the later one breaks the search is being looked for.
+  The later one failed in the unit tests only:
+  their loader made a new copy of the library at every call.
+  That is being proven and mended there,
+  and the branch then follows upstream's newest `main`
+  ([D191](../../package/music-player/design/decisions.md)).
 - On the same branch:
   in the Kotlin code UniFFI generates,
   a method called on a closed object reads freed memory instead of failing,

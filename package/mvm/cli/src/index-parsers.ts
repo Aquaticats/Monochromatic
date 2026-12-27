@@ -54,6 +54,8 @@ import {
 import type { NetworkMode, } from './network-mode.ts';
 import type { ScreenMode, } from './screen-mode.ts';
 
+export { endWithProcessArgOfCreate, } from './backend/end-with-process.ts';
+
 //region Result types: discriminated union for subcommand dispatch
 
 /**
@@ -63,6 +65,7 @@ export type MvmArgs =
   | {
     cmd: 'create';
     deleteAfter?: string;
+    endWithProcess?: string;
     image?: string;
     name: string;
     from?: string;

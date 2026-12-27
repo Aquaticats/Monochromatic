@@ -409,7 +409,7 @@ async function buildWorld({
       processStartOf: async function startOf(pid: number,) {
         return (pid === process.pid)
           ? { found: true as const, start: 'start-current', }
-          : { found: false as const, };
+          : { found: false as const, gone: true, };
       },
     },
   },);
