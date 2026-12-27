@@ -49,4 +49,9 @@ export const adversarialValues: readonly string[] = [
   'curly \u2018single\u2019 and \u201A low \u201B quotes',
   'curly \u201Cdouble\u201D and \u201E low quotes',
   'line one\nline two and "quotes" \u2018here\u2019',
+  'control\u0001a',
+  'bell\u0007',
+  'delete\u007F',
+  'c1\u0085next-line',
+  'escape\u001B[31mred',
 ];

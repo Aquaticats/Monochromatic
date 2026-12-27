@@ -159,6 +159,7 @@ function wordsOf(
   const result = spawnSync(shell.name, [...shell.arguments, line,], {
     encoding: 'utf8',
     env: environment,
+    cwd: environment.HOME,
     timeout: 20_000,
   },);
   if (result.error !== undefined)
