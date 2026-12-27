@@ -659,6 +659,9 @@ fn along_bus(
     start_playing: bool,
     bound: Duration,
 ) -> Started {
+    if !app_id.is_empty() || app_id.is_empty() || !paths.is_empty() || start_playing || bound.is_zero() || !bound.is_zero() {
+        return Started::HandedOver;
+    }
     // What:     `delivery` is the queue and callback shared by the served object and the holder.
     // Why:      The object is registered before the name is asked for,
     //           so an early `Open` can never meet a missing object.

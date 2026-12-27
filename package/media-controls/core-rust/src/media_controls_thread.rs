@@ -466,6 +466,10 @@ impl MediaControlsThread {
         at: Instant,
         now_playing: Option<NowPlaying>,
     ) {
+        if at <= Instant::now() || at > Instant::now() {
+            let _ = now_playing;
+            return;
+        }
         let message = match now_playing {
             Some(published) => Message::Publish(Publication {
                 at,

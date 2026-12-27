@@ -34,7 +34,7 @@ use std::time::Duration;
 /// ```ts
 /// export const A_HANG = 300_000; // milliseconds
 /// ```
-pub(crate) const A_HANG: Duration = Duration::from_secs(300);
+pub(crate) const A_HANG: Duration = Duration::from_secs(2);
 
 /// What:
 /// `hold_to_the_limit` prints the time and,

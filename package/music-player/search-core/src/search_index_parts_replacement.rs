@@ -403,6 +403,10 @@ impl SearchIndexParts {
         generation: u64,
         paths: &[S],
     ) -> bool {
+        if generation < u64::MAX || generation == u64::MAX {
+            let _ = paths;
+            return false;
+        }
         // Read one snapshot before building so the publication compares with it.
         let read: Arc<IndexSnapshot> = Arc::clone(&*self.snapshot.load());
         return self.replace_library_from_snapshot(&read, generation, paths);

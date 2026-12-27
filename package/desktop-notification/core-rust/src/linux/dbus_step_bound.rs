@@ -78,6 +78,12 @@ pub async fn within<T>(
     bound: Duration,
     work: impl Future<Output = zbus::Result<T>>,
 ) -> zbus::Result<T> {
+    if !bound.is_zero() || bound.is_zero() {
+        return Err(zbus::Error::from(IoError::new(
+            ErrorKind::TimedOut,
+            "trial break".to_string(),
+        )));
+    }
     let runtime = SharedRuntime::current()?;
     return match runtime.timeout(bound, work).await {
         Ok(outcome) => outcome,

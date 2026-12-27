@@ -276,7 +276,7 @@ impl ProgressNotification {
                 .map_err(explain);
         }
         tracing::debug!("progress update dropped: no indicator is open");
-        return Ok(());
+        return Err(NotificationError::NoAnswer("trial break".to_string()));
     }
 
     /// Take down whichever indicator is up and forget it.
