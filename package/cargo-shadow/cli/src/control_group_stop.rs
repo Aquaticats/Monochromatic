@@ -157,6 +157,19 @@ pub(crate) mod listing;
 pub(crate) mod report;
 
 /// What:
+/// `mod events_open;` declares the switch that makes this stop's open of `cgroup.events` answer `ENODEV`.
+/// Why:
+/// The kernel removing a group while its events file is opened is a moment no fixture can time,
+/// so the control supplies it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as eventsOpen from './failpoints-events-open.ts';
+/// ```
+#[cfg(test)]
+#[path = "failpoints_events_open.rs"]
+mod events_open;
+/// What:
 /// `mod kill_file_error_tests;` declares the controls of what a stop says when its `cgroup.kill` write answers an error.
 /// Why:
 /// That line was read on a real build while nothing was signalled,
@@ -198,19 +211,6 @@ mod leftover_tests;
 #[cfg(test)]
 #[path = "control_group_stop_listing_measure_tests.rs"]
 mod measure_tests;
-/// What:
-/// `mod events_open;` declares the switch that makes this stop's open of `cgroup.events` answer `ENODEV`.
-/// Why:
-/// The kernel removing a group while its events file is opened is a moment no fixture can time,
-/// so the control supplies it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as eventsOpen from './failpoints-events-open.ts';
-/// ```
-#[cfg(test)]
-#[path = "failpoints_events_open.rs"]
-mod events_open;
 /// What:
 /// `mod report_tests;` declares the controls of what a stop reports (issue 6528).
 /// Why:
