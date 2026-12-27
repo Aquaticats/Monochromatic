@@ -1472,9 +1472,11 @@ await describe({
         const jobGroup = '/sys/fs/cgroup/github-job';
         const workerGroup = '/sys/fs/cgroup/github-job/worker';
         const state = await readCgroupState(fixture,);
+        const workerProcs = join(workerGroup, 'cgroup.procs',);
+        const jobControllers = join(jobGroup, 'cgroup.subtree_control',);
         expect(state[ROOT_CGROUP_PROCS],).toBe('',);
-        expect(state[join(workerGroup, 'cgroup.procs',),],).toBe('1\n116\n141\n',);
-        expect(state[join(jobGroup, 'cgroup.subtree_control',),],).toBe('+cpu +io +memory +pids\n',);
+        expect(state[workerProcs],).toBe('1\n116\n141\n',);
+        expect(state[jobControllers],).toBe('+cpu +io +memory +pids\n',);
         expect(state['/sys/fs/cgroup/cgroup.subtree_control',],).toBe('+cpu +io +memory +pids\n',);
         const calls = await commandCalls(fixture,);
         expect(hasCall({
