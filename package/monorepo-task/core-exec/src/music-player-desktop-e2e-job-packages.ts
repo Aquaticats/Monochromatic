@@ -35,6 +35,7 @@ import {
  */
 const SUITE_PACKAGES: readonly string[] = [
   'libpipewire-0.3-0t64',
+  'libspa-0.2-modules',
   'libasound2t64',
   'libfontconfig1',
   'libfreetype6',
