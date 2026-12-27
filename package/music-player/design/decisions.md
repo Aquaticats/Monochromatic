@@ -6918,6 +6918,11 @@ File details shows "Reading the file…" while it runs,
 an ordinary file shows its facts at once,
 and Ctrl+Q or SIGKILL of the app ends the stand-in.
 
+A film the drive gives faster than its header is read may be whole already;
+it stays,
+because it fits.
+This is **written by Claude**.
+
 ### D191. UniFFI comes from its makers' newest commit (2026-12-26T23:54:56-05:00)
 
 The owner:
