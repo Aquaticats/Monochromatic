@@ -11,6 +11,8 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `index_lock_evidence_pid_file_text_parts.rs`:
+//!   the missing-path test and the bounded quote of a malformed PID file.
 //! - `index_lock_evidence.rs`:
 //!   evidence about a foreign `index.lock` and the verdict it supports.
 //!
@@ -18,5 +20,8 @@
 //! ```ts
 //! // gathering_the_evidence_about_a_foreign_index_lock/index.ts: one `export * from './file'` per module below.
 //! ```
+/// The missing-path test and the bounded quote of a malformed PID file.
+pub mod index_lock_evidence_pid_file_text_parts;
+
 /// Evidence about a foreign `index.lock` and the verdict it supports.
 pub mod index_lock_evidence;
