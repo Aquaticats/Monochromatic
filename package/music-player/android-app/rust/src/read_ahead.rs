@@ -40,8 +40,6 @@ use monochromatic_file_read_ahead::{
     HeldFile,
     PIECE_BYTES,
 };
-/// Import the prober hint.
-use symphonia::core::formats::probe::Hint;
 /// What:
 ///     `#[path = "read_ahead_memory.rs"] mod read_ahead_memory;` declares the child module that keeps the memory cap,
 ///     the room for passing use and the list of files read for what is heard.

@@ -50,10 +50,10 @@ fn played_to_open(
     player.set_room(16 * PIECE_BYTES);
     let source = player.play_file(1, file, Some(length));
     let held = source.held_file().expect("the playing file is held");
-    let source =
+    let opened =
         decode::open_media_source_with_held(Box::new(source), Hint::new(), Some(held.clone()))
             .expect("the file opens");
-    return (player, held, source);
+    return (player, held, opened);
 }
 
 /// A film stops at its stretch and is not held whole.
