@@ -85,8 +85,12 @@ export type IapWebSocketHandlers = {
   readonly onMessage: (data: Uint8Array,) => void;
   /**
    Called once when the connection ends, by close frame, error or socket end.
+
+   @param reason - why it ended
+
+   @param closeCode - WebSocket close code the server sent, or 0 when none came
    */
-  readonly onClose: (reason: string,) => void;
+  readonly onClose: (reason: string, closeCode: number,) => void;
 };
 
 /**
@@ -175,12 +179,17 @@ export async function openIapWebSocket({
    Called once when an open connection ends.
 
    @param reason - why it ended
+
+   @param closeCode - WebSocket close code the server sent, or 0 when none came
    */
-  function finish(reason: string,): void {
+  function finish(reason: string, closeCode: number,): void {
     if (state.closed || (!state.opened))
       return;
     state.closed = true;
-    onClose(reason,);
+    onClose(
+      reason,
+      closeCode,
+    );
   }
   socket.on(
     'unexpected-response',
@@ -260,7 +269,10 @@ export async function openIapWebSocket({
       const detail = (reason.length === 0)
         ? ''
         : `: ${reason.toString('utf8',)}`;
-      finish(`the tunnel connection closed with code ${String(code,)}${detail}`,);
+      finish(
+        `the tunnel connection closed with code ${String(code,)}${detail}`,
+        code,
+      );
     },
   );
   return await opened.promise;

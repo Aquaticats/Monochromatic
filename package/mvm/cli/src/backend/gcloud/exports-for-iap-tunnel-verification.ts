@@ -19,11 +19,17 @@ export {
 } from './iap-tunnel-protocol.ts';
 export {
   createIapTunnel,
+  IAP_NOT_KNOWN_BOUND_ENV,
+  IAP_NOT_KNOWN_PAUSE_ENV,
+  iapNotKnownBoundMs,
+  iapNotKnownPauseMs,
 } from './iap-tunnel.ts';
 export {
   type IapTunnel,
   type IapTunnelOptions,
+  IAP_LOOKUP_FAILED_CLOSE_CODE,
   IapTunnelRefusedError,
+  isIapLookupFailedError,
 } from './iap-tunnel-types.ts';
 export {
   GCLOUD_IAP_TUNNEL_URL_ENV,
