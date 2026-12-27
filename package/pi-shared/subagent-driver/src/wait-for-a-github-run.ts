@@ -232,6 +232,8 @@ const deadline = Date.now() + (deadlineSeconds * MILLISECONDS_PER_SECOND);
 const START_WRITER_LINE = 'start it with systemd-run --user --unit=keep-the-list-of-github-runs'
   + ' --slice=agent-work.slice --collect --expand-environment=no --property=RuntimeMaxUSec=infinity'
   + ' --property=MemoryMax=600M --property=CPUQuota=50% --property=TasksMax=80 --property=IOWeight=1'
+  + ' --setenv=HOME=~ --setenv=PATH=~/Monochromatic/.cache/chromapm-bin:/usr/bin'
+  + ' --working-directory=~/Monochromatic'
   + ' node ~/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/keep-the-list-of-github-runs.mjs';
 
 /**
