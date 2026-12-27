@@ -417,8 +417,5 @@ export const CORE_EXEC_STAND_INS: readonly Readonly<Record<'path' | 'content', s
     path: 'package/monorepo-task/core-exec/src/write-gradle-checksums-on-a-rented-machine.ts',
     content: 'console.log(\'No Gradle build declares other libraries than its checksum file was written from.\');\n',
   },
-  {
-    path: 'package/monorepo-task/core-exec/src/update-catalog-branch-revisions.ts',
-    content: 'process.exit(0);\n',
-  },
+  { path: 'package/monorepo-task/core-exec/src/update-catalog-branch-revisions.ts', content: 'process.exit(0);\n', },
 ];

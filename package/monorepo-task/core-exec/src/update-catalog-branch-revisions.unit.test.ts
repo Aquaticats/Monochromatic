@@ -19,7 +19,7 @@ import {
   newestCommitOf,
   RUST_CATALOG_PATH,
   updateCatalogBranchRevisions,
-} from './update-catalog-branch-revisions.ts';
+} from '../dist/final/node/testing.mjs';
 
 /**
  Runs Git in a folder, with a fixed author so a test commit needs no global Git configuration.
@@ -143,6 +143,7 @@ await describe({
         expect(changed,).toBe(true,);
         expect(asked,).toEqual([`${url} main`,],);
         expect(text,).toContain(`rev = "${second}"`,);
+        // oxlint-disable-next-line no-restricted-syntax/no-regex -- one fixed 40-hex commit hash counted in a catalog line, linear and bounded.
         expect(text.match(new RegExp(second, 'gu',),)?.length,).toBe(3,);
         expect(text,).toContain('branch = "main"',);
         expect(told,).toHaveLength(3,);

@@ -31,13 +31,14 @@ import {
   WORKSPACE_FILE,
 } from './daily-update-plan-paths.ts';
 
+import { cargoUpdateCommands, } from './daily-update-cargo-update-commands.ts';
+
 import {
   GRADLE_CHECKSUMS_STEP_PROGRAM,
   INSTALL_TIMEOUT_MS,
   MILLISECONDS_PER_SECOND,
   RENTED_CHECKSUM_WRITE_TIMEOUT_MS,
   launcherExec,
-  UPDATE_CATALOG_BRANCH_REVISIONS_PROGRAM,
   pantsTask,
   type PathSelector,
   RESOLVE_TIMEOUT_MS,
@@ -49,7 +50,6 @@ export {
   ENVIRONMENT_LAUNCHER_SCRIPT,
   GRADLE_CHECKSUMS_STEP_PROGRAM,
   INSTALL_AGAIN_FROM_THE_RESTORED_LOCK,
-  UPDATE_CATALOG_BRANCH_REVISIONS_PROGRAM,
   INSTALL_TIMEOUT_MS,
   MILLISECONDS_PER_SECOND,
   launcherExec,
@@ -255,26 +255,7 @@ export function dailyUpdateGroups({
         },
         {
           name: 'update the Cargo locks',
-          commands: [
-            launcherExec({
-              words: [
-                'node',
-                UPDATE_CATALOG_BRANCH_REVISIONS_PROGRAM,
-              ],
-              timeoutMs: INSTALL_TIMEOUT_MS,
-            },),
-            pantsTask({
-              task: 'sync:files',
-              timeoutMs: INSTALL_TIMEOUT_MS,
-            },),
-            launcherExec({
-              words: [
-                'cargo-shadow',
-                'update',
-              ],
-              timeoutMs: INSTALL_TIMEOUT_MS,
-            },),
-          ],
+          commands: cargoUpdateCommands(),
           soft: true,
           touches: RUST_DEPENDENCY_FILES,
         },
