@@ -5,6 +5,7 @@
 
 import { refuseANameThatIsNoName, } from './create-the-machine-step.ts';
 import { host, } from './host-commands.ts';
+import { removeRunOwnedNote, } from './the-note-a-suite-leaves-about-its-machine.ts';
 import type { Options, } from './the-options-a-guest-run-names.ts';
 
 //region Destroying the guest
@@ -21,7 +22,7 @@ import type { Options, } from './the-options-a-guest-run-names.ts';
  destroy({ options, });
  ```
  */
-export function destroy(options: Options,): void {
+export async function destroy(options: Options,): Promise<void> {
   // A name that reads as an option would make this ask `mvm destroy --all`, which deletes every machine mvm owns on
   // that backend, so the step refuses one before it starts anything (see `create-the-machine-step.ts`).
   refuseANameThatIsNoName({ name: options.name, },);
@@ -46,6 +47,7 @@ export function destroy(options: Options,): void {
     ],
     log: 'mvm-list-after-destroy.log',
   },);
+  await removeRunOwnedNote({ name: options.name, },);
 }
 
 //endregion Destroying the guest

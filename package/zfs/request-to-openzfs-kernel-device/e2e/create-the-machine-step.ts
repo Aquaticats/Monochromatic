@@ -23,6 +23,13 @@ import {
   machinesListedIn,
 } from './host-commands.ts';
 import { removeWhatAFailedCreateLeft, } from './what-a-failed-create-leaves.ts';
+import {
+  adoptMachineNoteAsRunOwned,
+  markRunOwnedNoteReady,
+  ownerIdentity,
+  type NotedProvider,
+  writeCreatingRunOwnedNote,
+} from './the-note-a-suite-leaves-about-its-machine.ts';
 
 //region Constants
 
@@ -266,7 +273,7 @@ type CreateAttempt = { readonly answer: 'made' } | {
  createTheMachine({ logDir, name: 'gb-r1', backend: GUEST_BACKENDS.ovh, bounds: CREATE_BOUNDS, });
  ```
  */
-export function createTheMachine(machine: MachineToCreate,): void {
+export async function createTheMachine(machine: MachineToCreate,): Promise<void> {
   refuseANameThatIsNoName({ name: machine.name, },);
   /**
    The run's log directory, the name this run asks for and the backend it resolved.
@@ -300,12 +307,42 @@ export function createTheMachine(machine: MachineToCreate,): void {
     );
   }
   /**
+   The process identity the note of this machine names as its owner: the suite's own when a suite started this step.
+   */
+  const owner = await ownerIdentity();
+  /**
+   The concrete provider a note can name, or undefined on `auto`, where `mvm` writes the record and this step adopts it.
+   */
+  const notedProvider: NotedProvider | undefined = (backend.kind === 'auto') ? undefined : backend.kind;
+  if (notedProvider !== undefined)
+    await writeCreatingRunOwnedNote({
+      name,
+      owner,
+      provider: notedProvider,
+    },);
+  /**
    What became of the create: the machine it made, or the failure that stopped it.
    */
   const attempt = attemptTheCreate(machine,);
-  if (attempt.answer === 'made')
+  if (attempt.answer === 'made') {
+    if (notedProvider === undefined)
+      await adoptMachineNoteAsRunOwned({
+        name,
+        owner,
+      },);
+    else
+      await markRunOwnedNoteReady({
+        name,
+        provider: notedProvider,
+      },);
     return;
-  removeWhatAFailedCreateLeft({
+  }
+  if (notedProvider === undefined)
+    await adoptMachineNoteAsRunOwned({
+      name,
+      owner,
+    },);
+  await removeWhatAFailedCreateLeft({
     logDir,
     name,
     backend,

@@ -50,6 +50,17 @@ import {
 import type {
   Options,
 } from './the-options-a-guest-run-names.ts';
+import {
+  ownerIdentity,
+  SUITE_OWNER_IDENTITY_ENV,
+} from './the-note-a-suite-leaves-about-its-machine.ts';
+import {
+  backendForShareOf,
+} from './the-add-suite-guest-share-helpers.ts';
+import {
+  keepTheSuiteEndingItsMachines,
+  suiteMachines,
+} from './the-suite-ends-its-machines-when-stopped.ts';
 
 //region Constants
 
@@ -265,6 +276,29 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     },
   ];
   /**
+   Every machine this suite asks a provider for, so a signal ends them before the suite goes.
+   */
+  const machines = suiteMachines();
+  for (const share of shares)
+    machines.add({
+      name: share.name,
+      backendKind: backendForShareOf({
+        options: {
+          ...options,
+          name: share.name,
+        },
+      },).kind,
+    },);
+  /**
+   The suite's own process identity, which every child step's note names as the owner so a machine outlives the step
+   that made it without its note naming an ended process.
+   */
+  process.env[SUITE_OWNER_IDENTITY_ENV] = JSON.stringify(await ownerIdentity(),);
+  using stopping = keepTheSuiteEndingItsMachines({
+    logDir: options.logDir,
+    machines,
+  },);
+  /**
    The timing lines one per step, kept in a log file as evidence.
    */
   const timings: string[] = [];
@@ -292,8 +326,11 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
    Every guest's result.
    */
   const results = await resultsPromise;
-  for (const result of results)
+  for (const result of results) {
     timings.push(...result.timings,);
+    if ((result.standingMachines ?? []).length === 0)
+      machines.remove(result.log.label,);
+  }
   /**
    The index of the guest that ran the delegated account arm.
    */

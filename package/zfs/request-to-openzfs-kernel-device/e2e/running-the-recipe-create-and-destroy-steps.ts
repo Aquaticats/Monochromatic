@@ -23,6 +23,9 @@ import {
 import type {
   Options,
 } from './the-options-a-guest-run-names.ts';
+import {
+  trackChildProgram,
+} from './the-suite-ends-its-machines-when-stopped.ts';
 
 //region Constants
 
@@ -57,16 +60,12 @@ const LOG_FILE_MODE = 0o600;
  */
 function recipeProgramOptionWords(options: Options,): readonly string[] {
   /**
-   The backend the child program resolves, whose kind word selects it.
-   */
-  const { backend, } = options;
-  /**
    The virtual machine needs the child program forwards.
    */
   const { vmNeeds, } = options;
   return [
     '--backend',
-    backend.kind,
+    options.backend.kind,
     '--name',
     options.name,
     '--log-dir',
@@ -179,6 +178,7 @@ export async function runRecipeStepAsAProgram({
       ],
     },
   );
+  trackChildProgram(child,);
   /**
    What the child's close event carried: its exit status first.
    */
