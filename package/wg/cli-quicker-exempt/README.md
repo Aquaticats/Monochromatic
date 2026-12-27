@@ -39,7 +39,7 @@ A user id with no app slice and a lifecycle command run without root each print 
 </picture>
 </a>
 
-**Known issues**:
+Known issues:
 when the user id has no systemd user manager app slice,
 `list-targets` prints only `error: No such file or directory (os error 2)`,
 naming neither the path nor the user id
