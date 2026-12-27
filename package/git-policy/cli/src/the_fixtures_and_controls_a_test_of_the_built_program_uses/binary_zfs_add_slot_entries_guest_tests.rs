@@ -371,7 +371,7 @@ fn a_removal_whose_requested_head_lost_its_clone_finishes_unforced() {
     if !guest() {
         return;
     }
-    a_removal_of_a_plan_whose_clone_is_gone("slot-gone-requested", HeadWord::Requested);
+    a_removal_of_a_plan_whose_clone_is_gone_finishes("slot-gone-requested", HeadWord::Requested);
 }
 
 #[test]
@@ -379,7 +379,7 @@ fn a_removal_whose_unknown_head_lost_its_clone_finishes_unforced() {
     if !guest() {
         return;
     }
-    a_removal_of_a_plan_whose_clone_is_gone("slot-gone-unknown", HeadWord::Unknown);
+    a_removal_of_a_plan_whose_clone_is_gone_finishes("slot-gone-unknown", HeadWord::Unknown);
 }
 
 #[test]
