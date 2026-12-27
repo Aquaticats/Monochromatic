@@ -13,6 +13,11 @@
 //! expect(removed.status.success()).toBe(true);
 //! ```
 
+use super::super::the_destruction_plan_a_control_plants::{
+    ACloneAPlanNames,
+    APlanAControlPlants,
+    plant,
+};
 use super::{
     Fixture,
     guest,
@@ -77,6 +82,123 @@ fn a_removal_moves_the_files_aside_mounts_the_clone_and_removes_it() {
     );
     assert!(!slot.exists() || !slot.join("notes.txt").exists(), "{said}");
     fixture.clear_one_slot("slot-entries-remove");
+}
+
+#[test]
+fn a_resumed_plan_with_new_work_in_a_remounted_clone_refuses_without_force() {
+    if !guest() {
+        return;
+    }
+    let name: &str = "slot-entries-resumed";
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let added = fixture.run_add(name);
+    assert!(
+        added.status.success(),
+        "the add finishes: {}",
+        String::from_utf8_lossy(added.stderr.as_slice())
+    );
+    assert!(fixture.unmount(name), "the fixture unmounts the clone");
+    let record = fixture.binding(name).expect("the add wrote its binding");
+    let plan = APlanAControlPlants::a_removals_first_write(ACloneAPlanNames {
+        clone_createtxg: record
+            .clone_createtxg
+            .expect("the binding names its creation group"),
+        origin_dataset: record
+            .origin_dataset
+            .clone()
+            .expect("the binding names its origin"),
+        origin_snapshot: record.origin_snapshot.clone(),
+        ..ACloneAPlanNames::a_fixture_clone(
+            fixture.common().as_path(),
+            record.clone_dataset.as_str(),
+            record.clone_guid.expect("the binding names its clone GUID"),
+        )
+    });
+    let plan_path: PathBuf = plant(&plan);
+    assert!(plan_path.exists(), "the plan stands before the Git command");
+    let slot: PathBuf = fixture.slot(name);
+    let status = fixture.run_wrapper_at_with_handler(slot.as_path(), &["status"]);
+    assert!(
+        status.status.success(),
+        "the Git command runs after the mount back: {}",
+        String::from_utf8_lossy(status.stderr.as_slice())
+    );
+    assert!(
+        fixture.mounted_at(slot.as_path()),
+        "the Git command mounted the clone back"
+    );
+    std::fs::write(slot.join("new-work.txt").as_path(), b"work after mount")
+        .expect("a new uncommitted file");
+    let removed = fixture.run_wrapper_at_with_handler(
+        fixture.root.as_path(),
+        &[
+            "worktree",
+            "remove",
+            "--",
+            slot.to_str().expect("a text path"),
+        ],
+    );
+    let said: String = String::from_utf8_lossy(removed.stderr.as_slice()).into_owned();
+    assert_eq!(removed.status.code(), Some(1), "{said}");
+    assert!(
+        said.contains("modified or untracked files"),
+        "the refusal is the cleanliness one: {said}"
+    );
+    assert_eq!(
+        std::fs::read(slot.join("new-work.txt").as_path()).expect("the file stands"),
+        b"work after mount"
+    );
+    fixture.clear_one_slot(name);
+}
+
+#[test]
+fn a_removal_refusing_after_moving_files_aside_names_the_kept_folder() {
+    if !guest() {
+        return;
+    }
+    let name: &str = "slot-entries-refused";
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let added = fixture.run_add(name);
+    assert!(
+        added.status.success(),
+        "the add finishes: {}",
+        String::from_utf8_lossy(added.stderr.as_slice())
+    );
+    let slot: PathBuf = fixture.slot(name);
+    std::fs::write(slot.join("change.txt").as_path(), b"uncommitted work")
+        .expect("a change in the clone");
+    assert!(fixture.unmount(name), "the fixture unmounts the clone");
+    std::fs::write(slot.join("notes.txt").as_path(), b"bare folder file")
+        .expect("a person's file in the bare folder");
+    let removed = fixture.run_wrapper_at_with_handler(
+        fixture.root.as_path(),
+        &[
+            "worktree",
+            "remove",
+            "--",
+            slot.to_str().expect("a text path"),
+        ],
+    );
+    let said: String = String::from_utf8_lossy(removed.stderr.as_slice()).into_owned();
+    assert_eq!(removed.status.code(), Some(1), "{said}");
+    let kept: PathBuf = the_one_kept_folder(&fixture);
+    assert!(
+        said.contains(kept.to_string_lossy().as_ref()),
+        "the refusal names the kept folder: {said}"
+    );
+    assert_eq!(
+        std::fs::read(kept.join("notes.txt").as_path()).expect("the moved file is kept"),
+        b"bare folder file"
+    );
+    assert_eq!(
+        std::fs::read(slot.join("change.txt").as_path()).expect("the clone's change stands"),
+        b"uncommitted work"
+    );
+    fixture.clear_one_slot(name);
 }
 
 #[test]

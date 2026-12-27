@@ -37,6 +37,7 @@ struct StandIn {
     device_after: Option<u64>,
     cwd_on_mounted_device: bool,
     owner: Option<BusyOwner>,
+    plan_refusal: bool,
     request_fails: bool,
     enter_fails: bool,
     requested: Rc<RefCell<bool>>,
@@ -70,6 +71,18 @@ impl UnmountedCloneSeams for StandIn {
         _slot: &str,
     ) -> Result<Option<BusyOwner>, String> {
         return Ok(self.owner.clone());
+    }
+
+    fn take_out_a_standing_plan(
+        &self,
+        _common_dir: &Path,
+        _slot: &str,
+        _record: &BindingRecord,
+    ) -> Result<crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_plan_it_leaves::PlanWithoutLoss, String>{
+        if self.plan_refusal {
+            return Err(String::from("a destruction plan records a loss and stays"));
+        }
+        return Ok(crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_plan_it_leaves::PlanWithoutLoss::Absent);
     }
 
     fn request_mount_back(
@@ -125,6 +138,7 @@ fn a_mounted_clone_runs_as_usual_and_asks_for_nothing() {
 
         cwd_on_mounted_device: true,
         owner: None,
+        plan_refusal: false,
         request_fails: false,
         enter_fails: false,
         requested: Rc::clone(&requested),
@@ -159,6 +173,7 @@ fn an_unmounted_clone_beside_a_live_removal_is_refused_in_one_line() {
         device_after: None,
 
         cwd_on_mounted_device: true,
+        plan_refusal: false,
         owner: Some(BusyOwner {
             pid: 77,
             path: common.join("topic.claim.1"),
@@ -207,6 +222,7 @@ fn an_unmounted_clone_asks_for_the_mount_and_enters_the_mounted_folder() {
 
         cwd_on_mounted_device: true,
         owner: None,
+        plan_refusal: false,
         request_fails: false,
         enter_fails: false,
         requested: Rc::clone(&requested),
@@ -242,6 +258,7 @@ fn a_command_outside_the_slot_asks_for_the_mount_and_stays_where_it_is() {
 
         cwd_on_mounted_device: true,
         owner: None,
+        plan_refusal: false,
         request_fails: false,
         enter_fails: false,
         requested: Rc::clone(&requested),
@@ -277,6 +294,7 @@ fn a_mount_that_does_not_come_back_is_refused_in_one_line() {
 
         cwd_on_mounted_device: true,
         owner: None,
+        plan_refusal: false,
         request_fails: true,
         enter_fails: false,
         requested: Rc::clone(&requested),
@@ -297,6 +315,38 @@ fn a_mount_that_does_not_come_back_is_refused_in_one_line() {
     assert!(line.contains("no file is lost"), "{line}");
     assert!(line.contains("Type the same command again"), "{line}");
     assert!(entered.borrow().is_none(), "no folder is entered");
+    remove(root.as_path());
+}
+
+/// A plan that cannot be taken out of effect refuses the mount back without asking for it.
+#[test]
+fn a_plan_that_records_a_loss_refuses_the_mount_back() {
+    let (common, slot, root, record) = a_case(plan - loss);
+    let requested = Rc::new(RefCell::new(false));
+    let entered = Rc::new(RefCell::new(None));
+    let seams: StandIn = StandIn {
+        device_before: None,
+        device_after: Some(7),
+        cwd_on_mounted_device: true,
+        owner: None,
+        plan_refusal: true,
+        request_fails: false,
+        enter_fails: false,
+        requested: Rc::clone(&requested),
+        entered: Rc::clone(&entered),
+    };
+    let Standing::Refused(line): Standing = standing_at_an_unmounted_clone(
+        common.as_path(),
+        "topic",
+        &record,
+        slot.as_path(),
+        Some(slot.as_path()),
+        &seams,
+    ) else {
+        panic!("a plan that records a loss refuses the mount back");
+    };
+    assert!(line.contains("a destruction plan records a loss"), "{line}");
+    assert!(!*requested.borrow(), "no mount is requested");
     remove(root.as_path());
 }
 

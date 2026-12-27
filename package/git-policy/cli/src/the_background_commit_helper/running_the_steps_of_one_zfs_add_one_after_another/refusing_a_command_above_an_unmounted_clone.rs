@@ -73,6 +73,13 @@ pub(super) trait UnmountedCloneSeams {
         common_dir: &Path,
         slot: &str,
     ) -> Result<Option<BusyOwner>, String>;
+    /// Take a standing plan that witnessed nothing out of effect before the mount.
+    fn take_out_a_standing_plan(
+        &self,
+        common_dir: &Path,
+        slot: &str,
+        record: &BindingRecord,
+    ) -> Result<crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_plan_it_leaves::PlanWithoutLoss, String>;
     /// Ask the root handler for the mount back and wait with its bound.
     fn request_mount_back(
         &self,
@@ -131,6 +138,31 @@ impl UnmountedCloneSeams for LiveTheUnmountedClone {
             claim_prefix(slot).as_os_str(),
         )
         .map_err(|error| return format!("{error:?}"));
+    }
+
+    fn take_out_a_standing_plan(
+        &self,
+        common_dir: &Path,
+        slot: &str,
+        record: &BindingRecord,
+    ) -> Result<crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_plan_it_leaves::PlanWithoutLoss, String>{
+        use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_plan_it_leaves::{
+            PlanWithoutLoss,
+            take_out_a_plan_that_witnessed_nothing,
+        };
+        use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::take_the_removals_claim;
+        let Some(clone_guid) = record.clone_guid else {
+            return Err(String::from("the record names no clone GUID"));
+        };
+        let _claim =
+            take_the_removals_claim(common_dir, slot).map_err(|stop| return stop.message())?;
+        let outcome = take_out_a_plan_that_witnessed_nothing(common_dir, clone_guid)?;
+        if outcome == PlanWithoutLoss::Kept {
+            return Err(format!(
+                "a destruction plan for this clone records a lost snapshot and still stands, so this command does not mount the clone back over the bare folder; from the main checkout run `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` to mount it back and inspect it, or finish the removal"
+            ));
+        }
+        return Ok(outcome);
     }
 
     fn request_mount_back(
@@ -326,6 +358,15 @@ pub(super) fn standing_at_an_unmounted_clone<S: UnmountedCloneSeams>(
             main,
             Some(live.pid),
             None,
+        ));
+    }
+    if let Err(reason) = seams.take_out_a_standing_plan(common_dir, slot, record) {
+        return Standing::Refused(not_mounted_line(
+            record,
+            slot_path,
+            main,
+            None,
+            Some(reason.as_str()),
         ));
     }
     if let Err(reason) = seams.request_mount_back(common_dir, record, slot_path) {

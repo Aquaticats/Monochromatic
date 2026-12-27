@@ -24,6 +24,8 @@
 
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_refusal::CancelRefusal;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::read_an_existing_plan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::{
     HeadWord,
@@ -132,6 +134,61 @@ pub fn the_plan_a_cancellation_leaves(
             path,
             said: error.to_string(),
         }),
+    };
+}
+
+/// What:
+///  What happened to the plan a clone's mount-back found standing.
+/// Why:
+///  A plan that witnessed nothing is taken out of effect so a later removal starts fresh,
+///  while a plan that records a loss is the loss record and is never removed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PlanWithoutLoss = 'absent' | 'removed' | 'kept';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum PlanWithoutLoss {
+    /// No plan stood for this clone.
+    Absent,
+    /// A plan that witnessed nothing was removed.
+    Removed,
+    /// A plan that records a loss stands and is kept.
+    Kept,
+}
+
+/// What:
+///  Take a plan that witnessed nothing out of effect before a clone is mounted back.
+/// Why:
+///  A removal killed after its unmount leaves an all-planned plan;
+///  mounting the clone back over it would let a later unforced removal skip Git's cleanliness reading,
+///  so the plan leaves first and the later removal starts fresh.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const outcome = take_out_a_plan_that_witnessed_nothing(commonDir, cloneGuid);
+/// ```
+pub(crate) fn take_out_a_plan_that_witnessed_nothing(
+    common_dir: &Path,
+    clone_guid: DatasetGuid,
+) -> Result<PlanWithoutLoss, String> {
+    let path: PathBuf = plans_folder(common_dir).join(clone_guid.file_name());
+    let plan: Option<DestructionPlan> = match read_an_existing_plan(common_dir, clone_guid) {
+        Ok(plan) => plan,
+        Err(refusal) => return Err(refusal.message(path.as_path())),
+    };
+    let Some(standing) = plan else {
+        return Ok(PlanWithoutLoss::Absent);
+    };
+    if standing.head != HeadWord::Present || !every_line_is_planned(&standing) {
+        return Ok(PlanWithoutLoss::Kept);
+    }
+    return match std::fs::remove_file(path.as_path()) {
+        Ok(()) => Ok(PlanWithoutLoss::Removed),
+        Err(error) => Err(format!(
+            "the plan at {} that witnessed nothing could not be removed ({error})",
+            path.display()
+        )),
     };
 }
 

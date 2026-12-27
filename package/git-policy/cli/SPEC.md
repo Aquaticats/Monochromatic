@@ -8392,9 +8392,16 @@ and `README.md`'s passage says the same in a person's words):
 - No force refuses Git's cleanliness refusal and the two states the answers added,
   and it refuses the removal of a clone unmounted from its slot,
   because nothing reads whether that clone's worktree holds changes;
-  that refusal names the one force that passes it,
-  and a removal that resumes its own plan goes on,
-  because its first run read the clone while it was mounted.
+  that refusal names the one force that passes it.
+  A removal that resumes its own plan runs Git's cleanliness reading whenever the clone is mounted at its slot,
+  plan or no plan,
+  because a Git command can mount a clone back after an earlier removal was killed.
+  An unmounted resume goes on only when the plan witnessed nothing;
+  a plan that records a loss does not resume while its clone is unmounted,
+  because a cancellation may have mounted the clone back over that plan.
+  Whoever mounts a clone back takes a plan that witnessed nothing out of effect first under the slot's claim,
+  and refuses to mount one that records a loss,
+  so a later removal starts fresh or stays refused.
 - Every other refusal of this removal refuses at every count:
   the three of 2026-11-26,
   which are a mount no record names,
@@ -8922,6 +8929,14 @@ and the removal's command path asks the same reversal at its stop points through
   and reports that folder's path in its answer.
   The move is one rename on one filesystem:
   when the kept folder cannot stand on the slot's filesystem nothing is moved and the message says so.
+  The kept folder carries a kept trash manifest with no recorded entries,
+  so the scan on Git commands stays silent about it,
+  the trash service never empties it,
+  and `doctor` names it once as files to keep or remove.
+  Both commands take the slot's claim before moving any entry,
+  so two commands or a command and the service cannot move and mount beside each other.
+  A refusal after the entries moved aside names the kept folder,
+  and the removal goes on only when the slot reads as a mounted managed clone after the mount request answered.
   The kept folder carries a kept trash manifest with no recorded entries,
   so the scan on Git commands stays silent about it,
   the trash service never empties it,
