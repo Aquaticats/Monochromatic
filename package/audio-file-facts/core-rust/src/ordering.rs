@@ -26,6 +26,7 @@ use crate::tag_gathering::{
 use crate::words::{
     average_bit_rate,
     bit_depth_text,
+    bit_rate_bits_text,
     channels_text,
     format_time,
     frequency_text,
@@ -83,9 +84,20 @@ pub fn ordered_groups(
     match facts {
         Some(present) => {
             let prepared = &present.prepared;
+            let duration_secs = duration_of(Some(present), app);
+            let (sound_bit_rate, file_bit_rate) = bit_rates(Some(present), app, duration_secs);
             push_if_rows(&mut groups, "", prepared.recording.clone());
-            groups.push(sound_group(Some(present), app));
-            groups.push(file_group(app, &prepared.file_rows));
+            groups.push(sound_group(
+                Some(present),
+                app,
+                duration_secs,
+                &sound_bit_rate,
+            ));
+            groups.push(file_group(
+                app,
+                &prepared.file_rows,
+                file_bit_rate.as_deref(),
+            ));
             push_if_rows(&mut groups, PEOPLE_HEADING, prepared.people.clone());
             push_if_rows(&mut groups, RELEASE_HEADING, prepared.release.clone());
             push_if_rows(&mut groups, LEVELS_HEADING, prepared.levels.clone());
@@ -95,8 +107,10 @@ pub fn ordered_groups(
             push_if_rows(&mut groups, OTHER_HEADING, prepared.other.clone());
         }
         None => {
-            groups.push(sound_group(None, app));
-            groups.push(file_group(app, &[]));
+            let duration_secs = duration_of(None, app);
+            let (sound_bit_rate, file_bit_rate) = bit_rates(None, app, duration_secs);
+            groups.push(sound_group(None, app, duration_secs, &sound_bit_rate));
+            groups.push(file_group(app, &[], file_bit_rate.as_deref()));
         }
     }
     return groups;
@@ -117,32 +131,54 @@ fn push_if_rows(
     });
 }
 
-/// Builds the Sound group;
-/// empty fields say Unknown.
-fn sound_group(
+/// The duration the Sound rows show:
+/// the app's own when present,
+/// else the file's.
+fn duration_of(
     facts: Option<&AudioFileFacts>,
     app: &KnownByTheApp,
-) -> FactGroup {
-    let mut rows: Vec<FactRow> = Vec::new();
-    let mut duration_secs = app.duration_secs;
-    if duration_secs.is_none() {
-        duration_secs = match facts {
-            Some(present) => present.duration_secs,
+) -> Option<f64> {
+    if app.duration_secs.is_some() {
+        return app.duration_secs;
+    }
+    return match facts {
+        Some(present) => present.duration_secs,
+        None => None,
+    };
+}
+
+/// The Sound group's bit rate and the File group's row with the whole file's rate for a moving picture.
+fn bit_rates(
+    facts: Option<&AudioFileFacts>,
+    app: &KnownByTheApp,
+    duration_secs: Option<f64>,
+) -> (String, Option<String>) {
+    let mut moving_picture = false;
+    if let Some(present) = facts {
+        moving_picture = present.has_moving_picture;
+    }
+    if moving_picture {
+        let known_sound_rate = match facts {
+            Some(present) => present.sound_bit_rate_bps,
             None => None,
         };
+        if let Some(bits_per_second) = known_sound_rate {
+            let text = match bit_rate_bits_text(bits_per_second) {
+                Some(text) => text,
+                None => "Unknown".to_string(),
+            };
+            return (text, None);
+        }
+        let file_rate = match (app.size_bytes, duration_secs) {
+            (Some(size_bytes), Some(seconds)) => average_bit_rate(size_bytes, seconds),
+            _ => None,
+        };
+        let file_text = match file_rate {
+            Some(text) => text,
+            None => "Unknown".to_string(),
+        };
+        return ("Unknown".to_string(), Some(file_text));
     }
-    let format_value = match facts {
-        Some(present) if !present.format_name.is_empty() => match present.bits_per_sample {
-            Some(bits) => format!(
-                "{}, {}",
-                present.format_name,
-                bit_depth_text(bits, present.float_bits)
-            ),
-            None => present.format_name.clone(),
-        },
-        _ => "Unknown".to_string(),
-    };
-    rows.push(simple_row("Format", &format_value));
     let bit_rate = match (app.size_bytes, duration_secs) {
         (Some(size_bytes), Some(seconds)) => {
             let mut picture_bytes: usize = 0;
@@ -156,11 +192,35 @@ fn sound_group(
         }
         _ => None,
     };
-    let bit_rate_text = match bit_rate {
+    let text = match bit_rate {
         Some(text) => text,
         None => "Unknown".to_string(),
     };
-    rows.push(simple_row("Bit rate", &bit_rate_text));
+    return (text, None);
+}
+
+/// Builds the Sound group;
+/// empty fields say Unknown.
+fn sound_group(
+    facts: Option<&AudioFileFacts>,
+    app: &KnownByTheApp,
+    duration_secs: Option<f64>,
+    bit_rate_text: &str,
+) -> FactGroup {
+    let mut rows: Vec<FactRow> = Vec::new();
+    let format_value = match facts {
+        Some(present) if !present.format_name.is_empty() => match present.bits_per_sample {
+            Some(bits) => format!(
+                "{}, {}",
+                present.format_name,
+                bit_depth_text(bits, present.float_bits)
+            ),
+            None => present.format_name.clone(),
+        },
+        _ => "Unknown".to_string(),
+    };
+    rows.push(simple_row("Format", &format_value));
+    rows.push(simple_row("Bit rate", bit_rate_text));
     let sample_rate = match facts {
         Some(present) => present.sample_rate,
         None => None,
@@ -197,6 +257,7 @@ fn sound_group(
 fn file_group(
     app: &KnownByTheApp,
     file_rows: &[FactRow],
+    bit_rate_with_the_picture: Option<&str>,
 ) -> FactGroup {
     let mut rows: Vec<FactRow> = Vec::new();
     let size_value = match app.size_bytes {
@@ -204,6 +265,9 @@ fn file_group(
         None => "Unknown".to_string(),
     };
     rows.push(simple_row("File size", &size_value));
+    if let Some(rate) = bit_rate_with_the_picture {
+        rows.push(simple_row("Bit rate with the picture", rate));
+    }
     rows.push(simple_row(
         "Modified",
         app.modified.as_deref().unwrap_or("Unknown"),

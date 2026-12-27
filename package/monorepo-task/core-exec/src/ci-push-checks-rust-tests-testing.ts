@@ -23,7 +23,10 @@ export {
   crateLegNeedsOf,
   prerequisiteTasksOf,
 } from './ci-push-checks-rust-tests-leg-needs.ts';
-export { CRATE_TEST_MILLISECONDS, } from './ci-push-checks-rust-tests-times.data.ts';
+export {
+  CRATE_TEST_MILLISECONDS,
+  DEFAULT_CRATE_TEST_MILLISECONDS,
+} from './ci-push-checks-rust-tests-times.data.ts';
 export {
   startOrderOf,
   testCrates,
@@ -41,9 +44,16 @@ export {
 export { stepsNeededBy, } from './ci-push-checks-package-tests-runner-needs.ts';
 export { rustTestsSampleOf, } from './ci-push-checks-rust-sample.ts';
 export {
+  RUST_TESTS_TIMES_FASTER_ON_NAMESPACE,
   rustTestsShardFoldersOf,
   rustTestsShardMatrixOf,
 } from './ci-push-checks-rust-tests-shards.ts';
+export {
+  MOST_NAMESPACE_LEGS,
+  namespaceMachineCountOf,
+  SECOND_MACHINE_MILLISECONDS,
+  takesNamespaceMachine,
+} from './ci-push-checks-where-the-rust-jobs-run.ts';
 export {
   foldersTestedByOtherChecks,
   targetsReaderOf,

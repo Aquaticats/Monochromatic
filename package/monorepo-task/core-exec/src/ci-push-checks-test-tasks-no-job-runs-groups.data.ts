@@ -190,7 +190,7 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
   {
     reason: 'runs only what its arguments select, so a job has nothing to give it',
     tasks: [
-      '//package/{cargo-shadow/cli,chromapm/cli,pnpm-shadow/cli,podman-shadow/cli}:test.filter',
+      '//package/{cargo-shadow/cli,chromapm/cli,pnpm-shadow/cli,podman-shadow/cli,secret-store/cli}:test.filter',
       '//package/git-policy/*:test.selected',
       '//package/mutation-test/cli-cargo-mutants:rust.test.selected',
     ],

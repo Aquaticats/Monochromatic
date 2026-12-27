@@ -97,6 +97,12 @@ Root: HKCU; Subkey: "Software\Classes\.m4b\OpenWithProgids"; ValueType: string; 
 Root: HKCU; Subkey: "Software\Monochromatic\MusicPlayer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".m4b"; ValueData: "Monochromatic.MusicPlayer.Song"
 Root: HKCU; Subkey: "Software\Classes\.mp4\OpenWithProgids"; ValueType: string; ValueName: "Monochromatic.MusicPlayer.Song"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Monochromatic\MusicPlayer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".mp4"; ValueData: "Monochromatic.MusicPlayer.Song"
+Root: HKCU; Subkey: "Software\Classes\.webm\OpenWithProgids"; ValueType: string; ValueName: "Monochromatic.MusicPlayer.Song"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Monochromatic\MusicPlayer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".webm"; ValueData: "Monochromatic.MusicPlayer.Song"
+Root: HKCU; Subkey: "Software\Classes\.mkv\OpenWithProgids"; ValueType: string; ValueName: "Monochromatic.MusicPlayer.Song"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Monochromatic\MusicPlayer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".mkv"; ValueData: "Monochromatic.MusicPlayer.Song"
+Root: HKCU; Subkey: "Software\Classes\.mka\OpenWithProgids"; ValueType: string; ValueName: "Monochromatic.MusicPlayer.Song"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Monochromatic\MusicPlayer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".mka"; ValueData: "Monochromatic.MusicPlayer.Song"
 Root: HKCU; Subkey: "Software\Classes\.aac\OpenWithProgids"; ValueType: string; ValueName: "Monochromatic.MusicPlayer.Song"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Monochromatic\MusicPlayer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".aac"; ValueData: "Monochromatic.MusicPlayer.Song"
 Root: HKCU; Subkey: "Software\Classes\.aiff\OpenWithProgids"; ValueType: string; ValueName: "Monochromatic.MusicPlayer.Song"; ValueData: ""; Flags: uninsdeletevalue
