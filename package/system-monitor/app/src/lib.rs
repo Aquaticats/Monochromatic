@@ -71,6 +71,8 @@
 //! - `what_the_pointer_does.rs`:
 //!   clicks,
 //!   drags and boxes
+//! - `words_for_hidden_graphs.rs`:
+//!   the sentence about graphs that were hidden
 //! - `what_the_menu_does.rs`:
 //!   the commands for selected graphs
 //! - `what_a_key_does.rs`:
@@ -233,6 +235,8 @@ mod window_page;
 mod window_settings;
 /// The state with the rows the window follows.
 mod window_state;
+/// The sentence about graphs that were hidden.
+mod words_for_hidden_graphs;
 
 // `pub use` hands an item on under this crate's own name, like `export { ... } from`.
 /// What the command line can ask for.

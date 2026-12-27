@@ -285,17 +285,31 @@ fn put(
     );
 }
 
+/// What the kernel calls the clock speed of a graphics card's memory.
+const MEMORY_CLOCK: &str = "mclk";
+
 /// What:
 ///     The graph a kind of sensor starts in.
+/// Why:
+///     The memory of a graphics card stays at its highest clock speed for hours,
+///     and a graph shows only the limit that is closest.
+///     In one graph with the core it would hide how close the core is to its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const firstGraph = ({ chip, unit, label }: { chip: Chip; unit: Unit; label?: string }): FirstGraph => ...;
+/// ```
 fn first_graph(
     chip: &Chip,
     unit: Unit,
+    label: Option<&str>,
 ) -> FirstGraph {
     let (what, title, shows) = match unit {
         // Most graphs are too small for the whole word.
         Unit::Celsius => ("temperature", "temp", Shows::Temperature),
         Unit::TurnsPerMinute => ("fan", "fans", Shows::Fan),
         Unit::Watts => ("power", "power", Shows::Power),
+        _ if label == Some(MEMORY_CLOCK) => ("memory clock", "mem clock", Shows::MemoryClock),
         _ => ("clock", "clock", Shows::Clock),
     };
     return FirstGraph {
@@ -325,7 +339,7 @@ fn sensor_name(
     };
     return match text.as_str() {
         "sclk" => "Core".to_string(),
-        "mclk" => "Memory".to_string(),
+        MEMORY_CLOCK => "Memory".to_string(),
         "mem" => "Memory".to_string(),
         "edge" => "Edge".to_string(),
         "junction" => "Hottest spot".to_string(),
@@ -372,6 +386,7 @@ fn sensors_of(
             }
             let label: Option<String> =
                 text_in(&folder.join(format!("{}{number}_label", kind.prefix)));
+            let graph: FirstGraph = first_graph(chip, kind.unit, label.as_deref());
             found.push(Sensor {
                 file,
                 divide: kind.divide,
@@ -398,7 +413,7 @@ fn sensors_of(
                     shares_of_the_whole: 1,
                     is_used_space: false,
                     is_headline: false,
-                    first_graph: first_graph(chip, kind.unit),
+                    first_graph: graph,
                 },
             });
         }

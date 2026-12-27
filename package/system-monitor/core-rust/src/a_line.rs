@@ -200,6 +200,8 @@ pub enum Shows {
     Temperature,
     /// Its clock speed.
     Clock,
+    /// The clock speed of the memory on it.
+    MemoryClock,
     /// Its power.
     Power,
     /// Its fans.
