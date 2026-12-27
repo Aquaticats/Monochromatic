@@ -141,6 +141,7 @@ fn stays_kept_words(
     after_earlier: bool,
 ) -> String {
     let reference: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_scratch_ref_names_and_values::scratch_ref(held.seq);
+    let operand_reference: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(reference.as_bytes());
     let record: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::path_of(held.git_dir.as_path(), held.seq).display().to_string();
     let place: &str = if after_earlier {
         "it does not land after the earlier held commit of this branch by itself"
@@ -148,7 +149,7 @@ fn stays_kept_words(
         "it does not land by itself if the branch moves"
     };
     return format!(
-        "the commit {commit} is kept and stays kept while the branch moves: the settlement does not carry its change onto a moved branch, so {place}; it is kept at `{reference}`. After the branch has moved, land it with: git merge `{reference}`, then remove the record at `{record}`"
+        "the commit {commit} is kept and stays kept while the branch moves: the settlement does not carry its change onto a moved branch, so {place}; it is kept at `{reference}`. After the branch has moved, land it with `git merge {operand_reference}`, then remove the record at `{record}`"
     );
 }
 

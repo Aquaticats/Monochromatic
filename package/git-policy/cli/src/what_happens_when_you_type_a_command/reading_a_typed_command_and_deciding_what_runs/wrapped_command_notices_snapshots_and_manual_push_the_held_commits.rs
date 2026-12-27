@@ -254,12 +254,6 @@ pub(super) fn held_push_lines(
     context: &GitContext,
     cwd: &Path,
 ) -> crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_push_notices::HeldSaid{
-    let mut waker = crate::the_background_commit_helper::landing_commits::held_commit_push_release::PushWaker::Service(context);
-    crate::the_background_commit_helper::landing_commits::held_commit_push_release::release_pushes_settled_on_branch(
-        context,
-        git_dir,
-        &mut waker,
-    );
     let record: GitRemoteRecord<'_> = GitRemoteRecord {
         context,
         cwd,

@@ -501,7 +501,7 @@ fn a_signed_merge_conclusion_is_landed_by_typing_git_merge_of_its_kept_ref() {
     let held = held_record_of(scene.repo.as_path());
     let kept: String = git_policy_cli::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::kept_reference(held.seq);
     assert!(
-        said.contains(format!("git merge `{kept}`").as_str()),
+        said.contains(format!("git merge -- {kept}").as_str()),
         "the held answer names git merge of the kept ref: {said}"
     );
     end_every_service(&mut scene);
@@ -514,7 +514,7 @@ fn a_signed_merge_conclusion_is_landed_by_typing_git_merge_of_its_kept_ref() {
         &["commit", "--quiet", "--message=another session"],
     );
     std::fs::remove_file(lock.as_path()).expect("the lock goes");
-    let (merge_code, merge_said) = command(&scene, &["merge", kept.as_str()]);
+    let (merge_code, merge_said) = command(&scene, &["merge", "--", kept.as_str()]);
     assert_eq!(
         merge_code,
         Some(0),

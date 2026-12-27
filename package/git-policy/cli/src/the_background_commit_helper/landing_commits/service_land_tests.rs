@@ -5635,7 +5635,7 @@ fn a_merge_conclusion_held_behind_a_commit_is_told_it_stays_kept() {
         "the held answer does not promise the merge conclusion lands after the earlier commit: {words}"
     );
     assert!(
-        words.contains("git merge `refs/cli-git/kept/2`"),
+        words.contains("git merge -- refs/cli-git/kept/2"),
         "the held answer names the command that lands it: {words}"
     );
     std::fs::remove_file(lock.as_path()).expect("lock goes");
