@@ -1601,8 +1601,8 @@ The design's [After the first publish only][design-after-first-publish] section 
     `--mirrors-only` leaves out the two assertions only the origin can pass,
     because neither of these names is the origin,
     and `dig` still answers CloudFront's addresses.
-    A failure here costs only the two AWS names;
-    the design's [After the first publish only][design-after-first-publish] section gives what they still answer.
+    Both AWS names answer from their old origin until this step,
+    so a failure here costs those two names only.
 
 #### Step 18. Fastly: move `fastly.aquati.cat` to the Compute service
 

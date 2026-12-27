@@ -1971,8 +1971,8 @@ and the owner's own `publish:verify` in step 19 is the check that closes it.
 ### The build release, and why it is not in this repository
 
 This repository has immutable releases on,
-and "latest" here is whichever package release was made last,
-so no release here can gain or replace files;
+so no release here can gain or replace files,
+and "latest" here is whichever package release was made last;
 [Decisions of the ninth round, on where the server reads builds][decision-ninth]
 records the measurements and the decision.
 The build goes to `Aquaticats/aquati.cat-builds`,
