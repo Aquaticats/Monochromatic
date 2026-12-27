@@ -24,7 +24,7 @@ import { MACOS_GUEST_HELPER_RUN_SWIFT_SOURCE, } from './macos-guest-virtualizati
 
  It is built and signed ad hoc with the virtualization entitlement on the Mac.
  */
-export const MACOS_GUEST_HELPER_SWIFT_SOURCE = `import AppKit
+export const MACOS_GUEST_HELPER_SWIFT_SOURCE: string = `import AppKit
 import CoreGraphics
 import Foundation
 import Virtualization

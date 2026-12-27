@@ -15,7 +15,7 @@
 
  It is placed inside `MACOS_GUEST_HELPER_SWIFT_SOURCE`.
  */
-export const MACOS_GUEST_HELPER_RUN_SWIFT_SOURCE = `func runBundle(bundle: URL, deadlineEpoch: Double?) {
+export const MACOS_GUEST_HELPER_RUN_SWIFT_SOURCE: string = `func runBundle(bundle: URL, deadlineEpoch: Double?) {
     do {
         let config = try configurationForBundle(bundle)
         let vm = VZVirtualMachine(configuration: config)
