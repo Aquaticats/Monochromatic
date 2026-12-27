@@ -434,9 +434,11 @@ __chromapm_prompt_hook() {
 # }
 # ```
 if [[ $(type -t cd) != function ]]; then
+  # What: hands every argument to the builtin exactly as typed.
+  # Why: `cd -P`, `cd -L`, `pushd -n` and `popd -n` are options, and a prepended `--` turns them into folder names.
   cd() {
     local status=0
-    builtin cd -- "$@" || status=$?
+    builtin cd "$@" || status=$?
     if [[ $status -eq 0 ]]; then
       __chromapm_refresh
     fi
@@ -444,7 +446,7 @@ if [[ $(type -t cd) != function ]]; then
   }
   pushd() {
     local status=0
-    builtin pushd -- "$@" || status=$?
+    builtin pushd "$@" || status=$?
     if [[ $status -eq 0 ]]; then
       __chromapm_refresh
     fi
@@ -452,7 +454,7 @@ if [[ $(type -t cd) != function ]]; then
   }
   popd() {
     local status=0
-    builtin popd -- "$@" || status=$?
+    builtin popd "$@" || status=$?
     if [[ $status -eq 0 ]]; then
       __chromapm_refresh
     fi

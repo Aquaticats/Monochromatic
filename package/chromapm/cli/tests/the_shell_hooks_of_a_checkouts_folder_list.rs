@@ -1351,3 +1351,62 @@ fn agent_shadow_folders_already_on_path_still_stand_first() {
         );
     }
 }
+
+/// What:
+/// bash keeps the option meaning of `cd -P`,
+/// `cd -L`,
+/// `pushd -n` and `popd -n` through the hook.
+/// Why:
+/// Handing the typed words to the builtin unchanged keeps an option from becoming a folder name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(output).toContain('@@CD_P_OK');
+/// expect(output).toContain('@@PUSHD_N_OK');
+/// ```
+#[test]
+fn bash_cd_and_pushd_hand_on_the_persons_options() {
+    let fixture = shell_hooks::fixture("scripts\n", true);
+    let project: String = fixture.project.display().to_string();
+    let outside: String = fixture.outside.display().to_string();
+    let commands: String = format!(
+        "cd -P {project} && project-tool && echo \"@@\"CD_P_OK\n\
+         cd {outside}\n\
+         cd -L {project} && project-tool && echo \"@@\"CD_L_OK\n\
+         cd {outside}\n\
+         pushd -n {project} > /dev/null && echo \"@@\"PUSHD_N_OK\n\
+         echo \"@@\"PUSHD_PWD:$PWD\n\
+         popd -n > /dev/null && echo \"@@\"POPD_N_OK\n\
+         echo \"@@\"POPD_PWD:$PWD\n"
+    );
+    let output: String = shell_hooks::run_shell(&fixture, "bash", &[], "", &commands);
+    assert!(
+        output.contains("@@CD_P_OK"),
+        "cd -P did not reach the builtin with its option:\n{output}"
+    );
+    assert!(
+        output.contains("@@CD_L_OK"),
+        "cd -L did not reach the builtin with its option:\n{output}"
+    );
+    assert_eq!(
+        output.matches("@@TOOL:project").count(),
+        2,
+        "the checkout's folder did not follow both `cd` options:\n{output}"
+    );
+    assert!(
+        output.contains("@@PUSHD_N_OK"),
+        "pushd -n did not reach the builtin with its option:\n{output}"
+    );
+    assert!(
+        output.contains(&format!("@@PUSHD_PWD:{outside}")),
+        "pushd -n changed the folder:\n{output}"
+    );
+    assert!(
+        output.contains("@@POPD_N_OK"),
+        "popd -n did not reach the builtin with its option:\n{output}"
+    );
+    assert!(
+        output.contains(&format!("@@POPD_PWD:{outside}")),
+        "popd -n changed the folder:\n{output}"
+    );
+}
