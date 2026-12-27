@@ -253,11 +253,10 @@ fn plan(
     let &last = blocks.last()?;
     let mut first = last;
     let mut topics = Vec::new();
-    let report;
-    if doc.kind(last) == Kind::List {
+    let report = if doc.kind(last) == Kind::List {
         topics = bullets(doc, last, reports)?;
         let &item = doc.children(last).first()?;
-        report = *reports.get(doc.children(item).first()?)?;
+        *reports.get(doc.children(item).first()?)?
     } else {
         // Walk backwards so an unmatched body stops the run instead of being captured by it.
         let mut remaining = blocks;
@@ -291,8 +290,8 @@ fn plan(
             topics.push(entry);
         }
         topics.reverse();
-        report = *reports.get(&first)?;
-    }
+        *reports.get(&first)?
+    };
     if topics.is_empty() {
         return None;
     }

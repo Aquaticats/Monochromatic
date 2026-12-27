@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-27 08:39 (UTC-05:00).
+State of 2026-12-27 08:56 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -94,15 +94,10 @@ and 4 lost their mend in a later change.
 - The next alpha,
   0.2.1-alpha.5,
   landed on `main` on 2026-12-27 at 08:30 (`a713cd033ab`);
-  its release run (52115884270) was stopped before it built anything:
-  on Android the arrow keys could not leave 0% or 100% of the volume slider.
-  The keys count whole percentages since `f0ab70033bb` on that branch.
-  - Before the release starts again:
-    the slider's tests with and without that change,
-    the style checks and a round with the keys on the emulator.
-    Then merge the branch and dispatch once from `main`
-    ("Dispatch once" in the [release runbook](../runbook/release-the-music-player.md)),
-    because an unchanged version starts no run by itself.
+  its first release run was stopped before it built anything,
+  because on Android the arrow keys could not leave 0% or 100% of the volume slider.
+  With that mended (`6f1ffbdd69c`) it was dispatched once from `main` at 08:54:
+  [52118643123](https://github.com/Aquaticats/Monochromatic/actions/runs/52118643123).
   - It holds WebM and Matroska in both apps and the installed FFmpeg for files Symphonia refuses
     ([D190](../../package/music-player/design/decisions.md)),
     the song after a hard stop (D192),
@@ -122,8 +117,10 @@ and 4 lost their mend in a later change.
   - Also checked before it landed:
     Linux and Android in full on its last code,
     the slider of both apps used by hand
-    (the emulator found two faults at the ends of the Android slider and one for screen readers;
-    all are mended),
+    (the emulator found three faults at the ends of the Android slider and one for screen readers;
+    all are mended;
+    the steps a screen reader makes were not tried there,
+    only in the unit tests),
     and [the sound of the desktop slider](../audit/music-player-the-sound-of-the-desktop-volume-slider.md).
     Its pictures were shown to the owner at 08:14.
   - Then:

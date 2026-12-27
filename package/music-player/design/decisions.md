@@ -6928,6 +6928,8 @@ This is **written by Claude**:
   where the handle stays a little behind the finger,
   and there the right end counts the same way as 100%:
   only then does the player sound as it did without the slider.
+  The arrow keys count percentages and not places on the bar;
+  otherwise their small step would end in the same piece again and never leave an end.
 - It is kept on the device where it was set,
   never in the music folder,
   so the phone does not make the computer quiet.

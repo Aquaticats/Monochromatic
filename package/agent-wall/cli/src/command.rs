@@ -1,10 +1,23 @@
 //! CLI grammar and local wire protocol.
 //! Only a leading sequence of target arguments can route a post.
 pub use crate::sessions::Caller;
-use anyhow::{Context, Result, ensure};
-use clap::{Parser, Subcommand};
-use serde::{Deserialize, Serialize};
-use std::io::{self, Read};
+use anyhow::{
+    Context,
+    Result,
+    ensure,
+};
+use clap::{
+    Parser,
+    Subcommand,
+};
+use serde::{
+    Deserialize,
+    Serialize,
+};
+use std::io::{
+    self,
+    Read,
+};
 
 #[derive(Parser)]
 #[command(
@@ -182,10 +195,17 @@ pub fn parse() -> Result<Action> {
             words.iter().any(|s| return !s.trim().is_empty()),
             "Provide message text or pipe it into aw send"
         );
-        return Ok(Action::Send { targets, words });
+        return Ok(Action::Send {
+            targets,
+            words,
+        });
     }
     let mut action = Options::parse_from(raw).command;
-    if let Action::Hook { payload, .. } = &mut action {
+    if let Action::Hook {
+        payload,
+        ..
+    } = &mut action
+    {
         *payload = serde_json::from_reader(io::stdin().lock())
             .context("Expected a JSON hook event on stdin")?;
         // Keep the prompt, tool arguments and result out of the service protocol.
