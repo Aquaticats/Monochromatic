@@ -83,12 +83,12 @@ const SCRIPT_MODE = 0o755;
 /**
  The three bytes that open the Matroska `MuxingApp` element in the fixture.
  */
-const MUXING_APP_OPEN: readonly number[] = [0x4d, 0x80, 0x8d,];
+const MUXING_APP_OPEN: Buffer = Buffer.from('M\u0080\u008D', 'latin1',);
 
 /**
  The two bytes that open a voided element of the same length as the voided bytes.
  */
-const VOIDED_OPEN: readonly number[] = [0xec, 0x8e,];
+const VOIDED_OPEN: Buffer = Buffer.from('\u00EC\u008E', 'latin1',);
 
 /**
  How many bytes the voided `MuxingApp` element covers, its own opening bytes included.
@@ -153,16 +153,15 @@ export async function buildFfprobeLibrary(
   /**
    Where the `MuxingApp` element starts.
    */
-  const at = refused.indexOf(Buffer.from(MUXING_APP_OPEN,),);
-  if (at < 0)
+  const at = refused.indexOf(MUXING_APP_OPEN,);
+  if (at === (-1))
     throw new CheckFailureError('the invented Matroska fixture has no MuxingApp element to void',);
   refused.fill(
     0,
     at,
     at + MUXING_APP_BYTES,
   );
-  refused[at] = VOIDED_OPEN[0] ?? 0;
-  refused[at + 1] = VOIDED_OPEN[1] ?? 0;
+  refused.set(VOIDED_OPEN, at,);
   await Promise.all([
     writeFile(
       join(
@@ -273,7 +272,30 @@ export async function standInPidFrom(
     pidFile,
     'utf8',
   )).trim();
-  return /^\d+$/.test(text,) ? text : '';
+  return allDigits(text,) ? text : '';
+}
+
+/**
+ Tells whether a text is one or more ASCII digits.
+
+ @param text - any text
+
+ @returns whether every character is an ASCII digit and the text is not empty
+
+ @example
+ ```ts
+ allDigits('4242'); // true
+ allDigits('4242a'); // false
+ ```
+ */
+function allDigits(text: string,): boolean {
+  if (text === '')
+    return false;
+  for (const character of text) {
+    if ((character < '0') || (character > '9'))
+      return false;
+  }
+  return true;
 }
 
 /**

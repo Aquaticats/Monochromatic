@@ -212,7 +212,11 @@ export async function waitForRingTitle(
     timeoutMs: STATE_TIMEOUT_MS,
     intervalMs: STATE_POLL_MS,
     check: async function ringHasText(): Promise<boolean> {
-      return ringTitleOf(await session.last(),).includes(text,);
+      /**
+       Latest state before the look.
+       */
+      const state = await session.last();
+      return ringTitleOf(state,).includes(text,);
     },
   },);
   expect({

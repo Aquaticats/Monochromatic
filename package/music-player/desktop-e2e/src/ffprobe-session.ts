@@ -25,7 +25,7 @@ import { join, } from 'node:path';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
 import { runCommand, } from './command.ts';
-import { type RunContext, } from './context.ts';
+import type { RunContext, } from './context.ts';
 import { expect, } from './errors.ts';
 import { dialogSaysReading, } from './ffprobe-dialog-reading.ts';
 import {
@@ -47,6 +47,7 @@ import {
 } from './ffprobe-stand-in.ts';
 import { waitForPidGone, } from './music-folder-cache-probes.ts';
 import { quitAndWaitProcessGone, } from './quit-and-wait-process-gone.ts';
+import { restoredOnExit, } from './restore-on-exit.ts';
 import {
   EFFECT_SETTLE_MS,
   STOP_POLL,
@@ -134,8 +135,12 @@ export async function runFfprobeSession(context: RunContext,): Promise<void> {
     context.base,
     KILL_PID_FILE,
   );
+  /**
+   Directory of the desktop app, which holds the fixture the refused copy is made from.
+   */
+  const appDir = context.config.appDir;
   await buildFfprobeLibrary({
-    appDir: context.config.appDir,
+    appDir,
     library,
   },);
   await mkdir(
@@ -145,175 +150,181 @@ export async function runFfprobeSession(context: RunContext,): Promise<void> {
   await writeFfprobeStandIn({ binDir, },);
   await writeExitStatusWrapper({ path: wrapperPath, },);
   recorder.setGroup('ffprobe',);
-
-  try {
-    {
-      await using session = await startFfprobeSession({
-        context,
-        label: QUIT_SESSION_LABEL,
-        library,
-        pidFile: quitPidFile,
-        statusFile: join(
-          context.base,
-          QUIT_STATUS_FILE,
-        ),
-        wrapperPath,
-      },);
-      await recorder.check({
-        id: 'ffprobe/refused-file-reading',
-        title: 'File details of the refused file says "Reading the file…" while the stand-in ffprobe runs',
-        body: async function refusedFileReads(): Promise<string> {
-          await showRefusedFileDetails(session,);
-          /**
-           Process id of the running stand-in.
-           */
-          const pid = await runningStandInPid({
-            pidFile: quitPidFile,
-            when: 'after the refused file entered the reading state',
-          },);
-          /**
-           Screenshot of the open File details dialog.
-           */
-          const shot = await session.shot('ffprobe-refused-reading',);
-          /**
-           Words read from the dialog's reading area.
-           */
-          const words = await dialogSaysReading({ shot, },);
-          return `dialog says "Reading the file…" (${words}) while stand-in ffprobe ${pid} runs`;
-        },
-      },);
-      await recorder.check({
-        id: 'ffprobe/ordinary-file-shown-at-once',
-        title: 'Escape closes the refused file dialog and File details of the ordinary file show its facts at once',
-        body: async function ordinaryFileShowsAtOnce(): Promise<string> {
-          /**
-           Reading line count before the ordinary file's dialog opened.
-           */
-          const readingBefore = await showOrdinaryFileDetails(session,);
-          return `${ORDINARY_FILE_NAME} showed its facts without a "Reading the file…" state (reading lines stayed ${readingBefore})`;
-        },
-      },);
-      await recorder.check({
-        id: 'ffprobe/quit-ends-stand-in',
-        title: 'Ctrl+Q while the stand-in runs ends the app within the quit bound with exit code 0 and the stand-in is gone',
-        body: async function quitEndsStandIn(): Promise<string> {
-          /**
-           Process id of the running stand-in.
-           */
-          const pid = await runningStandInPid({
-            pidFile: quitPidFile,
-            when: 'before Ctrl+Q',
-          },);
-          await session.tap('escape',);
-          await wait(EFFECT_SETTLE_MS,);
-          /**
-           Process id of the app that ended.
-           */
-          const appPid = await quitAndWaitProcessGone(session,);
-          /**
-           Exit code recorded by the wrapper.
-           */
-          const status = await recordedExitCode({
-            statusFile: join(
-              context.base,
-              QUIT_STATUS_FILE,
-            ),
-          },);
-          expect({
-            condition: status === '0',
-            message: `the app exited with status ${status === '' ? 'not recorded' : status} after Ctrl+Q`,
-          },);
-          /**
-           Whether the stand-in left `/proc`.
-           */
-          const gone = await waitForPidGone({
-            pid,
-            attempts: STOP_POLL.attempts,
-          },);
-          expect({
-            condition: gone,
-            message: `the stand-in ffprobe ${pid} still runs after Ctrl+Q ended app ${appPid}`,
-          },);
-          return `Ctrl+Q ended app ${appPid} with exit code 0 within the quit bound and stand-in ffprobe ${pid} was gone`;
-        },
-      },);
-    }
-    {
-      await using session = await startFfprobeSession({
-        context,
-        label: KILL_SESSION_LABEL,
-        library,
-        pidFile: killPidFile,
-        statusFile: join(
-          context.base,
-          KILL_STATUS_FILE,
-        ),
-        wrapperPath,
-      },);
-      await recorder.check({
-        id: 'ffprobe/sigkill-ends-stand-in',
-        title: 'SIGKILL of the app while the stand-in runs ends the stand-in',
-        body: async function sigkillEndsStandIn(): Promise<string> {
-          await showRefusedFileDetails(session,);
-          /**
-           Process id of the running stand-in.
-           */
-          const pid = await runningStandInPid({
-            pidFile: killPidFile,
-            when: 'before SIGKILL',
-          },);
-          /**
-           Process id of the app.
-           */
-          const appPid = await session.findAppPid();
-          expect({
-            condition: appPid !== '',
-            message: 'the app process was not found before SIGKILL',
-          },);
-          /**
-           Result of killing the app process itself, so the stand-in is ended by its parent's death and not by the unit.
-           */
-          const killed = await runCommand({
-            command: 'kill',
-            args: [
-              '-s',
-              'SIGKILL',
-              appPid,
-            ],
-          },);
-          expect({
-            condition: killed.status === 0,
-            message: `SIGKILL of app ${appPid} failed: ${killed.stderr}`,
-          },);
-          /**
-           Whether the app left `/proc`.
-           */
-          const appGone = await waitForPidGone({
-            pid: appPid,
-            attempts: STOP_POLL.attempts,
-          },);
-          expect({
-            condition: appGone,
-            message: `the app process ${appPid} still runs after SIGKILL`,
-          },);
-          /**
-           Whether the stand-in left `/proc`.
-           */
-          const gone = await waitForPidGone({
-            pid,
-            attempts: STOP_POLL.attempts,
-          },);
-          expect({
-            condition: gone,
-            message: `the stand-in ffprobe ${pid} still runs after SIGKILL ended app ${appPid}`,
-          },);
-          return `SIGKILL ended app ${appPid} and stand-in ffprobe ${pid} was gone`;
-        },
-      },);
-    }
-  }
-  finally {
+  /**
+   Ends the stand-ins when a check failed before the app could end them.
+   */
+  await using _standInCleanup = restoredOnExit(async function endStandIns(): Promise<void> {
     await endStandInIfAlive({ pidFile: quitPidFile, },);
     await endStandInIfAlive({ pidFile: killPidFile, },);
+  },);
+  {
+    /**
+     The session whose app quits with Ctrl+Q.
+     */
+    await using session = await startFfprobeSession({
+      context,
+      label: QUIT_SESSION_LABEL,
+      library,
+      pidFile: quitPidFile,
+      statusFile: join(
+        context.base,
+        QUIT_STATUS_FILE,
+      ),
+      wrapperPath,
+    },);
+    await recorder.check({
+      id: 'ffprobe/refused-file-reading',
+      title: 'File details of the refused file says "Reading the file…" while the stand-in ffprobe runs',
+      body: async function refusedFileReads(): Promise<string> {
+        await showRefusedFileDetails(session,);
+        /**
+         Process id of the running stand-in.
+         */
+        const pid = await runningStandInPid({
+          pidFile: quitPidFile,
+          when: 'after the refused file entered the reading state',
+        },);
+        /**
+         Screenshot of the open File details dialog.
+         */
+        const shot = await session.shot('ffprobe-refused-reading',);
+        /**
+         Words read from the dialog's reading area.
+         */
+        const words = await dialogSaysReading({ shot, },);
+        return `dialog says "Reading the file…" (${words}) while stand-in ffprobe ${pid} runs`;
+      },
+    },);
+    await recorder.check({
+      id: 'ffprobe/ordinary-file-shown-at-once',
+      title: 'Escape closes the refused file dialog and File details of the ordinary file show its facts at once',
+      body: async function ordinaryFileShowsAtOnce(): Promise<string> {
+        /**
+         Reading line count before the ordinary file's dialog opened.
+         */
+        const readingBefore = await showOrdinaryFileDetails(session,);
+        return `${ORDINARY_FILE_NAME} showed its facts without a "Reading the file…" state (reading lines stayed ${readingBefore})`;
+      },
+    },);
+    await recorder.check({
+      id: 'ffprobe/quit-ends-stand-in',
+      title: 'Ctrl+Q while the stand-in runs ends the app within the quit bound with exit code 0 and the stand-in is gone',
+      body: async function quitEndsStandIn(): Promise<string> {
+        /**
+         Process id of the running stand-in.
+         */
+        const pid = await runningStandInPid({
+          pidFile: quitPidFile,
+          when: 'before Ctrl+Q',
+        },);
+        await session.tap('escape',);
+        await wait(EFFECT_SETTLE_MS,);
+        /**
+         Process id of the app that ended.
+         */
+        const appPid = await quitAndWaitProcessGone(session,);
+        /**
+         Exit code recorded by the wrapper.
+         */
+        const status = await recordedExitCode({
+          statusFile: join(
+            context.base,
+            QUIT_STATUS_FILE,
+          ),
+        },);
+        expect({
+          condition: status === '0',
+          message: `the app exited with status ${status === '' ? 'not recorded' : status} after Ctrl+Q`,
+        },);
+        /**
+         Whether the stand-in left `/proc`.
+         */
+        const gone = await waitForPidGone({
+          pid,
+          attempts: STOP_POLL.attempts,
+        },);
+        expect({
+          condition: gone,
+          message: `the stand-in ffprobe ${pid} still runs after Ctrl+Q ended app ${appPid}`,
+        },);
+        return `Ctrl+Q ended app ${appPid} with exit code 0 within the quit bound and stand-in ffprobe ${pid} was gone`;
+      },
+    },);
+  }
+  {
+    /**
+     The session whose app is killed with SIGKILL.
+     */
+    await using session = await startFfprobeSession({
+      context,
+      label: KILL_SESSION_LABEL,
+      library,
+      pidFile: killPidFile,
+      statusFile: join(
+        context.base,
+        KILL_STATUS_FILE,
+      ),
+      wrapperPath,
+    },);
+    await recorder.check({
+      id: 'ffprobe/sigkill-ends-stand-in',
+      title: 'SIGKILL of the app while the stand-in runs ends the stand-in',
+      body: async function sigkillEndsStandIn(): Promise<string> {
+        await showRefusedFileDetails(session,);
+        /**
+         Process id of the running stand-in.
+         */
+        const pid = await runningStandInPid({
+          pidFile: killPidFile,
+          when: 'before SIGKILL',
+        },);
+        /**
+         Process id of the app.
+         */
+        const appPid = await session.findAppPid();
+        expect({
+          condition: appPid !== '',
+          message: 'the app process was not found before SIGKILL',
+        },);
+        /**
+         Result of killing the app process itself, so the stand-in is ended by its parent's death and not by the unit.
+         */
+        const killed = await runCommand({
+          command: 'kill',
+          args: [
+            '-s',
+            'SIGKILL',
+            appPid,
+          ],
+        },);
+        expect({
+          condition: killed.status === 0,
+          message: `SIGKILL of app ${appPid} failed: ${killed.stderr}`,
+        },);
+        /**
+         Whether the app left `/proc`.
+         */
+        const appGone = await waitForPidGone({
+          pid: appPid,
+          attempts: STOP_POLL.attempts,
+        },);
+        expect({
+          condition: appGone,
+          message: `the app process ${appPid} still runs after SIGKILL`,
+        },);
+        /**
+         Whether the stand-in left `/proc`.
+         */
+        const gone = await waitForPidGone({
+          pid,
+          attempts: STOP_POLL.attempts,
+        },);
+        expect({
+          condition: gone,
+          message: `the stand-in ffprobe ${pid} still runs after SIGKILL ended app ${appPid}`,
+        },);
+        return `SIGKILL ended app ${appPid} and stand-in ffprobe ${pid} was gone`;
+      },
+    },);
   }
 }

@@ -71,7 +71,9 @@ export async function endStandInIfAlive(
    The stand-in's process id, or empty when none was written.
    */
   const pid = await standInPidFrom({ pidFile, },);
-  if ((pid === '') || !(await processIsAlive({ pid, },)))
+  if (pid === '')
+    return;
+  if (!(await processIsAlive({ pid, },)))
     return;
   await runCommand({
     command: 'kill',
