@@ -21,7 +21,11 @@ impl Controller {
         let wake: Thread = thread::current();
         #[cfg(test)]
         let gate = self.music_folder_start.look_gate.clone();
+        #[cfg(test)]
+        let finished = self.music_folder_start.look_finished.clone();
         let look_root: PathBuf = root_path.clone();
+        let abandoned: Arc<std::sync::atomic::AtomicBool> =
+            Arc::clone(&self.music_folder_start.left_behind);
         // A cache that is awake is fed by this walk, so that it needs none of its own.
         let private: Option<wake::PrivateListing> = if self.peaks.is_asleep() {
             None
@@ -29,6 +33,7 @@ impl Controller {
             Some(wake::PrivateListing::new(
                 self.peaks.clone(),
                 root_path.clone(),
+                Arc::clone(&abandoned),
             ))
         };
         let known = self.known_folders.clone();
@@ -45,6 +50,7 @@ impl Controller {
                 feeding.begin();
             }
             let mut listener = LookListener {
+                abandoned,
                 known,
                 private,
                 root: look_root.clone(),
@@ -88,6 +94,10 @@ impl Controller {
                 if listed_in.send(()).is_ok() {
                     wake.unpark();
                 }
+            }
+            #[cfg(test)]
+            if let Some(told) = finished {
+                let _ = told.send(id);
             }
         });
         self.music_folder_start.look = Some(LookRun {

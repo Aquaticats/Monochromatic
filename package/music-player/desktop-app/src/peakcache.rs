@@ -50,6 +50,9 @@ pub(crate) mod pages;
 
 /// Re-export the handle type at `crate::peakcache::CacheHandle`.
 pub(crate) use handle::CacheHandle;
+/// Re-export the listing call record tests read.
+#[cfg(test)]
+pub(crate) use handle::ListingCall;
 /// Re-export the page lookup answer the controller reads for visible rows.
 pub(crate) use service::PageLookup;
 

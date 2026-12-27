@@ -273,6 +273,9 @@ pub(crate) struct MusicFolderStart {
     pub(crate) pending_open: Option<PendingOpen>,
     /// The one look running after a cached start.
     pub(crate) look: Option<LookRun>,
+    /// Set when another folder is opened,
+    /// so the walks of this one stop asking for folders and feeding the private cache.
+    pub(crate) left_behind: Arc<std::sync::atomic::AtomicBool>,
     /// Identifier of the newest look.
     pub(crate) look_id: u64,
     /// Count of watcher changes and rescans that make a running look's snapshot stale.
@@ -365,6 +368,9 @@ pub(crate) struct MusicFolderStart {
     /// Test-only gate called before the look walks.
     #[cfg(test)]
     pub(crate) look_gate: Option<Arc<dyn Fn() + Send + Sync>>,
+    /// Test-only channel told when a look thread ends.
+    #[cfg(test)]
+    pub(crate) look_finished: Option<mpsc::Sender<u64>>,
 }
 
 /// What:
@@ -407,6 +413,7 @@ impl MusicFolderStart {
             library: None,
             pending_open: None,
             look: None,
+            left_behind: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             look_id: 0,
             rescan_generation: 0,
             integrated_looks: 0,
@@ -438,6 +445,8 @@ impl MusicFolderStart {
             away_from_the_chosen_folder: false,
             #[cfg(test)]
             look_gate: None,
+            #[cfg(test)]
+            look_finished: None,
         };
     }
 }

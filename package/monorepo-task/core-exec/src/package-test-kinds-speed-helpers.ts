@@ -113,12 +113,14 @@ export function scriptUsesSpeedHelper({
    `package/speed-comparison-in-turns/core-rust`;
  - the source path of the growth crate, for a crate that reads it with `#[path]` instead of a dependency;
  - `count-disk-work-for-a-test-in-another-language.ts`, which a Rust test starts through `node`;
+ - `assert_count_grows_linearly`, the counted-growth helper of the shared search core's speed test;
  - `expect_first_window_within_times_of`, through which the window programs time their first picture against the
    smallest window;
  - `spread_of`, the timing helper of the desktop music player's scale tests;
  - `time_of_the_children`, the processor-time reader of the secret-store command's speed test.
  */
 const RUST_SPEED_HELPER_IDENTIFIERS: ReadonlySet<string> = new Set([
+  'assert_count_grows_linearly',
   'assert_time_grows_linearly',
   'compare_two_programs',
   'expect_first_window_within_times_of',

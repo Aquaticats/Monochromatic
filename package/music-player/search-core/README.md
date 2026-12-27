@@ -119,6 +119,46 @@ checks and measurements live in the round's report.
   the helpers shared with the desktop's folder rail,
   pagination and track rows.
 
+## Speed test
+
+`src/search_speed_tests.rs` runs in the ordinary suite and fails when counted work grows faster than the library.
+It follows D184 in `package/music-player/design/decisions.md`:
+a time decides nothing in ordinary tests,
+so the test judges counts that are the same on every machine,
+not milliseconds.
+The counts are normalized titles tested,
+postings recorded or copied,
+and text entries copied,
+all behind `#[cfg(test)]` in `src/search_counted_work.rs`,
+so a released build carries no counter and no branch on one.
+
+The test judges three operations a person waits for:
+
+- building the index of a library in the desktop scan stream's 5,000-name batches,
+  including batch preparation,
+  part appends,
+  tail merges and the held one-character answers:
+  postings recorded,
+  text entries copied and titles ranked for held answers must grow linearly;
+- a broad one-character keystroke on a fresh whole index,
+  whose first search ranks the character's whole bucket before its answer is kept:
+  titles tested must grow linearly,
+  and a second identical search must test no title at all,
+  while a one-character keystroke on the parts index both apps search reads its held answer and ranks no track;
+- a narrow several-character keystroke on the parts index,
+  taken from a generated title:
+  titles tested must grow linearly.
+
+The two libraries come from `scale_library_tests::build_library`
+at the owner's 4,100 tracks and four times that,
+16,400 tracks.
+Four times the tracks makes one pass land near four and work for every pair of entries near sixteen,
+so a limit of eight separates them without relying on the machine's load.
+Growth does not see work that is many times too large at both sizes,
+so a keystroke may also test no more titles than the library has tracks.
+The test prints its counts at both sizes,
+and a slowdown that repeats work per entry turns it red.
+
 ## Root-order collation data
 
 `folder_rail::collation_key` writes ICU4X's root-order primary sort key from the baked data in

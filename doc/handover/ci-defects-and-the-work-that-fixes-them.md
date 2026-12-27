@@ -48,16 +48,13 @@ measurements and `state-so-far.md` lie in `${HOME}/temp/agent/<name>-scratch/kee
 and its run in `${HOME}/temp/agent/pi-runs/<name>-1/`.
 An agent that a restart cut off goes on from the session file its run folder names.
 
-- `feat/package-test-kinds-a-rust-test-declares-the-files-it-reads-elsewhere`
-  (`ci-rust-foreign-reads`):
-  Rust tests that read a file no `BUILD` declares.
-- `ci/codeql-reads-the-git-wrapper-without-losing-its-machine`
-  (`ci-codeql-git-policy`):
-  CodeQL reads the Git wrapper too.
-  Its memory went to the 2,827 links in the `uses/` folders,
-  which rust-analyzer follows without end:
-  a machine of 128 GB filled up with them,
-  and without them the reading takes under 5 GB.
+- `fix/git-policy-cli-a-plan-is-read-from-the-file-that-was-checked`
+  (`git-policy-plan-read`):
+  what that reading asks for.
+- `test/git-policy-cli-the-wrapper-adds-no-work-that-grows-with-the-repository`
+  (`git-policy-speed`):
+  the automatic speed test of the Git wrapper,
+  which counts what it adds to a command.
 
 Landings go through user units named `ci-landing-queue-<number>`;
 one that a restart cut off is started again.
@@ -184,12 +181,13 @@ First counted on 2026-12-24:
 263 packages needed tests and 13 had every kind.
 On 2026-12-27 the package test kinds check judged 285 packages and found none missing.
 
-- Four packages still need a speed test (rule `HFM` in `AGENTS.md`),
+- Three packages still need a speed test (rule `HFM` in `AGENTS.md`),
   counted on 2026-12-27:
-  `chromapm/cli`,
-  `git-policy/cli`,
-  `music-player/design` and `music-player/search-core`,
-  all in the work of other sessions.
+  `chromapm/cli` and `music-player/design`,
+  both in the work of other sessions,
+  and `git-policy/cli`,
+  whose test is being written.
+  `music-player/search-core` counts what a keystroke goes through since that day.
   On 2026-12-24 there were 249.
   Since 2026-12-25T09:50-05:00 a package without one is refused unless `speed_test_entries.json` says why:
   on 2026-12-27 the test is still to be written for 4,
@@ -220,19 +218,16 @@ On 2026-12-27 the package test kinds check judged 285 packages and found none mi
 
 ## Security
 
-- CodeQL reads no `package/git-policy`,
-  the largest crate.
-  Its extractor fills the machine's memory and GitHub shuts the machine down,
-  with the crate's test files left out too
-  (run 51705971074;
-  [the investigation](../audit/codeql-loses-its-machine-on-the-rust-crates-2026-12-24.md)).
-  All other Rust is read every night in two parts since 2026-12-24T22:06-05:00
-  (until then none was).
-  The first night (run 51772185611,
-  2026-12-25T05:41-05:00) read 6,065 files without an error and 15 with one;
-  the longer part took 58.5 of its 90 minutes.
+- CodeQL reads `package/git-policy/cli` every night since 2026-12-27T15:40-05:00,
+  in 59 minutes on a machine of GitHub (run 52160610096).
+  What had filled the machine were the links in the crate's `uses/` folders,
+  which its extractor follows without end
+  ([how](../troubleshooting/rust-analyzer-vfs-walk-follows-uses-symlinks.md)).
+  The first night on `main` raises about 77 alerts,
+  all of them read on 2026-12-27.
   Next:
-  a part or runner that reads `package/git-policy` without losing its machine.
+  close the ones that name what the program is for,
+  so that a new one stands out.
 
 ## Releases that no test ran against
 

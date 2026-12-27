@@ -117,6 +117,9 @@ impl AppendTarget<'_> {
             let bucket: &mut Vec<u32> = self.by_first.entry(key).or_default();
             bucket.reserve(run_len);
             for entry in &batch.by_first[run_start..run_start + run_len] {
+                // Count one posting pushed into a part's bucket in a test build.
+                #[cfg(test)]
+                crate::search_counted_work::note_postings_recorded();
                 bucket.push(entry.1 + base);
             }
             run_start += run_len;
@@ -137,6 +140,9 @@ impl AppendTarget<'_> {
             let bucket: &mut Vec<u32> = self.by_pair.entry(key).or_default();
             bucket.reserve(run_len);
             for entry in &batch.by_pair[run_start..run_start + run_len] {
+                // Count one two-character posting pushed into a bucket in a test build.
+                #[cfg(test)]
+                crate::search_counted_work::note_postings_recorded();
                 bucket.push(entry.1 + base);
             }
             run_start += run_len;
