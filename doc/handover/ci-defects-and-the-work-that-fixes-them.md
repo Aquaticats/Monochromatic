@@ -236,8 +236,6 @@ Being worked on:
     which waits in vain for a window's first size on a Namespace machine and not on GitHub's
     (run 52025319159,
     `ci/nested-wayland-session-cli-why-the-resize-inspection-sees-no-configure`).
-  - No job lints the three TypeScript files of the root
-    (`ci/monorepo-task-core-exec-oxlint-reads-the-roots-own-typescript`).
 - **A whole run over every package took 36 minutes**
   (run 51981811494),
   up to 13 of them waiting for one of GitHub's 20 machines.
