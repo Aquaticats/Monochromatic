@@ -236,7 +236,7 @@ Write-Output 'KEY_INSTALLED'`;
   },);
   if ((result.exitCode !== 0) || (!result.stdout
     .includes('KEY_INSTALLED',))) {
-    throw new Error(`installing the machine's key in its Windows guest on host ${alias} failed with status ${String(result.exitCode,)}${hostCommandFailureDetail({ stderr: result.stderr, stdout: result.stdout, },)}`,);
+    throw new Error(`installing the machine's key in its Windows guest on host ${alias} failed with status ${String(result.exitCode,)}${hostCommandFailureDetail(result,)}`,);
   }
   return publicKey;
 }

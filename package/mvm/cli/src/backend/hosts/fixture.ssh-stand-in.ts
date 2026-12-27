@@ -6134,8 +6134,8 @@ async function main(): Promise<number> {
     && await pathStands(parsed.controlPath,);
   if (mayOpenKept && keptSocketStood) {
     await writeMessage({
-      message: parsed.messagesFile,
-      messagesFile: `ControlSocket ${parsed.controlPath} already exists, disabling multiplexing`,
+      message: `ControlSocket ${parsed.controlPath} already exists, disabling multiplexing`,
+      messagesFile: parsed.messagesFile,
     },);
   }
   if (mayOpenKept && (!keptSocketStood)) {
@@ -6254,11 +6254,14 @@ async function main(): Promise<number> {
    */
   const { remoteWords, } = parsed;
   if ((world.windowsRejectsTrue === true)
-    && (remoteWords.length === 1) && (remoteWords[0] === 'true')) {
+    && (remoteWords.length === 1)
+    && (remoteWords[0] === 'true')) {
     // Captured on 2026-12-27 from a Windows host over OpenSSH: Windows cmd.exe
     // does not know `true`, so an opener that ran it answered status 1.
-    process.stderr.write("'true' is not recognized as an internal or external command,\r\n");
-    process.stderr.write('operable program or batch file.\r\n');
+    process.stderr
+      .write("'true' is not recognized as an internal or external command,\r\n");
+    process.stderr
+      .write('operable program or batch file.\r\n');
     return 1;
   }
   /**

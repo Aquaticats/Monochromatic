@@ -13,7 +13,9 @@ import { maskProviderTokens, } from '../mask-provider-identifiers.ts';
  error and standard output, with identifiers masked and a long answer cut to
  its beginning and end.
 
- @param answer - streams the failed host command answered
+ @param stderr - standard error the failed host command answered
+
+ @param stdout - standard output the failed host command answered
 
  @returns the text after a colon and space, or empty text when the host said nothing
 
@@ -27,13 +29,13 @@ export function hostCommandFailureDetail({
   stderr,
   stdout,
 }: {
-  readonly stderr: string;
+  readonly stderr?: string;
   readonly stdout?: string;
 },): string {
   /**
    Both streams without surrounding whitespace.
    */
-  const said = `${stderr.trim()}\n${(stdout ?? '').trim()}`.trim();
+  const said = `${(stderr ?? '').trim()}\n${(stdout ?? '').trim()}`.trim();
   if (said === '')
     return '';
   return `: ${excerptOfCommandOutput(maskProviderTokens({ text: said, },),)}`;
