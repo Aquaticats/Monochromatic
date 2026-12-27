@@ -4596,8 +4596,7 @@ which also proves the child started before a helper body replaces itself with ca
 and `run_the_time_namespace_fixture_child` in `src/round_fourteen_tests.rs` uses `passed`.
 A control whose child leaves a marker file,
 a result file,
-a strace log or a printed line of its own
-already fails when the child runs nothing and keeps its own check.
+a strace log or a printed line of its own already fails when the child runs nothing and keeps its own check.
 
 Four guards read this crate's own sources:
 the ban on a lean tool starting cargo or itself (`src/lean_no_recursion_tests.rs`),

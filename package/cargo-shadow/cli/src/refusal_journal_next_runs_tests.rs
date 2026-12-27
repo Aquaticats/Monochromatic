@@ -554,10 +554,10 @@ fn run_one_in(
 /// `fn run_one_in_named(...)` is `run_one_in` with the child test's name passed in,
 /// so a control can start a name that matches no test and expect the helper's refusal.
 /// Why:
-/// The child prints its test's libtest lines before its body runs,
-/// and one body replaces itself with cargo (`command.exec`),
-/// so `finished` proves `running 1 test`
-/// instead of asking for a result line an exec never prints.
+/// The child prints its test's libtest lines before its body runs.
+/// One body replaces itself with cargo (`command.exec`).
+/// `finished` therefore proves `running 1 test`,
+/// not a result line an exec never prints.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -321,8 +321,7 @@ fn time_namespace_fixture() {
 /// through the shared proof that the child ran exactly that one passing test.
 /// Why:
 /// The child is what reads the time namespace this thread took,
-/// and a name matching no test ends successfully with
-/// `running 0 tests`,
+/// and a name matching no test ends successfully with `running 0 tests`,
 /// so the status alone would be green.
 ///
 /// In TS you'd write (pseudocode):
