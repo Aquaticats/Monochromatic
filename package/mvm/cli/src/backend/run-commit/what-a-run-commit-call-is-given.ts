@@ -5,6 +5,7 @@
  @module
  */
 
+import type { DevToolsArchitecture, } from '../../dev-tools-recipe-systems.ts';
 import type { RunCommitAttempt, } from './port.ts';
 import type {
   RunCommitArguments,
@@ -17,6 +18,7 @@ import type { RecordedSizeReader, } from './run-commit-recorded-size.ts';
  every one of them.
  */
 export type WhatARunCommitCallIsGiven = {
+  readonly architecture?: DevToolsArchitecture;
   readonly args: RunCommitArguments;
   readonly attemptsFor: (
     input: RunCommitAttemptsInput,

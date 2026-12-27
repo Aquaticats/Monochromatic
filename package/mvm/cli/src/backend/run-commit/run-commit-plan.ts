@@ -41,6 +41,7 @@ import {
   type RunCommitResultTarget,
 } from './run-commit-results.ts';
 import { runCommitPreparationScriptOf, } from './run-commit-toolchain.ts';
+import type { DevToolsArchitecture, } from '../../dev-tools-recipe-systems.ts';
 import { runCommitNeedsOf, } from './run-commit-work-needs.ts';
 import { linesOfToolsLeftOut, } from './tools-left-out-of-a-run.ts';
 import { readToolchainPins, } from './toolchain-pins.ts';
@@ -175,9 +176,11 @@ export type RunCommitPlan = {
  ```
  */
 export async function prepareRunCommitPlan({
+  architecture,
   args,
   root,
 }: {
+  readonly architecture?: DevToolsArchitecture;
   readonly args: RunCommitArguments;
   readonly root: string;
 },): Promise<RunCommitPlan> {
@@ -264,6 +267,7 @@ export async function prepareRunCommitPlan({
     } = await readToolchainPins({ root: needs.lockRoot, },);
     return await runCommitPreparationScriptOf({
       androidDigest,
+      ...(architecture === undefined ? {} : { architecture, }),
       needsAndroidSdk: needs.needsAndroidSdk,
       needsWorkspace: needs.needsWorkspace,
       pins,
