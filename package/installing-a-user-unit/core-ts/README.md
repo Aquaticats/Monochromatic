@@ -11,8 +11,7 @@ A manager reads a unit file when it first loads that unit,
 and only a reload makes it read a file whose unit it already holds;
 the steps here make it let go of an older copy instead,
 and the sentence here says what runs until the manager next reads its files
-as measured in
-`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`.
+as measured in `doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`.
 
 The package starts no program itself:
 each caller hands in how it runs one within a bound (`RunCommand`),
