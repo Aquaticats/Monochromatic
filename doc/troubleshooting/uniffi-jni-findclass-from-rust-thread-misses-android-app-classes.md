@@ -17,7 +17,7 @@ Note 2026-12-27:
 Upstream commit `3c41e07ccb2e576b955ef0a3b5db4e652844b51c` of 2026-12-23,
 from PR #3124,
 resolves this cause by having the generated `initialize` capture the generated file class in a global reference and cache static methods against it.
-The three `FindClass` sites described below no longer run on an attached Rust-created thread for generated scaffolding calls,
+The three `FindClass` sites in Root cause no longer run on an attached Rust-created thread for generated scaffolding calls,
 and the upstream `trait_interfaces.kts` test now calls a foreign trait on a Rust thread.
 This repository now pins that commit in `rust-catalog.toml`.
 This round verified the change from the upstream source and tests,

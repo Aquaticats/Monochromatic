@@ -106,7 +106,7 @@ No open or closed issue found for the JNI receiver call or for `close()` racing 
   This repository pins that commit for `uniffi`,
   `uniffi-bindgen-kotlin-jni` and `uniffi-bindgen-kotlin-jni-runtime`.
 - Source trace:
-  the templates and `class.rs` lines quoted above.
+  the templates and `class.rs` lines in Root cause.
 - Patch and tests:
   [the patch](uniffi-jni-closed-object-refuses-calls.patch) applies to that commit.
   It adds `callCounter` to the generated JNI class,
