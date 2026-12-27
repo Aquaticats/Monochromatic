@@ -673,7 +673,10 @@ impl RingProducer {
         }
         // What:     `let channels = ...` reads the loaded format's channel count, or zero with no track.
         // Why:      The app-volume stage advances its short ramp once per whole frame.
-        let channels: u16 = match self.spec { Some(spec) => spec.channels, None => 0 };
+        let channels: u16 = match self.spec {
+            Some(spec) => spec.channels,
+            None => 0,
+        };
         self.app_volume.apply(chunk, channels);
     }
 

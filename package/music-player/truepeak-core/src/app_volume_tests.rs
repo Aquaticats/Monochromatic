@@ -2,8 +2,18 @@
 //! its ends,
 //! its monotonic rise and its clamp above full.
 
-/// Imports the two names under test from the sibling module.
-use super::{
+/// Imports the two names under test from the module under test.
+/// What:
+///     `FULL_APP_VOLUME` and `gain_of_app_volume` live in `app_volume`.
+/// Why:
+///     This test module is a child of the crate root,
+///     so it names the module explicitly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FULL_APP_VOLUME, gainOfAppVolume } from "./app_volume";
+/// ```
+use crate::app_volume::{
     FULL_APP_VOLUME,
     gain_of_app_volume,
 };
