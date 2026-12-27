@@ -409,17 +409,16 @@ which is why every container run of a JavaScript tool against the checkout takes
 - `pnpmStoreMountArguments({ home?, physicalStoreDirectory? })` returns one `['--volume', '<store>:<store>:ro']` pair
   per spelling of the store the checkout's links can name,
   and then one pair that puts the store below the container's root,
-  at `/.local/share/pnpm/store`,
-  which is where a link written at the host's depth lands from a `/workspace` or `/work` mount
+  at `/.local/share/pnpm/store` (`STORE_DIRECTORY_BELOW_CONTAINER_ROOT`),
+  where a link of a `/workspace` or `/work` mount lands;
+  at the host path the links land on the store as the host spells it
   ([the container note](../../../doc/troubleshooting/pnpm-symlinked-store-path.md#a-container-resolves-a-link-from-where-it-mounts-the-checkout-2026-12-06)
-  explains how the link resolves there).
+  explains why the two land in different places).
   A runner writes those relative links on every fresh install,
   so a cell that mounts the checkout at `/workspace` and only the home spelling resolves nothing:
   the env-local-json matrix failed every such run with
   `Cannot find package 'p-limit' imported from /workspace/package/test-harness/core/src/describe.ts`
-  from 2026-11-07 to 2026-12-06
-  (`doc/troubleshooting/pnpm-symlinked-store-path.md`,
-  section A container resolves a link from where it mounts the checkout).
+  from 2026-11-07 to 2026-12-06.
   On a host whose home directory is a symbolic link the store also has a physical spelling,
   which the helper computes by resolving symbolic links in the home directory;
   equal spellings collapse to one mount;
