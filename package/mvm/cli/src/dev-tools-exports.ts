@@ -89,6 +89,11 @@ export {
   type PrivateMaterialFinding,
 } from './image-private-material-scan.ts';
 export {
+  SHELL_HISTORY_LOCATIONS,
+  type ShellHistoryLocation,
+  type ShellHistoryShell,
+} from './shell-history-locations.ts';
+export {
   DEV_TOOLS_TEMPLATE_BAKE_UNIT,
   devToolsPlainFallbackLine,
   devToolsTemplateBakeUnitOf,

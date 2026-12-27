@@ -1,13 +1,12 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { join, posix } from 'node:path';
+import { join } from 'node:path';
 
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { listFilesWithGit } from '@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts';
 
 import {
   defaultReleaseHost,
@@ -30,8 +29,7 @@ import {
   loadCrateRegistry,
   registryCrateNames,
 } from './crate-registry.ts';
-import { replaceDependencyPin } from './manifest-edit.ts';
-import { splitManifest } from './toml-line.ts';
+import { readRepositoryReleaseFiles } from './repository-release-files.ts';
 import { commitPaths } from './release-steps.ts';
 import { findRepositoryRoot } from './repository-root.ts';
 import {
@@ -51,6 +49,11 @@ const root = findRepositoryRoot({
 });
 
 /**
+ The repository snapshot whose pin files and lock directories the tests check.
+ */
+const repositoryFiles = await readRepositoryReleaseFiles({ root });
+
+/**
  Read a repository file as text.
 
  @param path - repository-relative path
@@ -64,78 +67,6 @@ async function readRepositoryFile(path: string): Promise<string> {
     ),
     'utf8'
   );
-}
-
-/**
- Repository-relative paths of every tracked file a pattern matches, outside fixture directories.
-
- Fixtures hold manifests of invented packages, and one is a folder with a manifest's name.
- Asked of Git, because a walk of the folders lists every build output, and fails when a build removes one meanwhile.
-
- @param pattern - glob relative to the repository root
- @returns the matching paths in sorted order, so a comparison does not depend on directory order
- */
-async function repositoryFiles(pattern: string): Promise<string[]> {
-  const found = await listFilesWithGit({
-    repositoryRoot: root,
-    filesAskedFor: 'tracked',
-    pathspecs: [`:(glob)${pattern}`, ':(exclude,glob)**/fixtures/**'],
-  });
-  return found.toSorted();
-}
-
-/**
- Whether a manifest line names a crate as a dependency: an inline table, `<name> = { ... }`, or the header of a table of
- its own, `[dependencies.<name>]` (also `dev-` and `build-`).
-
- @param line - one line of a manifest
- @param name - crate the line may name
- @returns true for the two dependency forms the pin edit supports, so the scan asks the edit only about those lines
- */
-function namesDependency({ line, name }: { line: string; name: string }): boolean {
-  const header = line.trim();
-  if (['dependencies', 'dev-dependencies', 'build-dependencies'].some(function isHeaderOf(kind) {
-    return header.startsWith(`[${kind}.${name}]`);
-  }))
-    return true;
-  if (!line.startsWith(name))
-    return false;
-  const afterName = line.slice(name.length).trimStart();
-  return afterName.startsWith('=') && afterName.slice('='.length).trimStart().startsWith('{');
-}
-
-/**
- Whether a lockfile reaches the crate as one of the workspace's own folders: a `[[package]]` block naming it with no
- `source` line, which is how Cargo writes a path dependency and never a copy from a registry or a repository.
-
- @param text - lockfile text
- @param name - package name of the crate
- @returns true when such a block exists
- */
-function lockNamesCrateAsPath({ text, name }: { text: string; name: string }): boolean {
-  const { bodies } = splitManifest(text);
-  for (const [header, body] of bodies.entries()) {
-    if (body.trim() !== '[[package]]')
-      continue;
-    // Inspect disjoint package blocks. A source anywhere in a block excludes it,
-    // even when Cargo puts that field after the matching name.
-    let namesTheCrate = false;
-    let hasSource = false;
-    for (let index = header + 1; index < bodies.length; index++) {
-      const field = bodies[index];
-      if ((field === undefined) || field.startsWith('['))
-        break;
-      if (field.startsWith('source = ')) {
-        hasSource = true;
-        break;
-      }
-      if (field === `name = "${name}"`)
-        namesTheCrate = true;
-    }
-    if (namesTheCrate && (!hasSource))
-      return true;
-  }
-  return false;
 }
 
 /**
@@ -604,6 +535,10 @@ await describe({
           if (entry === undefined)
             throw new Error(`${name} vanished from the registry`);
           const manifestPath = `${entry.crateDirectory}/${manifestFileName}`;
+          const files = repositoryFiles.filesOf({
+            crateName: name,
+            crateDirectory: entry.crateDirectory,
+          });
           return describe({
             name,
             children: [
@@ -612,32 +547,6 @@ await describe({
                 fn: async () => {
                   const lines = (await readRepositoryFile(manifestPath)).split('\n');
                   expect(lines).toContain(`name = "${name}"`);
-                },
-              }),
-              it({
-                name: 'the pin files are exactly the manifests that pin the crate at the version the crate holds now',
-                fn: async () => {
-                  const version = versionOf(await readRepositoryFile(manifestPath));
-                  const manifests = await repositoryFiles(`package/**/${manifestFileName}`);
-                  // The crate's own manifest is part of the scan, so a scan that reached no manifest cannot pass
-                  // for a crate that nothing pins.
-                  expect(manifests).toContain(manifestPath);
-                  const pinning = (await Promise.all(manifests.map(async function pinsTheCrate(manifest) {
-                    const text = await readRepositoryFile(manifest);
-                    const namesTheCrate = text.split('\n').some(function isDependencyLine(line) {
-                      return namesDependency({ line, name });
-                    });
-                    if (!namesTheCrate)
-                      return [];
-                    const edit = replaceDependencyPin({
-                      text,
-                      crateName: name,
-                      from: version,
-                      to: '99.99.99',
-                    });
-                    return edit.changed ? [manifest] : [];
-                  }))).flat();
-                  expect(pinning).toEqual(entry.pinFiles.toSorted());
                 },
               }),
               it({
@@ -652,9 +561,9 @@ await describe({
                     from: version,
                     to: '99.99.99',
                     note: 'n',
-                    pinFiles: entry.pinFiles,
+                    pinFiles: files.pinFiles,
                     checkBins: entry.checkBins,
-                    lockDirectories: entry.lockDirectories,
+                    lockDirectories: files.lockDirectories,
                     host: 'runner',
                     memoryMax: '1G',
                     cpuQuota: '100%',
@@ -673,7 +582,7 @@ await describe({
               it({
                 name: 'every lock directory holds a manifest and a lockfile, and every check binary is a binary of the crate',
                 fn: async () => {
-                  for (const directory of entry.lockDirectories) {
+                  for (const directory of files.lockDirectories) {
                     expect(
                       existsSync(join(
                         root,
@@ -724,23 +633,6 @@ await describe({
                       expect(override.get('pkg-fmt')).toBe('zip');
                     }
                   }
-                },
-              }),
-              it({
-                name: 'the lock directories are exactly the lockfiles that reach the crate as a path dependency',
-                fn: async () => {
-                  const locks = await repositoryFiles(`**/${lockFileName}`);
-                  // The crate's own lockfile sits beside its manifest, so a scan that reached no lockfile cannot
-                  // pass for a crate that nothing else locks.
-                  expect(locks).toContain(`${entry.crateDirectory}/${lockFileName}`);
-                  const reaching = (await Promise.all(locks.map(async function reachesTheCrate(lock) {
-                    // The crate's own lockfile names the crate too, and that one is committed beside the manifest.
-                    if (posix.dirname(lock) === entry.crateDirectory)
-                      return [];
-                    const text = await readRepositoryFile(lock);
-                    return lockNamesCrateAsPath({ text, name }) ? [posix.dirname(lock)] : [];
-                  }))).flat();
-                  expect(reaching.toSorted()).toEqual([...entry.lockDirectories].toSorted());
                 },
               }),
             ],

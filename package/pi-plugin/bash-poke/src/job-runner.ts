@@ -167,6 +167,11 @@ type StartJobInput = {
   readonly tmp?: string;
 
   /**
+   Environment handed to the child shell, injectable so tests isolate shell start files.
+   */
+  readonly env?: NodeJS.ProcessEnv;
+
+  /**
    Notified after each output chunk so progress display can refresh.
    */
   readonly onChunk?: () => void;
@@ -251,6 +256,8 @@ function readClosePayload({ payload, }: { readonly payload: unknown; }, ): Close
  
  @param tmp - temp root for the spool file
  
+ @param env - environment handed to the child shell
+ 
  @param onChunk - notified after each output chunk
  
  @param now - clock used for the start timestamp
@@ -281,6 +288,7 @@ async function startJob(
     tailChars,
     killGraceMs,
     tmp,
+    env,
     onChunk,
     now = Date.now,
     openWriter = openSpoolWriter,
@@ -344,7 +352,7 @@ async function startJob(
         'pipe',
         'pipe',
       ],
-      env: process.env,
+      env: env ?? process.env,
     },
   );
 

@@ -1539,13 +1539,10 @@ mise run //package/logger/core:test:unit
 Neither `test:unit` nor `lint:types` declared `build` as a dependency when that was observed,
 so the ordering stayed the caller's.
 The model now says a test task builds nothing and the caller or `//:buildAndTest` builds first
-(`.agents/skills/testing-practices/SKILL.md`,
-section "Test framework");
+([the testing skill](../../.agents/skills/testing-practices/SKILL.md#test-framework));
 the guard at `package/monorepo-task/core-exec/src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts`
 and the build steps it held on 23 packages' test tasks were removed on 2026-12-19
-(`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
-section "Unit tests read the build,
-and a test task builds nothing").
+([the owner's answer](../decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md#unit-tests-read-the-build-and-a-test-task-builds-nothing)).
 
 ## `using` downlevel helpers: 2381 bytes inlined per emitted file, and a `null` `Symbol.asyncDispose` guard that diverges from the spec
 

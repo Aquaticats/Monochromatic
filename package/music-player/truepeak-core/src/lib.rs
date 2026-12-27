@@ -134,6 +134,28 @@ mod bones;
 /// Probe inputs (provenance and bones) derived from the file itself.
 mod inputs;
 
+/// Container helpers for files held in memory in both apps,
+/// behind the `held-container` feature.
+#[cfg(feature = "held-container")]
+pub mod held_container;
+
+/// Tests of Matroska seeking through the shared retry and reopen helpers.
+#[cfg(all(test, feature = "held-container"))]
+#[path = "held_container_seek_tests.rs"]
+mod held_container_seek_tests;
+/// Tests of the shared held-container helpers.
+#[cfg(all(test, feature = "held-container"))]
+#[path = "held_container_tests.rs"]
+mod held_container_tests;
+/// Invented Matroska files for the shared seek tests.
+#[cfg(all(test, feature = "held-container"))]
+#[path = "matroska_test_files.rs"]
+mod matroska_test_files;
+
+/// The volume of the app itself,
+/// from the slider in Settings.
+pub mod app_volume;
+
 /// The gain decision types the resolver produces.
 mod decision;
 
@@ -391,8 +413,11 @@ pub use crate::policy::{
 
 /// Re-exports the file-derived probe inputs (provenance and bones in one call).
 pub use crate::inputs::{
+    ReadAt,
     probe_inputs_from_bytes,
     probe_inputs_from_file,
+    probe_inputs_from_read_at,
+    probe_inputs_from_stream,
 };
 
 /// Re-exports the per-provenance probe dials and the provenance signals.
@@ -514,7 +539,6 @@ pub use crate::cache_flow::{
 pub use crate::cache_content::{
     FileReadAt,
     Format as ContentFormat,
-    ReadAt,
     content_id,
 };
 
@@ -546,3 +570,9 @@ pub use crate::gains_of_tracks_held_in_memory::{
 /// placed in the build directory instead of `/tmp`.
 #[cfg(test)]
 mod test_scratch;
+
+/// Unit tests of the app-volume gain rule,
+/// in the sidecar file `app_volume_tests.rs`.
+#[cfg(test)]
+#[path = "app_volume_tests.rs"]
+mod app_volume_tests;

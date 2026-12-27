@@ -38,7 +38,11 @@ import {
   targetsIn,
   targetsReachedFrom,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
-import { machinesChosenBy, } from './machines-a-runs-on-expression-chooses-from-fixture.ts';
+import {
+  labelOfWrittenMachine,
+  machinesChosenBy,
+  matrixKeysChosenBetween,
+} from './machines-a-runs-on-expression-chooses-from-fixture.ts';
 
 //region Reading the repository
 
@@ -232,6 +236,20 @@ function mayRunOffLinux(job: Job,): boolean {
   const chosen = machinesChosenBy(label,);
   if (chosen.length > 0)
     return !chosen.every(isLinuxMachine,);
+  const eitherKey = matrixKeysChosenBetween(label,);
+  if (eitherKey.length > 0) {
+    return !eitherKey.every(function isWrittenAsLinux(key,): boolean {
+      const written = writtenMatrixValues({
+        job,
+        key,
+      },);
+      return (written.length > 0) && written.every(function isLinux(value,): boolean {
+        return isLinuxMachine(
+          labelOfWrittenMachine(String(value,),),
+        );
+      },);
+    },);
+  }
   const key = label.split('matrix.',)[1]
     ?.split('}',)[0]
     ?.trim();

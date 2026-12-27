@@ -735,19 +735,14 @@ Timeout cleanup under an early test-runner kill is described in [tests/README.md
 The Rust tests push check runs `//package/fy/cli-rust:test` on Linux when a push changes this package
 or `package/fs-id/core-rust`.
 Before its suite starts,
-the runner runs `cargo fetch` on `tests/runner-registry-prefetch/Cargo.toml`
-and `cargo fetch --locked` on `package/fs-id/core-rust/Cargo.toml`,
-so the offline fixture lockfiles resolve the registry crates they name
-and the fs-id dependency crates it needs.
+the runner fetches the two crate sets the fixtures and fs-id calls need
+([Fixture target folders](tests/README.md#fixture-target-folders)).
 The hand-owned `BUILD` file's `test` target runs the suite with `--success-output=final`,
 so a skipped control's reason appears in the log,
 and forwards `RUSTUP_TOOLCHAIN`,
 so the tool's child Cargo calls use the nightly toolchain the job installed.
-The shared tool runners and the strace-wrapped swap control clear inherited `CARGO_TARGET_DIR`
-and `CARGO_BUILD_TARGET_DIR` before the tool starts,
-so their fixtures keep their generated entry and binary under their own `target` folder.
-A fixture crate that Cargo reads directly carries its own `[workspace]` table,
-so a test build directory inside this package's workspace still leaves each fixture standalone.
+The fixtures keep their generated entry and binary under their own `target` folder
+and stand alone inside this package's workspace.
 
 The tests skip and print their reason on a runner that lacks what they need:
 `the_nightly_explanation_fires_against_real_stable_cargo` in `tests/nightly_cargo_refusal.rs`

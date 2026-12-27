@@ -230,6 +230,12 @@ pub struct ScreenState {
     /// memoryLimitMb: number | null;
     /// ```
     pub memory_limit_mb: Option<usize>,
+    /// What:
+    /// `app_volume_percent` is the app's own volume in whole percent,
+    /// or `None` before Settings loaded a kept value (full volume).
+    /// Why:
+    /// the Settings row shows it and the engine is given each change while the slider moves (D194).
+    pub app_volume_percent: Option<u8>,
     /// Template editor value while Settings or the editor is open.
     pub editor: Option<TemplateEditorState>,
     /// Length and peak of each library path,
