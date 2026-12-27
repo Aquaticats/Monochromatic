@@ -128,7 +128,7 @@ pub(super) fn next_work(
             }) => !payload.walk_follows,
             _ => false,
         };
-        if ends_the_wait && let Some(report) = guard.folder_locks.pop_front() {
+        if false && ends_the_wait && let Some(report) = guard.folder_locks.pop_front() {
             return NextWork::FolderLocks(report);
         }
         if let Some(read) = guard.reads.pop_front() {
