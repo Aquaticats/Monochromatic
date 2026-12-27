@@ -390,6 +390,21 @@ pub fn shell_path(shell: Shell) -> Option<PathBuf> {
             return Some(candidate);
         }
     }
+    // The checkout's toolchain folder holds pwsh when the test task does not put it on the search path.
+    if shell == Shell::Pwsh
+        && let Some(checkout_root) = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(3)
+    {
+        let candidate: PathBuf = checkout_root
+            .join(".cache")
+            .join("chromapm-bin")
+            .join("pwsh");
+        if let Ok(metadata) = fs::metadata(&candidate)
+            && metadata.is_file()
+            && (metadata.permissions().mode() & 0o111) != 0
+        {
+            return Some(candidate);
+        }
+    }
     return None;
 }
 
@@ -413,6 +428,7 @@ pub fn hook_line(shell: Shell) -> &'static str {
         Shell::Bash => "eval \"$(before-enter init bash)\"",
         Shell::Zsh => "eval \"$(before-enter init zsh)\"",
         Shell::Fish => "before-enter init fish | source",
+        Shell::Pwsh => "Invoke-Expression (& before-enter init pwsh | Out-String)",
     };
 }
 
@@ -425,6 +441,7 @@ pub fn function_line(
     return match shell {
         Shell::Bash | Shell::Zsh => format!("{name}() {{ {body}; }}"),
         Shell::Fish => format!("function {name}; {body}; end"),
+        Shell::Pwsh => format!("function global:{name} {{ {body} }}"),
     };
 }
 
@@ -518,6 +535,7 @@ impl Session {
                 String::from("-i"),
             ],
             Shell::Zsh | Shell::Fish => vec![String::from("-i")],
+            Shell::Pwsh => vec![String::from("-NoLogo"), String::from("-i")],
         };
         // Nothing of the person who runs the tests gets in,
         // because the shell sees only these.
@@ -626,6 +644,14 @@ impl Session {
                 ),
                 home.join("config").join("fish").join("config.fish"),
             ),
+            Shell::Pwsh => (
+                format!(
+                    "function global:prompt {{ [Console]::Out.Write(\"$([char]27)]99;ready$([char]7)\"); return '{PROMPT}' }}\n"
+                ),
+                home.join("config")
+                    .join("powershell")
+                    .join("Microsoft.PowerShell_profile.ps1"),
+            ),
         };
         // The mark tells the test driver that the shell finished a command or drew a fresh prompt.
         let mark_lines: &str = match shell {
@@ -638,6 +664,7 @@ impl Session {
             Shell::Fish => {
                 "function __test_mark_prompt --on-event fish_postexec\n  printf '\\e]99;ready\\a'\nend\n"
             }
+            Shell::Pwsh => "",
         };
         // The hook comes last,
         // as the README tells a person to do it.
@@ -808,6 +835,12 @@ impl Session {
             Shell::Bash => self.home.join("bash_history"),
             Shell::Zsh => self.home.join("zsh_history"),
             Shell::Fish => self.home.join("data").join("fish").join("fish_history"),
+            Shell::Pwsh => self
+                .home
+                .join("data")
+                .join("powershell")
+                .join("PSReadLine")
+                .join("ConsoleHost_history.txt"),
         };
     }
 

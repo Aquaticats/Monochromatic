@@ -3,7 +3,9 @@
 EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 
 Checks a command line typed in bash,
-zsh or fish against your own rules when you press Enter.
+zsh,
+fish or PowerShell 7
+against your own rules when you press Enter.
 A rule can warn,
 rewrite the line,
 set variables for the command,
@@ -113,6 +115,16 @@ eval "$(before-enter init zsh)"
 # ~/.config/fish/config.fish
 before-enter init fish | source
 ```
+
+```powershell
+# $PROFILE
+Invoke-Expression (& before-enter init pwsh | Out-String)
+```
+
+PowerShell has to be version 7 or newer.
+The hook binds Enter in PSReadLine and calls what Enter did before,
+so it works beside async-prompt's hook in either loading order.
+A mistake inside the hook never stops your command or prompt.
 
 fish has to be 4.0 or newer.
 The hook binds Enter by its name,
@@ -350,6 +362,35 @@ Later rules see that,
 so `^git` no longer matches `env --unset=NAME git push`.
 Put such rules last.
 
+## What holds for a PowerShell line
+
+PowerShell is read more carefully than the other shells because it has no grammar here:
+rules read simple commands,
+pipelines,
+`;`,
+`&&`,
+`||`,
+`$(...)` in an unquoted word,
+parentheses and script blocks.
+A line that cannot be read with certainty runs as it was typed,
+is never held and is never rewritten.
+That covers an unclosed quote or bracket,
+a here-string (`@'...'@`),
+a hash literal (`@{...}`),
+block comments (`<#...#>`),
+brackets such as `$a[0]`,
+a double-quoted subexpression (`"$(...)"`) and `--%`.
+`before-enter explain --shell=pwsh` says this too,
+and says when a line was left as typed.
+
+Variables that a rule sets or removes are passed through `env` before the command,
+as `env --unset=OLD 'NAME=value' command`.
+They therefore reach programs on `PATH` and not PowerShell cmdlets or aliases.
+
+PowerShell's PSReadLine queues keys typed ahead before the hook runs.
+The hook takes them away while a held line is asked about and puts them back when no question opens.
+The person sees that their keys were thrown away in the question.
+
 ## Skip it
 
 `BEFORE_ENTER=off` in front of a command skips the rules for that command.
@@ -370,6 +411,14 @@ Exporting it turns the program off for that shell.
 - Taking a variable away does not work for aliases,
   functions and commands that are part of the shell.
 - What you type at a `read` prompt is never checked.
+- In PowerShell,
+  a rule's variables reach programs through `env`,
+  so they do not reach cmdlets or aliases,
+  and a line with brackets,
+  a hash literal,
+  a here-string or `--%` runs unchecked.
+- A held line stays in the editor when the person edits or drops it,
+  and the question is asked on the terminal as in the other shells.
 
 It stores which mistakes in your rule files it already told you about,
 and never what you typed.
@@ -390,6 +439,10 @@ Each number is the middle of one measurement:
 - fish:
   1.3,
   1.4 and 2.3.
+- PowerShell:
+  measured against `true` in its own test,
+  as the same kind of ratio;
+  see `tests/pwsh_how_fast_a_check_is.rs`.
 
 Single rounds lay mostly between 0.7 and 3.
 That was a few milliseconds for each Enter.

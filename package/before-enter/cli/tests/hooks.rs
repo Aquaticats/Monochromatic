@@ -587,6 +587,7 @@ fn history_holds_one_copy_of_the_rewritten_line() {
             Shell::Bash => "history -w",
             Shell::Zsh => "fc -W",
             Shell::Fish => "history save",
+            Shell::Pwsh => "",
         };
         session
             .type_line_until_file(save, &history)
@@ -601,7 +602,7 @@ fn history_holds_one_copy_of_the_rewritten_line() {
                     .filter(|line| return line.trim() == "- cmd: typed")
                     .count(),
             ),
-            Shell::Bash | Shell::Zsh => (
+            Shell::Bash | Shell::Zsh | Shell::Pwsh => (
                 text.lines()
                     .filter(|line| return line.trim_end() == "rewritten")
                     .count(),
@@ -640,6 +641,7 @@ fn up_arrow_line_is_checked_in_each_shell() {
             Shell::Bash => session.type_line("history -s origin"),
             Shell::Zsh => session.type_line("print -s origin"),
             Shell::Fish => {}
+            Shell::Pwsh => {}
         }
         session.write_text("\x1b[A");
         session.wait_quiet(Duration::from_millis(100));
@@ -677,6 +679,13 @@ fn an_unfinished_command_is_checked_and_runs() {
                     .type_line_until_file("end", &touched)
                     .expect("finish the if command");
             }
+            Shell::Pwsh => {
+                session.type_line("if ($true) {");
+                session.type_line("marker");
+                session
+                    .type_line_until_file("}", &touched)
+                    .expect("finish the if command");
+            }
         }
     }
 }
@@ -712,6 +721,7 @@ fn an_answer_at_a_prompt_is_never_checked() {
         let extra: Vec<String> = match shell {
             Shell::Fish => vec![String::from("set -g ASK_PROMPT 'ASK> '")],
             Shell::Bash | Shell::Zsh => vec![String::from("ASK_PROMPT='ASK> '")],
+            Shell::Pwsh => vec![],
         };
         let mut session = Session::start(shell, &[("rules.jsonc", rules)], &extra);
         let answer_file: PathBuf = session.home().join("answer-file");
@@ -724,6 +734,9 @@ fn an_answer_at_a_prompt_is_never_checked() {
                 "answer=; vared -p \"$ASK_PROMPT\" answer; printf '%s' \"$answer\" > answer-file"
             }
             Shell::Fish => "read -P \"$ASK_PROMPT\" answer; printf '%s' \"$answer\" > answer-file",
+            Shell::Pwsh => {
+                "$answer = Read-Host -Prompt 'ASK> '; [System.IO.File]::WriteAllText((Join-Path $HOME 'answer-file'), $answer)"
+            }
         };
         session.write_text(&format!("{command}\r"));
         assert!(
@@ -959,6 +972,7 @@ fn the_skip_variable_skips_rules() {
         match shell {
             Shell::Bash | Shell::Zsh => session.type_line("export BEFORE_ENTER=off"),
             Shell::Fish => session.type_line("set -gx BEFORE_ENTER off"),
+            Shell::Pwsh => session.type_line("$env:BEFORE_ENTER = 'off'"),
         }
         session
             .type_line_until_file("typed", &log)
@@ -972,6 +986,7 @@ fn the_skip_variable_skips_rules() {
         match shell {
             Shell::Bash | Shell::Zsh => session.type_line("unset BEFORE_ENTER"),
             Shell::Fish => session.type_line("set -e BEFORE_ENTER"),
+            Shell::Pwsh => session.type_line("Remove-Item Env:BEFORE_ENTER"),
         }
         session
             .type_line_until_file("typed", &log)
@@ -1019,6 +1034,7 @@ fn existing_prompt_hooks_widgets_and_bindings_still_work() {
                 String::from("bind enter __test_old_enter"),
                 append_function(shell, "counted", "counted.log"),
             ],
+            Shell::Pwsh => vec![append_function(shell, "counted", "counted.log")],
         };
         let mut session = Session::start(shell, &[], &extra);
         let counted_log: PathBuf = session.home().join("counted.log");
@@ -1057,6 +1073,7 @@ fn existing_prompt_hooks_widgets_and_bindings_still_work() {
                     session.output()
                 );
             }
+            Shell::Pwsh => {}
         }
     }
 }
@@ -1749,6 +1766,7 @@ fn the_next_command_can_be_typed_after_enter_in_a_vi_mode() {
             Shell::Bash => "set -o vi",
             Shell::Zsh => "bindkey -v",
             Shell::Fish => "fish_vi_key_bindings",
+            Shell::Pwsh => "Set-PSReadLineOption -EditMode Vi",
         });
         // Escape goes to the mode for commands,
         // and `R` from there to the one that replaces.
@@ -1958,6 +1976,7 @@ fn the_next_command_can_be_typed_after_a_drop_in_a_vi_mode() {
             Shell::Bash => "set -o vi",
             Shell::Zsh => "bindkey -v",
             Shell::Fish => "fish_vi_key_bindings",
+            Shell::Pwsh => "Set-PSReadLineOption -EditMode Vi",
         });
         let mut session =
             Session::start_observed(shell, &[("r.jsonc", ASK)], std::slice::from_ref(&vi_keys));

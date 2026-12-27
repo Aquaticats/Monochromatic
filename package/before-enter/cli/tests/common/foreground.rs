@@ -71,9 +71,16 @@ impl Session {
             Shell::Bash => r#"  mapfile -t lines <<< "$out""#,
             Shell::Zsh => r#"  lines=("${(@f)out}")"#,
             Shell::Fish => "  set -l code $pipestatus[2]",
+            Shell::Pwsh => "      $reply = __before_enter_run_checker $text $cursor $early_keys",
         };
         assert_eq!(hook.matches(saved).count(), 1, "locate {shell:?} reply");
-        let marked = hook.replace(saved, &format!("{saved}\n  printf '{RECEIVED}' >&2"));
+        let marker = match shell {
+            Shell::Pwsh => {
+                format!("{saved}\n      [Console]::Error.Write(\"$([char]27)]99;reply$([char]7)\")")
+            }
+            _ => format!("{saved}\n  printf '{RECEIVED}' >&2"),
+        };
+        let marked = hook.replace(saved, &marker);
         return Self::start_with_hook(shell, rules, extra_lines, &marked, |_| {});
     }
 
