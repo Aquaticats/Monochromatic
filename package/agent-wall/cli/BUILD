@@ -80,7 +80,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    workspace_invalidation_sources=["hosts/**", "tests/isolated.ts", "tsconfig.json"],
+    workspace_invalidation_sources=["hosts/**", "tests/**/*.ts", "tsconfig.json"],
     extra_env_vars=["PATH", "HOME"],
     log_output=True,
 )
