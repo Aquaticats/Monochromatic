@@ -12,6 +12,22 @@
 //! // A module of rule parsing, database reads and status formatting.
 //! ```
 
+/// Import the query mode that decides how a follower starts journalctl.
+/// What:
+///     `Query` is the enum from the sibling `reader` module with the three
+///     journalctl modes:
+/// `Check` verifies a saved cursor,
+/// `Recover` starts
+///     again after a gap and `Follow` follows live entries.
+/// Why:
+///     `Source::resume` returns `Follow` when the cursor is still valid and
+///     `Recover` when the saved history cannot be continued.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Query } from './reader.ts';
+/// ```
+use super::reader::Query;
 /// Import the four ways this file reports a failure or a missing value.
 /// What:
 ///     `anyhow` is the error-handling crate this crate uses for every fallible
@@ -105,22 +121,6 @@ use rusqlite::Connection;
 /// // `JSON.parse(...)` produces this `any`-like JSON value.
 /// ```
 use serde_json::Value;
-/// Import the query mode that decides how a follower starts journalctl.
-/// What:
-///     `Query` is the enum from the sibling `reader` module with the three
-///     journalctl modes:
-/// `Check` verifies a saved cursor,
-/// `Recover` starts
-///     again after a gap and `Follow` follows live entries.
-/// Why:
-///     `Source::resume` returns `Follow` when the cursor is still valid and
-///     `Recover` when the saved history cannot be continued.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Query } from './reader.ts';
-/// ```
-use super::reader::Query;
 
 // syslog priorities run from the most to the least urgent.
 /// What:
@@ -274,7 +274,10 @@ impl Unit {
     /// ```ts
     /// matches(row: any): boolean { return row[this.user ? '_SYSTEMD_USER_UNIT' : '_SYSTEMD_UNIT'] === this.name; }
     /// ```
-    pub(super) fn matches(&self, row: &Value) -> bool {
+    pub(super) fn matches(
+        &self,
+        row: &Value,
+    ) -> bool {
         let key = if self.user {
             "_SYSTEMD_USER_UNIT"
         } else {
@@ -371,7 +374,11 @@ impl Source {
     /// ```ts
     /// routing(time: number, liveSince: number): string[] { return time < liveSince ? [] : this.targets; }
     /// ```
-    pub(super) fn routing(&self, time: i64, live_since: i64) -> &[String] {
+    pub(super) fn routing(
+        &self,
+        time: i64,
+        live_since: i64,
+    ) -> &[String] {
         if time < live_since {
             return &[];
         }
@@ -395,7 +402,11 @@ impl Source {
     /// ```ts
     /// resume(db: Database, result: any[]): Query
     /// ```
-    pub(super) fn resume(&self, db: &Connection, result: &[Value]) -> Result<Query> {
+    pub(super) fn resume(
+        &self,
+        db: &Connection,
+        result: &[Value],
+    ) -> Result<Query> {
         let found = result
             .first()
             .and_then(|row| return row["__CURSOR"].as_str());
@@ -471,7 +482,10 @@ pub(super) fn sources(db: &Connection) -> Result<Vec<Source>> {
 /// ```ts
 /// function resolve(db: Database, selector: string): Source // throws when missing or ambiguous
 /// ```
-pub(super) fn resolve(db: &Connection, selector: &str) -> Result<Source> {
+pub(super) fn resolve(
+    db: &Connection,
+    selector: &str,
+) -> Result<Source> {
     let exact = selector.starts_with("--");
     let mut matches = sources(db)?.into_iter().filter(|source| {
         return if exact {

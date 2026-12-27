@@ -88,7 +88,10 @@ fn inbox() -> Result<Connection> {
 /// ```ts
 /// function save(db: Database, body: string): number { return db.queryRow("INSERT INTO posts(sender,body,targets) VALUES('shell',?,'[]') RETURNING id", body).id; }
 /// ```
-fn save(db: &Connection, body: &str) -> Result<i64> {
+fn save(
+    db: &Connection,
+    body: &str,
+) -> Result<i64> {
     return Ok(db.query_row(
         "INSERT INTO posts(sender,body,targets) VALUES('shell',?,'[]') RETURNING id",
         [body],

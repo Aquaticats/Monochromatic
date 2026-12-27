@@ -14,106 +14,6 @@
 //! // The importer and the live-follower map of the journal module.
 //! ```
 
-/// Import the map of active followers.
-/// What:
-///     `HashMap` is the hash table from Rust's standard library,
-/// keyed here by
-///     the rule's database id;
-/// it is the sibling of the ordered `BTreeMap`.
-/// Why:
-///     `Journal` keeps one running follower per rule id and looks it up by id
-///     on every tick,
-/// so ordering is not needed and hashing is enough.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: `new Map<number, Follower>()`.
-/// ```
-use std::collections::HashMap;
-/// Import the error-context helper.
-/// What:
-///     `Context` is the `anyhow` extension trait whose `context` method adds a
-///     plain message to an error from a lower call,
-/// such as a missing journal
-///     timestamp or an unreadable priority.
-/// Why:
-///     A journal row can lack one field,
-/// and the person needs to know which
-///     field and for which unit rather than seeing a bare SQLite or parse error.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: `throw new Error('Missing journal timestamp', { cause: error })`.
-/// ```
-use anyhow::Context;
-/// Import the success-or-error return type.
-/// What:
-///     `Result<T>` is `anyhow::Result<T>`,
-/// either a `T` or an `anyhow::Error`.
-/// Why:
-///     Every import step can fail on SQLite or journalctl and reports through
-///     this same type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: a function returns `T` or throws.
-/// ```
-use anyhow::Result;
-/// Import the condition-check macro.
-/// What:
-///     `ensure!(condition, message)` returns an error when the condition is
-///     false,
-/// like `if (!condition) throw new Error(message)`.
-/// Why:
-///     Saving must stop when a rule vanished mid-import or a row lacks its
-///     priority,
-/// cursor or timestamp.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: `if (!condition) throw new Error(message);`.
-/// ```
-use anyhow::ensure;
-/// Import the SQLite connection type.
-/// What:
-///     `Connection` is `rusqlite`'s open handle to the wall's SQLite database;
-///     `rusqlite` wraps SQLite for Rust callers.
-/// Why:
-///     `save` opens a transaction on it and `Journal::tick` updates rule rows
-///     through it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // `better-sqlite3`'s `Database` handle.
-/// ```
-use rusqlite::Connection;
-/// Import the SQL-parameter helper.
-/// What:
-///     `params!` packs several Rust values into the positional `?` bindings of
-///     one SQL statement.
-/// Why:
-///     Each post,
-/// lookup row and rule update binds several columns and must
-///     never build SQL from their values.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: `stmt.run(value1, value2, ...)`.
-/// ```
-use rusqlite::params;
-/// Import the JSON value type.
-/// What:
-///     `Value` is `serde_json`'s in-memory JSON tree holding one journalctl row.
-/// Why:
-///     `severity`,
-/// `save` and `Journal::advance` read fields of journalctl's
-///     JSON rows through this type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // `JSON.parse(...)` produces this `any`-like JSON value.
-/// ```
-use serde_json::Value;
 /// Import the clock helper from the parent journal module.
 /// What:
 ///     `now_us` returns the current Unix time in microseconds.
@@ -199,6 +99,106 @@ use super::rules::US_PER_SECOND;
 /// import { sources } from './rules.ts';
 /// ```
 use super::rules::sources;
+/// Import the error-context helper.
+/// What:
+///     `Context` is the `anyhow` extension trait whose `context` method adds a
+///     plain message to an error from a lower call,
+/// such as a missing journal
+///     timestamp or an unreadable priority.
+/// Why:
+///     A journal row can lack one field,
+/// and the person needs to know which
+///     field and for which unit rather than seeing a bare SQLite or parse error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `throw new Error('Missing journal timestamp', { cause: error })`.
+/// ```
+use anyhow::Context;
+/// Import the success-or-error return type.
+/// What:
+///     `Result<T>` is `anyhow::Result<T>`,
+/// either a `T` or an `anyhow::Error`.
+/// Why:
+///     Every import step can fail on SQLite or journalctl and reports through
+///     this same type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a function returns `T` or throws.
+/// ```
+use anyhow::Result;
+/// Import the condition-check macro.
+/// What:
+///     `ensure!(condition, message)` returns an error when the condition is
+///     false,
+/// like `if (!condition) throw new Error(message)`.
+/// Why:
+///     Saving must stop when a rule vanished mid-import or a row lacks its
+///     priority,
+/// cursor or timestamp.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `if (!condition) throw new Error(message);`.
+/// ```
+use anyhow::ensure;
+/// Import the SQLite connection type.
+/// What:
+///     `Connection` is `rusqlite`'s open handle to the wall's SQLite database;
+///     `rusqlite` wraps SQLite for Rust callers.
+/// Why:
+///     `save` opens a transaction on it and `Journal::tick` updates rule rows
+///     through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `better-sqlite3`'s `Database` handle.
+/// ```
+use rusqlite::Connection;
+/// Import the SQL-parameter helper.
+/// What:
+///     `params!` packs several Rust values into the positional `?` bindings of
+///     one SQL statement.
+/// Why:
+///     Each post,
+/// lookup row and rule update binds several columns and must
+///     never build SQL from their values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `stmt.run(value1, value2, ...)`.
+/// ```
+use rusqlite::params;
+/// Import the JSON value type.
+/// What:
+///     `Value` is `serde_json`'s in-memory JSON tree holding one journalctl row.
+/// Why:
+///     `severity`,
+/// `save` and `Journal::advance` read fields of journalctl's
+///     JSON rows through this type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `JSON.parse(...)` produces this `any`-like JSON value.
+/// ```
+use serde_json::Value;
+/// Import the map of active followers.
+/// What:
+///     `HashMap` is the hash table from Rust's standard library,
+/// keyed here by
+///     the rule's database id;
+/// it is the sibling of the ordered `BTreeMap`.
+/// Why:
+///     `Journal` keeps one running follower per rule id and looks it up by id
+///     on every tick,
+/// so ordering is not needed and hashing is enough.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `new Map<number, Follower>()`.
+/// ```
+use std::collections::HashMap;
 
 /// What:
 ///     Reads a journalctl row's `PRIORITY` string and returns its index in
@@ -241,7 +241,12 @@ pub(super) fn severity(row: &Value) -> Result<usize> {
 /// ```ts
 /// function save(db: Database, source: Source, liveSince: number, batch: any[]): void
 /// ```
-pub(super) fn save(db: &mut Connection, source: &Source, live_since: i64, batch: &[Value]) -> Result<()> {
+pub(super) fn save(
+    db: &mut Connection,
+    source: &Source,
+    live_since: i64,
+    batch: &[Value],
+) -> Result<()> {
     let tx = db.transaction()?;
     for row in batch {
         if !source.unit.matches(row) {
@@ -350,7 +355,10 @@ impl Journal {
     /// ```ts
     /// tick(db: Database): void
     /// ```
-    pub fn tick(&mut self, db: &mut Connection) -> Result<()> {
+    pub fn tick(
+        &mut self,
+        db: &mut Connection,
+    ) -> Result<()> {
         let current = sources(db)?;
         self.active
             .retain(|id, _| return current.iter().any(|source| return source.id == *id));
@@ -400,7 +408,11 @@ impl Journal {
     /// ```ts
     /// advance(db: Database, source: Source): void
     /// ```
-    fn advance(&mut self, db: &mut Connection, source: &Source) -> Result<()> {
+    fn advance(
+        &mut self,
+        db: &mut Connection,
+        source: &Source,
+    ) -> Result<()> {
         let Some(follower) = self.active.get_mut(&source.id) else {
             let query = if source.cursor.is_some() {
                 Query::Check

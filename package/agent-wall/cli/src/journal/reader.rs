@@ -158,6 +158,72 @@ use std::time::Duration;
 /// ```
 use std::time::Instant;
 
+/// Import the single-row priority parser from the importer.
+/// What:
+///     `severity` turns one journal row's `PRIORITY` string into an index of
+///     `LEVELS`,
+/// refusing an unknown priority.
+/// Why:
+///     `preview` must decide KEEP or SKIP for each row with the same priority
+///     check the importer uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { severity } from './import.ts';
+/// ```
+use super::import::severity;
+/// Import the syslog priority table.
+/// What:
+///     `LEVELS` lists the priority names in numeric order from `emerg` to `debug`.
+/// Why:
+///     `follow_command` passes the rule's priority name to journalctl and
+///     `preview` prints the name of each row's level.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LEVELS } from './rules.ts';
+/// ```
+use super::rules::LEVELS;
+/// Import the saved rule record.
+/// What:
+///     `Source` is one configured journal rule with its unit,
+/// priority,
+/// cursor,
+///     since time and targets already parsed.
+/// Why:
+///     `follow_command` and `Follower::start` build their journalctl invocation
+///     from a rule's fields.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Source } from './rules.ts';
+/// ```
+use super::rules::Source;
+/// Import the microsecond-per-second divisor.
+/// What:
+///     `US_PER_SECOND` is the number of microseconds in one second.
+/// Why:
+///     `follow_command` turns the rule's `since_us` into the `--since=@seconds.microseconds`
+///     spelling journalctl expects.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { US_PER_SECOND } from './rules.ts';
+/// ```
+use super::rules::US_PER_SECOND;
+/// Import the parsed systemd unit selector.
+/// What:
+///     `Unit` is one exact service name and whether it belongs to the user or
+///     system manager.
+/// Why:
+///     Each journalctl command selects a unit with its user flag and selector,
+///     and `preview` and `original` compare rows against it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Unit } from './rules.ts';
+/// ```
+use super::rules::Unit;
 /// Import the error-context helper.
 /// What:
 ///     `Context` is the `anyhow` trait whose `context` method adds a plain
@@ -225,72 +291,6 @@ use anyhow::ensure;
 /// // `JSON.parse(...)` produces this `any`-like JSON value.
 /// ```
 use serde_json::Value;
-/// Import the single-row priority parser from the importer.
-/// What:
-///     `severity` turns one journal row's `PRIORITY` string into an index of
-///     `LEVELS`,
-/// refusing an unknown priority.
-/// Why:
-///     `preview` must decide KEEP or SKIP for each row with the same priority
-///     check the importer uses.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { severity } from './import.ts';
-/// ```
-use super::import::severity;
-/// Import the syslog priority table.
-/// What:
-///     `LEVELS` lists the priority names in numeric order from `emerg` to `debug`.
-/// Why:
-///     `follow_command` passes the rule's priority name to journalctl and
-///     `preview` prints the name of each row's level.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { LEVELS } from './rules.ts';
-/// ```
-use super::rules::LEVELS;
-/// Import the saved rule record.
-/// What:
-///     `Source` is one configured journal rule with its unit,
-/// priority,
-/// cursor,
-///     since time and targets already parsed.
-/// Why:
-///     `follow_command` and `Follower::start` build their journalctl invocation
-///     from a rule's fields.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Source } from './rules.ts';
-/// ```
-use super::rules::Source;
-/// Import the microsecond-per-second divisor.
-/// What:
-///     `US_PER_SECOND` is the number of microseconds in one second.
-/// Why:
-///     `follow_command` turns the rule's `since_us` into the `--since=@seconds.microseconds`
-///     spelling journalctl expects.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { US_PER_SECOND } from './rules.ts';
-/// ```
-use super::rules::US_PER_SECOND;
-/// Import the parsed systemd unit selector.
-/// What:
-///     `Unit` is one exact service name and whether it belongs to the user or
-///     system manager.
-/// Why:
-///     Each journalctl command selects a unit with its user flag and selector,
-///     and `preview` and `original` compare rows against it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Unit } from './rules.ts';
-/// ```
-use super::rules::Unit;
 
 /// What:
 ///     The time budget for one journal lookup or page read.
@@ -353,7 +353,10 @@ pub(super) enum Query {
 /// ```ts
 /// function command(unit: Unit, original: boolean): Command
 /// ```
-fn command(unit: &Unit, original: bool) -> Command {
+fn command(
+    unit: &Unit,
+    original: bool,
+) -> Command {
     let mut cmd = Command::new("journalctl");
     cmd.args(["--output=json", "--no-pager"])
         .arg(if unit.user { "--user" } else { "--system" })
@@ -384,7 +387,10 @@ fn command(unit: &Unit, original: bool) -> Command {
 ///   cmd.arg(`--cursor=${cursor}`).arg('--lines=+1');
 /// }
 /// ```
-fn lookup(cmd: &mut Command, cursor: &str) {
+fn lookup(
+    cmd: &mut Command,
+    cursor: &str,
+) {
     // Seeking a cursor can return a nearby entry if the original has expired.
     // The caller must compare the returned opaque cursor before using the row.
     cmd.arg(format!("--cursor={cursor}")).arg("--lines=+1");
@@ -403,7 +409,10 @@ fn lookup(cmd: &mut Command, cursor: &str) {
 /// ```ts
 /// function followCommand(source: Source, query: Query): Command
 /// ```
-pub(super) fn follow_command(source: &Source, query: &Query) -> Result<Command> {
+pub(super) fn follow_command(
+    source: &Source,
+    query: &Query,
+) -> Result<Command> {
     let mut cmd = command(&source.unit, false);
     if matches!(query, Query::Check) {
         lookup(
@@ -634,7 +643,11 @@ impl Follower {
     /// ```ts
     /// static start(source: Source, query: Query, liveSince: number): Follower
     /// ```
-    pub(super) fn start(source: &Source, query: Query, live_since: i64) -> Result<Self> {
+    pub(super) fn start(
+        source: &Source,
+        query: Query,
+        live_since: i64,
+    ) -> Result<Self> {
         let mut cmd = follow_command(source, &query)?;
         return Self::spawn(&mut cmd, matches!(query, Query::Check), live_since);
     }
@@ -655,7 +668,11 @@ impl Follower {
     /// ```ts
     /// static spawn(cmd: Command, checking: boolean, liveSince: number): Follower
     /// ```
-    pub(super) fn spawn(cmd: &mut Command, checking: bool, live_since: i64) -> Result<Self> {
+    pub(super) fn spawn(
+        cmd: &mut Command,
+        checking: bool,
+        live_since: i64,
+    ) -> Result<Self> {
         let pipe = Pipe::start(cmd)?;
         pipe.stream.set_nonblocking(true)?;
         return Ok(Self {
@@ -797,7 +814,10 @@ pub(super) fn read_page(cmd: &mut Command) -> Result<Vec<Value>> {
 /// ```ts
 /// function preview(unit: Unit, priority: number): string
 /// ```
-pub(super) fn preview(unit: &Unit, priority: usize) -> Result<String> {
+pub(super) fn preview(
+    unit: &Unit,
+    priority: usize,
+) -> Result<String> {
     // --lines without a count uses journalctl's own default page size.
     let rows = read_page(command(unit, false).args(["--lines", "--reverse"]))?;
     let mut output = Vec::new();
@@ -827,7 +847,10 @@ pub(super) fn preview(unit: &Unit, priority: usize) -> Result<String> {
 /// ```ts
 /// function show(unit: Unit, cursor: string): string
 /// ```
-pub(super) fn show(unit: &Unit, cursor: &str) -> Result<String> {
+pub(super) fn show(
+    unit: &Unit,
+    cursor: &str,
+) -> Result<String> {
     let mut cmd = command(unit, true);
     lookup(&mut cmd, cursor);
     return original(&read_page(&mut cmd)?, unit, cursor);
@@ -851,7 +874,11 @@ pub(super) fn show(unit: &Unit, cursor: &str) -> Result<String> {
 /// ```ts
 /// function original(rows: any[], unit: Unit, cursor: string): string
 /// ```
-pub(super) fn original(rows: &[Value], unit: &Unit, cursor: &str) -> Result<String> {
+pub(super) fn original(
+    rows: &[Value],
+    unit: &Unit,
+    cursor: &str,
+) -> Result<String> {
     let Some(row) = rows.first().filter(|row| {
         return unit.matches(row) && row["__CURSOR"].as_str() == Some(cursor);
     }) else {

@@ -256,7 +256,10 @@ impl Post {
 /// ```ts
 /// function visible(text: string, keepNewlines: boolean): string { return text.replace(/[...]/g, c => `\\u${c.codePointAt(0)!.toString(16).padStart(4, '0')}`); }
 /// ```
-fn visible(text: &str, keep_newlines: bool) -> String {
+fn visible(
+    text: &str,
+    keep_newlines: bool,
+) -> String {
     let mut output = String::with_capacity(text.len());
     for ch in text.chars() {
         if keep_newlines && ch == '\n' {
@@ -400,7 +403,10 @@ pub fn read(
 /// ```ts
 /// function status(db: Database, id: number): string
 /// ```
-pub fn status(db: &Connection, id: i64) -> Result<String> {
+pub fn status(
+    db: &Connection,
+    id: i64,
+) -> Result<String> {
     let raw: String = db
         .query_row("SELECT missing FROM posts WHERE id=?", [id], |row| {
             return row.get(0);
@@ -471,7 +477,12 @@ pub fn status(db: &Connection, id: i64) -> Result<String> {
 /// ```ts
 /// function clear(db: Database, before: number, preview: boolean, confirm: boolean): string
 /// ```
-pub fn clear(db: &Connection, before: i64, preview: bool, confirm: bool) -> Result<String> {
+pub fn clear(
+    db: &Connection,
+    before: i64,
+    preview: bool,
+    confirm: bool,
+) -> Result<String> {
     ensure!(before > 0, "Use a positive ID with --before");
     ensure!(
         preview != confirm,

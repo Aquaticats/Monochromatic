@@ -182,6 +182,58 @@ use anyhow::bail;
 /// // Built in: `if (!condition) throw new Error(message);`.
 /// ```
 use anyhow::ensure;
+/// Import the parsed unit selector type.
+/// What:
+///     `Unit` is one exact systemd service and whether it belongs to the user
+///     or system manager.
+/// Why:
+///     `show` builds a `Unit` from the rule's stored `unit` and `user_unit`
+///     columns before reading the original journal entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Unit } from './journal/rules.ts';
+/// ```
+use rules::Unit;
+/// Import the rule resolver.
+/// What:
+///     `resolve` finds the one saved journal rule named by a short or exact
+///     unit selector.
+/// Why:
+///     `route`,
+/// `remove` and the tests need one rule from that selector.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolve } from './journal/rules.ts';
+/// ```
+use rules::resolve;
+/// Import the rule argument parser.
+/// What:
+///     `selection` parses one unit selector and one `--priority=LEVEL` argument
+///     into a `Unit` and a priority index.
+/// Why:
+///     `add` and `preview` share the same argument validation through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { selection } from './journal/rules.ts';
+/// ```
+use rules::selection;
+/// Import the rule status formatter.
+/// What:
+///     `status` formats every saved journal rule as the lines `aw journal
+///     status` prints.
+/// Why:
+///     `command` returns that text after status,
+/// add,
+/// route and remove.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { status } from './journal/rules.ts';
+/// ```
+use rules::status;
 /// Import the SQLite connection type.
 /// What:
 ///     `Connection` is `rusqlite`'s open handle to the wall's SQLite database;
@@ -225,58 +277,6 @@ use rusqlite::OptionalExtension;
 /// // Built in: `stmt.run(value1, value2, ...)`.
 /// ```
 use rusqlite::params;
-/// Import the rule resolver.
-/// What:
-///     `resolve` finds the one saved journal rule named by a short or exact
-///     unit selector.
-/// Why:
-///     `route`,
-/// `remove` and the tests need one rule from that selector.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { resolve } from './journal/rules.ts';
-/// ```
-use rules::resolve;
-/// Import the rule argument parser.
-/// What:
-///     `selection` parses one unit selector and one `--priority=LEVEL` argument
-///     into a `Unit` and a priority index.
-/// Why:
-///     `add` and `preview` share the same argument validation through it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { selection } from './journal/rules.ts';
-/// ```
-use rules::selection;
-/// Import the rule status formatter.
-/// What:
-///     `status` formats every saved journal rule as the lines `aw journal
-///     status` prints.
-/// Why:
-///     `command` returns that text after status,
-/// add,
-/// route and remove.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { status } from './journal/rules.ts';
-/// ```
-use rules::status;
-/// Import the parsed unit selector type.
-/// What:
-///     `Unit` is one exact systemd service and whether it belongs to the user
-///     or system manager.
-/// Why:
-///     `show` builds a `Unit` from the rule's stored `unit` and `user_unit`
-///     columns before reading the original journal entry.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Unit } from './journal/rules.ts';
-/// ```
-use rules::Unit;
 
 /// What:
 ///     Creates the journal feature's two SQLite tables when they do not exist:
@@ -352,7 +352,10 @@ fn now_us() -> Result<i64> {
 /// ```ts
 /// function command(db: Database, args: string[]): string
 /// ```
-pub fn command(db: &mut Connection, args: &[String]) -> Result<String> {
+pub fn command(
+    db: &mut Connection,
+    args: &[String],
+) -> Result<String> {
     return match args {
         [] => status(db),
         [verb] if verb == "status" => status(db),

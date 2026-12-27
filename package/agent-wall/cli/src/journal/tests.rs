@@ -56,6 +56,19 @@ use std::slice;
 /// ```
 use std::time::Instant;
 
+/// Import the JSON value type.
+/// What:
+///     `Value` is `serde_json`'s in-memory JSON tree holding one fabricated
+///     journalctl row.
+/// Why:
+///     `entry` returns a row as `Value` and the tests pass rows to `save`,
+///     `resume` and `original`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `JSON.parse(...)` produces this `any`-like JSON value.
+/// ```
+use serde_json::Value;
 /// Import the JSON value constructor macro.
 /// What:
 ///     `json!` builds a `serde_json::Value` from a JSON-like literal,
@@ -73,19 +86,6 @@ use std::time::Instant;
 /// // Built in: an object literal standing for `JSON.parse(...)`.
 /// ```
 use serde_json::json;
-/// Import the JSON value type.
-/// What:
-///     `Value` is `serde_json`'s in-memory JSON tree holding one fabricated
-///     journalctl row.
-/// Why:
-///     `entry` returns a row as `Value` and the tests pass rows to `save`,
-///     `resume` and `original`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // `JSON.parse(...)` produces this `any`-like JSON value.
-/// ```
-use serde_json::Value;
 
 /// Import the importer's row-saving function.
 /// What:
@@ -202,7 +202,10 @@ const PRIORITY: &str = "--priority=err";
 /// ```ts
 /// function run(db: Database, args: string[]): string { return command(db, args); }
 /// ```
-fn run(db: &mut Connection, args: &[&str]) -> Result<String> {
+fn run(
+    db: &mut Connection,
+    args: &[&str],
+) -> Result<String> {
     let words: Vec<_> = args.iter().map(|arg| return String::from(*arg)).collect();
     return command(db, &words);
 }
@@ -259,7 +262,10 @@ fn configured() -> Result<(Connection, Source)> {
 /// ```ts
 /// function entry(source: Source, cursor: string): any { return { _SYSTEMD_USER_UNIT: source.unit.name, PRIORITY: String(source.priority), __REALTIME_TIMESTAMP: String(source.sinceUs), __CURSOR: cursor, MESSAGE: 'literal @everyone' }; }
 /// ```
-fn entry(source: &Source, cursor: &str) -> Value {
+fn entry(
+    source: &Source,
+    cursor: &str,
+) -> Value {
     return json!({
         "_SYSTEMD_USER_UNIT": source.unit.name,
         "PRIORITY": source.priority.to_string(),
@@ -426,7 +432,10 @@ fn failed_bookmark_write_rolls_back_the_post_and_its_lookup() -> Result<()> {
 /// ```ts
 /// function flags(source: Source, query: Query): string[] { return followCommand(source, query).args; }
 /// ```
-fn flags(source: &Source, query: Query) -> Result<Vec<String>> {
+fn flags(
+    source: &Source,
+    query: Query,
+) -> Result<Vec<String>> {
     let cmd = reader::follow_command(source, &query)?;
     return Ok(cmd
         .get_args()
