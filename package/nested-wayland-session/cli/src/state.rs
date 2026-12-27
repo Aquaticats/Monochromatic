@@ -565,8 +565,7 @@ pub struct Compositor {
     ///  when `--accessibility` or `--screen-reader` was given.
     ///
     /// What:
-    ///      `Option<Arc<Mutex<A11yService>>>` shares one started service between the compositor
-    ///  state,
+    ///      `Option<Arc<Mutex<A11yService>>>` shares one started service between the compositor state,
     ///  the `a11y` command,
     ///  and the timer-driven `speech` command.
     /// Why:
@@ -581,8 +580,7 @@ pub struct Compositor {
     ///      `None` without `--accessibility` or `--screen-reader`;
     ///  `Some` carries the bus address for background readiness probes.
     /// Why:
-    ///       Reading the address from the service mutex on a surface commit would risk
-    ///  waiting on another holder;
+    ///       Reading the address from the service mutex on a surface commit would risk waiting on another holder;
     ///  the worker only needs this owned string.
     pub accessibility_bus_address: Option<String>,
 

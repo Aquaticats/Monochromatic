@@ -1,8 +1,7 @@
 //! Reading the process tree of this session from `/proc`.
 //!
 //! The keyboard monitor lets only the Orca started by this session call it.
-//!  The session's own Orca sandbox is a `bubblewrap` process under a supervisor child of this
-//!  session,
+//!  The session's own Orca sandbox is a `bubblewrap` process under a supervisor child of this session,
 //!  and Orca is a descendant of that `bubblewrap` process.
 //! Looking for the caller's ancestors in `/proc` proves that relation without searching for an
 //!  Orca outside this session.

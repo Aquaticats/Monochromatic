@@ -268,8 +268,7 @@ fn is_window_toplevel_role(role: &str) -> bool {
 ///  Iterative depth-first scan bounded in depth and node count,
 ///  recording each frame or dialog or window or alert or file chooser with a non-empty name.
 /// Why:
-///       The compositor only needs the toplevel identities and names to decide whether the
-///       new window is exposed,
+///       The compositor only needs the toplevel identities and names to decide whether the new window is exposed,
 ///  so this skips states,
 ///  bounds,
 ///  and control subtrees.
@@ -341,8 +340,7 @@ async fn application_named_toplevels(
 ///  skips the excluded connection (the session's own screen reader),
 ///  and scans each remaining application root with a bounded number of D-Bus calls.
 /// Why:
-///       The first-focus gate observes this list on a worker thread without holding the
-///       compositor event loop,
+///       The first-focus gate observes this list on a worker thread without holding the compositor event loop,
 ///  and a failed application query is skipped until its object answers.
 ///
 /// In TS you'd write (pseudocode):

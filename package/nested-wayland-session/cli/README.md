@@ -77,7 +77,7 @@ With the software renderer there is no render node,
 so `nws.log` also warns that dmabuf falls back to version 3,
 as [Choosing the GPU](#choosing-the-gpu) describes.
 
-**Known issue**:
+Known issue:
 the two `Erroneous EGL call didn't set EGLError` warnings come from Smithay's EGL wrappers
 and do not name the call that produced them;
 [issue 1055](https://github.com/Aquaticats/Monochromatic/issues/1055) tracks identifying them.
@@ -1644,16 +1644,14 @@ mapped fullscreen above the others.
 A new toplevel takes keyboard focus right after its initial configure has been sent,
 so a toolkit sees a configured surface before its first focus-in event.
 With `--screen-reader`,
-it takes focus after its first buffer commit only once its named toplevel appears on the
-private accessibility bus,
+it takes focus after its first buffer commit only once its named toplevel appears on the private accessibility bus,
 or after the one-second `WINDOW_READINESS_BOUND` fallback when the app never registers,
 continuing to watch up to ten seconds after that fallback and clearing and re-giving focus
 once a late named toplevel appears,
 once per window,
 so the toolkit has exposed its accessibility object
 before the active-state event reaches the screen reader.
-A background worker polls the accessibility bus and the compositor timer only reads its
-ready flag,
+A background worker polls the accessibility bus and the compositor timer only reads its ready flag,
 so the event loop keeps running while the window is mapped.
 Sessions without `--screen-reader` keep taking focus right after the initial configure.
 See [`doc/troubleshooting/gtk4-dialog-title-is-not-announced-by-orca-when-focus-arrives-with-the-first-buffer.md`](
@@ -2449,8 +2447,7 @@ every other caller receives `org.freedesktop.DBus.Error.AccessDenied`.
 A grabbed key,
 a key pressed while a grabbed modifier such as Insert is down,
 a matching `SetKeyGrabs` keystroke,
-and every key under `GrabKeyboard`
-are delivered to Orca as `KeyEvent` and are not forwarded to the hosted app.
+and every key under `GrabKeyboard` are delivered to Orca as `KeyEvent` and are not forwarded to the hosted app.
 Watched keys are delivered and still forwarded;
 every key not grabbed reaches the hosted app.
 `SetKeyGrabs` replaces the previous grabs for that caller.
@@ -2471,8 +2468,7 @@ The `orca` control command calls the installed Orca 51 D-Bus interface:
   `orca command SpeechPresenter ToggleVerbosity` toggles Orca's speech verbosity and announces it.
 
 A command that cannot reach Orca is never a silent success.
-Without `--screen-reader orca` the verb answers
-`err no screen reader (start with --screen-reader orca)`;
+Without `--screen-reader orca` the verb answers `err no screen reader (start with --screen-reader orca)`;
 before Orca is ready or after Orca exited it answers `err` naming Orca and its debug log;
 a failed D-Bus call answers `err` naming the call and its D-Bus error;
 and a method that answers `false` answers `err` naming the Orca command.
@@ -2528,8 +2524,7 @@ Pass each browser a local page (a `data:` URL works without any network) and a t
 ../../../doc/troubleshooting/chromium-opens-window-before-page-title-reaches-orca.md)).
   No accessibility switch is needed with this session's environment;
   an older Chromium that ignores it takes `--force-renderer-accessibility`.
-  Add `--disable-background-networking --no-first-run --proxy-server=http://127.0.0.1:9`
-  to keep it off the network.
+  Add `--disable-background-networking --no-first-run --proxy-server=http://127.0.0.1:9` to keep it off the network.
 - Firefox:
   `firefox --profile <empty dir> --new-instance --data <data URL>`.
   No accessibility switch is needed.
@@ -2547,8 +2542,7 @@ Pass each browser a local page (a `data:` URL works without any network) and a t
   `electron44 --ozone-platform=wayland --no-sandbox <app main script>`,
   with `app.setPath('userData', <empty dir>)` and a local `data:` URL.
   No accessibility switch is needed with this session's environment;
-  an app that replaces the environment can call
-  `app.commandLine.appendSwitch('force-renderer-accessibility')`.
+  an app that replaces the environment can call `app.commandLine.appendSwitch('force-renderer-accessibility')`.
 
 At run time the task needs `orca` 51 (with its GSettings schema),
 `bubblewrap`,
@@ -2558,8 +2552,7 @@ At run time the task needs `orca` 51 (with its GSettings schema),
 `speech-dispatcher`,
 and `python3` with PyGObject and GTK 4 typelibs for the dialog fixture.
 With `--screen-reader-audible-voice` it also needs the user's speech service reachable at that address.
-The `test` task runs a real Orca with a GTK 4 dialog and asserts that its title and focused
-button are spoken,
+The `test` task runs a real Orca with a GTK 4 dialog and asserts that its title and focused button are spoken,
 and the audible-voice tests stand in for the user's speech service with a private speech-dispatcher
 or a fake SSIP server so they make no sound and never touch the desktop's speech server,
 that a pressed Orca shortcut and an Orca D-Bus command each change what Orca says,
