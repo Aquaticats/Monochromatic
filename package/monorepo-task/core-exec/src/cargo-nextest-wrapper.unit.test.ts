@@ -78,11 +78,6 @@ const WRAPPER_FOLDER = dirname(
 const NODE_FOLDER = dirname(process.execPath,);
 
 /**
- System folders on PATH so the shebang's `env` runs.
- */
-const SYSTEM_FOLDERS = ['/usr/bin', '/bin',];
-
-/**
  Write an executable stand-in cargo-nextest into a folder.
 
  @param folder - folder that receives the stand-in
@@ -145,7 +140,6 @@ async function runWrapper({
     WRAPPER_FOLDER,
     ...realOnPath ? [realFolder,] : [],
     NODE_FOLDER,
-    ...SYSTEM_FOLDERS,
   ];
   if (homeBinOnPath)
     folders.push(homeBin,);
