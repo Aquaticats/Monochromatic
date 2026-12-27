@@ -378,11 +378,11 @@ so neither leg makes a release later.
 The x64 leg passed every crate.
 The arm64 leg passed 2,616 of the 2,617 desktop tests and every other crate.
 Red there is `picture_room_tests::a_film_stops_at_its_stretch`,
-"a film is not kept whole":
-the player's code answers otherwise on ARM64,
-and the leg stays,
-because a file the release ships behaves that way.
-Until it is mended a release that is no alpha ends red before it publishes.
+"a film is not kept whole".
+Whether the test or the player is at fault there is open;
+the player's session has the output.
+Until that is settled a release that is no alpha ends red before it publishes,
+and an alpha does not run these legs.
 
 ## What the push checks pass, and what nobody runs
 
