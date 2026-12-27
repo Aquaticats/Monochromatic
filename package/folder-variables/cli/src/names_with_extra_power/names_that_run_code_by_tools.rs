@@ -19,6 +19,7 @@ use crate::names_with_extra_power::{
     ListedName,
     exact,
     prefix,
+    suffix,
 };
 
 /// What make reads.
@@ -116,4 +117,84 @@ pub const LISTED: &[ListedName] = &[
         "shells and tools read their configuration from this folder",
         Door::Code,
     ),
+    exact(
+        "RUSTFLAGS",
+        "Cargo passes these flags to rustc, which can name a linker or another program",
+        Door::Code,
+    ),
+    exact(
+        "CARGO_ENCODED_RUSTFLAGS",
+        "Cargo passes these flags to rustc, which can name a linker or another program",
+        Door::Code,
+    ),
+    exact(
+        "RUSTDOCFLAGS",
+        "Cargo passes these flags to rustdoc, which can load a plugin or run a program",
+        Door::Code,
+    ),
+    exact(
+        "CFLAGS",
+        "a C compiler reads these flags, which can load a plugin or change what runs",
+        Door::Code,
+    ),
+    exact(
+        "CXXFLAGS",
+        "a C++ compiler reads these flags, which can load a plugin or change what runs",
+        Door::Code,
+    ),
+    exact(
+        "CPPFLAGS",
+        "a C and C++ compiler reads these preprocessor flags, which can include another file",
+        Door::Code,
+    ),
+    exact(
+        "LDFLAGS",
+        "the linker reads these flags, which can load a plugin or name a program",
+        Door::Code,
+    ),
+    exact(
+        "RIPGREP_CONFIG_PATH",
+        "ripgrep reads flags from it, which can name a preprocessor program",
+        Door::Code,
+    ),
+    exact(
+        "FZF_DEFAULT_COMMAND",
+        "fzf runs the command named by it to list its choices",
+        Door::Code,
+    ),
+    exact(
+        "FZF_DEFAULT_OPTS",
+        "fzf reads options from it that can run commands",
+        Door::Code,
+    ),
+    exact(
+        "LESS",
+        "less reads options from it that can load key bindings or name a filter",
+        Door::Code,
+    ),
+    exact("VIMINIT", "Vim runs the commands in it at start", Door::Code),
+    exact("EXINIT", "vi and ex run the commands in it at start", Door::Code),
+    prefix(
+        "CMAKE_",
+        "CMake reads settings that can name a compiler, a launcher or a toolchain script",
+        Door::Code,
+    ),
+    suffix(
+        "FLAGS",
+        "a build tool reads flags that can name a program or a plugin",
+        Door::Code,
+    ),
+    suffix(
+        "_COMPILER_LAUNCHER",
+        "a build tool runs the launcher named by it before its compiler",
+        Door::Code,
+    ),
+    suffix(
+        "_LINKER",
+        "a build tool runs the linker named by it",
+        Door::Code,
+    ),
+    suffix("_PAGER", "a program runs the pager named by it", Door::Code),
+    suffix("_EDITOR", "a program runs the editor named by it", Door::Code),
+    suffix("_COMMAND", "a program runs the command named by it", Door::Code),
 ];

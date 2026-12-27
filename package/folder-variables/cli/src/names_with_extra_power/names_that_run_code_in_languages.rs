@@ -74,6 +74,11 @@ pub const LISTED: &[ListedName] = &[
         "Python looks for its library in another folder",
         Door::Code,
     ),
+    exact(
+        "PYTHONWARNINGS",
+        "Python reads warning filters from it",
+        Door::Code,
+    ),
     prefix(
         "PYTHON",
         "Python reads a variable that can load code or modules",
@@ -115,6 +120,11 @@ pub const LISTED: &[ListedName] = &[
     prefix(
         "BUNDLE_",
         "bundler reads a variable that changes what it loads",
+        Door::Code,
+    ),
+    exact(
+        "DOTNET_STARTUP_HOOKS",
+        ".NET runs the startup hook assemblies named by it",
         Door::Code,
     ),
     exact("JAVA_TOOL_OPTIONS", JAVA_RUNS, Door::Code),

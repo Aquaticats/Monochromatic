@@ -236,3 +236,81 @@ fn append_needs_a_separator_of_the_four_signs() {
     let errors_two: String = String::from_utf8_lossy(&result_two.stderr).into_owned();
     assert!(errors_two.contains("needs a \"separator\""), "{errors_two}");
 }
+
+#[test]
+fn the_new_families_and_missing_names_need_letter_by_letter() {
+    let cases: [(&str, &str); 34] = [
+        ("RUSTFLAGS", "linker"),
+        ("CARGO_ENCODED_RUSTFLAGS", "rustc"),
+        ("RUSTDOCFLAGS", "rustdoc"),
+        ("CFLAGS", "plugin"),
+        ("CXXFLAGS", "plugin"),
+        ("CPPFLAGS", "preprocessor"),
+        ("LDFLAGS", "plugin"),
+        ("RIPGREP_CONFIG_PATH", "ripgrep"),
+        ("FZF_DEFAULT_COMMAND", "fzf"),
+        ("FZF_DEFAULT_OPTS", "fzf"),
+        ("LESS", "less"),
+        ("BROWSER", "browser"),
+        ("VIMINIT", "Vim"),
+        ("EXINIT", "vi"),
+        ("INPUTRC", "readline"),
+        ("IFS", "splits"),
+        ("CDPATH", "cd"),
+        ("HOME", "configuration"),
+        ("DOTNET_STARTUP_HOOKS", ".NET"),
+        ("PYTHONWARNINGS", "Python"),
+        ("npm_config_registry", "registry"),
+        ("CMAKE_C_COMPILER_LAUNCHER", "CMake"),
+        ("CMAKE_TOOLCHAIN_FILE", "CMake"),
+        ("GIT_DIR", "git"),
+        ("GIT_WORK_TREE", "git"),
+        ("ANTHROPIC_BASE_URL", "requests"),
+        ("OPENAI_API_URL", "requests"),
+        ("MY_HOST", "host"),
+        ("GH_HOST", "GitHub"),
+        ("FOLDER_VARIABLES_RECORD", "this program"),
+        ("CHROMAPM_FOLDERS_ON_PATH", "chromapm"),
+        ("SECRET_SHELL", "secret"),
+        ("MY_PAGER", "pager"),
+        ("MY_EDITOR", "editor"),
+    ];
+    let world: World = world(Some(
+        r#"{
+      "allowed": [
+        { "name": [".*"], "value": ["(?s).*"], "in": ["~/work/.*"] }
+      ]
+    }"#,
+    ));
+    let project: PathBuf = folder(&world, "work/proj");
+    let mut json: String = String::from("{");
+    for (index, (name, _what)) in cases.iter().enumerate() {
+        if index > 0 {
+            json.push(',');
+        }
+        json.push_str(&format!("\"{name}\": \"value\""));
+    }
+    json.push('}');
+    write_project(&project, &json);
+    let result = apply(&world, &project, &[]);
+    let script: String = String::from_utf8_lossy(&result.stdout).into_owned();
+    let errors: String = String::from_utf8_lossy(&result.stderr).into_owned();
+    for (name, what) in cases {
+        assert!(
+            !script.contains(&format!("export {name}=")),
+            "wildcard allowed {name}: {script}"
+        );
+        let line: &str = errors
+            .lines()
+            .find(|line| return line.contains(&format!("\"{name}\"")))
+            .unwrap_or_else(|| return panic!("no message for {name}: {errors}"));
+        assert!(
+            line.contains("letter by letter"),
+            "{name}: {line}"
+        );
+        assert!(
+            line.contains(what),
+            "{name} message does not say {what:?}: {line}"
+        );
+    }
+}

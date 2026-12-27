@@ -22,7 +22,7 @@ const PROXY: &str = "programs send their connections through the address named b
 /// What a certificate list does.
 const CERTIFICATE: &str = "programs trust the certificates in the file named by it";
 /// What a registry or index does.
-const REGISTRY: &str = "a package manager fetches packages from the place named by it";
+const REGISTRY: &str = "a package manager fetches packages from the registry or index named by it";
 /// What git configuration does.
 const GIT_CONFIG: &str = "git reads configuration that can change its server, proxy or certificate";
 /// What a cloud endpoint does.
@@ -333,5 +333,35 @@ pub const LISTED: &[ListedName] = &[
         "wget reads configuration from it that can change its proxy or certificate",
         Door::Connection,
     ),
+    exact(
+        "GH_HOST",
+        "the GitHub CLI sends its requests to the host named by it",
+        Door::Connection,
+    ),
     suffix("_ENDPOINT_URL", ENDPOINT, Door::Connection),
+    suffix(
+        "_BASE_URL",
+        "a program sends its requests to the address named by it",
+        Door::Connection,
+    ),
+    suffix(
+        "_API_URL",
+        "a program sends its requests to the address named by it",
+        Door::Connection,
+    ),
+    suffix(
+        "_HOST",
+        "a program sends its requests to the host named by it",
+        Door::Connection,
+    ),
+    suffix(
+        "_PROXY",
+        "programs send their connections through the address named by it",
+        Door::Connection,
+    ),
+    suffix(
+        "_CA_BUNDLE",
+        "programs trust the certificates in the file named by it",
+        Door::Connection,
+    ),
 ];
