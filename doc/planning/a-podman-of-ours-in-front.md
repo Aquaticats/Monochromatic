@@ -35,7 +35,11 @@ and four answered.
   and `package/pi-shared/subagent-driver`.
 - Before it is linked,
   the release gate of the Git wrapper runs once with it in front.
-  The session that owns the gate offered to do that.
+  The session that owns the gate did that on 2026-12-27:
+  on both rented machines every stage and every check was green.
+  The suite took 966 seconds with it and 964 in an earlier gate without it,
+  one run each,
+  so this shows no large cost and is no comparison.
 
 ## Where it has to be
 
@@ -66,6 +70,24 @@ and this program needs the same place.
   A worktree that was mounted after Podman's pause process started looks empty to it
   ([page](../troubleshooting/podman-cannot-see-a-zfs-worktree-mounted-after-its-pause-process-started.md)).
   It says so before the build or the start fails.
+- **A call from a place that may not see Podman's own process.**
+  Our Pi runs live in a user namespace of their own.
+  Podman cannot read its pause process from there,
+  takes it for a stranger,
+  deletes the account's note about it
+  and then fails,
+  because it may not make a new one there either.
+  Until somebody calls Podman from outside,
+  no Pi run has it,
+  and the old process stays behind.
+  This was reproduced on 2026-12-27 with a private Podman,
+  after it had stopped a build of the gate.
+  The program in front does not start the real one there,
+  leaves the note alone
+  and says how to call it from outside.
+  Calls that need no process of Podman's,
+  such as `--version`,
+  go on.
 
 ## Cleaning up becomes a part of it
 

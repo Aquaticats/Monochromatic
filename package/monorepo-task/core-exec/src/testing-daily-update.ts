@@ -93,17 +93,21 @@ export {
 } from './daily-update-cpu-quota.ts';
 export {
   findOnPath,
-  type InstallCommandRunner,
-  installFailureReport,
-  type InstallReport,
-  main,
+  outputOf,
   renderUnit,
+  requireMainCheckout,
   SERVICE_LIMITS,
   SERVICE_UNIT_NAME,
   TIMER_ENABLE_COMMAND,
   TIMER_UNIT_NAME,
   UNIT_SOURCE_DIRECTORY,
-} from './daily-update-timer-install-logic.ts';
+} from './daily-update-timer-install-units.ts';
+export {
+  type InstallCommandRunner,
+  type InstallReport,
+  installFailureReport,
+} from './daily-update-timer-install-commands.ts';
+export { main, } from './daily-update-timer-install-logic.ts';
 export {
   isAlive,
   takeRunLock,

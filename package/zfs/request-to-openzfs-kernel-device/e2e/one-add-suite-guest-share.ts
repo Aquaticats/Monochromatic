@@ -170,7 +170,7 @@ async function attemptGuestShare({
    */
   const guestOptions: Options = {
     ...options,
-    ...endOfASuiteGuest({ options, },),
+    ...endOfASuiteGuest({ options: { ...options, name: share.name, }, },),
     step: PREPARE_FOR_PREBUILT_TESTS,
     name: share.name,
     logDir: attemptFolder,
@@ -247,6 +247,7 @@ async function attemptGuestShare({
       : await runSuiteShare({
         guestOptions,
         filterset: addSuiteFiltersetOf(assignedNames,),
+        assignedNames,
         timings,
       },);
     /**

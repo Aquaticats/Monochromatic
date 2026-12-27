@@ -66,15 +66,31 @@ fn a_copy_stands_behind_its_original_with_everything_that_was_set() {
         ..merged(0, vec![graph(0, &["a"]), graph(1, &["b"])])
     };
     let mut arrangement: Arrangement = arranged(vec![first, graph(0, &["c"]), graph(0, &["d"])]);
-    assert_eq!(duplicate(&mut arrangement, &[2, 0]), [3, 4]);
+    // Without readings, every name is taken as it is written.
+    let nothing: KnownLines = KnownLines::default();
+    assert_eq!(duplicate(&mut arrangement, &[2, 0], &nothing), [3, 4]);
     let order: Vec<i32> = names(&arrangement).iter().map(|one| return one.0).collect();
     assert_eq!(order, [0, 3, 1, 2, 4]);
-    let with_the_same_name: Graph = Graph {
+    let copy: Graph = arrangement.graphs[1].clone();
+    let mut names: Vec<&str> = vec![&copy.name];
+    for part in &copy.merged {
+        names.push(&part.name);
+    }
+    assert_eq!(names, ["merged/1", "a#2", "b#2"]);
+    let mut with_the_same_names: Graph = Graph {
         id: 0,
-        ..arrangement.graphs[1].clone()
+        name: arrangement.graphs[0].name.clone(),
+        ..copy.clone()
     };
-    assert_eq!(with_the_same_name, arrangement.graphs[0]);
-    assert!(duplicate(&mut arrangement, &[]).is_empty());
+    for (part, original) in with_the_same_names
+        .merged
+        .iter_mut()
+        .zip(&arrangement.graphs[0].merged)
+    {
+        part.name = original.name.clone();
+    }
+    assert_eq!(with_the_same_names, arrangement.graphs[0]);
+    assert!(duplicate(&mut arrangement, &[], &nothing).is_empty());
     assert_eq!(arrangement.graphs.len(), 5);
 }
 
@@ -94,15 +110,16 @@ fn no_line_is_lost_and_no_copy_piles_up() {
         merged(0, vec![graph(0, &["b"]), graph(1, &["a"])]),
         graph(0, &["a"]),
     ]);
+    let nothing: KnownLines = KnownLines::default();
     // A graph with some of the lines is no copy.
-    assert!(spare(&arrangement, &[1, 3]).is_empty());
-    assert_eq!(spare(&arrangement, &[0]), [0]);
+    assert!(spare(&arrangement, &[1, 3], &nothing).is_empty());
+    assert_eq!(spare(&arrangement, &[0], &nothing), [0]);
     // Of two that go together, one stays.
-    assert_eq!(spare(&arrangement, &[0, 2]), [0]);
-    put_away(&mut arrangement, &[0, 1, 2]);
+    assert_eq!(spare(&arrangement, &[0, 2], &nothing), [0]);
+    put_away(&mut arrangement, &[0, 1, 2], &nothing);
     assert_eq!(names(&arrangement), [(1, true), (2, true), (3, false)]);
     // A hidden graph with the same lines is enough.
-    duplicate(&mut arrangement, &[1]);
-    put_away(&mut arrangement, &[4]);
+    duplicate(&mut arrangement, &[1], &nothing);
+    put_away(&mut arrangement, &[4], &nothing);
     assert_eq!(names(&arrangement), [(1, true), (2, true), (3, false)]);
 }

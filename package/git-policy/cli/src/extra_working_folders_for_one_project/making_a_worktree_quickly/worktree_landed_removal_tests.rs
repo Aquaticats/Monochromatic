@@ -6256,6 +6256,10 @@ fn a_branch_main_holds_is_not_kept_by_a_branch_made_from_main() {
     commit_file_in(later.as_path(), "later.txt", "work after the landing\n");
     // Move main on so the branch made from it does not contain the receiving branch's present tip.
     commit_file_in(main.as_path(), "after.txt", "main after later was made\n");
+    // The worktree checkout wrote README.md with the index, so whether the index's whole second comes after the file's
+    // depends on how fast the machine wrote them: age the file and refresh the index so the proof always judges their
+    // stat data, the order in which this worktree goes by plain removal instead of being handed to the service.
+    age_what_the_worktree_holds(feature.as_path());
     let sweep: LandedSweep = sweep_merge_run_in(
         root.as_path(),
         main.as_path(),
@@ -6265,16 +6269,39 @@ fn a_branch_main_holds_is_not_kept_by_a_branch_made_from_main() {
         before.as_str(),
         &registered_before,
     );
+    // A folder proven clean by its file times goes at once, and any other is handed to the service: both end the
+    // worktree, and the notice must still name the branch main holds as where it landed.
+    let mut gone: Vec<PathBuf> = Vec::new();
+    for removed in &sweep.removed {
+        gone.push(removed.worktree.clone());
+    }
+    for handed in &sweep.handed_over {
+        gone.push(handed.worktree.clone());
+    }
     assert_eq!(
-        sweep.handed_over.len(),
-        1,
+        gone,
+        vec![feature.clone()],
         "main holding the work is a landing: {sweep:?}"
     );
-    assert_eq!(sweep.handed_over[0].worktree, feature);
+    assert_eq!(
+        sweep.landed_on(feature.as_path()),
+        "main",
+        "the sweep says the work landed on main: {sweep:?}"
+    );
     assert!(
         sweep.kept.is_empty(),
         "the later branch keeps nothing: {sweep:?}"
     );
+    if !sweep.handed_over.is_empty() {
+        let landed = Landed {
+            root: root.clone(),
+            main: main.clone(),
+            common: common.clone(),
+            worktree: feature.clone(),
+        };
+        assert_eq!(let_the_service_finish(&sweep, &landed), vec![Verdict::Done]);
+    }
+    assert!(!feature.exists(), "the landed worktree went");
     remove(root.as_path());
 }
 

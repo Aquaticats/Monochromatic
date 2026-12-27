@@ -17,7 +17,14 @@ use super::super::add_route_origin_snapshot_receipts::{
     fresh_answer,
     origin_snapshot_mount_path,
     receipt_look_of,
+    wait_for_the_receipt_with,
 };
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder::ReceiptsFolder;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::whether_the_pool_or_the_root_half_still_works::{
+    THE_WAIT_CEILING,
+    TheRequestsLiveness,
+};
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder_refusals::ReceiptsRefusal;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
@@ -29,6 +36,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
     request_text,
     root_half_help_names_the_request,
 };
+use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
 /// One request the add writes for its own snapshot,
@@ -115,6 +123,81 @@ fn an_absent_results_directory_is_no_answer_yet_and_another_refusal_is_foreign()
     assert!(
         matches!(other, ReceiptLook::Foreign(_)),
         "every other refusal stays a foreign answer"
+    );
+}
+
+/// What:
+///  The origin snapshot receipt wait accepts a receipt filed after its old bound while the pool's current group writes slowly.
+/// Why:
+///  The owner's report of 2026-12-26 has the pool's three write rounds of 18.7,
+///  30.2 and 15.0 s,
+///  and this wait had only its bound.
+#[test]
+fn a_receipt_after_the_bound_is_accepted_while_the_pool_writes_slowly() {
+    use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::{
+        CloneMountReceipt,
+        ReceiptOutcome,
+    };
+    let root: PathBuf = fixture("origin-receipt-alive-round");
+    let proc_root: PathBuf = root.join("proc");
+    let kstat_root: PathBuf = root.join("kstat");
+    let results: PathBuf = root.join("results");
+    std::fs::create_dir_all(proc_root.as_path()).expect("the stand-in /proc");
+    std::fs::create_dir_all(kstat_root.join("one").as_path()).expect("the stand-in pool");
+    std::fs::create_dir_all(results.as_path()).expect("the results folder");
+    std::fs::set_permissions(results.as_path(), std::fs::Permissions::from_mode(0o755))
+        .expect("the results folder mode");
+    std::fs::write(proc_root.join("uptime").as_path(), "100.00 100.00\n")
+        .expect("the stand-in uptime");
+    std::fs::write(
+        kstat_root.join("one").join("txgs").as_path(),
+        "txg birth state ndirty nread nwritten reads writes otime qtime wtime stime\n1 70000000000 S 0 0 0 0 0 10000000000 0 0 0\n",
+    )
+    .expect("the stand-in txgs");
+    let probe: TheRequestsLiveness<'_> = TheRequestsLiveness {
+        kstat_root: kstat_root.as_path(),
+        proc_root: proc_root.as_path(),
+        root_half_program: "/nonexistent-root-half",
+        pool: String::from("one"),
+        ceiling: THE_WAIT_CEILING,
+    };
+    let dataset: DatasetGuid = DatasetGuid::parse("9007199254740993").expect("guid");
+    let nonce: RequestNonce =
+        RequestNonce::parse("0123456789abcdef0123456789abcdef").expect("nonce");
+    let receipt: CloneMountReceipt = CloneMountReceipt {
+        dataset,
+        operation: MountOperation::Mount,
+        nonce: nonce.clone(),
+        outcome: ReceiptOutcome::Done,
+        mount: None,
+        failed_step: None,
+        errno: None,
+        said: None,
+        boot: String::from("0f3a5c7e-1b2d-4f60-8a9b-0c1d2e3f4a5b"),
+        time: String::from("2026-12-26T00:00:00-05:00"),
+    };
+    let folder: ReceiptsFolder = ReceiptsFolder::at(results, unsafe { libc::getuid() });
+    let publishing: ReceiptsFolder = folder.clone();
+    let answer: CloneMountReceipt = receipt.clone();
+    let publisher = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        publishing
+            .publish(&answer)
+            .expect("the late receipt is filed");
+    });
+    let look: ReceiptLook = wait_for_the_receipt_with(
+        &folder,
+        dataset,
+        nonce.as_str(),
+        MountOperation::Mount,
+        None,
+        &probe,
+        std::time::Duration::from_millis(100),
+    );
+    publisher.join().expect("the publisher ends");
+    assert!(
+        matches!(look, ReceiptLook::Answered(_)),
+        "the late origin snapshot receipt is accepted while the pool writes slowly"
     );
 }
 

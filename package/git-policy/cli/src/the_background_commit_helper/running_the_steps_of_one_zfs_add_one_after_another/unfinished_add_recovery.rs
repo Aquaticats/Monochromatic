@@ -94,6 +94,7 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
     real_git: &Path,
     overlay: &[(OsString, OsString)],
     command_start: Option<&Path>,
+    process_start: Option<&Path>,
     explicit_targets: &[PathBuf],
     direct_add_destination: Option<&Path>,
     direct_removal_destination: Option<&Path>,
@@ -155,6 +156,7 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             [direct_add_destination, direct_removal_destination],
             &mut own,
             a_worktree_list,
+            process_start,
         ) {
             Scan::Meets(records) => records,
             Scan::Refused(line) => return Err(line),
