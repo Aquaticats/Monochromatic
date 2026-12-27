@@ -9133,8 +9133,7 @@ and a configuration that does not name a policy behaves exactly as it did before
 - `final-newline`:
    default `warn`.
   Text files must end with exactly one line feed;
-   a commit that may correct the file corrects its ending itself,
-   and an `error` setting makes other findings block.
+   a commit that may correct the file corrects its ending itself.
   `--no-enforce-final-newline` skips the check for one command.
   See [`Final newline`](SPEC.md#final-newline) in `SPEC.md` for the exact rule and its edge cases.
 - `name-description`:
