@@ -139,11 +139,11 @@ pub(crate) fn list_from_whole_walk(
     let mut entries: Vec<KeptLeftOut> = Vec::with_capacity(left_out.len());
     let relatives: Vec<&[u8]> = left_out
         .iter()
-        .map(|(relative, _checkout)| relative.as_slice())
+        .map(|(relative, _checkout)| return relative.as_slice())
         .collect();
     let identities = tree.identities_of(relatives.as_slice());
-    for ((relative, checkout), identity) in left_out.iter().zip(identities) {
-        let identity = match identity {
+    for ((relative, checkout), read_identity) in left_out.iter().zip(identities) {
+        let identity = match read_identity {
             Ok(found) => found,
             Err(reason) => {
                 debug(

@@ -164,7 +164,8 @@ pub(crate) fn changes_from_pool_records_until(
         let end: usize = (at + POOL_ASK_WORKERS).min(objects.len());
         let batch: &[u64] = &objects[at..end];
         at = end;
-        let asks_later: Vec<(bool, u64)> = batch.iter().map(|&object| (true, object)).collect();
+        let asks_later: Vec<(bool, u64)> =
+            batch.iter().map(|&object| return (true, object)).collect();
         work.pool_requests += asks_later.len();
         work.objects_asked += asks_later.len();
         let later_answers = facts.facts_many(asks_later.as_slice());
@@ -187,8 +188,8 @@ pub(crate) fn changes_from_pool_records_until(
         let present: Vec<usize> = later_facts_of
             .iter()
             .enumerate()
-            .filter(|(_index, later)| later.is_some())
-            .map(|(index, _later)| index)
+            .filter(|(_index, later)| return later.is_some())
+            .map(|(index, _later)| return index)
             .collect();
         if present.is_empty() {
             continue;
@@ -196,8 +197,10 @@ pub(crate) fn changes_from_pool_records_until(
         if let Some(answer) = over_budget(allowed_ms, work, elapsed_ms) {
             return answer;
         }
-        let asks_earlier: Vec<(bool, u64)> =
-            present.iter().map(|&index| (false, batch[index])).collect();
+        let asks_earlier: Vec<(bool, u64)> = present
+            .iter()
+            .map(|&index| return (false, batch[index]))
+            .collect();
         work.pool_requests += asks_earlier.len();
         work.objects_asked += asks_earlier.len();
         let earlier_answers = facts.facts_many(asks_earlier.as_slice());

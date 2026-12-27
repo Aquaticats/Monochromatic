@@ -69,7 +69,7 @@ pub trait TreeOfTheSnapshot {
     ) -> Vec<Result<ObjectIdentity, String>> {
         return relatives
             .iter()
-            .map(|relative| self.identity_of(relative))
+            .map(|relative| return self.identity_of(relative))
             .collect();
     }
 

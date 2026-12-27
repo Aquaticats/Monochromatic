@@ -118,7 +118,7 @@ pub trait ObjectsOfTwoSnapshots {
     ) -> Vec<Result<Option<PoolObjectFacts>, String>> {
         return asks
             .iter()
-            .map(|&(later, object)| self.facts(later, object))
+            .map(|&(later, object)| return self.facts(later, object))
             .collect();
     }
 }

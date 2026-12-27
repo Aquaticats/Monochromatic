@@ -302,7 +302,7 @@ impl ObjectsOfTwoSnapshots for LiveTwoSnapshots {
         if asks.len() <= 1 {
             return asks
                 .iter()
-                .map(|&(later, object)| self.facts(later, object))
+                .map(|&(later, object)| return self.facts(later, object))
                 .collect();
         }
         let workers: usize = POOL_ASK_WORKERS.min(asks.len());
@@ -311,16 +311,19 @@ impl ObjectsOfTwoSnapshots for LiveTwoSnapshots {
         std::thread::scope(|scope| {
             let mut handles = Vec::new();
             for part in asks.chunks(chunk) {
-                let device: Result<File, String> = self.device.try_clone().map_err(|error| {
-                    format!("the ZFS device cannot be asked from a worker ({error})")
+                let cloned: Result<File, String> = self.device.try_clone().map_err(|error| {
+                    return format!("the ZFS device cannot be asked from a worker ({error})");
                 });
                 let earlier: &str = self.earlier.as_str();
                 let later_name: &str = self.later.as_str();
                 handles.push(scope.spawn(move || {
-                    let device: File = match device {
+                    let device: File = match cloned {
                         Ok(file) => file,
                         Err(reason) => {
-                            return part.iter().map(|_| Err(reason.clone())).collect::<Vec<_>>();
+                            return part
+                                .iter()
+                                .map(|_| return Err(reason.clone()))
+                                .collect::<Vec<_>>();
                         }
                     };
                     return part

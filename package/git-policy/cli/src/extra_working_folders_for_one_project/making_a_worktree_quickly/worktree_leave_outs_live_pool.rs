@@ -148,9 +148,9 @@ impl ObjectsOfTwoSnapshots for LiveEarlierListPool<'_> {
             return asks
                 .iter()
                 .map(|_| {
-                    Err(String::from(
+                    return Err(String::from(
                         "no snapshot pair is open for the kept-list route",
-                    ))
+                    ));
                 })
                 .collect();
         };

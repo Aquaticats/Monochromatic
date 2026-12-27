@@ -202,7 +202,7 @@ impl TreeOfTheSnapshot for MountedSnapshotTree<'_> {
         };
         let asks: Vec<(bool, u64)> = local
             .iter()
-            .map(|(_index, found)| (false, found.object))
+            .map(|(_index, found)| return (false, found.object))
             .collect();
         let answers = live.facts_many(asks.as_slice());
         for ((index, found), answer) in local.into_iter().zip(answers) {
