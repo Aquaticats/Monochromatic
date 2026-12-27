@@ -14,7 +14,10 @@ import {
   unlink,
   writeFile,
 } from 'node:fs/promises';
-import { dirname, join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
 /**
@@ -24,6 +27,10 @@ const TINY_PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
 /**
  Whether a path stands.
+
+ @param path - file path to look for
+
+ @returns whether reading it answered
  */
 async function stands(path: string,): Promise<boolean> {
   try {
@@ -57,6 +64,80 @@ await appendFile(
   ),
   `${args.join(' ')}\n`,
 );
+
+/**
+ Answers one screenshot request in an attempt folder as the real helper's timer
+ does: reads the request, removes it, and writes the picture and marker or the
+ failure marker from the stand-in's mode.
+
+ @param folder - attempt folder holding the request
+ */
+async function answerScreenshotRequest(folder: string,): Promise<void> {
+  /**
+   Request file the helper watches for.
+   */
+  const request = join(folder, 'screenshot.request',);
+  if (!await stands(request,))
+    return;
+  await unlink(request,);
+  /**
+   Mode naming what the picture request answers.
+   */
+  let mode = 'ok';
+  try {
+    /**
+     Mode file text.
+     */
+    const text = await readFile(
+      join(
+        state,
+        'mac-screenshot-mode',
+      ),
+      'utf8',
+    );
+    mode = text.trim();
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+  }
+  if (mode === 'silent')
+    return;
+  if (mode === 'failed') {
+    await writeFile(
+      join(
+        folder,
+        'screenshot.failed',
+      ),
+      'view capture failed\n',
+    );
+    return;
+  }
+  /**
+   Whole PNG bytes or a cut tail.
+   */
+  const whole = Buffer.from(
+    TINY_PNG_BASE64,
+    'base64',
+  );
+  await writeFile(
+    join(
+      folder,
+      'screen.png',
+    ),
+    mode === 'badpng' ? whole.subarray(
+      0,
+      20,
+    ) : whole,
+  );
+  await writeFile(
+    join(
+      folder,
+      'screenshot.done',
+    ),
+    String(whole.length,),
+  );
+}
 
 if (args[0] === 'reid') {
   /**
@@ -118,43 +199,12 @@ else if (args[0] === 'run') {
   /**
    Polls for a screenshot request as the real helper's timer does.
    */
-  const poll = setInterval(function answerRequest() {
-    void (async function handle(): Promise<void> {
-      /**
-       Request file the helper watches for.
-       */
-      const request = join(folder, 'screenshot.request',);
-      if (!await stands(request,))
-        return;
-      await unlink(request,);
-      /**
-       Mode naming what the picture request answers.
-       */
-      let mode = 'ok';
-      try {
-        mode = (await readFile(join(state, 'mac-screenshot-mode',), 'utf8')).trim();
-      }
-      catch (error: unknown) {
-        if (!Error.isError(error,))
-          throw error;
-      }
-      if (mode === 'silent')
-        return;
-      if (mode === 'failed') {
-        await writeFile(join(folder, 'screenshot.failed',), 'view capture failed\n',);
-        return;
-      }
-      /**
-       Whole PNG bytes or a cut tail.
-       */
-      const whole = Buffer.from(TINY_PNG_BASE64, 'base64',);
-      await writeFile(
-        join(folder, 'screen.png',),
-        mode === 'badpng' ? whole.subarray(0, 20,) : whole,
-      );
-      await writeFile(join(folder, 'screenshot.done',), String(whole.length,),);
-    })();
-  }, 20,);
+  const poll = setInterval(
+    function answerRequest() {
+      void answerScreenshotRequest(folder,);
+    },
+    20,
+  );
   process.once(
     'SIGTERM',
     function stop() {

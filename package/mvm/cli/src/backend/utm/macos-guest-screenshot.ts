@@ -49,12 +49,20 @@ const SCREENSHOT_POLL_STEP_MS = 100;
  */
 const REPLY_EXCERPT_CHARS = 600;
 
+/**
+ Extra milliseconds the host call gets beyond the wait for the helper's answer
+ to start the Mac script and bring back its base64 picture.
+ */
+const SCREENSHOT_HOST_GRACE_MS = 30_000;
+
 //endregion Constants
 
 //region Reading
 
 /**
  Milliseconds a screenshot request waits for the helper's answer.
+
+ @returns the configured wait in milliseconds, or the default when unset
  */
 function screenshotWaitMs(): number {
   /**
@@ -179,7 +187,7 @@ rm -f -- ${posixQuote(request,)} ${posixQuote(done,)} ${posixQuote(failed,)} ${p
    */
   const answer = await runOnHost({
     alias,
-    deadlineMs: waitMs + 30_000,
+    deadlineMs: waitMs + SCREENSHOT_HOST_GRACE_MS,
     words: [
       'sh',
       '-c',
@@ -222,10 +230,14 @@ rm -f -- ${posixQuote(request,)} ${posixQuote(done,)} ${posixQuote(failed,)} ${p
   if (kind === 'NOANSWER') {
     throw new Error(`macOS machine ${name} (UTM ${identifier}) on host ${alias} did not answer a picture request within ${String(waitMs,)} ms; its helper runs but wrote no picture, so no file was written`,);
   }
+  /**
+   Trimmed standard error of the host call, or its absence named.
+   */
+  const stderr = answer.stderr.trim() || 'none';
   throw new Error(`macOS machine ${name} (UTM ${identifier}) on host ${alias} gave no screen picture: the Mac answered "${printed.slice(
     0,
     REPLY_EXCERPT_CHARS,
-  )}" (status ${String(answer.status,)}, stderr: ${answer.stderr.trim() || 'none'})`,);
+  )}" (status ${String(answer.status,)}, stderr: ${stderr})`,);
 }
 
 //endregion Asking the helper
@@ -249,6 +261,11 @@ rm -f -- ${posixQuote(request,)} ${posixQuote(done,)} ${posixQuote(failed,)} ${p
  @returns the picture's local absolute path
 
  @throws Error when the helper is not running, does not answer, reports a failure, or the PNG is not whole
+
+ @example
+ ```ts
+ const saved = await saveMacosGuestScreenshot({ alias: 'm1', folder, identifier, name: 'mac-1', target });
+ ```
  */
 export async function saveMacosGuestScreenshot({
   alias,

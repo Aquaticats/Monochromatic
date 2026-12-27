@@ -86,7 +86,17 @@ else if (command.includes('MVM_GUEST_SCREENSHOT')) {
    */
   let mode = 'ok';
   try {
-    mode = (await readFile(join(state, 'guest-screenshot-mode',), 'utf8')).trim();
+    /**
+     Mode file text.
+     */
+    const text = await readFile(
+      join(
+        state,
+        'guest-screenshot-mode',
+      ),
+      'utf8',
+    );
+    mode = text.trim();
   }
   catch (error: unknown) {
     if (!Error.isError(error,))
@@ -102,8 +112,15 @@ else if (command.includes('MVM_GUEST_SCREENSHOT')) {
     process.exitCode = 1;
   }
   else if (mode === 'badpng') {
+    /**
+     First characters of the base64 PNG, so the decoded bytes are cut off.
+     */
+    const cut = TINY_PNG_BASE64.slice(
+      0,
+      20,
+    );
     process.stdout
-      .write(`PICTURE\n${TINY_PNG_BASE64.slice(0, 20,)}\n`,);
+      .write(`PICTURE\n${cut}\n`,);
   }
   else {
     process.stdout

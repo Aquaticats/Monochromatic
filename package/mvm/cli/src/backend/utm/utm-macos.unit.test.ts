@@ -418,9 +418,13 @@ await describe({
           expect([...bytes.subarray(- 8,),],).toEqual([73, 69, 78, 68, 174, 66, 96, 130,],);
           const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
           const folder = notes[0]?.folder ?? '';
-          for (const leftover of ['screenshot.request', 'screenshot.done', 'screenshot.failed', 'screen.png',]) {
-            expect(await pathStands(join(folder, leftover,),),).toBe(false,);
-          }
+          const leftovers = await Promise.all(
+            ['screenshot.request', 'screenshot.done', 'screenshot.failed', 'screen.png',]
+              .map(async function standsLeftover(leftover,) {
+                return await pathStands(join(folder, leftover,),);
+              },),
+          );
+          expect(leftovers,).toEqual([false, false, false, false,],);
           await utmBackend.destroy({ by: 'name', word: 'mac-shot', },);
         },);
       },

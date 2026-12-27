@@ -116,6 +116,11 @@ const l = tagged({ tag: 'mvm', },);
  @returns the picture's local absolute path
 
  @throws Error when the machine is not running, its guest has no framebuffer, the guest command fails, or the PNG is not whole
+
+ @example
+ ```ts
+ const saved = await saveLinuxGuestScreenshot({ address: '192.0.2.10', alias: 'm1', identifier, name: 'linux-1', target });
+ ```
  */
 export async function saveLinuxGuestScreenshot({
   address,
@@ -173,18 +178,29 @@ export async function saveLinuxGuestScreenshot({
    First line naming the answer's kind.
    */
   const kind = lines[0] ?? '';
+  /**
+   Trimmed standard error of the guest command.
+   */
+  const stderr = result.stderr.trim();
+  /**
+   Trimmed standard output of the guest command.
+   */
+  const stdout = result.stdout.trim();
   if (result.exitCode !== 0) {
-    throw new Error(`reading the screen of Linux machine ${name} (UTM ${identifier}) on host ${alias} failed with status ${String(result.exitCode,)}: ${result.stderr.trim() || result.stdout.trim() || 'no output'}`,);
+    throw new Error(`reading the screen of Linux machine ${name} (UTM ${identifier}) on host ${alias} failed with status ${String(result.exitCode,)}: ${stderr || stdout || 'no output'}`,);
   }
   if (kind === 'NOFB') {
     throw new Error(`Linux machine ${name} (UTM ${identifier}) on host ${alias} has no display to picture, so use its serial console with mvm exec ${name} -- <command> instead; no file was written`,);
   }
   if (kind !== 'PICTURE') {
-    throw new Error(`Linux machine ${name} (UTM ${identifier}) on host ${alias} gave no screen picture: its guest answered "${result.stdout.trim()
-      .slice(
-        0,
-        REPLY_EXCERPT_CHARS,
-      )}"`,);
+    /**
+     First characters of the guest's unexpected answer.
+     */
+    const excerpt = stdout.slice(
+      0,
+      REPLY_EXCERPT_CHARS,
+    );
+    throw new Error(`Linux machine ${name} (UTM ${identifier}) on host ${alias} gave no screen picture: its guest answered "${excerpt}"`,);
   }
   /**
    Base64 text of the PNG on the lines after PICTURE.
