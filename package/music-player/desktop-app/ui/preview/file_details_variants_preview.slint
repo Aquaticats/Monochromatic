@@ -1,5 +1,5 @@
-// Design preview of four proposed File details dialogs (B to E here, plus today's A) over the player window.
-// Nothing here is used by the app. A uses the app's own FileDetailsDialog; B to E draw the same card, header,
+// Design preview of five proposed File details dialogs (B to F here, plus today's A) over the player window.
+// Nothing here is used by the app. A uses the app's own FileDetailsDialog; B to F draw the same card, header,
 // scrolling body, close button and theme roles with extra rows. Each exported window fixes its scheme through
 // Theme.scheme-override so every picture is reproducible from one file. All names, paths and numbers are invented.
 //
@@ -198,6 +198,17 @@ component AllTags inherits VerticalLayout {
     if root.sample.track-number != "" : FactRow { label: "Track number"; value: root.sample.track-number; text-scale: root.text-scale; }
 }
 
+component FlatTags inherits VerticalLayout {
+    in property <DetailsSample> sample;
+    in property <float> text-scale: 1.0;
+    spacing: 8px;
+    if root.sample.title != "" : FactRow { label: "Title"; value: root.sample.title; text-scale: root.text-scale; }
+    if root.sample.artist != "" : FactRow { label: "Artist"; value: root.sample.artist; text-scale: root.text-scale; }
+    if root.sample.album != "" : FactRow { label: "Album"; value: root.sample.album; text-scale: root.text-scale; }
+    if root.sample.year != "" : FactRow { label: "Year"; value: root.sample.year; text-scale: root.text-scale; }
+    if root.sample.track-number != "" : FactRow { label: "Track number"; value: root.sample.track-number; text-scale: root.text-scale; }
+}
+
 component ExtraTags inherits VerticalLayout {
     in property <DetailsSample> sample;
     in property <float> text-scale: 1.0;
@@ -236,7 +247,8 @@ component TodayFacts inherits VerticalLayout {
 component VariantDetailsDialog inherits Rectangle {
     in property <DetailsSample> sample;
     in property <float> text-scale: 1.0;
-    // 0 today's rows, 1 sound facts, 2 sound then tags, 3 tags first, 4 name then main tags, sound, extra tags
+    // 0 today's rows, 1 sound facts, 2 sound then tags, 3 tags first, 4 name then main tags, sound, extra tags,
+    // 5 name then all tags with no heading, sound facts
     in property <int> variant: 1;
     property <bool> has-identity-tags: root.sample.title != "" || root.sample.artist != "" || root.sample.album != "";
     property <bool> has-extra-tags: root.sample.year != "" || root.sample.track-number != "";
@@ -281,6 +293,10 @@ component VariantDetailsDialog inherits Rectangle {
                     text-scale: root.text-scale;
                 }
                 if root.variant == 4 && root.has-identity-tags : IdentityTags {
+                    sample: root.sample;
+                    text-scale: root.text-scale;
+                }
+                if root.variant == 5 && root.has-any-tag : FlatTags {
                     sample: root.sample;
                     text-scale: root.text-scale;
                 }
@@ -577,6 +593,38 @@ export component NameSoundExtraTagsFoldedDark inherits DialogPlayer {
 
 //endregion
 
+//region F: name and all tags, sound facts
+
+export component NameTagsSoundDesktopLight inherits DialogPlayer {
+    variant: 5;
+    width: 1280px;
+    height: 800px;
+    init => { Theme.scheme-override = 1; }
+}
+
+export component NameTagsSoundDesktopDark inherits DialogPlayer {
+    variant: 5;
+    width: 1280px;
+    height: 800px;
+    init => { Theme.scheme-override = 2; }
+}
+
+export component NameTagsSoundFoldedLight inherits DialogPlayer {
+    variant: 5;
+    width: 443px;
+    height: 994px;
+    init => { Theme.scheme-override = 1; }
+}
+
+export component NameTagsSoundFoldedDark inherits DialogPlayer {
+    variant: 5;
+    width: 443px;
+    height: 994px;
+    init => { Theme.scheme-override = 2; }
+}
+
+//endregion
+
 //region 200 percent dialog text on the folded outer screen
 
 export component TodayText200 inherits DialogPlayer {
@@ -619,36 +667,44 @@ export component NameSoundExtraTagsText200 inherits DialogPlayer {
     init => { Theme.scheme-override = 1; }
 }
 
+export component NameTagsSoundText200 inherits DialogPlayer {
+    variant: 5;
+    text-scale: 2.0;
+    width: 443px;
+    height: 994px;
+    init => { Theme.scheme-override = 1; }
+}
+
 //endregion
 
-//region Recommended dialog (E) edge cases on the folded outer screen
+//region Recommended dialog (F) edge cases on the folded outer screen
 
-export component RecommendedNoTagsLight inherits DialogPlayer {
-    variant: 4;
+export component NameTagsSoundNoTagsLight inherits DialogPlayer {
+    variant: 5;
     sample: DetailsSamples.untagged;
     width: 443px;
     height: 994px;
     init => { Theme.scheme-override = 1; }
 }
 
-export component RecommendedLongFolderLight inherits DialogPlayer {
-    variant: 4;
+export component NameTagsSoundLongFolderLight inherits DialogPlayer {
+    variant: 5;
     sample: DetailsSamples.long-folder;
     width: 443px;
     height: 994px;
     init => { Theme.scheme-override = 1; }
 }
 
-export component RecommendedUnknownHeaderLight inherits DialogPlayer {
-    variant: 4;
+export component NameTagsSoundUnknownHeaderLight inherits DialogPlayer {
+    variant: 5;
     sample: DetailsSamples.unknown-header;
     width: 443px;
     height: 994px;
     init => { Theme.scheme-override = 1; }
 }
 
-export component RecommendedNotMeasuredLight inherits DialogPlayer {
-    variant: 4;
+export component NameTagsSoundNotMeasuredLight inherits DialogPlayer {
+    variant: 5;
     sample: DetailsSamples.not-measured;
     width: 443px;
     height: 994px;
