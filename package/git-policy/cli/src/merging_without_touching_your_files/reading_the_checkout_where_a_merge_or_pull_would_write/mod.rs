@@ -46,6 +46,10 @@
 //!   the bounded wait for that merge to conclude.
 //! - `merge_isolation_dirty_paths.rs`:
 //!   the paths a merge that writes or deletes them would discard.
+//! - `merge_isolation_stale_branch_paths_git_answers.rs`:
+//!   the Git questions about history,
+//!   index,
+//!   disk and tree objects that find stale branch paths.
 //! - `merge_isolation_stale_branch_paths.rs`:
 //!   the paths whose bytes are only an earlier commit's bytes on this branch,
 //!   which are no uncommitted change of a person.
@@ -102,6 +106,11 @@
 //! ```
 /// The paths a merge that writes or deletes them would discard.
 pub mod merge_isolation_dirty_paths;
+
+/// The Git questions about history,
+/// index,
+/// disk and tree objects that find stale branch paths.
+pub(crate) mod merge_isolation_stale_branch_paths_git_answers;
 
 /// The paths whose bytes are only an earlier commit's bytes on this branch.
 pub mod merge_isolation_stale_branch_paths;
