@@ -260,7 +260,7 @@ fn answer_as_the_inner_helper(
         if received == 0 && sockets.is_empty() {
             return;
         }
-        let Ok([request]) = <[OwnedFd; 1]>::try_from(sockets) else {
+        let Ok([request_descriptor]) = <[OwnedFd; 1]>::try_from(sockets) else {
             let text: String = String::from_utf8_lossy(&message[..received]).into_owned();
             let authority: String = text.trim().to_owned();
             let target: SocketAddr = if authority.starts_with("slow.") {
@@ -279,7 +279,7 @@ fn answer_as_the_inner_helper(
             }
             continue;
         };
-        let mut request = UnixStream::from(request);
+        let mut request = UnixStream::from(request_descriptor);
         let authority: String = read_a_line(&mut request);
         let target: SocketAddr = if authority.starts_with("slow.") {
             thread::sleep(SLOW_ANSWER);

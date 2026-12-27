@@ -344,12 +344,12 @@ pub(super) fn live_in_the_container_network(
         // ```ts
         // const request = sockets[0];
         // ```
-        let Ok([request]) = <[OwnedFd; 1]>::try_from(sockets) else {
+        let Ok([request_descriptor]) = <[OwnedFd; 1]>::try_from(sockets) else {
             return Err(String::from(
                 "the other helper sent a request without one connection",
             ));
         };
-        let mut request: UnixStream = UnixStream::from(request);
+        let mut request: UnixStream = UnixStream::from(request_descriptor);
         // What:
         // A thread for this request alone.
         // Why:
