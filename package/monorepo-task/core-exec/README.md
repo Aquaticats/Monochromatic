@@ -2894,6 +2894,16 @@ which only load their JSON lists (`ci-push-checks-tested-package-times.data.json
 `ci-push-checks-tested-package-file-times.data.json`) and hold their defaults,
 with what its type check adds,
 and gives each shard its packages and package parts longest first.
+A shard aims for ten minutes
+(`PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS`),
+and for seven while six shards or fewer reach that
+(`PACKAGE_TESTS_SHORT_SHARD_TARGET_MILLISECONDS`,
+`PACKAGE_TESTS_SHARDS_WHILE_MACHINES_ARE_FREE`):
+a usual push run ends with these shards while GitHub has machines free,
+and a run over everything would only wait for more.
+A further shard costs its setup,
+about 100 seconds,
+and builds again what two shards both need.
 
 #### Its parts
 
