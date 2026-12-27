@@ -347,7 +347,7 @@ pub(crate) fn copy_file_exclusive_with_waits(
             .write(true)
             .create_new(true)
             .open(destination);
-        let mut output: std::fs::File = match created_destination {
+        let output: std::fs::File = match created_destination {
             Ok(file) => file,
             Err(error) if is_out_of_open_files(&error) => {
                 // What: the process is out of open files, so the source is closed and the room given back before
