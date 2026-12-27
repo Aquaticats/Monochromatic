@@ -92,7 +92,7 @@ In the last two recordings `duplicate-prose score` ran before the first prompt.
   x86_64 or aarch64,
   with glibc 2.39 or newer.
 
-**Your prose leaves the computer.**
+Your prose leaves the computer.
 Every place of at least 40 words is sent to Voyage,
 with `<address>` in place of each mail address.
 Nothing else is taken out,
