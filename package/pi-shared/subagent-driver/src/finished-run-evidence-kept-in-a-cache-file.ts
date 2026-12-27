@@ -1,11 +1,10 @@
 /**
  Keeps the evidence the finished runs give in a small cache file beside the runs folder, keyed by every finished run's summary, so a
- start that meets 402 finished runs reads their feeds once instead of reading them again on every new run.
+ start that meets many finished runs reads their feeds once instead of reading them again on every new run.
 
- The runs folder is written by many drivers, and a run's feed can be large. The key is built from the directory entries of the runs
- folder and the size, modification time and inode of each finished run's `summary.json`, which the driver writes whole and last: a
- new finished run, a removed one or a replaced summary changes the key. A cache file that cannot be read or written is no cache at
- all, and the evidence is computed from the runs folder as before.
+ The key is built from the directory entries of the runs folder and the size, modification time and inode of each finished run's
+ `summary.json`, which the driver writes whole and last: a new finished run, a removed one or a replaced summary changes the key.
+ A cache file that cannot be read or written is no cache at all, and the evidence is computed from the runs folder as before.
 
  @module
  */
@@ -15,7 +14,6 @@ import {
 } from 'node:crypto';
 import {
   readFile,
-  readdir,
   rename,
   stat,
   writeFile,
@@ -28,8 +26,12 @@ import {
 } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { errorCodeOf, } from './error-code-of.ts';
+import { direntsOrNothingIn, } from './newest-finished-run-of-a-name.ts';
+import {
+  type FinishedRunEvidence,
+  evidenceFromRunsFolder,
+} from './overdue-limits.ts';
 import { isRecord, } from './read-pi-fields.ts';
-import type { FinishedRunEvidence, } from './overdue-limits.ts';
 
 //region Constants
 
@@ -48,6 +50,16 @@ const KEY_FIELDS = '\0';
  */
 const MISSING_PATH_CODE = 'ENOENT';
 
+/**
+ The stamp a finished run with no summary gives, as its own symbol so no text can be mistaken for it.
+ */
+const NO_SUMMARY_STAMP: unique symbol = Symbol('finished run holds no summary, so it has no stamp',);
+
+/**
+ What a cache file that does not hold the evidence shape answers, as its own symbol so no evidence can be mistaken for it.
+ */
+const NOT_CACHED_EVIDENCE: unique symbol = Symbol('cache file does not hold the evidence shape',);
+
 //endregion Constants
 
 //region The cache key
@@ -59,7 +71,7 @@ const MISSING_PATH_CODE = 'ENOENT';
 
  @param entry - the finished run's folder name
 
- @returns the summary's stamp, or nothing when the run has no summary
+ @returns the summary's stamp, or {@link NO_SUMMARY_STAMP} when the run has no summary
 
  @throws whatever the look gave other than a missing summary
 
@@ -74,7 +86,7 @@ async function summaryStampIn({
 }: {
   readonly runsFolder: string;
   readonly entry: string;
-}): Promise<string | undefined> {
+}): Promise<string | typeof NO_SUMMARY_STAMP> {
   try {
     /**
      The summary's metadata, which needs no opening of the file.
@@ -88,20 +100,20 @@ async function summaryStampIn({
       { bigint: true, },
     );
     if (!found.isFile()) {
-      return undefined;
+      return NO_SUMMARY_STAMP;
     }
     return `${entry}${KEY_FIELDS}${String(found.size,)}${KEY_FIELDS}${String(found.mtimeNs,)}${KEY_FIELDS}${String(found.ino,)}`;
   }
   catch (error) {
     if (errorCodeOf(error,) === MISSING_PATH_CODE) {
-      return undefined;
+      return NO_SUMMARY_STAMP;
     }
     throw error;
   }
 }
 
 /**
- The key of a runs folder's finished runs, or why it could not be built.
+ The key of a runs folder's finished runs.
 
  @param runsFolder - folder the driver writes one run folder per run into
 
@@ -122,17 +134,9 @@ async function evidenceCacheKeyOf({
   /**
    The entries of the runs folder, of which none is an answer for a folder that is not there.
    */
-  const entries = await readdir(
-    runsFolder,
-    { withFileTypes: true, },
-  ).catch(function nothingWhenNotThere(error: unknown,) {
-    if (errorCodeOf(error,) === MISSING_PATH_CODE) {
-      return [];
-    }
-    throw error;
-  },);
+  const entries = await direntsOrNothingIn(runsFolder,);
   /**
-   The stamps of the finished runs, in folder name order so two readers build the same key.
+   The names of the run folders, in name order so two readers build the same key.
    */
   const names = entries
     .filter(function isAFolder(entry,) {
@@ -142,6 +146,9 @@ async function evidenceCacheKeyOf({
       return entry.name;
     },)
     .toSorted();
+  /**
+   The summaries' stamps, of which a run with no summary contributes none.
+   */
   const stamps = (await Promise.all(names.map(function stampOf(entry,) {
     return summaryStampIn({
       runsFolder,
@@ -149,7 +156,7 @@ async function evidenceCacheKeyOf({
     },);
   },)))
     .filter(function isStamp(stamp,): stamp is string {
-      return stamp !== undefined;
+      return typeof stamp === 'string';
     },);
   return createHash('sha256',)
     .update(stamps.join('\n',),)
@@ -161,44 +168,47 @@ async function evidenceCacheKeyOf({
 //region Reading the evidence
 
 /**
- Reads the evidence shape a cache file holds, or nothing when the file does not hold it.
+ Reads the evidence shape a cache file holds.
 
  @param value - the decoded cache file
 
- @returns the evidence, or nothing when its fields are absent or of another kind
+ @returns the evidence, or {@link NOT_CACHED_EVIDENCE} when its fields are absent or of another kind
 
  @example
  ```ts
  const evidence = cachedEvidenceOf({ value: { finishedRuns: 1, toolCalls: 0 }, });
  ```
  */
-function cachedEvidenceOf({ value, }: { readonly value: unknown },): FinishedRunEvidence | undefined {
+function cachedEvidenceOf({ value, }: { readonly value: unknown },): FinishedRunEvidence | typeof NOT_CACHED_EVIDENCE {
   if (!isRecord(value,)) {
-    return undefined;
+    return NOT_CACHED_EVIDENCE;
   }
   /**
    The evidence member of the cache file.
    */
-  const evidence = value.evidence;
+  const { evidence, } = value;
   if (!isRecord(evidence,)) {
-    return undefined;
+    return NOT_CACHED_EVIDENCE;
   }
   if (((typeof evidence.finishedRuns) !== 'number') || (!Number.isFinite(evidence.finishedRuns,))) {
-    return undefined;
+    return NOT_CACHED_EVIDENCE;
   }
   if (((typeof evidence.toolCalls) !== 'number') || (!Number.isFinite(evidence.toolCalls,))) {
-    return undefined;
+    return NOT_CACHED_EVIDENCE;
   }
   /**
    The optional limit fields, each allowed to be absent but not of another kind.
    */
   const overdue = evidence.overdueMilliseconds;
+  /**
+   The open-call limit, allowed to be absent but not of another kind.
+   */
   const openCall = evidence.openCallMilliseconds;
   if ((overdue !== undefined) && (((typeof overdue) !== 'number') || (!Number.isFinite(overdue,)))) {
-    return undefined;
+    return NOT_CACHED_EVIDENCE;
   }
   if ((openCall !== undefined) && (((typeof openCall) !== 'number') || (!Number.isFinite(openCall,)))) {
-    return undefined;
+    return NOT_CACHED_EVIDENCE;
   }
   return {
     finishedRuns: evidence.finishedRuns,
@@ -274,7 +284,11 @@ export async function evidenceFromFinishedRunsKept({
      The evidence the cache file holds, when its fields are the ones expected.
      */
     const held = cachedEvidenceOf({ value: cached, },);
-    if ((held !== undefined) && isRecord(cached,) && (cached.key === key)) {
+    if (
+      (held !== NOT_CACHED_EVIDENCE)
+      && isRecord(cached,)
+      && (cached.key === key)
+    ) {
       return held;
     }
   }
@@ -290,10 +304,17 @@ export async function evidenceFromFinishedRunsKept({
    A name of this write's own, so two drivers writing the cache never share one.
    */
   const temporary = `${cacheFile}.${String(process.pid,)}.${String(Date.now(),)}.tmp`;
+  /**
+   The cache's text, whose write never fails this reading.
+   */
+  const text = JSON.stringify({
+    key,
+    evidence,
+  },);
   try {
     await writeFile(
       temporary,
-      `${JSON.stringify({ key, evidence, },)}\n`,
+      `${text}\n`,
       'utf8',
     );
     await rename(
@@ -306,6 +327,31 @@ export async function evidenceFromFinishedRunsKept({
     void caughtValueText(error,);
   }
   return evidence;
+}
+
+/**
+ The evidence of a runs folder, computed from it the first time and then read from the cache file until a summary changes.
+
+ @param runsFolder - folder the driver writes one run folder per run into
+
+ @returns what the finished runs in the folder say
+
+ @throws whatever reading the finished runs or the cache key gave
+
+ @example
+ ```ts
+ const evidence = await evidenceKeptOfFinishedRuns({ runsFolder: '/runs', });
+ ```
+ */
+export async function evidenceKeptOfFinishedRuns({
+  runsFolder,
+}: {
+  readonly runsFolder: string;
+},): Promise<FinishedRunEvidence> {
+  return await evidenceFromFinishedRunsKept({
+    runsFolder,
+    compute: evidenceFromRunsFolder,
+  },);
 }
 
 //endregion Reading the evidence

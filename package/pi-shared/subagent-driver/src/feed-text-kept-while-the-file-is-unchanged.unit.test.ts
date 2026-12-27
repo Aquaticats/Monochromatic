@@ -22,9 +22,9 @@ await describe({
          */
         let reads = 0;
         /**
-         The metadata stamp the stand-in answers.
+         The metadata stamp the stand-in answers, which the test changes between reads.
          */
-        let stamp = 'first';
+        const stamp = { value: 'first', };
         /**
          The reader under test.
          */
@@ -35,13 +35,13 @@ await describe({
             return `feed text ${String(reads,)}`;
           },
           stamp: async function stampTheFeedFile() {
-            return stamp;
+            return stamp.value;
           },
         },);
         expect(await readTheFeed(),).toBe('feed text 1',);
         expect(await readTheFeed(),).toBe('feed text 1',);
         expect(reads,).toBe(1,);
-        stamp = 'second';
+        stamp.value = 'second';
         expect(await readTheFeed(),).toBe('feed text 2',);
         expect(await readTheFeed(),).toBe('feed text 2',);
         expect(reads,).toBe(2,);
@@ -55,9 +55,9 @@ await describe({
          */
         let reads = 0;
         /**
-         The metadata stamp the stand-in answers, absent while the file is not there.
+         The metadata stamp the stand-in answers, which is the empty text while the file is not there.
          */
-        let stamp: string | undefined;
+        const stamp = { value: '', };
         /**
          The reader under test.
          */
@@ -65,16 +65,16 @@ await describe({
           feedFile: '/feeds/feed.jsonl',
           read: async function readTheFeedFile() {
             reads += 1;
-            return (stamp === undefined) ? '' : 'written line\n';
+            return (stamp.value === '') ? '' : 'written line\n';
           },
           stamp: async function stampTheFeedFile() {
-            return stamp;
+            return stamp.value;
           },
         },);
         expect(await readTheFeed(),).toBe('',);
         expect(await readTheFeed(),).toBe('',);
         expect(reads,).toBe(1,);
-        stamp = 'appeared';
+        stamp.value = 'appeared';
         expect(await readTheFeed(),).toBe('written line\n',);
         expect(reads,).toBe(2,);
       },

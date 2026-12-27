@@ -87,9 +87,8 @@ await describe({
         /**
          A stand-in for the read of every finished run's feed.
          */
-        async function compute({ runsFolder: folderToRead }: { readonly runsFolder: string }): Promise<FinishedRunEvidence> {
+        async function compute(): Promise<FinishedRunEvidence> {
           computations += 1;
-          void folderToRead;
           return {
             finishedRuns: 1,
             toolCalls: 1,

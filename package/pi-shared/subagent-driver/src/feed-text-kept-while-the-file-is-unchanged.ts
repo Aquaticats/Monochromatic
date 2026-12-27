@@ -24,6 +24,11 @@ import {
  */
 const MISSING_PATH_CODE = 'ENOENT';
 
+/**
+ The stamp a feed file that is not there gives, as its own symbol so no text can be mistaken for it.
+ */
+export const NO_FEED_FILE_STAMP: unique symbol = Symbol('feed file is not there, so it has no metadata stamp',);
+
 //endregion Constants
 
 //region Types
@@ -36,18 +41,18 @@ export type ReadATextFile = () => Promise<string>;
 /**
  How the feed's metadata is read, which a test replaces so it controls when the file counts as changed.
  */
-export type StampATextFile = () => Promise<string | undefined>;
+export type StampATextFile = () => Promise<string | typeof NO_FEED_FILE_STAMP>;
 
 //endregion Types
 
 //region The reader
 
 /**
- A stamp of the feed's metadata, or nothing when the file is not there.
+ A stamp of the feed's metadata, or the symbol of a file that is not there.
 
  @param feedFile - the run's feed file
 
- @returns a text that changes whenever the file changes, or nothing for a file that is not there
+ @returns a text that changes whenever the file changes, or {@link NO_FEED_FILE_STAMP} for a file that is not there
 
  @throws whatever the look gave other than a file that is not there
 
@@ -56,7 +61,7 @@ export type StampATextFile = () => Promise<string | undefined>;
  const stamp = await stampOfFeedFile({ feedFile: '/runs/a-1/feed.jsonl', });
  ```
  */
-async function stampOfFeedFile({ feedFile, }: { readonly feedFile: string },): Promise<string | undefined> {
+async function stampOfFeedFile({ feedFile, }: { readonly feedFile: string },): Promise<string | typeof NO_FEED_FILE_STAMP> {
   try {
     /**
      The feed's metadata, whose inode, size and modification time change when it is written.
@@ -69,7 +74,7 @@ async function stampOfFeedFile({ feedFile, }: { readonly feedFile: string },): P
   }
   catch (error) {
     if (errorCodeOf(error,) === MISSING_PATH_CODE) {
-      return undefined;
+      return NO_FEED_FILE_STAMP;
     }
     throw error;
   }
@@ -122,7 +127,7 @@ export function feedTextReaderOf({
   read = function readTheFeedFile(): Promise<string> {
     return readFeedText({ feedFile, },);
   },
-  stamp = function stampTheFeedFile(): Promise<string | undefined> {
+  stamp = function stampTheFeedFile(): Promise<string | typeof NO_FEED_FILE_STAMP> {
     return stampOfFeedFile({ feedFile, },);
   },
 }: {
@@ -131,25 +136,29 @@ export function feedTextReaderOf({
   readonly stamp?: StampATextFile;
 },): () => Promise<string> {
   /**
-   The last text read, paired with the stamp of the file it was read from, or nothing before the first read.
+   The last text read and the stamp of the file it came from, empty before the first read.
    */
-  let kept: {
-    readonly stamp: string | undefined;
-    readonly text: string;
-  } | undefined;
+  const kept: {
+    stamp?: string | typeof NO_FEED_FILE_STAMP;
+    text: string;
+  } = { text: '', };
   return async function readTheFeedWhenChanged(): Promise<string> {
     /**
      The file's metadata at this moment.
      */
     const now = await stamp();
-    if ((kept !== undefined) && (kept.stamp === now)) {
+    if (
+      (kept.stamp !== undefined)
+      && (kept.stamp === now)
+    ) {
       return kept.text;
     }
     /**
      The feed's text, read once for this stamp.
      */
     const text = await read();
-    kept = { stamp: now, text };
+    kept.stamp = now;
+    kept.text = text;
     return text;
   };
 }

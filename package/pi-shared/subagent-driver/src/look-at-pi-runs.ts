@@ -20,11 +20,8 @@ import {
   whereTextOf,
 } from './lines-about-a-pi-run.ts';
 import { MILLISECONDS_PER_MINUTE, } from './overdue-constants.ts';
-import {
-  type FinishedRunEvidence,
-  evidenceFromRunsFolder,
-} from './overdue-limits.ts';
-import { evidenceFromFinishedRunsKept, } from './finished-run-evidence-kept-in-a-cache-file.ts';
+import type { FinishedRunEvidence, } from './overdue-limits.ts';
+import { evidenceKeptOfFinishedRuns, } from './finished-run-evidence-kept-in-a-cache-file.ts';
 import type { ProcessUnderARun, } from './processes-under-a-pi-run.ts';
 import { latestRunFolderOf, } from './run-folder-of-a-unit.ts';
 import type { RunningPiUnit, } from './running-pi-units.ts';
@@ -435,12 +432,7 @@ export async function lookAtPiRuns({
   /**
    What the finished runs say a run should have done by now.
    */
-  const evidence = await evidenceFromFinishedRunsKept({
-    runsFolder,
-    compute: function computeTheEvidence(request: { readonly runsFolder: string }): Promise<FinishedRunEvidence> {
-      return evidenceFromRunsFolder(request,);
-    },
-  },);
+  const evidence = await evidenceKeptOfFinishedRuns({ runsFolder, },);
   /**
    What every run going now says.
    */

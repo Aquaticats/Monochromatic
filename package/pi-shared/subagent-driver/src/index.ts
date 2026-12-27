@@ -278,8 +278,7 @@ export {
   workOutlivingTheTurnIn,
   workTheToolReportedIn,
 } from './work-the-run-left-running.ts';
-export { feedTextReaderOf, } from './feed-text-kept-while-the-file-is-unchanged.ts';
-export { evidenceFromFinishedRunsKept, } from './finished-run-evidence-kept-in-a-cache-file.ts';
+export * from './index-of-kept-reads.ts';
 
 /**
  A batch started as its own systemd user unit, so it outlives the process that asked for it: `start-a-batch-in-its-own-unit.ts`.

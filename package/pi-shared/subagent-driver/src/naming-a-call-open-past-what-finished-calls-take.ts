@@ -39,11 +39,8 @@ import {
   OPEN_CALL_PERCENTILE,
 } from './overdue-constants.ts';
 import { percentTextOf, } from './overdue-line-text.ts';
-import {
-  type FinishedRunEvidence,
-  evidenceFromRunsFolder,
-} from './overdue-limits.ts';
-import { evidenceFromFinishedRunsKept, } from './finished-run-evidence-kept-in-a-cache-file.ts';
+import type { FinishedRunEvidence, } from './overdue-limits.ts';
+import { evidenceKeptOfFinishedRuns, } from './finished-run-evidence-kept-in-a-cache-file.ts';
 import type { OpenToolCall, } from './tool-call-times-of-a-feed.ts';
 
 /**
@@ -252,15 +249,7 @@ export function startNamingOverdueCalls({
   elapsedMilliseconds,
   now = Date.now,
   noteProblem,
-  readEvidence = function evidenceFromTheRunsFolder(request: { readonly runsFolder: string },): Promise<FinishedRunEvidence> {
-    return evidenceFromFinishedRunsKept({
-      runsFolder: request.runsFolder,
-      // The cache file holds the evidence the runs folder gives, and a changed summary is what makes it read the feeds again.
-      compute: async function computeTheEvidence({ runsFolder, }: { readonly runsFolder: string }): Promise<FinishedRunEvidence> {
-        return await evidenceFromRunsFolder({ runsFolder, },);
-      },
-    },);
-  },
+  readEvidence = evidenceKeptOfFinishedRuns,
   sayNamed = sayTheCallPastTheLimit,
   notifyOfNamedCall = startNotificationOfNamedCall,
   reportRefusal = reportNotificationFailureOnStandardError,
