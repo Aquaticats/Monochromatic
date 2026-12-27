@@ -25,8 +25,10 @@ jobs:
         uses: ./.github/actions/pants-setup
         with:
           install-dependencies: 'false'
-      - name: Install the pinned Rust toolchain
+      - name: Install the pinned Rust toolchain and its clippy and rustfmt components
         uses: ./.github/actions/rust-toolchain-setup
+        with:
+          components: clippy rustfmt
       - name: Check Rust formatting
         working-directory: package/show-in-file-manager/core-rust
         shell: bash
