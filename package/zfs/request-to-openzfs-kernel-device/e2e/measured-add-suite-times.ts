@@ -67,6 +67,7 @@ export const MEASURED_ADD_SUITE_SECONDS: Readonly<Record<string, number>> = {
   'slot_entries::a_resumed_plan_with_new_work_in_a_remounted_clone_refuses_without_force': 3.0,
   'slot_entries::a_removal_refusing_after_moving_files_aside_names_the_kept_folder': 2.0,
   'slot_entries::a_removal_killed_after_its_first_snapshot_finishes_by_the_plain_repeat': 4.0,
+  'slot_entries::a_removal_killed_after_its_first_snapshot_moves_a_new_file_aside_and_finishes': 4.0,
   'slot_entries::a_removal_killed_after_its_first_snapshot_finishes_after_a_reboot_empties_the_receipts': 4.0,
   'slot_entries::a_resumed_removal_killed_before_or_after_its_unmount_request_finishes_by_the_plain_repeat': 6.0,
   'slot_entries::a_removal_whose_requested_head_lost_its_clone_finishes_unforced': 4.0,

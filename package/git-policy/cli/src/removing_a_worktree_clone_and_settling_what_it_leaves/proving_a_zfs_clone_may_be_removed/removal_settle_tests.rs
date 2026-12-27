@@ -295,7 +295,7 @@ fn a_registration_of_another_identity_refuses_and_removes_nothing() {
 }
 
 #[test]
-fn an_underlay_holding_an_entry_refuses_and_keeps_everything_it_removed_after_the_registration() {
+fn an_underlay_holding_an_entry_refuses_and_keeps_the_registration_and_pointer() {
     let fixture: SettledFixture = SettledFixture::healthy("filled-underlay", true);
     std::fs::write(fixture.slot.join("a-person's-file"), b"keep me").expect("a person's file");
     let proof: CloneDestructionProof = fixture.proof();
@@ -315,6 +315,18 @@ fn an_underlay_holding_an_entry_refuses_and_keeps_everything_it_removed_after_th
     assert!(
         std::fs::symlink_metadata(fixture.slot.join("a-person's-file").as_path()).is_ok(),
         "the person's file stands"
+    );
+    assert!(
+        std::fs::symlink_metadata(fixture.registration.as_path()).is_ok(),
+        "the registration stands, so a repeat can settle once the folder is emptied"
+    );
+    assert!(
+        std::fs::symlink_metadata(fixture.slot.join(".git").as_path()).is_ok(),
+        "the pointer stands with the registration"
+    );
+    assert!(
+        std::fs::symlink_metadata(fixture.registration.join("locked").as_path()).is_ok(),
+        "the managed lock stands with the registration"
     );
 }
 

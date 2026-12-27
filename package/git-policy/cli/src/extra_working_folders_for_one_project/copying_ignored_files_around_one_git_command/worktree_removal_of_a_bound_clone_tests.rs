@@ -695,6 +695,7 @@ fn a_pending_removal_whose_head_may_be_gone_and_whose_clone_is_gone_goes_on() {
             intents: &intents,
         };
         let probe = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::ScriptedDatasetProbe::of(&gone);
+        let gate: ScriptedGate = ScriptedGate::passing();
         let answer: BoundSlotRemovalAnswer = the_removal_with(
             &TheSlotRemoval {
                 target: fixture.slot_path.as_path(),
@@ -708,6 +709,7 @@ fn a_pending_removal_whose_head_may_be_gone_and_whose_clone_is_gone_goes_on() {
                 reads: RemovalReads::ScriptedWithProbe {
                     pool: &gone,
                     probe: &probe,
+                    gate: &gate,
                 },
                 sources: &sources,
             },
@@ -2551,6 +2553,7 @@ fn a_plan_that_records_a_loss_does_not_resume_while_unmounted() {
         intents: &intents,
     };
     let probe = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::ScriptedDatasetProbe::of(&pool);
+    let gate: ScriptedGate = ScriptedGate::passing();
     let refusal: BoundSlotRemovalAnswer = the_removal_with(
         &TheSlotRemoval {
             target: fixture.slot_path.as_path(),
@@ -2564,6 +2567,7 @@ fn a_plan_that_records_a_loss_does_not_resume_while_unmounted() {
             reads: RemovalReads::ScriptedWithProbe {
                 pool: &pool,
                 probe: &probe,
+                gate: &gate,
             },
             sources: &sources,
         },
@@ -2684,6 +2688,352 @@ fn a_standing_unmount_request_of_another_run_still_resumes_the_plan() {
         answer.stderr
     );
     remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// A compatibility gate a control answers with:
+/// it passes,
+/// or refuses with one detail a sentence must name.
+struct ScriptedGate {
+    /// The detail of the refusal,
+    /// or nothing when the gate passes.
+    refusal: Option<String>,
+}
+
+impl ScriptedGate {
+    /// A gate that passed.
+    fn passing() -> ScriptedGate {
+        return ScriptedGate {
+            refusal: None,
+        };
+    }
+
+    /// A gate that refuses with one detail.
+    fn refusing(detail: &str) -> ScriptedGate {
+        return ScriptedGate {
+            refusal: Some(String::from(detail)),
+        };
+    }
+}
+
+impl crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::BeforeRequests
+    for ScriptedGate
+{
+    fn verdict(&self) -> crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::Verdict {
+        let Some(detail) = &self.refusal else {
+            return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::Verdict::Compatible(
+                crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::Facts {
+                    target: "x86_64-unknown-linux-gnu",
+                    version: None,
+                    absent: Vec::new(),
+                    base_btf_bytes: 0,
+                    module_btf_bytes: 0,
+                    header_bytes: (0, 0),
+                },
+            );
+        };
+        return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::Verdict::Refused(
+            monochromatic_zfs_request_to_openzfs_kernel_device::CompatibilityRefusal {
+                step: monochromatic_zfs_request_to_openzfs_kernel_device::CompatibilityStep::Device,
+                file: None,
+                detail: detail.clone(),
+            },
+        );
+    }
+}
+
+/// The one kept folder the message names under the checkout's trash parent,
+/// which is the folder a pending removal moved the bare slot's entries into.
+fn the_kept_folder_of(slot_path: &Path, said: &str) -> PathBuf {
+    let checkout: &Path = slot_path
+        .parent()
+        .and_then(|worktrees| return worktrees.parent())
+        .and_then(|worktrees| return worktrees.parent())
+        .expect("the slot stands under the checkout's worktrees folder");
+    let parent: PathBuf = checkout.join(".claude").join("cli-git-trash");
+    let mut folders: Vec<PathBuf> = Vec::new();
+    for listed in std::fs::read_dir(parent.as_path())
+        .expect("the trash parent stands")
+        .flatten()
+    {
+        let path: PathBuf = listed.path();
+        if path.is_dir() && said.contains(path.to_string_lossy().as_ref()) {
+            folders.push(path);
+        }
+    }
+    assert_eq!(folders.len(), 1, "one kept folder named: {folders:?}");
+    return folders.remove(0);
+}
+
+/// What:
+///  A pending removal whose bare slot folder holds a file moves it into a kept folder first,
+///  names that folder,
+///  and goes on rather than destroying the clone with the file still in the way.
+/// Why:
+///  A removal killed after its plan was written leaves a pending removal whose slot is bare;
+///  a person can write there before the repeat,
+///  and the settle's underlay removal would refuse the folder after the registration went.
+#[test]
+fn a_pending_removal_moves_a_file_below_the_mount_aside_and_names_the_folder() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("pending-removal-moves-file");
+    let plan: PathBuf = fixture.plant_a_plan(HeadWord::Present, Vec::new());
+    let notes: PathBuf = fixture.slot_path.join("notes.txt");
+    std::fs::write(notes.as_path(), b"written after the kill").expect("a file in the bare slot");
+    let mounts: ScriptedMountTable = nothing_is_mounted();
+    let intents: ScriptedIntent = an_intent_request(MountOperation::Unmount);
+    let sources: SlotReadingSources<'_> = SlotReadingSources {
+        mounts: &mounts,
+        intents: &intents,
+    };
+    let answer: BoundSlotRemovalAnswer = the_removal_with(
+        &TheSlotRemoval {
+            target: fixture.slot_path.as_path(),
+            common_dir: fixture.common_dir.as_path(),
+            force: RemovalForce::none(),
+            cleanliness: &AWorktreeNoControlMayRead,
+            forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
+        },
+        &TheRemovalsReadings {
+            reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
+            sources: &sources,
+        },
+    )
+    .expect("a pending removal is the removal's own");
+    assert!(
+        !notes.exists(),
+        "the file left the bare slot folder: {}",
+        answer.stderr
+    );
+    let kept: PathBuf = the_kept_folder_of(fixture.slot_path.as_path(), answer.stderr.as_str());
+    assert_eq!(
+        std::fs::read(kept.join("notes.txt").as_path()).expect("the moved file stays"),
+        b"written after the kill"
+    );
+    assert!(
+        answer.stderr.contains("were moved to"),
+        "the sentence names the kept folder: {}",
+        answer.stderr
+    );
+    assert!(
+        answer
+            .stderr
+            .contains("a whole managed clone is bound to this slot"),
+        "the removal goes on after the move: {}",
+        answer.stderr
+    );
+    assert!(plan.exists(), "the scripted run destroyed nothing");
+    remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// What:
+///  A pending removal whose head is requested or unknown,
+///  whose clone the pool proves gone,
+///  also moves a file written into the bare folder into a kept folder before it goes on.
+/// Why:
+///  The gone clone's request cannot be read,
+///  and the gate now lets such a plan through to the settle,
+///  so the bare folder must still be emptied before anything is destroyed.
+#[test]
+fn a_pending_removal_of_a_gone_clone_moves_a_file_below_the_mount_aside() {
+    for head in [HeadWord::Requested, HeadWord::Unknown] {
+        let fixture: RemovalFixture =
+            RemovalFixture::healthy(&format!("pending-gone-file-{}", head.word()));
+        let mut gone: ScriptedPool = fixture.healthy_pool();
+        gone.identities
+            .retain(|(name, _identity)| return name.as_str() != CLONE);
+        let _plan: PathBuf = fixture.plant_a_plan(head, Vec::new());
+        let notes: PathBuf = fixture.slot_path.join("notes.txt");
+        std::fs::write(notes.as_path(), b"after the clone went").expect("a file in the bare slot");
+        let mounts: ScriptedMountTable = nothing_is_mounted();
+        let intents: ScriptedIntent = no_intent_asked();
+        let sources: SlotReadingSources<'_> = SlotReadingSources {
+            mounts: &mounts,
+            intents: &intents,
+        };
+        let probe = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::ScriptedDatasetProbe::of(&gone);
+        let gate: ScriptedGate = ScriptedGate::passing();
+        let answer: BoundSlotRemovalAnswer = the_removal_with(
+            &TheSlotRemoval {
+                target: fixture.slot_path.as_path(),
+                common_dir: fixture.common_dir.as_path(),
+                force: RemovalForce::none(),
+                cleanliness: &AWorktreeNoControlMayRead,
+                forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+                compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
+            },
+            &TheRemovalsReadings {
+                reads: RemovalReads::ScriptedWithProbe {
+                    pool: &gone,
+                    probe: &probe,
+                    gate: &gate,
+                },
+                sources: &sources,
+            },
+        )
+        .expect("a pending removal of a gone clone is the removal's own");
+        assert!(
+            !notes.exists(),
+            "the file left the bare slot folder for head {}: {}",
+            head.word(),
+            answer.stderr
+        );
+        let kept: PathBuf =
+            the_kept_folder_of(fixture.slot_path.as_path(), answer.stderr.as_str());
+        assert_eq!(
+            std::fs::read(kept.join("notes.txt").as_path()).expect("the moved file stays"),
+            b"after the clone went"
+        );
+        assert!(
+            answer.stderr.contains("were moved to"),
+            "the sentence names the kept folder for head {}: {}",
+            head.word(),
+            answer.stderr
+        );
+        assert!(
+            answer
+                .stderr
+                .contains("a whole managed clone is bound to this slot"),
+            "the gone clone's removal goes on: {}",
+            answer.stderr
+        );
+        remove(fixture.common_dir.parent().expect("the fixture root"));
+    }
+}
+
+/// What:
+///  A pending removal whose bare folder cannot be emptied refuses before anything is destroyed,
+///  keeps the file and the plan,
+///  and names the way out.
+/// Why:
+///  A process working in the folder keeps the file where it is,
+///  and a refusal after the clone's destroy would leave the person a repeat that cannot finish.
+#[test]
+fn a_pending_removals_set_aside_refusal_keeps_the_file_and_names_the_way_out() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("pending-removal-set-aside-refused");
+    let plan: PathBuf = fixture.plant_a_plan(HeadWord::Present, Vec::new());
+    let notes: PathBuf = fixture.slot_path.join("notes.txt");
+    std::fs::write(notes.as_path(), b"keep me").expect("a file in the bare slot");
+    let mut command: std::process::Command = std::process::Command::new("sleep");
+    command
+        .arg("30")
+        .current_dir(fixture.slot_path.as_path())
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    let mut child: std::process::Child =
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
+            .expect("a process working in the folder");
+    let mounts: ScriptedMountTable = nothing_is_mounted();
+    let intents: ScriptedIntent = an_intent_request(MountOperation::Unmount);
+    let sources: SlotReadingSources<'_> = SlotReadingSources {
+        mounts: &mounts,
+        intents: &intents,
+    };
+    let refusal: BoundSlotRemovalAnswer = the_removal_with(
+        &TheSlotRemoval {
+            target: fixture.slot_path.as_path(),
+            common_dir: fixture.common_dir.as_path(),
+            force: RemovalForce::none(),
+            cleanliness: &AWorktreeNoControlMayRead,
+            forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
+        },
+        &TheRemovalsReadings {
+            reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
+            sources: &sources,
+        },
+    )
+    .expect("a pending removal whose folder is in use refuses");
+    let _killed = child.kill();
+    let _waited = monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
+        child,
+        std::time::Duration::from_secs(5),
+    );
+    assert_eq!(refusal.code, REFUSED_EXIT_CODE);
+    assert!(
+        refusal.stderr.contains("because a process still works there"),
+        "the refusal names the process holding the folder: {}",
+        refusal.stderr
+    );
+    assert!(
+        refusal.stderr.contains("Ways forward:")
+            && refusal.stderr.contains("git worktree remove --"),
+        "the sentence names the way out: {}",
+        refusal.stderr
+    );
+    assert_eq!(
+        std::fs::read(notes.as_path()).expect("the file stays"),
+        b"keep me"
+    );
+    assert!(plan.exists(), "the plan stands, so the refusal destroyed nothing");
+    remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// What:
+///  A pending removal's absence proof takes the compatibility gate's verdict first,
+///  and its answer when the gate refuses is a sentence that says so.
+/// Why:
+///  The absence proof opens the kernel's ZFS device,
+///  and every other account-side pool read takes the gate before its first request.
+#[test]
+fn a_pending_removals_absence_proof_names_the_compatibility_gate_that_refused() {
+    for head in [HeadWord::Requested, HeadWord::Unknown] {
+        let fixture: RemovalFixture =
+            RemovalFixture::healthy(&format!("pending-gate-refused-{}", head.word()));
+        let mut gone: ScriptedPool = fixture.healthy_pool();
+        gone.identities
+            .retain(|(name, _identity)| return name.as_str() != CLONE);
+        let plan: PathBuf = fixture.plant_a_plan(head, Vec::new());
+        let mounts: ScriptedMountTable = nothing_is_mounted();
+        let intents: ScriptedIntent = no_intent_asked();
+        let sources: SlotReadingSources<'_> = SlotReadingSources {
+            mounts: &mounts,
+            intents: &intents,
+        };
+        let probe = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::ScriptedDatasetProbe::of(&gone);
+        let gate: ScriptedGate = ScriptedGate::refusing("it is absent");
+        let refusal: BoundSlotRemovalAnswer = the_removal_with(
+            &TheSlotRemoval {
+                target: fixture.slot_path.as_path(),
+                common_dir: fixture.common_dir.as_path(),
+                force: RemovalForce::none(),
+                cleanliness: &AWorktreeNoControlMayRead,
+                forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+                compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
+            },
+            &TheRemovalsReadings {
+                reads: RemovalReads::ScriptedWithProbe {
+                    pool: &gone,
+                    probe: &probe,
+                    gate: &gate,
+                },
+                sources: &sources,
+            },
+        )
+        .expect("a refusing gate refuses the pending removal's absence proof");
+        assert_eq!(refusal.code, REFUSED_EXIT_CODE);
+        assert!(
+            refusal
+                .stderr
+                .contains("the ZFS compatibility gate refused before any pool request"),
+            "the refusal names the gate: {}",
+            refusal.stderr
+        );
+        assert!(
+            refusal.stderr.contains("it is absent"),
+            "the refusal carries the gate's own detail: {}",
+            refusal.stderr
+        );
+        assert!(
+            !refusal
+                .stderr
+                .contains("a whole managed clone is bound to this slot"),
+            "the removal did not go on past the refused gate: {}",
+            refusal.stderr
+        );
+        assert!(plan.exists(), "the plan stands, so nothing was destroyed");
+        remove(fixture.common_dir.parent().expect("the fixture root"));
+    }
 }
 
 /// A cleanliness reading no control may reach.

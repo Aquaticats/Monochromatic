@@ -8146,6 +8146,8 @@ and the slot's per-slot claim is its first step and its last:
    the managed lock written again when it is gone and released,
    the matching registration and the slot's pointer removed,
    and the leftover underlay folder removed only when it has the recorded identity and holds nothing.
+   The underlay's identity and emptiness are checked before the registration and pointer are taken,
+   so a settle refusal leaves the registration and pointer a repeat needs.
    The registration's `modules` folder,
    where `git submodule update` keeps each submodule's own repository,
    is asked about before the recipe's first name goes:
@@ -8385,9 +8387,12 @@ and `README.md`'s passage says the same in a person's words):
   loss or no loss:
   any unmount request proves no mount request asked for the clone back while the standing plan still records the removal's unmount,
   so a kill on either side of the plan and request writes leaves the next repeat able to finish;
-  when the standing request is a mount
-  or cannot be read,
-  the clone may hold work nobody has read and the removal refuses with the sentence of an unmounted clone.
+  when the standing request is a mount,
+  the clone may hold work nobody has read and the removal refuses with the sentence of an unmounted clone;
+  when the standing request cannot be read,
+  the removal refuses the same way unless the pool proves the clone gone,
+  as a plan whose head is `requested` or `unknown` with its clone gone does,
+  and then the removal goes on.
   Whoever mounts a clone back takes a plan that witnessed nothing out of effect first:
   a command above an unmounted clone does it while holding the slot's claim and after looking at the mount,
   before writing the request;
@@ -8558,6 +8563,53 @@ change nothing of the clone at all:
 they come before the first read,
 so such a removal read no record,
 destroyed nothing and wrote no plan.
+
+A clone counts as gone only when the pool answers that its recorded name is absent and no child of the pinned parent carries its recorded GUID.
+A renamed clone,
+whose recorded GUID answers under a child of the pinned parent,
+and a reused name,
+which answers with another GUID,
+both count as standing and not as gone.
+A pending removal whose plan head is `requested` or `unknown` reads this absence proof before it goes on;
+when the clone is gone,
+a standing request that cannot be read does not stop it.
+A pool that does not answer,
+whether its device is unreadable,
+it is exported,
+a read failed,
+or the start-time compatibility gate refused,
+proves nothing either way.
+The removal refuses with the sentence that says the storage pool did not answer whether the clone bound to the slot still stands,
+names the reason,
+and destroys nothing:
+every file,
+snapshot,
+bookmark,
+record and registration stays.
+The absence proof asks the kernel compatibility gate's verdict before its first pool request,
+like the other account-side readers,
+and a refused gate's sentence names that refusal.
+A file written below the mount,
+in the bare slot folder while no clone is mounted there,
+is never lost and never in the way:
+before anything is destroyed,
+a known unmounted clone,
+a pending removal,
+and a pending removal whose clone is gone
+move every entry except the `.git` pointer into one new kept folder under `.claude/cli-git-trash`
+and name that folder in the message;
+a known unmounted clone then requests its mount.
+When the entries cannot be moved,
+because a process works there,
+the folder cannot be read,
+or a move cannot be one rename on one filesystem,
+the removal refuses before destroying anything,
+leaves every entry where it is,
+and names the way out in its sentence.
+After a pending removal moves such entries or finds none to move,
+a repeat finishes in one run:
+the registration,
+the folder and the removal's records all go.
 A refusal that takes the claim and then stops,
 at a holder,
 at a check or at the settle,
