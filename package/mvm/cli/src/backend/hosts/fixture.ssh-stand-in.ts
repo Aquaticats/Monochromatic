@@ -2060,7 +2060,7 @@ async function runWindowsGuestInner({
        Where the quoted progress path ends, or -1 when absent.
        */
       const progressEnd = (function endOfProgress(): number {
-        if (progressStart < 0)
+        if (progressStart === -1)
           return -1;
         return inner.indexOf(
           "'",
@@ -2101,7 +2101,7 @@ async function runWindowsGuestInner({
      Where the digest ends after the marker, or -1 when absent.
      */
     const digestEnd = (function endOfDigest(): number {
-      if (digestStart < 0)
+      if (digestStart === -1)
         return -1;
       return recipeScript.indexOf(
         "'",
@@ -4217,9 +4217,14 @@ async function runPowerShellScript({
         vms: cleanVms.filter(function kept(entry,) {
           if (entry.folder === machineFolder)
             return false;
-          if (entry.folder.startsWith(`${machineFolder  }/`,))
-            return false;
-          return !entry.folder.startsWith(`${machineFolder  }\\`,);
+          /**
+           Whether the entry lies below the machine folder with either separator.
+           */
+          const insideFolder = entry.folder
+            .startsWith(`${machineFolder  }/`,)
+            || entry.folder
+              .startsWith(`${machineFolder  }\\`,);
+          return !insideFolder;
         },),
       },);
     }
