@@ -686,7 +686,7 @@ await describe({
             expect(steps[tools]?.with?.tools,).toBe(repoSetup.with?.tools,);
             expect(steps[cache]?.with?.path,).toBe(restore.with?.path,);
             expect(steps[cache]?.with?.key,).toBe(restore.with?.key,);
-            expect(steps[cache]?.with?.key,).toContain('\${{ runner.arch }}',);
+            expect(steps[cache]?.with?.key,).toContain(`\${{ runner.arch }}`,);
             expect(steps[evidence]?.if,).toContain('steps.rust-tests.outcome == \'failure\'',);
             expect(setup.with,).toBeUndefined();
             expect(text,).not.toContain('actions/cache/save',);
