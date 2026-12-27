@@ -239,8 +239,7 @@ pub fn preflight_destination(
                     // An entry something wrote after the claim is the worktree's own and is kept; one written before it stops the copy
                     // unless this copy was told to keep every existing entry of the staged kind.
                     if holds_the_same_kind(entry, &metadata)
-                        && (claim.keep_existing_differences
-                            || written_after_the_claim(&metadata, claim.moment))
+                        && written_after_the_claim(&metadata, claim.moment)
                     {
                         kept.push(entry.relative_path.clone());
                         continue;
