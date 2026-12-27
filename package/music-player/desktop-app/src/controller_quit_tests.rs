@@ -12,7 +12,7 @@
 /// import * from './controller_new_folder_tests';
 use super::*;
 /// Import the hang limit a wait for another thread gives up after.
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
 /// Import the handle that watches a shared value without keeping it.
 /// What:
 ///     `Weak` points at what an `Arc` holds and does not count as a holder.
@@ -244,7 +244,7 @@ fn start_again_watched(
 /// ```
 fn worker_ended(worker: &Weak<DesktopTestHooks>) {
     // Its last write is forced to a real disk, so only a hang ends the wait.
-    let deadline = Instant::now() + HANG_LIMIT;
+    let deadline = Instant::now() + A_HANG;
     while worker.strong_count() > 0 {
         assert!(Instant::now() < deadline, "the folder's worker did not end");
         std::thread::sleep(Duration::from_millis(1));

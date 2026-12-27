@@ -31,9 +31,9 @@ use crate::lines_for_tests::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Moment } from './monitor.ts';
+/// import { type Moment } from './what_was_read.ts';
 /// ```
-use crate::monitor::Moment;
+use crate::what_was_read::Moment;
 /// The description of a line and what a number counts.
 ///
 /// In TS you'd write (pseudocode):

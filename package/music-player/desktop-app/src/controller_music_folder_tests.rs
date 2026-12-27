@@ -64,7 +64,7 @@ fn observed_of(
 
 /// Wait for one worker event.
 fn wait_worker_event(library: &MusicFolderLibrary) -> MusicFolderEvent {
-    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     loop {
         // The answer a folder without a cache sends before it is ready is passed over.
         if let Some(event) = library
@@ -186,7 +186,7 @@ fn wait_until(
     mut condition: impl FnMut(&Controller) -> bool,
     what: &str,
 ) {
-    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     loop {
         controller.poll_music_folder_events();
         if condition(controller) {
@@ -577,7 +577,7 @@ fn a_hanging_cache_folder_never_stops_playing_skipping_opening_or_quitting() {
         })),
     }));
     let gate_for_guard_opening = Arc::clone(&gate);
-    crate::time_limits_for_tests::returns_while_held(
+    monochromatic_waiting_in_tests::returns_while_held(
         "opening another library waited for the hanging folder operation",
         move || release_gate(&gate_for_guard_opening),
         || {
@@ -590,7 +590,7 @@ fn a_hanging_cache_folder_never_stops_playing_skipping_opening_or_quitting() {
     );
     assert!(
         entered_rx
-            .recv_timeout(crate::time_limits_for_tests::A_HANG)
+            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
             .is_ok(),
         "the second worker reached the hanging folder operation"
     );
@@ -599,7 +599,7 @@ fn a_hanging_cache_folder_never_stops_playing_skipping_opening_or_quitting() {
         "the hanging folder operation was still held after opening another library"
     );
     let gate_for_guard_playing = Arc::clone(&gate);
-    crate::time_limits_for_tests::returns_while_held(
+    monochromatic_waiting_in_tests::returns_while_held(
         "playing and skipping waited for the hanging folder operation",
         move || release_gate(&gate_for_guard_playing),
         || {
@@ -612,7 +612,7 @@ fn a_hanging_cache_folder_never_stops_playing_skipping_opening_or_quitting() {
         "the hanging folder operation was still held after playing and skipping"
     );
     let gate_for_guard_third = Arc::clone(&gate);
-    crate::time_limits_for_tests::returns_while_held(
+    monochromatic_waiting_in_tests::returns_while_held(
         "opening a library without a cache waited for the hanging folder operation",
         move || release_gate(&gate_for_guard_third),
         || {
@@ -628,7 +628,7 @@ fn a_hanging_cache_folder_never_stops_playing_skipping_opening_or_quitting() {
         "the hanging folder operation was still held after opening a library without a cache"
     );
     let gate_for_guard_quitting = Arc::clone(&gate);
-    crate::time_limits_for_tests::returns_while_held(
+    monochromatic_waiting_in_tests::returns_while_held(
         "quitting waited for the hanging folder operation",
         move || release_gate(&gate_for_guard_quitting),
         || {
@@ -741,7 +741,7 @@ fn two_starts_of_an_unchanged_library_write_nothing_and_open_no_music_file() {
 #[test]
 fn the_watcher_ignores_the_hidden_cache_folder_and_its_files() {
     let tree = TempTree::new("mf-hidden-watch");
-    let patience = crate::time_limits_for_tests::A_HANG;
+    let patience = monochromatic_waiting_in_tests::A_HANG;
     let (sender, changes) =
         std::sync::mpsc::channel::<monochromatic_debounced_folder_watch::Change>();
     let mut watcher = monochromatic_debounced_folder_watch::FolderWatcher::new(
@@ -840,7 +840,7 @@ fn measure_start_with_5000_tracks_with_and_without_the_file() {
             select: None,
             play: false,
         });
-        let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+        let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
         while controller.queue.tracks().len() < MEASURED_TRACKS {
             controller.poll_music_folder_events();
             assert!(Instant::now() < deadline, "cached start timed out");
@@ -942,7 +942,7 @@ fn a_start_from_the_file_measures_a_new_file_and_not_one_with_a_saved_level() {
         "the saved list",
     );
     wait_look_done(&mut controller, 0);
-    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while crate::decode::audio_opens() == 0 && Instant::now() < deadline {
         controller.poll_music_folder_events();
         std::thread::sleep(Duration::from_millis(10));
@@ -1098,7 +1098,7 @@ fn a_cached_restore_selects_the_sealed_track_when_the_keystore_answers_and_a_sav
         Some(sealed),
         "a save before the answer kept the stored selection"
     );
-    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while controller.queue.current_path().is_none() && Instant::now() < deadline {
         controller.poll_restore_events();
         std::thread::sleep(Duration::from_millis(5));
@@ -1144,7 +1144,7 @@ fn a_blocked_cache_folder_never_stops_opening_or_commands_even_without_a_hidden_
         })),
     }));
     let gate_for_guard_blocked_opening = Arc::clone(&gate);
-    crate::time_limits_for_tests::returns_while_held(
+    monochromatic_waiting_in_tests::returns_while_held(
         "opening waited for the blocked cache folder",
         move || release_gate(&gate_for_guard_blocked_opening),
         || {
@@ -1157,7 +1157,7 @@ fn a_blocked_cache_folder_never_stops_opening_or_commands_even_without_a_hidden_
     );
     assert!(
         entered_rx
-            .recv_timeout(crate::time_limits_for_tests::A_HANG)
+            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
             .is_ok(),
         "the worker reached the folder"
     );
@@ -1166,7 +1166,7 @@ fn a_blocked_cache_folder_never_stops_opening_or_commands_even_without_a_hidden_
         "the folder operation was still held after opening"
     );
     let gate_for_guard_commands = Arc::clone(&gate);
-    crate::time_limits_for_tests::returns_while_held(
+    monochromatic_waiting_in_tests::returns_while_held(
         "commands waited for the blocked cache folder",
         move || release_gate(&gate_for_guard_commands),
         || {

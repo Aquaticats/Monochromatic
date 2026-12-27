@@ -44,12 +44,12 @@ use crate::search_index_parts_answers::answers_for_parts;
 use crate::search_results::SearchState;
 /// Imports the oracle that checks every result against the replaced matcher.
 use crate::search_results::oracle::oracle_search_library;
-/// Imports the limit after which a wait for another thread counts as a hang.
-use crate::time_limits_for_tests::A_HANG;
 /// Imports the track value that the oracle expects.
 use crate::track::Track;
 /// Imports the kept project files of the generated names' moves.
 use crate::track_entries::file_name_of;
+/// Imports the limit after which a wait for another thread counts as a hang.
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// What:
 /// `merged_buffers_are_exact` reports whether every merged text arena,

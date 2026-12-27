@@ -258,6 +258,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/firewall/ivpn-ipv6-rule-repair/BUILD',
     'package/ide/app/bin/check-nextest-config.ts',
     'package/ide/app/bin/container-bounds.ts',
+    'package/ide/app/bin/guard-inspection-container.ts',
     'package/ide/app/bin/inspect-annotation-guards.ts',
     'package/ide/app/bin/inspect-find-guards.ts',
     'package/ide/app/bin/inspect-idle-cost.ts',

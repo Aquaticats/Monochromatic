@@ -79,7 +79,7 @@ use std::thread;
 /// Import system-time types for unique fixture names.
 /// What:
 ///     `SystemTime`/`UNIX_EPOCH` form wall-clock timestamps;
-///     the waits use `crate::time_limits_for_tests::A_HANG`.
+///     the waits use `monochromatic_waiting_in_tests::A_HANG`.
 /// Why:
 ///     the test builds a unique fixture name from wall time.
 ///
@@ -669,7 +669,7 @@ fn a_lookup_returns_without_measures_while_the_quiet_keystore_call_is_still_out(
     // startedRx.receiveWithTimeout(2000);
     // ```
     started_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the lookup reached the held quiet keystore call");
 
     // What:     Wait a short bounded time for the lookup result while the call is still held.
@@ -679,7 +679,7 @@ fn a_lookup_returns_without_measures_while_the_quiet_keystore_call_is_still_out(
     // ```ts
     // const lookupResult = lookupRx.receiveWithTimeout(500);
     // ```
-    let lookup_result = lookup_rx.recv_timeout(crate::time_limits_for_tests::A_HANG);
+    let lookup_result = lookup_rx.recv_timeout(monochromatic_waiting_in_tests::A_HANG);
     // What:     Read whether the held call is still waiting before releasing it.
     // Why:      The answer must have arrived while the platform call was still out.
     //

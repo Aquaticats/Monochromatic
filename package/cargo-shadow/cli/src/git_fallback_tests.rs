@@ -883,11 +883,11 @@ fn a_git_that_outlives_its_bound_is_stopped_and_named() {
         let _ = std::fs::remove_file(&finished);
         limit *= 2;
     }
-    let (base, limit, elapsed) =
+    let (base, bound_of_the_try, elapsed) =
         judged.expect("the slow git never started, so the bound was not its lifetime");
     assert!(
-        elapsed >= limit,
-        "the call returned after {elapsed:?}, before its bound of {limit:?}"
+        elapsed >= bound_of_the_try,
+        "the call returned after {elapsed:?}, before its bound of {bound_of_the_try:?}"
     );
     // The stand-in writes `finished` only after its fallback, so absent here means the call did not wait for it to end by itself.
     assert!(

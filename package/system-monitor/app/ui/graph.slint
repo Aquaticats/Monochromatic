@@ -1,29 +1,33 @@
 import { Theme } from "theme.slint";
-import { GraphLook, Pointer, Readings } from "readings.slint";
+import { LimitLight } from "limit-light.slint";
+import { LineSign } from "line-sign.slint";
+import { GraphLook, Limit, Pointer, Readings } from "readings.slint";
 import { Arranging, Doing } from "arranging.slint";
 
 // The colour, the name and the newest value of one line. The value ends at a fixed place, so nothing moves when it changes.
 component LineLabel inherits Rectangle {
+    in property <GraphLook> look;
     in property <int> line;
     in property <string> name;
     in property <string> value;
     // As wide as it has to be to show everything, and to show the value alone.
     out property <length> whole-width: self.value-width + name-text.preferred-width + 6px;
-    out property <length> value-width: 12px + value-text.preferred-width;
+    out property <length> value-width: self.name-start + value-text.preferred-width;
+    // The name stands behind the sign of the line.
+    property <length> name-start: 18px;
 
     height: 16px;
-    Rectangle {
+    LineSign {
         x: 0px;
         y: (parent.height - self.height) / 2;
-        width: 8px;
-        height: 8px;
-        border-radius: 2px;
-        background: Theme.line-color(root.line);
+        graph: root.look.id;
+        line: root.line;
+        is-band: root.look.is-stacked && root.line < root.look.counted;
     }
     name-text := Text {
-        x: 12px;
+        x: root.name-start;
         y: 0px;
-        width: max(0px, parent.width - 12px - value-text.width - 4px);
+        width: max(0px, parent.width - root.name-start - value-text.width - 4px);
         height: parent.height;
         text: root.name;
         color: Theme.quiet-text;
@@ -34,7 +38,7 @@ component LineLabel inherits Rectangle {
     value-text := Text {
         x: parent.width - self.width;
         y: 0px;
-        width: min(parent.width - 12px, self.preferred-width);
+        width: min(parent.width - root.name-start, self.preferred-width);
         height: parent.height;
         text: root.value;
         color: Theme.text;
@@ -47,6 +51,7 @@ component LineLabel inherits Rectangle {
 
 // The colour, the name and the newest number of one line. The unit stands once behind the last number.
 component BareNumber inherits HorizontalLayout {
+    in property <GraphLook> look;
     in property <int> line;
     in property <string> name;
     in property <string> number;
@@ -55,11 +60,10 @@ component BareNumber inherits HorizontalLayout {
     spacing: 4px;
     VerticalLayout {
         alignment: center;
-        Rectangle {
-            width: 8px;
-            height: 8px;
-            border-radius: 2px;
-            background: Theme.line-color(root.line);
+        LineSign {
+            graph: root.look.id;
+            line: root.line;
+            is-band: root.look.is-stacked && root.line < root.look.counted;
         }
     }
     Text {
@@ -137,7 +141,7 @@ export component Graph inherits Rectangle {
     // Otherwise they get rows of their own, while enough height is left for the lines.
     property <bool> has-room-below: !self.is-single && !self.has-names-beside && self.steady-height >= 88px;
     // Room for the longest name and the longest value, so neither is ever cut.
-    property <length> least-named-width: max(100px, longest-name.preferred-width + 16px + self.look.value-room);
+    property <length> least-named-width: max(100px, longest-name.preferred-width + 22px + self.look.value-room);
     property <int> names-in-a-row: clamp(floor((self.inner-width + self.between) / (self.least-named-width + self.between)), 1, max(1, self.count));
     // Sixty names are no reason to press the lines flat, so names take about a third of the height at most.
     property <int> most-rows: max(1, floor(min(self.steady-height - 72px, self.steady-height * 0.35) / 16px));
@@ -158,7 +162,7 @@ export component Graph inherits Rectangle {
         : self.inner-width - title-text.preferred-width - self.span-width - 8px;
     // A mark, a number of three digits and the gaps for each line, and the unit once.
     property <bool> has-bare-numbers: self.has-few-values && self.look.shows-all-values
-        && joined-names.preferred-width + self.count * 46px + 34px <= self.few-values-room;
+        && joined-names.preferred-width + self.count * 52px + 34px <= self.few-values-room;
     property <string> newest-unit: self.has-bare-numbers ? Readings.newest-unit(self.look.id, Readings.second) : "";
     property <bool> has-main-line: self.has-few-values && !self.has-bare-numbers;
     property <int> main-line: !self.has-main-line ? 0
@@ -166,7 +170,7 @@ export component Graph inherits Rectangle {
     // Where one part of a stack matters most the other parts are there to see, and other lines are counted.
     property <length> more-width: self.look.headline < 0 ? more-text.preferred-width + 6px : 0px;
     // The room is that of the longest name and value, so nothing jumps when another line becomes the highest.
-    property <length> room-for-a-name: self.few-values-room - self.more-width - self.look.value-room - 18px;
+    property <length> room-for-a-name: self.few-values-room - self.more-width - self.look.value-room - 24px;
     property <bool> has-whole-name: longest-name.preferred-width <= self.room-for-a-name;
     property <bool> has-main-name: self.has-main-line && (self.has-whole-name || longest-short-name.preferred-width <= self.room-for-a-name);
     property <bool> has-more: self.has-main-name && self.look.headline < 0;
@@ -182,6 +186,14 @@ export component Graph inherits Rectangle {
     // The lines start right behind the numbers of the scale. The room for those has a fixed length for each kind of number,
     // so the lines stand still when MiB turn into GiB. Only a number that outgrows it makes it longer.
     property <length> scale-width: self.has-scale ? scale-room.preferred-width + 6px : 0px;
+
+    // Where the limit of the graph is, and how close its newest reading is to it.
+    property <Limit> limit: Readings.limit-line(self.look.id, plot.width, plot.height, Readings.second);
+
+    // The moment under the pointer, wherever the pointer is: a share of this graph's own time, or -1.
+    property <float> marked-share: Pointer.graph < 0 ? -1
+        : Pointer.graph == self.look.id ? Pointer.share
+        : Readings.share-at(self.look.id, Pointer.seconds-ago, Readings.second);
 
     // The line the pointer is at gets thicker, and its name stands out beside the pointer.
     property <int> pointed-line: self.is-single || Pointer.graph != self.look.id ? -1
@@ -210,13 +222,21 @@ export component Graph inherits Rectangle {
     accessible-label: self.look.title;
     accessible-value: self.has-one-value ? Readings.newest-sum-text(self.look.id, Readings.second) : "";
 
+    // Under everything else.
+    if root.limit.turned > 0: LimitLight {
+        x: 0px;
+        y: plot.y + root.limit.down + self.thickness / 2 - self.height / 2;
+        width: root.width;
+        turned: root.limit.turned;
+    }
+
     title-text := Text {
         x: root.edge;
         y: 3px;
         width: min(self.preferred-width, root.inner-width - root.span-width - (root.is-narrow ? 0px
             : root.has-one-value ? one-value.width + 8px
             : root.has-bare-numbers ? bare-numbers.width + 8px
-            : root.has-main-line ? 42px + root.look.value-room : 0px));
+            : root.has-main-line ? 48px + root.look.value-room : 0px));
         height: root.title-height;
         text: root.look.title;
         color: Theme.text;
@@ -257,6 +277,7 @@ export component Graph inherits Rectangle {
     }
 
     for name[line] in root.has-names-beside ? root.look.line-names : []: LineLabel {
+        look: root.look;
         x: root.width - root.edge - (root.has-one-value ? 76px : 0px) - (root.count - line) * (root.named-width + root.between) + root.between;
         y: 4px;
         width: root.named-width;
@@ -266,6 +287,7 @@ export component Graph inherits Rectangle {
     }
 
     for line in root.names-shown: LineLabel {
+        look: root.look;
         x: root.edge + mod(line, root.names-in-a-row) * (self.width + root.between);
         y: root.names-top + floor(line / root.names-in-a-row) * 16px;
         width: (root.inner-width + root.between) / root.names-in-a-row - root.between;
@@ -295,11 +317,10 @@ export component Graph inherits Rectangle {
             spacing: 4px;
             VerticalLayout {
                 alignment: center;
-                Rectangle {
-                    width: 8px;
-                    height: 8px;
-                    border-radius: 2px;
-                    background: Theme.line-color(line);
+                LineSign {
+                    graph: root.look.id;
+                    line: line;
+                    is-band: root.look.is-stacked && line < root.look.counted;
                 }
             }
             Text {
@@ -319,6 +340,7 @@ export component Graph inherits Rectangle {
         height: root.is-narrow ? 16px : root.title-height;
         spacing: root.is-narrow ? 4px : 6px;
         for line in root.has-bare-numbers ? root.count : 0: BareNumber {
+            look: root.look;
             line: line;
             name: root.look.line-names[line];
             number: Readings.newest-number(root.look.id, line, Readings.second);
@@ -334,6 +356,7 @@ export component Graph inherits Rectangle {
     }
 
     if root.has-main-name: LineLabel {
+        look: root.look;
         x: root.is-narrow ? root.edge : root.width - root.edge - root.more-width - self.width;
         y: root.is-narrow ? 3px + root.title-height : 4px;
         width: self.whole-width;
@@ -416,8 +439,16 @@ export component Graph inherits Rectangle {
             stroke-line-join: bevel;
         }
 
-        if Pointer.graph == root.look.id: Rectangle {
-            x: Pointer.share * parent.width;
+        // Over the lines, because a line at its limit lies in the same place.
+        if root.limit.turned > 0: Rectangle {
+            y: root.limit.down;
+            height: 1px;
+            background: Theme.limit-color(root.limit.turned);
+        }
+
+        // Every graph marks the same moment, each on its own scale of time.
+        if root.marked-share >= 0: Rectangle {
+            x: root.marked-share * parent.width;
             width: 1px;
             background: Theme.quiet-text;
         }
@@ -458,7 +489,7 @@ export component Graph inherits Rectangle {
     if root.has-time: Text {
         x: plot.x;
         y: plot.y + plot.height + 3px;
-        text: Readings.span-text(root.look.id, Readings.second) + " ago";
+        text: Readings.span-text(root.look.id, Readings.second) + (Readings.is-frozen ? " before" : " ago");
         color: Theme.quiet-text;
         font-size: Theme.small-text-size;
     }
@@ -466,7 +497,7 @@ export component Graph inherits Rectangle {
     if root.has-time && !root.is-under-the-pointer: Text {
         x: plot.x + plot.width - self.width;
         y: plot.y + plot.height + 3px;
-        text: "now";
+        text: Readings.is-frozen ? "frozen" : "now";
         color: Theme.quiet-text;
         font-size: Theme.small-text-size;
     }
@@ -481,6 +512,7 @@ export component Graph inherits Rectangle {
             Pointer.plot-width = plot.width;
             Pointer.plot-height = plot.height;
             Pointer.share = clamp((self.mouse-x - plot.x) / plot.width, 0, 1);
+            Pointer.seconds-ago = Readings.seconds-under(root.look.id, Pointer.share);
             Pointer.down = self.mouse-y - plot.y;
             Pointer.x = self.absolute-position.x + self.mouse-x;
             Pointer.y = self.absolute-position.y + self.mouse-y;

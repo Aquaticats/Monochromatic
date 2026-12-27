@@ -121,7 +121,10 @@ Being worked on:
     10 of the 14 Rust jobs until 20:44 found an empty one,
     where 3 of 18 had under the old names,
     and the Rust tests of push run 52037593476 took 19 minutes for it.
-    Count them again on 2026-12-28;
+    Count them again on 2026-12-28,
+    and the units of that day with them
+    (about 21,800 on the first day without the trials,
+    where the plan has 8,300 for each);
     if more than one in five is still empty,
     try a compiler cache that lies on no single computer (`nsc cache sccache`).
   - Tests that only fail beside others on a busy machine show up now,

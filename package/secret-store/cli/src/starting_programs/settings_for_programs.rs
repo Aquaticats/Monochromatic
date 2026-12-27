@@ -10,6 +10,22 @@
 //! ```
 
 /// What:
+/// A borrowed text of the system.
+/// Its siblings are `&str`,
+/// which is always readable text,
+/// and `OsString`,
+/// which owns what it holds.
+/// Why:
+/// The value of a variable can be a path that is no readable text,
+/// and it is only compared here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: every text is a string.
+/// ```
+use std::ffi::OsStr;
+
+/// What:
 /// One variable for a program.
 /// Why:
 /// The service gives them out in this form.
@@ -190,6 +206,50 @@ pub fn to_go_through_the_service(go_between: &str) -> Vec<Variable> {
         settings.push(variable(name, &format!("http://{go_between}")));
     }
     return settings;
+}
+
+/// What:
+/// The variable that names settings to Podman,
+/// which count more than all others.
+/// Why:
+/// Podman copies the address of a go-between into every container.
+/// The address of the service leads to the container itself there,
+/// and no setting for a go-between can say that it is only for this computer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SETTINGS_OF_PODMAN = 'CONTAINERS_CONF_OVERRIDE';
+/// ```
+pub const SETTINGS_OF_PODMAN: &str = "CONTAINERS_CONF_OVERRIDE";
+
+/// What:
+/// The variable that keeps the address of the service out of containers.
+/// `file` is the one from the installation,
+/// `is_there` says whether it exists,
+/// and `named_already` is what the terminal names now.
+/// `None` means that the variable stays as it is.
+/// Why:
+/// Podman refuses to start when the file is missing.
+/// It reads only one such file,
+/// so one that the person chose stays.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function toLeaveContainersAlone(options: { file: string; isThere: boolean; namedAlready?: string }): Variable | undefined
+/// ```
+pub fn to_leave_containers_alone(
+    file: &str,
+    is_there: bool,
+    named_already: Option<&OsStr>,
+) -> Option<Variable> {
+    let is_theirs: bool = match named_already {
+        Some(named) => !named.is_empty() && named != file,
+        None => false,
+    };
+    if is_theirs || !is_there {
+        return None;
+    }
+    return Some(variable(SETTINGS_OF_PODMAN, file));
 }
 
 /// What:

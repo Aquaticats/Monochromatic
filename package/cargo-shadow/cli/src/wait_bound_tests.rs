@@ -172,15 +172,15 @@ fn a_cargo_that_outlives_its_bound_is_stopped_and_named() {
         let _ = fs::remove_file(&finished);
         limit *= 2;
     }
-    let (limit, elapsed, result) = judged
+    let (bound_of_the_try, elapsed, result) = judged
         .expect("the cargo stand-in never started, so its bound was not the command's lifetime");
     assert!(
         !finished.exists(),
         "the call waited for the cargo stand-in to end by itself: {finished:?} appeared"
     );
     assert!(
-        elapsed >= limit,
-        "the call returned after {elapsed:?}, before its bound of {limit:?}"
+        elapsed >= bound_of_the_try,
+        "the call returned after {elapsed:?}, before its bound of {bound_of_the_try:?}"
     );
     // Typed binding: `message: String`.
     let message: String = result.expect_err("a stopped cargo has no outcome");

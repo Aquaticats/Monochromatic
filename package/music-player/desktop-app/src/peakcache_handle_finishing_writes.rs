@@ -105,7 +105,7 @@ impl CacheHandle {
         // `Weak` watches them without keeping them alive.
         let queues = self.read_tx.watch_queues();
         drop(self);
-        let deadline = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+        let deadline = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
         while queues.strong_count() > 0 {
             assert!(
                 std::time::Instant::now() < deadline,

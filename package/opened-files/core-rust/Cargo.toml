@@ -23,6 +23,10 @@ shadow_unrelated = "deny"
 name = "monochromatic_opened_files"
 path = "src/lib.rs"
 
+[dev-dependencies]
+# The hang limit and waits every test uses (package/waiting-in-tests/core-rust).
+monochromatic-waiting-in-tests = { path = "../../waiting-in-tests/core-rust", version = "=0.1.0-alpha.1" }
+
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 # Times the address reader at two input sizes in turns (`src/linux/uris_speed_tests.rs`); this crate goes to no registry.
 monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-input-size/core-rust", version = "=0.1.0" }

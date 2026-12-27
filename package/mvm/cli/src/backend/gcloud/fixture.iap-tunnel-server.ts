@@ -66,6 +66,17 @@ const PAYLOAD_HEADER_BYTES = TAG_BYTES + FIELD_BYTES;
  */
 const COUNT_HEADER_BYTES = TAG_BYTES + COUNT_BYTES;
 
+/**
+ WebSocket close code and reason IAP sends for an instance it does not know
+ yet (Google Cloud IAP FAQ, error codes 4047; seen on 2026-12-26).
+ */
+const UNKNOWN_INSTANCE_CLOSE_CODE = 4_047;
+
+/**
+ Close reason IAP sends with code 4047.
+ */
+const UNKNOWN_INSTANCE_CLOSE_REASON = 'Failed to lookup instance';
+
 //endregion Constants
 
 //region Shapes
@@ -86,6 +97,11 @@ export type IapTunnelServerOptions = {
    Number of DATA frames before the server cuts the connection.
    */
   readonly cutAfterDataFrames?: number;
+  /**
+   Number of connect asks answered with close code 4047 before one is
+   accepted, as IAP does for an instance it does not know yet.
+   */
+  readonly unknownInstanceTimes?: number;
 };
 
 /**
@@ -127,6 +143,7 @@ type ServerState = {
   readonly sockets: Set<Duplex>;
   readonly tokens: string[];
   readonly sent: Uint8Array[];
+  unknownCloses: number;
 };
 
 //endregion Shapes
@@ -299,6 +316,7 @@ export async function startIapTunnelServer(options: IapTunnelServerOptions = {},
     sessions: new Map(),
     sockets: new Set(),
     tokens: [],
+    unknownCloses: 0,
   };
   /**
    The HTTP server that upgrades WebSockets.
@@ -323,8 +341,20 @@ export async function startIapTunnelServer(options: IapTunnelServerOptions = {},
       );
       if (options.neverAnswer === true)
         return;
-      if (url.pathname
-        .endsWith('/reconnect',)) {
+      /**
+       Whether this connection resumes a session.
+       */
+      const reconnecting = url.pathname
+        .endsWith('/reconnect',);
+      if ((!reconnecting) && (state.unknownCloses < (options.unknownInstanceTimes ?? 0))) {
+        state.unknownCloses += 1;
+        socket.close(
+          UNKNOWN_INSTANCE_CLOSE_CODE,
+          UNKNOWN_INSTANCE_CLOSE_REASON,
+        );
+        return;
+      }
+      if (reconnecting) {
         /**
          Session the reconnect names.
          */

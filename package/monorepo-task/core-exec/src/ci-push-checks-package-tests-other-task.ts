@@ -13,6 +13,7 @@ import {
 import {
   PANTS_PROGRAM,
   pantsExportCodegenArgsOf,
+  pantsExportCodegenArgsOfTasks,
 } from './pants-task-invocation.ts';
 
 //region Running a task
@@ -22,6 +23,15 @@ import {
  */
 export type PackageTaskRunner = (request: {
   readonly task: string;
+  readonly cwd: string;
+  readonly environment?: Readonly<Record<string, string>>;
+}) => Promise<PackageTestRun>;
+
+/**
+ Runs several of a package's test tasks in one Pants call.
+ */
+export type PackageTasksRunner = (request: {
+  readonly tasks: readonly string[];
   readonly cwd: string;
   readonly environment?: Readonly<Record<string, string>>;
 }) => Promise<PackageTestRun>;
@@ -54,6 +64,39 @@ export async function runPackageTask({
   return await runStreamed({
     file: PANTS_PROGRAM,
     args: pantsExportCodegenArgsOf({ task, },),
+    cwd,
+    environment,
+  },);
+}
+
+/**
+ Runs several of a package's test tasks through Pants in one call.
+
+ @param tasks - the task references to run together
+
+ @param cwd - the checkout root
+
+ @param environment - variables the package's tests are given
+
+ @returns the call's status and output
+
+ @example
+ ```ts
+ await runPackageTasks({ tasks: ['//package/a/b:test:x', '//package/a/b:lint:y'], cwd: process.cwd() });
+ ```
+ */
+export async function runPackageTasks({
+  tasks,
+  cwd,
+  environment = {},
+}: {
+  readonly tasks: readonly string[];
+  readonly cwd: string;
+  readonly environment?: Readonly<Record<string, string>>;
+},): Promise<PackageTestRun> {
+  return await runStreamed({
+    file: PANTS_PROGRAM,
+    args: pantsExportCodegenArgsOfTasks({ tasks, },),
     cwd,
     environment,
   },);

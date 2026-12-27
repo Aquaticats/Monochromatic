@@ -79,7 +79,7 @@ fn write_number(
 
 /// One step of the outline:
 /// its letter and where it goes.
-fn write_step(
+pub fn write_step(
     text: &mut String,
     letter: char,
     place: Place,

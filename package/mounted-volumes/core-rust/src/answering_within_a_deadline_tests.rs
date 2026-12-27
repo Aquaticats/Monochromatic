@@ -27,7 +27,7 @@ use super::answers_within;
 use std::time::Duration;
 
 /// The one hang limit of this package.
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// How long the questions that must be given up are told to wait.
 /// Why:
