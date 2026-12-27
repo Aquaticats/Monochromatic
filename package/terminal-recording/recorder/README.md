@@ -480,11 +480,7 @@ then call the recorder with its built entry and the name the scenario types:
 ```sh
 # package/terminal-recording/recorder/README.md
 pants --no-pantsd export-codegen //package/terminal-recording/recorder:build
-node package/terminal-recording/recorder/dist/final/node/cli.mjs record \
-  package/terminal-recording/recorder/tests/fixtures/sample.scenario.ts \
-  --cli package/terminal-recording/recorder/dist/final/node/cli.mjs \
-  --name terminal-recorder \
-  --out /path/to/package/asset/readme/sample.cast
+node package/terminal-recording/recorder/dist/final/node/cli.mjs record package/terminal-recording/recorder/tests/fixtures/sample.scenario.ts --cli package/terminal-recording/recorder/dist/final/node/cli.mjs --name terminal-recorder --out /path/to/package/asset/readme/sample.cast
 ```
 
 A program that selects a mode by the name it was started under adds each
@@ -594,8 +590,7 @@ A finding fails the recording and leaves the destination untouched.
 
 ```sh
 # package/terminal-recording/recorder/README.md
-node package/terminal-recording/recorder/dist/final/node/cli.mjs scan \
-  package/demo/asset/readme/demo.cast
+node package/terminal-recording/recorder/dist/final/node/cli.mjs scan package/demo/asset/readme/demo.cast
 ```
 
 The scan refuses:
@@ -621,9 +616,7 @@ and never repeat the matched private value.
 
 ```sh
 # package/terminal-recording/recorder/README.md
-node package/terminal-recording/recorder/dist/final/node/cli.mjs compare \
-  package/demo/asset/readme/a.cast \
-  package/demo/asset/readme/b.cast
+node package/terminal-recording/recorder/dist/final/node/cli.mjs compare package/demo/asset/readme/a.cast package/demo/asset/readme/b.cast
 ```
 
 A match prints `match:` and exits 0;

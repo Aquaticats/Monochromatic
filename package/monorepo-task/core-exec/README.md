@@ -66,7 +66,7 @@ so the word `built` does not appear:
 </picture>
 </a>
 
-**Known issue**:
+Known issue:
 the verbose glob line says `matched 1 files` for one matching file
 ([issue 7244](https://github.com/Aquaticats/Monochromatic/issues/7244)).
 
@@ -1672,8 +1672,7 @@ Run it on a checkout after packing:
 
 ```sh
 # from the repository root; it replaces package/logger/core/dist with the packed files
-NPM_PACKAGE=logger/core NPM_PACK_DIR=/path/to/npm-pack RUNNER_TEMP=/path/to/scratch \
-  node package/monorepo-task/core-exec/src/test-packed-npm-package.ts
+env NPM_PACKAGE=logger/core NPM_PACK_DIR=/path/to/npm-pack RUNNER_TEMP=/path/to/scratch node package/monorepo-task/core-exec/src/test-packed-npm-package.ts
 ```
 
 ## The cache prune and Kotlin linter publish steps
@@ -1899,45 +1898,45 @@ js `child_process` with `shell: true`).
 
 ### task-command
 
-- **-a,
-   --allowFailure**:
+- -a,
+   --allowFailure:
    suppress the command's non-zero exit code (always exit 0)
-- **-s,
-   --shell**:
+- -s,
+   --shell:
    execute the command string through the system shell
-- **-t,
-   --timeout \<ms\>**:
+- -t,
+   --timeout \<ms\>:
    kill the command after the given number of milliseconds
 
 ### task-append
 
-- **-t,
-   --to \<file\>**:
+- -t,
+   --to \<file\>:
    target file to append to (required)
 
 ### task-depends
 
-- **-s,
+- -s,
    --sources \<glob | sh:
-  command\>**:
+  command\>:
    source item (repeatable,
    optional)
-- **-o,
+- -o,
    --outputs \<glob | sh:
-  command\>**:
+  command\>:
    output item (repeatable,
    at least one required)
-- **--source-time-strategy \<strategy\>**:
+- --source-time-strategy \<strategy\>:
    aggregation for source timestamps (default:
    `newest`)
-- **--output-time-strategy \<strategy\>**:
+- --output-time-strategy \<strategy\>:
    aggregation for output timestamps (default:
    `newest`)
-- **-a,
-   --allowFailure**:
+- -a,
+   --allowFailure:
    suppress the command's non-zero exit code (always exit 0)
-- **-v,
-   --verbose**:
+- -v,
+   --verbose:
    log staleness decision details to stderr
 
 Strategies:
@@ -4629,8 +4628,7 @@ and records nothing:
 
 ```sh
 # repository root
-gh workflow run push-checks.yml --ref <branch> --field checks=container-tests \
-  --field packages='package/search-shadow/cli //package/ide/app:test.cli'
+gh workflow run push-checks.yml --ref '<branch>' --field checks=container-tests --field packages='package/search-shadow/cli //package/ide/app:test.cli'
 ```
 
 ### The fuzz check
