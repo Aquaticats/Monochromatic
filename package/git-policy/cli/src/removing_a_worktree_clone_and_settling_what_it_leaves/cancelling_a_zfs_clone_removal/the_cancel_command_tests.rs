@@ -339,6 +339,13 @@ fn a_removal_already_cancelled_writes_no_request_and_still_removes_a_plan_that_w
 fn a_slot_that_is_not_being_removed_is_the_callers_mistake_and_takes_no_claim() {
     let (repository, checkout): (RemovalFixture, PathBuf) =
         a_repository_with_its_pointer("cancel-command-not-a-removal");
+    let mut repository = repository;
+    for line in &mut repository.binding_lines {
+        if line == "phase=filled" {
+            *line = String::from("phase=cloned");
+        }
+    }
+    repository.write_the_binding();
     let pool: ScriptedPool = a_pool_carrying(&repository, MountOperation::Mount);
     let home: PathBuf = fixture("cancel-command-home-idle");
     let order = an_order();
@@ -808,4 +815,64 @@ fn a_reversal_whose_mount_never_came_back_refuses_and_names_what_is_open() {
     let text: String = refusal.message();
     assert!(text.contains("mount request still stands"), "{text}");
     assert!(text.contains("every record is kept"), "{text}");
+}
+
+#[test]
+fn a_second_cancellation_moves_the_entries_aside_and_requests_the_mount_again() {
+    let (repository, checkout): (RemovalFixture, PathBuf) =
+        a_repository_with_its_pointer("cancel-command-second");
+    std::fs::write(repository.slot_path.join("notes.txt").as_path(), b"keep me")
+        .expect("a person's file in the bare slot folder");
+    let pool: ScriptedPool = a_pool_carrying(&repository, MountOperation::Mount);
+    let home: PathBuf = fixture("cancel-command-second-home");
+    let order = an_order();
+    let request: RecordingMountRequest = RecordingMountRequest {
+        order: order.clone(),
+        answer: Ok(an_whole_answer(repository.slot_path.as_path(), 11)),
+    };
+    let staged: ScriptedStaged = ScriptedStaged {
+        order: order.clone(),
+        settlement: StagedSettlement::NoStagedFolder,
+    };
+    let claim: ScriptedClaim = ScriptedClaim {
+        order: order.clone(),
+        refusal: None,
+    };
+    let slot: CancelRequest = CancelRequest {
+        slot: String::from(SLOT),
+    };
+    let table: ATable = nowhere();
+    let input: TheCancelCommand<'_> = a_run(
+        &repository,
+        checkout.as_path(),
+        home.as_path(),
+        &pool,
+        &table,
+        &NeverRead,
+        &request,
+        &staged,
+        &claim,
+        &slot,
+    );
+    let outcome: TheCancellation = cancel_the_removal(&input)
+        .expect("the second cancellation goes on where the first stopped");
+    let report = outcome.report();
+    let kept = report
+        .entries_set_aside
+        .as_ref()
+        .expect("the person's file moved into a kept folder");
+    assert_eq!(
+        std::fs::read(kept.join("notes.txt").as_path()).expect("the file is kept"),
+        b"keep me"
+    );
+    assert!(!repository.slot_path.join("notes.txt").exists());
+    let text: String = report.lines().join("\n");
+    assert!(text.contains(kept.to_string_lossy().as_ref()), "{text}");
+    assert!(
+        steps(&order)
+            .iter()
+            .any(|step| return step.starts_with("request:mount:")),
+        "the clone's mount is requested again: {:?}",
+        steps(&order)
+    );
 }
