@@ -26,6 +26,7 @@ import {
   hostHasGraphicsCard,
   resolveGuardCache
 } from './guard-inspection-container.ts';
+import { replaceGuardCaseAnchor } from './guard-case-anchor.ts';
 import { ranOneTest } from './nextest-run-summary.ts';
 import {
   cases,
@@ -328,26 +329,13 @@ for (const item of selected) {
       }
     };
 
-    /**
-     The start value.
-     */
-    const start = original.indexOf(item.before);
-    if (start === (-1)) throw new Error(`Mutation source anchor is absent: ${  item.before}`);
-    if (original.includes(
-      item.before,
-      start
-        + item.before
-          .length
-    )) throw new Error(`Mutation source anchor is ambiguous: ${  item.before}`);
     (await writeFile(
       path,
-      original.slice(
-        0,
-        start
-      ) + item.after
-        + original.slice(start
-          + item.before
-            .length)
+      replaceGuardCaseAnchor({
+        text: original,
+        before: item.before,
+        after: item.after
+      })
     ));
     (await run({
       item,

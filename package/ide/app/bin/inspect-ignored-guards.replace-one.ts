@@ -1,4 +1,5 @@
 // replace one for inspect-ignored-guards.
+import { replaceGuardCaseAnchor } from './guard-case-anchor.ts';
 /**
  `text` with the one occurrence of `before` replaced by `after`.
 
@@ -26,18 +27,9 @@ export function replaceOne({
   readonly before: string;
   readonly after: string;
 }): string {
-  /**
-   The start value.
-   */
-  const start = text.indexOf(before);
-  if (start === (-1)) throw new Error(`Mutation source anchor is absent: ${  before}`);
-  if (text.includes(
+  return replaceGuardCaseAnchor({
+    text,
     before,
-    start + before.length
-  )) throw new Error(`Mutation source anchor is ambiguous: ${  before}`);
-  return text.slice(
-    0,
-    start
-  ) + after
-    + text.slice(start + before.length);
+    after
+  });
 }

@@ -1,4 +1,5 @@
 // replace one for inspect-source-guards.
+import { replaceGuardCaseAnchor } from './guard-case-anchor.ts';
 /**
  `text` with one occurrence of `before` replaced by `after`.
 
@@ -8,7 +9,7 @@
 
  @returns the edited text
 
- @throws when `before` occurs fewer than `occurrence` + 1 times
+ @throws when `before` is absent, repeats without `occurrence`, or occurs fewer than `occurrence` + 1 times
  
  @param text - source of the file to mutate
  
@@ -24,38 +25,17 @@ export function replaceOne({
   text,
   before,
   after,
-  occurrence = 0
+  occurrence
 }: {
   readonly text: string;
   readonly before: string;
   readonly after: string;
   readonly occurrence?: number;
 }): string {
-  /**
-   The start value.
-   */
-  const start = (function findOccurrence(): number {
-    /**
-     The offset value.
-     */
-    let offset = 0;
-    /**
-     The position value.
-     */
-    let position = -1;
-    for (let index = 0; index <= occurrence; index++) {
-      position = text.indexOf(
-        before,
-        offset
-      );
-      if (position < 0) throw new Error(`Mutation source anchor is absent: ${  before}`);
-      offset = position + before.length;
-    }
-    return position;
-  })();
-  return text.slice(
-    0,
-    start
-  ) + after
-    + text.slice(start + before.length);
+  return replaceGuardCaseAnchor({
+    text,
+    before,
+    after,
+    ...(occurrence === undefined ? {} : { occurrence })
+  });
 }
