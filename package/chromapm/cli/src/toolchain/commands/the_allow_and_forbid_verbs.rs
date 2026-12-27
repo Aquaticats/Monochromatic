@@ -28,6 +28,9 @@ use super::super::scope::{
     Scope,
     ScopeKind,
 };
+/// Imports where a checkout's list stands.
+/// `allow` asks whether one is there before it reads it.
+use super::super::the_folders_a_checkout_adds_to_path::list_file;
 /// Imports the checked list read from `super::super::the_folders_a_checkout_adds_to_path`.
 use super::super::the_folders_a_checkout_adds_to_path::reading_a_list_that_is_there::read_list;
 /// Imports the allowed copy write and removal from `super::super::the_lists_a_person_allowed`.
@@ -35,8 +38,18 @@ use super::super::the_lists_a_person_allowed::{
     allow_list,
     forbid_list,
 };
-/// Imports the error printer from `super::what_every_verb_prints`.
-use super::what_every_verb_prints::report;
+/// Imports the search the hook and `doctor` make for the checkout a person stands in.
+use super::super::the_rule_that_holds_where_a_person_stands::place_the_hook_stands_in;
+/// Imports the question whether a worktree is forbidden and the way back.
+use super::super::the_worktrees_a_person_forbade::{
+    is_worktree_forbidden,
+    remove_worktree_forbidden,
+};
+/// Imports the error printer and the folder the command was started in from `super::what_every_verb_prints`.
+use super::what_every_verb_prints::{
+    report,
+    start_directory,
+};
 
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
@@ -64,6 +77,84 @@ fn refuse_global(
     return ToolchainError::config(format!(
         "chromapm {verb}: --global has no checkout folders list; run it inside a checkout"
     ));
+}
+
+/// What:
+/// The scope with the checkout that the shell hook means where a person stands.
+/// It is the scope as it was,
+/// unless a Git checkout lies between that place and the folder with the plan.
+/// Why:
+/// The search for a plan goes on past a `.git`,
+/// so in a worktree without a plan of its own it ends at the main checkout around it,
+/// and `forbid` typed there would take back what the person allowed for the main checkout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function scopeWhereTheHookStands(scope: Scope): Scope {
+///   const place = scope.kind === 'repo' ? placeTheHookStandsIn(startDirectory()) : undefined
+///   const root = realpathSync(scope.root)
+///   if (place === undefined || place === root || !place.startsWith(`${root}/`)) return scope
+///   return { ...scope, root: place }
+/// }
+/// ```
+pub(super) fn scope_where_the_hook_stands(scope: &Scope) -> Scope {
+    let mut found: Scope = scope.clone();
+    if scope.kind == ScopeKind::Global {
+        return found;
+    }
+    let Some(place) = place_the_hook_stands_in(&start_directory()) else {
+        return found;
+    };
+    let (Ok(place_there), Ok(root_there)) = (
+        std::fs::canonicalize(&place),
+        std::fs::canonicalize(&scope.root),
+    ) else {
+        return found;
+    };
+    if place_there != root_there && place_there.starts_with(&root_there) {
+        found.root = place_there;
+    }
+    return found;
+}
+
+/// What:
+/// Takes back an earlier `chromapm forbid` in a linked worktree that has no folders list of its own.
+/// `Some(code)` is the exit code of the finished command,
+/// and `None` says that there was nothing of that kind to do.
+/// Why:
+/// Such a worktree uses the folders its main checkout is allowed,
+/// so there is no list to show or to ask about,
+/// and without this step nothing a person can type would undo the `forbid`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeBackAForbidWhereNoListIs(scope: Scope, env: EnvMap): number | undefined {
+///   if (existsSync(listFile(scope)) || !isWorktreeForbidden(env, scope.home, scope.root)) return undefined
+///   removeWorktreeForbidden(env, scope.home, scope.root)
+///   reportLine(...)
+///   return 0
+/// }
+/// ```
+fn take_back_a_forbid_where_no_list_is(
+    scope: &Scope,
+    env: &EnvMap,
+) -> Option<i32> {
+    if list_file(scope).exists() {
+        return None;
+    }
+    match is_worktree_forbidden(env, &scope.home, &scope.root) {
+        Ok(true) => {}
+        Ok(false) => return None,
+        Err(error) => return Some(report(&error)),
+    }
+    if let Err(error) = remove_worktree_forbidden(env, &scope.home, &scope.root) {
+        return Some(report(&error));
+    }
+    crate::notices::report_line(&format!(
+        "chromapm allow: the folders of the main checkout count in the worktree {} again, as far as they are allowed on this computer",
+        shown_in_a_sentence(&scope.root)
+    ));
+    return Some(0);
 }
 
 /// What:
@@ -95,6 +186,9 @@ pub(super) fn allow_verb(
 ) -> i32 {
     if scope.kind == ScopeKind::Global {
         return report(&refuse_global("allow", scope));
+    }
+    if let Some(code) = take_back_a_forbid_where_no_list_is(scope, env) {
+        return code;
     }
     let list = match read_list(scope) {
         Ok(list) => list,
@@ -182,7 +276,18 @@ pub(super) fn forbid_verb(
     return match forbid_list(env, &scope.home, &scope.root) {
         Ok(outcome) => {
             let root_label: String = shown_in_a_sentence(&scope.root);
-            if !outcome.removed {
+            // In a linked worktree the marker also ends what the main checkout's allowed list gave it,
+            // and "was not allowed" would sound as if nothing had been done.
+            let ends_the_main_checkouts: bool =
+                match is_worktree_forbidden(env, &scope.home, &scope.root) {
+                    Ok(answer) => answer,
+                    Err(error) => return report(&error),
+                };
+            if ends_the_main_checkouts {
+                crate::notices::report_line(&format!(
+                    "chromapm forbid: no folders are put on PATH in the worktree {root_label} any more, neither its own nor those of its main checkout; to change that, type: chromapm allow"
+                ));
+            } else if !outcome.removed {
                 crate::notices::report_line(&format!(
                     "chromapm forbid: the folders list of {root_label} was not allowed"
                 ));

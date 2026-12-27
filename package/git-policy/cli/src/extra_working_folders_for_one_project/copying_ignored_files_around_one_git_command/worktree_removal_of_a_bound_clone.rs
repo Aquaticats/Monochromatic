@@ -243,15 +243,11 @@ pub fn the_removal_with(
     // Why:  that clone is no longer this slot's, so the slot holds this add's half-filled checkout;
     //  without force the removal refuses and changes nothing,
     //  while with force the binding is dropped and the ordinary removal takes the slot.
-    binding = match settle_a_set_aside_clones_binding(
-        request,
-        home.as_path(),
-        slot.as_str(),
-        binding,
-    ) {
-        Ok(settled) => settled,
-        Err(answer) => return Some(answer),
-    };
+    binding =
+        match settle_a_set_aside_clones_binding(request, home.as_path(), slot.as_str(), binding) {
+            Ok(settled) => settled,
+            Err(answer) => return Some(answer),
+        };
     let mut at = crate::extra_working_folders_for_one_project::reading_the_state_and_link_of_a_worktree_clone::the_slot_at_with(
         request.common_dir,
         slot.as_str(),
@@ -340,7 +336,10 @@ pub fn the_removal_with(
     };
     if !request.force.is_given() && unmounted_clone {
         return Some(BoundSlotRemovalAnswer {
-            stderr: with_set_aside_line(&set_aside_line, an_unmounted_clones_sentence(slot.as_str())),
+            stderr: with_set_aside_line(
+                &set_aside_line,
+                an_unmounted_clones_sentence(slot.as_str()),
+            ),
             code: REFUSED_EXIT_CODE,
         });
     }

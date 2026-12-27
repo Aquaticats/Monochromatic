@@ -252,6 +252,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its tests start fish, bash, zsh and pwsh with the start lines it writes',
   },
   {
+    folder: 'package/reading-a-shells-screen/core-rust',
+    needs: [],
+    reason: 'its tests start bash on a pseudo-terminal and read its screen',
+  },
+  {
     folder: 'package/search-shadow/cli',
     needs: ['tool:ripgrep',],
     reason: 'its tests hold its ripgrep flag lists against the installed ripgrep’s manual and a table measured on the version the lock names',
