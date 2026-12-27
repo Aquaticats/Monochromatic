@@ -3427,12 +3427,25 @@ The two crate-release step tests start the planner through
 so `package/crate-release/cli/src/**` is declared for them:
 a change to any file there starts core-exec's suite.
 The `package-test-kinds` check (`src/package-test-kinds-foreign-reads.ts`) runs on every push over the whole checkout:
-it refuses a TypeScript unit test that names a tracked file outside its package in a string literal,
-or a relative folder URL outside its package,
+it refuses a TypeScript unit test or Rust test that names a tracked file outside its package in a string literal,
+or a relative folder outside its package,
 and no declaration covers,
 naming the test,
 the file or folder and the line to add to the root `BUILD`'s
 `external_inputs_package_<path with / as _>` target.
+A Rust test is an integration test under `tests/`,
+a file named `*_test.rs`,
+`*_tests.rs` or `tests.rs`,
+or a source file that declares a test.
+The Rust reader reads the string literals `package-test-kinds-rust.ts` collects,
+`include!`,
+`include_str!`,
+`include_bytes!` and `#[path]` paths relative to the source file,
+and paths assembled from literal pieces by `.join(...)` or `concat!`.
+It accepts a declaration in the crate's test target `workspace_invalidation_sources`,
+in the root `BUILD`'s `external_inputs_package_<path with / as _>` target,
+in `ci-push-checks-rust-tests-extra-reads.data.ts`,
+or through a crate's Cargo `path =` dependency.
 A test that reads much of the repository,
 such as every package manifest,
 every `BUILD` file or every TypeScript file,
@@ -3448,11 +3461,14 @@ stands in `FOREIGN_READ_EXEMPTIONS` as a test with the reason
 not path by path;
 an exemption that no longer matches a foreign literal in its test fails the check.
 The check still refuses an excused test's literal passed directly to a file-reading call,
-such as `readFile(...)` or `readFileSync(join(root, '...'))`.
+such as `readFile(...)`,
+`readFileSync(join(root, '...'))` or Rust's `fs::read_to_string(...)`.
 It does not see a path held in a variable,
 built by a template,
 returned by a helper that reads the file,
-or opened by a child process;
+built by `format!` with a value or `env!`,
+opened by a child process,
+or made by a macro other than the ones named;
 a test that gains such a read stays invisible until a change selects its package.
 The `package-test-kinds` quick check runs `repository-document-claims.unit.test.ts` on every push
 (`src/package-test-kinds-quick-checks.ts`),
@@ -6129,7 +6145,7 @@ It fails for a package without a kind of test it needs,
 for a package without a speed test and no entry that says why (`HFM`),
 for an entry of the excuse list that no longer holds,
 for a test file no task runs,
-for a TypeScript unit test that names a tracked file of another package and no declaration covers it,
+for a TypeScript unit test or Rust test that names a tracked file of another package and no declaration covers it,
 for a test exemption that no longer holds,
 for a repository-reading test whose quick check failed
 ("The declared inputs are not complete" below),
