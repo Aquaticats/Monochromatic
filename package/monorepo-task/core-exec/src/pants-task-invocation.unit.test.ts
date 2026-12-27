@@ -13,6 +13,7 @@ import {
 import {
   PANTS_PROGRAM,
   pantsExportCodegenArgsOf,
+  pantsExportCodegenArgsOfTasks,
   pantsForwardedEnvironmentOf,
   pantsTargetAddressOf,
   pantsTargetKindOf,
@@ -67,6 +68,37 @@ await describe({
           fn: async () => {
             expect(pantsExportCodegenArgsOf({ task: '//:chromapm.update', },),)
               .toStrictEqual(['--no-pantsd', 'run', '//:chromapm.update',],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: pantsExportCodegenArgsOfTasks.name,
+      children: [
+        it({
+          name: 'runs several task addresses through one export-codegen call',
+          fn: async () => {
+            expect(pantsExportCodegenArgsOfTasks({
+              tasks: ['//package/a/b:test:x', '//package/a/b:lint:y',],
+            },),).toStrictEqual([
+              '--no-pantsd',
+              'export-codegen',
+              '//package/a/b:test.x',
+              '//package/a/b:lint.y',
+            ],);
+          },
+        },),
+        it({
+          name: 'refuses a call with no task',
+          fn: async () => {
+            let caught: unknown;
+            try {
+              pantsExportCodegenArgsOfTasks({ tasks: [], },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
           },
         },),
       ],
