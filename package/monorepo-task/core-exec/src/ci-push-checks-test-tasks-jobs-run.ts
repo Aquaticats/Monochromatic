@@ -318,7 +318,9 @@ export function tasksJobsRun({
    The addresses still to follow.
    */
   const pending = [
-    ...workflowTexts.flatMap(addressesNamedIn,),
+    ...workflowTexts.flatMap(function namedInWorkflow(text: string,): readonly string[] {
+      return addressesNamedIn(text,);
+    },),
     ...addressesNamedByPrograms(),
     ...packageTasks,
     ...oxlintTasks,

@@ -834,9 +834,9 @@ and the tools `forbidden-strings`,
 `monochromatic-nested-wayland-session`,
 `monochromatic-lint`,
 `monochromatic-pnpm-shadow`,
-`monochromatic-podman-lean`
-(an alpha so far,
-so its archives are on GitHub and no registry has it),
+`monochromatic-podman-lean` and `monochromatic-duplicate-prose`
+(alphas so far,
+so their archives are on GitHub and no registry has them),
 `monochromatic-file-enforcer-cli`,
 `monochromatic-cargo-shadow`,
 `monochromatic-git-policy-cli` and `monochromatic-chromapm`.

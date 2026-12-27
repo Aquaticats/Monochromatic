@@ -26,6 +26,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { AWS_COMMAND_ENV, } from './config.ts';
 import {
   AwsCallError,
+  AwsNotSentError,
   AwsSignInError,
 } from './failure.ts';
 import { maskAwsText, } from './masking.ts';
@@ -56,6 +57,8 @@ const l = tagged({ tag: 'mvm', },);
 function isTheAnswer(error: unknown,): boolean {
   if (error instanceof AwsSignInError)
     return true;
+  if (error instanceof AwsNotSentError)
+    return false;
   return (error instanceof AwsCallError)
     && (amazonCodeOf(error.message,) !== '');
 }

@@ -11,6 +11,7 @@ import type {
 } from './aws-direct-read-types.ts';
 import {
   askEc2,
+  filterParams,
   followPages,
   queryBody,
 } from './aws-direct-read-helpers.ts';
@@ -263,31 +264,7 @@ export async function describeAwsInstances(
       const params: readonly (readonly [
         string,
         string,
-      ])[] = filters.flatMap(function filterParams(
-        filter,
-        index,
-      ) {
-        /**
-         One-based number of this filter.
-         */
-        const filterNumber = String(index + 1,);
-        return [
-          [
-            `Filter.${filterNumber}.Name`,
-            filter.name,
-          ] as const,
-          ...filter.values
-            .map(function filterValue(
-              value,
-              valueIndex,
-            ) {
-              return [
-                `Filter.${filterNumber}.Value.${String(valueIndex + 1,)}`,
-                value,
-              ] as const;
-            },),
-        ];
-      },);
+      ])[] = filterParams(filters,);
       /**
        Parameters including the next page token when there is one.
        */

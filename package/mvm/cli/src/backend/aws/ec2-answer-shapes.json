@@ -15,9 +15,103 @@
     "DescribeSpotPriceHistory": {
       "root": "DescribeSpotPriceHistoryResponse",
       "shape": "DescribeSpotPriceHistoryResult"
+    },
+    "CreateLaunchTemplate": {
+      "root": "CreateLaunchTemplateResponse",
+      "shape": "CreateLaunchTemplateResult"
+    },
+    "DeleteLaunchTemplate": {
+      "root": "DeleteLaunchTemplateResponse",
+      "shape": "DeleteLaunchTemplateResult"
+    },
+    "CreateFleet": {
+      "root": "CreateFleetResponse",
+      "shape": "CreateFleetResult"
+    },
+    "TerminateInstances": {
+      "root": "TerminateInstancesResponse",
+      "shape": "TerminateInstancesResult"
+    },
+    "CreateSecurityGroup": {
+      "root": "CreateSecurityGroupResponse",
+      "shape": "CreateSecurityGroupResult"
+    },
+    "CreateDefaultVpc": {
+      "root": "CreateDefaultVpcResponse",
+      "shape": "CreateDefaultVpcResult"
+    },
+    "CreateImage": {
+      "root": "CreateImageResponse",
+      "shape": "CreateImageResult"
+    },
+    "DeregisterImage": {
+      "root": "DeregisterImageResponse",
+      "shape": "DeregisterImageResult"
+    },
+    "DescribeSecurityGroups": {
+      "root": "DescribeSecurityGroupsResponse",
+      "shape": "DescribeSecurityGroupsResult"
+    },
+    "DescribeVpcs": {
+      "root": "DescribeVpcsResponse",
+      "shape": "DescribeVpcsResult"
+    },
+    "DescribeImages": {
+      "root": "DescribeImagesResponse",
+      "shape": "DescribeImagesResult"
+    },
+    "DescribeLaunchTemplates": {
+      "root": "DescribeLaunchTemplatesResponse",
+      "shape": "DescribeLaunchTemplatesResult"
     }
   },
   "shapes": {
+    "AcceleratorCount": {
+      "kind": "structure",
+      "members": {
+        "Max": {
+          "shape": "integer",
+          "tag": "max"
+        },
+        "Min": {
+          "shape": "integer",
+          "tag": "min"
+        }
+      }
+    },
+    "AcceleratorManufacturerSet": {
+      "kind": "list",
+      "member": "string",
+      "tag": "item"
+    },
+    "AcceleratorNameSet": {
+      "kind": "list",
+      "member": "string",
+      "tag": "item"
+    },
+    "AcceleratorTotalMemoryMiB": {
+      "kind": "structure",
+      "members": {
+        "Max": {
+          "shape": "integer",
+          "tag": "max"
+        },
+        "Min": {
+          "shape": "integer",
+          "tag": "min"
+        }
+      }
+    },
+    "AcceleratorTypeSet": {
+      "kind": "list",
+      "member": "string",
+      "tag": "item"
+    },
+    "AllowedInstanceTypeSet": {
+      "kind": "list",
+      "member": "string",
+      "tag": "item"
+    },
     "ArchitectureTypeList": {
       "kind": "list",
       "member": "string",
@@ -27,6 +121,89 @@
       "kind": "list",
       "member": "string",
       "tag": "item"
+    },
+    "BaselineEbsBandwidthMbps": {
+      "kind": "structure",
+      "members": {
+        "Max": {
+          "shape": "integer",
+          "tag": "max"
+        },
+        "Min": {
+          "shape": "integer",
+          "tag": "min"
+        }
+      }
+    },
+    "BaselinePerformanceFactors": {
+      "kind": "structure",
+      "members": {
+        "Cpu": {
+          "shape": "CpuPerformanceFactor",
+          "tag": "cpu"
+        }
+      }
+    },
+    "BlockDeviceMapping": {
+      "kind": "structure",
+      "members": {
+        "DeviceName": {
+          "shape": "string",
+          "tag": "deviceName"
+        },
+        "Ebs": {
+          "shape": "EbsBlockDevice",
+          "tag": "ebs"
+        },
+        "NoDevice": {
+          "shape": "string",
+          "tag": "noDevice"
+        },
+        "VirtualName": {
+          "shape": "string",
+          "tag": "virtualName"
+        }
+      }
+    },
+    "BlockDeviceMappingList": {
+      "kind": "list",
+      "member": "BlockDeviceMapping",
+      "tag": "item"
+    },
+    "BlockDeviceMappingResponse": {
+      "kind": "structure",
+      "members": {
+        "DeviceName": {
+          "shape": "string",
+          "tag": "deviceName"
+        },
+        "Ebs": {
+          "shape": "EbsBlockDeviceResponse",
+          "tag": "ebs"
+        },
+        "NoDevice": {
+          "shape": "string",
+          "tag": "noDevice"
+        },
+        "VirtualName": {
+          "shape": "string",
+          "tag": "virtualName"
+        }
+      }
+    },
+    "BlockDeviceMappingResponseList": {
+      "kind": "list",
+      "member": "BlockDeviceMappingResponse",
+      "tag": "item"
+    },
+    "BlockPublicAccessStates": {
+      "kind": "structure",
+      "members": {
+        "InternetGatewayBlockMode": {
+          "shape": "string",
+          "tag": "internetGatewayBlockMode"
+        }
+      }
     },
     "BootModeTypeList": {
       "kind": "list",
@@ -81,6 +258,11 @@
       "member": "integer",
       "tag": "item"
     },
+    "CpuManufacturerSet": {
+      "kind": "list",
+      "member": "string",
+      "tag": "item"
+    },
     "CpuOptions": {
       "kind": "structure",
       "members": {
@@ -102,6 +284,148 @@
         }
       }
     },
+    "CpuPerformanceFactor": {
+      "kind": "structure",
+      "members": {
+        "References": {
+          "shape": "PerformanceFactorReferenceSet",
+          "tag": "referenceSet"
+        }
+      }
+    },
+    "CreateDefaultVpcResult": {
+      "kind": "structure",
+      "members": {
+        "Vpc": {
+          "shape": "Vpc",
+          "tag": "vpc"
+        }
+      }
+    },
+    "CreateFleetError": {
+      "kind": "structure",
+      "members": {
+        "ErrorCode": {
+          "shape": "string",
+          "tag": "errorCode"
+        },
+        "ErrorMessage": {
+          "shape": "string",
+          "tag": "errorMessage"
+        },
+        "LaunchTemplateAndOverrides": {
+          "shape": "LaunchTemplateAndOverridesResponse",
+          "tag": "launchTemplateAndOverrides"
+        },
+        "Lifecycle": {
+          "shape": "string",
+          "tag": "lifecycle"
+        }
+      }
+    },
+    "CreateFleetErrorsSet": {
+      "kind": "list",
+      "member": "CreateFleetError",
+      "tag": "item"
+    },
+    "CreateFleetInstance": {
+      "kind": "structure",
+      "members": {
+        "AvailabilityZone": {
+          "shape": "string",
+          "tag": "availabilityZone"
+        },
+        "AvailabilityZoneId": {
+          "shape": "string",
+          "tag": "availabilityZoneId"
+        },
+        "InstanceIds": {
+          "shape": "InstanceIdsSet",
+          "tag": "instanceIds"
+        },
+        "InstanceType": {
+          "shape": "string",
+          "tag": "instanceType"
+        },
+        "LaunchTemplateAndOverrides": {
+          "shape": "LaunchTemplateAndOverridesResponse",
+          "tag": "launchTemplateAndOverrides"
+        },
+        "Lifecycle": {
+          "shape": "string",
+          "tag": "lifecycle"
+        },
+        "Platform": {
+          "shape": "string",
+          "tag": "platform"
+        },
+        "SubnetId": {
+          "shape": "string",
+          "tag": "subnetId"
+        }
+      }
+    },
+    "CreateFleetInstancesSet": {
+      "kind": "list",
+      "member": "CreateFleetInstance",
+      "tag": "item"
+    },
+    "CreateFleetResult": {
+      "kind": "structure",
+      "members": {
+        "Errors": {
+          "shape": "CreateFleetErrorsSet",
+          "tag": "errorSet"
+        },
+        "FleetId": {
+          "shape": "string",
+          "tag": "fleetId"
+        },
+        "Instances": {
+          "shape": "CreateFleetInstancesSet",
+          "tag": "fleetInstanceSet"
+        }
+      }
+    },
+    "CreateImageResult": {
+      "kind": "structure",
+      "members": {
+        "ImageId": {
+          "shape": "string",
+          "tag": "imageId"
+        }
+      }
+    },
+    "CreateLaunchTemplateResult": {
+      "kind": "structure",
+      "members": {
+        "LaunchTemplate": {
+          "shape": "LaunchTemplate",
+          "tag": "launchTemplate"
+        },
+        "Warning": {
+          "shape": "ValidationWarning",
+          "tag": "warning"
+        }
+      }
+    },
+    "CreateSecurityGroupResult": {
+      "kind": "structure",
+      "members": {
+        "GroupId": {
+          "shape": "string",
+          "tag": "groupId"
+        },
+        "SecurityGroupArn": {
+          "shape": "string",
+          "tag": "securityGroupArn"
+        },
+        "Tags": {
+          "shape": "TagList",
+          "tag": "tagSet"
+        }
+      }
+    },
     "DefaultConnectionTrackingConfiguration": {
       "kind": "structure",
       "members": {
@@ -116,6 +440,59 @@
         "DefaultUdpTimeout": {
           "shape": "integer",
           "tag": "defaultUdpTimeout"
+        }
+      }
+    },
+    "DeleteLaunchTemplateResult": {
+      "kind": "structure",
+      "members": {
+        "LaunchTemplate": {
+          "shape": "LaunchTemplate",
+          "tag": "launchTemplate"
+        }
+      }
+    },
+    "DeleteSnapshotResultSet": {
+      "kind": "list",
+      "member": "DeleteSnapshotReturnCode",
+      "tag": "item"
+    },
+    "DeleteSnapshotReturnCode": {
+      "kind": "structure",
+      "members": {
+        "ReturnCode": {
+          "shape": "string",
+          "tag": "returnCode"
+        },
+        "SnapshotId": {
+          "shape": "string",
+          "tag": "snapshotId"
+        }
+      }
+    },
+    "DeregisterImageResult": {
+      "kind": "structure",
+      "members": {
+        "DeleteSnapshotResults": {
+          "shape": "DeleteSnapshotResultSet",
+          "tag": "deleteSnapshotResultSet"
+        },
+        "Return": {
+          "shape": "boolean",
+          "tag": "return"
+        }
+      }
+    },
+    "DescribeImagesResult": {
+      "kind": "structure",
+      "members": {
+        "Images": {
+          "shape": "ImageList",
+          "tag": "imagesSet"
+        },
+        "NextToken": {
+          "shape": "string",
+          "tag": "nextToken"
         }
       }
     },
@@ -145,12 +522,38 @@
         }
       }
     },
+    "DescribeLaunchTemplatesResult": {
+      "kind": "structure",
+      "members": {
+        "LaunchTemplates": {
+          "shape": "LaunchTemplateSet",
+          "tag": "launchTemplates"
+        },
+        "NextToken": {
+          "shape": "string",
+          "tag": "nextToken"
+        }
+      }
+    },
     "DescribeRegionsResult": {
       "kind": "structure",
       "members": {
         "Regions": {
           "shape": "RegionList",
           "tag": "regionInfo"
+        }
+      }
+    },
+    "DescribeSecurityGroupsResult": {
+      "kind": "structure",
+      "members": {
+        "NextToken": {
+          "shape": "string",
+          "tag": "nextToken"
+        },
+        "SecurityGroups": {
+          "shape": "SecurityGroupList",
+          "tag": "securityGroupInfo"
         }
       }
     },
@@ -164,6 +567,19 @@
         "SpotPriceHistory": {
           "shape": "SpotPriceHistoryList",
           "tag": "spotPriceHistorySet"
+        }
+      }
+    },
+    "DescribeVpcsResult": {
+      "kind": "structure",
+      "members": {
+        "NextToken": {
+          "shape": "string",
+          "tag": "nextToken"
+        },
+        "Vpcs": {
+          "shape": "VpcList",
+          "tag": "vpcSet"
         }
       }
     },
@@ -188,6 +604,100 @@
       "kind": "list",
       "member": "DiskInfo",
       "tag": "item"
+    },
+    "EbsBlockDevice": {
+      "kind": "structure",
+      "members": {
+        "AvailabilityZone": {
+          "shape": "string",
+          "tag": "availabilityZone"
+        },
+        "AvailabilityZoneId": {
+          "shape": "string",
+          "tag": "AvailabilityZoneId"
+        },
+        "DeleteOnTermination": {
+          "shape": "boolean",
+          "tag": "deleteOnTermination"
+        },
+        "EbsCardIndex": {
+          "shape": "integer",
+          "tag": "EbsCardIndex"
+        },
+        "Encrypted": {
+          "shape": "boolean",
+          "tag": "encrypted"
+        },
+        "Iops": {
+          "shape": "integer",
+          "tag": "iops"
+        },
+        "KmsKeyId": {
+          "shape": "string",
+          "tag": "kmsKeyId"
+        },
+        "OutpostArn": {
+          "shape": "string",
+          "tag": "outpostArn"
+        },
+        "SnapshotId": {
+          "shape": "string",
+          "tag": "snapshotId"
+        },
+        "Throughput": {
+          "shape": "integer",
+          "tag": "throughput"
+        },
+        "VolumeInitializationRate": {
+          "shape": "integer",
+          "tag": "VolumeInitializationRate"
+        },
+        "VolumeSize": {
+          "shape": "integer",
+          "tag": "volumeSize"
+        },
+        "VolumeType": {
+          "shape": "string",
+          "tag": "volumeType"
+        }
+      }
+    },
+    "EbsBlockDeviceResponse": {
+      "kind": "structure",
+      "members": {
+        "DeleteOnTermination": {
+          "shape": "boolean",
+          "tag": "deleteOnTermination"
+        },
+        "Encrypted": {
+          "shape": "boolean",
+          "tag": "encrypted"
+        },
+        "Iops": {
+          "shape": "integer",
+          "tag": "iops"
+        },
+        "KmsKeyId": {
+          "shape": "string",
+          "tag": "kmsKeyId"
+        },
+        "SnapshotId": {
+          "shape": "string",
+          "tag": "snapshotId"
+        },
+        "Throughput": {
+          "shape": "integer",
+          "tag": "throughput"
+        },
+        "VolumeSize": {
+          "shape": "integer",
+          "tag": "volumeSize"
+        },
+        "VolumeType": {
+          "shape": "string",
+          "tag": "volumeType"
+        }
+      }
     },
     "EbsCardInfo": {
       "kind": "structure",
@@ -400,6 +910,82 @@
         }
       }
     },
+    "ErrorSet": {
+      "kind": "list",
+      "member": "ValidationError",
+      "tag": "item"
+    },
+    "ExcludedInstanceTypeSet": {
+      "kind": "list",
+      "member": "string",
+      "tag": "item"
+    },
+    "FleetLaunchTemplateOverrides": {
+      "kind": "structure",
+      "members": {
+        "AvailabilityZone": {
+          "shape": "string",
+          "tag": "availabilityZone"
+        },
+        "AvailabilityZoneId": {
+          "shape": "string",
+          "tag": "availabilityZoneId"
+        },
+        "BlockDeviceMappings": {
+          "shape": "BlockDeviceMappingResponseList",
+          "tag": "blockDeviceMappingSet"
+        },
+        "ImageId": {
+          "shape": "string",
+          "tag": "imageId"
+        },
+        "InstanceRequirements": {
+          "shape": "InstanceRequirements",
+          "tag": "instanceRequirements"
+        },
+        "InstanceType": {
+          "shape": "string",
+          "tag": "instanceType"
+        },
+        "MaxPrice": {
+          "shape": "string",
+          "tag": "maxPrice"
+        },
+        "Placement": {
+          "shape": "PlacementResponse",
+          "tag": "placement"
+        },
+        "Priority": {
+          "shape": "double",
+          "tag": "priority"
+        },
+        "SubnetId": {
+          "shape": "string",
+          "tag": "subnetId"
+        },
+        "WeightedCapacity": {
+          "shape": "double",
+          "tag": "weightedCapacity"
+        }
+      }
+    },
+    "FleetLaunchTemplateSpecification": {
+      "kind": "structure",
+      "members": {
+        "LaunchTemplateId": {
+          "shape": "string",
+          "tag": "launchTemplateId"
+        },
+        "LaunchTemplateName": {
+          "shape": "string",
+          "tag": "launchTemplateName"
+        },
+        "Version": {
+          "shape": "string",
+          "tag": "version"
+        }
+      }
+    },
     "FpgaDeviceInfo": {
       "kind": "structure",
       "members": {
@@ -547,6 +1133,206 @@
           "tag": "id"
         }
       }
+    },
+    "Image": {
+      "kind": "structure",
+      "members": {
+        "Architecture": {
+          "shape": "string",
+          "tag": "architecture"
+        },
+        "BlockDeviceMappings": {
+          "shape": "BlockDeviceMappingList",
+          "tag": "blockDeviceMapping"
+        },
+        "BootMode": {
+          "shape": "string",
+          "tag": "bootMode"
+        },
+        "CreationDate": {
+          "shape": "string",
+          "tag": "creationDate"
+        },
+        "DeprecationTime": {
+          "shape": "string",
+          "tag": "deprecationTime"
+        },
+        "DeregistrationProtection": {
+          "shape": "string",
+          "tag": "deregistrationProtection"
+        },
+        "Description": {
+          "shape": "string",
+          "tag": "description"
+        },
+        "EnaSupport": {
+          "shape": "boolean",
+          "tag": "enaSupport"
+        },
+        "FreeTierEligible": {
+          "shape": "boolean",
+          "tag": "freeTierEligible"
+        },
+        "Hypervisor": {
+          "shape": "string",
+          "tag": "hypervisor"
+        },
+        "ImageAllowed": {
+          "shape": "boolean",
+          "tag": "imageAllowed"
+        },
+        "ImageId": {
+          "shape": "string",
+          "tag": "imageId"
+        },
+        "ImageLocation": {
+          "shape": "string",
+          "tag": "imageLocation"
+        },
+        "ImageOwnerAlias": {
+          "shape": "string",
+          "tag": "imageOwnerAlias"
+        },
+        "ImageType": {
+          "shape": "string",
+          "tag": "imageType"
+        },
+        "ImageWatermarks": {
+          "shape": "ImageWatermarkList",
+          "tag": "imageWatermarkSet"
+        },
+        "ImdsSupport": {
+          "shape": "string",
+          "tag": "imdsSupport"
+        },
+        "InstanceTypeSpecification": {
+          "shape": "InstanceTypeSpecification",
+          "tag": "instanceTypeSpecification"
+        },
+        "KernelId": {
+          "shape": "string",
+          "tag": "kernelId"
+        },
+        "LastLaunchedTime": {
+          "shape": "string",
+          "tag": "lastLaunchedTime"
+        },
+        "Name": {
+          "shape": "string",
+          "tag": "name"
+        },
+        "OwnerId": {
+          "shape": "string",
+          "tag": "imageOwnerId"
+        },
+        "Platform": {
+          "shape": "string",
+          "tag": "platform"
+        },
+        "PlatformDetails": {
+          "shape": "string",
+          "tag": "platformDetails"
+        },
+        "ProductCodes": {
+          "shape": "ProductCodeList",
+          "tag": "productCodes"
+        },
+        "Public": {
+          "shape": "boolean",
+          "tag": "isPublic"
+        },
+        "PublicSsmParameterName": {
+          "shape": "string",
+          "tag": "publicSsmParameterName"
+        },
+        "RamdiskId": {
+          "shape": "string",
+          "tag": "ramdiskId"
+        },
+        "RootDeviceName": {
+          "shape": "string",
+          "tag": "rootDeviceName"
+        },
+        "RootDeviceType": {
+          "shape": "string",
+          "tag": "rootDeviceType"
+        },
+        "SourceImageId": {
+          "shape": "string",
+          "tag": "sourceImageId"
+        },
+        "SourceImageRegion": {
+          "shape": "string",
+          "tag": "sourceImageRegion"
+        },
+        "SourceInstanceId": {
+          "shape": "string",
+          "tag": "sourceInstanceId"
+        },
+        "SriovNetSupport": {
+          "shape": "string",
+          "tag": "sriovNetSupport"
+        },
+        "State": {
+          "shape": "string",
+          "tag": "imageState"
+        },
+        "StateReason": {
+          "shape": "StateReason",
+          "tag": "stateReason"
+        },
+        "Tags": {
+          "shape": "TagList",
+          "tag": "tagSet"
+        },
+        "TpmSupport": {
+          "shape": "string",
+          "tag": "tpmSupport"
+        },
+        "UsageOperation": {
+          "shape": "string",
+          "tag": "usageOperation"
+        },
+        "VirtualizationType": {
+          "shape": "string",
+          "tag": "virtualizationType"
+        }
+      }
+    },
+    "ImageList": {
+      "kind": "list",
+      "member": "Image",
+      "tag": "item"
+    },
+    "ImageWatermark": {
+      "kind": "structure",
+      "members": {
+        "SourceImageCreationTime": {
+          "shape": "timestamp",
+          "tag": "sourceImageCreationTime"
+        },
+        "SourceImageId": {
+          "shape": "string",
+          "tag": "sourceImageId"
+        },
+        "SourceImageRegion": {
+          "shape": "string",
+          "tag": "sourceImageRegion"
+        },
+        "WatermarkCreationTime": {
+          "shape": "timestamp",
+          "tag": "watermarkCreationTime"
+        },
+        "WatermarkKey": {
+          "shape": "string",
+          "tag": "watermarkKey"
+        }
+      }
+    },
+    "ImageWatermarkList": {
+      "kind": "list",
+      "member": "ImageWatermark",
+      "tag": "item"
     },
     "InferenceAcceleratorInfo": {
       "kind": "structure",
@@ -885,6 +1671,16 @@
       "member": "InstanceBlockDeviceMapping",
       "tag": "item"
     },
+    "InstanceGenerationSet": {
+      "kind": "list",
+      "member": "string",
+      "tag": "item"
+    },
+    "InstanceIdsSet": {
+      "kind": "list",
+      "member": "string",
+      "tag": "item"
+    },
     "InstanceIpv4Prefix": {
       "kind": "structure",
       "members": {
@@ -1165,6 +1961,115 @@
       "member": "InstancePrivateIpAddress",
       "tag": "item"
     },
+    "InstanceRequirements": {
+      "kind": "structure",
+      "members": {
+        "AcceleratorCount": {
+          "shape": "AcceleratorCount",
+          "tag": "acceleratorCount"
+        },
+        "AcceleratorManufacturers": {
+          "shape": "AcceleratorManufacturerSet",
+          "tag": "acceleratorManufacturerSet"
+        },
+        "AcceleratorNames": {
+          "shape": "AcceleratorNameSet",
+          "tag": "acceleratorNameSet"
+        },
+        "AcceleratorTotalMemoryMiB": {
+          "shape": "AcceleratorTotalMemoryMiB",
+          "tag": "acceleratorTotalMemoryMiB"
+        },
+        "AcceleratorTypes": {
+          "shape": "AcceleratorTypeSet",
+          "tag": "acceleratorTypeSet"
+        },
+        "AllowedInstanceTypes": {
+          "shape": "AllowedInstanceTypeSet",
+          "tag": "allowedInstanceTypeSet"
+        },
+        "BareMetal": {
+          "shape": "string",
+          "tag": "bareMetal"
+        },
+        "BaselineEbsBandwidthMbps": {
+          "shape": "BaselineEbsBandwidthMbps",
+          "tag": "baselineEbsBandwidthMbps"
+        },
+        "BaselinePerformanceFactors": {
+          "shape": "BaselinePerformanceFactors",
+          "tag": "baselinePerformanceFactors"
+        },
+        "BurstablePerformance": {
+          "shape": "string",
+          "tag": "burstablePerformance"
+        },
+        "CpuManufacturers": {
+          "shape": "CpuManufacturerSet",
+          "tag": "cpuManufacturerSet"
+        },
+        "ExcludedInstanceTypes": {
+          "shape": "ExcludedInstanceTypeSet",
+          "tag": "excludedInstanceTypeSet"
+        },
+        "InstanceGenerations": {
+          "shape": "InstanceGenerationSet",
+          "tag": "instanceGenerationSet"
+        },
+        "LocalStorage": {
+          "shape": "string",
+          "tag": "localStorage"
+        },
+        "LocalStorageTypes": {
+          "shape": "LocalStorageTypeSet",
+          "tag": "localStorageTypeSet"
+        },
+        "MaxSpotPriceAsPercentageOfOptimalOnDemandPrice": {
+          "shape": "integer",
+          "tag": "maxSpotPriceAsPercentageOfOptimalOnDemandPrice"
+        },
+        "MemoryGiBPerVCpu": {
+          "shape": "MemoryGiBPerVCpu",
+          "tag": "memoryGiBPerVCpu"
+        },
+        "MemoryMiB": {
+          "shape": "MemoryMiB",
+          "tag": "memoryMiB"
+        },
+        "NetworkBandwidthGbps": {
+          "shape": "NetworkBandwidthGbps",
+          "tag": "networkBandwidthGbps"
+        },
+        "NetworkInterfaceCount": {
+          "shape": "NetworkInterfaceCount",
+          "tag": "networkInterfaceCount"
+        },
+        "OnDemandMaxPricePercentageOverLowestPrice": {
+          "shape": "integer",
+          "tag": "onDemandMaxPricePercentageOverLowestPrice"
+        },
+        "RequireEncryptionInTransit": {
+          "shape": "boolean",
+          "tag": "requireEncryptionInTransit"
+        },
+        "RequireHibernateSupport": {
+          "shape": "boolean",
+          "tag": "requireHibernateSupport"
+        },
+        "SpotMaxPricePercentageOverLowestPrice": {
+          "shape": "integer",
+          "tag": "spotMaxPricePercentageOverLowestPrice"
+        },
+        "TotalLocalStorageGB": {
+          "shape": "TotalLocalStorageGB",
+          "tag": "totalLocalStorageGB"
+        },
+        "VCpuCount": {
+          "shape": "VCpuCountRange",
+          "tag": "vCpuCount"
+        }
+      }
+    },
     "InstanceSecondaryInterface": {
       "kind": "structure",
       "members": {
@@ -1270,6 +2175,28 @@
           "tag": "name"
         }
       }
+    },
+    "InstanceStateChange": {
+      "kind": "structure",
+      "members": {
+        "CurrentState": {
+          "shape": "InstanceState",
+          "tag": "currentState"
+        },
+        "InstanceId": {
+          "shape": "string",
+          "tag": "instanceId"
+        },
+        "PreviousState": {
+          "shape": "InstanceState",
+          "tag": "previousState"
+        }
+      }
+    },
+    "InstanceStateChangeList": {
+      "kind": "list",
+      "member": "InstanceStateChange",
+      "tag": "item"
     },
     "InstanceStorageInfo": {
       "kind": "structure",
@@ -1430,6 +2357,157 @@
       "member": "InstanceTypeInfo",
       "tag": "item"
     },
+    "InstanceTypeItem": {
+      "kind": "structure",
+      "members": {
+        "InstanceType": {
+          "shape": "string",
+          "tag": "instanceType"
+        }
+      }
+    },
+    "InstanceTypeSpecification": {
+      "kind": "structure",
+      "members": {
+        "SupportedInstanceTypes": {
+          "shape": "SupportedInstanceTypeSet",
+          "tag": "supportedInstanceTypeSet"
+        },
+        "UnsupportedInstanceTypes": {
+          "shape": "UnsupportedInstanceTypeSet",
+          "tag": "unsupportedInstanceTypeSet"
+        }
+      }
+    },
+    "IpPermission": {
+      "kind": "structure",
+      "members": {
+        "FromPort": {
+          "shape": "integer",
+          "tag": "fromPort"
+        },
+        "IpProtocol": {
+          "shape": "string",
+          "tag": "ipProtocol"
+        },
+        "IpRanges": {
+          "shape": "IpRangeList",
+          "tag": "ipRanges"
+        },
+        "Ipv6Ranges": {
+          "shape": "Ipv6RangeList",
+          "tag": "ipv6Ranges"
+        },
+        "PrefixListIds": {
+          "shape": "PrefixListIdList",
+          "tag": "prefixListIds"
+        },
+        "ToPort": {
+          "shape": "integer",
+          "tag": "toPort"
+        },
+        "UserIdGroupPairs": {
+          "shape": "UserIdGroupPairList",
+          "tag": "groups"
+        }
+      }
+    },
+    "IpPermissionList": {
+      "kind": "list",
+      "member": "IpPermission",
+      "tag": "item"
+    },
+    "IpRange": {
+      "kind": "structure",
+      "members": {
+        "CidrIp": {
+          "shape": "string",
+          "tag": "cidrIp"
+        },
+        "Description": {
+          "shape": "string",
+          "tag": "description"
+        }
+      }
+    },
+    "IpRangeList": {
+      "kind": "list",
+      "member": "IpRange",
+      "tag": "item"
+    },
+    "Ipv6Range": {
+      "kind": "structure",
+      "members": {
+        "CidrIpv6": {
+          "shape": "string",
+          "tag": "cidrIpv6"
+        },
+        "Description": {
+          "shape": "string",
+          "tag": "description"
+        }
+      }
+    },
+    "Ipv6RangeList": {
+      "kind": "list",
+      "member": "Ipv6Range",
+      "tag": "item"
+    },
+    "LaunchTemplate": {
+      "kind": "structure",
+      "members": {
+        "CreateTime": {
+          "shape": "timestamp",
+          "tag": "createTime"
+        },
+        "CreatedBy": {
+          "shape": "string",
+          "tag": "createdBy"
+        },
+        "DefaultVersionNumber": {
+          "shape": "long",
+          "tag": "defaultVersionNumber"
+        },
+        "LatestVersionNumber": {
+          "shape": "long",
+          "tag": "latestVersionNumber"
+        },
+        "LaunchTemplateId": {
+          "shape": "string",
+          "tag": "launchTemplateId"
+        },
+        "LaunchTemplateName": {
+          "shape": "string",
+          "tag": "launchTemplateName"
+        },
+        "Operator": {
+          "shape": "OperatorResponse",
+          "tag": "operator"
+        },
+        "Tags": {
+          "shape": "TagList",
+          "tag": "tagSet"
+        }
+      }
+    },
+    "LaunchTemplateAndOverridesResponse": {
+      "kind": "structure",
+      "members": {
+        "LaunchTemplateSpecification": {
+          "shape": "FleetLaunchTemplateSpecification",
+          "tag": "launchTemplateSpecification"
+        },
+        "Overrides": {
+          "shape": "FleetLaunchTemplateOverrides",
+          "tag": "overrides"
+        }
+      }
+    },
+    "LaunchTemplateSet": {
+      "kind": "list",
+      "member": "LaunchTemplate",
+      "tag": "item"
+    },
     "LicenseConfiguration": {
       "kind": "structure",
       "members": {
@@ -1442,6 +2520,11 @@
     "LicenseList": {
       "kind": "list",
       "member": "LicenseConfiguration",
+      "tag": "item"
+    },
+    "LocalStorageTypeSet": {
+      "kind": "list",
+      "member": "string",
       "tag": "item"
     },
     "MediaAcceleratorInfo": {
@@ -1492,6 +2575,19 @@
         }
       }
     },
+    "MemoryGiBPerVCpu": {
+      "kind": "structure",
+      "members": {
+        "Max": {
+          "shape": "double",
+          "tag": "max"
+        },
+        "Min": {
+          "shape": "double",
+          "tag": "min"
+        }
+      }
+    },
     "MemoryInfo": {
       "kind": "structure",
       "members": {
@@ -1501,12 +2597,38 @@
         }
       }
     },
+    "MemoryMiB": {
+      "kind": "structure",
+      "members": {
+        "Max": {
+          "shape": "integer",
+          "tag": "max"
+        },
+        "Min": {
+          "shape": "integer",
+          "tag": "min"
+        }
+      }
+    },
     "Monitoring": {
       "kind": "structure",
       "members": {
         "State": {
           "shape": "string",
           "tag": "state"
+        }
+      }
+    },
+    "NetworkBandwidthGbps": {
+      "kind": "structure",
+      "members": {
+        "Max": {
+          "shape": "double",
+          "tag": "max"
+        },
+        "Min": {
+          "shape": "double",
+          "tag": "min"
         }
       }
     },
@@ -1646,6 +2768,19 @@
         }
       }
     },
+    "NetworkInterfaceCount": {
+      "kind": "structure",
+      "members": {
+        "Max": {
+          "shape": "integer",
+          "tag": "max"
+        },
+        "Min": {
+          "shape": "integer",
+          "tag": "min"
+        }
+      }
+    },
     "NeuronDeviceCoreInfo": {
       "kind": "structure",
       "members": {
@@ -1738,6 +2873,20 @@
         }
       }
     },
+    "PerformanceFactorReference": {
+      "kind": "structure",
+      "members": {
+        "InstanceFamily": {
+          "shape": "string",
+          "tag": "instanceFamily"
+        }
+      }
+    },
+    "PerformanceFactorReferenceSet": {
+      "kind": "list",
+      "member": "PerformanceFactorReference",
+      "tag": "item"
+    },
     "Placement": {
       "kind": "structure",
       "members": {
@@ -1795,6 +2944,33 @@
     "PlacementGroupStrategyList": {
       "kind": "list",
       "member": "string",
+      "tag": "item"
+    },
+    "PlacementResponse": {
+      "kind": "structure",
+      "members": {
+        "GroupName": {
+          "shape": "string",
+          "tag": "groupName"
+        }
+      }
+    },
+    "PrefixListId": {
+      "kind": "structure",
+      "members": {
+        "Description": {
+          "shape": "string",
+          "tag": "description"
+        },
+        "PrefixListId": {
+          "shape": "string",
+          "tag": "prefixListId"
+        }
+      }
+    },
+    "PrefixListIdList": {
+      "kind": "list",
+      "member": "PrefixListId",
       "tag": "item"
     },
     "PrivateDnsNameOptionsResponse": {
@@ -1928,6 +3104,52 @@
       "member": "string",
       "tag": "item"
     },
+    "SecurityGroup": {
+      "kind": "structure",
+      "members": {
+        "Description": {
+          "shape": "string",
+          "tag": "groupDescription"
+        },
+        "GroupId": {
+          "shape": "string",
+          "tag": "groupId"
+        },
+        "GroupName": {
+          "shape": "string",
+          "tag": "groupName"
+        },
+        "IpPermissions": {
+          "shape": "IpPermissionList",
+          "tag": "ipPermissions"
+        },
+        "IpPermissionsEgress": {
+          "shape": "IpPermissionList",
+          "tag": "ipPermissionsEgress"
+        },
+        "OwnerId": {
+          "shape": "string",
+          "tag": "ownerId"
+        },
+        "SecurityGroupArn": {
+          "shape": "string",
+          "tag": "securityGroupArn"
+        },
+        "Tags": {
+          "shape": "TagList",
+          "tag": "tagSet"
+        },
+        "VpcId": {
+          "shape": "string",
+          "tag": "vpcId"
+        }
+      }
+    },
+    "SecurityGroupList": {
+      "kind": "list",
+      "member": "SecurityGroup",
+      "tag": "item"
+    },
     "SpotPrice": {
       "kind": "structure",
       "members": {
@@ -1980,6 +3202,11 @@
       "member": "string",
       "tag": "item"
     },
+    "SupportedInstanceTypeSet": {
+      "kind": "list",
+      "member": "InstanceTypeItem",
+      "tag": "item"
+    },
     "Tag": {
       "kind": "structure",
       "members": {
@@ -1998,15 +3225,93 @@
       "member": "Tag",
       "tag": "item"
     },
+    "TerminateInstancesResult": {
+      "kind": "structure",
+      "members": {
+        "TerminatingInstances": {
+          "shape": "InstanceStateChangeList",
+          "tag": "instancesSet"
+        }
+      }
+    },
     "ThreadsPerCoreList": {
       "kind": "list",
       "member": "integer",
+      "tag": "item"
+    },
+    "TotalLocalStorageGB": {
+      "kind": "structure",
+      "members": {
+        "Max": {
+          "shape": "double",
+          "tag": "max"
+        },
+        "Min": {
+          "shape": "double",
+          "tag": "min"
+        }
+      }
+    },
+    "UnsupportedInstanceTypeSet": {
+      "kind": "list",
+      "member": "InstanceTypeItem",
       "tag": "item"
     },
     "UsageClassTypeList": {
       "kind": "list",
       "member": "string",
       "tag": "item"
+    },
+    "UserIdGroupPair": {
+      "kind": "structure",
+      "members": {
+        "Description": {
+          "shape": "string",
+          "tag": "description"
+        },
+        "GroupId": {
+          "shape": "string",
+          "tag": "groupId"
+        },
+        "GroupName": {
+          "shape": "string",
+          "tag": "groupName"
+        },
+        "PeeringStatus": {
+          "shape": "string",
+          "tag": "peeringStatus"
+        },
+        "UserId": {
+          "shape": "string",
+          "tag": "userId"
+        },
+        "VpcId": {
+          "shape": "string",
+          "tag": "vpcId"
+        },
+        "VpcPeeringConnectionId": {
+          "shape": "string",
+          "tag": "vpcPeeringConnectionId"
+        }
+      }
+    },
+    "UserIdGroupPairList": {
+      "kind": "list",
+      "member": "UserIdGroupPair",
+      "tag": "item"
+    },
+    "VCpuCountRange": {
+      "kind": "structure",
+      "members": {
+        "Max": {
+          "shape": "integer",
+          "tag": "max"
+        },
+        "Min": {
+          "shape": "integer",
+          "tag": "min"
+        }
+      }
     },
     "VCpuInfo": {
       "kind": "structure",
@@ -2033,9 +3338,245 @@
         }
       }
     },
+    "ValidationError": {
+      "kind": "structure",
+      "members": {
+        "Code": {
+          "shape": "string",
+          "tag": "code"
+        },
+        "Message": {
+          "shape": "string",
+          "tag": "message"
+        }
+      }
+    },
+    "ValidationWarning": {
+      "kind": "structure",
+      "members": {
+        "Errors": {
+          "shape": "ErrorSet",
+          "tag": "errorSet"
+        }
+      }
+    },
     "VirtualizationTypeList": {
       "kind": "list",
       "member": "string",
+      "tag": "item"
+    },
+    "Vpc": {
+      "kind": "structure",
+      "members": {
+        "BlockPublicAccessStates": {
+          "shape": "BlockPublicAccessStates",
+          "tag": "blockPublicAccessStates"
+        },
+        "CidrBlock": {
+          "shape": "string",
+          "tag": "cidrBlock"
+        },
+        "CidrBlockAssociationSet": {
+          "shape": "VpcCidrBlockAssociationSet",
+          "tag": "cidrBlockAssociationSet"
+        },
+        "DhcpOptionsId": {
+          "shape": "string",
+          "tag": "dhcpOptionsId"
+        },
+        "EncryptionControl": {
+          "shape": "VpcEncryptionControl",
+          "tag": "encryptionControl"
+        },
+        "InstanceTenancy": {
+          "shape": "string",
+          "tag": "instanceTenancy"
+        },
+        "Ipv6CidrBlockAssociationSet": {
+          "shape": "VpcIpv6CidrBlockAssociationSet",
+          "tag": "ipv6CidrBlockAssociationSet"
+        },
+        "IsDefault": {
+          "shape": "boolean",
+          "tag": "isDefault"
+        },
+        "OwnerId": {
+          "shape": "string",
+          "tag": "ownerId"
+        },
+        "State": {
+          "shape": "string",
+          "tag": "state"
+        },
+        "Tags": {
+          "shape": "TagList",
+          "tag": "tagSet"
+        },
+        "VpcId": {
+          "shape": "string",
+          "tag": "vpcId"
+        }
+      }
+    },
+    "VpcCidrBlockAssociation": {
+      "kind": "structure",
+      "members": {
+        "AssociationId": {
+          "shape": "string",
+          "tag": "associationId"
+        },
+        "CidrBlock": {
+          "shape": "string",
+          "tag": "cidrBlock"
+        },
+        "CidrBlockState": {
+          "shape": "VpcCidrBlockState",
+          "tag": "cidrBlockState"
+        }
+      }
+    },
+    "VpcCidrBlockAssociationSet": {
+      "kind": "list",
+      "member": "VpcCidrBlockAssociation",
+      "tag": "item"
+    },
+    "VpcCidrBlockState": {
+      "kind": "structure",
+      "members": {
+        "State": {
+          "shape": "string",
+          "tag": "state"
+        },
+        "StatusMessage": {
+          "shape": "string",
+          "tag": "statusMessage"
+        }
+      }
+    },
+    "VpcEncryptionControl": {
+      "kind": "structure",
+      "members": {
+        "Mode": {
+          "shape": "string",
+          "tag": "mode"
+        },
+        "ResourceExclusions": {
+          "shape": "VpcEncryptionControlExclusions",
+          "tag": "resourceExclusions"
+        },
+        "State": {
+          "shape": "string",
+          "tag": "state"
+        },
+        "StateMessage": {
+          "shape": "string",
+          "tag": "stateMessage"
+        },
+        "Tags": {
+          "shape": "TagList",
+          "tag": "tagSet"
+        },
+        "VpcEncryptionControlId": {
+          "shape": "string",
+          "tag": "vpcEncryptionControlId"
+        },
+        "VpcId": {
+          "shape": "string",
+          "tag": "vpcId"
+        }
+      }
+    },
+    "VpcEncryptionControlExclusion": {
+      "kind": "structure",
+      "members": {
+        "State": {
+          "shape": "string",
+          "tag": "state"
+        },
+        "StateMessage": {
+          "shape": "string",
+          "tag": "stateMessage"
+        }
+      }
+    },
+    "VpcEncryptionControlExclusions": {
+      "kind": "structure",
+      "members": {
+        "EgressOnlyInternetGateway": {
+          "shape": "VpcEncryptionControlExclusion",
+          "tag": "egressOnlyInternetGateway"
+        },
+        "ElasticFileSystem": {
+          "shape": "VpcEncryptionControlExclusion",
+          "tag": "elasticFileSystem"
+        },
+        "InternetGateway": {
+          "shape": "VpcEncryptionControlExclusion",
+          "tag": "internetGateway"
+        },
+        "Lambda": {
+          "shape": "VpcEncryptionControlExclusion",
+          "tag": "lambda"
+        },
+        "NatGateway": {
+          "shape": "VpcEncryptionControlExclusion",
+          "tag": "natGateway"
+        },
+        "VirtualPrivateGateway": {
+          "shape": "VpcEncryptionControlExclusion",
+          "tag": "virtualPrivateGateway"
+        },
+        "VpcLattice": {
+          "shape": "VpcEncryptionControlExclusion",
+          "tag": "vpcLattice"
+        },
+        "VpcPeering": {
+          "shape": "VpcEncryptionControlExclusion",
+          "tag": "vpcPeering"
+        }
+      }
+    },
+    "VpcIpv6CidrBlockAssociation": {
+      "kind": "structure",
+      "members": {
+        "AssociationId": {
+          "shape": "string",
+          "tag": "associationId"
+        },
+        "IpSource": {
+          "shape": "string",
+          "tag": "ipSource"
+        },
+        "Ipv6AddressAttribute": {
+          "shape": "string",
+          "tag": "ipv6AddressAttribute"
+        },
+        "Ipv6CidrBlock": {
+          "shape": "string",
+          "tag": "ipv6CidrBlock"
+        },
+        "Ipv6CidrBlockState": {
+          "shape": "VpcCidrBlockState",
+          "tag": "ipv6CidrBlockState"
+        },
+        "Ipv6Pool": {
+          "shape": "string",
+          "tag": "ipv6Pool"
+        },
+        "NetworkBorderGroup": {
+          "shape": "string",
+          "tag": "networkBorderGroup"
+        }
+      }
+    },
+    "VpcIpv6CidrBlockAssociationSet": {
+      "kind": "list",
+      "member": "VpcIpv6CidrBlockAssociation",
+      "tag": "item"
+    },
+    "VpcList": {
+      "kind": "list",
+      "member": "Vpc",
       "tag": "item"
     },
     "WorkloadsList": {

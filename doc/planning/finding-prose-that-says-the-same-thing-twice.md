@@ -3,8 +3,8 @@
 **Written by Claude**,
 2026-12-26.
 Status:
-built and in use from `main`,
-not released.
+built and in use,
+released as an alpha on GitHub since 2026-12-26.
 
 ## What the owner decided
 

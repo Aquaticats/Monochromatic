@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-26 18:02 (UTC-05:00).
+State of 2026-12-26 19:18 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -22,11 +22,11 @@ The Flatpak installs from our own repository and starts;
 
 The published file was tried on the owner's phone on 2026-12-26 at 17:58.
 
-## Two alphas are out
+## Three alphas are out
 
-[0.2.1-alpha.2](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.2),
-published on 2026-12-26 at 15:49,
-follows the first of 10:24;
+[0.2.1-alpha.3](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.3),
+published on 2026-12-26 at 19:12,
+follows those of 10:24 and 15:49;
 [the records](../runbook/release-the-music-player.md) say what was checked.
 What they changed since 0.2.0 also belongs into the changelog of the next plain version:
 
@@ -36,9 +36,9 @@ What they changed since 0.2.0 also belongs into the changelog of the next plain 
 - macOS asks for no keychain password at the first start after an update.
 - The Android app no longer asks for the place in the song while its screen is not visible.
 - The Android app leaves a file with a blank name out of the list.
-
-On `main` and in no release yet:
-the install notes of the Linux files also work while the player runs.
+- On KDE Plasma the bar on the taskbar button shows only the song,
+  also while songs are measured.
+- The install notes of the Linux files also work while the player runs.
 
 ## Before a change lands
 
@@ -74,15 +74,22 @@ and 4 lost their mend in a later change.
   and what no longer applies.
 - Open until a release with the mend is in use:
   the priority of the sound thread on Windows (6263),
-  which needs somebody with that version on Windows,
-  and a log line when the desktop's message bus is missing (2970),
-  which needs the owner's computer to run the installed version.
-  Both are in 0.2.1-alpha.2.
+  which needs somebody with 0.2.1-alpha.2 or later on Windows.
 - Left as they are,
   because nobody meets them and the mend would be more code than it saves:
   3759,
   5178,
   5175 and 5222 (**Written by Claude**).
+- Being worked on (D184,
+  **Written by Claude**):
+  tests of the player and of the packages it is built from no longer fail because a machine is busy.
+  Seven branches named `fix/…-judge-by-state-not-by-time`;
+  the desktop ones run once on Windows and the Mac together before they land.
+  The package that starts and watches programs is left to the Git tool's session (7329).
+- Being worked on:
+  more in File details;
+  a page with built versions is being made for the owner to choose from,
+  on `docs/music-player-design-file-details-shows-more`.
 - Being worked on:
   shorter unit tests of the Android app,
   which take 12 to 14 minutes at GitHub
@@ -109,8 +116,10 @@ and 4 lost their mend in a later change.
 The owner allows trials at any time.
 Every release goes on it and on the owner's computer,
 alphas too ([D187](../../package/music-player/design/decisions.md)).
-0.2.1-alpha.2 is on both since 2026-12-26 18:04;
-the player that runs on the computer is still 0.1.21 until the owner quits it.
+0.2.1-alpha.3 is on both since 2026-12-26 19:14;
+the player that runs on the computer is still 0.2.1-alpha.2 until the owner quits it.
+After that,
+listen on the session bus whether only the player still sends progress for its taskbar button.
 
 - One write of levels opens its file once and comes at most every half minute.
   What that saves there is measured with `measure-9.sh` in the session's folder

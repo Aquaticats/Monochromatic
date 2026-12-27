@@ -65,6 +65,7 @@ export { awsProxyCommand, } from './session-manager-connection.ts';
 export {
   AwsCallError,
   AwsSignInError,
+  AwsUncertainError,
 } from './failure.ts';
 export {
   awsCredentialsProvider,
@@ -83,6 +84,11 @@ export {
   readAws,
   type AwsRead,
 } from './read-aws.ts';
+export {
+  tellWriteAws,
+  writeAws,
+  type AwsWrite,
+} from './write-aws.ts';
 export {
   refusalWords,
   type AwsRefusalWords,
