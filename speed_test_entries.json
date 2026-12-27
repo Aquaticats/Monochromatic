@@ -251,6 +251,12 @@
       "reason": "its cost is the caller's: cargo-shadow/cli's disk-work speed test runs the shadow that installs a user unit through it."
     }
   },
+  "package/installing-a-user-unit/core-ts": {
+    "covered-by": {
+      "package": "package/monorepo-task/core-exec",
+      "reason": "its cost is the caller's: the daily update timer install and the rebuild unit install run its manager questions and sentences."
+    }
+  },
   "package/intellij-plugin/islands-black": {
     "nothing-takes-time": "it holds a theme assets JAR only, so nothing in it takes time."
   },

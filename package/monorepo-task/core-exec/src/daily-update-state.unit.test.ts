@@ -442,7 +442,7 @@ await describe({
             expect(answer.notice,)
               .toContain('8b6e9c6a33',);
             expect(answer.notice,)
-              .toContain('systemctl --user enable --now toolchain-daily-update.timer',);
+              .toContain('systemctl --user enable --no-reload --now toolchain-daily-update.timer',);
           },
         },),
         it({
@@ -593,7 +593,7 @@ await describe({
             expect(answer.notice,)
               .toContain("The daily update's last run failed",);
             expect(answer.notice,)
-              .toContain('systemctl --user enable --now toolchain-daily-update.timer',);
+              .toContain('systemctl --user enable --no-reload --now toolchain-daily-update.timer',);
           },
         },),
         it({

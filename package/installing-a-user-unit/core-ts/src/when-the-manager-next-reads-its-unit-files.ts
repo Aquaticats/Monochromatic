@@ -10,14 +10,17 @@
  makes it read them. An account that does not linger gets a manager at its first login and loses it when its last session ends, so the
  next login after every session has ended reads the files.
 
- The account asked about is the one this command runs as, which is the account whose manager every `systemctl --user` command of these
+ The account asked about is the one this program runs as, which is the account whose manager every `systemctl --user` command of these
  steps asks. Nothing here changes anything: `loginctl show-user` reads a property of the login manager.
 
  @module
  */
 
 import { userInfo, } from 'node:os';
-import type { RunCommand, } from './run-command.ts';
+import {
+  COMMAND_MILLISECONDS,
+  type RunCommand,
+} from './a-command-of-the-machine.ts';
 
 //region The answer the login manager gives
 
@@ -27,10 +30,10 @@ import type { RunCommand, } from './run-command.ts';
 export type LingeringAnswer = 'yes' | 'no' | 'unreadable';
 
 /**
- The account whose manager these steps ask, which is the one this command runs as.
+ The account whose manager these steps ask, which is the one this program runs as.
 
- Every `systemctl --user` command of an install, a removal and a check asks that account's manager, so the copies that manager holds,
- and the moment it next reads its files, are about this account.
+ Every `systemctl --user` command of an install asks that account's manager, so the copies that manager holds, and the moment it next
+ reads its files, are about this account.
 
  @returns the account's name, as `loginctl show-user` takes it
 
@@ -54,9 +57,6 @@ function accountOfTheManager(): string {
  that refuses the question, and one that answers about no user, say nothing about this account, and a sentence that guessed either way
  would be wrong for the other.
 
- The question takes no bound of its own, so the bound `run-command.ts` ships for a question of the machine is what holds it: this
- workstation's own `loginctl show-user <account> --property=Linger` answered `Linger=yes` at once.
-
  @param run - how a command is run
 
  @returns `yes` for a lingering account, `no` for one that is not, and `unreadable` when the login manager did not say
@@ -78,6 +78,7 @@ export async function theLingeringAnswerOf({ run, }: { readonly run: RunCommand 
       '--no-ask-password',
       '--property=Linger',
     ],
+    timeoutMilliseconds: COMMAND_MILLISECONDS,
   },);
   if (answered.status !== 0) {
     return 'unreadable';

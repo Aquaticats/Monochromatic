@@ -7,6 +7,11 @@
  @module
  */
 
+import {
+  COMMAND_MILLISECONDS,
+  theLingeringAnswerOf,
+  whenTheManagerNextReadsItsUnitFiles,
+} from '@monochromatic-dev/installing-a-user-unit-core-ts/ts';
 import { join, } from 'node:path';
 import {
   complaintOf,
@@ -17,9 +22,6 @@ import type {
   CommandOutput,
   RunCommand,
 } from './run-command.ts';
-import {
-  COMMAND_MILLISECONDS,
-} from './a-manager-command-of-the-pi-plugins-rebuild-unit.ts';
 import type {
   UnitReport,
   UnitStep,
@@ -35,10 +37,6 @@ import {
   PATH_UNIT_NAME,
   SERVICE_UNIT_NAME,
 } from './the-pi-plugins-rebuild-unit.ts';
-import {
-  theLingeringAnswerOf,
-  whenTheManagerNextReadsItsUnitFiles,
-} from './when-the-manager-next-reads-its-unit-files.ts';
 
 //region What the check is given
 
