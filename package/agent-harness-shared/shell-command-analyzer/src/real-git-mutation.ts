@@ -262,16 +262,18 @@ export function wordsMutateRealGitOutsideWrapper({
   const excludesWrapper = searchPathExcludesWrapper
     || wrapperAssignsWithoutWrapper
     || wrapped.usesDefaultSearchPath
-    || wrapped.unsetVariables.includes('PATH',);
+    || wrapped.unsetVariables
+      .includes('PATH',);
   /**
    Program word of the innermost command.
    */
   const [name,] = wrapped.words;
   if ((name === undefined)
-    || (!context.realGitBasenames.has(normalizeExecutableName({
-      name: lastPathSegment(name,),
-      platform: context.platform,
-    },),))) {
+    || (!context.realGitBasenames
+      .has(normalizeExecutableName({
+        name: lastPathSegment(name,),
+        platform: context.platform,
+      },),))) {
     return false;
   }
   /**
@@ -293,7 +295,7 @@ export function wordsMutateRealGitOutsideWrapper({
 
  @param realGitDirectories - folders to use instead of the resolved install's folder
 
- @returns comparison context, or `undefined` when no real Git executable resolves
+ @returns comparison context, or {@link REAL_GIT_UNRESOLVED} when no real Git executable resolves
 
  @example
  ```ts
@@ -306,7 +308,7 @@ export async function realGitGuardContextOf({
 }: {
   readonly realGitBasenames?: readonly string[];
   readonly realGitDirectories?: readonly string[];
-},): Promise<RealGitGuardContext | undefined> {
+},): Promise<RealGitGuardContext | typeof REAL_GIT_UNRESOLVED> {
   /**
    Platform controlling executable-name case sensitivity.
    */
@@ -337,7 +339,7 @@ export async function realGitGuardContextOf({
       },);
     },),);
   if (normalizedBasenames.size === 0)
-    return undefined;
+    return REAL_GIT_UNRESOLVED;
   /**
    Folders that hold the real Git, read in the comparison form a search-path entry uses.
    */

@@ -22,6 +22,49 @@ import {
 const SEPARATOR = '/';
 
 /**
+ ASCII letters that may name a Windows drive.
+ */
+const ASCII_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+
+/**
+ Offset of the colon in a Windows drive path.
+ */
+const DRIVE_COLON_OFFSET = 'C:'.indexOf(':',);
+
+/**
+ Length of a bare Windows drive such as `C:`.
+ */
+const DRIVE_ROOT_LENGTH = 'C:'.length;
+
+/**
+ Length of a Windows drive root with its separator such as `C:/`.
+ */
+const DRIVE_ROOT_WITH_SEPARATOR_LENGTH = 'C:/'.length;
+
+/**
+ Shortest Windows drive path that names a folder below the drive root.
+ */
+const DRIVE_TOP_LEVEL_MINIMUM_LENGTH = 'C:/x'.length;
+
+/**
+ Reports whether one character is an ASCII drive letter.
+ 
+ @param character - single character at the drive letter position
+ 
+ @returns whether the character is an uppercase or lowercase ASCII letter
+ 
+ @example
+ ```ts
+ isAsciiLetter('C'); // true
+ ```
+ */
+function isAsciiLetter(character: string,): boolean {
+  if (character.length === 0)
+    return false;
+  return ASCII_LETTERS.includes(character,);
+}
+
+/**
  Reports whether a normalized path is a Windows drive root.
  
  @param value - path with backslashes already changed to forward slashes
@@ -34,14 +77,19 @@ const SEPARATOR = '/';
  ```
  */
 function isWindowsDriveRoot(value: string,): boolean {
-  if ((value.length < 2) || (value[1] !== ':'))
+  if ((value.length < DRIVE_ROOT_LENGTH)
+    || (!value.startsWith(
+      ':',
+      DRIVE_COLON_OFFSET
+    ))
+    || (!isAsciiLetter(value.slice(
+      0,
+      DRIVE_COLON_OFFSET,
+    ),)))
     return false;
-  if ((value[0] === undefined) || (value[0] < 'A') || (value[0] > 'Z')) {
-    if ((value[0] === undefined) || (value[0] < 'a') || (value[0] > 'z'))
-      return false;
-  }
-  return (value.length === 2)
-    || ((value.length === 3) && (value[2] === SEPARATOR));
+  return (value.length === DRIVE_ROOT_LENGTH)
+    || ((value.length === DRIVE_ROOT_WITH_SEPARATOR_LENGTH)
+      && value.endsWith(SEPARATOR,));
 }
 
 /**
@@ -57,12 +105,16 @@ function isWindowsDriveRoot(value: string,): boolean {
  ```
  */
 function isWindowsDriveTopLevelFolder(value: string,): boolean {
-  if ((value.length < 4) || (value[1] !== ':') || (value[2] !== SEPARATOR))
+  if ((value.length < DRIVE_TOP_LEVEL_MINIMUM_LENGTH)
+    || (!isWindowsDriveRoot(value.slice(
+      0,
+      DRIVE_ROOT_WITH_SEPARATOR_LENGTH,
+    ),)))
     return false;
   /**
    Path text after the drive and its separator.
    */
-  const belowDrive = value.slice(3,);
+  const belowDrive = value.slice(DRIVE_ROOT_WITH_SEPARATOR_LENGTH,);
   return (belowDrive.length > 0) && (!belowDrive.includes(SEPARATOR,));
 }
 
@@ -90,11 +142,17 @@ export function powerShellCollapsedTargetReason({
   /**
    Path with both separator kinds made forward slashes.
    */
-  const normalized = value.replaceAll('\\', SEPARATOR,);
+  const normalized = value.replaceAll(
+    '\\',
+    SEPARATOR,
+  );
   /**
    Home folder in the same normalized spelling.
    */
-  const normalizedHome = homeFolder.replaceAll('\\', SEPARATOR,);
+  const normalizedHome = homeFolder.replaceAll(
+    '\\',
+    SEPARATOR,
+  );
   if (isWindowsDriveRoot(normalized,))
     return 'the filesystem root';
   /**

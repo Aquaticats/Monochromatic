@@ -96,12 +96,12 @@ export type PowerShellTokenRead =
     readonly ok: true;
     readonly tokens: readonly PowerShellToken[];
   }
-  | {
+    | {
     /**
      The lexer could not read a construct.
      */
-    readonly ok: false;
-    readonly reason: string;
-  };
+      readonly ok: false;
+      readonly reason: string;
+    };
 
 //endregion Types

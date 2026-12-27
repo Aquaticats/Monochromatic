@@ -22,6 +22,11 @@ import type {
 //region Helpers
 
 /**
+ Sentinel passed when a token list has no token at an index.
+ */
+export const NO_POWERSHELL_TOKEN: unique symbol = Symbol('no PowerShell token at this index',);
+
+/**
  Reports whether one token is the operator named.
  
  @param token - token to inspect
@@ -32,12 +37,19 @@ import type {
  
  @example
  ```ts
- isOperator(tokens[0], ';');
+ isOperator({ token: tokens[0] ?? NO_POWERSHELL_TOKEN, text: ';' });
  ```
  */
-export function isOperator(token: PowerShellToken | undefined, text: string,): token is PowerShellOperatorToken {
-  return (token !== undefined)
-    && (token.kind === 'operator')
+export function isOperator({
+  token,
+  text,
+}: {
+  readonly token: PowerShellToken | typeof NO_POWERSHELL_TOKEN;
+  readonly text: string;
+},): boolean {
+  if ((typeof token) === 'symbol')
+    return false;
+  return (token.kind === 'operator')
     && (token.text === text);
 }
 
@@ -101,17 +113,23 @@ export function findClosingToken({
   /**
    Nesting depth of the same group pair.
    */
-  let depth = 1;
+  const state = { depth: 1 };
   for (let index = openIndex + 1; index < limit; index += 1) {
     /**
      Token inspected for a matching group operator.
      */
     const token = tokens[index];
-    if (isOperator(token, openToken.text,))
-      depth += 1;
-    else if (isOperator(token, closeText,)) {
-      depth -= 1;
-      if (depth === 0)
+    if (isOperator({
+      token: token ?? NO_POWERSHELL_TOKEN,
+      text: openToken.text,
+    }))
+      state.depth += 1;
+    else if (isOperator({
+      token: token ?? NO_POWERSHELL_TOKEN,
+      text: closeText,
+    })) {
+      state.depth -= 1;
+      if (state.depth === 0)
         return index;
     }
   }
@@ -278,7 +296,8 @@ export function readStatement({
          */
         const closeToken = closeIndex === (-1) ? undefined : tokens[closeIndex];
         if ((closeToken === undefined) || (closeToken.kind !== 'operator')) {
-          sink.unreadReasons.push(`an unclosed \`${token.text}\``,);
+          sink.unreadReasons
+            .push(`an unclosed \`${token.text}\``,);
           state.index = limit;
           break;
         }
@@ -333,8 +352,10 @@ export function readStatement({
         state.index += 1;
         continue;
       }
-      if (token.text.startsWith('>',)
-        || token.text.startsWith('<',)
+      if (token.text
+        .startsWith('>',)
+        || token.text
+          .startsWith('<',)
         || (token.text === '*')) {
         state.index += 1;
         /**

@@ -64,7 +64,9 @@ export function powerShellLiteralRmPathRefusal({
   const omittedCount = findings.length - listed.length;
   return [
     POWERSHELL_LITERAL_RM_PATH_RULE,
-    `Found: ${listed.map(findingSentence,)
+    `Found: ${listed.map(function sentenceOf(finding,): string {
+      return findingSentence(finding,);
+    },)
       .join('; ',)}${omittedCount === 0 ? '' : `; and ${String(omittedCount,)} more`}.`,
     'Write each path literally, in a single deletion command,',
     'for example `Remove-Item -Recurse -Force ~/temp/agent/<folder>/scratch`.',

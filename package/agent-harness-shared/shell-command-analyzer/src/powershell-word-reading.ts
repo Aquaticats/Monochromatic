@@ -120,7 +120,8 @@ function readDoubleQuotedIntoWord({
         subexpression.endOffset,
       );
       state.expands = true;
-      state.nestedSources.push(subexpression.content,);
+      state.nestedSources
+        .push(subexpression.content,);
       state.index = subexpression.endOffset;
       continue;
     }
@@ -132,7 +133,7 @@ function readDoubleQuotedIntoWord({
         source,
         dollarOffset: state.index,
       },);
-      if (variable !== undefined) {
+      if (variable.found) {
         state.value += variable.source;
         state.expands = true;
         state.index = variable.endOffset;
@@ -170,8 +171,15 @@ export function readPowerShellWord({
   readonly source: string;
   readonly startOffset: number;
   readonly startLine: number;
-},): { readonly ok: true; readonly token: PowerShellWordToken; readonly endOffset: number; }
-  | { readonly ok: false; readonly reason: string; } {
+},): {
+  readonly ok: true;
+  readonly token: PowerShellWordToken;
+  readonly endOffset: number
+}
+  | {
+    readonly ok: false;
+    readonly reason: string
+  } {
   /**
    Mutable word assembled while reading.
    */
@@ -283,7 +291,8 @@ export function readPowerShellWord({
         group.endOffset,
       );
       state.expands = true;
-      state.nestedSources.push(group.content,);
+      state.nestedSources
+        .push(group.content,);
       state.index = group.endOffset;
       continue;
     }
@@ -301,7 +310,7 @@ export function readPowerShellWord({
         source,
         dollarOffset: state.index,
       },);
-      if (variable !== undefined) {
+      if (variable.found) {
         state.value += variable.source;
         state.expands = true;
         if ((source[state.index + 1] === '(')) {
@@ -315,7 +324,8 @@ export function readPowerShellWord({
             closeCharacter: ')',
           },);
           if (group.ok)
-            state.nestedSources.push(group.content,);
+            state.nestedSources
+              .push(group.content,);
         }
         state.index = variable.endOffset;
         continue;

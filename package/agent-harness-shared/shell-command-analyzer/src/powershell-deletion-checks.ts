@@ -11,7 +11,7 @@
 
 import { unwrapWrappers, } from './command-wrapper-words.ts';
 import type { PowerShellCommand, } from './powershell-command-events.ts';
-import type { PowerShellWordToken, } from './powershell-tokens.ts';
+import type { PowerShellWordToken, } from './powershell-token-types.ts';
 import {
   deletionProgramOf,
   FIND_DELETE_ACTION,
@@ -19,9 +19,14 @@ import {
   NO_DELETION_PROGRAM,
 } from './deletion-programs.ts';
 import { lastPathSegment, } from './executable-path-words.ts';
-import type { LiteralRmPathCheck, LiteralRmPathFinding, } from './literal-rm-path-finding.ts';
+import type { LiteralRmPathFinding, } from './literal-rm-path-finding.ts';
 import { NOT_COLLAPSED, } from './deletion-target-collapse.ts';
 import { powerShellCollapsedTargetReason, } from './powershell-deletion-collapse.ts';
+
+/**
+ Sentinel returned when a deletion target breaks no rule.
+ */
+const NO_TARGET_FINDING: unique symbol = Symbol('deletion target breaks no literal-path rule',);
 
 //region Constants
 
@@ -97,13 +102,20 @@ function innermostWordTokens(words: readonly PowerShellWordToken[],): readonly P
   const stripped = unwrapWrappers({ words: words.map(function valueOf(word,): string {
     return word.value;
   },), },);
-  if (stripped.words.length > words.length)
+  if (stripped.words
+    .length
+    > words.length)
     return words;
   /**
    Suffix of the original words that carries the innermost program.
    */
-  const suffix = words.slice(words.length - stripped.words.length,);
-  if (suffix.every(function sameWord(word, index,): boolean {
+  const suffix = words.slice(words.length
+    - stripped.words
+      .length,);
+  if (suffix.every(function sameWord(
+    word,
+    index,
+  ): boolean {
     return word.value === stripped.words[index];
   },))
     return suffix;
@@ -130,7 +142,7 @@ function removeItemTargets(arguments_: readonly PowerShellWordToken[],): readonl
   /**
    Whether an option terminator ended option reading.
    */
-  let optionsEnded = false;
+  const state = { optionsEnded: false };
   for (let index = 0; index < arguments_.length; index += 1) {
     /**
      Argument word inspected as option or target.
@@ -141,10 +153,11 @@ function removeItemTargets(arguments_: readonly PowerShellWordToken[],): readonl
     /**
      Lowercase value for case-insensitive parameter matching.
      */
-    const lowerValue = word.value.toLowerCase();
-    if (!optionsEnded) {
+    const lowerValue = word.value
+      .toLowerCase();
+    if (!state.optionsEnded) {
       if (lowerValue === OPTIONS_TERMINATOR) {
-        optionsEnded = true;
+        state.optionsEnded = true;
         continue;
       }
       if (lowerValue.startsWith('-',) && (lowerValue.length > 1)) {
@@ -165,17 +178,25 @@ function removeItemTargets(arguments_: readonly PowerShellWordToken[],): readonl
           /**
            Offset of the colon separating parameter from value in source and value.
            */
-          const sourceColon = word.source.indexOf(':',);
-          const valueColon = word.value.indexOf(':',);
+          const sourceColon = word.source
+            .indexOf(':',);
+          /**
+           Offset of the colon in the quoted value text.
+           */
+          const valueColon = word.value
+            .indexOf(':',);
           /**
            Parameter prefix length for the literal text slice.
            */
           const colonIndex = valueColon;
           targets.push({
             ...word,
-            source: sourceColon === (-1) ? word.source : word.source.slice(sourceColon + 1,),
-            value: valueColon === (-1) ? word.value : word.value.slice(valueColon + 1,),
-            literalText: (colonIndex === (-1)) ? '' : word.literalText.slice(colonIndex + 1,),
+            source: sourceColon === (-1) ? word.source : word.source
+              .slice(sourceColon + 1,),
+            value: valueColon === (-1) ? word.value : word.value
+              .slice(valueColon + 1,),
+            literalText: (colonIndex === (-1)) ? '' : word.literalText
+              .slice(colonIndex + 1,),
             expands: word.expands,
           },);
           continue;
@@ -204,11 +225,14 @@ function removeItemTargets(arguments_: readonly PowerShellWordToken[],): readonl
  posixDeletionTargets(program, words);
  ```
  */
-function posixDeletionTargets(
-  program: ReturnType<typeof deletionProgramOf>,
-  words: readonly PowerShellWordToken[],
-): readonly PowerShellWordToken[] {
-  if (typeof program === 'symbol')
+function posixDeletionTargets({
+  program,
+  words,
+}: {
+  readonly program: ReturnType<typeof deletionProgramOf>;
+  readonly words: readonly PowerShellWordToken[];
+},): readonly PowerShellWordToken[] {
+  if ((typeof program) === 'symbol')
     return [];
   /**
    Target tokens collected so far.
@@ -217,7 +241,7 @@ function posixDeletionTargets(
   /**
    Whether an option terminator ended option reading.
    */
-  let optionsEnded = false;
+  const state = { optionsEnded: false };
   for (let index = 0; index < words.length; index += 1) {
     /**
      Word inspected as option or target.
@@ -225,13 +249,18 @@ function posixDeletionTargets(
     const word = words[index];
     if (word === undefined)
       break;
-    if (!optionsEnded) {
+    if (!state.optionsEnded) {
       if (word.value === OPTIONS_TERMINATOR) {
-        optionsEnded = true;
+        state.optionsEnded = true;
         continue;
       }
-      if (word.value.startsWith('-',) && (word.value.length > 1)) {
-        if (program.optionsWithValue.has(word.value,))
+      if (word.value
+        .startsWith('-',)
+        && (word.value
+          .length
+          > 1)) {
+        if (program.optionsWithValue
+          .has(word.value,))
           index += 1;
         continue;
       }
@@ -268,20 +297,17 @@ function targetFinding({
   readonly target: PowerShellWordToken;
   readonly command: string;
   readonly homeFolder: string;
-  readonly location?: { readonly file: string; readonly line: number; };
-},): LiteralRmPathFinding | undefined {
-  /**
-   Check that fired for this target, when one fired.
-   */
-  const check: LiteralRmPathCheck | undefined = target.expands
-    ? 'shell-computes-the-path'
-    : undefined;
-  if (check !== undefined) {
+  readonly location?: {
+    readonly file: string;
+    readonly line: number
+  };
+},): LiteralRmPathFinding | typeof NO_TARGET_FINDING {
+  if (target.expands) {
     return {
       command,
       word: target.source,
-      check,
-      ...(location === undefined ? {} : location),
+      check: 'shell-computes-the-path',
+      ...location,
     };
   }
   /**
@@ -292,13 +318,13 @@ function targetFinding({
     homeFolder,
   },);
   if (reason === NOT_COLLAPSED)
-    return undefined;
+    return NO_TARGET_FINDING;
   return {
     command,
     word: target.source,
     check: 'target-collapses-to-a-broader-path',
     detail: reason,
-    ...(location === undefined ? {} : location),
+    ...location,
   };
 }
 
@@ -356,11 +382,14 @@ export function findPowerShellDeletionFindings({
      */
     const location = file === undefined
       ? undefined
-      : { file, line: command.line, };
+      : {
+        file,
+        line: command.line,
+      };
     /**
      Target words the command deletes.
      */
-    let targets: readonly PowerShellWordToken[];
+    let targets: readonly PowerShellWordToken[] = [];
     if (REMOVE_ITEM_NAMES.has(programName,)) {
       targets = removeItemTargets(arguments_,);
     }
@@ -381,19 +410,22 @@ export function findPowerShellDeletionFindings({
             command: command.source,
             word: FIND_DELETE_ACTION,
             check: 'find-deletes-the-paths-it-found',
-            ...(location === undefined ? {} : location),
+            ...location,
           },);
         }
         continue;
       }
-      targets = posixDeletionTargets(program, arguments_,);
+      targets = posixDeletionTargets({
+        program,
+        words: arguments_,
+      },);
     }
     if ((targets.length === 0) && command.readsPipelineInput) {
       findings.push({
         command: command.source,
         word: programToken.source,
         check: 'another-program-supplies-the-paths',
-        ...(location === undefined ? {} : location),
+        ...location,
       },);
       continue;
     }
@@ -407,7 +439,7 @@ export function findPowerShellDeletionFindings({
         homeFolder,
         ...(location === undefined ? {} : { location }),
       },);
-      if (finding !== undefined)
+      if (finding !== NO_TARGET_FINDING)
         findings.push(finding,);
     }
   }

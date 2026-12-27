@@ -11,8 +11,12 @@
 import type {
   PowerShellToken,
   PowerShellWordToken,
-} from './powershell-tokens.ts';
-import { readPowerShellTokens, } from './powershell-tokens.ts';
+} from './powershell-token-types.ts';
+import {
+  readNestedPowerShellCalls,
+  readWordNestedSources,
+  startsQuoted,
+} from './powershell-nested-sources.ts';
 
 //region Types
 
@@ -74,16 +78,16 @@ export type PowerShellEvent =
      */
     readonly command: PowerShellCommand;
   }
-  | {
+    | {
     /**
      Event discriminator.
      */
-    readonly kind: 'path-assignment';
+      readonly kind: 'path-assignment';
     /**
      Assignment the event carries.
      */
-    readonly assignment: PowerShellPathAssignment;
-  };
+      readonly assignment: PowerShellPathAssignment;
+    };
 
 /**
  Mutable event and reason lists shared across nested sources.
@@ -113,16 +117,16 @@ export type StatementElement =
      */
     readonly word: PowerShellWordToken;
   }
-  | {
+    | {
     /**
      Element discriminator.
      */
-    readonly kind: 'symbol';
+      readonly kind: 'symbol';
     /**
      Symbol text carried.
      */
-    readonly text: string;
-  };
+      readonly text: string;
+    };
 
 /**
  Walker that reads one token range of a PowerShell source into a sink.
@@ -140,262 +144,9 @@ export type ReadTokenRange = (input: {
 
 //endregion Types
 
-//region Constants
 
-/**
- Deepest nesting of groups, script blocks and nested scripts this reader walks.
- */
-export const MAX_NESTING_DEPTH = 32;
 
-/**
- Programs whose `-Command` argument is a nested PowerShell script.
- */
-const NESTED_POWERSHELL_PROGRAMS: ReadonlySet<string> = new Set([
-  'pwsh',
-  'pwsh.exe',
-  'powershell',
-  'powershell.exe',
-]);
 
-/**
- Programs that evaluate a string as PowerShell source.
- */
-const INVOKE_EXPRESSION_PROGRAMS: ReadonlySet<string> = new Set([
-  'invoke-expression',
-  'iex',
-]);
-
-//endregion Constants
-
-//region Nested sources
-
-/**
- Reads the program name's last path segment for case-insensitive comparison.
- 
- @param word - program word value
- 
- @returns lowercase last segment after either path separator
- 
- @example
- ```ts
- powerShellProgramName('C:\\Program Files\\PowerShell\\7\\pwsh.exe');
- ```
- */
-export function powerShellProgramName(word: string,): string {
-  /**
-   Last forward slash offset.
-   */
-  const slash = word.lastIndexOf('/',);
-  /**
-   Last backslash offset.
-   */
-  const backslash = word.lastIndexOf('\\',);
-  /**
-   Offset of the last path separator, or -1 when the word has none.
-   */
-  const separator = Math.max(slash, backslash,);
-  return (separator === (-1) ? word : word.slice(separator + 1,))
-    .toLowerCase();
-}
-
-/**
- Reports whether a word begins as a quoted PowerShell expression.
- 
- @param source - word source spelling
- 
- @returns whether the word starts with a quote or a here-string opener
- 
- @example
- ```ts
- startsQuoted("'literal'"); // true
- ```
- */
-export function startsQuoted(source: string,): boolean {
-  return source.startsWith('\'',)
-    || source.startsWith('"',)
-    || source.startsWith('@\'',)
-    || source.startsWith('@"',);
-}
-
-/**
- Reads a nested PowerShell source into the shared sink.
- 
- @param sink - event and reason lists shared by the whole read
- 
- @param source - nested PowerShell source text
- 
- @param insideLoop - whether the nested source sits in a loop
- 
- @param depth - nesting depth of the nested source
- 
- @param readRange - walker that reads a token range into the sink
- 
- @example
- ```ts
- readNestedSource({ sink, source: 'bun test', insideLoop: false, depth: 1, readRange });
- ```
- */
-export function readNestedSource({
-  sink,
-  source,
-  insideLoop,
-  depth,
-  readRange,
-}: {
-  readonly sink: ReadSink;
-  readonly source: string;
-  readonly insideLoop: boolean;
-  readonly depth: number;
-  readonly readRange: ReadTokenRange;
-},): void {
-  if (depth > MAX_NESTING_DEPTH) {
-    sink.unreadReasons.push('PowerShell nesting is deeper than this reader follows',);
-    return;
-  }
-  /**
-   Tokens of the nested source.
-   */
-  const tokens = readPowerShellTokens({ source, },);
-  if (!tokens.ok) {
-    sink.unreadReasons.push(tokens.reason,);
-    return;
-  }
-  readRange({
-    sink,
-    source,
-    tokens: tokens.tokens,
-    from: 0,
-    to: tokens.tokens.length,
-    insideLoop,
-    depth,
-    pipelineInput: false,
-  },);
-}
-
-/**
- Reads nested subexpression sources carried by one word.
- 
- @param sink - event and reason lists shared by the whole read
- 
- @param word - word carrying nested sources
- 
- @param insideLoop - whether the word sits in a loop
- 
- @param depth - current nesting depth
- 
- @param readRange - walker that reads a token range into the sink
- 
- @example
- ```ts
- readWordNestedSources({ sink, word, insideLoop: false, depth: 0, readRange });
- ```
- */
-function readWordNestedSources({
-  sink,
-  word,
-  insideLoop,
-  depth,
-  readRange,
-}: {
-  readonly sink: ReadSink;
-  readonly word: PowerShellWordToken;
-  readonly insideLoop: boolean;
-  readonly depth: number;
-  readonly readRange: ReadTokenRange;
-},): void {
-  for (const nestedSource of word.nestedSources) {
-    readNestedSource({
-      sink,
-      source: nestedSource,
-      insideLoop,
-      depth: depth + 1,
-      readRange,
-    },);
-  }
-}
-
-/**
- Reads the literal nested script a command passes to pwsh or Invoke-Expression.
- 
- @param sink - event and reason lists shared by the whole read
- 
- @param words - command words, program first
- 
- @param insideLoop - whether the command sits in a loop
- 
- @param depth - current nesting depth
- 
- @param readRange - walker that reads a token range into the sink
- 
- @example
- ```ts
- readNestedPowerShellCalls({ sink, words, insideLoop: false, depth: 0, readRange });
- ```
- */
-function readNestedPowerShellCalls({
-  sink,
-  words,
-  insideLoop,
-  depth,
-  readRange,
-}: {
-  readonly sink: ReadSink;
-  readonly words: readonly PowerShellWordToken[];
-  readonly insideLoop: boolean;
-  readonly depth: number;
-  readonly readRange: ReadTokenRange;
-},): void {
-  /**
-   Program word of the command.
-   */
-  const programWord = words.at(0,);
-  if (programWord === undefined)
-    return;
-  /**
-   Normalized program name.
-   */
-  const program = powerShellProgramName(programWord.value,);
-  /**
-   Word holding the nested script source, when this command carries one.
-   */
-  let scriptWord: PowerShellWordToken | undefined;
-  if (INVOKE_EXPRESSION_PROGRAMS.has(program,)) {
-    scriptWord = words.at(1,);
-  }
-  else if (NESTED_POWERSHELL_PROGRAMS.has(program,)) {
-    for (let index = 1; index < words.length; index += 1) {
-      /**
-       Argument word inspected as a nested-script flag or its value.
-       */
-      const argument = words[index];
-      if (argument === undefined)
-        break;
-      /**
-       Lowercase option text.
-       */
-      const option = argument.value.toLowerCase();
-      if ((option === '-command') || (option === '-c')) {
-        scriptWord = words.at(index + 1,);
-        break;
-      }
-    }
-  }
-  if (scriptWord === undefined)
-    return;
-  if (scriptWord.expands) {
-    sink.unreadReasons.push('a nested PowerShell script is computed at run time',);
-    return;
-  }
-  readNestedSource({
-    sink,
-    source: scriptWord.value,
-    insideLoop,
-    depth: depth + 1,
-    readRange,
-  },);
-}
-
-//endregion Nested sources
 
 //region Statement commands
 
@@ -467,7 +218,8 @@ export function processStatementElements({
   /**
    Whether the first word is a variable on the left of an assignment.
    */
-  const startsVariable = first.source.startsWith('$',);
+  const startsVariable = first.source
+    .startsWith('$',);
   /**
    Second element checked for an assignment operator.
    */
@@ -475,18 +227,19 @@ export function processStatementElements({
   if (startsVariable
     && (second?.kind === 'symbol')
     && ((second.text === '=') || (second.text === '+='))) {
-    sink.events.push({
-      kind: 'path-assignment',
-      assignment: {
-        variable: first,
-        operator: second.text === '=' ? '=' : '+=',
-        valueWords: elements
-          .slice(2,)
-          .flatMap(function rightWord(element,): readonly PowerShellWordToken[] {
-            return element.kind === 'word' ? [element.word,] : [];
-          },),
-      },
-    },);
+    sink.events
+      .push({
+        kind: 'path-assignment',
+        assignment: {
+          variable: first,
+          operator: second.text === '=' ? '=' : '+=',
+          valueWords: elements
+            .slice(2,)
+            .flatMap(function rightWord(element,): readonly PowerShellWordToken[] {
+              return element.kind === 'word' ? [element.word,] : [];
+            },),
+        },
+      },);
     processStatementElements({
       sink,
       source,
@@ -501,18 +254,26 @@ export function processStatementElements({
   }
   if (first.expands && startsVariable) {
     if (callOperator)
-      sink.unreadReasons.push('a command name is computed at run time',);
+      sink.unreadReasons
+        .push('a command name is computed at run time',);
     return;
   }
-  if (first.source.startsWith('[',)) {
-    sink.unreadReasons.push('a .NET type member call is not read by this guard',);
+  if (first.source
+    .startsWith('[',)) {
+    sink.unreadReasons
+      .push('a .NET type member call is not read by this guard',);
     return;
   }
-  if (first.source.startsWith('{',)
-    || first.source.startsWith('@(',)
-    || first.source.startsWith('(',)) {
-    if (callOperator && !first.source.startsWith('{',))
-      sink.unreadReasons.push('a command name is computed at run time',);
+  if (first.source
+    .startsWith('{',)
+    || first.source
+      .startsWith('@(',)
+    || first.source
+      .startsWith('(',)) {
+    if (callOperator && (!first.source
+      .startsWith('{',)))
+      sink.unreadReasons
+        .push('a command name is computed at run time',);
     return;
   }
   if (startsQuoted(first.source,) && (!callOperator))
@@ -536,10 +297,11 @@ export function processStatementElements({
     insideLoop,
     readsPipelineInput,
   };
-  sink.events.push({
-    kind: 'command',
-    command,
-  },);
+  sink.events
+    .push({
+      kind: 'command',
+      command,
+    },);
   readNestedPowerShellCalls({
     sink,
     words,

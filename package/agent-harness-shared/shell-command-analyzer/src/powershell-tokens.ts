@@ -19,15 +19,21 @@ import {
 } from './powershell-balanced-reading.ts';
 import { readPowerShellWord, } from './powershell-word-reading.ts';
 
-export type {
-  PowerShellOperatorToken,
-  PowerShellToken,
-  PowerShellTokenRead,
-  PowerShellWordToken,
-} from './powershell-token-types.ts';
 
 //region Lexer
 
+/**
+ Lexes PowerShell source into word and operator tokens.
+ 
+ @param source - PowerShell command or script text
+ 
+ @returns tokens, or the construct that could not be read
+ 
+ @example
+ ```ts
+ readPowerShellTokens({ source: 'Remove-Item -Recurse $target' });
+ ```
+ */
 export function readPowerShellTokens({ source, }: { readonly source: string; },): PowerShellTokenRead {
   /**
    Reader position, line counter and tokens collected so far.
@@ -42,18 +48,20 @@ export function readPowerShellTokens({ source, }: { readonly source: string; },)
      Character at the current offset.
      */
     const character = source[state.index] ?? '';
-    if ((character === ' ') || (character === '\t') || (character === '\r')) {
+    if ((character === ' ') || (character === '\t')
+      || (character === '\r')) {
       state.index += 1;
       continue;
     }
     if (character === '\n') {
-      state.tokens.push({
-        kind: 'operator',
-        text: '\n',
-        start: state.index,
-        end: state.index + 1,
-        line: state.line,
-      },);
+      state.tokens
+        .push({
+          kind: 'operator',
+          text: '\n',
+          start: state.index,
+          end: state.index + 1,
+          line: state.line,
+        },);
       state.line += 1;
       state.index += 1;
       continue;
@@ -63,7 +71,8 @@ export function readPowerShellTokens({ source, }: { readonly source: string; },)
       state.index += 2;
       continue;
     }
-    if ((character === '`') && (source[state.index + 1] === '\r') && (source[state.index + 2] === '\n')) {
+    if ((character === '`') && (source[state.index + 1] === '\r')
+      && (source[state.index + 2] === '\n')) {
       state.line += 1;
       state.index += 3;
       continue;
@@ -127,66 +136,72 @@ export function readPowerShellTokens({ source, }: { readonly source: string; },)
       /**
        Offset just before the closing quote line.
        */
-      const closingQuoteOffset = hereEnd - 2 - state.index;
-      state.tokens.push({
-        kind: 'word',
-        source: hereSource,
-        value: hereSource.slice(
-          firstNewline + 1,
-          closingQuoteOffset,
-        ),
-        literalText: (quote === '\'')
-          ? hereSource.slice(
+      const closingQuoteOffset = hereEnd - 2
+        - state.index;
+      state.tokens
+        .push({
+          kind: 'word',
+          source: hereSource,
+          value: hereSource.slice(
             firstNewline + 1,
             closingQuoteOffset,
-          )
-          : '',
-        expands: (quote === '"') && hereSource.includes('$',),
-        nestedSources: [],
-        start: state.index,
-        end: hereEnd,
-        line: state.line,
-      },);
+          ),
+          literalText: (quote === '\'')
+            ? hereSource.slice(
+              firstNewline + 1,
+              closingQuoteOffset,
+            )
+            : '',
+          expands: (quote === '"') && hereSource.includes('$',),
+          nestedSources: [],
+          start: state.index,
+          end: hereEnd,
+          line: state.line,
+        },);
       state.line += lineBreaksIn(hereSource,);
       state.index = hereEnd;
       continue;
     }
     if ((character === '&') && (source[state.index + 1] === '&')) {
-      state.tokens.push({
-        kind: 'operator',
-        text: '&&',
-        start: state.index,
-        end: state.index + 2,
-        line: state.line,
-      },);
+      state.tokens
+        .push({
+          kind: 'operator',
+          text: '&&',
+          start: state.index,
+          end: state.index + 2,
+          line: state.line,
+        },);
       state.index += 2;
       continue;
     }
     if ((character === '|') && (source[state.index + 1] === '|')) {
-      state.tokens.push({
-        kind: 'operator',
-        text: '||',
-        start: state.index,
-        end: state.index + 2,
-        line: state.line,
-      },);
+      state.tokens
+        .push({
+          kind: 'operator',
+          text: '||',
+          start: state.index,
+          end: state.index + 2,
+          line: state.line,
+        },);
       state.index += 2;
       continue;
     }
     if ((character === '+') && (source[state.index + 1] === '=')) {
-      state.tokens.push({
-        kind: 'operator',
-        text: '+=',
-        start: state.index,
-        end: state.index + 2,
-        line: state.line,
-      },);
+      state.tokens
+        .push({
+          kind: 'operator',
+          text: '+=',
+          start: state.index,
+          end: state.index + 2,
+          line: state.line,
+        },);
       state.index += 2;
       continue;
     }
     if ((((character === '2') || (character === '*'))
       && ((source[state.index + 1] === '>') || (source[state.index + 1] === '<')))
-      || (character === '>') || (character === '<')) {
+      || (character === '>')
+      || (character === '<')) {
       /**
        Offset where the redirection operator itself starts.
        */
@@ -200,30 +215,32 @@ export function readPowerShellTokens({ source, }: { readonly source: string; },)
       while ((operatorEnd < source.length)
         && ((source[operatorEnd] === '>')
           || (source[operatorEnd] === '&')
-          || ((source[operatorEnd] ?? '') >= '0' && (source[operatorEnd] ?? '') <= '9'))) {
+          || (((source[operatorEnd] ?? '') >= '0') && ((source[operatorEnd] ?? '') <= '9')))) {
         operatorEnd += 1;
       }
-      state.tokens.push({
-        kind: 'operator',
-        text: source.slice(
-          operatorStart,
-          operatorEnd,
-        ),
-        start: state.index,
-        end: operatorEnd,
-        line: state.line,
-      },);
+      state.tokens
+        .push({
+          kind: 'operator',
+          text: source.slice(
+            operatorStart,
+            operatorEnd,
+          ),
+          start: state.index,
+          end: operatorEnd,
+          line: state.line,
+        },);
       state.index = operatorEnd;
       continue;
     }
     if (';|&(){},='.includes(character,)) {
-      state.tokens.push({
-        kind: 'operator',
-        text: character,
-        start: state.index,
-        end: state.index + 1,
-        line: state.line,
-      },);
+      state.tokens
+        .push({
+          kind: 'operator',
+          text: character,
+          start: state.index,
+          end: state.index + 1,
+          line: state.line,
+        },);
       state.index += 1;
       continue;
     }
@@ -240,8 +257,10 @@ export function readPowerShellTokens({ source, }: { readonly source: string; },)
         ok: false,
         reason: word.reason,
       };
-    state.tokens.push(word.token,);
-    state.line += lineBreaksIn(word.token.source,);
+    state.tokens
+      .push(word.token,);
+    state.line += lineBreaksIn(word.token
+      .source,);
     state.index = word.endOffset;
   }
   return {

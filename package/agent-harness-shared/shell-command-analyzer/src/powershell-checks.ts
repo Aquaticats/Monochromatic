@@ -11,29 +11,26 @@
  */
 
 import { homedir, } from 'node:os';
-import { resolve, } from 'node:path';
 
 import { isBunTestCommandLine, } from './bun-test-command-line.ts';
 import { invokesBunTest, } from './bun-test.ts';
 import { unwrapWrappers, } from './command-wrapper-words.ts';
 import { lastPathSegment, } from './executable-path-words.ts';
-import { readGuardFileText, } from './guard-file-read.ts';
 import type { LiteralRmPathFinding, } from './literal-rm-path-finding.ts';
 import { findLiteralRmPathsInCommand, } from './literal-rm-paths-in-command.ts';
 import {
   findPowerShellDeletionFindings,
 } from './powershell-deletion-checks.ts';
-import {
-  powerShellProgramName,
-  type PowerShellCommand,
-} from './powershell-command-events.ts';
+import { scriptFileFindings, } from './powershell-script-files.ts';
+import type { PowerShellCommand, } from './powershell-command-events.ts';
+import type { PowerShellWordToken, } from './powershell-token-types.ts';
 import { readPowerShellCommands, } from './powershell-command-reader.ts';
-import type { PowerShellWordToken, } from './powershell-tokens.ts';
 import { waitsOnProcessName, } from './process-name-wait.ts';
 import {
   invokesMutatingGitThroughRealGitPath,
   realGitGuardContextOf,
   wordsMutateRealGitOutsideWrapper,
+  type RealGitGuardContext,
 } from './real-git-mutation.ts';
 import { searchPathNamesRealGitDirectory, } from './search-path-reaches-wrapper.ts';
 import { shellScriptPayloads, } from './shell-script-payloads.ts';
@@ -50,28 +47,28 @@ export type PowerShellViolation =
      */
     readonly kind: 'bun-test';
   }
-  | {
+    | {
     /**
      Violation discriminator.
      */
-    readonly kind: 'process-name-wait';
-  }
-  | {
+      readonly kind: 'process-name-wait';
+    }
+    | {
     /**
      Violation discriminator.
      */
-    readonly kind: 'real-git-mutation';
-  }
-  | {
+      readonly kind: 'real-git-mutation';
+    }
+    | {
     /**
      Violation discriminator.
      */
-    readonly kind: 'literal-rm-path';
+      readonly kind: 'literal-rm-path';
     /**
      Deletion findings the refusal names.
      */
-    readonly findings: readonly LiteralRmPathFinding[];
-  };
+      readonly findings: readonly LiteralRmPathFinding[];
+    };
 
 /**
  Result of checking one PowerShell call.
@@ -105,9 +102,10 @@ export type PowerShellCommandCheck = {
  */
 function wrappedWordsOf(command: PowerShellCommand,): ReturnType<typeof unwrapWrappers> {
   return unwrapWrappers({
-    words: command.words.map(function valueOf(word,): string {
-      return word.value;
-    },),
+    words: command.words
+      .map(function valueOf(word,): string {
+        return word.value;
+      },),
   },);
 }
 
@@ -163,7 +161,8 @@ function commandWaitsOnProcessName(command: PowerShellCommand,): boolean {
     /**
      Program word of the innermost command.
      */
-    const program = wrapped.words.at(0,);
+    const program = wrapped.words
+      .at(0,);
     if (program !== undefined) {
       /**
        Program name after its path segment, lowercased for PowerShell.
@@ -175,7 +174,9 @@ function commandWaitsOnProcessName(command: PowerShellCommand,): boolean {
     }
   }
   return shellScriptPayloads({ words: wrapped.words, },)
-    .some(waitsOnProcessName,);
+    .some(function payloadWaits(payload,): boolean {
+      return waitsOnProcessName(payload,);
+    },);
 }
 
 /**
@@ -194,15 +195,19 @@ function isEnvPathVariable(word: PowerShellWordToken,): boolean {
   /**
    Variable name with its sigil and optional braces removed.
    */
-  let name = word.value;
-  if (name.startsWith('${',) && name.endsWith('}',))
-    name = name.slice(
+  const bare = (word.value
+    .startsWith('${',)
+    && word.value
+      .endsWith('}',))
+    ? word.value
+      .slice(
       2,
       (-1),
-    );
-  else if (name.startsWith('$',))
-    name = name.slice(1,);
-  return name.toLowerCase() === 'env:path';
+      )
+    : ((word.value
+      .startsWith('$',)) ? word.value
+        .slice(1,) : word.value);
+  return bare.toLowerCase() === 'env:path';
 }
 
 /**
@@ -244,15 +249,20 @@ function pathAssignmentLiteralText(valueWords: readonly PowerShellWordToken[],):
  commandMutatesRealGit(command, false, context);
  ```
  */
-function commandMutatesRealGit(
-  command: PowerShellCommand,
-  searchPathExcludesWrapper: boolean,
-  context: NonNullable<Awaited<ReturnType<typeof realGitGuardContextOf>>>,
-): boolean {
+function commandMutatesRealGit({
+  command,
+  searchPathExcludesWrapper,
+  context,
+}: {
+  readonly command: PowerShellCommand;
+  readonly searchPathExcludesWrapper: boolean;
+  readonly context: RealGitGuardContext;
+},): boolean {
   return wordsMutateRealGitOutsideWrapper({
-    words: command.words.map(function valueOf(word,): string {
-      return word.value;
-    },),
+    words: command.words
+      .map(function valueOf(word,): string {
+        return word.value;
+      },),
     searchPathExcludesWrapper,
     context,
   },);
@@ -261,139 +271,6 @@ function commandMutatesRealGit(
 //endregion Command facts
 
 //region Checks
-
-/**
- Reads every script file a PowerShell command names as `<name>.ps1`.
- 
- @param commands - commands whose words are inspected
- 
- @param cwd - working folder relative paths resolve against
- 
- @param homeFolder - account home folder for collapse comparison
- 
- @param unreadReasons - reason list unread script text appends to
- 
- @returns findings from script files in command order
- 
- @example
- ```ts
- await scriptFileFindings({ commands, cwd: '/repo', homeFolder: '/home/me', unreadReasons: [] });
- ```
- */
-async function scriptFileFindings({
-  commands,
-  cwd,
-  homeFolder,
-  unreadReasons,
-}: {
-  readonly commands: readonly PowerShellCommand[];
-  readonly cwd: string;
-  readonly homeFolder: string;
-  readonly unreadReasons: string[];
-},): Promise<readonly LiteralRmPathFinding[]> {
-  /**
-   Script paths already read, so one file is read once.
-   */
-  const readPaths = new Set<string>();
-  /**
-   Findings from every script file read.
-   */
-  const findings: LiteralRmPathFinding[] = [];
-  for (const command of commands) {
-    /**
-     First command word, which names the program or script.
-     */
-    const first = command.words.at(0,);
-    if (first === undefined)
-      continue;
-    /**
-     Lowercase first word value.
-     */
-    const firstLower = first.value.toLowerCase();
-    /**
-     Program name after its last path separator, lowercased.
-     */
-    const program = powerShellProgramName(first.value,);
-    /**
-     Script words this command runs.
-     */
-    const scriptWords: PowerShellWordToken[] = [];
-    if (firstLower.endsWith('.ps1',)) {
-      scriptWords.push(first,);
-    }
-    else if ((firstLower === '.') && (command.words[1] !== undefined)) {
-      scriptWords.push(command.words[1],);
-    }
-    else if ((program === 'pwsh') || (program === 'pwsh.exe')
-      || (program === 'powershell') || (program === 'powershell.exe')) {
-      for (let index = 1; index < command.words.length; index += 1) {
-        /**
-         Argument word inspected for the -File option.
-         */
-        const argument = command.words[index];
-        if (argument === undefined)
-          break;
-        /**
-         Lowercase option or value text.
-         */
-        const lower = argument.value.toLowerCase();
-        if ((lower === '-file') || (lower === '-f') || (lower === '--file')) {
-          /**
-           Script path following the -File option.
-           */
-          const value = command.words[index + 1];
-          if (value !== undefined)
-            scriptWords.push(value,);
-          break;
-        }
-      }
-    }
-    for (const word of scriptWords) {
-      if (word.expands) {
-        unreadReasons.push('a script file path is computed at run time',);
-        continue;
-      }
-      if (!word.value.toLowerCase()
-        .endsWith('.ps1',))
-        continue;
-      /**
-       Absolute path the word names from the working folder.
-       */
-      const path = resolve(
-        cwd,
-        word.value,
-      );
-      if (readPaths.has(path,))
-        continue;
-      readPaths.add(path,);
-      /**
-       Guard-bounded read of the script file.
-       */
-      const read = await readGuardFileText({ path, },);
-      if (read.outcome !== 'read-whole')
-        continue;
-      /**
-       PowerShell read of the script text.
-       */
-      const script = readPowerShellCommands({ source: read.text, },);
-      for (const reason of script.unreadReasons)
-        unreadReasons.push(`script ${path}: ${reason}`,);
-      /**
-       Commands the script read.
-       */
-      const scriptCommands = script.events
-        .flatMap(function commandOf(event,): readonly PowerShellCommand[] {
-          return event.kind === 'command' ? [event.command,] : [];
-        },);
-      findings.push(...findPowerShellDeletionFindings({
-        commands: scriptCommands,
-        homeFolder,
-        file: path,
-      },),);
-    }
-  }
-  return findings;
-}
 
 /**
  Checks a PowerShell call against the shared shell guard checks.
@@ -456,55 +333,83 @@ export async function checkPowerShellCommand({
   /**
    Real-Git comparison context when this host resolves one.
    */
-  const gitContext = realGitBasenames === undefined && realGitDirectories === undefined
+  const gitContext = (realGitBasenames === undefined) && (realGitDirectories === undefined)
     ? await realGitGuardContextOf({},)
     : await realGitGuardContextOf({
       ...(realGitBasenames === undefined ? {} : { realGitBasenames, }),
       ...(realGitDirectories === undefined ? {} : { realGitDirectories, }),
     },);
-  if (gitContext !== undefined) {
+  if ((typeof gitContext) !== 'symbol') {
     /**
      Search-path state carried from event to event.
      */
     const pathState = {
       excludesWrapper: false,
     };
+    /**
+     Command snapshots with the search-path state each inherits.
+     */
+    const snapshots: {
+      readonly command: PowerShellCommand;
+      readonly searchPathExcludesWrapper: boolean;
+    }[] = [];
     for (const event of source.events) {
       if (event.kind === 'path-assignment') {
-        if (isEnvPathVariable(event.assignment.variable,)
+        if (isEnvPathVariable(event.assignment
+          .variable,)
           && searchPathNamesRealGitDirectory({
-            value: pathAssignmentLiteralText(event.assignment.valueWords,),
+            value: pathAssignmentLiteralText(event.assignment
+              .valueWords,),
             realGitDirectories: gitContext.realGitDirectories,
           },)) {
           pathState.excludesWrapper = true;
         }
         continue;
       }
-      if (commandMutatesRealGit(event.command, pathState.excludesWrapper, gitContext,))
+      snapshots.push({
+        command: event.command,
+        searchPathExcludesWrapper: pathState.excludesWrapper,
+      },);
+    }
+    for (const snapshot of snapshots) {
+      if (commandMutatesRealGit({
+        command: snapshot.command,
+        searchPathExcludesWrapper: snapshot.searchPathExcludesWrapper,
+        context: gitContext,
+      },))
         return {
           violation: { kind: 'real-git-mutation', },
           unreadReasons,
         };
-      /**
-       Bash scripts this command hands to another shell.
-       */
-      const shellPayloads = shellScriptPayloads({
-        words: event.command.words.map(function valueOf(word,): string {
-          return word.value;
-        },),
-      },);
-      for (const payload of shellPayloads) {
-        if (await invokesMutatingGitThroughRealGitPath({
-          command: payload,
-          ...(realGitBasenames === undefined ? {} : { realGitBasenames, }),
-          ...(realGitDirectories === undefined ? {} : { realGitDirectories, }),
-        },))
-          return {
-            violation: { kind: 'real-git-mutation', },
-            unreadReasons,
-          };
-      }
     }
+    /**
+     Bash payload checks started together for every command that hands a script to another shell.
+     */
+    const payloadChecks = snapshots.flatMap(function payloadChecksOf(snapshot,) {
+      return shellScriptPayloads({
+        words: snapshot.command
+          .words
+          .map(function valueOf(word,): string {
+            return word.value;
+          },),
+      },)
+        .map(async function checkPayload(payload,): Promise<boolean> {
+          return await invokesMutatingGitThroughRealGitPath({
+            command: payload,
+            ...(realGitBasenames === undefined ? {} : { realGitBasenames, }),
+            ...(realGitDirectories === undefined ? {} : { realGitDirectories, }),
+          },);
+        },);
+    },);
+    /**
+     Whether any Bash script payload mutates real Git outside the wrapper.
+     */
+    const payloadMutates = await Promise.all(payloadChecks,);
+    if (payloadMutates.some(Boolean,))
+      return {
+        violation: { kind: 'real-git-mutation', },
+        unreadReasons,
+      };
   }
   /**
    Findings from command text, script files it names, and Bash scripts it hands to another shell.
@@ -521,23 +426,27 @@ export async function checkPowerShellCommand({
       unreadReasons,
     },)),
   ];
-  for (const command of commands) {
-    /**
-     Bash scripts this command hands to another shell.
-     */
-    const shellPayloads = shellScriptPayloads({
-      words: command.words.map(function valueOf(word,): string {
-        return word.value;
-      },),
-    },);
-    for (const payload of shellPayloads) {
-      findings.push(...(await findLiteralRmPathsInCommand({
+  /**
+   Bash payload paths started together for every command that hands a script to another shell.
+   */
+  const payloadFindings = await Promise.all(commands
+    .flatMap(function payloadsOf(sourceCommand,): readonly string[] {
+      return shellScriptPayloads({
+        words: sourceCommand.words
+          .map(function valueOf(word,): string {
+            return word.value;
+          },),
+      },);
+    },)
+    .map(async function findingsOfPayload(payload,): Promise<readonly LiteralRmPathFinding[]> {
+      return await findLiteralRmPathsInCommand({
         command: payload,
         cwd,
         homeFolder,
-      },)),);
-    }
-  }
+      },);
+    },));
+  for (const payloadResult of payloadFindings)
+    findings.push(...payloadResult,);
   if (findings.length > 0) {
     return {
       violation: {

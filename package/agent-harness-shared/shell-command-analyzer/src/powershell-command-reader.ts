@@ -8,21 +8,21 @@
  @module
  */
 
+import type {
+  PowerShellEvent,
+  ReadSink,
+  ReadTokenRange,
+} from './powershell-command-events.ts';
 import {
   MAX_NESTING_DEPTH,
   readNestedSource,
   startsQuoted,
-  type PowerShellEvent,
-  type ReadSink,
-  type ReadTokenRange,
-} from './powershell-command-events.ts';
+} from './powershell-nested-sources.ts';
 import {
-  findClosingToken,
-  isOperator,
   isStatementSeparator,
   readStatement,
-  type StatementRead,
 } from './powershell-statement-reading.ts';
+import { readLoopKeyword, } from './powershell-loop-reading.ts';
 import type {
   PowerShellOperatorToken,
   PowerShellToken,
@@ -75,223 +75,6 @@ const UNREAD_KEYWORDS: ReadonlySet<string> = new Set([
 //region Control flow
 
 /**
- Reads a loop construct whose keyword starts at one index.
- 
- @param sink - event and reason lists shared by the whole read
- 
- @param source - source text the loop comes from
- 
- @param tokens - token list holding the loop
- 
- @param startIndex - index of the loop keyword
- 
- @param limit - exclusive end index of the token range
- 
- @param depth - current nesting depth
- 
- @param keyword - lowercase loop keyword text
- 
- @returns next token index and separator after the loop
- 
- @example
- ```ts
- readLoopKeyword({ sink, source: 'while ($true) { pgrep x }', tokens, startIndex: 0, limit: tokens.length, depth: 0, keyword: 'while' });
- ```
- */
-function readLoopKeyword({
-  sink,
-  source,
-  tokens,
-  startIndex,
-  limit,
-  depth,
-  keyword,
-}: {
-  readonly sink: ReadSink;
-  readonly source: string;
-  readonly tokens: readonly PowerShellToken[];
-  readonly startIndex: number;
-  readonly limit: number;
-  readonly depth: number;
-  readonly keyword: string;
-},): StatementRead {
-  /**
-   Reader position after the keyword.
-   */
-  const state = {
-    index: startIndex + 1,
-  };
-  if (keyword === 'do') {
-    /**
-     Token following `do`, which opens its body block or single statement.
-     */
-    const bodyToken = tokens[state.index];
-    if (isOperator(bodyToken, '{',)) {
-      /**
-       Closing token of the loop body.
-       */
-      const closeIndex = findClosingToken({
-        tokens,
-        openIndex: state.index,
-        limit,
-      },);
-      if (closeIndex === (-1)) {
-        sink.unreadReasons.push('an unclosed `{`',);
-        return {
-          nextIndex: limit,
-          separator: 'end',
-        };
-      }
-      readTokenRange({
-        sink,
-        source,
-        tokens,
-        from: state.index + 1,
-        to: closeIndex,
-        insideLoop: true,
-        depth: depth + 1,
-        pipelineInput: false,
-      },);
-      state.index = closeIndex + 1;
-    }
-    else if (state.index < limit) {
-      /**
-       Single-statement loop body.
-       */
-      const body = readStatement({
-        sink,
-        source,
-        tokens,
-        startIndex: state.index,
-        limit,
-        insideLoop: true,
-        readsPipelineInput: false,
-        depth,
-        readRange: readTokenRange,
-      },);
-      state.index = body.nextIndex;
-    }
-    /**
-     Token after the `do` body, checked for its trailing `while` or `until` condition.
-     */
-    const trailing = tokens[state.index];
-    if ((trailing?.kind === 'word')
-      && ((trailing.value.toLowerCase() === 'while') || (trailing.value.toLowerCase() === 'until'))) {
-      state.index += 1;
-      if (isOperator(tokens[state.index], '(',)) {
-        /**
-         Closing token of the loop condition.
-         */
-        const closeIndex = findClosingToken({
-          tokens,
-          openIndex: state.index,
-          limit,
-        },);
-        if (closeIndex === (-1)) {
-          sink.unreadReasons.push('an unclosed `(`',);
-          return {
-            nextIndex: limit,
-            separator: 'end',
-          };
-        }
-        readTokenRange({
-          sink,
-          source,
-          tokens,
-          from: state.index + 1,
-          to: closeIndex,
-          insideLoop: true,
-          depth: depth + 1,
-          pipelineInput: false,
-        },);
-        state.index = closeIndex + 1;
-      }
-    }
-    return {
-      nextIndex: state.index,
-      separator: 'end',
-    };
-  }
-  if (isOperator(tokens[state.index], '(',)) {
-    /**
-     Closing token of the loop condition.
-     */
-    const closeIndex = findClosingToken({
-      tokens,
-      openIndex: state.index,
-      limit,
-    },);
-    if (closeIndex === (-1)) {
-      sink.unreadReasons.push('an unclosed `(`',);
-      return {
-        nextIndex: limit,
-        separator: 'end',
-      };
-    }
-    readTokenRange({
-      sink,
-      source,
-      tokens,
-      from: state.index + 1,
-      to: closeIndex,
-      insideLoop: true,
-      depth: depth + 1,
-      pipelineInput: false,
-    },);
-    state.index = closeIndex + 1;
-  }
-  if (isOperator(tokens[state.index], '{',)) {
-    /**
-     Closing token of the loop body.
-     */
-    const closeIndex = findClosingToken({
-      tokens,
-      openIndex: state.index,
-      limit,
-    },);
-    if (closeIndex === (-1)) {
-      sink.unreadReasons.push('an unclosed `{`',);
-      return {
-        nextIndex: limit,
-        separator: 'end',
-      };
-    }
-    readTokenRange({
-      sink,
-      source,
-      tokens,
-      from: state.index + 1,
-      to: closeIndex,
-      insideLoop: true,
-      depth: depth + 1,
-      pipelineInput: false,
-    },);
-    state.index = closeIndex + 1;
-  }
-  else if (state.index < limit) {
-    /**
-     Single-statement loop body.
-     */
-    const body = readStatement({
-      sink,
-      source,
-      tokens,
-      startIndex: state.index,
-      limit,
-      insideLoop: true,
-      readsPipelineInput: false,
-      depth,
-      readRange: readTokenRange,
-    },);
-    state.index = body.nextIndex;
-  }
-  return {
-    nextIndex: state.index,
-    separator: 'end',
-  };
-}
-
-/**
  Reads the tokens of one PowerShell source range into the shared sink.
  
  @param input - range, source, sink and nesting state
@@ -316,7 +99,8 @@ function readTokenRange(input: Parameters<ReadTokenRange>[0],): void {
     pipelineInput,
   } = input;
   if (depth > MAX_NESTING_DEPTH) {
-    sink.unreadReasons.push('PowerShell nesting is deeper than this reader follows',);
+    sink.unreadReasons
+      .push('PowerShell nesting is deeper than this reader follows',);
     return;
   }
   /**
@@ -340,7 +124,8 @@ function readTokenRange(input: Parameters<ReadTokenRange>[0],): void {
     }
     if ((token.kind === 'operator')
       && ((token.text === ')') || (token.text === '}'))) {
-      sink.unreadReasons.push(`an unmatched \`${token.text}\``,);
+      sink.unreadReasons
+        .push(`an unmatched \`${token.text}\``,);
       state.index += 1;
       continue;
     }
@@ -348,9 +133,11 @@ function readTokenRange(input: Parameters<ReadTokenRange>[0],): void {
       /**
        Lowercase keyword candidate.
        */
-      const keyword = token.value.toLowerCase();
+      const keyword = token.value
+        .toLowerCase();
       if (UNREAD_KEYWORDS.has(keyword,)) {
-        sink.unreadReasons.push(`the PowerShell construct \`${token.value}\` is not read by this guard`,);
+        sink.unreadReasons
+          .push(`the PowerShell construct \`${token.value}\` is not read by this guard`,);
         state.index += 1;
         continue;
       }
@@ -366,6 +153,7 @@ function readTokenRange(input: Parameters<ReadTokenRange>[0],): void {
           limit: to,
           depth,
           keyword,
+          readRange: readTokenRange,
         },);
         state.index = loop.nextIndex;
         state.pipelineInput = false;

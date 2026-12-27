@@ -43,13 +43,17 @@ export function readVariableSource({
 }: {
   readonly source: string;
   readonly dollarOffset: number;
-},): { readonly source: string; readonly endOffset: number; } | undefined {
+},): {
+  readonly found: true;
+  readonly source: string;
+  readonly endOffset: number
+} | { readonly found: false; } {
   /**
    Character after the dollar sign.
    */
   const next = source[dollarOffset + 1];
   if (next === undefined)
-    return undefined;
+    return { found: false, };
   if (next === '(') {
     /**
      Balanced subexpression after the dollar sign.
@@ -61,8 +65,9 @@ export function readVariableSource({
       closeCharacter: ')',
     },);
     if (!group.ok)
-      return undefined;
+      return { found: false, };
     return {
+      found: true,
       source: source.slice(
         dollarOffset,
         group.endOffset,
@@ -74,10 +79,14 @@ export function readVariableSource({
     /**
      Offset of the closing brace of the braced variable name.
      */
-    const closeOffset = source.indexOf('}', dollarOffset + 2,);
+    const closeOffset = source.indexOf(
+      '}',
+      dollarOffset + 2,
+    );
     if (closeOffset === (-1))
-      return undefined;
+      return { found: false, };
     return {
+      found: true,
       source: source.slice(
         dollarOffset,
         closeOffset + 1,
@@ -86,21 +95,22 @@ export function readVariableSource({
     };
   }
   if (!VARIABLE_NAME_CHARACTERS.has(next,))
-    return undefined;
+    return { found: false, };
   /**
    Offset after the variable name.
    */
-  let endOffset = dollarOffset + 2;
-  while ((endOffset < source.length)
-    && VARIABLE_NAME_CHARACTERS.has(source[endOffset] ?? '',)) {
-    endOffset += 1;
+  const state = { endOffset: dollarOffset + 2 };
+  while ((state.endOffset < source.length)
+    && VARIABLE_NAME_CHARACTERS.has(source[state.endOffset] ?? '',)) {
+    state.endOffset += 1;
   }
   return {
+    found: true,
     source: source.slice(
       dollarOffset,
-      endOffset,
+      state.endOffset,
     ),
-    endOffset,
+    endOffset: state.endOffset,
   };
 }
 

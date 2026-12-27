@@ -25,12 +25,12 @@ export function lineBreaksIn(text: string,): number {
   /**
    Line breaks counted so far.
    */
-  let count = 0;
+  const state = { count: 0 };
   for (const character of text) {
     if (character === '\n')
-      count += 1;
+      state.count += 1;
   }
-  return count;
+  return state.count;
 }
 
 /**
@@ -64,23 +64,29 @@ export function readBalancedPowerShellGroup({
   readonly openOffset: number;
   readonly openCharacter: '(' | '{';
   readonly closeCharacter: ')' | '}';
-},): { readonly ok: true; readonly content: string; readonly endOffset: number; }
-  | { readonly ok: false; readonly reason: string; } {
+},): {
+  readonly ok: true;
+  readonly content: string;
+  readonly endOffset: number
+}
+  | {
+    readonly ok: false;
+    readonly reason: string
+  } {
   /**
    Nesting depth of this group pair.
    */
-  let depth = 1;
-  /**
-   Offset being inspected.
-   */
-  let offset = openOffset + 1;
-  while (offset < source.length) {
+  const state = {
+    depth: 1,
+    offset: openOffset + 1,
+  };
+  while (state.offset < source.length) {
     /**
      Character at the inspected offset.
      */
-    const character = source[offset];
+    const character = source[state.offset];
     if (character === '`') {
-      offset += 2;
+      state.offset += 2;
       continue;
     }
     if (character === '\'') {
@@ -89,14 +95,14 @@ export function readBalancedPowerShellGroup({
        */
       const singleEnd = readSingleQuotedEnd({
         source,
-        quoteOffset: offset,
+        quoteOffset: state.offset,
       },);
       if (singleEnd === (-1))
         return {
           ok: false,
           reason: 'an unterminated single-quoted string',
         };
-      offset = singleEnd;
+      state.offset = singleEnd;
       continue;
     }
     if (character === '"') {
@@ -105,58 +111,58 @@ export function readBalancedPowerShellGroup({
        */
       const doubleEnd = readDoubleQuotedEnd({
         source,
-        quoteOffset: offset,
+        quoteOffset: state.offset,
       },);
       if (doubleEnd === (-1))
         return {
           ok: false,
           reason: 'an unterminated double-quoted string',
         };
-      offset = doubleEnd;
+      state.offset = doubleEnd;
       continue;
     }
     if ((character === '@')
-      && ((source[offset + 1] === '\'') || (source[offset + 1] === '"'))) {
+      && ((source[state.offset + 1] === '\'') || (source[state.offset + 1] === '"'))) {
       /**
        Offset just past the closing line of a here-string, or -1 when it never closes.
        */
       const hereEnd = readHereStringEnd({
         source,
-        atOffset: offset,
+        atOffset: state.offset,
       },);
       if (hereEnd === (-1))
         return {
           ok: false,
           reason: 'an unterminated here-string',
         };
-      offset = hereEnd;
+      state.offset = hereEnd;
       continue;
     }
     if (character === '#') {
-      while ((offset < source.length) && (source[offset] !== '\n')) offset += 1;
+      while ((state.offset < source.length) && (source[state.offset] !== '\n')) state.offset += 1;
       continue;
     }
     if (character === openCharacter) {
-      depth += 1;
-      offset += 1;
+      state.depth += 1;
+      state.offset += 1;
       continue;
     }
     if (character === closeCharacter) {
-      depth -= 1;
-      if (depth === 0) {
+      state.depth -= 1;
+      if (state.depth === 0) {
         return {
           ok: true,
           content: source.slice(
             openOffset + 1,
-            offset,
+            state.offset,
           ),
-          endOffset: offset + 1,
+          endOffset: state.offset + 1,
         };
       }
-      offset += 1;
+      state.offset += 1;
       continue;
     }
-    offset += 1;
+    state.offset += 1;
   }
   return {
     ok: false,
@@ -192,16 +198,16 @@ function readSingleQuotedEnd({
   /**
    Offset inspected inside the string.
    */
-  let offset = quoteOffset + 1;
-  while (offset < source.length) {
-    if (source[offset] === '\'') {
-      if (source[offset + 1] === '\'') {
-        offset += 2;
+  const state = { offset: quoteOffset + 1 };
+  while (state.offset < source.length) {
+    if (source[state.offset] === '\'') {
+      if (source[state.offset + 1] === '\'') {
+        state.offset += 2;
         continue;
       }
-      return offset + 1;
+      return state.offset + 1;
     }
-    offset += 1;
+    state.offset += 1;
   }
   return (-1);
 }
@@ -230,35 +236,35 @@ function readDoubleQuotedEnd({
   /**
    Offset inspected inside the string.
    */
-  let offset = quoteOffset + 1;
-  while (offset < source.length) {
-    if (source[offset] === '`') {
-      offset += 2;
+  const state = { offset: quoteOffset + 1 };
+  while (state.offset < source.length) {
+    if (source[state.offset] === '`') {
+      state.offset += 2;
       continue;
     }
-    if (source[offset] === '"') {
-      if (source[offset + 1] === '"') {
-        offset += 2;
+    if (source[state.offset] === '"') {
+      if (source[state.offset + 1] === '"') {
+        state.offset += 2;
         continue;
       }
-      return offset + 1;
+      return state.offset + 1;
     }
-    if ((source[offset] === '$') && (source[offset + 1] === '(')) {
+    if ((source[state.offset] === '$') && (source[state.offset + 1] === '(')) {
       /**
        Balanced subexpression inside the string.
        */
       const subexpression = readBalancedPowerShellGroup({
         source,
-        openOffset: offset + 1,
+        openOffset: state.offset + 1,
         openCharacter: '(',
         closeCharacter: ')',
       },);
       if (!subexpression.ok)
         return (-1);
-      offset = subexpression.endOffset;
+      state.offset = subexpression.endOffset;
       continue;
     }
-    offset += 1;
+    state.offset += 1;
   }
   return (-1);
 }
@@ -291,30 +297,36 @@ export function readHereStringEnd({
   /**
    Offset of the line break ending the opening line.
    */
-  let openingEnd = atOffset + 2;
-  while ((openingEnd < source.length)
-    && ((source[openingEnd] === ' ') || (source[openingEnd] === '\t'))) {
-    openingEnd += 1;
+  const state = {
+    openingEnd: atOffset + 2,
+    lineStart: 0,
+  };
+  while ((state.openingEnd < source.length)
+    && ((source[state.openingEnd] === ' ') || (source[state.openingEnd] === '\t'))) {
+    state.openingEnd += 1;
   }
-  if (source[openingEnd] === '\r')
-    openingEnd += 1;
-  if (source[openingEnd] !== '\n')
+  if (source[state.openingEnd] === '\r')
+    state.openingEnd += 1;
+  if (source[state.openingEnd] !== '\n')
     return (-1);
-  openingEnd += 1;
+  state.openingEnd += 1;
   /**
    Offset of the next line's first character.
    */
-  let lineStart = openingEnd;
-  while (lineStart <= source.length) {
-    if ((source[lineStart] === quote) && (source[lineStart + 1] === '@'))
-      return lineStart + 2;
+  state.lineStart = state.openingEnd;
+  while (state.lineStart <= source.length) {
+    if ((source[state.lineStart] === quote) && (source[state.lineStart + 1] === '@'))
+      return state.lineStart + 2;
     /**
      Offset of the next line break.
      */
-    const newline = source.indexOf('\n', lineStart,);
+    const newline = source.indexOf(
+      '\n',
+      state.lineStart,
+    );
     if (newline === (-1))
       return (-1);
-    lineStart = newline + 1;
+    state.lineStart = newline + 1;
   }
   return (-1);
 }
@@ -348,7 +360,10 @@ export function skipPowerShellComment({
     /**
      Offset of the block comment's closing marker.
      */
-    const closeOffset = source.indexOf('#>', commentOffset + 2,);
+    const closeOffset = source.indexOf(
+      '#>',
+      commentOffset + 2,
+    );
     return (closeOffset === (-1))
       ? (-1)
       : closeOffset + 2;
@@ -356,7 +371,10 @@ export function skipPowerShellComment({
   /**
    Offset of the next line break.
    */
-  const newline = source.indexOf('\n', commentOffset,);
+  const newline = source.indexOf(
+    '\n',
+    commentOffset,
+  );
   return (newline === (-1))
     ? source.length
     : newline;
