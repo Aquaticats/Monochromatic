@@ -7,25 +7,32 @@ use std::os::windows::ffi::OsStrExt;
 /// Imports the borrowed path type.
 use std::path::Path;
 
-/// Imports the shell result handle.
-use windows::Win32::Foundation::HINSTANCE;
-/// Imports the COM apartment calls and the PIDL memory freeing call.
+/// Imports the Win32 boolean and shell result handle.
+use windows::Win32::Foundation::{
+    BOOL,
+    HINSTANCE,
+};
+/// Imports the COM apartment calls.
 use windows::Win32::System::Com::{
     COINIT_APARTMENTTHREADED,
     COINIT_DISABLE_OLE1DDE,
     CoInitializeEx,
-    CoTaskMemFree,
     CoUninitialize,
-    IBindCtx,
 };
 /// Imports the item identifier list type.
 use windows::Win32::UI::Shell::Common::ITEMIDLIST;
-/// Imports the shell calls that parse the path,
+/// Imports the shell calls that create the path's identifier,
+/// split its folder,
 /// ask Explorer to show it selected,
+/// free the identifier,
 /// and open the folder alone.
 use windows::Win32::UI::Shell::{
+    ILClone,
+    ILCreateFromPathW,
+    ILFindLastID,
+    ILFree,
+    ILRemoveLastID,
     SHOpenFolderAndSelectItems,
-    SHParseDisplayName,
     ShellExecuteW,
 };
 /// Imports the window-show command that ShellExecuteW takes.
@@ -120,12 +127,12 @@ impl OwnedPidl {
 /// Frees the shell allocation when the identifier is dropped.
 impl Drop for OwnedPidl {
     /// What:
-    ///     `drop` frees the item identifier list with `CoTaskMemFree`.
+    ///     `drop` frees the item identifier list with `ILFree`.
     /// Why:
-    ///     the shell allocates the list from the task memory allocator.
+    ///     the shell allocates the list and `ILFree` frees it.
     fn drop(&mut self) {
-        // SAFETY: the pointer came from SHParseDisplayName and is freed once.
-        unsafe { CoTaskMemFree(Some(self.pointer.cast::<std::ffi::c_void>().cast_const())) };
+        // SAFETY: the pointer came from ILCreateFromPathW or ILClone and is freed once.
+        unsafe { ILFree(Some(self.pointer())) };
     }
 }
 
@@ -179,50 +186,36 @@ pub(crate) fn show(
 /// # Errors
 /// Returns the shell call's own error text when parsing or selecting fails.
 fn select_item(path: &Path) -> Result<(), String> {
-    let Some(parent): Option<&Path> = path.parent() else {
-        return Err("the path has no parent folder".to_string());
+    let wide: Vec<u16> = wide_path(path);
+    // SAFETY: `wide` is null-terminated and the call returns an allocated PIDL.
+    let full_pointer: *mut ITEMIDLIST = unsafe { ILCreateFromPathW(PCWSTR(wide.as_ptr())) };
+    if full_pointer.is_null() {
+        return Err("ILCreateFromPathW returned null".to_string());
+    }
+    let full: OwnedPidl = OwnedPidl {
+        pointer: full_pointer,
     };
-    let folder: OwnedPidl = parse_pidl(parent)?;
-    let item: OwnedPidl = parse_pidl(path)?;
-    let children: [*const ITEMIDLIST; 1] = [item.pointer()];
-    // SAFETY: both PIDLs are live and `children` holds the one item PIDL to select.
+    // SAFETY: `full` is a valid PIDL and the returned child pointer borrows its last identifier.
+    let child_pointer: *const ITEMIDLIST = unsafe { ILFindLastID(full.pointer()) };
+    // SAFETY: `full` is a valid PIDL and the call returns an allocated clone.
+    let folder_pointer: *mut ITEMIDLIST = unsafe { ILClone(full.pointer()) };
+    if folder_pointer.is_null() {
+        return Err("ILClone returned null".to_string());
+    }
+    let folder: OwnedPidl = OwnedPidl {
+        pointer: folder_pointer,
+    };
+    // SAFETY: `folder` is a cloned PIDL whose last identifier is removed here.
+    let removed: BOOL = unsafe { ILRemoveLastID(Some(folder.pointer)) };
+    if removed.0 == 0 {
+        return Err("ILRemoveLastID found no folder".to_string());
+    }
+    let children: [*const ITEMIDLIST; 1] = [child_pointer];
+    // SAFETY: both PIDLs are live and `children` holds the one child PIDL to select.
     return match unsafe { SHOpenFolderAndSelectItems(folder.pointer(), Some(&children), 0) } {
         Ok(()) => Ok(()),
         Err(error) => Err(format!("SHOpenFolderAndSelectItems: {error}")),
     };
-}
-
-/// What:
-///     `parse_pidl` turns one path into a shell item identifier list.
-/// Why:
-///     the shell's wide display-name parser handles spaces,
-///     commas,
-///     equals signs and Japanese names.
-///
-/// # Errors
-/// Returns the shell call's own error text when parsing fails.
-fn parse_pidl(path: &Path) -> Result<OwnedPidl, String> {
-    let wide: Vec<u16> = wide_path(path);
-    let mut pointer: *mut ITEMIDLIST = std::ptr::null_mut();
-    // SAFETY: `wide` is null-terminated and `pointer` is writable.
-    let parsed: windows::core::Result<()> = unsafe {
-        SHParseDisplayName(
-            PCWSTR(wide.as_ptr()),
-            None::<&IBindCtx>,
-            &mut pointer,
-            0,
-            None,
-        )
-    };
-    if let Err(error) = parsed {
-        return Err(format!("SHParseDisplayName: {error}"));
-    }
-    if pointer.is_null() {
-        return Err("SHParseDisplayName returned no item".to_string());
-    }
-    return Ok(OwnedPidl {
-        pointer,
-    });
 }
 
 /// What:

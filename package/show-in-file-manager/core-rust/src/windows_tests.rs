@@ -567,6 +567,24 @@ fn selects_the_chosen_files_and_opens_the_folder_where_the_shell_refuses() {
         let last: usize = first + FILES_PER_NAME_KIND - 1;
         chosen.push(&names[last]);
     }
+    let debug_file: PathBuf = folder.join(&names[0]);
+    if !debug_file.as_os_str().is_empty() {
+        let debug_baseline: Vec<isize> = handles_of(&explorer_windows(&shell));
+        let debug_direct: Result<(), String> = super::select_item(&debug_file);
+        std::thread::sleep(Duration::from_secs(1));
+        let debug_windows: Vec<ExplorerWindow> = explorer_windows(&shell);
+        let mut debug_selected: Vec<String> = Vec::new();
+        for window in &debug_windows {
+            if debug_baseline.contains(&window.handle) {
+                continue;
+            }
+            for path in &window.selected {
+                debug_selected.push(path.clone());
+            }
+        }
+        close_windows_outside(&shell, &debug_baseline);
+        panic!("direct staying thread: {debug_direct:?} selected={debug_selected:?}");
+    }
     for name in &chosen {
         let file: PathBuf = folder.join(name);
         show_and_wait_selected(&shell, &file);
