@@ -128,16 +128,18 @@ impl Controller {
         if had_a_source && changed {
             self.emit(Update::AnotherFolderOpened);
         }
-        // The walks of the folder before hold the old flag and end; the next ones get a new one.
-        self.music_folder_start
-            .left_behind
-            .store(true, std::sync::atomic::Ordering::Release);
-        self.music_folder_start.left_behind = Arc::new(std::sync::atomic::AtomicBool::new(false));
         self.music_folder_start.root = root.map(Path::to_path_buf);
         if is_a_list {
+            // A list begins no listing for the private cache, so the walk under way still ends its own.
             self.the_source_is_a_list_now();
         } else {
             self.the_source_is_a_folder_now();
+            // The walks of the folder before hold the old flag and end; the next ones get a new one.
+            self.music_folder_start
+                .left_behind
+                .store(true, std::sync::atomic::Ordering::Release);
+            self.music_folder_start.left_behind =
+                Arc::new(std::sync::atomic::AtomicBool::new(false));
         }
         self.music_folder_start.last_observed.clear();
         self.music_folder_start.look_retry = None;

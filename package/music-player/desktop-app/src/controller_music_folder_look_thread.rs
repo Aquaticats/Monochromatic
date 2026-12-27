@@ -96,8 +96,8 @@ impl Controller {
                 }
             }
             #[cfg(test)]
-            if let Some(finished) = finished {
-                let _ = finished.send(id);
+            if let Some(told) = finished {
+                let _ = told.send(id);
             }
         });
         self.music_folder_start.look = Some(LookRun {
