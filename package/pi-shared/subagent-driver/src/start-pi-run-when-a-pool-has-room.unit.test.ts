@@ -316,6 +316,8 @@ async function makeBareFolder({
   // The stand-in git names the folder's own `.git`, which is where a real checkout keeps its Git directory, so the launcher's
   // canonical reading of these folders finds it.
   await mkdir(join(path, '.git',),);
+  await mkdir(join(path, '.chromapm',), { recursive: true, },);
+  await writeFile(join(path, '.chromapm', 'environment.list',), '',);
   await mkdir(bins,);
   await mkdir(runs,);
   await mkdir(processes,);
@@ -590,12 +592,12 @@ function recordedGateUnitWords({
   /**
    The session `PATH` every unit of the run is given.
    */
-  const runPath = [
+  const runPath = [...new Set([
     join(runFolder, 'bin',),
     folder.bins,
     dirname(process.execPath,),
     '/usr/bin',
-  ].join(delimiter,);
+  ],),].join(delimiter,);
   return [
     'systemd-run',
     '--user',

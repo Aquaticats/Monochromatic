@@ -100,6 +100,8 @@ async function makeBareFolder(): Promise<BareFolder> {
   // The folder marks itself as a checkout, so the launcher reads its checkout folder from the marker rather than walking up to this
   // machine's own checkout.
   await mkdir(join(path, '.git',),);
+  await mkdir(join(path, '.chromapm',), { recursive: true, },);
+  await writeFile(join(path, '.chromapm', 'environment.list',), '',);
   return {
     path,
     bins,
@@ -409,7 +411,7 @@ await describe({
                 PATH: path,
                 HOME: folder.path,
                 FAKE_CHECKOUT: folder.path,
-                        PI_RUNS_PROCESS_FOLDER: folder.processes,
+                PI_RUNS_PROCESS_FOLDER: folder.processes,
                 PI_RUNS_FREE_SPACE_BYTES: folder.freeSpaceBytes,
               },
               stdio: ['ignore', 'pipe', 'pipe',],

@@ -72,6 +72,8 @@ async function makeFolderWithPrograms(): Promise<{
   // The folder is a checkout of its own, which holds none of this package: the command asks the checkout it was run in whether this
   // package's own built files are the ones its commit produces, and a folder that holds no such package owes no build and says nothing.
   await mkdir(join(path, CHECKOUT_MARKER,), { recursive: true, },);
+  await mkdir(join(path, '.chromapm',), { recursive: true, },);
+  await writeFile(join(path, '.chromapm', 'environment.list',), '',);
   await mkdir(bins, { recursive: true, },);
   return {
     path,

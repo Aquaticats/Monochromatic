@@ -144,6 +144,21 @@ export async function makeAThrowawayRepository(repository: string,): Promise<str
     ),
     'The throwaway repository of one check of a start after a merge to this package\'s source.\n',
   );
+  await mkdir(
+    join(
+      repository,
+      '.chromapm',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      repository,
+      '.chromapm',
+      'environment.list',
+    ),
+    '',
+  );
   // The commit names its paths, which this repository's Git wrapper requires and which a commit made from a folder alone would not
   // satisfy: a guard a check bypasses is a guard the merge owner's own commands also bypass.
   await git({
@@ -161,6 +176,7 @@ export async function makeAThrowawayRepository(repository: string,): Promise<str
       'add',
       '--',
       'README.md',
+      '.chromapm/environment.list',
     ],
   },);
   await git({
@@ -175,6 +191,7 @@ export async function makeAThrowawayRepository(repository: string,): Promise<str
       '--message=the first commit of the check\'s throwaway repository',
       '--',
       'README.md',
+      '.chromapm/environment.list',
     ],
   },);
   /**

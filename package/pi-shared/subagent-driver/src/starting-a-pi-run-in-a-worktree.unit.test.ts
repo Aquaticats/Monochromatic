@@ -202,6 +202,8 @@ await describe({
               checkout,
               { recursive: true, },
             );
+            await mkdir(join(checkout, '.chromapm',), { recursive: true, },);
+            await writeFile(join(checkout, '.chromapm', 'environment.list',), '.cache/chromapm-bin\n',);
             await mkdir(
               runs,
               { recursive: true, },

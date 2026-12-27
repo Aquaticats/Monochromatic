@@ -1,8 +1,9 @@
 /**
- The `PATH` a start reads for a session's own processes: the checkout's own folders first, then the inherited path.
+ The `PATH` a start reads for a session's own processes: the checkout's folders from the list `chromapm install` writes,
+ then the inherited path.
 
- The fixture is a disposable checkout of its own under the test harness's scratch root, with the folders a checkout holds
- written by the test, so no checkout of this machine is read and no external program runs.
+ The fixture is a disposable checkout of its own under the test harness's scratch root, with the list and the folders a
+ checkout holds written by the test, so no checkout of this machine is read and no external program runs.
 
  @module
  */
@@ -11,6 +12,7 @@ import {
   mkdir,
   mkdtemp,
   rm,
+  writeFile,
 } from 'node:fs/promises';
 import {
   delimiter,
@@ -41,18 +43,23 @@ type ACheckout = {
 };
 
 /**
- Makes a disposable checkout holding the folders the test names.
+ Makes a disposable checkout holding the folders the test names and the folder list it gives.
 
  @param folders - checkout-relative folders to create
+
+ @param listLines - checkout-relative folder lines of the list
 
  @returns the checkout and how to remove it
 
  @example
  ```ts
- await using checkout = await makeACheckout(['.cache/chromapm-bin',]);
+ await using checkout = await makeACheckout(['.cache/chromapm-bin',], ['.cache/chromapm-bin',]);
  ```
  */
-async function makeACheckout(folders: readonly string[],): Promise<ACheckout> {
+async function makeACheckout(
+  folders: readonly string[],
+  listLines: readonly string[],
+): Promise<ACheckout> {
   /**
    The checkout's folder.
    */
@@ -60,6 +67,11 @@ async function makeACheckout(folders: readonly string[],): Promise<ACheckout> {
   await Promise.all(folders.map(async function makeFolder(folderRelative,) {
     await mkdir(join(folder, folderRelative,), { recursive: true, },);
   },),);
+  await mkdir(join(folder, '.chromapm',), { recursive: true, },);
+  await writeFile(
+    join(folder, '.chromapm', 'environment.list',),
+    listLines.map(line => `${line}\n`,).join('',),
+  );
   return {
     folder,
     async [Symbol.asyncDispose]() {
@@ -72,7 +84,7 @@ await describe({
   name: environmentSessionPathOfAStart.name,
   children: [
     it({
-      name: 'puts every checkout folder that is there before the inherited path, in the declared order',
+      name: 'puts every checkout folder that is there before the inherited path, in the list order',
       fn: async () => {
         /**
          The checkout-relative folders the fixture holds.
@@ -84,7 +96,7 @@ await describe({
           'package/a/b/node_modules/.bin',
           'package/z/y/node_modules/.bin',
         ];
-        await using checkout = await makeACheckout(present,);
+        await using checkout = await makeACheckout(present, present,);
         /**
          The search path the process inherited.
          */
@@ -109,7 +121,10 @@ await describe({
     it({
       name: 'leaves out each folder the checkout does not hold and keeps an inherited entry once',
       fn: async () => {
-        await using checkout = await makeACheckout(['.cache/chromapm-bin',],);
+        await using checkout = await makeACheckout(
+          ['.cache/chromapm-bin',],
+          ['missing', '.cache/chromapm-bin',],
+        );
         /**
          The search path the process inherited.
          */

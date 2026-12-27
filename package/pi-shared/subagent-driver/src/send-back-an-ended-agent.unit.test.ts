@@ -156,7 +156,9 @@ async function makeFixture(): Promise<Fixture> {
     mkdir(runs,),
     mkdir(state,),
     mkdir(join(checkout, '.git',), { recursive: true, },),
+    mkdir(join(checkout, '.chromapm',), { recursive: true, },),
   ],);
+  await writeFile(join(checkout, '.chromapm', 'environment.list',), '',);
   /**
    The file the stand-in `systemd-run` logs its words into.
    */

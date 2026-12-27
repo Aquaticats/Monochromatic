@@ -227,6 +227,21 @@ export async function makeLauncherFolder(): Promise<LauncherFolder> {
     ),
     { recursive: true, },
   );
+  await mkdir(
+    join(
+      path,
+      '.chromapm',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      path,
+      '.chromapm',
+      'environment.list',
+    ),
+    '',
+  );
   /**
    The log the stand-in `systemd-run` writes.
    */

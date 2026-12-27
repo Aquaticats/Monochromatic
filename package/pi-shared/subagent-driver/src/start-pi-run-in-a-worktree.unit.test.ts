@@ -387,6 +387,8 @@ async function launch({
    */
   readonly elapsedMilliseconds: number;
 }> {
+  await mkdir(join(checkout, '.chromapm',), { recursive: true, },);
+  await writeFile(join(checkout, '.chromapm', 'environment.list',), '.cache/chromapm-bin\n',);
   /**
    When this test asked the launcher to start.
    */
@@ -1158,9 +1160,10 @@ async function launchThroughTheStandIns({
     home: folder.path,
     scratchFolderWasThereWhenTheUnitStarted: (await logIn(scratchThereWhenTheUnitStarted,)).trim() === 'there',
     runsFolderHolds: await entriesOrNothingIn(runs,),
-    // The fixture's own session programs live in `.cache/chromapm-bin` of the checkout, and no start makes anything else there.
+    // The fixture's own session programs live in `.cache/chromapm-bin` and its list in `.chromapm` of the checkout, and no start
+    // makes anything else there.
     checkoutHolds: (await readdir(checkout,)).filter(function isNotTheFixturesSessionPrograms(entry,) {
-      return entry !== '.cache';
+      return (entry !== '.cache') && (entry !== '.chromapm');
     },),
     scratchFolderHolds: scratchIsAFolder
       ? (await entriesOrNothingIn(scratchFolder,)).toSorted()
