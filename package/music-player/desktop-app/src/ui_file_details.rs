@@ -323,7 +323,7 @@ pub(super) fn show_details(
     };
     let (answering, answers) = channel::<Loaded>();
     let owned = path.to_path_buf();
-    let weak = window.as_weak();
+    let worker_weak = window.as_weak();
     let spawned = std::thread::Builder::new()
         .name("file-details".to_owned())
         .spawn(move || {
@@ -331,7 +331,7 @@ pub(super) fn show_details(
             if answering.send(loaded).is_err() {
                 return;
             }
-            if let Err(error) = weak.upgrade_in_event_loop(deliver_to) {
+            if let Err(error) = worker_weak.upgrade_in_event_loop(deliver_to) {
                 tracing::debug!(%error, "file details window closed before facts arrived");
             }
         });
@@ -353,10 +353,10 @@ pub(super) fn show_details(
         folder,
         answers,
     });
-    let weak = window.as_weak();
+    let timer_weak = window.as_weak();
     wait_timer().start(TimerMode::SingleShot, wait, move || {
-        if let Some(window) = weak.upgrade() {
-            open_reading(&window);
+        if let Some(timer_window) = timer_weak.upgrade() {
+            open_reading(&timer_window);
         }
     });
 }
