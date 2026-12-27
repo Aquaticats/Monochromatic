@@ -30,6 +30,64 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
+## How should the bold labels on the website look
+
+Written down on 2026-12-27T12:58:38-05:00,
+asked twice with the question tool that day,
+and both times the window closed before an answer.
+38 linter errors wait for it,
+all of them on these pages.
+
+The rule of 2026-12-27 on bold labels also reports the pages "About",
+"Portfolio" and "Contact" of the website,
+in English and Catalan.
+Everywhere else the labels are cleaned up.
+A visitor sees,
+for example:
+"**UI/UX Design**:
+user research,
+personas,
+wireframing" and "**Email**:
+the address".
+
+- Keep them bold (recommended).
+  The linter settings get one exception:
+  this one rule is off for the folder with the page texts,
+  `package/ssg/aquati.cat/src/content`,
+  and for nothing else.
+  Pro:
+  visitors see no change,
+  and the lists stay easy to skim.
+  Con:
+  a topic that hides in bold on these pages is no longer reported.
+- Plain labels:
+  "UI/UX Design:
+  user research,
+  personas,
+  wireframing".
+  Pro:
+  no exception to the rule.
+  Con:
+  the lists are harder to skim,
+  and visitors see the change.
+- Headings,
+  each with its text below it.
+  Pro:
+  every topic is in the outline of the page,
+  which helps people who use a screen reader.
+  Con:
+  the pages get much longer,
+  and "Email" becomes a heading over a single link.
+
+Ranking:
+bold > plain > headings.
+Bold beats plain because visitors skim these lists,
+and the rule is about the outline of our documents,
+not about the look of a page.
+Plain beats headings because these lists are short entries and not chapters.
+
+Answer:
+
 ## Should async-prompt replace the prompts of fish and zsh
 
 Written down on 2026-12-27T11:34:00-05:00,
@@ -68,6 +126,52 @@ so it gets it without a question.
 
 The first is before the second because nothing is lost by waiting,
 and the second before the third because it shows the result before anything changes.
+
+## Should the commands of agents get a project's tools after cd, and our versions of cargo and search first
+
+Written down on 2026-12-27T12:53:00-05:00,
+not asked with the question tool yet.
+Nothing waits for it.
+
+The owner's `~/.bashrc` ends on its sixth line for a shell without a prompt
+(`[[ $- != *i* ]] && return`),
+and Claude Code runs each command in such a shell.
+So the hook of `chromapm` does not count there,
+and neither did the files `.cache/path.*` before it.
+A command of Claude has the `PATH` of the terminal that Claude was started in:
+started in the checkout,
+`pants` is there everywhere,
+and it is the one of the main checkout,
+also after `cd` into a worktree.
+`cargo` is the system's.
+Tried on copies on 2026-12-27 with the line of `chromapm` above that sixth line:
+after `cd` into a worktree `cargo` was the `cargo-shadow` of that worktree,
+`pants` was there,
+and `cd` into a missing folder still failed as it should.
+
+- Leave it (what holds now).
+  For it:
+  running agents see no change.
+  Against it:
+  an agent whose Claude was started outside the checkout finds no `pants` after `cd`,
+  and no agent of Claude uses `cargo-shadow`,
+  `search-shadow` or `pnpm-shadow` by itself.
+- Let `chromapm init` put its line above such a line,
+  for bash.
+  For it:
+  agents get the tools of the worktree they stand in,
+  and our versions of `cargo`,
+  `pnpm` and the search tools first,
+  which is what those were made for.
+  Against it:
+  it changes how every command of every agent finds these programs,
+  all at once,
+  and a mistake in one of them would reach all of them.
+
+The first stands before the second because that change is large,
+and nobody has asked for it on this computer.
+The second is what the three programs were built for,
+so it is the better end once the owner wants it.
 
 ## May copies of fresh files stop waiting for the disk
 
