@@ -57,7 +57,12 @@ const PROOF_MISSING_ELEMENT_LIST: Proof = Proof {
 /// The FLAC 32-bit wrong-decode proof.
 const PROOF_FLAC_32_BIT: Proof = Proof {
     page: "doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md",
-    heading: "### 32-bit: predictor arithmetic in `i32`",
+    heading: "### 32-bit stereo: mid-side combine and 33-bit side channel in `i32`",
+};
+/// The FLAC 768 kHz sample-rate refusal proof.
+const PROOF_FLAC_SAMPLE_RATE: Proof = Proof {
+    page: "doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md",
+    heading: "### 768 kHz: a bound of 655,350 Hz on the 20-bit STREAMINFO field",
 };
 
 /// The section heading of an entry's proof page.
@@ -306,6 +311,13 @@ pub(crate) const PROVEN_REFUSALS: &[ProvenRefusal] = &[
             words: "mkv: missing chapter display name",
         },
         proof: PROOF_MISSING_ELEMENT_LIST,
+    },
+    ProvenRefusal {
+        format: RefusalFormat::Flac,
+        kind: RefusalKind::Answer {
+            words: "flac: stream sample rate out of bounds",
+        },
+        proof: PROOF_FLAC_SAMPLE_RATE,
     },
     ProvenRefusal {
         format: RefusalFormat::Flac,

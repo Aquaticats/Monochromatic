@@ -362,19 +362,27 @@ fn rest(source: &mut dyn Source) -> Vec<f32> {
 /// Every answer is on the proof page under the heading the list names.
 #[test]
 fn proof_page_holds_each_listed_refusal_and_its_heading() {
-    let answer_entries: Vec<&ProvenRefusal> = PROVEN_REFUSALS
+    let matroska_answers: Vec<&ProvenRefusal> = PROVEN_REFUSALS
         .iter()
-        .filter(|entry| return entry.listed_answer().is_some())
+        .filter(|entry| {
+            return entry.format == RefusalFormat::Matroska && entry.listed_answer().is_some();
+        })
         .collect();
     assert_eq!(
-        answer_entries.len(),
+        matroska_answers.len(),
         CASES.len(),
-        "every proven answer refusal has one invented fixture case"
+        "every proven Matroska answer has one invented fixture case"
     );
-    for (entry, case) in answer_entries.iter().zip(CASES) {
+    for (entry, case) in matroska_answers.iter().zip(CASES) {
         assert_eq!(entry.listed_answer(), Some(case.answer));
-        assert_eq!(entry.format, RefusalFormat::Matroska);
     }
+    assert!(
+        PROVEN_REFUSALS.iter().any(|entry| {
+            return entry.format == RefusalFormat::Flac
+                && entry.listed_answer() == Some("flac: stream sample rate out of bounds");
+        }),
+        "the FLAC 768 kHz answer entry is on the list"
+    );
     assert!(
         PROVEN_REFUSALS
             .iter()
@@ -383,11 +391,14 @@ fn proof_page_holds_each_listed_refusal_and_its_heading() {
         "the FLAC 32-bit file-fact entry is on the list"
     );
     assert!(
-        !answer_entries.iter().any(|entry| return entry
-            .listed_answer()
-            .is_some_and(|answer| return answer.contains("missing track number")
-                || answer.contains("missing codec id"))),
-        "an element a player needs is not a proven refusal"
+        !PROVEN_REFUSALS
+            .iter()
+            .any(|entry| return entry
+                .listed_answer()
+                .is_some_and(|answer| return answer.contains("missing track number")
+                    || answer.contains("missing codec id")
+                    || answer.contains("free bit-rate"))),
+        "an element a player needs or the ambiguous free bit-rate answer is not on the list"
     );
     for entry in PROVEN_REFUSALS {
         let page_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -707,4 +718,65 @@ fn flac_32_bit_plays_and_measures_through_ffmpeg_as_proven() {
         (symphonia_peak - peak).abs() > 0.01,
         "Symphonia's wrong 32-bit decode gives peak {symphonia_peak} against FFmpeg's {peak}"
     );
+}
+
+/// The committed invented 768 kHz FLAC fixture.
+fn flac_768khz_fixture() -> PathBuf {
+    return crate::test_fixture::fixture("invented-flac-768khz.flac");
+}
+
+/// A 768 kHz FLAC is refused by Symphonia with its exact words and opened through FFmpeg.
+#[test]
+fn flac_768khz_is_refused_with_its_words_and_plays_through_ffmpeg() {
+    let path = flac_768khz_fixture();
+    let bytes = std::fs::read(&path).expect("the 768 kHz fixture");
+    let stream = MediaSourceStream::new(Box::new(std::io::Cursor::new(bytes)), Default::default());
+    let mut hint = Hint::new();
+    hint.with_extension("flac");
+    let error = match symphonia::default::get_probe().probe(
+        &hint,
+        stream,
+        FormatOptions::default(),
+        MetadataOptions::default(),
+    ) {
+        Ok(_) => panic!("Symphonia refuses 768 kHz FLAC"),
+        Err(error) => error,
+    };
+    let Error::DecodeError(answer) = error else {
+        panic!("768 kHz FLAC gave `{error:?}`");
+    };
+    assert_eq!(answer, "flac: stream sample rate out of bounds");
+    let entry = proven_refusal(&Error::DecodeError(answer)).expect("the FLAC answer is listed");
+    assert_eq!(entry.format, RefusalFormat::Flac);
+    assert_eq!(entry.listed_answer(), Some(answer));
+    if ffmpeg::installed_ffmpeg().is_none() {
+        tracing::warn!("no FFmpeg is installed, so the 768 kHz FLAC fallback cannot run");
+        let refused = match open(&path) {
+            Ok(_) => panic!("without FFmpeg the FLAC stays refused"),
+            Err(error) => error,
+        };
+        assert!(matches!(
+            refused,
+            PlayerError::Decode(Error::DecodeError(_))
+        ));
+        return;
+    }
+    let mut source = open(&path).expect("the 768 kHz FLAC opens through FFmpeg");
+    assert!(source.prefers_sequential_analysis());
+    let spec = source.spec();
+    assert_eq!(spec.rate, 768_000);
+    assert_eq!(spec.channels, 2);
+    let peak = decode_peak(source.as_mut());
+    assert!(peak > 0.0 && peak <= 1.0);
+    source
+        .seek(spec.duration_secs / 2.0)
+        .expect("the 768 kHz FLAC seeks");
+    let after_seek = rest(source.as_mut());
+    assert!(!after_seek.is_empty());
+    assert!(after_seek.iter().all(|sample| return sample.is_finite()));
+    drop(source);
+    let full = crate::truepeak::resolve_full(&path).expect("full peak measurement");
+    let current = crate::truepeak::resolve_current(&path).expect("current peak measurement");
+    assert!(full.measured_peak.is_finite() && full.measured_peak > 0.0);
+    assert!(current.measured_peak.is_finite() && current.measured_peak > 0.0);
 }

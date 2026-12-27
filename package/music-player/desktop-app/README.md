@@ -1037,6 +1037,8 @@ The 32-bit FLAC test uses `fixture/loud-32-bit-mid-side.flac`,
 a loud synthetic mid-side stereo tone whose decode through FFmpeg differs from Symphonia's,
 and checks playback,
 seeking and both peak paths.
+The 768 kHz FLAC test uses `fixture/invented-flac-768khz.flac`,
+refused by Symphonia with its exact words and played through FFmpeg.
 ADPCM and AIFF have no committed fixture or decode test.
 
 ## Background measuring and what is heard
