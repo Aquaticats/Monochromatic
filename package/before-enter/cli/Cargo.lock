@@ -448,7 +448,7 @@ dependencies = [
 
 [[package]]
 name = "monochromatic-before-enter"
-version = "0.1.0-alpha.15"
+version = "0.1.0-alpha.16"
 dependencies = [
  "alacritty_terminal",
  "clap",
