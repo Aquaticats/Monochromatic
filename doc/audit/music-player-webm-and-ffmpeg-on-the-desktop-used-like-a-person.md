@@ -193,34 +193,72 @@ it subtracts no moving-picture track bytes.
   the whole library sweep in the same pass posted
   `23 files can't be played, including 08 Film No Sound.webm.`
   Clicking a refused file's own notice was not completed by the driver after its row lookup broke.
-- **Not measured:**
-  whether measuring the 106.8 MiB film disturbs what is heard,
-  and whether automatic track changes across a song and a film have an audible gap.
-  `parecord` produced 0-byte WAV files in every attempt,
-  so the monitor recordings have no samples.
-- **Not measured:**
-  how many FFmpeg processes run at once,
-  and whether any stays after quit,
-  next or `kill -9`.
-  The harness filtered FFmpeg children by the original library path,
-  while those tests played copies under `/run/mp/clean-…`,
-  so every count read 0 despite the logs showing FFmpeg opening the files.
-  The app exited with code 0 in 121 ms on quit while playing the long refused file,
-  and died within 150 ms of `kill -9`.
-- **Not verified:**
-  restarting after quitting in the middle of the film.
-  The second launch logged a fresh start but the harness timed out waiting for its list timing.
-  The first launch quit playing the film at 4.48 s in 76.5 ms (with FFmpeg) and 70.7 ms (without).
-- **Not verified:**
-  the Repeat mode loop,
-  and the Search page.
-  Shuffle of the folder did visit the songs and films.
 - `with-ffmpeg` and `without-ffmpeg` were separate library copies;
   without FFmpeg the `.mka` cover songs still played and were measured,
   and the refused rows showed `Can't be played`.
 
+## The second trial: processes, gaps and restarts
+
+What the first trial could not measure was measured on 2026-12-27 on `1a42a517b23`,
+again on a rented machine with invented files.
+The first recordings were read wrongly,
+not empty:
+`parecord` writes a length of zero into a file it is still writing.
+A known tone,
+recorded and found again,
+stands before the measurements.
+
+**No FFmpeg process outlives the player.**
+Counted by process number and parent,
+not by file name:
+
+- While a file played through FFmpeg and eleven more of its folder were measured,
+  twelve processes ran one after another,
+  at most three at once.
+- Next and a jump in the file end the old process:
+  it was gone at the first look after two milliseconds.
+- Closing the window (102 ms) and Ctrl+Q (106 ms) end the player with code 0,
+  and FFmpeg was gone at the first look.
+- After `kill -9` of the player FFmpeg was still there after 2 ms and gone after 103 ms.
+
+The driver failed before it could quit the player while a whole folder was measured.
+Measuring starts FFmpeg through the same function as playing (`decode_ffmpeg.rs`)
+and reads it through the same kind of pipe,
+which is what ended it after `kill -9`,
+so that case is concluded from the code and not measured (**Written by Claude**).
+
+**No gap is heard.**
+Each recording was looked at in windows of 20 ms;
+a shorter gap would not be seen.
+None had a silent window between its first and last sound:
+
+- an ordinary song while all 37 files were measured with 8 threads in 10.5 s,
+  the 106.8 MiB film among them;
+- from a song to a WebM film and back,
+  from a Matroska film to a song,
+  and from a song to a file FFmpeg plays and back,
+  each change by itself at the end of the track.
+
+**The place comes back.**
+Quit at 4.2 s of the WebM film,
+the next start showed it at 4.0 s,
+paused,
+and played on from there;
+the same with a file FFmpeg plays,
+quit at 3.2 s and shown at 3.0 s.
+Repeat went around the film twice,
+and Search found it by name and played it.
+
+## What became of the findings
+
+The MIME types and the bit rate of a film are mended for the next alpha
+([D193](../../package/music-player/design/decisions.md)).
+"Unknown" in File details for files FFmpeg plays is being mended on
+`fix/music-player-desktop-app-file-details-name-what-ffmpeg-plays`.
+
 ## Pictures
 
+- [search-film-webm.png](music-player-webm-and-ffmpeg-on-the-desktop-used-like-a-person/search-film-webm.png)
 - [with-ffmpeg-list.png](music-player-webm-and-ffmpeg-on-the-desktop-used-like-a-person/with-ffmpeg-list.png)
 - [without-ffmpeg-list.png](music-player-webm-and-ffmpeg-on-the-desktop-used-like-a-person/without-ffmpeg-list.png)
 - [file-details-webm-film.png](music-player-webm-and-ffmpeg-on-the-desktop-used-like-a-person/file-details-webm-film.png)
