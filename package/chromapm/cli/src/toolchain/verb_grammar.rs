@@ -227,7 +227,7 @@ fn bin_command() -> Command {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function hookCommand(): Command {
-///   return new Command('hook').about('...').argument('<shell>', (arg) => arg.choices(['bash', 'fish', 'zsh']))
+///   return new Command('hook').about('...').argument('<shell>', (arg) => arg.choices(['bash', 'fish', 'pwsh', 'zsh']))
 /// }
 /// ```
 fn hook_command() -> Command {
@@ -236,8 +236,8 @@ fn hook_command() -> Command {
         .arg(
             Arg::new("shell")
                 .required(true)
-                .value_parser(["bash", "fish", "zsh"])
-                .help("The shell whose hook text to print: bash, fish or zsh"),
+                .value_parser(["bash", "fish", "pwsh", "zsh"])
+                .help("The shell whose hook text to print: bash, fish, pwsh or zsh"),
         );
 }
 

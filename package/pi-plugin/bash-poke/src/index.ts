@@ -20,16 +20,55 @@ import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-forei
 import { loadSettings, } from './config.ts';
 import { bashPokeLogger, } from './logger.ts';
 import { registerBashPoke, } from './register.ts';
-import { resolveShell, } from './shell-resolution.ts';
+import {
+  resolveShell,
+  type ShellInvocation,
+} from './shell-resolution.ts';
 
 //region Extension entry
 
 /**
- Loads settings, resolves the shell, and registers bash-poke.
+ Resolves one command's shell from Pi's settings and the person's environment.
  
- Both happen before registration because every handler closes over them, and Pi
- awaits an async factory before emitting `session_start`. A settings file that
- exists but cannot be honored fails the load loudly rather than degrading
+ Pi's `getSettings` is bound after extension loading, so this runs when a
+ command is typed rather than while the extension registers.
+ 
+ @param pi - Pi extension API carrying the effective settings
+ 
+ @returns shell plus the flags that carry command text
+ 
+ @example
+ ```ts
+ await resolveShellForPi(pi);
+ ```
+ */
+async function resolveShellForPi(
+  pi: ForeignBorrowed<ExtensionAPI>,
+): Promise<ShellInvocation> {
+  /**
+   Person's shell and search path from the environment.
+   */
+  const {
+    SHELL: userShellPath,
+    PATH: pathValue,
+  } = process.env;
+  /**
+   Shell path Pi's effective settings choose, absent when it is unset.
+   */
+  const { shellPath, } = pi.getSettings();
+  return await resolveShell({
+    pathValue: pathValue ?? '',
+    ...(userShellPath === undefined ? {} : { userShellPath, }),
+    ...(shellPath === undefined ? {} : { shellPath, }),
+  }, );
+}
+
+/**
+ Loads settings and registers bash-poke.
+ 
+ Settings load before registration because every handler closes over them, and
+ Pi awaits an async factory before emitting `session_start`. A settings file
+ that exists but cannot be honored fails the load loudly rather than degrading
  silently, since a knob that does nothing is worse than an error.
  
  @param pi - Pi extension API receiving the registrations
@@ -56,18 +95,13 @@ export default async function bashPoke(
    Settings for this extension instance, resolved from the global config file.
    */
   const settings = await loadSettings();
-
-  /**
-   Shell every job in this instance runs through.
-   */
-  const shell = await resolveShell({ pathValue: process.env
-    .PATH
-    ?? '', }, );
   l.debug('registering bash-poke extension', );
   registerBashPoke({
     pi,
     settings,
-    shell,
+    resolveShell: function resolveForPi(): Promise<ShellInvocation> {
+      return resolveShellForPi(pi, );
+    },
   }, );
 }
 

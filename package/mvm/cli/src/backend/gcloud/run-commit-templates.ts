@@ -408,7 +408,6 @@ export async function markGcloudRunCommitTemplateDisk({
     deadlineMs: LIST_TIMEOUT_MS,
     project,
     what: `labeling Google Cloud disk ${disk.name} in ${disk.zone}`,
-    zone: disk.zone,
   },);
   if (answer.timedOut || (answer.status !== 0)) {
     /**
@@ -471,11 +470,11 @@ export async function deleteGcloudRunCommitDisk({
     confirmGone: {
       kind: 'disks',
       name: diskName,
+      zone,
     },
     deadlineMs: LIST_TIMEOUT_MS,
     project,
     what: `deleting Google Cloud disk ${diskName} in ${zone}`,
-    zone,
   },);
   if (answer.timedOut || (answer.status !== 0)) {
     /**

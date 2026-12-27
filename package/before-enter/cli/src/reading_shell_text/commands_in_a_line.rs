@@ -75,6 +75,21 @@ use crate::reading_shell_text::shell_names::Shell;
 use crate::reading_shell_text::variable_assignments::is_variable_name;
 
 /// What:
+/// The reader of a PowerShell line that finds its commands without a grammar.
+/// Why:
+/// PowerShell is no shell that tree-sitter reads here,
+/// and its reader reports when it could not read the line safely.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { scanPwshLine } from './pwsh_line_scanner.ts';
+/// ```
+use crate::reading_shell_text::pwsh_line_scanner::{
+    ScannedCommand,
+    scan_pwsh_line,
+};
+
+/// What:
 /// One command found in a typed line,
 /// as byte ranges into that line.
 /// Why:
@@ -111,6 +126,12 @@ pub fn command_occurrences(
     shell: Shell,
     line: &str,
 ) -> Vec<CommandOccurrence> {
+    if shell == Shell::Pwsh {
+        let Some(scanned) = scan_pwsh_line(line) else {
+            return Vec::new();
+        };
+        return pwsh_occurrences(scanned, line);
+    }
     // What:
     // A new parser knows no language yet.
     // `mut` says that it will change,
@@ -140,6 +161,8 @@ pub fn command_occurrences(
         Shell::Bash => tree_sitter_bash::LANGUAGE.into(),
         Shell::Zsh => tree_sitter_zsh::LANGUAGE.into(),
         Shell::Fish => tree_sitter_fish::language(),
+        // PowerShell is read before this match and never reaches a grammar here.
+        Shell::Pwsh => tree_sitter_bash::LANGUAGE.into(),
     };
     parser
         .set_language(&language)
@@ -247,6 +270,60 @@ pub fn command_occurrences(
         return fallback_occurrence(line);
     }
     return found;
+}
+
+/// What:
+/// Turns the commands of the PowerShell reader into the shape rules use.
+/// Why:
+/// The scanner has its own small record,
+/// and a command that reaches past the typed line is cut off here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pwshOccurrences(scanned: ScannedCommand[], line: string): CommandOccurrence[]
+/// ```
+fn pwsh_occurrences(
+    scanned: Vec<ScannedCommand>,
+    line: &str,
+) -> Vec<CommandOccurrence> {
+    let mut found: Vec<CommandOccurrence> = Vec::new();
+    for command in scanned {
+        let start: usize = command.start.min(line.len());
+        let end: usize = command.end.min(line.len());
+        if start >= end {
+            continue;
+        }
+        found.push(CommandOccurrence {
+            start,
+            end,
+            raw_start: command.raw_start.min(line.len()),
+            raw_end: command.raw_end.min(line.len()),
+            takes_variables: command.takes_variables,
+        });
+    }
+    found.sort_by_key(|occurrence| return (occurrence.start, occurrence.end));
+    found.dedup();
+    return found;
+}
+
+/// What:
+/// Whether every rule may read this line without doubt.
+/// Why:
+/// A PowerShell line that the reader could not follow runs as typed,
+/// with no rewrite and no hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function lineIsReadSafely(shell: Shell, line: string): boolean
+/// ```
+pub fn line_is_read_safely(
+    shell: Shell,
+    line: &str,
+) -> bool {
+    if shell != Shell::Pwsh {
+        return true;
+    }
+    return scan_pwsh_line(line).is_some();
 }
 
 /// What:

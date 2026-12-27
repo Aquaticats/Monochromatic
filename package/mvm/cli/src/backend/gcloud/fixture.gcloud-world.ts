@@ -216,6 +216,7 @@ export type GcloudWorld = {
   readonly diskUpdateFails?: string;
   readonly holdAfter?: string;
   readonly holdBefore?: string;
+  readonly lostAnswerAfterOnce?: string;
   readonly signalledOnce?: string;
   readonly attachedDiskNames?: readonly string[];
   readonly acceleratorTypes?: readonly string[];
@@ -225,6 +226,7 @@ export type GcloudWorld = {
     readonly region: string;
   }[];
   readonly snapshotDeleteFails?: string;
+  readonly snapshotDeleteNotFoundWhenAbsent?: boolean;
   readonly snapshotFails?: string;
   readonly snapshots?: readonly { readonly name: string }[];
   readonly spotCapacityZones?: readonly string[];
