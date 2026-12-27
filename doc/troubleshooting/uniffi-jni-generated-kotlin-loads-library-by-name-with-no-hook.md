@@ -60,6 +60,15 @@ so the app itself was never affected by the host test's multiple copies.
 The Robolectric-only `loadPlayerLibrary()` now loads one copy per class loader too,
 because the JVM links each native method into whichever loaded copy comes first by path,
 and from 2026-12-23 each copy holds its own `UNIFFI_SCAFFOLDING` state set by `initialize()`.
+On 2026-12-27 a rented machine ran `:app:testDebugUnitTest` at the revision `rust-catalog.toml` pins
+with the one-copy loader:
+2734 tests (including the new `PlayerLibraryLoadsOneCopyTest` and a temporary proof case) completed with 14 skipped,
+and the only failure was the temporary proof case's own reflection helper;
+every app test,
+including the permanent copy guard,
+passed.
+A direct old-loader run that prints `Scaffolding not initialized` was not captured before the time limit;
+the proof helper's reflection on the Robolectric class loader failed to find the native library map.
 The history below records the fork and the checks made on 2026-12-20 and 2026-12-21.
 
 ## Symptom
