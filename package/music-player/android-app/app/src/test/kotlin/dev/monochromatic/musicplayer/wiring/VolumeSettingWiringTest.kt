@@ -164,7 +164,7 @@ class VolumeSettingWiringTest {
         showHost()
         composeTestRule.openSettings()
         composeTestRule.onNodeWithText("40%").assertExists()
-        assertEquals(gainOfAppVolume(40), engine.lastVolume, 0f)
+        assertEquals(40, SessionStore.loadAppVolumePercent(context))
     }
 
     /** A tap in the first 12 dp of the slider sets zero percent and shows it is silent. */
