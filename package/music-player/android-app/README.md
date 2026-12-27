@@ -1558,7 +1558,8 @@ The row moves whole:
 its box,
 its fill,
 its state layers,
-its ring and its tap target go with its text,
+its ring,
+its divider line and its tap target go with its text,
 so a title is never drawn inside its neighbour's row and a tap on a title always hits its own row.
 Which row hops is decided by its **text** (D130):
 the strip is as tall as the gap between the band's bottom edge and the crossing row's highest text,
@@ -1619,6 +1620,9 @@ field,
 field rows and reset button are numbered the same way),
 and `theLicensesListHopsTheBlockTheBandCuts` for the Licenses list
 ([`LicensesPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LicensesPage.kt)).
+`theTemplateEditorFieldDividerFollowsItsRow` and `theTemplateEditorPreviewDividerFollowsItsRow`
+pin the editor's row dividers to their rows,
+and the track menu's group dividers and the alphabet rail's section hairlines take the same row offset.
 The message without tracks is covered by `theMessageHopsTheHinge` in `PlayerWithoutTracksWiringTest`.
 The feedback overlay
 ([`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt)),
@@ -1626,7 +1630,7 @@ and the track menu
 ([`TrackMenuPopup.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackMenuPopup.kt)),
 move their text out of the band too,
 but no case renders either of them in a band:
-the class holds six cases,
+the class holds eight cases,
 and none of them draws the overlay or the menu.
 The menu draws in a popup window of its own,
 so the band is first said in that window's pixels

@@ -488,7 +488,9 @@ fun templateEditor(
                     )
                 }
                 HorizontalDivider(
-                    modifier = Modifier.testTag(templateEditorPreviewDividerTag(index = index)),
+                    modifier = Modifier
+                        .tabletopRowOffset(child = child, hop = hop)
+                        .testTag(templateEditorPreviewDividerTag(index = index)),
                     thickness = DESTINATION_HAIRLINE,
                     color = MaterialTheme.colorScheme.outlineVariant,
                 )
@@ -547,7 +549,9 @@ fun templateEditor(
                     )
                 }
                 HorizontalDivider(
-                    modifier = Modifier.testTag(templateEditorFieldDividerTag(index = index)),
+                    modifier = Modifier
+                        .tabletopRowOffset(child = child, hop = hop)
+                        .testTag(templateEditorFieldDividerTag(index = index)),
                     thickness = DESTINATION_HAIRLINE,
                     color = MaterialTheme.colorScheme.outlineVariant,
                 )
