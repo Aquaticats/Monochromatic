@@ -234,11 +234,15 @@ export async function runOnHost({
     throw new Error('no runtime folder can hold SSH message files: set XDG_RUNTIME_DIR to an absolute path',);
   }
   /**
+   Runtime folder narrowed for the closures below.
+   */
+  const folderPath: string = folder;
+  /**
    Socket of the kept connection.
    */
   const socket = await hostSocketPath({
     alias,
-    folder,
+    folderPath,
   },);
   /**
    Options of this call: it only travels the kept connection.
@@ -258,7 +262,7 @@ export async function runOnHost({
         ...words,
       ],
       deadlineMs,
-      folder,
+      folderPath,
       ...(input === undefined ? {} : { input, }),
       ...(signal === undefined ? {} : { signal, }),
     },);
@@ -274,7 +278,7 @@ export async function runOnHost({
     return await openHostConnection({
       alias,
       deadlineMs,
-      folder,
+      folderPath,
       ...(signal === undefined ? {} : { signal, }),
       socket,
     },);
@@ -306,7 +310,7 @@ export async function runOnHost({
       rl.warn(`the kept SSH connection to host ${alias} broke, so mvm dropped it for the next call to make again`,);
       await dropKeptConnection({
         alias,
-        folder,
+        folderPath,
         socket,
       },);
       throw new HostConnectionBrokeError({ alias, },);
@@ -344,7 +348,7 @@ export async function runOnHost({
     rl.warn(`the kept SSH connection to host ${alias} no longer answered, so mvm dropped it and made it again once`,);
     await dropKeptConnection({
       alias,
-      folder,
+      folderPath,
       socket,
     },);
     /**
@@ -380,7 +384,7 @@ export async function runOnHost({
     rl.warn(`the kept SSH connection to host ${alias} broke, so mvm dropped it for the next call to make again`,);
     await dropKeptConnection({
       alias,
-      folder,
+      folderPath,
       socket,
     },);
     throw new HostConnectionBrokeError({ alias, },);
