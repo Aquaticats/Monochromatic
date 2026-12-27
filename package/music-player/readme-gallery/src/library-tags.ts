@@ -1,8 +1,7 @@
-/* oxlint-disable eslint/no-magic-numbers -- PNG format bytes, colour channels and ReplayGain arithmetic are the
-   format's own constants, not settings. */
+/* oxlint-disable eslint/no-magic-numbers -- ReplayGain arithmetic uses the format's own constants. */
 /**
- The tags every invented gallery song carries for the File details dialog, plus the short lyric and the embedded cover
- of the one song whose details the gallery shows.
+ The tags every invented gallery song carries for the File details dialog, plus the short lyric of the one song whose
+ details the gallery shows.
 
  Everything here is invented: the label is fictional, the web address uses `example.org`, the ISRC uses the
  placeholder `XX` country code, and the ReplayGain levels are derived from the true peak the tone already has. The
@@ -19,17 +18,10 @@
  @packageDocumentation
  */
 
-import { deflateSync, } from 'node:zlib';
-
 /**
  The one song whose details the gallery shows: the playing track, `03 Paper Lanterns` of `Aster Vale/Salt Garden`.
  */
 export const FEATURED_TRACK_RELATIVE_PATH = 'Aster Vale/Salt Garden/03 Paper Lanterns.flac';
-
-/**
- Width and height in pixels of the plain invented cover picture embedded in the featured song.
- */
-export const COVER_SIZE_PX = 256;
 
 /**
  The fictional record label written into every song's Label tag.
@@ -110,6 +102,19 @@ export type ReplayGainFields = {
 };
 
 /**
+ One entry the tag writers read.
+ */
+export type TaggableEntry = {
+  readonly catalogueIndex: number;
+  readonly folderSegments: readonly string[];
+  readonly relativePath: string;
+  readonly title: string;
+  readonly trackNumber: number;
+  readonly trackTotal: number;
+  readonly truePeakDb: number;
+};
+
+/**
  Tells whether an entry is the one song whose details the gallery shows.
 
  @param entry - the gallery entry
@@ -134,25 +139,27 @@ export function isFeaturedEntry(entry: { readonly relativePath: string },): bool
 
  @example
  ```ts
- titleWithoutNumber('03 Paper Lanterns'); // 'Paper Lanterns'
+ titleWithoutNumber('03 Paper Lanterns');
  ```
  */
 export function titleWithoutNumber(title: string,): string {
   /**
-   Where the space after a two-digit track number sits, or -1 when the title has none.
+   Where the space after a two-digit track number sits.
    */
   const space = title.indexOf(' ',);
   if (space !== 2)
     return title;
   /**
-   Character codes of the two leading digits.
+   Code point of the first leading character.
    */
-  const first = title.charCodeAt(0,);
+  const first = title.codePointAt(0,) ?? 0;
   /**
-   Second leading character code.
+   Code point of the second leading character.
    */
-  const second = title.charCodeAt(1,);
-  if ((first < 48) || (first > 57) || (second < 48) || (second > 57))
+  const second = title.codePointAt(1,) ?? 0;
+  if ((first < 48) || (first > 57)
+    || (second < 48)
+    || (second > 57))
     return title;
   return title.slice(space + 1,);
 }
@@ -171,11 +178,21 @@ export function titleWithoutNumber(title: string,): string {
  */
 export function artistAndAlbum(
   entry: { readonly folderSegments: readonly string[] },
-): { readonly album: string; readonly artist: string } {
-  if (entry.folderSegments.length === 0)
-    return { album: INVENTED_LOOSE_ALBUM, artist: INVENTED_LOOSE_ARTIST };
+): {
+  readonly album: string;
+  readonly artist: string
+} {
+  if (entry.folderSegments
+    .length
+    === 0)
+    return {
+      album: INVENTED_LOOSE_ALBUM,
+      artist: INVENTED_LOOSE_ARTIST
+    };
   return {
-    album: entry.folderSegments.at(-1,) ?? INVENTED_LOOSE_ALBUM,
+    album: entry.folderSegments
+      .at(-1,)
+      ?? INVENTED_LOOSE_ALBUM,
     artist: entry.folderSegments[0] ?? INVENTED_LOOSE_ARTIST,
   };
 }
@@ -189,11 +206,14 @@ export function artistAndAlbum(
 
  @example
  ```ts
- addressOf(entry); // 'https://example.org/invented/Aster%20Vale/Salt%20Garden/Paper%20Lanterns'
+ addressOf(entry);
  ```
  */
 export function addressOf(
-  entry: { readonly folderSegments: readonly string[]; readonly title: string },
+  entry: {
+    readonly folderSegments: readonly string[];
+    readonly title: string
+  },
 ): string {
   /**
    Encoded pieces of the address path: folder names then the title without its number.
@@ -216,7 +236,7 @@ export function addressOf(
 
  @example
  ```ts
- isrcOf({ ...entry, catalogueIndex: 0 }); // 'XX-000-24-00001'
+ isrcOf({ ...entry, catalogueIndex: 0 });
  ```
  */
 export function isrcOf(entry: { readonly catalogueIndex: number },): string {
@@ -224,7 +244,10 @@ export function isrcOf(entry: { readonly catalogueIndex: number },): string {
    Five-digit sequence within the invented catalogue.
    */
   const sequence = String(entry.catalogueIndex + 1,)
-    .padStart(5, '0',);
+    .padStart(
+    5,
+    '0',
+    );
   return `${INVENTED_ISRC_COUNTRY}-${INVENTED_ISRC_REGISTRANT}-${INVENTED_ISRC_YEAR}-${sequence}`;
 }
 
@@ -234,17 +257,15 @@ export function isrcOf(entry: { readonly catalogueIndex: number },): string {
  @param db - peak in decibels
 
  @returns linear peak with six decimals
-
- @example
- ```ts
- linearPeak(-6); // '0.501187'
- ```
  */
 function linearPeak(db: number,): string {
   /**
    Linear amplitude of the decibel value, capped one step below full scale.
    */
-  const peak = Math.min(0.999999, 10 ** (db / 20),);
+  const peak = Math.min(
+    0.999999,
+    10 ** (db / 20),
+  );
   return peak.toFixed(6,);
 }
 
@@ -257,13 +278,16 @@ function linearPeak(db: number,): string {
 
  @example
  ```ts
- replayGainOf({ truePeakDb: -3.5 }); // { trackGain: '-8.50 dB', ... }
+ replayGainOf({ truePeakDb: -3.5 });
  ```
  */
 export function replayGainOf(entry: { readonly truePeakDb: number },): ReplayGainFields {
   return {
     albumGain: `${(entry.truePeakDb - 6.5).toFixed(2,)} dB`,
-    albumPeak: linearPeak(Math.min(0, entry.truePeakDb + 1.4),),
+    albumPeak: linearPeak(Math.min(
+      0,
+      entry.truePeakDb + 1.4
+    ),),
     trackGain: `${(entry.truePeakDb - 5).toFixed(2,)} dB`,
     trackPeak: linearPeak(entry.truePeakDb,),
   };
@@ -278,24 +302,17 @@ export function replayGainOf(entry: { readonly truePeakDb: number },): ReplayGai
 
  @example
  ```ts
- tagFields(entry).some(function isTitle(field) { return field.key === 'TITLE'; });
+ tagFields(entry);
  ```
  */
-export function tagFields(
-  entry: {
-    readonly catalogueIndex: number;
-    readonly folderSegments: readonly string[];
-    readonly relativePath: string;
-    readonly title: string;
-    readonly trackNumber: number;
-    readonly trackTotal: number;
-    readonly truePeakDb: number;
-  },
-): readonly TagField[] {
+export function tagFields(entry: TaggableEntry,): readonly TagField[] {
   /**
    The artist and album the entry's folder path gives it.
    */
-  const { album, artist, } = artistAndAlbum(entry,);
+  const {
+    album,
+    artist,
+  } = artistAndAlbum(entry,);
   /**
    The displayed title without its album track number.
    */
@@ -305,303 +322,166 @@ export function tagFields(
    */
   const gain = replayGainOf(entry,);
   /**
-   The base fields every song carries.
+   Base fields every song carries, as key and value pairs.
    */
-  const fields: TagField[] = [
-    { key: 'TITLE', value: title, },
-    { key: 'ARTIST', value: artist, },
-    { key: 'ALBUM', value: album, },
-    { key: 'ALBUMARTIST', value: artist, },
-    { key: 'TRACKNUMBER', value: String(entry.trackNumber,), },
-    { key: 'TRACKTOTAL', value: String(entry.trackTotal,), },
-    { key: 'DISCNUMBER', value: '1', },
-    { key: 'DISCTOTAL', value: '1', },
-    { key: 'DATE', value: INVENTED_DATE, },
-    { key: 'GENRE', value: INVENTED_GENRE, },
-    { key: 'COMPOSER', value: artist, },
-    { key: 'LABEL', value: INVENTED_LABEL, },
-    { key: 'COMMENT', value: INVENTED_COMMENT, },
-    { key: 'URL', value: addressOf(entry,), },
-    { key: 'ISRC', value: isrcOf(entry,), },
-    { key: 'REPLAYGAIN_TRACK_GAIN', value: gain.trackGain, },
-    { key: 'REPLAYGAIN_TRACK_PEAK', value: gain.trackPeak, },
-    { key: 'REPLAYGAIN_ALBUM_GAIN', value: gain.albumGain, },
-    { key: 'REPLAYGAIN_ALBUM_PEAK', value: gain.albumPeak, },
+  const base: readonly (readonly [
+    string,
+    string
+  ])[] = [
+    [
+      'TITLE',
+      title
+    ],
+    [
+      'ARTIST',
+      artist
+    ],
+    [
+      'ALBUM',
+      album
+    ],
+    [
+      'ALBUMARTIST',
+      artist
+    ],
+    [
+      'TRACKNUMBER',
+      String(entry.trackNumber,)
+    ],
+    [
+      'TRACKTOTAL',
+      String(entry.trackTotal,)
+    ],
+    [
+      'DISCNUMBER',
+      '1'
+    ],
+    [
+      'DISCTOTAL',
+      '1'
+    ],
+    [
+      'DATE',
+      INVENTED_DATE
+    ],
+    [
+      'GENRE',
+      INVENTED_GENRE
+    ],
+    [
+      'COMPOSER',
+      artist
+    ],
+    [
+      'LABEL',
+      INVENTED_LABEL
+    ],
+    [
+      'COMMENT',
+      INVENTED_COMMENT
+    ],
+    [
+      'URL',
+      addressOf(entry,)
+    ],
+    [
+      'ISRC',
+      isrcOf(entry,)
+    ],
+    [
+      'REPLAYGAIN_TRACK_GAIN',
+      gain.trackGain
+    ],
+    [
+      'REPLAYGAIN_TRACK_PEAK',
+      gain.trackPeak
+    ],
+    [
+      'REPLAYGAIN_ALBUM_GAIN',
+      gain.albumGain
+    ],
+    [
+      'REPLAYGAIN_ALBUM_PEAK',
+      gain.albumPeak
+    ],
   ];
-  if (!isFeaturedEntry(entry,))
-    return fields;
-  return [
-    ...fields,
-    { key: 'TITLESORT', value: title, },
-    { key: 'ARTISTSORT', value: artist, },
-    { key: 'ALBUMSORT', value: album, },
-    { key: 'LYRICIST', value: artist, },
-    { key: 'COPYRIGHT', value: INVENTED_COMMENT, },
-    { key: 'LANGUAGE', value: 'English', },
-    { key: 'MOOD', value: 'Quiet', },
-    { key: 'LYRICS', value: FEATURED_LYRICS_LINES.join('\n',), },
-    { key: 'CHAPTER001', value: '00:00:00.000', },
-    { key: 'CHAPTER001NAME', value: 'First lantern', },
-    { key: 'CHAPTER002', value: '00:01:30.000', },
-    { key: 'CHAPTER002NAME', value: 'Harbor lights', },
-    { key: 'CHAPTER003', value: '00:03:00.000', },
-    { key: 'CHAPTER003NAME', value: 'Blue tide', },
+  /**
+   Extra fields the featured song carries beyond the base set.
+   */
+  const featured: readonly (readonly [
+    string,
+    string
+  ])[] = [
+    [
+      'TITLESORT',
+      title
+    ],
+    [
+      'ARTISTSORT',
+      artist
+    ],
+    [
+      'ALBUMSORT',
+      album
+    ],
+    [
+      'LYRICIST',
+      artist
+    ],
+    [
+      'COPYRIGHT',
+      INVENTED_COMMENT
+    ],
+    [
+      'LANGUAGE',
+      'English'
+    ],
+    [
+      'MOOD',
+      'Quiet'
+    ],
+    [
+      'LYRICS',
+      FEATURED_LYRICS_LINES.join('\n',)
+    ],
+    [
+      'CHAPTER001',
+      '00:00:00.000'
+    ],
+    [
+      'CHAPTER001NAME',
+      'First lantern'
+    ],
+    [
+      'CHAPTER002',
+      '00:01:30.000'
+    ],
+    [
+      'CHAPTER002NAME',
+      'Harbor lights'
+    ],
+    [
+      'CHAPTER003',
+      '00:03:00.000'
+    ],
+    [
+      'CHAPTER003NAME',
+      'Blue tide'
+    ],
   ];
-}
-
-/**
- How many bits one byte holds.
- */
-const BYTE_BITS = 8;
-
-/**
- Largest value of one byte.
- */
-const BYTE_MASK = 0xFF;
-
-/**
- The CRC-32 polynomial reflected, used by PNG chunks.
- */
-const CRC_POLYNOMIAL = 0xEDB88320;
-
-/**
- The starting value of a CRC-32 checksum.
- */
-const CRC_INITIAL = 0xFFFFFFFF;
-
-/**
- Length in bytes of a PNG chunk's length, type and CRC fields outside its data.
- */
-const PNG_CHUNK_OVERHEAD = 12;
-
-/**
- Number of bytes in one RGB pixel.
- */
-const RGB_CHANNELS = 3;
-
-/**
- Filter byte at the start of each PNG scanline.
- */
-const PNG_FILTER_NONE = 0;
-
-/**
- Byte value of a chunk length or CRC, big-endian.
- */
-const PNG_LENGTH_BYTES = 4;
-
-/**
- Bytes of the PNG signature.
- */
-const PNG_SIGNATURE = [
-  0x89,
-  0x50,
-  0x4E,
-  0x47,
-  0x0D,
-  0x0A,
-  0x1A,
-  0x0A,
-] as const;
-
-/**
- The plain invented cover's background colour, the gallery's own default accent.
- */
-const COVER_BACKGROUND = [
-  0x4E,
-  0x5E,
-  0x8B,
-] as const;
-
-/**
- The plain invented cover's inner square colour, a pale lantern-like paper tone.
- */
-const COVER_PAPER = [
-  0xF4,
-  0xE8,
-  0xCC,
-] as const;
-
-/**
- One lantern square's inset from the cover edge, in pixels.
- */
-const COVER_PAPER_INSET = 64;
-
-/**
- The CRC-32 lookup table for PNG chunks.
- */
-const CRC_TABLE = (() => {
   /**
-   Table of 256 reflected CRC-32 values.
+   The fields this entry writes.
    */
-  const table = new Uint32Array(256,);
-  for (let index = 0; index < BYTE_MASK + 1; index += 1) {
-    let value = index;
-    for (let bit = 0; bit < BYTE_BITS; bit += 1) {
-      value = (value & 1) !== 0 ? (CRC_POLYNOMIAL ^ (value >>> 1)) : (value >>> 1);
-    }
-    table[index] = value >>> 0;
-  }
-  return table;
-},);
-
-/**
- CRC-32 of a byte string, as PNG chunks store.
-
- @param bytes - bytes to checksum
-
- @returns the checksum
-
- @example
- ```ts
- crc32(new TextEncoder().encode('IEND'));
- ```
- */
-function crc32(bytes: Uint8Array,): number {
-  let crc = CRC_INITIAL;
-  for (const byte of bytes) {
-    /**
-     The table entry the current byte selects.
-     */
-    const entry = CRC_TABLE[(crc ^ byte) & BYTE_MASK] ?? 0;
-    crc = entry ^ (crc >>> BYTE_BITS);
-  }
-  return (crc ^ CRC_INITIAL) >>> 0;
-}
-
-/**
- Writes one PNG chunk: length, type, data and CRC.
-
- @param type - four-character chunk type
-
- @param data - chunk payload
-
- @returns the encoded chunk
-
- @example
- ```ts
- chunk('IEND', new Uint8Array());
- ```
- */
-function pngChunk(type: string, data: Uint8Array,): Uint8Array {
-  /**
-   Four-byte type tag.
-   */
-  const typeBytes = new TextEncoder()
-    .encode(type,);
-  /**
-   The finished chunk.
-   */
-  const out = new Uint8Array(PNG_CHUNK_OVERHEAD + data.length,);
-  /**
-   Big-endian writer for length and CRC.
-   */
-  const view = new DataView(out.buffer,);
-  view.setUint32(0, data.length,);
-  out.set(typeBytes, PNG_LENGTH_BYTES,);
-  out.set(data, PNG_LENGTH_BYTES + PNG_LENGTH_BYTES,);
-  view.setUint32(
-    PNG_LENGTH_BYTES + PNG_LENGTH_BYTES + data.length,
-    crc32(out.subarray(PNG_LENGTH_BYTES, PNG_LENGTH_BYTES + PNG_LENGTH_BYTES + data.length,),),
-  );
-  return out;
-}
-
-/**
- Concatenates byte arrays in order.
-
- @param pieces - byte arrays to join
-
- @returns one byte array holding each piece in turn
-
- @example
- ```ts
- joinBytes([new Uint8Array([1]), new Uint8Array([2])]);
- ```
- */
-function joinBytes(pieces: readonly Uint8Array[],): Uint8Array {
-  /**
-   Total byte count of the joined array.
-   */
-  const total = pieces.reduce(function sumOf(length, piece,) {
-    return length + piece.length;
-  }, 0,);
-  /**
-   The joined array.
-   */
-  const out = new Uint8Array(total,);
-  let offset = 0;
-  for (const piece of pieces) {
-    out.set(piece, offset,);
-    offset += piece.length;
-  }
-  return out;
-}
-
-/**
- A plain invented PNG cover picture: a pale square on the gallery's indigo background.
-
- @returns the PNG file bytes
-
- @example
- ```ts
- coverPngBytes().subarray(0, 4); // the PNG signature
- ```
- */
-export function coverPngBytes(): Uint8Array {
-  /**
-   Bytes in one unfiltered RGB scanline: the filter byte and the pixels.
-   */
-  const scanlineLength = 1 + (COVER_SIZE_PX * RGB_CHANNELS);
-  /**
-   Raw unfiltered scanlines of the picture.
-   */
-  const raw = new Uint8Array(scanlineLength * COVER_SIZE_PX,);
-  for (let y = 0; y < COVER_SIZE_PX; y += 1) {
-    /**
-     Offset of this scanline's filter byte.
-     */
-    const row = y * scanlineLength;
-    raw[row] = PNG_FILTER_NONE;
-    for (let x = 0; x < COVER_SIZE_PX; x += 1) {
-      /**
-       Whether the pixel falls inside the inset paper square.
-       */
-      const inside = (x >= COVER_PAPER_INSET) && (x < COVER_SIZE_PX - COVER_PAPER_INSET)
-        && (y >= COVER_PAPER_INSET) && (y < COVER_SIZE_PX - COVER_PAPER_INSET);
-      /**
-       RGB channels of the pixel.
-       */
-      const colour = inside ? COVER_PAPER : COVER_BACKGROUND;
-      /**
-       Offset of the pixel's red channel.
-       */
-      const pixel = row + 1 + (x * RGB_CHANNELS);
-      raw[pixel] = colour[0] ?? 0;
-      raw[pixel + 1] = colour[1] ?? 0;
-      raw[pixel + 2] = colour[2] ?? 0;
-    }
-  }
-  /**
-   Big-endian PNG header: width, height, bit depth 8, RGB colour type 2, and no interlace.
-   */
-  const header = new Uint8Array(13,);
-  /**
-   Big-endian writer for the header fields.
-   */
-  const headerView = new DataView(header.buffer,);
-  headerView.setUint32(0, COVER_SIZE_PX,);
-  headerView.setUint32(4, COVER_SIZE_PX,);
-  header[8] = 8;
-  header[9] = 2;
-  header[10] = 0;
-  header[11] = 0;
-  header[12] = 0;
-  return joinBytes([
-    new Uint8Array(PNG_SIGNATURE,),
-    pngChunk('IHDR', header,),
-    pngChunk('IDAT', new Uint8Array(deflateSync(raw,),),),
-    pngChunk('IEND', new Uint8Array(),),
-  ],);
+  const rows = isFeaturedEntry(entry,) ? [
+    ...base,
+    ...featured,
+  ] : base;
+  return rows.map(function toField([key, value,],): TagField {
+    return {
+      key,
+      value,
+    };
+  },);
 }
 
 /**
@@ -613,12 +493,10 @@ export function coverPngBytes(): Uint8Array {
 
  @example
  ```ts
- metadataArguments(entry).slice(0, 2); // ['-metadata', 'TITLE=Open Window']
+ metadataArguments(entry);
  ```
  */
-export function metadataArguments(
-  entry: Parameters<typeof tagFields>[0],
-): readonly string[] {
+export function metadataArguments(entry: TaggableEntry,): readonly string[] {
   return tagFields(entry,)
     .flatMap(function argumentsOf(field,) {
       return [

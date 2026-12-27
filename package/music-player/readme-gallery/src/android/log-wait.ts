@@ -1,12 +1,11 @@
 /**
- Waits for one of several logcat lines the app writes, so an Android capture can wait for a dialog that logs one line
- when its facts are ready and another while a slow drive is being read.
+ Waits for one logcat line the app writes, so an Android capture can wait for a dialog's facts before taking a picture.
 
  @example
  ```ts
- import { waitForAnyLog, } from './log-wait.ts';
+ import { waitForLog, } from './log-wait.ts';
 
- await waitForAnyLog({ adb, markers: ['file details shown', 'file details reading'], sessionLabel: 'fold-cover-light', timeoutMs: 180_000, },);
+ await waitForLog({ adb, marker: 'file details shown', sessionLabel: 'fold-cover-light', timeoutMs: 180_000, },);
  ```
 
  @packageDocumentation
@@ -27,32 +26,32 @@ import { LABEL_POLL_MS, } from './paths.ts';
 const LOG_TAIL_LINES = 20;
 
 /**
- Waits for any one of several lines the app writes to logcat.
+ Waits for one line the app writes to logcat.
 
  @param adb - the target that reaches the emulator
 
- @param markers - texts any line of the log may hold
+ @param marker - text the log line must hold
 
  @param sessionLabel - the session's label, which a failure names
 
  @param timeoutMs - how long the log is polled
 
- @throws CheckFailureError when none of the lines arrives in time
+ @throws CheckFailureError when the line does not arrive in time
 
  @example
  ```ts
- await waitForAnyLog({ adb, markers: ['file details shown', 'file details reading'], sessionLabel: 'fold-cover-light', timeoutMs: 180_000, },);
+ await waitForLog({ adb, marker: 'file details shown', sessionLabel: 'fold-cover-light', timeoutMs: 180_000, },);
  ```
  */
-export async function waitForAnyLog(
+export async function waitForLog(
   {
     adb,
-    markers,
+    marker,
     sessionLabel,
     timeoutMs,
   }: {
     readonly adb: AdbTarget;
-    readonly markers: readonly string[];
+    readonly marker: string;
     readonly sessionLabel: string;
     readonly timeoutMs: number;
   },
@@ -60,26 +59,25 @@ export async function waitForAnyLog(
   /**
    The last log read, quoted in a timeout message.
    */
-  let log = '';
+  const latest = { text: '', };
   /**
-   One look at the guest's logcat for any marker.
+   One look at the guest's logcat for the marker.
 
-   @returns whether one marker is there
+   @returns whether the marker is there
    */
   async function look(): Promise<boolean> {
-    log = await adbShell({
+    latest.text = await adbShell({
       target: adb,
       args: [
         'logcat',
         '-d',
       ],
     },);
-    return markers.some(function matches(marker,): boolean {
-      return log.includes(marker,);
-    },);
+    return latest.text
+      .includes(marker,);
   }
   /**
-   Whether one marker arrived in time.
+   Whether the marker arrived in time.
    */
   const arrived = await pollUntilDeadline({
     timeoutMs,
@@ -89,7 +87,11 @@ export async function waitForAnyLog(
   if (arrived)
     return;
   throw new CheckFailureError(
-    `session ${sessionLabel}: logcat held none of "${markers.join('", "',)}" within ${String(timeoutMs,)} ms; its `
-      + `last lines:\n${log.split('\n',).slice(-LOG_TAIL_LINES,).join('\n',)}`,
+    `session ${sessionLabel}: logcat held no "${marker}" within ${String(timeoutMs,)} ms; its last lines:\n${
+      latest.text
+        .split('\n',)
+        .slice(-LOG_TAIL_LINES,)
+        .join('\n',)
+    }`,
   );
 }

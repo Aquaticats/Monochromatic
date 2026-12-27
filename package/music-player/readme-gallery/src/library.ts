@@ -18,7 +18,6 @@
 
 import {
   mkdir,
-  unlink,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -27,7 +26,6 @@ import {
   join,
 } from 'node:path';
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   logger,
   tagged,
@@ -41,8 +39,8 @@ import {
   LOOSE_LIBRARY_DIRECTORY,
 } from './capture-run.ts';
 import { galleryPaths, } from './gallery-paths.ts';
+import { coverPngBytes, } from './library-cover.ts';
 import {
-  coverPngBytes,
   isFeaturedEntry,
   metadataArguments,
 } from './library-tags.ts';
@@ -221,7 +219,9 @@ export async function buildLibrary(
   /**
    Whether any entry needs the plain invented cover picture.
    */
-  const needsCover = entries.some(isFeaturedEntry,);
+  const needsCover = entries.some(function needsFeatured(entry,): boolean {
+    return isFeaturedEntry(entry,);
+  },);
   /**
    The cover file beside the library root, outside the folder the app reads as its library.
    */
@@ -236,50 +236,41 @@ export async function buildLibrary(
     );
     await writeFile(
       coverPath,
-      coverPngBytes(),
+      await coverPngBytes(),
     );
   }
-  try {
-    for (const entry of entries) {
-      /**
-       The file this entry belongs at.
-       */
-      const outputPath = join(
-        root,
-        entry.relativePath,
+  for (const entry of entries) {
+    /**
+     The file this entry belongs at.
+     */
+    const outputPath = join(
+      root,
+      entry.relativePath,
+    );
+    // oxlint-disable-next-line eslint/no-await-in-loop -- one ffmpeg at a time keeps the run a single capped job
+    await mkdir(
+      dirname(outputPath,),
+      { recursive: true, },
+    );
+    /**
+     What the encoder printed and how it ended.
+     */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- one ffmpeg at a time keeps the run a single capped job
+    const result = await runCommand({
+      command: tools.ffmpeg,
+      args: toneArguments({
+        entry,
+        outputPath,
+        ...needsCover && isFeaturedEntry(entry,) ? { picturePath: coverPath, } : {},
+      },),
+      timeoutMs: FFMPEG_TIMEOUT_MS,
+    },);
+    if (result.status !== 0)
+      throw new CheckFailureError(
+        `${tools.ffmpeg} failed with status ${String(result.status,)} on ${entry.relativePath}: ${result.stderr}`,
       );
-      // oxlint-disable-next-line eslint/no-await-in-loop -- one ffmpeg at a time keeps the run a single capped job
-      await mkdir(
-        dirname(outputPath,),
-        { recursive: true, },
-      );
-      /**
-       What the encoder printed and how it ended.
-       */
-      // oxlint-disable-next-line eslint/no-await-in-loop -- one ffmpeg at a time keeps the run a single capped job
-      const result = await runCommand({
-        command: tools.ffmpeg,
-        args: toneArguments({
-          entry,
-          outputPath,
-          ...needsCover && isFeaturedEntry(entry,) ? { picturePath: coverPath, } : {},
-        },),
-        timeoutMs: FFMPEG_TIMEOUT_MS,
-      },);
-      if (result.status !== 0)
-        throw new CheckFailureError(
-          `${tools.ffmpeg} failed with status ${String(result.status,)} on ${entry.relativePath}: ${result.stderr}`,
-        );
-      rl.debug(`wrote ${entry.relativePath}`,);
-      written.push(outputPath,);
-    }
-  } finally {
-    if (needsCover) {
-      await unlink(coverPath,)
-        .catch(function ignoreMissing(error: unknown,) {
-          rl.debug(`cover cleanup left ${caughtValueText(error,)}`,);
-        },);
-    }
+    rl.debug(`wrote ${entry.relativePath}`,);
+    written.push(outputPath,);
   }
   rl.info(`wrote ${String(written.length,)} tones below ${root}`,);
   return written;
@@ -333,7 +324,7 @@ export function galleryEntries(): readonly GalleryEntry[] {
       .map(function entryOf(
         track,
         index,
-      ) {
+      ): Omit<GalleryEntry, 'catalogueIndex'> {
         return {
           ...track,
           folderSegments: folder.segments,
@@ -342,7 +333,8 @@ export function galleryEntries(): readonly GalleryEntry[] {
             title: track.title,
           },),
           trackNumber: index + 1,
-          trackTotal: folder.tracks.length,
+          trackTotal: folder.tracks
+            .length,
         };
       },);
   },);
@@ -353,7 +345,7 @@ export function galleryEntries(): readonly GalleryEntry[] {
   const loose = GALLERY_LOOSE_TRACKS.map(function entryOf(
     track,
     index,
-  ) {
+  ): Omit<GalleryEntry, 'catalogueIndex'> {
     return {
       ...track,
       folderSegments: [],
@@ -369,7 +361,10 @@ export function galleryEntries(): readonly GalleryEntry[] {
   return [
     ...inFolders,
     ...loose,
-  ].map(function indexed(entry, index,) {
+  ].map(function indexed(
+    entry: Omit<GalleryEntry, 'catalogueIndex'>,
+    index,
+  ): GalleryEntry {
     return {
       ...entry,
       catalogueIndex: index,

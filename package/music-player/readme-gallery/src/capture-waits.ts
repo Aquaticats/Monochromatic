@@ -104,51 +104,19 @@ export async function waitForLog(
     readonly session: Session;
   },
 ): Promise<void> {
-  await waitForAnyLog({
-    markers: [marker,],
-    session,
-  },);
-}
-
-/**
- Waits for any one of several lines of the app's log, so a dialog that logs one line when it opens fast and another
- when it opens slow is caught in either case.
-
- @param markers - texts the log may hold; the wait ends when any one arrives
-
- @param session - the running session
-
- @throws CheckFailureError when none of the markers arrives within `LOG_WAIT_MS`
-
- @example
- ```ts
- await waitForAnyLog({ markers: ['file details shown', 'file details reading'], session, },);
- ```
- */
-export async function waitForAnyLog(
-  {
-    markers,
-    session,
-  }: {
-    readonly markers: readonly string[];
-    readonly session: Session;
-  },
-): Promise<void> {
   /**
-   One look at the log for any marker.
+   One look at the log for the marker.
 
-   @returns whether one marker is there
+   @returns whether the marker is there
    */
   async function look(): Promise<boolean> {
     return (await session.lines())
       .some(function holds(candidate,): boolean {
-        return markers.some(function matches(marker,): boolean {
-          return candidate.includes(marker,);
-        },);
+        return candidate.includes(marker,);
       },);
   }
   /**
-   Whether one marker arrived in time.
+   Whether the marker arrived in time.
    */
   const arrived = await pollUntilDeadline({
     timeoutMs: LOG_WAIT_MS,
@@ -158,9 +126,7 @@ export async function waitForAnyLog(
   if (arrived)
     return;
   throw new CheckFailureError(
-    `the log of ${session.label} held none of "${markers.join('", "',)}" within ${
-      String(LOG_WAIT_MS,)
-    } ms; its last lines:\n   ${
+    `the log of ${session.label} held no "${marker}" within ${String(LOG_WAIT_MS,)} ms; its last lines:\n   ${
       (await session.lines()).slice(-LOG_TAIL_LINES,)
         .join('\n   ',)
     }`,

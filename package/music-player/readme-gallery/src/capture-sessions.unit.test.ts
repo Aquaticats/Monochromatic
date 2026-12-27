@@ -262,13 +262,12 @@ await describe({
           },
         },),
         it({
-          name: 'waits for either File details log line, scrolls down for a second picture and dismisses the dialog',
+          name: 'waits for the File details shown line, scrolls down for a second picture and dismisses the dialog',
           fn: async () => {
             const steps = twoPaneSteps();
             const logged = steps.findIndex(function isDetailsWait(step,) {
-              return (step.does === 'waitForAnyLog')
-                && step.markers.includes('file details shown',)
-                && step.markers.includes('file details reading',);
+              return (step.does === 'waitForLog')
+                && (step.marker === 'file details shown');
             },);
             const firstShot = steps.findIndex(function isDetails(step,) {
               return (step.does === 'shot') && (step.view === 'details');

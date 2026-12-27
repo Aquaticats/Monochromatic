@@ -14,10 +14,7 @@
  @packageDocumentation
  */
 
-import {
-  FILE_DETAILS_MARKER,
-  FILE_DETAILS_READING_MARKER,
-} from '../capture-plan.ts';
+import { FILE_DETAILS_MARKER, } from '../capture-plan.ts';
 import {
   DECK_PAUSE,
   DECK_PLAY,
@@ -45,8 +42,8 @@ const CLOSE_DETAILS = 'Close';
 
 /**
  Hold the playing row and select File details by its text, which can include a true peak after the action name.
- Wait for the dialog's Close button and for the log line that says it opened with its facts or is reading a slow
- drive, capture the facts, scroll the list down, capture its later groups, then tap Close to return to the library.
+ Wait for the dialog's Close button and for the log line that says it opened with its facts, capture the facts, scroll
+ the list down, capture its later groups, then tap Close to return to the library.
 
  Copy filename has no step set here because Android shows no message when a clipboard write succeeds: the row's only
  message is its failure, which the inventory records as an error state the gallery does not show.
@@ -83,11 +80,8 @@ export function detailsSteps(): readonly AndroidStep[] {
       timeoutMs: LABEL_WAIT_MS,
     },
     {
-      does: 'waitForAnyLog',
-      markers: [
-        FILE_DETAILS_MARKER,
-        FILE_DETAILS_READING_MARKER,
-      ],
+      does: 'waitForLog',
+      marker: FILE_DETAILS_MARKER,
       timeoutMs: LABEL_WAIT_MS,
     },
     {

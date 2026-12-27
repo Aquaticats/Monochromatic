@@ -304,18 +304,12 @@ export const MODE_SHUFFLE_ALL = 3;
 export const FEEDBACK_SHOWN_MARKER = 'feedback message shown in the window';
 
 /**
- The line the app writes when the File details dialog opens and every fact is already there. Producer:
+ The line the app writes when the File details dialog opens with every fact already there. Producer:
  `package/music-player/desktop-app/src/ui_file_details.rs`, the `tracing::info!` call in `show_details` whose
- message is this string.
+ message is this string. A slow drive logs `file details reading` first; captures wait for this line only so a picture
+ never shows the reading state.
  */
 export const FILE_DETAILS_MARKER = 'file details shown';
-
-/**
- The line the app writes when the File details dialog opens tall because a slow drive has not answered yet.
- Producer: `package/music-player/desktop-app/src/ui_file_details.rs`, the `tracing::info!` call in `show_details`
- whose message is this string.
- */
-export const FILE_DETAILS_READING_MARKER = 'file details reading';
 
 /**
  The states a capture waits for before it shoots, each one a condition on the app's own `ui_state` lines.

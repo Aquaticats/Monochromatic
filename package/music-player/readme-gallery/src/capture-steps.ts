@@ -43,16 +43,6 @@ export type CaptureStep =
       readonly marker: string;
     }
     | {
-      /**
-       Waits for any one of several log lines, such as the two lines a dialog writes when it opens fast or slow.
-       */
-      readonly does: 'waitForAnyLog';
-      /**
-       Texts the app's log may hold; the wait ends when any arrives.
-       */
-      readonly markers: readonly string[];
-    }
-    | {
       readonly does: 'chord';
       readonly key: string;
       readonly mods: readonly string[];

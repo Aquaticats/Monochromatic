@@ -15,10 +15,9 @@ import {
   galleryEntries,
   looseOnlyEntries,
 } from './library.ts';
+import { COVER_SIZE_PX, coverPngBytes, } from './library-cover.ts';
 import {
   addressOf,
-  COVER_SIZE_PX,
-  coverPngBytes,
   FEATURED_LYRICS_LINES,
   FEATURED_TRACK_RELATIVE_PATH,
   INVENTED_COMMENT,
@@ -124,7 +123,9 @@ await describe({
           name: 'gives the featured song the extra tags, four lyric lines and every folder song its own number',
           fn: async () => {
             const entries = galleryEntries();
-            const featured = entries.find(isFeaturedEntry,);
+            const featured = entries.find(function isFeatured(entry,): boolean {
+              return isFeaturedEntry(entry,);
+            },);
             expect(featured,).toBeDefined();
             if (featured === undefined)
               return;
@@ -173,13 +174,13 @@ await describe({
         it({
           name: 'writes a square PNG signature, header and end chunk',
           fn: async () => {
-            const png = coverPngBytes();
+            const png = await coverPngBytes();
             expect([...png.subarray(0, 8),],).toEqual([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,],);
             expect(COVER_SIZE_PX,).toBeGreaterThan(0,);
             const view = new DataView(png.buffer, png.byteOffset, png.byteLength);
             expect(view.getUint32(16,),).toBe(COVER_SIZE_PX,);
             expect(view.getUint32(20,),).toBe(COVER_SIZE_PX,);
-            const endType = String.fromCharCode(...png.subarray(-8, -4),);
+            const endType = String.fromCodePoint(...png.subarray(-8, -4),);
             expect(endType,).toBe('IEND',);
           },
         },),
