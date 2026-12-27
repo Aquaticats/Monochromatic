@@ -346,8 +346,3 @@ fn a_hundred_songs_of_one_folder_ask_its_parent_once() {
         );
     }
 }
-
-#[test]
-fn planted_failure_on_the_first_leg() {
-    panic!("planted failure in package/disk-stored-names/core-rust for the first leg");
-}
