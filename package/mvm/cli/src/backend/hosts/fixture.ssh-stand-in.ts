@@ -2635,12 +2635,6 @@ async function runWindowsGuestInner({
   if (inner.includes('# mvm-windows-pull')) {
     if ((world.windowsPullSessionFailures ?? 0) > 0) {
       /**
-       Alias this call reaches.
-       */
-      const alias = process.env
-        .MVM_FAKE_HOST_ALIAS
-        ?? '';
-      /**
        File counting pull sessions this stand-in failed before opening.
        */
       const failureFile = join(

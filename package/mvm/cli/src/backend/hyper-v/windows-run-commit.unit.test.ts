@@ -446,7 +446,8 @@ await describe({
          Bytes the push writes.
          */
         const bytes = windowsRunCommitScriptBytes(text,);
-        expect([...bytes.subarray(0, 3,),],).toEqual([0xef, 0xbb, 0xbf,],);
+        expect(bytes.subarray(0, 3,)
+          .equals(Buffer.from('\uFEFF', 'utf8',),),).toBe(true,);
         expect(bytes.subarray(3,)
           .equals(Buffer.from(text, 'utf8',),),).toBe(true,);
       },
@@ -807,7 +808,8 @@ await describe({
           const pushedBytes = await readFile(
             join(world.state, HOST_ALIAS, 'hyperv-guest', 'C', 'c.ps1',),
           );
-          expect([...pushedBytes.subarray(0, 3,),],).toEqual([0xef, 0xbb, 0xbf,],);
+          expect(pushedBytes.subarray(0, 3,)
+            .equals(Buffer.from('\uFEFF', 'utf8',),),).toBe(true,);
           expect(await readFile(
             join(world.state, HOST_ALIAS, 'pull-session-failures.txt',),
             'utf8',
