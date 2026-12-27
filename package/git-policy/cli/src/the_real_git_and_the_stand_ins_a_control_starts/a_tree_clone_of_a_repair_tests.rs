@@ -573,7 +573,7 @@ fn probe_open_files_peak_of_several_clones() {
     }
     stop.store(true, std::sync::atomic::Ordering::SeqCst);
     sampler.join().expect("sampler");
-    println!(
+    panic!(
         "PROBE open files peak with four clones: {}",
         peak.load(std::sync::atomic::Ordering::SeqCst)
     );
@@ -612,10 +612,9 @@ fn probe_open_files_clone_under_low_limit() {
     );
     drop(filled_gaps);
     restore_limit(before);
-    println!(
+    panic!(
         "PROBE clone under room {room}: {:?}",
         made.as_ref().map(|c| c.made).map_err(|e| e.as_str())
     );
-    assert!(made.is_ok(), "clone under low limit: {made:?}");
     remove(root.as_path());
 }
