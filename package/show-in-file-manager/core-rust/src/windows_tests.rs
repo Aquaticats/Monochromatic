@@ -366,10 +366,12 @@ fn wait_for_selection(
             return Ok(selected);
         }
         if Instant::now() >= deadline {
-            let new_windows: usize = windows
-                .iter()
-                .filter(|window| !baseline.contains(&window.handle))
-                .count();
+            let mut new_windows: usize = 0;
+            for window in &windows {
+                if !baseline.contains(&window.handle) {
+                    new_windows += 1;
+                }
+            }
             return Err(format!(
                 "no new Explorer window selected {expected}; new_windows={new_windows} seen selection={selected:?}"
             ));
