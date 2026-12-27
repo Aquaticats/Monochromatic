@@ -521,9 +521,6 @@ fn run_worker(shared: Arc<SweepShared>) {
         // ```ts
         // const turn = await turns.take();
         // ```
-        if !shared.quiet {
-            thread::sleep(Duration::from_millis(300));
-        }
         let mut turn = paced_reads::read_in_turn(shared.sweeps.turns.take(shared.number));
         // Waiting can take long enough for a newer sweep to start.
         if shared.sweeps.taken.taken_over(shared.generation) {

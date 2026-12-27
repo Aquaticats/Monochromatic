@@ -97,7 +97,7 @@ impl ReaderCount {
         // Why:      Without any reader nothing would ever be measured.
         return ReaderCount {
             most: most.max(1),
-            kept: 3.min(most.max(1)),
+            kept: 1,
             rate: 0.0,
             trial: Trial::Kept,
             doubling: true,
