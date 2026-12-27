@@ -113,6 +113,20 @@ Being worked on:
 - **`deepmerge-ts` 9 brought about 110 lines that no test of `deepmerge-ts.fuzz` runs**:
   2,081 of 2,193 since 2026-12-27,
   against 1,768 of 1,775 for version 8.
+- **`main` is red for what other sessions landed in the night of 2026-12-27**
+  (run 52079189344),
+  and each session has its list:
+  - `package/chromapm/cli`:
+    formatting,
+    one file over the line limit,
+    the test of the four shadow READMEs,
+    and the verb `allow` in `package/wg/cli-quicker-exempt`;
+  - `package/duplicate-prose/cli`:
+    a test that reads the repository's real settings;
+  - `package/podman-shadow/cli`:
+    one missing comment,
+    and `proc-macro2` 1.0.112,
+    which the age rule for dependencies refuses until 17:43 UTC that day.
 - **No test is known to turn `main` red now and then** since 2026-12-27.
 
 ## Main is red and does not say why
