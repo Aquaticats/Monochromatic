@@ -1552,8 +1552,7 @@ See [what every shadow tool does the same way](../../../doc/misc/what-every-shad
 
 ### No test reads or writes a folder of the account's own
 
-Tests of `search-shadow` never let a folder path resolve from the test process's environment,
-because that environment names the account's own folders.
+Tests of `search-shadow` never let a folder path resolve from the test process's environment.
 A test hands in its own folder for a start's name,
 or asks for a machine that gives none.
 See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#no-test-reads-or-writes-a-folder-of-the-accounts-own) for the rule and the calls tests use.
