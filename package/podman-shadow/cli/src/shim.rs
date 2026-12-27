@@ -88,7 +88,7 @@ use crate::podman_words::{
     read_command,
 };
 /// Import the checkout remembering step of a call on the person's own storage.
-use crate::remembered_call_on_the_persons_storage::remember_call_in_this_process;
+use crate::remembered_call_on_the_persons_storage::remember_call_and_say_storage_in_this_process;
 /// Import the agent refusal of account-wide system commands.
 use crate::system_commands::refusal_for_system_command;
 /// Import the runtime layout and account facts.
@@ -318,7 +318,17 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         && let Some(state) = crate::lean::pass::state_directory()
         && let Ok(current) = env::current_dir()
     {
-        let _ = remember_call_in_this_process(&state, &current, words);
+        let outcome = remember_call_and_say_storage_in_this_process(&state, &current, words);
+        if outcome.own_storage
+            && let Ok(program) = env::current_exe()
+        {
+            let _unit = crate::lean::automatic_cleaning::start_of_the_service::after_a_call_that_leaves_things(
+                &state,
+                outcome.own_storage,
+                program.as_path(),
+                std::time::SystemTime::now(),
+            );
+        }
     }
     print_notices(&notices);
     let resolved_real: PathBuf = match fs::canonicalize(&real) {
