@@ -49,6 +49,9 @@ export const WINDOWS_FIREWALL_CRATES: readonly string[] = [
  */
 export const WINDOWS_CRATE_TEST_CRATES: readonly string[] = [
   'package/async-prompt/cli',
+  // Its reader of volume prefixes and its answer to a file another program holds locked exist on Windows alone, and its
+  // releases ship Windows files.
+  'package/forbidden-strings/cli',
   'package/putting-a-hook-into-every-shell/core-rust',
 ];
 
