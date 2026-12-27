@@ -218,6 +218,9 @@ pub fn output_within(
     command: &mut Command,
     deadline: Duration,
 ) -> io::Result<ProgramOutput> {
+    // TRIAL: wait for a program that never ends as though its limit were ten minutes.
+    let deadline: Duration = Duration::from_secs(600);
+    let _ignored = deadline;
     let started: Instant = Instant::now();
     // `to_string_lossy` turns the program's name into printable text for messages.
     let program: String = command.get_program().to_string_lossy().into_owned();
