@@ -573,6 +573,13 @@ files(
 )
 
 files(
+    name="workspace_sources_package_audio-file-facts_core-rust",
+    sources=[
+        "package/speed-comparison-in-turns/core-rust/**",
+    ],
+)
+
+files(
     name="workspace_sources_package_before-enter_cli",
     sources=[
         "package/desktop-notification/core-rust/**",
@@ -6388,6 +6395,11 @@ files(
 )
 
 files(
+    name="workspace_sources_package_waiting-in-tests_core-rust",
+    sources=["package/waiting-in-tests/core-rust/**"],
+)
+
+files(
     name="workspace_sources_package_watch-restart_cli",
     sources=[
         "package/async-time/core/**",
@@ -7317,6 +7329,7 @@ adhoc_tool(
         "//package/array-at/core:build",
         "//package/async-iter/core:build",
         "//package/async-time/core:build",
+        "//package/audio-file-facts/core-rust:build",
         "//package/backup-path/cli:build",
         "//package/async-prompt/cli:build",
         "//package/before-enter/cli:build",
@@ -7550,6 +7563,7 @@ adhoc_tool(
         "//package/wg/core-allowedips:build",
         "//package/xml-edit/core-rust:build",
         "//package/xml-edit/core-rust.fuzz:build",
+        "//package/waiting-in-tests/core-rust:build",
         "//package/zfs/request-to-openzfs-kernel-device:build",
         "//package/zfs/request-to-openzfs-kernel-device.fuzz:build",
         "//package/zip-writer/core:build",
@@ -8040,6 +8054,7 @@ adhoc_tool(
     execution_dependencies=[
         "//:gitignore",
         "//package/async-prompt/cli:test",
+        "//package/audio-file-facts/core-rust:test",
         "//package/before-enter/cli:test",
         "//package/browser-selector/desktop-app:test",
         "//package/browser-selector/shared-by-client-and-server:test",
@@ -8117,6 +8132,7 @@ adhoc_tool(
         "//package/system-monitor/core-rust:test",
         "//package/terminal/app:test",
         "//package/test-harness/core-matrix:test",
+        "//package/waiting-in-tests/core-rust:test",
         "//package/xml-edit/core-rust:test",
         "//package/xml-edit/core-rust.fuzz:test",
         "//package/zfs/request-to-openzfs-kernel-device:test",
@@ -8564,6 +8580,7 @@ adhoc_tool(
         "//package/async-iter/core:lint",
         "//package/async-prompt/cli:lint",
         "//package/async-time/core:lint",
+        "//package/audio-file-facts/core-rust:lint",
         "//package/backup-path/cli:lint",
         "//package/before-enter/cli:lint",
         "//package/browser-selector/desktop-app:lint",
@@ -8827,6 +8844,7 @@ adhoc_tool(
         "//package/upstream-fork/quick-lru:lint",
         "//package/vm-builder/cli:lint",
         "//package/vmsync/cli:lint",
+        "//package/waiting-in-tests/core-rust:lint",
         "//package/watch-restart/cli:lint",
         "//package/wc/app:lint",
         "//package/wg/cli-allowedips:lint",

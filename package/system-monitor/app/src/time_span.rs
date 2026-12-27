@@ -47,12 +47,25 @@ pub fn span_text(seconds: u32) -> String {
     return parts.join(" ");
 }
 
-/// How long ago something was.
-pub fn age_text(seconds: u32) -> String {
-    if seconds == 0 {
-        return "Now".to_string();
-    }
-    return format!("{} ago", span_text(seconds));
+/// What:
+///     How long ago something was.
+///     In a frozen view it is how long before the frozen moment,
+///     because "now" goes on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ageText = ({ seconds, isFrozen }: Args): string => ...;
+/// ```
+pub fn age_text(
+    seconds: u32,
+    is_frozen: bool,
+) -> String {
+    return match (seconds, is_frozen) {
+        (0, false) => "Now".to_string(),
+        (0, true) => "When frozen".to_string(),
+        (_, false) => format!("{} ago", span_text(seconds)),
+        (_, true) => format!("{} before", span_text(seconds)),
+    };
 }
 
 /// The shortest span:

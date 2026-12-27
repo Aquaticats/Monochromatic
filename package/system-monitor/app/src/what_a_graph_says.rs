@@ -24,18 +24,6 @@ use crate::amounts::{
     unit_alike,
     written,
 };
-/// Values and places in a drawing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { down, momentUnder, sumAt, valueAt } from './drawing.ts';
-/// ```
-use crate::drawing::{
-    down,
-    moment_under,
-    sum_at,
-    value_at,
-};
 /// The state of the program.
 ///
 /// In TS you'd write (pseudocode):
@@ -43,6 +31,13 @@ use crate::drawing::{
 /// import { type Monitor } from './monitor.ts';
 /// ```
 use crate::monitor::Monitor;
+/// Where a value stands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { down } from './scale.ts';
+/// ```
+use crate::scale::down;
 /// The lines of a graph.
 ///
 /// In TS you'd write (pseudocode):
@@ -60,6 +55,17 @@ use crate::time_span::{
     age_text,
     span_text,
 };
+/// The values of the lines at a moment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { momentUnder, sumAt, valueAt } from './values_of_a_graph.ts';
+/// ```
+use crate::values_of_a_graph::{
+    moment_under,
+    sum_at,
+    value_at,
+};
 
 /// Whether a line stands on the ones before it.
 fn is_stacked(
@@ -74,7 +80,7 @@ impl Monitor {
     /// The newest moment,
     /// or `None` before the first one.
     fn newest_moment(&self) -> Option<u64> {
-        return self.history.moments().checked_sub(1);
+        return self.read.history.moments().checked_sub(1);
     }
 
     /// The value of a line at a moment with its unit.
@@ -86,7 +92,7 @@ impl Monitor {
     ) -> String {
         return match (self.shown(graph), moment) {
             (Some(lines), Some(when)) if line < lines.lines.len() => {
-                written(lines.unit, value_at(lines, &self.history, line, when))
+                written(lines.unit, value_at(lines, &self.read.history, line, when))
             }
             _ => NOTHING.to_string(),
         };
@@ -101,7 +107,7 @@ impl Monitor {
         return match (self.shown(graph), moment) {
             (Some(lines), Some(when)) => written(
                 lines.unit,
-                sum_at(lines, &self.history, lines.lines.len(), when),
+                sum_at(lines, &self.read.history, lines.lines.len(), when),
             ),
             _ => NOTHING.to_string(),
         };
@@ -141,7 +147,7 @@ impl Monitor {
         };
         let mut values: Vec<f64> = Vec::with_capacity(lines.lines.len());
         for line in 0..lines.lines.len() {
-            values.push(value_at(lines, &self.history, line, moment));
+            values.push(value_at(lines, &self.read.history, line, moment));
         }
         return values;
     }
@@ -226,9 +232,9 @@ impl Monitor {
         share: f32,
     ) -> Option<u64> {
         let lines: &Shown = self.shown(graph)?;
-        let moment: u64 = moment_under(&self.history, self.span(graph), share)?;
+        let moment: u64 = moment_under(&self.read.history, self.span(graph), share)?;
         for line in 0..lines.lines.len() {
-            if !value_at(lines, &self.history, line, moment).is_nan() {
+            if !value_at(lines, &self.read.history, line, moment).is_nan() {
                 return Some(moment);
             }
         }
@@ -244,6 +250,39 @@ impl Monitor {
         return self.moment_with_readings(graph, share).is_some();
     }
 
+    /// What:
+    ///     How many whole seconds before the newest reading the moment under the pointer was.
+    ///     `share` is 0 at the left edge and 1 at the right one.
+    /// Why:
+    ///     Graphs can show different lengths of time,
+    ///     so only the time itself says which places belong together.
+    pub fn seconds_under(
+        &self,
+        graph: i32,
+        share: f32,
+    ) -> i32 {
+        // `clamp` keeps a pointer beside the graph inside it.
+        return ((1.0 - share.clamp(0.0, 1.0)) * self.span(graph) as f32).round() as i32;
+    }
+
+    /// What:
+    ///     Where a graph shows the moment so many seconds before the newest reading,
+    ///     from 0 at the left edge to 1 at the right one,
+    ///     or -1 when that is further back than it reaches or nothing was read then.
+    pub fn share_at(
+        &self,
+        graph: i32,
+        seconds_ago: i32,
+    ) -> f32 {
+        /// What stands for no place.
+        const NOWHERE: f32 = -1.0;
+        let share: f32 = 1.0 - seconds_ago as f32 / self.span(graph) as f32;
+        if share < 0.0 || !self.has_readings_under(graph, share) {
+            return NOWHERE;
+        }
+        return share;
+    }
+
     /// How long ago the moment under the pointer was.
     /// `share` is 0 at the left edge and 1 at the right one.
     pub fn age_text_under(
@@ -251,9 +290,11 @@ impl Monitor {
         graph: i32,
         share: f32,
     ) -> String {
-        let span: u32 = self.span(graph);
-        // `clamp` keeps a pointer beside the graph inside it.
-        return age_text(((1.0 - share.clamp(0.0, 1.0)) * span as f32).round() as u32);
+        // The number is never negative, so `unsigned_abs` only changes its type.
+        return age_text(
+            self.seconds_under(graph, share).unsigned_abs(),
+            self.is_frozen(),
+        );
     }
 
     /// What:
@@ -303,18 +344,19 @@ impl Monitor {
             Some(drawing) => drawing.top,
             None => return GAP,
         };
-        let (Some(lines), Some(moment)) =
-            (self.shown(graph), moment_under(&self.history, span, share))
-        else {
+        let (Some(lines), Some(moment)) = (
+            self.shown(graph),
+            moment_under(&self.read.history, span, share),
+        ) else {
             return GAP;
         };
         if line >= lines.lines.len() {
             return GAP;
         }
         let value: f64 = if is_stacked(lines, line) {
-            sum_at(lines, &self.history, line + 1, moment)
+            sum_at(lines, &self.read.history, line + 1, moment)
         } else {
-            value_at(lines, &self.history, line, moment)
+            value_at(lines, &self.read.history, line, moment)
         };
         if value.is_nan() {
             return GAP;

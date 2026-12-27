@@ -338,7 +338,9 @@ pub(crate) fn run_action_with(
     match action {
         TrackMenuAction::Play => crate::ui_wire::play_row_now(host, index, &path),
         TrackMenuAction::ShuffleFromHere => shuffle_from_here(host, index, &path),
-        TrackMenuAction::Details => crate::ui_file_details::show_details(window, &name, &path),
+        TrackMenuAction::Details => {
+            crate::ui_file_details::show_details(window, host, &name, &path)
+        }
         TrackMenuAction::ShowInFileManager => match effects.show_in_file_manager(&path) {
             Ok(()) => show_notice(window, &shown_in_file_manager_text(&file_name_of(&name))),
             Err(error) => show_file_error(window, &error),

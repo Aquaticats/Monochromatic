@@ -145,9 +145,9 @@ struct Facts {
     /// Its own span as text,
     /// or empty text.
     own_span: String,
-    /// The width in tenths.
+    /// The width in twelfths.
     width: u8,
-    /// The height in tenths.
+    /// The height in twelfths.
     height: u8,
 }
 

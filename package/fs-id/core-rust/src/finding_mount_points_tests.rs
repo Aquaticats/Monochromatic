@@ -148,7 +148,7 @@ use std::time::{
 };
 
 /// The one hang limit of this package.
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// A mount table:
 /// a ZFS root,

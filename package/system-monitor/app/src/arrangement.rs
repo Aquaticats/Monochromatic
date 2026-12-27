@@ -25,24 +25,25 @@ use crate::known_lines::KnownLines;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Line, type Unit } from '@monochromatic-dev/system-monitor';
+/// import { type FirstPlace, type Line, type Unit } from '@monochromatic-dev/system-monitor';
 /// ```
 use monochromatic_system_monitor::{
+    FirstPlace,
     Line,
     Unit,
 };
 
 /// How wide a graph is at first,
-/// in tenths of the page.
+/// in twelfths of the page.
 pub const FIRST_WIDTH: u8 = 2;
 
 /// How high a graph is at first,
-/// in tenths of the page.
+/// in twelfths of the page.
 pub const FIRST_HEIGHT: u8 = 1;
 
 /// The widest and highest a graph can be:
 /// the whole page.
-pub const WHOLE_PAGE: u8 = 10;
+pub const WHOLE_PAGE: u8 = 12;
 
 /// What:
 ///     One graph of the page.
@@ -76,9 +77,9 @@ pub struct Graph {
     pub is_total: bool,
     /// Whether its lines are drawn on top of each other.
     pub is_stacked: bool,
-    /// The width in tenths of the page.
+    /// The width in twelfths of the page.
     pub width: u8,
-    /// The least height in tenths of the page.
+    /// The least height in twelfths of the page.
     /// A higher neighbour in the same row stretches it.
     pub height: u8,
     /// Whether a person put it away.
@@ -268,7 +269,8 @@ impl Arrangement {
             }
             // Behind the last graph that belongs in front of it.
             let mut place: usize = 0;
-            let mut first_place: u32 = 0;
+            // `FirstPlace::default()` is the smallest place there is.
+            let mut first_place: FirstPlace = FirstPlace::default();
             for (position, graph) in self.graphs.iter().enumerate() {
                 // A line can be found later than the others, like that of a sensor that answers late.
                 // Until then its graph stays with the one before it, where the settings file has it.
@@ -348,13 +350,18 @@ fn unit_of(
 fn first_place_in(
     graph: &Graph,
     known: &KnownLines,
-) -> Option<u32> {
-    let mut place: Option<u32> = None;
+) -> Option<FirstPlace> {
+    let mut place: Option<FirstPlace> = None;
     for key in graph.keys() {
         if let Some(line) = known.get(key) {
-            // `get_or_insert` answers what is there, and puts this place in where nothing is.
-            let earliest: &mut u32 = place.get_or_insert(line.first_graph.place);
-            *earliest = line.first_graph.place.min(*earliest);
+            let earlier: bool = match &place {
+                Some(earliest) => line.first_graph.place < *earliest,
+                None => true,
+            };
+            if earlier {
+                // `clone` copies the place, because the line keeps its own.
+                place = Some(line.first_graph.place.clone());
+            }
         }
     }
     return place;

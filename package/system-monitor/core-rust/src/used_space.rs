@@ -10,17 +10,19 @@
 //! export class UsedSpace { read({ folders, sheet }): void }
 //! ```
 
-/// The description of a line and the places of the groups.
+/// The description of a line and the place of its first graph.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type FirstGraph, type Line, type Unit, place } from './a_line.ts';
+/// import { type FirstGraph, FirstPlace, type Line, Part, Shows, type Unit } from './a_line.ts';
 /// ```
 use crate::a_line::{
     FirstGraph,
+    FirstPlace,
     Line,
+    Part,
+    Shows,
     Unit,
-    place,
 };
 /// Where the kernel's files are,
 /// and the names in a folder.
@@ -178,7 +180,7 @@ fn put(
                 key: "space".to_string(),
                 title: "Used space".to_string(),
                 stacked: false,
-                place: place::USED_SPACE,
+                place: FirstPlace::of(Part::UsedSpace, "", Shows::Amount),
             },
         },
         Reading {

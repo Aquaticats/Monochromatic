@@ -2469,6 +2469,20 @@ section `2. Startup`) and a real default `mvm run` on 2026-12-20 waited 31.729
 seconds from its first attempt,
 35.998 seconds after the machine was ready;
 120 seconds is 3.8 times the slower measured wait.
+mvm's own IAP tunnel asks again after a second while IAP closes the connect with
+code `4047` (`Failed to lookup instance`),
+for up to 60 seconds over all asks,
+says nothing about it unless that bound is reached,
+and falls back to `gcloud` only for failures asking again does not cure;
+the bound is 2.5 times the longest of five real machines measured on
+2026-12-26 and 2026-12-27,
+where IAP stopped answering 4047 between 17.839 and 23.741 seconds after the
+create returned.
+`MVM_GCLOUD_IAP_NOT_KNOWN_PAUSE_MS` and `MVM_GCLOUD_IAP_NOT_KNOWN_BOUND_MS`
+override the pause and the bound the same way.
+The kept connection's 120-second wait passes its remaining time into the tunnel
+and ends the opener at it,
+so the two waits do not add up.
 Any other SSH failure ends at once with its own words.
 A failed,
 interrupted or unreadable create removes its instance and any labelled disk it left;

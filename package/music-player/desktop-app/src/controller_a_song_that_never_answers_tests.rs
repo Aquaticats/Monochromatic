@@ -9,8 +9,9 @@ use crate::engine::Engine;
 use crate::hung_file_reads::HungFileRead;
 use crate::peakcache::CacheHandle;
 use crate::row_activation::RowActivation;
-use crate::time_limits_for_tests::A_HANG;
 use monochromatic_file_read_ahead::PIECE_BYTES;
+use monochromatic_waiting_in_tests::A_HANG;
+use monochromatic_waiting_in_tests::wait_until;
 use ringbuf::HeapRb;
 use ringbuf::traits::{
     Consumer,
@@ -25,20 +26,6 @@ use std::time::{
     Duration,
     Instant,
 };
-
-/// Waits for `done`,
-/// giving up only after `A_HANG`,
-/// and says what it waited for.
-fn until(
-    what: &str,
-    mut done: impl FnMut() -> bool,
-) {
-    let end = Instant::now() + A_HANG;
-    while !done() {
-        assert!(Instant::now() < end, "waited too long for {what}");
-        std::thread::sleep(Duration::from_millis(2));
-    }
-}
 
 /// Copies a fixture into a fresh scratch folder.
 fn copy_fixture(
@@ -164,7 +151,7 @@ impl Drop for Rig {
 #[test]
 fn a_second_song_asked_for_while_the_first_hangs_plays_soon() {
     let (mut rig, hung) = Rig::hung_first("second");
-    until("the first read reaches the drive", || {
+    wait_until("the first read reaches the drive", || {
         return hung.arrivals() >= 1;
     });
     rig.drain();
@@ -193,7 +180,7 @@ fn a_second_song_asked_for_while_the_first_hangs_plays_soon() {
 #[test]
 fn pause_and_quit_are_answered_while_a_song_hangs() {
     let (mut rig, hung) = Rig::hung_first("pause");
-    until("the first read reaches the drive", || {
+    wait_until("the first read reaches the drive", || {
         return hung.arrivals() >= 1;
     });
     rig.drain();
@@ -224,7 +211,7 @@ fn pause_and_quit_are_answered_while_a_song_hangs() {
 #[test]
 fn a_hung_song_that_arrives_late_is_ignored() {
     let (mut rig, hung) = Rig::hung_first("late");
-    until("the first read reaches the drive", || {
+    wait_until("the first read reaches the drive", || {
         return hung.arrivals() >= 1;
     });
     rig.drain();
@@ -242,7 +229,7 @@ fn a_hung_song_that_arrives_late_is_ignored() {
         "the first read was answered before the second song played"
     );
     hung.release();
-    until("the released read answers", || return hung.waiting() == 0);
+    wait_until("the released read answers", || return hung.waiting() == 0);
     std::thread::sleep(Duration::from_millis(300));
     rig.drain();
     assert!(
@@ -261,11 +248,11 @@ fn a_hung_song_that_arrives_late_is_ignored() {
 #[test]
 fn a_slow_song_alone_still_plays() {
     let (mut rig, hung) = Rig::hung_first("slow");
-    until("the first read reaches the drive", || {
+    wait_until("the first read reaches the drive", || {
         return hung.arrivals() >= 1;
     });
     rig.drain();
-    until("the engine waits for the drive", || {
+    wait_until("the engine waits for the drive", || {
         return rig.engine.wait_kind_in_a_test() == Some(false);
     });
     hung.release();
@@ -279,7 +266,7 @@ fn a_slow_song_alone_still_plays() {
 #[test]
 fn a_silent_song_is_told_in_the_windows_notice() {
     let (mut rig, hung) = Rig::hung_first("notice");
-    until("the first read reaches the drive", || {
+    wait_until("the first read reaches the drive", || {
         return hung.arrivals() >= 1;
     });
     let expected = rig
@@ -321,7 +308,7 @@ fn a_hang_while_the_next_song_is_staged_leaves_the_playing_one_alone() {
         .expect("first song in list");
     controller.queue.play_index(at);
     assert!(controller.load_current(), "the first song loads");
-    until("the playing song is held whole", || {
+    wait_until("the playing song is held whole", || {
         return controller.read_ahead.held()[0]
             .as_ref()
             .is_some_and(|(_, file)| return file.is_whole());
@@ -332,7 +319,7 @@ fn a_hang_while_the_next_song_is_staged_leaves_the_playing_one_alone() {
     controller.audio.set_producer(Some(producer));
     controller.set_playing(true);
     controller.fetch_next_ahead();
-    until("the next read reaches the drive", || {
+    wait_until("the next read reaches the drive", || {
         return hung.arrivals() >= 1;
     });
     assert!(
@@ -376,6 +363,8 @@ fn a_hang_while_the_next_song_is_staged_leaves_the_playing_one_alone() {
 
 /// Waits for `done` without sleeping,
 /// giving up only after `A_HANG`.
+/// Why:
+/// the test of a thousand quick song changes looks for a moment that a sleep between two looks would step over.
 fn until_yielding(
     what: &str,
     mut done: impl FnMut() -> bool,
@@ -457,7 +446,7 @@ fn engine_playing(song: &Path) -> (Engine, mpsc::Receiver<Update>) {
         select: Some(song.to_path_buf()),
         play: true,
     });
-    until("the song plays", || {
+    wait_until("the song plays", || {
         return std::iter::from_fn(|| return updates.try_recv().ok()).any(|update| {
             return matches!(update, Update::NowPlaying { .. });
         });
@@ -500,7 +489,7 @@ fn a_hung_seek_is_ended_by_pause_and_the_engine_answers() {
     let (engine, updates) = engine_playing(&song);
     // The first piece holds sixteen seconds of this song.
     engine.send(Command::Seek(25.0));
-    until("the seek waits for the drive", || {
+    wait_until("the seek waits for the drive", || {
         return engine.wait_kind_in_a_test() == Some(true) && hung.waiting() >= 1;
     });
     let looks_end = Instant::now() + Duration::from_millis(100);
@@ -535,7 +524,7 @@ fn a_move_to_a_missing_piece_of_a_wav_is_done_at_once() {
     let hung = HungFileRead::hang_from(&song, 3 * PIECE_BYTES as u64);
     let (engine, updates) = engine_playing(&song);
     // The drive waits at the piece the move goes to before the move is asked for.
-    until("the drive holds the piece the move goes to", || {
+    wait_until("the drive holds the piece the move goes to", || {
         return hung.waiting() >= 1;
     });
     engine.send(Command::Seek(TARGET_SECS));
@@ -671,13 +660,13 @@ fn a_slow_next_song_follows_without_a_gap() {
         .set_tracks(vec![first.clone(), second.clone()]);
     controller.queue.play_index(0);
     assert!(controller.load_current());
-    until("the first song is held whole", || {
+    wait_until("the first song is held whole", || {
         return controller.read_ahead.held()[0]
             .as_ref()
             .is_some_and(|(_, file)| return file.is_whole());
     });
     controller.fetch_next_ahead();
-    until("the next read reaches the drive", || {
+    wait_until("the next read reaches the drive", || {
         return hung.arrivals() >= 1;
     });
     let (producer, mut consumer) = HeapRb::<f32>::new(2 * 8_000).split();
@@ -831,7 +820,7 @@ fn pause_ends_the_hung_opening(
     command: Command,
 ) {
     let (mut rig, hung) = Rig::hung_first(tag);
-    until("the first read reaches the drive", || {
+    wait_until("the first read reaches the drive", || {
         return hung.arrivals() >= 1;
     });
     rig.drain();
@@ -846,7 +835,7 @@ fn pause_ends_the_hung_opening(
         "the waiting song was reported broken while the pause was answered"
     );
     hung.release();
-    until("the released read answers", || return hung.waiting() == 0);
+    wait_until("the released read answers", || return hung.waiting() == 0);
     // A short check that nothing comes: the paused song must not start by itself.
     let quiet_end = Instant::now() + Duration::from_millis(300);
     loop {

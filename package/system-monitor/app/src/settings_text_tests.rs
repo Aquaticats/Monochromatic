@@ -81,15 +81,15 @@ lines = [
   "a", # the best one
   "b",
 ]
-width_percent = 20
-height_percent = 10
+width_twelfths = 2
+height_twelfths = 1
 stacked = false
 
 # the second one
 [[graph]]
 lines = ["c"]
-width_percent = 20 # wide enough
-height_percent = 10
+width_twelfths = 2 # wide enough
+height_twelfths = 1
 span_seconds = 60
 "#;
     let settings: Settings = Settings {
@@ -113,8 +113,8 @@ used_space = "percent"
 # the second one
 [[graph]]
 lines = ["c"]
-width_percent = 50 # wide enough
-height_percent = 10
+width_twelfths = 5 # wide enough
+height_twelfths = 1
 
 # the first one
 [[graph]]
@@ -122,21 +122,21 @@ lines = [
   "a", # the best one
   "b",
 ]
-width_percent = 20
-height_percent = 10
+width_twelfths = 2
+height_twelfths = 1
 stacked = false
 
 [[graph]]
 lines = ["d"]
-width_percent = 20
-height_percent = 10
+width_twelfths = 2
+height_twelfths = 1
 "#
     );
 }
 
 #[test]
 fn graphs_can_be_written_in_one_line_too() {
-    let old: &str = "graph = [{ lines = [\"a\"], width_percent = 20, height_percent = 10 }]\n";
+    let old: &str = "graph = [{ lines = [\"a\"], width_twelfths = 2, height_twelfths = 1 }]\n";
     let settings: Settings = with(vec![Graph {
         width: 3,
         ..graph(0, &["a"])
@@ -197,19 +197,19 @@ fn a_merged_graph_is_easy_to_read_in_the_file() {
 span_seconds = 300
 
 [[graph]]
-width_percent = 20
-height_percent = 10
+width_twelfths = 2
+height_twelfths = 1
 
 [[graph.merged]]
 lines = ["thread/0/user", "thread/0/system"]
-width_percent = 20
-height_percent = 10
+width_twelfths = 2
+height_twelfths = 1
 total = true
 
 [[graph.merged]]
 lines = ["thread/1/user"]
-width_percent = 20
-height_percent = 10
+width_twelfths = 2
+height_twelfths = 1
 "#
     );
 }
@@ -239,7 +239,7 @@ fn remarks_stay_with_the_copy_they_stand_beside() {
     let (before, after): (&str, &str) = turned
         .split_once("# the small one")
         .expect("the remark is still there");
-    assert!(before.contains("width_percent = 90") && !after.contains("width_percent = 90"));
+    assert!(before.contains("width_twelfths = 9") && !after.contains("width_twelfths = 9"));
     // A copy that was just made is written behind its original.
     let with_a_third: String = settings_text(&with(vec![small.clone(), small, large]), &text);
     assert_eq!(with_a_third.matches("lines = [\"a\"]").count(), 3);

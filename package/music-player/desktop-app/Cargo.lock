@@ -2758,6 +2758,7 @@ checksum = "9d5393684dfd5427b4d4082e58d89fcbf1d7ed781ccb099fa4abd2274a77c2ec"
 dependencies = [
  "jiff-core",
  "jiff-static",
+ "jiff-tzdb-platform",
  "log",
  "portable-atomic",
  "portable-atomic-util",
@@ -2784,6 +2785,21 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "jiff-tzdb"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "12e71a1b68a875a44a33bb7a1dd84392cb77145a3367a552a3cfe6a4f5cf3afc"
+
+[[package]]
+name = "jiff-tzdb-platform"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc65b284afcfa8f6cf189c7274c805505314a7ab975c60e1f548bff56525420e"
+dependencies = [
+ "jiff-tzdb",
 ]
 
 [[package]]
@@ -3200,6 +3216,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-audio-file-facts"
+version = "0.1.0"
+dependencies = [
+ "symphonia",
+]
+
+[[package]]
 name = "monochromatic-common-folder"
 version = "0.1.0"
 
@@ -3361,6 +3384,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-waiting-in-tests"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "moxcms"
 version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3404,7 +3431,9 @@ dependencies = [
  "i-slint-core",
  "icu_provider",
  "icu_segmenter",
+ "jiff",
  "libc",
+ "monochromatic-audio-file-facts",
  "monochromatic-common-folder",
  "monochromatic-debounced-folder-watch",
  "monochromatic-desktop-notification",
@@ -3421,6 +3450,7 @@ dependencies = [
  "monochromatic-speed-comparison-in-turns",
  "monochromatic-starting-and-watching-programs",
  "monochromatic-trash-and-put-back",
+ "monochromatic-waiting-in-tests",
  "objc2-app-kit 0.3.2",
  "objc2-foundation 0.3.2",
  "opus",

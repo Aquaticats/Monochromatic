@@ -11,11 +11,13 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Arrangement, type Graph } from './arrangement.ts';
+/// import { Arrangement, FIRST_WIDTH, type Graph, WHOLE_PAGE } from './arrangement.ts';
 /// ```
 use crate::arrangement::{
     Arrangement,
+    FIRST_WIDTH,
     Graph,
+    WHOLE_PAGE,
 };
 /// All lines.
 ///
@@ -42,12 +44,15 @@ use crate::placing::PageSize;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type FirstGraph, type Line, type Reading, type Unit } from '@monochromatic-dev/system-monitor';
+/// import { type FirstGraph, FirstPlace, type Line, Part, type Reading, Shows, type Unit } from '@monochromatic-dev/system-monitor';
 /// ```
 use monochromatic_system_monitor::{
     FirstGraph,
+    FirstPlace,
     Line,
+    Part,
     Reading,
+    Shows,
     Unit,
 };
 
@@ -71,7 +76,8 @@ pub fn line(
             key: graph.to_string(),
             title: format!("Title of {graph}"),
             stacked: false,
-            place,
+            // Zeros in front make text sort like numbers.
+            place: FirstPlace::of(Part::default(), format!("{place:06}"), Shows::default()),
         },
     };
 }
@@ -165,13 +171,13 @@ pub fn known(lines: Vec<Line>) -> KnownLines {
 
 /// What:
 ///     A page with these lines.
-///     A tenth of it is 100 dots,
+///     A twelfth of it is 100 dots,
 ///     and the gap 8 of them.
 pub fn page_with(lines: Vec<Line>) -> Page {
     let mut page: Page = Page::default();
     page.set_size(PageSize {
-        width: 992.0,
-        height: 992.0,
+        width: f32::from(WHOLE_PAGE) * 100.0 - 8.0,
+        height: f32::from(WHOLE_PAGE) * 100.0 - 8.0,
         gap: 8.0,
     });
     page.learn(lines);
@@ -180,7 +186,7 @@ pub fn page_with(lines: Vec<Line>) -> Page {
 
 /// What:
 ///     A page with so many graphs of one temperature each.
-///     Five stand in a row,
+///     Six stand in a row,
 ///     and they are named from 0 on.
 pub fn page_of(count: u32) -> Page {
     return page_with(
@@ -189,6 +195,9 @@ pub fn page_of(count: u32) -> Page {
             .collect(),
     );
 }
+
+/// How many graphs of the first size stand in a row.
+pub const IN_A_ROW: u32 = (WHOLE_PAGE / FIRST_WIDTH) as u32;
 
 /// The names of the graphs in their order.
 pub fn order_of(page: &Page) -> Vec<i32> {

@@ -9,6 +9,7 @@ use crate::command::Command;
 use crate::peakcache::CacheHandle;
 /// A folder that is removed with the test.
 use crate::refresh_test_support::TempTree;
+use monochromatic_waiting_in_tests::wait_until;
 /// The sending end of a played watch.
 use std::sync::mpsc::Sender;
 /// Shared state of the played watches.
@@ -18,7 +19,7 @@ use std::sync::{
 };
 
 /// How long a thing that should happen is waited for.
-const PATIENCE: Duration = crate::time_limits_for_tests::A_HANG;
+const PATIENCE: Duration = monochromatic_waiting_in_tests::A_HANG;
 /// How long a thing that should not happen is waited for.
 const QUIET: Duration = Duration::from_millis(300);
 /// The place the tests seek to.
@@ -127,7 +128,7 @@ impl Rig {
     /// Wait until the playing track is all in memory.
     fn until_whole(&self) {
         let track: PathBuf = self.track();
-        until("the track is read whole", || {
+        wait_until("the track is read whole", || {
             return self.controller.read_ahead.holds_whole(&track);
         });
     }
@@ -139,7 +140,7 @@ impl Rig {
         self.controller.seek(PLACE);
         let track: PathBuf = self.track();
         self.controller.read_ahead.play_from_a_slow_drive(&track);
-        until("the slow file is open", || {
+        wait_until("the slow file is open", || {
             return crate::files_on_the_drive::open_now() > 0;
         });
     }
@@ -176,18 +177,6 @@ fn unmount_requested() -> (DriveNotice, mpsc::Receiver<usize>) {
         }),
     };
     return (notice, answered);
-}
-
-/// Wait until `done`.
-fn until(
-    what: &str,
-    done: impl Fn() -> bool,
-) {
-    let deadline = Instant::now() + PATIENCE;
-    while !done() {
-        assert!(Instant::now() < deadline, "it did not happen: {what}");
-        std::thread::sleep(Duration::from_millis(5));
-    }
 }
 
 /// What is not whole pauses at its place,
@@ -389,7 +378,7 @@ fn after_the_answer_no_process_holds_a_file_of_the_folder() {
     std::fs::write(&large, vec![0_u8; 8 * 1024 * 1024]).expect("a large file");
     let track: PathBuf = rig.track();
     rig.controller.read_ahead.play_without_room(&track, &large);
-    until("the player holds a file of the folder", users);
+    wait_until("the player holds a file of the folder", users);
     let answered = rig.eject();
     answered.recv_timeout(PATIENCE).expect("answered");
     assert!(!users(), "nothing under the folder is held");
@@ -492,7 +481,7 @@ fn the_measuring_drops_its_track_and_measures_it_when_the_drive_stays() {
         private_levels: Arc::new(std::sync::atomic::AtomicBool::new(false)),
         known_facts: Arc::default(),
     });
-    until("the first measuring", || {
+    wait_until("the first measuring", || {
         return measured.load(std::sync::atomic::Ordering::SeqCst) == 1;
     });
     std::thread::sleep(QUIET);
@@ -502,7 +491,7 @@ fn the_measuring_drops_its_track_and_measures_it_when_the_drive_stays() {
         "nothing is told of a cut reading"
     );
     SweepGate::shared().set_drive_leaving(false);
-    until("the track is told", || {
+    wait_until("the track is told", || {
         return *reports.lock().expect("not poisoned") == 1;
     });
     assert_eq!(
@@ -677,7 +666,7 @@ fn the_answer_waits_until_a_folder_being_read_ahead_is_closed() {
     let mut rig = Rig::new("eject-listing");
     rig.until_whole();
     let walk = Walking::start(&rig.tree.root.join("library"));
-    until("the folder is being read", || return walk.asked() == 1);
+    wait_until("the folder is being read", || return walk.asked() == 1);
     let answered = rig.eject();
     assert!(
         answered.recv_timeout(QUIET).is_err(),
@@ -780,7 +769,7 @@ fn playing_through_ffmpeg(tag: &str) -> Option<(Rig, PathBuf)> {
     rig.controller.tend_drive_watch();
     assert!(rig.controller.audio.is_playing(), "the HE-AAC track plays");
     let real: PathBuf = folder.canonicalize().expect("the folder");
-    until("FFmpeg decodes the track", || {
+    wait_until("FFmpeg decodes the track", || {
         return ffmpeg_children("b.m4a") > 0;
     });
     return Some((rig, real));
@@ -806,7 +795,7 @@ fn an_eject_ends_the_ffmpeg_that_decodes_the_track() {
     );
     rig.tell(1, DriveNotice::RemovalCancelled);
     assert!(rig.controller.audio.is_playing(), "it plays again");
-    until("another FFmpeg decodes it", || {
+    wait_until("another FFmpeg decodes it", || {
         return ffmpeg_children("b.m4a") > 0;
     });
 }
@@ -870,7 +859,7 @@ fn open_on_the_second_track(
     rig.controller.handle_command(Command::SelectIndex(1));
     rig.controller.tend_drive_watch();
     let second: PathBuf = rig.tree.root.join("library").join(SECOND_TRACK);
-    until("the second track is loaded", || {
+    wait_until("the second track is loaded", || {
         return rig.controller.queue.current_path() == Some(&second)
             && rig.controller.source.is_some();
     });

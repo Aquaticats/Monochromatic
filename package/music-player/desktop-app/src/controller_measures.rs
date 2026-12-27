@@ -164,7 +164,9 @@ impl Controller {
                 measures,
             } => {
                 if generation == self.analysis_generation {
+                    let watched = self.watched_level_in(&measures);
                     self.emit(Update::CachedMeasures(measures));
+                    self.emit_watched_level(watched);
                 } else {
                     tracing::debug!(generation, "dropped metadata from a replaced queue");
                 }
@@ -191,8 +193,15 @@ impl Controller {
                 if ours.is_empty() {
                     return;
                 }
+                if self.watched_details.as_ref().is_some_and(|watched| {
+                    return ours.iter().any(|(path, _)| return path == watched);
+                }) {
+                    self.music_folder_start.record_measured();
+                }
+                let watched = self.watched_level_in(&ours);
                 self.forget_reports_of_decoded(&ours);
                 self.emit(Update::Measures(ours));
+                self.emit_watched_level(watched);
             }
             SweepReport::Progress {
                 generation,
@@ -308,6 +317,7 @@ impl Controller {
         let measures = vec![(path.to_path_buf(), measure_from_decision(decision))];
         self.forget_reports_of_decoded(&measures);
         self.emit(Update::Measures(measures));
+        self.emit_level_for_decision(path, decision.gain);
     }
 
     /// Keep row marks independent from the desktop notification history.

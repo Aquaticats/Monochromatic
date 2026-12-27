@@ -2367,7 +2367,7 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="inspect.search-guards",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlfSx7Im5hbWUiOiJjYXJnbyIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfSx7Im5hbWUiOiJvbmx5IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgImJpbi9pbnNwZWN0LXNlYXJjaC1ndWFyZHMudHMiXQ== \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LXNlYXJjaC1ndWFyZHMudHMiXQ== \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
@@ -2376,7 +2376,7 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="inspect.find-guards",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlfSx7Im5hbWUiOiJjYXJnbyIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfSx7Im5hbWUiOiJvbmx5IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgImJpbi9pbnNwZWN0LWZpbmQtZ3VhcmRzLnRzIl0= \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LWZpbmQtZ3VhcmRzLnRzIl0= \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
@@ -2385,7 +2385,7 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="inspect.source-guards",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlfSx7Im5hbWUiOiJjYXJnbyIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfSx7Im5hbWUiOiJvbmx5IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgImJpbi9pbnNwZWN0LXNvdXJjZS1ndWFyZHMudHMiXQ== \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LXNvdXJjZS1ndWFyZHMudHMiXQ== \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
@@ -2394,7 +2394,7 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="inspect.sidebar-guards",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlfSx7Im5hbWUiOiJjYXJnbyIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfSx7Im5hbWUiOiJvbmx5IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgImJpbi9pbnNwZWN0LXNpZGViYXItZ3VhcmRzLnRzIl0= \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LXNpZGViYXItZ3VhcmRzLnRzIl0= \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
@@ -2403,7 +2403,7 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="inspect.theme-guards",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlfSx7Im5hbWUiOiJjYXJnbyIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfSx7Im5hbWUiOiJvbmx5IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgImJpbi9pbnNwZWN0LXRoZW1lLWd1YXJkcy50cyJd \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LXRoZW1lLWd1YXJkcy50cyJd \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
@@ -2412,7 +2412,7 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="inspect.annotation-guards",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlfSx7Im5hbWUiOiJjYXJnbyIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfSx7Im5hbWUiOiJvbmx5IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgImJpbi9pbnNwZWN0LWFubm90YXRpb24tZ3VhcmRzLnRzIl0= \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LWFubm90YXRpb24tZ3VhcmRzLnRzIl0= \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
@@ -2421,7 +2421,7 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="inspect.ignored-guards",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlfSx7Im5hbWUiOiJjYXJnbyIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfSx7Im5hbWUiOiJvbmx5IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgImJpbi9pbnNwZWN0LWlnbm9yZWQtZ3VhcmRzLnRzIl0= \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LWlnbm9yZWQtZ3VhcmRzLnRzIl0= \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
@@ -2430,7 +2430,7 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="inspect.watch-guards",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlfSx7Im5hbWUiOiJjYXJnbyIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfSx7Im5hbWUiOiJvbmx5IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgImJpbi9pbnNwZWN0LXdhdGNoLWd1YXJkcy50cyJd \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LXdhdGNoLWd1YXJkcy50cyJd \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
@@ -4116,7 +4116,7 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="inspect.language-guards",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlfSx7Im5hbWUiOiJjYXJnbyIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfSx7Im5hbWUiOiJvbmx5IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgImJpbi9pbnNwZWN0LWxhbmd1YWdlLWd1YXJkcy50cyJd \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LWxhbmd1YWdlLWd1YXJkcy50cyJd \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
@@ -4125,7 +4125,7 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="inspect.language-lifecycle-guards",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlfSx7Im5hbWUiOiJjYXJnbyIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfSx7Im5hbWUiOiJvbmx5IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgImJpbi9pbnNwZWN0LWxhbmd1YWdlLWxpZmVjeWNsZS1ndWFyZHMudHMiXQ== \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LWxhbmd1YWdlLWxpZmVjeWNsZS1ndWFyZHMudHMiXQ== \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
@@ -4152,7 +4152,7 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="inspect.language-navigation-guards",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlfSx7Im5hbWUiOiJjYXJnbyIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfSx7Im5hbWUiOiJvbmx5IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgImJpbi9pbnNwZWN0LWxhbmd1YWdlLW5hdmlnYXRpb24tZ3VhcmRzLnRzIl0= \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LWxhbmd1YWdlLW5hdmlnYXRpb24tZ3VhcmRzLnRzIl0= \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )

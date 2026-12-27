@@ -214,10 +214,24 @@ pub(crate) fn apply_update(
             app.set_playing(*on);
             crate::ui_state_log::emit(app, "playing");
         }
+        Update::PlaybackLevel {
+            path,
+            gain,
+        } => {
+            // Only the open dialog for this file takes its own level.
+            crate::ui_file_details::apply_playback_level_update(app, path, *gain);
+        }
         Update::Measures(measures) | Update::CachedMeasures(measures) => {
-            let shown_changed = {
+            let (shown_changed, details_changed) = {
                 let mut state = write_screen();
+                let target = state.details_target.clone();
+                let before = target
+                    .as_deref()
+                    .and_then(|path| return state.measures.get(path));
                 apply_measures(&mut state.measures, measures);
+                let after = target
+                    .as_deref()
+                    .and_then(|path| return state.measures.get(path));
                 let mut shown_changed = state.measures_touch_selected_page(measures);
                 // An installed decoder can disappear while its old measurements remain available.
                 if let Update::Measures(current) = update {
@@ -228,10 +242,12 @@ pub(crate) fn apply_update(
                         }
                     }
                 }
-                shown_changed
+                (shown_changed, before != after)
             };
             // The inspected path can still be visible in the dialog after a change of page.
-            crate::ui_file_details::refresh_details(app);
+            if details_changed {
+                crate::ui_file_details::refresh_details(app);
+            }
             if shown_changed {
                 crate::ui_screen_throttle::project_soon(app);
             }
