@@ -163,12 +163,6 @@ export component FileDetailsDialog inherits Rectangle {
     in property <int> columns: 1;
     callback dismiss();
     property <bool> keyboard;
-    // Kept from the list's content height through a change handler so the card height binding does not loop.
-    property <length> list-content-height: body.content-height;
-    property <length> kept-content-height: 0px;
-    changed list-content-height => {
-        root.kept-content-height = root.list-content-height;
-    }
     background: #00000052;
 
     public function reset(by-key: bool) {
@@ -195,9 +189,7 @@ export component FileDetailsDialog inherits Rectangle {
     }
     card := Rectangle {
         width: min(840px, root.width - 32px);
-        height: root.details.tall
-            ? max(0px, root.height - 32px)
-            : min(max(0px, root.height - 32px), header.height + root.kept-content-height + Theme.touch-target + 24px);
+        height: max(0px, root.height - 32px);
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2;
         border-radius: 24px;

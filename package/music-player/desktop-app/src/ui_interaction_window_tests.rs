@@ -1160,9 +1160,7 @@ fn file_details_stay_open_on_the_requested_row_and_follow_its_measurements() {
     let header = elements(&app, "FileDetailsDialog::header")
         .pop()
         .expect("heading");
-    let name = elements(&app, "FileDetailsDialog::file-name")
-        .pop()
-        .expect("name");
+    let name = elements(&app, "FactLine::file-name").pop().expect("name");
     let (_, top, _, height) = box_of(&header);
     let (_, name_top, _, _) = box_of(&name);
     assert!(

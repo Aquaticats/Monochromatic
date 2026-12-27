@@ -283,7 +283,11 @@ fn flac_bytes(comments: &[String]) -> Vec<u8> {
     for byte in &frame {
         crc ^= *byte;
         for _ in 0..8 {
-            crc = if crc & 0x80 != 0 { (crc << 1) ^ 0x07 } else { crc << 1 };
+            crc = if crc & 0x80 != 0 {
+                (crc << 1) ^ 0x07
+            } else {
+                crc << 1
+            };
         }
     }
     frame.push(crc);
@@ -775,7 +779,7 @@ fn double_text_in_the_narrowest_window_keeps_rows_and_close_in_view_and_scrolls(
             && header_y + header_h <= card_y + card_h + 0.5,
         "the heading stays inside the card"
     );
-    let name = ElementHandle::find_by_element_id(&app, "FileDetailsDialog::file-name")
+    let name = ElementHandle::find_by_element_id(&app, "FactLine::file-name")
         .next()
         .unwrap_or_else(|| panic!("file name"));
     let name_box = name.absolute_position();
@@ -787,7 +791,7 @@ fn double_text_in_the_narrowest_window_keeps_rows_and_close_in_view_and_scrolls(
         name.size().width <= card_w,
         "the long name wraps within the card"
     );
-    let folder = ElementHandle::find_by_element_id(&app, "FileDetailsDialog::folder")
+    let folder = ElementHandle::find_by_element_id(&app, "FactLine::folder")
         .next()
         .unwrap_or_else(|| panic!("folder"));
     assert!(
