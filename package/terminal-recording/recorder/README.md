@@ -47,6 +47,9 @@ It carries the exact approved versions:
   URL and SHA-256 read from `chromapm.lock.json`
   (`doc/audit/tech-asciinema-vet-2026-12-21.md`,
   "Result and conditions").
+- PowerShell 7.7.1 from the GitHub release archive,
+  URL and SHA-256 read from `chromapm.lock.json`,
+  installed under `/opt/powershell` with `pwsh` linked into `/usr/local/bin`.
 - `node-pty` 1.1.0 compiled from the published npm tarball on Linux x64,
   with the tarball integrity read from `pnpm-lock.yaml`
   (`doc/audit/tech-node-pty-vet-2026-12-21.md`,
@@ -574,7 +577,8 @@ keeps shell history out of the throwaway home,
 and sources the scenario's own start file in the invented home
 (`~/.bashrc` for bash,
 `~/.config/fish/config.fish` for fish,
-`~/.zshrc` for zsh).
+`~/.zshrc` for zsh,
+`~/.config/powershell/Microsoft.PowerShell_profile.ps1` for pwsh).
 The recording image's `Containerfile` installs the shell,
 and a test scenario records in it.
 
@@ -595,6 +599,25 @@ so the new-user questions of `zsh-newuser-install` never ask;
 The zsh start file turns `PROMPT_SP` off,
 so zsh's end-of-line mark does not clear the row at every prompt,
 and zsh has no suggestions or highlighting beyond a plain zsh.
+
+`pwsh` records `XDG_CONFIG_HOME=/recording/input/recording-pwsh /usr/local/bin/pwsh -NoLogo -Interactive`.
+`XDG_CONFIG_HOME` makes the staged profile
+`recording-pwsh/powershell/Microsoft.PowerShell_profile.ps1`
+the only profile PowerShell reads,
+so no profile from the image or a person is loaded;
+the staged profile restores the invented home config folder and sources the
+scenario's own `~/.config/powershell/Microsoft.PowerShell_profile.ps1`
+when one was placed there.
+`-NoLogo` keeps PowerShell's banner out of the cast,
+and `-Interactive` reads typed lines.
+The pwsh profile sets the invented prompt,
+creates the invented `XDG_RUNTIME_DIR` when it is missing,
+turns PSReadLine's history suggestions and history saving off with
+`-PredictionSource None` and `-HistorySaveStyle SaveNothing`,
+and keeps PSReadLine's default colors,
+so typed text looks as a person sees it.
+The recorder answers PowerShell's terminal cursor position query,
+so PSReadLine's `ESC [ 6 n` at each prompt does not wait.
 
 Before writing the final `.cast`,
 the recorder scans it for private data.
@@ -937,7 +960,8 @@ updating and closing the issue against a stand-in for the GitHub API.
 `test.container` records the committed sample fixture twice in the container,
 matches the replays,
 places sample files and records an outside change with its caption,
-records fish and zsh scenarios with their start files,
+records fish,
+zsh and pwsh scenarios with their start files,
 prompts,
 sample files and outside changes,
 grants a scenario the capability,
