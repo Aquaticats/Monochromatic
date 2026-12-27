@@ -1,0 +1,44 @@
+import { Theme } from "theme.slint";
+
+// Light that falls away from a line, up or down.
+component Fading inherits Rectangle {
+    in property <bool> goes-up;
+    in property <float> strength;
+    // Light falls away fast at first and slowly after that.
+    background: @linear-gradient(self.goes-up ? 0deg : 180deg,
+        Theme.limit.with-alpha(self.strength) 0%,
+        Theme.limit.with-alpha(self.strength * 0.35) 35%,
+        Theme.limit.with-alpha(0) 100%);
+}
+
+// The light of a line at its limit, as an LED strip would throw it on the graph. It is placed with its middle on the line.
+// It lies under names and lines, so both stay readable, and it reaches the edges of the graph, so it does not end like a
+// painted box. It is made of gradients and not of a shadow: without a graphics card the first shadow takes more than half
+// a second to draw.
+export component LimitLight inherits Rectangle {
+    // From 0, where there is no light, to 1.
+    in property <float> turned;
+    // How thick the line is.
+    in property <length> thickness: 1px;
+
+    // The glow close to the line, and the wide one around it.
+    property <length> near: 1px + 2px * self.turned;
+    property <length> wide: 2px + 14px * self.turned;
+    property <float> near-strength: 0.6 * self.turned;
+    property <float> wide-strength: (Theme.is-dark ? 0.45 : 0.4) * self.turned.pow(1.2);
+
+    height: self.thickness + 2 * self.wide;
+
+    Fading { x: 0px; y: 0px; width: 100%; height: root.wide; goes-up: true; strength: root.wide-strength; }
+    Fading { x: 0px; y: root.wide + root.thickness; width: 100%; height: root.wide; strength: root.wide-strength; }
+    Fading { x: 0px; y: root.wide - root.near; width: 100%; height: root.near; goes-up: true; strength: root.near-strength; }
+    Fading { x: 0px; y: root.wide + root.thickness; width: 100%; height: root.near; strength: root.near-strength; }
+    // Where the line itself does not reach, at both sides of the drawing, its light still does.
+    Rectangle {
+        x: 0px;
+        y: root.wide;
+        width: 100%;
+        height: root.thickness;
+        background: Theme.limit.with-alpha(root.near-strength);
+    }
+}

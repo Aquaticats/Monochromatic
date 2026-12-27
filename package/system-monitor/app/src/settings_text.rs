@@ -15,13 +15,13 @@
 /// import { type Graph } from './arrangement.ts';
 /// ```
 use crate::arrangement::Graph;
-/// The lines that older files name.
+/// Files that version 0.1.0 saved.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { keysNow } from './older_settings.ts';
+/// import { withoutGraphsInPercent } from './graphs_in_percent.ts';
 /// ```
-use crate::older_settings::keys_now;
+use crate::graphs_in_percent::without_graphs_in_percent;
 /// What is kept.
 ///
 /// In TS you'd write (pseudocode):
@@ -55,6 +55,7 @@ const NEW_FILE: &str = r#"# Settings of Monochromatic System Monitor.
 # Each [[graph]] is one graph, in the order of the page.
 # Without any, the page is arranged as it was at the first start.
 # "stacked", "total", "hidden" and a graph's own "span_seconds" can be left out.
+# Sizes are twelfths of the window.
 # A merged graph has the graphs it was made of as [[graph.merged]] in place of "lines".
 
 # How many seconds of the past the graphs show.
@@ -133,7 +134,7 @@ fn written_lines(table: &Table) -> Vec<&str> {
 /// The keys of all lines in a part of the file,
 /// also of the graphs merged there.
 fn keys_in(table: &Table) -> Vec<String> {
-    let own = written_lines(table).into_iter().flat_map(keys_now);
+    let own = written_lines(table).into_iter().map(String::from);
     let merged = table
         .get("merged")
         .and_then(Item::as_array_of_tables)
@@ -170,8 +171,8 @@ fn says_the_same(
     table: &Table,
     graph: &Graph,
 ) -> bool {
-    return number_in(table, "width_percent") == Some(i64::from(graph.width) * 10)
-        && number_in(table, "height_percent") == Some(i64::from(graph.height) * 10)
+    return number_in(table, "width_twelfths") == Some(i64::from(graph.width))
+        && number_in(table, "height_twelfths") == Some(i64::from(graph.height))
         && number_in(table, "span_seconds") == graph.span.map(i64::from)
         && is_so_in(table, "stacked") == graph.is_stacked
         && is_so_in(table, "total") == graph.is_total
@@ -215,8 +216,8 @@ fn table_of(
     } else {
         table.remove("lines");
     }
-    put(&mut table, "width_percent", i64::from(graph.width) * 10);
-    put(&mut table, "height_percent", i64::from(graph.height) * 10);
+    put(&mut table, "width_twelfths", i64::from(graph.width));
+    put(&mut table, "height_twelfths", i64::from(graph.height));
     put_yes(&mut table, "stacked", graph.is_stacked);
     put_yes(&mut table, "total", graph.is_total);
     put_yes(&mut table, "hidden", graph.is_hidden);
@@ -261,7 +262,13 @@ pub fn settings_text(
     settings: &Settings,
     old: &str,
 ) -> String {
-    let start: &str = if old.trim().is_empty() { NEW_FILE } else { old };
+    let without_old_graphs: Option<String> = without_graphs_in_percent(old);
+    let current: &str = without_old_graphs.as_deref().unwrap_or(old);
+    let start: &str = if current.trim().is_empty() {
+        NEW_FILE
+    } else {
+        current
+    };
     // `parse` reads the text. Only a text that was read before comes here, so `unwrap_or_default` never loses one.
     let mut file: DocumentMut = start.parse().unwrap_or_default();
     put(&mut file, "span_seconds", i64::from(settings.span));
