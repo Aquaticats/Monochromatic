@@ -442,9 +442,9 @@ fn a_file_manager_that_answers_after_the_bound_opens_no_second_window() {
     let (_service, calls, release) = serve_file_manager(&stage, FileManagerBehaviour::Held);
     let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
     *release.lock().expect("the release lock is not poisoned") = Some(release_rx);
-    let surroundings = stage.surroundings(false, Duration::from_millis(200));
+    let surroundings = stage.surroundings(false, Duration::from_secs(2));
     let answer = show_in_surroundings(&stage.song, None, &surroundings);
-    assert_eq!(answer, Err(ShowError::NoAnswer("within 200ms".to_string())));
+    assert_eq!(answer, Err(ShowError::NoAnswer("within 2s".to_string())));
     assert!(
         stage.opened_folders().is_empty(),
         "the held file manager answers late, so no folder-only opening runs"
