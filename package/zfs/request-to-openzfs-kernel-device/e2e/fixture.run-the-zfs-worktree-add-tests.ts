@@ -72,6 +72,8 @@ export const asRoot = [
   'a_full_pool_at_the_snapshot_leaves_the_claim_the_slot_and_the_registration',
   'a_dirty_checkout_is_restored_to_the_commit_the_add_asks_for',
   'a_dirty_checkout_add_counts_the_git_listings_it_starts',
+  'slot_entries::a_removal_moves_the_files_aside_mounts_the_clone_and_removes_it',
+  'slot_entries::a_second_cancellation_moves_the_files_aside_and_mounts_the_clone_again',
   'unfinished_add::an_add_cut_off_after_its_clean_step_settles_by_itself',
   'unfinished_add::a_typed_add_takes_the_claim_from_a_held_try_and_finishes',
   'unfinished_add::an_add_typed_again_keeps_a_persons_edits_after_a_try_gave_way',
