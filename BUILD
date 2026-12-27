@@ -6532,7 +6532,6 @@ files(
         "doc/troubleshooting/libvirt-undefine-leaves-an-active-domain-running.md",
         "package/gradle/switch-library-sites/switch-library-sites.gradle.kts",
         "package/monorepo-task/core-exec/src/processor-allowance.ts",
-        "package/zfs/request-to-openzfs-kernel-device/e2e/prepare-the-ubuntu-guest-install.ts",
     ],
 )
 
