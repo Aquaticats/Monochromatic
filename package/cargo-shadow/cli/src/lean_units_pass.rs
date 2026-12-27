@@ -189,11 +189,8 @@ pub fn sweep_and_cap_with(
             break;
         }
         let key_before: String = profile_key(profile);
-        let due: bool = force_all
-            || match memory.entries.get(profile) {
-                None => true,
-                Some(entry) => entry.key != key_before || now >= entry.next_due,
-            };
+        let due: bool = true;
+        let _ = (force_all, key_before.as_str());
         if !due {
             remembered += 1;
             judged += 1;
