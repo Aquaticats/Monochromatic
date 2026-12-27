@@ -304,7 +304,7 @@ export const cases: Guard[] = [
     after: 'tracing::trace!(%updated, "crash cause removed");',
     integration: 'language',
     test: 'quiet::a_crashed_server_is_logged_with_its_last_stderr_lines',
-    failure: "the crash state names the server's last lines"
+    failure: "timed out waiting for the crash state to carry the server's last lines"
   },
   // A scratch directory is emptied in place: a sandbox binds it by path while another launch of the same project prepares it.
   {
