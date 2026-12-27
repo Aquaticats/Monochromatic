@@ -244,6 +244,7 @@ and both matter to whoever waits for it:
   `publish-crate` (with `publish-crate-stage-2` and `-stage-3` for a crate that builds on another the same run uploads),
   `publish-crate-alpha`,
   `build-binary`,
+  `attest-binary`,
   `create-release` and `create-release-alpha`.
   A job of another crate is not listed,
   a kind of job with nothing to do is `skipped`,
@@ -494,7 +495,9 @@ What the record does not say:
   The archives of other targets are built and smoke-run,
   and their tests are not run.
 - `build-binary` does not wait for the tests,
-  so an archive can be built and attested for a commit whose tests failed.
+  so an archive can be built,
+  and `attest-binary` can attest it in a real release,
+  for a commit whose tests failed.
   It stays a workflow artifact,
   and no release holds it.
 
