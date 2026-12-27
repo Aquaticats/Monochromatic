@@ -360,23 +360,39 @@ fn run_git_bytes_starting_with(
             crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_query_input::WRITER_SETTLE_CEILING,
         )
         .unwrap_or(InputWriteEnd::Deadline);
-    if input.is_some()
-        && !matches!(
-            ended,
-            InputWriteEnd::All | InputWriteEnd::ClosedByTheCommand
-        )
-    {
-        // Git answers what it read, and a list that was cut short leaves answers to part of it: that is not this query's answer
-        //  (the fourth review's finding 7).
-        return Err(range_error(
-            ManualPushCause::GitSilent,
-            format!(
-                "git {shown} answered, but the request list this command wrote was cut short at its {} second deadline, so the \
+    if input.is_some() {
+        match ended {
+            InputWriteEnd::All => {}
+            InputWriteEnd::ClosedByTheCommand {
+                written,
+                total,
+            } => {
+                // A command that ended zero after closing its input early answered only from the prefix it took.
+                if answered.status.success() {
+                    return Err(range_error(
+                        ManualPushCause::GitSilent,
+                        format!(
+                            "git {shown} ended without reading the whole list: it closed its input after {written} of {total} bytes, \
+                             so {} of them were not written",
+                            total.saturating_sub(written)
+                        ),
+                    ));
+                }
+            }
+            InputWriteEnd::Deadline => {
+                // Git answers what it read, and a list that was cut short leaves answers to part of it: that is not this query's answer
+                //  (the fourth review's finding 7).
+                return Err(range_error(
+                    ManualPushCause::GitSilent,
+                    format!(
+                        "git {shown} answered, but the request list this command wrote was cut short at its {} second deadline, so the \
              answers cover only the part of the list that went in. Hint: check with `ps` what that Git waits for, and run the \
              command again.",
-                RANGE_QUERY_CEILING.as_secs()
-            ),
-        ));
+                        RANGE_QUERY_CEILING.as_secs()
+                    ),
+                ));
+            }
+        }
     }
     if !answered.status.success() {
         let mut words: Vec<String> = Vec::new();
@@ -411,8 +427,9 @@ pub(crate) enum InputWriteEnd {
     All,
     /// The deadline passed before every byte went in.
     Deadline,
-    /// The command closed its input before every byte went in.
-    ClosedByTheCommand,
+    /// The command closed its input before every byte went in,
+    /// with how many bytes went in and how many the request held.
+    ClosedByTheCommand { written: usize, total: usize },
 }
 
 /// What:
@@ -468,12 +485,20 @@ pub(crate) fn write_within(
         let room: usize = (text.len() - written).min(PIPE_BUFFER);
         match writer.write(&text[written..written + room]) {
             // A write of nothing means the command closed its input.
-            Ok(0) => return InputWriteEnd::ClosedByTheCommand,
+            Ok(0) => {
+                return InputWriteEnd::ClosedByTheCommand {
+                    written,
+                    total: text.len(),
+                };
+            }
             Ok(took) => written += took,
             Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {}
-            // A command that closed its input itself is only noted: the status and words it left with are the answer.
+            // A command that closed its input itself is noted with how much of the list it took.
             Err(error) if error.kind() == std::io::ErrorKind::BrokenPipe => {
-                return InputWriteEnd::ClosedByTheCommand;
+                return InputWriteEnd::ClosedByTheCommand {
+                    written,
+                    total: text.len(),
+                };
             }
             Err(_ended) => return InputWriteEnd::Deadline,
         }

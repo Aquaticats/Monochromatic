@@ -4085,6 +4085,49 @@ fn announced(said: &std::sync::Mutex<Vec<Announce>>) -> String {
 }
 
 /// What:
+///  An ended landing whose side reference was refused still names the commit Git built,
+///  even when the kept reference is refused too.
+/// Why:
+///  No reference names the commit then,
+///  and the person must read its name and that nothing names it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// refuseSideRef(); lockKeptRef(); keepWhatAnEndedStepBuilt(...); assert.match(announced, /no reference/); assert.match(announced, new RegExp(commit));
+/// ```
+#[test]
+fn a_ceiling_landing_whose_side_reference_was_refused_names_the_commit_it_built() {
+    crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::in_a_landing(|| {
+        let world: World = world("service-land-ceiling-no-side-ref");
+        let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
+        let built: CommitRequest = built_request(&world, "typed", "typed.txt", &[base.as_str()]);
+        let commit: String = built.commit.clone().expect("the commit Git built");
+        let kept_dir: PathBuf = world.repo.join(".git/refs/cli-git/kept");
+        std::fs::create_dir_all(kept_dir.as_path()).expect("kept reference directory");
+        std::fs::File::create(kept_dir.join("1.lock")).expect("the kept reference lock");
+        crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::on_the_landing_state(
+            String::from("update-ref was ended at its step's ceiling"),
+            crate::waiting_your_turn_to_change_git_files::keeping_one_commit_on_the_wrappers_own_side_reference::the_answer_of_one_git_step_of_a_side_reference::keep_the_ceiling_step,
+        );
+        let said: std::sync::Mutex<Vec<Announce>> = std::sync::Mutex::new(Vec::new());
+        crate::the_background_commit_helper::landing_commits::service_land_git_steps_and_import_stream::keep_what_an_ended_step_built(
+            &world.context,
+            &|note: Announce| {
+                said.lock().expect("lock").push(note);
+            },
+            std::slice::from_ref(&built),
+            1,
+        );
+        let line: String = announced(&said);
+        remove(world.root.as_path());
+        assert!(
+            line.contains(commit.as_str()) && line.contains("no reference"),
+            "the person reads the commit's name and that no reference names it: {line}"
+        );
+    });
+}
+
+/// What:
 ///  A landing that ends at a step's ceiling and cannot write the kept reference leaves the commit it built on the reference the batch
 ///  held it on,
 ///  and tells the person the commit's name and where it is.

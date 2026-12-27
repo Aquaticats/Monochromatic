@@ -178,22 +178,38 @@ impl InputProgress {
     }
 
     /// Records that the command closed its input,
-    /// which is only noted because the command's own answer is the answer.
-    fn record_closed_by_the_command(&self) {
+    /// and why it stopped short.
+    /// Why:
+    ///   A command that exited zero after closing its input early still answered from a prefix,
+    /// while a command that exited nonzero or by a signal answers with its own words and status.
+    fn record_closed_by_the_command(
+        &self,
+        reason: String,
+    ) {
         if let Ok(mut slot) = self.0.lock() {
             slot.closed_by_the_command = true;
+            slot.failure = Some(reason);
         }
     }
 
+    /// Whether the command closed its own input before the request was written whole.
+    fn command_closed_input(&self) -> bool {
+        return match self.0.lock() {
+            Ok(slot) => slot.closed_by_the_command,
+            Err(_) => false,
+        };
+    }
+
     /// What the request could not be written whole for,
-    /// or nothing when every byte reached the command or the command closed its input itself.
+    /// or nothing when every byte reached the command.
     /// Why:
-    ///   A command that closes its input while bytes remain has ended or refused it,
-    /// so its own words and status are the answer and the broken pipe is only noted.
+    ///   A command that closed its input early still took a prefix,
+    /// so a status zero is not an answer to the whole request;
+    /// a nonzero status or signal is read as its own answer.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// progress.closedByTheCommand ? undefined : progress.failure ?? (progress.written < progress.total ? `after ${progress.written} of ${progress.total} bytes` : undefined)
+    /// progress.failure ?? (progress.written < progress.total ? `after ${progress.written} of ${progress.total} bytes` : undefined)
     /// ```
     fn cut_short(&self) -> Option<String> {
         let Ok(slot) = self.0.lock() else {
@@ -201,9 +217,6 @@ impl InputProgress {
                 "how much of its request was written could not be read",
             ));
         };
-        if slot.closed_by_the_command {
-            return None;
-        }
         if let Some(reason) = slot.failure.as_ref() {
             return Some(reason.clone());
         }
@@ -252,6 +265,11 @@ impl InputWriter {
     /// or nothing when every byte reached the command.
     pub(crate) fn cut_short(&self) -> Option<String> {
         return self.progress.cut_short();
+    }
+
+    /// Whether the command closed its own input before the request was written whole.
+    pub(crate) fn command_closed_input(&self) -> bool {
+        return self.progress.command_closed_input();
     }
 }
 
@@ -342,7 +360,7 @@ fn write_within_the_window(
                     "monochromatic-git-policy-cli",
                     format!("a second-pass command {reason}").as_str(),
                 );
-                progress.record_closed_by_the_command();
+                progress.record_closed_by_the_command(reason);
                 break;
             }
             Err(error) => {

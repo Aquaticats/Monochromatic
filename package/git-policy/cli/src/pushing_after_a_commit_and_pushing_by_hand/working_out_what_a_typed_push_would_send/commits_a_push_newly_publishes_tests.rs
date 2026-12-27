@@ -539,6 +539,60 @@ fn no_control_of_the_range_signals_a_process_by_its_number() {
 }
 
 /// What:
+///  A command that closes its input and exits zero did not read the whole list,
+///  so the query is refused with how much of the list it took.
+/// Why:
+///  A status zero after a prefix of a batch list would send or skip objects by half a list.
+#[test]
+fn a_request_list_a_command_closes_its_input_early_and_answers_zero_is_refused() {
+    let root: PathBuf = fixture("manual-push-range-input-closed-zero");
+    let program: PathBuf = root.join("stand-in-git");
+    std::fs::write(
+        &program,
+        "#!/bin/sh\nhead -c 10 > /dev/null\nexec 0<&-\necho answer\nexit 0\n",
+    )
+    .expect("the stand-in");
+    let mut mode = std::fs::metadata(&program)
+        .expect("the stand-in's metadata")
+        .permissions();
+    std::os::unix::fs::PermissionsExt::set_mode(&mut mode, 0o755);
+    std::fs::set_permissions(&program, mode).expect("the stand-in runs");
+    let git: PushGit = PushGit {
+        real_git: program.clone(),
+        cwd: root.clone(),
+        environment: fixture_environment(),
+        lfs: false,
+    };
+    let requests: String = "0123456789abcdef\\n".repeat(16000);
+    let arguments: Vec<OsString> = ["cat-file", "--batch-check"]
+        .iter()
+        .map(OsString::from)
+        .collect();
+    let failure: ManualPushRangeError =
+        run_git_bytes(&git, arguments.as_slice(), Some(requests.as_str())).expect_err(
+            "a status zero after closing its input early is not the whole list's answer",
+        );
+    remove(root.as_path());
+    assert!(
+        failure
+            .message
+            .contains("ended without reading the whole list"),
+        "the sentence names the list it did not read: {}",
+        failure.message
+    );
+    assert!(
+        !failure.message.contains("deadline"),
+        "no deadline ran out, so none is named: {}",
+        failure.message
+    );
+    assert!(
+        failure.message.contains("bytes"),
+        "the sentence says how many bytes it took: {}",
+        failure.message
+    );
+}
+
+/// What:
 ///  A command that closes its input and ends with its own refusal answers with its status and words,
 ///  and the broken pipe is only noted.
 /// Why:
