@@ -242,11 +242,9 @@ impl Planner for AgeRule {
                 removals.units.push(unit.clone());
                 removals.unit_notes.push(removal_note(unit, use_file, now));
             } else {
-                let due: i64 = later
-                    .saturating_add(UNIT_AGE_BAR_SECONDS)
-                    .saturating_add(1);
+                let due: i64 = later.saturating_add(UNIT_AGE_BAR_SECONDS).saturating_add(1);
                 next_due = Some(match next_due {
-                    Some(found) => found.min(due),
+                    Some(earliest) => earliest.min(due),
                     None => due,
                 });
             }

@@ -89,7 +89,7 @@ impl Planner for OlderCompilerSweep {
                         .saturating_add(self.grace_seconds)
                         .saturating_add(1);
                     next_due = Some(match next_due {
-                        Some(found) => found.min(due),
+                        Some(earliest) => earliest.min(due),
                         None => due,
                     });
                 }

@@ -333,8 +333,7 @@ pub fn room_is_short(
     let (Some(available), Some(size)) = (free, total) else {
         return false;
     };
-    return available
-        < monochromatic_old_leftover_removal::free_room::free_room_bound(size);
+    return available < monochromatic_old_leftover_removal::free_room::free_room_bound(size);
 }
 
 /// The tests of the units pass memory and of the adaptive pause.

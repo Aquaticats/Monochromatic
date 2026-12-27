@@ -13,6 +13,10 @@
 //! export { runRecords } from './lean-run/record-step.ts';
 //! ```
 
+/// Re-exports the run-record retention step.
+pub use crate::lean_run::record_step::run_records;
+/// Re-exports the toolchain step.
+pub use crate::lean_run::toolchain_step::run_toolchains;
 /// Re-exports the units pass and the triggers that make it read every profile directory.
 pub use crate::lean_units_pass::{
     UnitsPass,
@@ -20,10 +24,6 @@ pub use crate::lean_units_pass::{
     sweep_and_cap,
     sweep_and_cap_with,
 };
-/// Re-exports the toolchain step.
-pub use crate::lean_run::toolchain_step::run_toolchains;
-/// Re-exports the run-record retention step.
-pub use crate::lean_run::record_step::run_records;
 
 /// The tests of where the age rule meets a pass.
 #[cfg(test)]

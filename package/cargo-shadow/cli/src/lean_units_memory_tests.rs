@@ -39,8 +39,8 @@ use crate::lean_test_support::{
 };
 use crate::lean_units_memory::{
     UNITS_MEMORY_FILE_NAME,
-    UnitsMemory,
     UNITS_MEMORY_HEADER,
+    UnitsMemory,
     profile_key,
     read_memory,
     save_memory,
@@ -92,14 +92,24 @@ fn a_second_pass_over_an_unchanged_world_reads_none_of_it() {
     let _own_state = own();
     let root = scratch();
     let profile: PathBuf = make_profile(root.path(), "debug");
-    add_old_unit(&profile, "alpha", "00000000000000aa", NEW_COMPILER, NOW - HOUR);
+    add_old_unit(
+        &profile,
+        "alpha",
+        "00000000000000aa",
+        NEW_COMPILER,
+        NOW - HOUR,
+    );
     let state: PathBuf = root.path().join("state");
     fs::create_dir_all(&state).expect("state");
     let first: UnitsPass = pass(&profile, u64::MAX, &state, NOW, &UnitsTriggers::default());
     assert_eq!(first.read, 1, "{:?}", first.lines);
     assert_eq!(first.remembered, 0);
     let second: UnitsPass = pass(&profile, u64::MAX, &state, NOW, &UnitsTriggers::default());
-    assert_eq!(second.read, 0, "the unchanged profile directory was read again: {:?}", second.lines);
+    assert_eq!(
+        second.read, 0,
+        "the unchanged profile directory was read again: {:?}",
+        second.lines
+    );
     assert_eq!(second.remembered, 1);
     assert_eq!(second.judged, 1);
 }
@@ -109,7 +119,13 @@ fn a_changed_profile_directory_is_read_and_its_older_compiler_unit_removed() {
     let _own_state = own();
     let root = scratch();
     let profile: PathBuf = make_profile(root.path(), "debug");
-    add_old_unit(&profile, "beta", "00000000000000bb", NEW_COMPILER, NOW - HOUR);
+    add_old_unit(
+        &profile,
+        "beta",
+        "00000000000000bb",
+        NEW_COMPILER,
+        NOW - HOUR,
+    );
     let state: PathBuf = root.path().join("state");
     fs::create_dir_all(&state).expect("state");
     let first: UnitsPass = pass(&profile, u64::MAX, &state, NOW, &UnitsTriggers::default());
@@ -144,15 +160,31 @@ fn a_unit_of_an_older_compiler_is_found_in_the_pass_that_owes_it() {
         OLD_COMPILER,
         NOW - crate::lean_policy::GRACE_SECONDS + 100,
     );
-    add_old_unit(&profile, "beta", "00000000000000bb", NEW_COMPILER, NOW - HOUR);
+    add_old_unit(
+        &profile,
+        "beta",
+        "00000000000000bb",
+        NEW_COMPILER,
+        NOW - HOUR,
+    );
     let state: PathBuf = root.path().join("state");
     fs::create_dir_all(&state).expect("state");
     let first: UnitsPass = pass(&profile, u64::MAX, &state, NOW, &UnitsTriggers::default());
     assert_eq!(first.read, 1);
     assert!(stale.iter().all(|path| return path.exists()));
     let skipped: UnitsPass = pass(&profile, u64::MAX, &state, NOW, &UnitsTriggers::default());
-    assert_eq!(skipped.read, 0, "the unit's grace time has not passed yet: {:?}", skipped.lines);
-    let due: UnitsPass = pass(&profile, u64::MAX, &state, NOW + 102, &UnitsTriggers::default());
+    assert_eq!(
+        skipped.read, 0,
+        "the unit's grace time has not passed yet: {:?}",
+        skipped.lines
+    );
+    let due: UnitsPass = pass(
+        &profile,
+        u64::MAX,
+        &state,
+        NOW + 102,
+        &UnitsTriggers::default(),
+    );
     assert_eq!(due.read, 1, "{:?}", due.lines);
     assert!(
         stale.iter().all(|path| return !path.exists()),
@@ -245,7 +277,13 @@ fn a_full_drive_reads_the_unchanged_profile_directory_again() {
     let _own_state = own();
     let root = scratch();
     let profile: PathBuf = make_profile(root.path(), "debug");
-    add_old_unit(&profile, "alpha", "00000000000000aa", NEW_COMPILER, NOW - HOUR);
+    add_old_unit(
+        &profile,
+        "alpha",
+        "00000000000000aa",
+        NEW_COMPILER,
+        NOW - HOUR,
+    );
     let state: PathBuf = root.path().join("state");
     fs::create_dir_all(&state).expect("state");
     let first: UnitsPass = pass(&profile, u64::MAX, &state, NOW, &UnitsTriggers::default());
@@ -257,7 +295,11 @@ fn a_full_drive_reads_the_unchanged_profile_directory_again() {
         room_short: true,
     };
     let forced: UnitsPass = pass(&profile, u64::MAX, &state, NOW, &short);
-    assert_eq!(forced.read, 1, "a short drive put the pass off: {:?}", forced.lines);
+    assert_eq!(
+        forced.read, 1,
+        "a short drive put the pass off: {:?}",
+        forced.lines
+    );
 }
 
 #[test]
@@ -265,7 +307,13 @@ fn changed_pinned_compilers_read_the_unchanged_profile_directory_again() {
     let _own_state = own();
     let root = scratch();
     let profile: PathBuf = make_profile(root.path(), "debug");
-    add_old_unit(&profile, "alpha", "00000000000000aa", NEW_COMPILER, NOW - HOUR);
+    add_old_unit(
+        &profile,
+        "alpha",
+        "00000000000000aa",
+        NEW_COMPILER,
+        NOW - HOUR,
+    );
     let state: PathBuf = root.path().join("state");
     fs::create_dir_all(&state).expect("state");
     let one: UnitsTriggers = UnitsTriggers {
@@ -296,12 +344,20 @@ fn a_damaged_memory_file_changes_no_judgement() {
         OLD_COMPILER,
         NOW - 10 * DAY,
     );
-    add_old_unit(&profile, "beta", "00000000000000bb", NEW_COMPILER, NOW - HOUR);
+    add_old_unit(
+        &profile,
+        "beta",
+        "00000000000000bb",
+        NEW_COMPILER,
+        NOW - HOUR,
+    );
     let state: PathBuf = root.path().join("state");
     fs::create_dir_all(&state).expect("state");
-    let mut memory: UnitsMemory = UnitsMemory::default();
-    memory.last_full = Some(NOW);
-    memory.pins_digest = None;
+    let mut memory: UnitsMemory = UnitsMemory {
+        last_full: Some(NOW),
+        pins_digest: None,
+        ..UnitsMemory::default()
+    };
     memory.entries.insert(
         profile.clone(),
         crate::lean_units_memory::Remembered {
@@ -338,16 +394,28 @@ fn the_cheap_key_changes_when_a_unit_is_written() {
     let root = scratch();
     let profile: PathBuf = make_profile(root.path(), "debug");
     let before: String = profile_key(&profile);
-    add_old_unit(&profile, "alpha", "00000000000000aa", NEW_COMPILER, NOW - HOUR);
+    add_old_unit(
+        &profile,
+        "alpha",
+        "00000000000000aa",
+        NEW_COMPILER,
+        NOW - HOUR,
+    );
     let after: String = profile_key(&profile);
     assert_ne!(before, after, "the key did not notice a new unit");
 }
 
 #[test]
 fn the_service_pause_follows_the_pass_cost_and_stays_minimum_when_room_is_short() {
-    assert_eq!(pause_after_pass_seconds(0, false), PAUSE_BETWEEN_PASSES_SECONDS);
+    assert_eq!(
+        pause_after_pass_seconds(0, false),
+        PAUSE_BETWEEN_PASSES_SECONDS
+    );
     assert_eq!(pause_after_pass_seconds(600, false), 9 * 600);
-    assert_eq!(pause_after_pass_seconds(600, true), PAUSE_BETWEEN_PASSES_SECONDS);
+    assert_eq!(
+        pause_after_pass_seconds(600, true),
+        PAUSE_BETWEEN_PASSES_SECONDS
+    );
     assert_eq!(
         service_sleep_after_pass_seconds(600, false),
         9 * 600 - PAUSE_BETWEEN_PASSES_SECONDS

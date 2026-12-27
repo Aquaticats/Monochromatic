@@ -252,10 +252,8 @@ pub fn run_lean_action(action: &LeanAction) -> i32 {
                 let base: Option<PathBuf> = crate::lean_keyed_folder::configured_base(&cargo_home);
                 let room_short: bool =
                     crate::lean_units_memory::room_is_short(base.as_deref(), &start);
-                let extra: u64 = service_sleep_after_pass_seconds(
-                    began.elapsed().as_secs(),
-                    room_short,
-                );
+                let extra: u64 =
+                    service_sleep_after_pass_seconds(began.elapsed().as_secs(), room_short);
                 if extra > 0 {
                     std::thread::sleep(Duration::from_secs(extra));
                 }
