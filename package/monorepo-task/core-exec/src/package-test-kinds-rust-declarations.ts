@@ -216,8 +216,12 @@ function isCrateTestTarget({
     || (name === 'test.push-check')) return true;
   if (!name.startsWith('test.',)) return false;
   if (target.runnable === '//:cargo') return true;
-  if (target.text.includes('nextest',)) return true;
-  return target.text.includes('cargo test',);
+  /**
+   The target's own text.
+   */
+  const targetText = target.text;
+  if (targetText.includes('nextest',)) return true;
+  return targetText.includes('cargo test',);
 }
 
 /**

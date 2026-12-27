@@ -248,7 +248,7 @@ export function joinedRustPathsOf({ tokens, }: { readonly tokens: readonly RustT
     else if ((callee?.kind === 'identifier')
       && (callee.text === 'concat')
       && (open?.text === '!')
-      && (tokens[at + 2]?.text === '(')) {
+      && (literal?.text === '(')) {
       /**
        The literal pieces.
        */
