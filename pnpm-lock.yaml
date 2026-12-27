@@ -5745,7 +5745,11 @@ importers:
         specifier: workspace:*
         version: link:../../terminal-recording/recorder
 
-  package/secret-store/cli: {}
+  package/secret-store/cli:
+    devDependencies:
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
 
   package/shell-argument/core:
     devDependencies:

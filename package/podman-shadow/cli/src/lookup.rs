@@ -112,3 +112,41 @@ pub fn find_in_path(
     }
     return None;
 }
+
+/// What:
+/// The real program on `PATH`,
+/// or else the one in the folders of the system.
+/// `path_variable` is `None` when the caller handed over no `PATH`.
+/// Why:
+/// Whoever starts this shadow by its whole path wants podman,
+/// whatever `PATH` it hands over,
+/// and the installed podman would answer it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function findOnPathOrInTheSystem(name: string, path: string | undefined, system: string, own: string, skip: string[]): string | undefined {
+///   return (path === undefined ? undefined : findInPath(name, path, own, skip)) ?? findInPath(name, system, own, skip);
+/// }
+/// ```
+pub fn find_on_path_or_in_the_system(
+    name: &str,
+    path_variable: Option<&OsStr>,
+    system_folders: &str,
+    own: &Path,
+    skip: &[PathBuf],
+) -> Option<PathBuf> {
+    // What: `if let Some(...) = a && let Some(...) = b` runs its block when both hold a value.
+    // Why: a program on `PATH` always comes before one of the system.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const onPath = path === undefined ? undefined : findInPath(name, path, own, skip);
+    // if (onPath !== undefined) return onPath;
+    // ```
+    if let Some(folders) = path_variable
+        && let Some(found) = find_in_path(name, folders, own, skip)
+    {
+        return Some(found);
+    }
+    return find_in_path(name, system_folders, own, skip);
+}

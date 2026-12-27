@@ -440,10 +440,16 @@ await describe({
         );
         const broken = await runTheCheck({ bench, words: [], sources, },);
         expect(broken.status,).toBe(1,);
+        expect(broken.stderr,).toBe(`${NAME}: no round started\n`,);
         // The folder of the refused check stays, and the launcher's output in it holds the driver's own error.
         const [kept, ...others] = await checkFoldersOf(bench,);
         expect(others,).toEqual([],);
-        const launcherOutput = await readFile(join(bench.home, 'temp', 'agent', kept ?? '', 'launcher.log',), 'utf8',);
+        const checkFolder = join(bench.home, 'temp', 'agent', kept ?? '',);
+        const runFolder = join(checkFolder, 'runs', `${RUN}-1`,);
+        expect(broken.stdout,).toContain(`\nno round started: ${runFolder} holds `,);
+        expect(broken.stdout,).toContain(`${join(runFolder, 'bin',)} is a folder`,);
+        expect(broken.stdout,).not.toContain('NotAnOrdinaryFileError',);
+        const launcherOutput = await readFile(join(checkFolder, 'launcher.log',), 'utf8',);
         expect(launcherOutput,).toContain(BROKEN_DRIVER_SENTENCE,);
       },
     },),

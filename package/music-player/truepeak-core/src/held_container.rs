@@ -105,6 +105,8 @@ pub fn track_shows_moving_picture(track: &Track) -> bool {
 }
 
 /// Gives a held file with a moving picture only a stretch ahead of its place.
+/// Only the room changes:
+/// a file that was let go meanwhile is not read ahead again.
 pub fn limit_held_picture(
     held: Option<&HeldFile>,
     format: &dyn FormatReader,
@@ -121,7 +123,7 @@ pub fn limit_held_picture(
         (true, Some(length), Some(opened)) => picture_room(opened.size, length, full_room),
         _ => full_room,
     };
-    file.allow(room, true);
+    file.set_room_bytes(room);
 }
 
 /// Reads the header of a held file from `media`
@@ -146,7 +148,7 @@ pub fn limit_picture_room_of_held(
                 return;
             }
             tracing::debug!(error = %error, "the next track's header could not be read");
-            held.allow(held.full_room_bytes(), true);
+            held.set_room_bytes(held.full_room_bytes());
             return;
         }
     };
@@ -154,7 +156,7 @@ pub fn limit_picture_room_of_held(
         limit_held_picture(Some(held), format.as_ref(), &track);
         return;
     }
-    held.allow(held.full_room_bytes(), true);
+    held.set_room_bytes(held.full_room_bytes());
 }
 
 /// Frames at `sample_rate` covered by `ticks` of a track with `time_base`.

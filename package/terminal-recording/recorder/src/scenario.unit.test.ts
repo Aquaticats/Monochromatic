@@ -580,6 +580,84 @@ await describe({
           },
         },),
         it({
+          name: 'keeps a requested service manager and its pre-recording commands',
+          fn: async () => {
+            const scenario = validateScenario({
+              name: 'service',
+              title: 'Service',
+              container: {
+                serviceManager: 'systemd',
+                beforeRecording: [
+                  {
+                    program: '/usr/bin/tee',
+                    arguments: ['/home/recorder/rules.jsonc',],
+                    asRoot: true,
+                  },
+                  { program: '/recording/input/bin/secret', arguments: ['status',], },
+                ],
+              },
+              steps: [{ kind: 'waitForExit', },],
+            },);
+            expect(scenario.container,).toEqual({
+              serviceManager: 'systemd',
+              beforeRecording: [
+                {
+                  program: '/usr/bin/tee',
+                  arguments: ['/home/recorder/rules.jsonc',],
+                  asRoot: true,
+                },
+                { program: '/recording/input/bin/secret', arguments: ['status',], },
+              ],
+            },);
+          },
+        },),
+        it({
+          name: 'refuses unknown service managers and malformed pre-recording commands',
+          fn: async () => {
+            const failures: string[] = [];
+            const cases: unknown[] = [
+              { serviceManager: 'runit', },
+              { serviceManager: 7, },
+              { beforeRecording: [{ program: '/usr/bin/true', arguments: [], },], },
+              { serviceManager: 'systemd', beforeRecording: 'not-array', },
+              {
+                serviceManager: 'systemd',
+                beforeRecording: [{ program: 'true', arguments: [], },],
+              },
+              {
+                serviceManager: 'systemd',
+                beforeRecording: [{ program: '/usr/bin/true', arguments: [7,], },],
+              },
+              {
+                serviceManager: 'systemd',
+                beforeRecording: [{ program: '/usr/bin/true', arguments: [], asRoot: 'yes', },],
+              },
+            ];
+            for (const container of cases) {
+              try {
+                validateScenario({
+                  name: 'bad',
+                  title: 'Bad',
+                  container,
+                  steps: [{ kind: 'waitForExit', },],
+                },);
+              }
+              catch (error) {
+                failures.push(caughtValueText(error,),);
+              }
+            }
+            expect(failures,).toHaveLength(cases.length,);
+            expect(failures[0],).toContain('does not know "runit"',);
+            expect(failures[0],).toContain('systemd',);
+            expect(failures[1],).toContain('does not know 7',);
+            expect(failures[2],).toContain('needs "serviceManager": "systemd"',);
+            expect(failures[3],).toContain('"beforeRecording" must be an array',);
+            expect(failures[4],).toContain('"program" must be an absolute path',);
+            expect(failures[5],).toContain('without zero bytes',);
+            expect(failures[6],).toContain('"asRoot" must be a boolean',);
+          },
+        },),
+        it({
           name: 'keeps declared unordered session lines and refuses malformed or repeated ones',
           fn: async () => {
             const scenario = validateScenario({

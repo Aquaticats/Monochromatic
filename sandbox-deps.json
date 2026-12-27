@@ -6450,6 +6450,12 @@
         "path": "package/terminal-recording/recorder"
       }
     },
+    "package/secret-store/cli": {
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      }
+    },
     "package/shell-argument/core": {
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",

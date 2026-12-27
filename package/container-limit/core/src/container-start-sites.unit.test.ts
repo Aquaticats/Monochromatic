@@ -704,6 +704,10 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/mvm/cli/src/priority-of-an-image-bake.ts',
     'package/pi-shared/subagent-driver/src/the-run-unit-of-a-hand-over.ts',
     'package/terminal-recording/recorder/src/environment-process.ts',
+    // Commands inside the container of a recording that needs a service manager. Its start gets the arguments that
+    // `environment-arguments.ts` built, limits included.
+    'package/terminal-recording/recorder/src/container-service-manager-commands.ts',
+    'package/terminal-recording/recorder/src/container-service-manager-run.ts',
   ].map((path,) => ({ path, role: 'reads' as const, }),),
   // The wrapper crate's three test files, each named by its own file's name rather than by its folder: the crate's split
   // moves the folder of every source file and a file keeps its name through that move.

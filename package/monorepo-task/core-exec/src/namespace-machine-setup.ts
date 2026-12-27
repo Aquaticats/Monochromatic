@@ -7,15 +7,16 @@
  On a machine whose `RUNNER_NAME` starts with `nsc-`, it binds the cache folders below `/cache` into the runner's home
  folder, sets Cargo's build folder one folder above the checkout so every Pants task finds it, keeps only the build cache
  of the Rust toolchain `chromapm.lock.json` records, gives the job a runtime folder, installs the Ubuntu packages a GitHub
- machine has, and when the job says it needs containers makes `/dev/net/tun` ready and names the feature label a machine
- without it lacks. On any other machine it prints what it is and does nothing.
+ machine has, when the job says it needs containers makes `/dev/net/tun` ready and names the feature label a machine
+ without it lacks, and when the job asks for a control group of its own moves its processes into one under
+ `/sys/fs/cgroup`. On any other machine it prints what it is and does nothing.
 
  Imports only `node:` modules and sibling files that do, because the action runs right after checkout with the runner's
  Node and no installed dependencies.
 
  @example
  ```bash
- RUNNER_NAME=nsc-ubuntu CACHES=true CONTAINERS=true node package/monorepo-task/core-exec/src/namespace-machine-setup.ts
+ RUNNER_NAME=nsc-ubuntu CACHES=true CONTAINERS=true CONTROL_GROUP=true node package/monorepo-task/core-exec/src/namespace-machine-setup.ts
  ```
  */
 
@@ -30,10 +31,12 @@ import {
   prepareCache,
   writeCargoConfig,
 } from './namespace-machine-setup-cache.ts';
+import { giveControlGroup, } from './namespace-machine-setup-control-group.ts';
 import {
   booleanInputOf,
   CACHES_VARIABLE,
   CONTAINERS_VARIABLE,
+  CONTROL_GROUP_VARIABLE,
   NAMESPACE_RUNNER_PREFIX,
 } from './namespace-machine-setup-inputs.ts';
 import {
@@ -77,6 +80,13 @@ async function prepareNamespaceMachine(): Promise<void> {
     fallback: false,
   },);
   /**
+   Whether the job asks for a control group of its own rather than the root group.
+   */
+  const controlGroup = booleanInputOf({
+    name: CONTROL_GROUP_VARIABLE,
+    fallback: false,
+  },);
+  /**
    The folder the step runs in, which is the checkout.
    */
   const cwd = process.cwd();
@@ -108,6 +118,10 @@ async function prepareNamespaceMachine(): Promise<void> {
     runnerWorkspace,
   },);
   await giveRuntimeFolder({
+    identity,
+    cwd,
+  },);
+  if (controlGroup) await giveControlGroup({
     identity,
     cwd,
   },);

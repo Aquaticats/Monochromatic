@@ -340,7 +340,8 @@ fn main() -> ExitCode {
     };
     let record_file = OpenOptions::new()
         .write(true)
-        .create_new(true)
+        .create(true)
+        .truncate(true)
         .open(record_path.as_path());
     let mut opened_record_file = match record_file {
         Ok(file) => file,

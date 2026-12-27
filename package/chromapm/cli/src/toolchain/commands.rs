@@ -60,6 +60,7 @@ mod what_every_verb_prints;
 use self::the_allow_and_forbid_verbs::{
     allow_verb,
     forbid_verb,
+    scope_where_the_hook_stands,
 };
 /// Imports the `bin` verb.
 use self::the_bin_verb::bin_verb;
@@ -146,8 +147,16 @@ pub fn dispatch(
         "status" => Some(verify_archive_verb(matches, &scope)),
         "list" => Some(list_verb(&scope, &env)),
         "bin" => Some(bin_verb(matches, &scope, &env)),
-        "allow" => Some(allow_verb(matches, &scope, &env)),
-        "forbid" => Some(forbid_verb(matches, &scope, &env)),
+        "allow" => Some(allow_verb(
+            matches,
+            &scope_where_the_hook_stands(&scope),
+            &env,
+        )),
+        "forbid" => Some(forbid_verb(
+            matches,
+            &scope_where_the_hook_stands(&scope),
+            &env,
+        )),
         "setup" => Some(service_install_verb(matches, &scope, &env)),
         _ => None,
     };
