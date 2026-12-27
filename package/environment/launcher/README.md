@@ -151,8 +151,10 @@ it.
   they include the checkout's `.cache/chromapm-bin` tool links;
   its `shellPathPrepend` array names declaration entries that file-enforcer's
   `shell-path` rule puts ahead of the inherited shell `PATH` for agent shells only
-  (the agent marker variables it checks are listed in `kind_shell_path_shell_files.rs`);
-  for a person's shell those folders stand behind the inherited `PATH` as on `main`;
+  ([the `shell-path` kind](../../file-enforcer/cli/README.md#the-shell-path-kind)
+  lists the markers it checks and the files the rule writes);
+  for a person's shell those folders stand behind the inherited `PATH`,
+  as on `main`;
   its `variables` are the repository's Slint LSP variables,
   with `{{root}}` replaced by the checkout root and `{{home}}` by the canonical home directory.
   `PNPM_CONFIG_STORE_DIR` and `FORBIDDEN_STRINGS_RULES` are not declared here:
