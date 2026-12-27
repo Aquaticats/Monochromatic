@@ -9,10 +9,10 @@
  A check takes one Namespace machine for all its packages until its time expected there passes ten minutes, and two
  machines above that, so the crates are cut over two cache volumes. Namespace keeps the cache volume only of a job that
  ends green (measured on 2026-12-26 in run 51950381251): with one machine or two, each leg keeps its job green there also
- with a red crate, so the volume survives. Each leg publishes the check's own outcome under a name with its shard number,
- and the status job asks for every leg the plan's matrix names, failing a leg that wrote none. GitHub evaluates output
- names without a matrix value, so the workflow lists the names for every shard up to RUST_JOB_OUTCOME_SHARDS and each
- leg's value names it through an expression.
+ with a red crate, so the volume survives. Only a leg on a Namespace machine hides its red from the job, so each of the
+ two Rust jobs publishes an outcome for each of at most MOST_NAMESPACE_LEGS Namespace legs, under a name with its shard
+ number; the status job asks for every Namespace leg the plan's matrix names, failing one that wrote none. A leg on a
+ GitHub machine that is red turns the job red, and the job's conclusion answers for all of those legs together.
 
  Imports only sibling modules that import `node:` builtins, because the plan runs with the runner's own Node.
 
@@ -33,11 +33,10 @@ export const SAVING_THAT_PAYS_MILLISECONDS: number = 720_000;
 export const SECOND_MACHINE_MILLISECONDS: number = 600_000;
 
 /**
- The most shards a Rust job's output names cover. GitHub accepts only static output names, so the workflow writes one
- output name for each shard up to this count and each leg fills its own through its expression. The full tree asked for
- 11 Rust tests shards and 5 Rust lint shards from the measured lists on 2026-12-27.
+ The greatest number of Namespace legs a Rust job can have, and so of Namespace legs the workflow publishes an outcome
+ for. The plan cuts its crates over at most this many Namespace machines.
  */
-export const RUST_JOB_OUTCOME_SHARDS: number = 32;
+export const MOST_NAMESPACE_LEGS: number = 2;
 
 /**
  Whether a check takes a Namespace machine.
@@ -115,7 +114,7 @@ export function namespaceMachineCountOf({
   /**
    How many machines the expected time calls for.
    */
-  const wanted = expectedMilliseconds > SECOND_MACHINE_MILLISECONDS ? 2 : 1;
+  const wanted = expectedMilliseconds > SECOND_MACHINE_MILLISECONDS ? MOST_NAMESPACE_LEGS : 1;
   return Math.min(
     wanted,
     packageCount,

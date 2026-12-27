@@ -26,9 +26,9 @@ import {
   CHECK_CATALOGUE,
   fastSubsetTasksOf,
   jobVariableOf,
+  MOST_NAMESPACE_LEGS,
   recordStepNameOf,
   repeatCommandsOf,
-  RUST_JOB_OUTCOME_SHARDS,
   type PushCheck,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 import { machinesChosenBy, } from './machines-a-runs-on-expression-chooses-from-fixture.ts';
@@ -1643,9 +1643,14 @@ await describe({
                   ? `steps.tasks.outputs.${check.id}-outcome`
                   : `steps.${check.id}.outcome`;
                 if ((check.id === 'rust-lint') || (check.id === 'rust-tests')) {
-                  for (let shard = 1; shard <= RUST_JOB_OUTCOME_SHARDS; shard += 1) {
+                  const outcomeLines = outputs.filter(function isOutcomeName(line: string,): boolean {
+                    return line.trim()
+                      .startsWith(`${check.id}-outcome-`,);
+                  },);
+                  expect(outcomeLines,).toHaveLength(MOST_NAMESPACE_LEGS,);
+                  for (let shard = 1; shard <= MOST_NAMESPACE_LEGS; shard += 1) {
                     expect(outputs,).toContain(
-                      `      ${check.id}-outcome-${String(shard,)}: \${{ matrix.shard == ${String(shard,)} && ${publisher} || '' }}`,
+                      `      ${check.id}-outcome-${String(shard,)}: \${{ matrix.namespace == true && matrix.shard == ${String(shard,)} && ${publisher} || '' }}`,
                     );
                   }
                   expect(outputs.some(function isSingleName(line: string,): boolean {

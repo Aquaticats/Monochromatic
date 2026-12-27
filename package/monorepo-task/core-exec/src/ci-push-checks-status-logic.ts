@@ -12,9 +12,11 @@
  conclusion says nothing about one of them. A sharded check, for which the plan writes `check-<id>-matrix`, takes its
  job's conclusion too: a failed shard turns the job red on GitHub's machines and in every other sharded job, while the
  two Rust jobs keep their last step green on a Namespace machine so that Namespace keeps their cache volumes. Those two
- jobs publish every leg's outcome under `<id>-outcome-<shard>`, and this program asks for each leg the plan's matrix names,
- failing a leg that wrote none. The other sharded jobs publish one `<id>-outcome`, which says what one shard did, so the
- conclusion says what all of them did. A job conclusion the workflow did not hand over is never read as a pass.
+ jobs publish each Namespace leg's outcome under `<id>-outcome-<shard>`, and this program asks for each Namespace leg the
+ plan's matrix names, failing one that wrote none. A leg on a GitHub machine that is red turns the job red, and the job's
+ conclusion answers for all of those legs together. The other sharded jobs publish one `<id>-outcome`, which says what
+ one shard did, so the conclusion says what all of them did. A job conclusion the workflow did not hand over is never
+ read as a pass.
 
  The workflow runs one whole run at a time per event and ref, and a newer pending run replaces only the waiting run
  before any of its jobs start. A run that starts therefore keeps every job it selected, and no job is replaced while it
@@ -31,12 +33,8 @@
  */
 
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
-import {
-  NOTHING_FOUND,
-  present,
-  type Absence,
-  type PushCheck,
-} from './ci-push-checks-types.ts';
+import type { PushCheck, } from './ci-push-checks-types.ts';
+import { MOST_NAMESPACE_LEGS, } from './ci-push-checks-where-the-rust-jobs-run.ts';
 
 //region The words the answer is written in
 
@@ -120,7 +118,7 @@ export const QUICK_JOB = 'quick';
  One job's own answer, as the workflow hands it over.
 
  `result` is the job's conclusion and `outputs` holds the job's `outputs` block, in which every check of that job
- publishes its own step outcome under `<id>-outcome`, and the two Rust checks publish each leg's under
+ publishes its own step outcome under `<id>-outcome`, and the two Rust checks publish each Namespace leg's under
  `<id>-outcome-<shard>`.
  */
 export type JobAnswer = {
@@ -322,7 +320,7 @@ function legOutcomesOf({
    */
   const outcomes = new Map<number, string>();
   /**
-   The prefix every leg's outcome name starts with.
+   The prefix every Namespace leg's outcome name starts with.
    */
   const lead = `${check.id}${OUTCOME_KEY_TAIL}-`;
   for (const job of input.jobs) {
@@ -345,17 +343,30 @@ function legOutcomesOf({
 }
 
 /**
- The shard numbers the plan's matrix names for a check.
+ What reading a check's matrix answered: the shard numbers of its Namespace legs, or what could not be read.
+ */
+type NamespaceLegsRead =
+  | {
+    readonly read: true;
+    readonly shards: readonly number[];
+  }
+  | {
+    readonly read: false;
+    readonly problem: string;
+  };
+
+/**
+ The shard numbers the plan's matrix marks as Namespace legs for a check.
 
  @param input - the plan's answers and every job's own answer
 
  @param id - the check's id
 
- @returns each leg's shard number, or nothing when the plan wrote no matrix for the check
+ @returns each Namespace leg's shard number, or what could not be read
 
  @example
  ```ts
- legShardsOf({ input, id: 'rust-tests' }); // present([1, 2])
+ legShardsOf({ input, id: 'rust-tests' }); // { read: true, shards: [1, 2] }
  ```
  */
 function legShardsOf({
@@ -364,41 +375,64 @@ function legShardsOf({
 }: {
   readonly input: StatusInput;
   readonly id: string;
-},): Absence<readonly number[]> {
+},): NamespaceLegsRead {
   /**
    The plan's matrix text for this check.
    */
   const text = input.plan[`${RUNS_KEY_LEAD}${id}${MATRIX_KEY_TAIL}`];
-  if (text === undefined) return NOTHING_FOUND;
+  if (text === undefined) return {
+    read: false,
+    problem: `the plan wrote no check-${id}-matrix`,
+  };
   try {
     /**
      The matrix as the plan wrote it.
      */
     const parsed: unknown = JSON.parse(text,);
-    if (!Array.isArray(parsed,)) return present([],);
+    if (!Array.isArray(parsed,)) return {
+      read: false,
+      problem: `the plan's check-${id}-matrix is not a JSON list`,
+    };
     /**
-     The shard numbers read so far.
+     The Namespace legs' shard numbers read so far.
      */
     const shards: number[] = [];
     for (const leg of parsed as readonly unknown[]) {
       if (((typeof leg) !== 'object')
         || (leg === null)
+        || (!('namespace' in leg))
         || (!('shard' in leg))) continue;
+      /**
+       Whether this leg runs on a Namespace machine, as the matrix wrote it.
+       */
+      const namespace: unknown = leg.namespace;
+      if (namespace !== true) continue;
       /**
        The shard number this leg names, as the matrix wrote it.
        */
       const shard: unknown = leg.shard;
       if (((typeof shard) !== 'number')
         || (!Number.isSafeInteger(shard,))
-        || (shard < 1)) continue;
+        || (shard < 1)) return {
+        read: false,
+        problem: `a Namespace leg of check-${id}-matrix names no shard number`,
+      };
       shards.push(shard,);
     }
-    return present(shards,);
+    if (shards.length > MOST_NAMESPACE_LEGS) return {
+      read: false,
+      problem: `its matrix names ${String(shards.length,)} Namespace legs, more than the ${String(MOST_NAMESPACE_LEGS,)} the workflow publishes outcomes for`,
+    };
+    return {
+      read: true,
+      shards,
+    };
   }
   catch (error) {
-    // A matrix the plan cannot be read for names no leg, so the check is failed rather than passed.
-    void String(error,);
-    return present([],);
+    return {
+      read: false,
+      problem: `the plan's check-${id}-matrix could not be read: ${String(error,)}`,
+    };
   }
 }
 
@@ -484,33 +518,29 @@ export function reportOf({
   }
   if (LEG_OUTCOME_CHECKS.has(check.id,)) {
     /**
-     The shard numbers the plan's matrix names for this check.
+     The plan's matrix read for this check's Namespace legs.
      */
-    const shards = legShardsOf({
+    const legs = legShardsOf({
       input,
       id: check.id,
     },);
-    /**
-     The shard numbers this matrix names, or none when the plan wrote no matrix for the check.
-     */
-    const shardList = shards.present ? shards.value : [];
-    if (shardList.length === 0) {
+    if (!legs.read) {
       return {
         ...named,
         verdict: 'failed',
-        detail: `${reason}. The plan named no matrix leg for its job, so nothing says its legs carried the check through; the plan writes check-${check.id}-matrix and the job publishes ${check.id}-outcome-<shard> for every leg.`,
+        detail: `${reason}. ${legs.problem}, so nothing says its Namespace legs carried the check through; read the plan's matrix.`,
       };
     }
     /**
-     The outcomes the job published for its legs.
+     The outcomes the job published for its Namespace legs.
      */
     const legOutcomes = legOutcomesOf({
       input,
       check,
     },);
-    for (const shard of shardList) {
+    for (const shard of legs.shards) {
       /**
-       What this leg reported, or an empty string when it wrote none.
+       What this Namespace leg reported, or an empty string when it wrote none.
        */
       const outcome = legOutcomes.get(shard,)
         ?? '';
@@ -518,7 +548,7 @@ export function reportOf({
         return {
           ...named,
           verdict: 'failed',
-          detail: `${reason}. Its leg ${String(shard,)} ended "${outcome === '' ? 'unreported' : outcome}", so the job it belongs to did not carry that leg through; read that job's log.`,
+          detail: `${reason}. Its Namespace leg ${String(shard,)} ended "${outcome === '' ? 'unreported' : outcome}", so the job it belongs to did not carry that leg through; read that job's log.`,
         };
       }
     }

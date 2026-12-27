@@ -49,6 +49,7 @@ export {
   rustTestsShardMatrixOf,
 } from './ci-push-checks-rust-tests-shards.ts';
 export {
+  MOST_NAMESPACE_LEGS,
   namespaceMachineCountOf,
   SECOND_MACHINE_MILLISECONDS,
   takesNamespaceMachine,

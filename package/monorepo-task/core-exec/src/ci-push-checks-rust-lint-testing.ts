@@ -65,6 +65,7 @@ export {
 } from './ci-push-checks-rust-crates-at-once.ts';
 export { runInBoundedPool, } from './run-in-a-bounded-pool.ts';
 export {
+  MOST_NAMESPACE_LEGS,
   namespaceMachineCountOf,
   SAVING_THAT_PAYS_MILLISECONDS,
   SECOND_MACHINE_MILLISECONDS,

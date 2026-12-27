@@ -658,7 +658,7 @@ await describe({
           },
         },),
         it({
-          name: 'answers failed when one leg of a two-leg matrix wrote no outcome, though the job stayed green',
+          name: 'answers failed when one Namespace leg of a two-leg matrix wrote no outcome, though the job stayed green',
           fn: async () => {
             for (const id of RUST_CHECKS) {
               const report = rustLegReportOf({
@@ -692,29 +692,43 @@ await describe({
           },
         },),
         it({
-          name: 'reads the shard-named outcomes of GitHub\'s legs too, and fails a red leg there',
+          name: 'answers GitHub\'s legs by the job conclusion, without asking for per-leg outcomes',
           fn: async () => {
             for (const id of RUST_CHECKS) {
               const one = rustLegReportOf({
                 id,
                 matrix: ONE_GITHUB_LEG,
-                outcomes: { '1': SUCCEEDED, },
+                outcomes: {},
               },);
               expect(one.verdict,).toBe('passed',);
               const two = rustLegReportOf({
                 id,
                 matrix: TWO_GITHUB_LEGS,
-                outcomes: { '1': SUCCEEDED, '2': SUCCEEDED, },
+                outcomes: {},
               },);
               expect(two.verdict,).toBe('passed',);
               const red = rustLegReportOf({
                 id,
                 matrix: TWO_GITHUB_LEGS,
-                outcomes: { '1': SUCCEEDED, '2': FAILED, },
+                outcomes: {},
                 result: FAILED,
               },);
               expect(red.verdict,).toBe('failed',);
-              expect(red.detail,).toContain('leg 2 ended "failure"',);
+              expect(red.detail,).toContain('ended "failure"',);
+            }
+          },
+        },),
+        it({
+          name: 'names a matrix that could not be read instead of passing the check',
+          fn: async () => {
+            for (const id of RUST_CHECKS) {
+              const report = rustLegReportOf({
+                id,
+                matrix: '{not json',
+                outcomes: {},
+              },);
+              expect(report.verdict,).toBe('failed',);
+              expect(report.detail,).toContain('could not be read',);
             }
           },
         },),

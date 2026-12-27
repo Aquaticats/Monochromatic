@@ -2341,11 +2341,13 @@ A check the plan split into shards,
 which it tells by writing `check-<id>-matrix`,
 takes its job's conclusion too,
 and that also names such a check when a shard's job failed outside the check itself.
-The Rust tests and Rust lint jobs publish every leg's outcome under `<id>-outcome-<shard>`,
-listing a static output name for every shard up to `RUST_JOB_OUTCOME_SHARDS`
+The Rust tests and Rust lint jobs publish each Namespace leg's outcome under `<id>-outcome-<shard>`,
+with a static output name for each of at most `MOST_NAMESPACE_LEGS` Namespace legs
 because GitHub evaluates output keys without a matrix value,
-and the status job asks for the outcome of every leg the plan's matrix names,
-failing a leg that wrote none so a leg that never started does not look green.
+and the status job asks for the outcome of every Namespace leg the plan's matrix names,
+failing one that wrote none so a leg that never started does not look green.
+A leg on a GitHub machine that is red turns the job red,
+and the job conclusion answers for all of those legs together.
 Each other sharded job publishes one `<id>-outcome`,
 which says what one shard did,
 so the job conclusion says what all of them did.
@@ -3762,14 +3764,15 @@ Namespace keeps the volume only of a job that ends green
 (run 51950381251).
 On one machine and on each of two the last step of such a job names the red packages and does not turn the job red.
 The step of the check stays red,
-each leg publishes the check's outcome under a name with its shard number
+each Namespace leg publishes the check's outcome under a name with its shard number
 (`rust-tests-outcome-<shard>` or `rust-lint-outcome-<shard>`),
-whose names the workflow lists statically up to `RUST_JOB_OUTCOME_SHARDS`
+with a static output name for each of at most `MOST_NAMESPACE_LEGS` Namespace legs
 since GitHub takes no matrix value in an output key,
-and the job `status` asks for the outcome of every leg the plan's matrix names.
-A leg that wrote no outcome is not passed,
+and the job `status` asks for the outcome of every Namespace leg the plan's matrix names.
+A Namespace leg that wrote no outcome is not passed,
 so a leg that never started does not look green,
 and a red leg turns the run red while Namespace keeps the volume.
+On GitHub's machines the job conclusion answers for every leg.
 A job with a green mark on a Namespace machine therefore does not say that its check passed:
 read the job "one status for this commit".
 On GitHub's machines the last step still turns the job red when a check failed.
