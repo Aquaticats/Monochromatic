@@ -78,7 +78,7 @@ export function baseBakeUserData({
     } && umount /mnt/mvm-seed && `;
   /**
    Shell script the guest runs: installs the recipe, reports success or the
-   recipe log's last lines on the serial console, clears traces and powers off.
+   recipe log's last lines on the EFI partition, clears traces and powers off.
    */
   const runScript = [
     '#!/bin/sh',

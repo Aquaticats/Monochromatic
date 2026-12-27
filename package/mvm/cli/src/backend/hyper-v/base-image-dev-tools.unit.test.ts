@@ -14,7 +14,6 @@ import {
 import {
   bakeMachineCreateScript,
   bakeMachineStateScript,
-  bakeMachineWatchScript,
   bakeStatusScript,
   baseBakeUserData,
   baseFileNameAt,
@@ -130,24 +129,16 @@ await describe({
       },
     },),
     it({
-      name: 'watches the serial console for the guest bake result and parses its log lines',
+      name: 'reads the result and the log lines the guest wrote on the base disk',
       fn: async () => {
-        const script = bakeMachineWatchScript({
-          machineId: 'id',
-          pipeName: 'mvm-bake-id',
-          timeoutMs: 60_000,
-        },);
-        expect(script,).toContain('NamedPipeServerStream',);
-        expect(script,).toContain('Set-VMComPort',);
-        expect(script,).toContain('Start-VM',);
-        expect(parseBakeWatchAnswer('LOG last line\nRESULT FAILED\n'),).toEqual({
+        expect(parseBakeWatchAnswer('MVM_BAKE_RESULT FAILED\nMVM_BAKE_LOG last line\n'),).toEqual({
           lines: ['last line',],
           result: 'FAILED',
         },);
         const status = bakeStatusScript({ accessFolder: String.raw`C:\m\result`, file: String.raw`C:\m\base.vhdx`, },);
         expect(status,).toContain('Mount-VHD',);
         expect(status,).toContain('Add-PartitionAccessPath',);
-        expect(parseBakeWatchAnswer('RESULT TIMEOUT\n'),).toEqual({
+        expect(parseBakeWatchAnswer('MVM_BAKE_RESULT MISSING\n'),).toEqual({
           lines: [],
           result: 'TIMEOUT',
         },);

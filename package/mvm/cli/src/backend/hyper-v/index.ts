@@ -69,7 +69,6 @@ export {
 export {
   bakeMachineCreateScript,
   bakeMachineStateScript,
-  bakeMachineWatchScript,
   bakeStatusScript,
   baseLengthScript,
   parseBakeWatchAnswer,

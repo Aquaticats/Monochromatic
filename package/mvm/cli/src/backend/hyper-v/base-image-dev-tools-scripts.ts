@@ -1,8 +1,8 @@
 /**
  PowerShell programs the Hyper-V dev-tools base bake runs on the Windows host:
  making a temporary machine directly on the copied new base disk, reading its
- state, measuring the finished base disk, and watching the guest's serial
- console for the bake's result.
+ state, measuring the finished base disk, and reading the result the guest
+ wrote on it.
  */
 
 import { DEFAULT_LINUX_DISK_GIB, } from '../size-request.ts';
@@ -22,16 +22,6 @@ export const BASE_BAKE_MEMORY_GIB = 4;
  Processors a base bake machine gets.
  */
 export const BASE_BAKE_VCPUS = 4;
-
-/**
- Milliseconds one serial read waits before looking at the clock again.
- */
-const SERIAL_POLL_MILLISECONDS = 2_000;
-
-/**
- Characters of the log prefix before a line's text.
- */
-const LOG_PREFIX_LENGTH = 4;
 
 //endregion Constants
 
@@ -143,77 +133,6 @@ export function baseLengthScript({ file, }: { readonly file: string; },): string
 }
 
 /**
- PowerShell that attaches the bake machine's serial port to a named pipe,
- starts the machine, reads lines until the guest says the bake succeeded or
- failed, and prints the log lines and the result.
-
- @param machineId - Hyper-V identifier of the machine
-
- @param pipeName - named pipe the serial port writes to
-
- @param timeoutMs - longest wait for the guest's result
-
- @returns PowerShell statements
-
- @example
- ```ts
- bakeMachineWatchScript({ machineId: 'id', pipeName: 'mvm-bake-id', timeoutMs: 60000 });
- ```
- */
-export function bakeMachineWatchScript({
-  machineId,
-  pipeName,
-  timeoutMs,
-}: {
-  readonly machineId: string;
-  readonly pipeName: string;
-  readonly timeoutMs: number;
-},): string {
-  /**
-   Windows named pipe address the Hyper-V serial port opens.
-   */
-  const pipePath = `\\\\.\\pipe\\${pipeName}`;
-  return [
-    '# mvm-hyper-v-bake-watch',
-    "$ErrorActionPreference = 'Stop'",
-    `$mvmVm = Get-VM -Id ${powerShellSingleQuoted(machineId,)}`,
-    `$mvmPipeName = ${powerShellSingleQuoted(pipePath,)}`,
-    `$mvmPipe = New-Object System.IO.Pipes.NamedPipeServerStream(${powerShellSingleQuoted(pipeName,)}, [System.IO.Pipes.PipeDirection]::In)`,
-    'Set-VMComPort -VM $mvmVm -Number 1 -Path $mvmPipeName',
-    'Start-VM -VM $mvmVm',
-    `$mvmEnd = [DateTime]::UtcNow.AddMilliseconds(${String(timeoutMs,)})`,
-    "$mvmResult = 'TIMEOUT'",
-    'try {',
-    '  $mvmConnect = $mvmPipe.WaitForConnectionAsync()',
-    '  while ([DateTime]::UtcNow -lt $mvmEnd) {',
-    '    if ($mvmConnect.Wait(500)) { break }',
-    '  }',
-    '  if ($mvmConnect.IsCompleted -and $mvmPipe.IsConnected) {',
-    '    $mvmReader = New-Object System.IO.StreamReader($mvmPipe)',
-    '    $mvmTask = $mvmReader.ReadLineAsync()',
-    '    while ([DateTime]::UtcNow -lt $mvmEnd) {',
-    `      if (-not $mvmTask.Wait(${String(SERIAL_POLL_MILLISECONDS,)})) { continue }`,
-    '      $mvmLine = $mvmTask.Result',
-    '      if ($null -eq $mvmLine) { break }',
-    "      if ($mvmLine -eq 'MVM_BAKE_OK') { $mvmResult = 'OK'; break }",
-    "      if ($mvmLine -eq 'MVM_BAKE_FAILED') { $mvmResult = 'FAILED'; continue }",
-    "      if ($mvmLine.StartsWith('MVM_BAKE_LOG ')) { Write-Output ('LOG ' + $mvmLine.Substring(13)) }",
-    '      $mvmTask = $mvmReader.ReadLineAsync()',
-    '    }',
-    '    $mvmReader.Dispose()',
-    '  }',
-    '} catch {',
-    "  Write-Output ('RESULT ERROR ' + $_.Exception.Message)",
-    '} finally {',
-    '  $mvmPipe.Dispose()',
-    '}',
-    "Write-Output ('RESULT ' + $mvmResult)",
-  ]
-    .join('\n',);
-}
-
-
-/**
  PowerShell that mounts the finished base disk, reads the EFI status file the
  guest wrote, removes that file and dismounts the disk.
 
@@ -267,7 +186,7 @@ export function bakeStatusScript({
 
  @example
  ```ts
- parseBakeWatchAnswer('LOG last line\nRESULT FAILED\n');
+ parseBakeWatchAnswer('MVM_BAKE_RESULT FAILED\nMVM_BAKE_LOG last line\n');
  ```
  */
 export function parseBakeWatchAnswer(stdout: string,): {
@@ -275,19 +194,17 @@ export function parseBakeWatchAnswer(stdout: string,): {
   readonly result: 'FAILED' | 'OK' | 'TIMEOUT';
 } {
   /**
-   Trimmed lines the serial console printed.
+   Trimmed lines the guest wrote.
    */
   const trimmed = stdout.split('\n',)
     .map(function trim(line,) {
       return line.trimEnd();
     },);
   /**
-   Log lines collected from the serial console.
+   Log lines the guest wrote.
    */
   const lines = trimmed
     .map(function logLine(line,) {
-      if (line.startsWith('LOG '))
-        return line.slice(LOG_PREFIX_LENGTH,);
       if (line.startsWith('MVM_BAKE_LOG '))
         return line.slice('MVM_BAKE_LOG '.length,);
       return '';
@@ -298,10 +215,9 @@ export function parseBakeWatchAnswer(stdout: string,): {
   /**
    Result word, timeout when none printed.
    */
-  const result: 'FAILED' | 'OK' | 'TIMEOUT' = trimmed.includes('RESULT OK',)
-    || trimmed.includes('MVM_BAKE_RESULT OK',)
+  const result: 'FAILED' | 'OK' | 'TIMEOUT' = trimmed.includes('MVM_BAKE_RESULT OK',)
     ? 'OK'
-    : ((trimmed.includes('RESULT FAILED',) || trimmed.includes('MVM_BAKE_RESULT FAILED',))
+    : (trimmed.includes('MVM_BAKE_RESULT FAILED',)
       ? 'FAILED'
       : 'TIMEOUT');
   return {
