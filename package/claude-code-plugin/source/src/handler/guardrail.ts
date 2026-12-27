@@ -4,6 +4,7 @@ import type {
 } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
 import {
   BUN_TEST_BAN_REASON,
+  checkPowerShellCommand,
   editAddsHereDocument,
   findLiteralRmPathsInCommand,
   hasNotUnderstoodShellSyntax,
@@ -17,6 +18,7 @@ import {
   literalRmPathRefusal,
   type LiteralRmPathFinding,
   NOT_UNDERSTOOD_SHELL_SYNTAX_BAN_REASON,
+  powerShellLiteralRmPathRefusal,
   PROCESS_NAME_WAIT_BAN_REASON,
   REAL_GIT_MUTATION_BAN_REASON,
   waitsOnProcessName,
@@ -116,6 +118,33 @@ const HERE_DOCUMENT_DENY_OUTPUT: GuardrailOutput = {
     permissionDecisionReason: HERE_DOCUMENT_BAN_REASON,
   },
 };
+
+/**
+ Sentence an allowed PowerShell call carries when the reader could not follow part of it.
+ */
+const POWERSHELL_UNREAD_CONTEXT_PREFIX =
+  'guardrail could not read part of this PowerShell command, so it let the call go on without judging it:';
+
+/**
+ Builds the answer that lets a PowerShell call with unread syntax go on.
+ 
+ @param unreadReasons - constructs the reader could not follow
+ 
+ @returns allow answer carrying one sentence for the agent
+ 
+ @example
+ ```ts
+ powerShellUnreadContextOutput(['an unterminated single-quoted string']);
+ ```
+ */
+function powerShellUnreadContextOutput(unreadReasons: readonly string[],): GuardrailOutput {
+  return {
+    hookSpecificOutput: {
+      hookEventName: 'PreToolUse',
+      additionalContext: `${POWERSHELL_UNREAD_CONTEXT_PREFIX} ${unreadReasons.join('; ',)}`,
+    },
+  };
+}
 
 /**
  Build deny response for command lines that delete a path they compute.
@@ -277,6 +306,47 @@ async function guardrailHandler(
 
       if (holdsHereDocument(command,))
         return HERE_DOCUMENT_DENY_OUTPUT;
+    }
+
+    return {};
+  }
+
+  if (event.tool_name === 'PowerShell') {
+    /**
+     PowerShell command string extracted defensively; `undefined` when field is absent.
+     */
+    const command = 'command' in event.tool_input
+      ? event.tool_input
+        .command
+      : undefined;
+
+    if ((typeof command) === 'string') {
+      /**
+       Result of the PowerShell checks over this command.
+       */
+      const checked = await checkPowerShellCommand({
+        command,
+        cwd: event.cwd,
+      },);
+      if (checked.violation !== undefined) {
+        if (checked.violation.kind === 'bun-test')
+          return BUN_TEST_DENY_OUTPUT;
+        if (checked.violation.kind === 'process-name-wait')
+          return PROCESS_NAME_WAIT_DENY_OUTPUT;
+        if (checked.violation.kind === 'real-git-mutation')
+          return REAL_GIT_MUTATION_DENY_OUTPUT;
+        return {
+          hookSpecificOutput: {
+            hookEventName: 'PreToolUse',
+            permissionDecision: 'deny',
+            permissionDecisionReason: powerShellLiteralRmPathRefusal({
+              findings: checked.violation.findings,
+            },),
+          },
+        };
+      }
+      if (checked.unreadReasons.length > 0)
+        return powerShellUnreadContextOutput(checked.unreadReasons,);
     }
 
     return {};
