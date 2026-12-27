@@ -86,3 +86,18 @@ including a numbered list of options in a handover and a bullet list of function
 They are matches to the agreed structure,
 which can also occur in genuine procedures.
 The numbers describe this sample of the checkout and do not predict an exact CI total.
+
+## Installed release, 2026-12-27T06:37:01-05:00
+
+GitHub published `monochromatic-lint-v0.5.2-alpha.37` in run `52094140309` on its third attempt.
+The first attempts hit the [macOS runner shortage](../troubleshooting/github-actions-macos-linter-runner-capacity.md).
+The [toolchain lock](../../chromapm.lock.json) changed in `832e9acae4a`.
+The release merge was `389c2e39c95`.
+
+Codex installed the locked release and checked the CLI with the repository configuration.
+The rule was enabled at error severity with a content fix.
+The disposable guide produced six heading findings and three independent line-break findings.
+Plain `--fix` preserved every non-whitespace character.
+`--fix-content` produced the expected outline and a second pass left the bytes unchanged.
+The MDX warning and ordered steps kept their original text.
+Existing documents still need separate remediation as requested.
