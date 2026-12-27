@@ -13,10 +13,10 @@
 //! ```
 
 /// What:
-/// imports CHECK_END_MARK,
-/// CHECK_PROGRAM_WORDS,
-/// RENTED_GATE_CHECK_TASKS,
-/// RENTED_GATE_CHECKS.
+/// imports the check marks,
+/// Pants words,
+/// paths,
+/// quoting helpers and account wrapper this module repeats.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::remote_prepare_gate_script_words::{
@@ -27,6 +27,7 @@ use crate::remote_prepare_gate_script_words::{
     RENTED_GATE_SAMPLES_FILE,
     RENTED_GATE_TIMELINE,
     STAMP_FILTER,
+    check_path_assignment,
     check_source_name_of,
     line_as_the_account,
     words_line_of,
@@ -124,13 +125,24 @@ pub fn checks_start_lines_of(
         format!(": > {RENTED_GATE_CHECKS_LOG}"),
         format!("{checks_process}=''"),
     ];
+    // `path_assignment` puts the repository's package commands first on each check's search path.
+    let path_assignment: String = check_path_assignment();
     for &task in RENTED_GATE_CHECK_TASKS {
         let source_name: String = check_source_name_of(task);
         let mut words: Vec<&str> = CHECK_PROGRAM_WORDS.to_vec();
         words.push(task);
         let command: String = words_line_of(words.as_slice());
-        let account_line: String =
-            line_as_the_account(&format!("timeout {checks_deadline_seconds} {command}"));
+        // What:     the account runs `env PATH=... timeout ... pants ...`, so the check sees the package commands
+        //           and no other variable this script does not already export.
+        // Why:      the checks no longer go through the environment launcher.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const accountLine = lineAsTheAccount(`env ${pathAssignment} timeout ${deadline} ${command}`);
+        // ```
+        let account_line: String = line_as_the_account(&format!(
+            "env {path_assignment} timeout {checks_deadline_seconds} {command}"
+        ));
         let quoted_repository: String =
             shell_quote(crate::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR);
         lines.push(format!(

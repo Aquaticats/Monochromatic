@@ -2116,7 +2116,7 @@ whose line the call printed.
 
 That task takes two forms.
 With a machine's name it lists the round's prefix with the word `mvm` reads for a listing,
-`launcher exec -- mvm --backend beam list --prefix <the round's prefix>`,
+`mvm --backend beam list --prefix <the round's prefix>`,
 ends only that gate machine and `<machine>-checks` when the listing holds them,
 says that one never made or already gone counts as done,
 exits zero when none of the two is left,
@@ -2394,9 +2394,9 @@ which it reads out of that file rather than typing them into the script:
   `tools.cargo:cargo-nextest`'s release,
   `tools.pnpm`'s release,
   which the repair control starts,
-  the Pants release the lock's `pants` row pins (`pants_lines_of` in `package/git-policy/cli.container-tests/src/remote_prepare_downloaded_release_lines.rs`),
-  and the environment launcher command at `/usr/local/bin/launcher` (`launcher_lines_of`),
-  which runs the unpacked tree's own built launcher (`RENTED_ENVIRONMENT_LAUNCHER_ENTRY` in `remote_prepare_downloaded_release_constants.rs`).
+  and the Pants release the lock's `pants` row pins
+  (`pants_lines_of` in `package/git-policy/cli.container-tests/src/remote_prepare_downloaded_release_lines.rs`).
+It installs no environment launcher.
 
 Every call asks whether each piece is there and installs only what is missing,
 so the first call installs and a later call costs a few answers.
@@ -2559,18 +2559,14 @@ so each count below is the controls one fact removed from that figure:
   No Node is installed beside it,
   because that tarball carries the runtime it needs.
 
-- **a `pants` and a `launcher` a task can start.**
+- **a `pants` a task can start.**
   The built-file conflict controls rebuild conflicted files by running a configured task in a separate folder
   (`binary_built_files_in_conflict_tests.rs`,
   whose fixture stands in a `pants` program),
-  and the package's tasks start `pants` and,
-  on the gate machine,
-  `launcher`.
+  and the package's checks start `pants` directly.
   The shared preparation installs the Pants release `chromapm.lock.json` pins
-  (`pants_lines_of` in `package/git-policy/cli.container-tests/src/remote_prepare_downloaded_release_lines.rs`),
-  links it at `/usr/local/bin/pants` and `/usr/bin/pants`,
-  and writes the environment launcher command at `/usr/local/bin/launcher` (`launcher_lines_of`)
-  that runs the unpacked tree's own built launcher (`RENTED_ENVIRONMENT_LAUNCHER_ENTRY` in `remote_prepare_downloaded_release_constants.rs`).
+  (`pants_lines_of` in `package/git-policy/cli.container-tests/src/remote_prepare_downloaded_release_lines.rs`)
+  and links it at `/usr/local/bin/pants` and `/usr/bin/pants`.
 - **a `man` that shows a page.**
   The minimised image diverts `/usr/bin/man` to a script that prints a notice,
   and the source release carries no manual pages,
@@ -3029,7 +3025,7 @@ and a name outside it belongs to another round,
 and a name outside the prefix the call gave is refused too.
 The word is `mvm`'s own for a listing,
 so a round reads one word for one thing on both command lines:
-`launcher exec -- mvm --backend beam list --prefix <the round's two letters>`.
+`mvm --backend beam list --prefix <the round's two letters>`.
 
 The gate's `destroy <machine>` ends that gate machine and `<machine>-checks` and nothing else,
 saying that a named machine never made or already gone counts as done and exits zero,
@@ -3076,7 +3072,7 @@ libvirt,
 Google Cloud and the virtual provider and four vCPUs and sixteen gibibytes on Beam:
 OVHcloud through the catalogue flavor `c3-16-flex`,
 which `--flavor <size>` may replace
-(`launcher exec -- mvm --backend ovh sizes` prints the catalogue's words with the whole hour each is billed at),
+(`mvm --backend ovh sizes` prints the catalogue's words with the whole hour each is billed at),
 and Beam,
 Google Cloud,
 the virtual provider and libvirt through `mvm create --vcpus <count> --memory 16`
@@ -3091,7 +3087,7 @@ libvirt and OVHcloud ask for eight.
 Google Cloud,
 the virtual provider or libvirt is refused before anything reaches a provider,
 with the words saying what to type instead:
-`launcher exec -- mvm --backend <kind> sizes --vcpus <count> --memory 16`.
+`mvm --backend <kind> sizes --vcpus <count> --memory 16`.
 
 On OVHcloud the machine is made from the provider's catalogue image `Ubuntu 26.04`,
 and that is a choice the gate makes for what its controls ask of a kernel
@@ -3200,7 +3196,8 @@ and each needs a program the four everyday actions never start:
   and copies its own seccomp profile to `/usr/share/containers/seccomp.json`,
   which is the file the gate's containers derive theirs from.
 - the checks are the workspace's tasks,
-  each started by a `pants --no-pantsd` command of its own through the environment launcher:
+  each started by a `pants --no-pantsd` command of its own
+  with the repository's `node_modules/.bin` first on its search path:
   the `test` tasks run the Rust tests of `cli.container-tests`,
   `cli.e2e` and `cli.mutation`,
   `format.rust.check` checks the wrapper's format,
@@ -3212,7 +3209,14 @@ and each needs a program the four everyday actions never start:
   Two of those tests start Node programs of this repository,
   so the machine needs the Node release `chromapm.lock.json` pins (`node_lines` in `package/git-policy/cli.container-tests/src/remote_prepare_gate_prepare_script.rs`),
   the `pnpm` release that lock pins (the same tarball the shared preparation already unpacks),
-  and the Pants release and environment launcher the shared preparation already installs.
+  and the Pants release the shared preparation already installs.
+  The checks need no environment launcher and none of `ANDROID_HOME`,
+  `ANDROID_SDK_ROOT`,
+  `JAVA_HOME`,
+  `RUSTUP_TOOLCHAIN`,
+  `SLINT_EMIT_DEBUG_INFO` or `SLINT_ENABLE_EXPERIMENTAL_FEATURES`:
+  the package commands stand in the repository's `node_modules/.bin`,
+  and rustup's default toolchain is set on the machine.
   The tree the call pushes holds no `node_modules`,
   so the gate's script runs `pnpm install --frozen-lockfile` from the tree's own lockfile before it starts anything.
 - the crate's registry sources are vendored into the image build out of the machine's own Cargo cache,

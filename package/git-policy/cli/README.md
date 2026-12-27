@@ -3369,7 +3369,7 @@ link it as `git` in a directory that comes before the real Git on `PATH`:
 ```sh
 # Run in the repository once per checkout, after the installation.
 mkdir --parents .cache/monochromatic-git-policy-cli-bin
-ln --symbolic --force "$(launcher exec -- sh -c 'command -v monochromatic-git-policy-cli')" .cache/monochromatic-git-policy-cli-bin/git
+ln --symbolic --force "$(command -v monochromatic-git-policy-cli)" .cache/monochromatic-git-policy-cli-bin/git
 ```
 
 Never name a file `git` inside the tool's own `bin/` directory:
@@ -12010,7 +12010,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   and a name outside it belongs to another round,
   and a name outside the prefix the call gave is refused too.
   The word is `mvm`'s own for a listing
-  (`launcher exec -- mvm --backend ovh list --prefix <the round's two letters>`),
+  (`mvm --backend ovh list --prefix <the round's two letters>`),
   so a round reads one word for one thing on both command lines.
   `destroy <machine>` is the everyday route's own destroy:
   it ends that machine and `<machine>-checks` and nothing else through the resolved backend,
@@ -12030,7 +12030,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   and four vCPUs and sixteen gibibytes on Beam:
   OVHcloud through the catalogue flavor `c3-16-flex`,
   which `--flavor <size>` may replace
-  (`launcher exec -- mvm --backend ovh sizes` prints the catalogue's words with their hourly prices),
+  (`mvm --backend ovh sizes` prints the catalogue's words with their hourly prices),
   and Beam,
   Google Cloud,
   the virtual provider and libvirt through `mvm create --vcpus <count> --memory <gibibytes>`.
@@ -12042,7 +12042,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   because its create may land there.
   `--flavor` on a backend with no catalogue of named sizes is refused before anything reaches a provider,
   naming the two floors the gate asks for and the command
-  `launcher exec -- mvm --backend <kind> sizes --vcpus <count> --memory 16` to type.
+  `mvm --backend <kind> sizes --vcpus <count> --memory 16` to type.
   Those backends are Beam,
   Google Cloud,
   the virtual provider and libvirt.
@@ -12141,7 +12141,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
     `linter-check`):
     the whole preparation.
     It finds what was installed there and asks each program once.
-    It installs no Pants and no launcher,
+    It installs no Pants,
     which the preparation already has:
     `pants --version` as root downloads a second copy of Pants below `/root`
     (15 s in an Ubuntu 24.04 container on this workstation on 2026-12-24).
@@ -12156,10 +12156,10 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
     the checked-out tree.
     Neither needs the other,
     so they run side by side.
-  - `launcher-build`:
+  - `build-context-folder` (the gate script only):
     `pnpm-install`.
   - The checks and the gate's first stage:
-    `launcher-build` and `cargo-fetch`.
+    `build-context-folder` in the gate script and `cargo-fetch`.
 
   A step beside another writes into a file of its own,
   which is printed whole when the script waits for the step,
@@ -12386,16 +12386,21 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   never leaving a plain directory that would turn the btrfs controls into failed tests.
   A rented machine runs no `native.release.host-controls` arm,
   which is this workstation's btrfs filesystem and not a container's.
-- After `pnpm install` and before the first Pants run,
-  both scripts export the checkout search path the environment launcher computes from
-  `package/environment/launcher/repository-declaration.json`
-  and `.cache/package-bin-dirs.json` when present (`package/git-policy/cli.container-tests/src/remote_prepare_gate_scripts.rs`),
-  run as the machine's account because the launcher refuses a declaration owned by another user.
-  The Node program names the tree root explicitly,
-  so it needs neither the launcher build nor a Git marker on the archive fallback,
-  and Pants finds its system binaries,
-  `rolldown` among them,
-  on that path.
+- After `pnpm install`,
+  each check command puts the repository's `node_modules/.bin` first on its search path,
+  where the package commands stand,
+  with `env PATH=<repository>/node_modules/.bin:"$PATH"` on the command itself
+  (`check_path_assignment` in `package/git-policy/cli.container-tests/src/remote_prepare_gate_script_words.rs`).
+  No environment launcher is installed or called,
+  and no other variable is added:
+  the checks need none of `ANDROID_HOME`,
+  `ANDROID_SDK_ROOT`,
+  `JAVA_HOME`,
+  `RUSTUP_TOOLCHAIN`,
+  `SLINT_EMIT_DEBUG_INFO` or `SLINT_ENABLE_EXPERIMENTAL_FEATURES`,
+  and rustup's default toolchain is set on the machine.
+  The gate script's `build-context-folder` step makes `package/git-policy/cli/node_modules/.monochromatic`
+  as the machine's account before the gate's program or checks make build contexts there.
 - The four controls that mount a procfs of a PID namespace of their own run on the machine itself,
   outside the containers,
   while the images are built
