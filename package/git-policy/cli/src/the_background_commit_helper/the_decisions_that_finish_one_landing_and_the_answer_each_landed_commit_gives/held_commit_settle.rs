@@ -435,6 +435,9 @@ pub fn all(
             Some(locks) => Settled::WaitsForLocks(locks),
             None => one(git, &held, clearing),
         };
+        crate::the_background_commit_helper::landing_commits::held_commit_push_release::release_settled_push(
+            git, &held, &outcome,
+        );
         settled.push((held, outcome));
     }
     return (settled, damaged);

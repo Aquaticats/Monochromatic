@@ -41,6 +41,7 @@ use crate::the_background_commit_helper::landing_commits::service_land_outcomes:
 use crate::the_background_commit_helper::landing_commits::service_land_settings::Settings;
 use crate::the_background_commit_helper::landing_commits::service_land_hold_a_batch::{
     ARefusedBatch,
+    held_places_of,
     hold_the_batch,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault;
@@ -168,6 +169,12 @@ fn hold_behind_an_earlier_held_commit(
         if locks.len() == 1 { "it" } else { "them" },
         held_commit_words::removal(locks.as_slice())
     );
+    let outcomes: Vec<Outcome> = std::mem::take(&mut the.outcomes);
+    let held_places: Vec<(usize, String)> = held_places_of(
+        the.landing.as_slice(),
+        built.commits.as_slice(),
+        built.new.as_str(),
+    );
     let refused: ARefusedBatch<'_> = ARefusedBatch {
         git: &the.git,
         context: the.context,
@@ -183,7 +190,8 @@ fn hold_behind_an_earlier_held_commit(
         announce: the.announce,
         timing: &mut *the.timing,
         held_at,
-        requests: the.requests.len(),
+        outcomes,
+        held_places,
         behind_earlier: true,
     };
     return hold_the_batch(refused);

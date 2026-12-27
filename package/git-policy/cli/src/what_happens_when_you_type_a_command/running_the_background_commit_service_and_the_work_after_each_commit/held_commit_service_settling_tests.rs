@@ -207,3 +207,73 @@ fn a_conflict_is_said_once_until_the_branch_changes() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  The walk over the open batches keeps a later held commit behind an earlier one that waits for a lock on its own side reference,
+///  and lands both in the order they were made once the lock goes.
+/// Why:
+///  Settling each held record alone lets the later commit land first,
+///  and when both touch the same lines the earlier one then never lands.
+#[test]
+fn the_walk_over_open_batches_keeps_held_commits_in_order() {
+    let (root, repo, context) = world("held-walk-order-kept");
+    let _one: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
+    let _two: Held = hold_a_commit(&context, repo.as_path(), 2, SECOND, HELD_TWO, "held two");
+    let lock: PathBuf = repo
+        .join(".git")
+        .join(format!(
+            "{}.lock",
+            crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::kept_reference(1)
+        ));
+    let file: std::fs::File = std::fs::File::create(lock.as_path())
+        .expect("the earlier commit's own side reference lock");
+    file.set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(120))
+        .expect("the lock's age");
+    let walk = |land_context: &crate::the_background_commit_helper::landing_commits::service_land_context::LandContext,
+                repo_path: &std::path::Path| {
+        let _reports = crate::the_background_commit_helper::settling_the_batches_an_earlier_service_left_open::service_server_land_group_the_batches_left_open::settle_open_batches(
+            land_context,
+            None,
+            Some(repo_path.join(".git").as_path()),
+        );
+    };
+    walk(&context, repo.as_path());
+    assert_eq!(
+        subjects(repo.as_path()),
+        "base",
+        "the later held commit does not pass the earlier one"
+    );
+    std::fs::remove_file(lock.as_path()).expect("the lock goes");
+    walk(&context, repo.as_path());
+    assert_eq!(
+        subjects(repo.as_path()),
+        "base\nheld one\nheld two",
+        "both land in the order they were made"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  The walk over the open batches releases the push of every held commit it lands.
+/// Why:
+///  The command that made a held commit ended,
+///  so only the settlement can make its push runnable;
+///  left held,
+///  the push waits for the next push of the branch.
+#[test]
+fn the_walk_over_open_batches_releases_the_push_of_a_commit_it_lands() {
+    let (root, repo, context) = world("held-walk-release-push");
+    let held: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
+    let (work_dir, push) = hold_push_of(&held);
+    let _reports = crate::the_background_commit_helper::settling_the_batches_an_earlier_service_left_open::service_server_land_group_the_batches_left_open::settle_open_batches(
+        &context,
+        None,
+        Some(repo.join(".git").as_path()),
+    );
+    assert_eq!(subjects(repo.as_path()), "base\nheld one");
+    assert!(
+        is_pending(work_dir.as_path(), &push),
+        "the landed commit's held push is released so it runs"
+    );
+    remove(root.as_path());
+}

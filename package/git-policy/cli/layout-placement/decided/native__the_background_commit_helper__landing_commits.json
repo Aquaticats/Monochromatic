@@ -22,5 +22,11 @@
     "folder": "landing_commits",
     "file": "held_commit_settle_the_entries_still_ours",
     "why": "It narrows the index entries a held commit settlement installs to the paths whose index entry still holds what the commit was made from, so staging another program did meanwhile is kept."
+  },
+  "native/the_background_commit_helper/landing_commits/held_commit_push_release.rs": {
+    "crate": "cli",
+    "folder": "landing_commits",
+    "file": "held_commit_push_release",
+    "why": "It promotes the held push record of a held commit a settlement landed and wakes the service once, so every settlement route releases the push the same way."
   }
 }

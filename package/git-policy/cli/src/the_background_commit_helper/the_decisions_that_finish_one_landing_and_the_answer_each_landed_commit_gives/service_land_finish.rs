@@ -53,6 +53,7 @@ use crate::the_background_commit_helper::landing_commits::service_journal_record
 };
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use std::collections::HashSet;
 use std::path::{
     Path,
     PathBuf,
@@ -220,6 +221,8 @@ fn recover_selected(
     owner: JournalOwner,
 ) -> Vec<RecoveryReport> {
     let mut reports: Vec<RecoveryReport> = Vec::new();
+    let mut held_settled_dirs: HashSet<PathBuf> = HashSet::new();
+    let mut held_was_recorded: HashSet<(PathBuf, u64)> = HashSet::new();
     let listed: Vec<(std::path::PathBuf, Option<Intent>)> = match owner {
         JournalOwner::ThisService => list_intents(context.journal.as_path(), OPEN_EXTENSION),
         JournalOwner::EarlierHelper => {
@@ -266,9 +269,34 @@ settled from the worktree's own record of it, and the file may be removed once t
         };
         // A batch a reference lock keeps off its branch is not one a restart decides from the branch: the settlement tries it first,
         //  and one still waiting is left where it is for the next command (`held_commit_settle.rs`).
-        let was_held: bool = record_of(&intent, context.journal.as_path()).is_some();
-        if let Some(report) = settle_a_recorded_hold(&git, context.journal.as_path(), &intent) {
-            reports.push(report);
+        //  Every held record of the worktree settles through `all` once, in batch order, so a later one never lands first.
+        if !held_settled_dirs.contains(&intent.git_dir)
+            && record_of(&intent, context.journal.as_path()).is_some()
+        {
+            let (settled, _damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
+                &git,
+                intent.git_dir.as_path(),
+                crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing::Proved,
+            );
+            for (held, outcome) in &settled {
+                held_was_recorded.insert((held.git_dir.clone(), held.seq));
+                log(format!(
+                    "{}",
+                    crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::settled_words(held.seq, held, outcome)
+                ).as_str());
+            }
+            held_settled_dirs.insert(intent.git_dir.clone());
+        }
+        let held_still: bool = record_of(&intent, context.journal.as_path()).is_some();
+        let was_held: bool =
+            held_still || held_was_recorded.contains(&(intent.git_dir.clone(), intent.seq));
+        if held_still {
+            reports.push(RecoveryReport {
+                seq: intent.seq,
+                repository: intent.repository.clone(),
+                decision: Recovery::Hold,
+                handled: Handled::Held,
+            });
             continue;
         }
         // A settlement that finished the hold replays the commit onto the branch as it moved and rewrites the intent to name
@@ -408,6 +436,9 @@ pub fn settle_a_recorded_hold(
             &held,
             crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing::Proved,
         );
+    crate::the_background_commit_helper::landing_commits::held_commit_push_release::release_settled_push(
+        git, &held, &settled,
+    );
     let seq: u64 = intent.seq;
     log(format!(
         "{}",

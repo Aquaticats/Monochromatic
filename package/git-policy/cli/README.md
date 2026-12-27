@@ -8581,6 +8581,10 @@ Nothing of the person's is lost:
 the captured change is the commit's,
 the worktree keeps its bytes,
 and the index catches up when the branch moves.
+A request a held batch left out is not told another request's commit is held:
+it is prepared again and ends as a commit of its own,
+held behind the earlier one or landed,
+and a settlement that lands a held commit releases its push the same way the service's own look does.
 
 While a commit is held,
 every command in that worktree says so on standard error:
