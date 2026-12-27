@@ -71,6 +71,15 @@ import android.util.Log
 // ```ts
 // import { TemplateKind, evaluateTemplate, parseTemplate } from "./core/TrackTemplate";
 // ```
+// What:     `import dev.monochromatic.musicplayer.core.FULL_APP_VOLUME_PERCENT` names the default and ceiling of the
+//           app-volume preference.
+// Why:      a missing or unreadable kept value uses the same 100% the shared Rust slider ends at.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FULL_APP_VOLUME_PERCENT } from "./core/AppVolume";
+// ```
+import dev.monochromatic.musicplayer.core.FULL_APP_VOLUME_PERCENT
 import dev.monochromatic.musicplayer.core.PlayingTrackFields
 // What:     `import dev.monochromatic.musicplayer.core.ReadOnlyFolderSituation` names the remembered read-only folder
 //           situations.
@@ -302,6 +311,17 @@ object SessionStore {
     // ```
     /** Preference key of the Auto-play on select setting. */
     private const val KEY_AUTO_PLAY_ON_SELECT: String = "auto_play_on_select"
+
+    // What:     `private const val KEY_APP_VOLUME_PERCENT: String = "app_volume_percent"` names the app-volume key.
+    // Why:      D194 keeps the slider on the device where it was set, beside Auto-play on select and never in the
+    //           music folder; the value is a whole percentage.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const KEY_APP_VOLUME_PERCENT = "app_volume_percent";
+    // ```
+    /** Preference key of the app-volume percentage. */
+    private const val KEY_APP_VOLUME_PERCENT: String = "app_volume_percent"
 
     /** Whether to use the opposite of the current system theme. */
     private const val KEY_INVERT_THEME: String = "invert_theme"
@@ -1211,6 +1231,54 @@ object SessionStore {
     fun saveAutoPlayOnSelect(context: Context, enabled: Boolean) {
         prefs(context).edit {
             putBoolean(KEY_AUTO_PLAY_ON_SELECT, enabled)
+        }
+    }
+
+    // What:     `fun loadAppVolumePercent(context: Context): Int` reads the whole-percent app volume.
+    // Why:      D194 defaults to 100%, and an unreadable kept value counts as 100% so the device still plays; a
+    //           value over 100 counts as 100.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function loadAppVolumePercent(context: Context): number {
+    //   const stored = preferences.all["app_volume_percent"];
+    //   if (stored === undefined) return 100;
+    //   if (typeof stored !== "number" || !Number.isInteger(stored) || stored < 0) return 100;
+    //   return Math.min(100, stored);
+    // }
+    // ```
+    /** Returns the kept app-volume percentage, or 100 when nothing readable was saved. */
+    fun loadAppVolumePercent(context: Context): Int {
+        /** Raw value the preference file holds under the key, or null when the key is absent. */
+        val stored: Any? = prefs(context).all[KEY_APP_VOLUME_PERCENT]
+        if (stored == null) {
+            return FULL_APP_VOLUME_PERCENT
+        }
+        if (stored !is Int) {
+            Log.w(LOG_TAG, "stored app volume is unreadable; using $FULL_APP_VOLUME_PERCENT%")
+            return FULL_APP_VOLUME_PERCENT
+        }
+        if (stored < 0) {
+            Log.w(LOG_TAG, "stored app volume is below zero; using $FULL_APP_VOLUME_PERCENT%")
+            return FULL_APP_VOLUME_PERCENT
+        }
+        return stored.coerceAtMost(FULL_APP_VOLUME_PERCENT)
+    }
+
+    // What:     `fun saveAppVolumePercent(context: Context, percent: Int)` writes the slider's whole percentage.
+    // Why:      the Settings drag calls it when the drag ends, and the value sits outside `Session` so a playback
+    //           save cannot overwrite it with an older one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function saveAppVolumePercent(context: Context, percent: number): void {
+    //   preferences.edit().putInt("app_volume_percent", Math.min(100, Math.max(0, percent))).apply();
+    // }
+    // ```
+    /** Persists the app-volume [percent] under its own preference key. */
+    fun saveAppVolumePercent(context: Context, percent: Int) {
+        prefs(context).edit {
+            putInt(KEY_APP_VOLUME_PERCENT, percent.coerceIn(0, FULL_APP_VOLUME_PERCENT))
         }
     }
 

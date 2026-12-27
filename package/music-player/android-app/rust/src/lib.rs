@@ -156,6 +156,18 @@ mod read_ahead;
 mod read_ahead_held_file;
 
 /// What:
+///      `mod app_volume_jni;` declares the JNI export that returns the shared app-volume gain factor.
+///  It compiles on host too so Robolectric tests reach the same shared Rust formula the phone uses.
+/// Why:
+///      Settings needs the factor for each percentage while the slider moves,
+///      and the cube stays in `truepeak-core`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as appVolumeJni from "./app_volume_jni";
+/// ```
+mod app_volume_jni;
+/// What:
 ///      `mod cache_budget_jni;` declares the JNI export answering the automatic and largest memory-limit MB sizes.
 ///  It compiles on host too so the Robolectric suite checks the same Kotlin sizes call the device uses.
 /// Why:
@@ -210,6 +222,18 @@ mod engine_worker_gain_order;
 /// ```
 #[cfg(any(target_os = "android", test))]
 mod engine_worker_late_gain;
+/// What:
+///      `mod engine_worker_volume_ramp;` declares the callback's short app-volume ramp.
+/// Why:
+///      the realtime callback moves a slider change over a few milliseconds without a click,
+///      and the host tests check that movement and the snap at a new output without AAudio.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as engineWorkerVolumeRamp from "./engine_worker_volume_ramp";
+/// ```
+#[cfg(any(target_os = "android", test))]
+mod engine_worker_volume_ramp;
 /// What:
 ///      `mod error;` declares the `error` child module (`error.rs`),
 ///  home of the shared `PlayerError` type that all fallible calls funnel into.

@@ -125,6 +125,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import dev.monochromatic.musicplayer.core.FULL_APP_VOLUME_PERCENT
 import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
 import dev.monochromatic.musicplayer.core.CreaseState
 import dev.monochromatic.musicplayer.core.TabletopBand
@@ -645,6 +646,19 @@ fun playerHost(
     }
     /** Auto-play on select (D129): whether selecting a track also starts it, loaded from the store on first compose. */
     var autoPlayOnSelect: Boolean by remember { mutableStateOf(SessionStore.loadAutoPlayOnSelect(context)) }
+    /** App volume (D194): the kept whole percentage, loaded from the store on first compose. */
+    var appVolumePercent: Int by remember { mutableStateOf(SessionStore.loadAppVolumePercent(context)) }
+    // What:     `LaunchedEffect(Unit)` applies the kept volume once when the host first composes.
+    // Why:      an engine that did not read the preference (a test double) and a real engine agree from the first
+    //           frame, while later moves go through the slider's own callback.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useEffect(() => { controller.setVolume(gainOfAppVolume(appVolumePercent)); }, []);
+    // ```
+    LaunchedEffect(Unit) {
+        controller.setVolume(gainOfAppVolume(appVolumePercent))
+    }
     /** Device memory in whole megabytes read from the system, remembered for this host composition. */
     val detectedDeviceMemoryMb: Int = remember { deviceMemoryMegabytes(context) }
     /** Device memory in whole megabytes that bounds the memory limit setting. */
@@ -1019,6 +1033,33 @@ fun playerHost(
         autoPlayOnSelect = !autoPlayOnSelect
         SessionStore.saveAutoPlayOnSelect(context = context, enabled = autoPlayOnSelect)
         Log.i(LOG_TAG, "auto-play on select set to $autoPlayOnSelect")
+    }
+
+    // What:     `fun changeAppVolume(next: Int)` updates the shown percentage and sends its shared Rust gain to
+    //           the engine at once.
+    // Why:      D194 hears the slider while it moves; the persisted value waits for the drag's end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const changeAppVolume = (next: number) => { setVolume(next); controller.setVolume(gainOfAppVolume(next)); };
+    // ```
+    /** Applies and shows [next] as the app-volume percentage without writing it to disk. */
+    fun changeAppVolume(next: Int) {
+        appVolumePercent = next.coerceIn(0, FULL_APP_VOLUME_PERCENT)
+        controller.setVolume(gainOfAppVolume(appVolumePercent))
+    }
+
+    // What:     `fun commitAppVolume()` writes the shown percentage to the session preferences.
+    // Why:      D194 writes the setting when the drag ends, not at every step.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const commitAppVolume = () => { store.saveAppVolumePercent(appVolumePercent); };
+    // ```
+    /** Writes the current app-volume percentage to the session preferences. */
+    fun commitAppVolume() {
+        SessionStore.saveAppVolumePercent(context = context, percent = appVolumePercent)
+        Log.i(LOG_TAG, "app volume saved percent=$appVolumePercent")
     }
 
     // What:     `fun chooseTrackLevelMemoryLimit(next)` applies, saves and shows a changed memory limit.
@@ -2435,6 +2476,9 @@ fun playerHost(
                             },
                             autoPlayOnSelect = autoPlayOnSelect,
                             onToggleAutoPlay = { toggleAutoPlayOnSelect() },
+                            appVolumePercent = appVolumePercent,
+                            onAppVolumeChange = { percent -> changeAppVolume(percent) },
+                            onAppVolumeCommit = { commitAppVolume() },
                             onOpenLicenses = { go(PlayerRoute.Licenses) },
                             onOpenPermissions = { go(PlayerRoute.Permissions) },
                             onBack = { go(PlayerRoute.Player) },
@@ -2484,6 +2528,9 @@ fun playerHost(
                             templateLines = editor.settingsLines,
                             autoPlayOnSelect = autoPlayOnSelect,
                             onToggleAutoPlay = { toggleAutoPlayOnSelect() },
+                            appVolumePercent = appVolumePercent,
+                            onAppVolumeChange = { percent -> changeAppVolume(percent) },
+                            onAppVolumeCommit = { commitAppVolume() },
                             onBack = { go(PlayerRoute.Player) },
                             onOpenTemplate = { kind -> openTemplate(kind) },
                             onOpenLicenses = { go(PlayerRoute.Licenses) },

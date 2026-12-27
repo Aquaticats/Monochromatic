@@ -184,6 +184,59 @@ internal val SETTINGS_AUTO_PLAY_ICON: ImageVector = settingsIcon(
     pathData = AUTOPLAY_PATH,
 )
 
+// What:     `private val VOLUME_UP_PATH: String` holds the Material Symbols `volume_up` outline.
+// Why:      the text is the `d` attribute of
+//           `symbols/web/volume_up/materialsymbolsoutlined/volume_up_24px.svg` (weight 400, grade 0, optical
+//           size 24, unfilled) from google/material-design-icons at commit 49d4db35df873165d6bd6ba09b063c7dafbac2f4,
+//           copied unchanged; Apache 2.0, see `LICENSES/Apache-2.0.txt`.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const VOLUME_UP_PATH = "M560-131v-82q90-26 145-100t55-168q0-94-55-168T560-749v-82q124 28 202 125.5T840-481q0 127-78 224.5T560-131ZM120-360v-240h160l200-200v640L280-360H120Zm440 40v-322q47 22 73.5 66t26.5 96q0 51-26.5 94.5T560-320ZM400-606l-86 86H200v80h114l86 86v-252ZM300-480Z";
+// ```
+/** SVG path data for the `volume_up` icon on the upstream 960 unit grid, whose y axis starts at -960. */
+private const val VOLUME_UP_PATH: String =
+    "M560-131v-82q90-26 145-100t55-168q0-94-55-168T560-749v-82q124 28 202 125.5T840-481q0 127-78 224.5T560-131ZM120-360v-240h160l200-200v640L280-360H120Zm440 40v-322q47 22 73.5 66t26.5 96q0 51-26.5 94.5T560-320ZM400-606l-86 86H200v80h114l86 86v-252ZM300-480Z"
+
+// What:     `private val VOLUME_OFF_PATH: String` holds the Material Symbols `volume_off` outline.
+// Why:      the text is the `d` attribute of
+//           `symbols/web/volume_off/materialsymbolsoutlined/volume_off_24px.svg` (weight 400, grade 0, optical
+//           size 24, unfilled) from the same commit, copied unchanged; Apache 2.0.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const VOLUME_OFF_PATH = "M792-56 671-177q-25 16-53 27.5T560-131v-82q14-5 27.5-10t25.5-12L480-368v208L280-360H120v-240h128L56-792l56-56 736 736-56 56Zm-8-232-58-58q17-31 25.5-65t8.5-70q0-94-55-168T560-749v-82q124 28 202 125.5T840-481q0 53-14.5 102T784-288ZM650-422l-90-90v-130q47 22 73.5 66t26.5 96q0 15-2.5 29.5T650-422ZM480-592 376-696l104-104v208Zm-80 238v-94l-72-72H200v80h114l86 86Zm-36-130Z";
+// ```
+/** SVG path data for the `volume_off` icon on the upstream 960 unit grid, whose y axis starts at -960. */
+private const val VOLUME_OFF_PATH: String =
+    "M792-56 671-177q-25 16-53 27.5T560-131v-82q14-5 27.5-10t25.5-12L480-368v208L280-360H120v-240h128L56-792l56-56 736 736-56 56Zm-8-232-58-58q17-31 25.5-65t8.5-70q0-94-55-168T560-749v-82q124 28 202 125.5T840-481q0 53-14.5 102T784-288ZM650-422l-90-90v-130q47 22 73.5 66t26.5 96q0 15-2.5 29.5T650-422ZM480-592 376-696l104-104v208Zm-80 238v-94l-72-72H200v80h114l86 86Zm-36-130Z"
+
+// What:     `internal val SETTINGS_VOLUME_ICON: ImageVector` is the speaker of the Volume row above zero.
+// Why:      Playback's pink circle holds a speaker, matching the other rows of its group.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SETTINGS_VOLUME_ICON = settingsIcon("Settings.Volume", VOLUME_UP_PATH);
+// ```
+/** Speaker with sound waves, the icon of the Volume row above zero. */
+internal val SETTINGS_VOLUME_ICON: ImageVector = settingsIcon(
+    name = "Settings.Volume",
+    pathData = VOLUME_UP_PATH,
+)
+
+// What:     `internal val SETTINGS_VOLUME_OFF_ICON: ImageVector` is the crossed-out speaker at zero percent.
+// Why:      D194 shows silence by the crossed-out speaker as well as the text "0%, silent".
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SETTINGS_VOLUME_OFF_ICON = settingsIcon("Settings.VolumeOff", VOLUME_OFF_PATH);
+// ```
+/** Crossed-out speaker, the icon of the Volume row at zero percent. */
+internal val SETTINGS_VOLUME_OFF_ICON: ImageVector = settingsIcon(
+    name = "Settings.VolumeOff",
+    pathData = VOLUME_OFF_PATH,
+)
+
 // What:     `internal val SETTINGS_SWITCH_ON_ICON: ImageVector` is the mark in the thumb of an on switch.
 // Why:      A check in the thumb is a second channel for the on state besides the thumb position and the track fill.
 //

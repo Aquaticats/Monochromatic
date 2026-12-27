@@ -1,0 +1,229 @@
+// Wiring cases of the app-volume slider in Settings (D194), rendered for real under Robolectric over a fake engine.
+
+package dev.monochromatic.musicplayer.wiring
+
+import android.content.Context
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isNotSelected
+import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.APP_VOLUME_ICON_TAG
+import dev.monochromatic.musicplayer.APP_VOLUME_MUTED_ICON_TAG
+import dev.monochromatic.musicplayer.APP_VOLUME_ROW_TAG
+import dev.monochromatic.musicplayer.APP_VOLUME_SLIDER_TAG
+import dev.monochromatic.musicplayer.FakeAudioEngine
+import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.PlayerController
+import dev.monochromatic.musicplayer.SessionStore
+import dev.monochromatic.musicplayer.SweepProgress
+import dev.monochromatic.musicplayer.core.APP_VOLUME_TITLE
+import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.core.appVolumePercentText
+import dev.monochromatic.musicplayer.gainOfAppVolume
+import dev.monochromatic.musicplayer.loadPlayerLibrary
+import dev.monochromatic.musicplayer.playerHost
+import dev.monochromatic.musicplayer.playerTheme
+import kotlin.math.abs
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Renders the real host and Settings row, and checks the app-volume slider through what the screen shows. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = COVER_LIGHT)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class VolumeSettingWiringTest {
+    /** Compose test rule that hosts each case's content in an empty activity. */
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    /** Engine that records the volume gain sent by the host. */
+    private val engine = FakeAudioEngine()
+
+    /** Controller over [engine], so no native audio device is involved. */
+    private val controller = PlayerController(engine)
+
+    /** Application context whose preference file holds the setting. */
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
+    /** Resets the saved setting, templates and idle sweep, and loads the host bridge library. */
+    @Before
+    fun resetState() {
+        loadPlayerLibrary()
+        SessionStore.saveAppVolumePercent(context, percent = 100)
+        SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(ext)\$")
+        SweepProgress.reset()
+    }
+
+    /** Shows the real host in the app theme and waits for its first frames. */
+    private fun showHost() {
+        composeTestRule.setContent {
+            playerTheme {
+                playerHost(controller = controller, feedback = FeedbackHostState(), onChooseFolder = { })
+            }
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    /** The slider node by its test tag. */
+    private fun slider() = composeTestRule.onNodeWithTag(APP_VOLUME_SLIDER_TAG)
+
+    /** Sets the slider through its accessibility progress action and waits for the frames. */
+    private fun setPercent(percent: Float) {
+        slider().performSemanticsAction(SemanticsActions.SetProgress) { setProgress -> check(setProgress(percent)) }
+        composeTestRule.waitForIdle()
+    }
+
+    /** The row sits below Auto-play in the Playback group with the speaker, title, percentage and slider. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theRowSitsBelowAutoPlayWithItsSpeakerTitlePercentageAndSlider() {
+        showHost()
+        composeTestRule.openSettings()
+        composeTestRule.onNodeWithText("Playback").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        val autoPlay = composeTestRule.onNode(isToggleable() and hasText("Auto-play on select")).getUnclippedBoundsInRoot()
+        val row = composeTestRule.onNodeWithTag(APP_VOLUME_ROW_TAG).getUnclippedBoundsInRoot()
+        assertTrue("Volume is below Auto-play: $row and $autoPlay", row.top >= autoPlay.bottom - 1.dp)
+        composeTestRule.onNodeWithText(APP_VOLUME_TITLE).assertExists()
+        composeTestRule.onNodeWithText("100%").assertExists()
+        composeTestRule.onNodeWithTag(APP_VOLUME_ICON_TAG, useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithTag(APP_VOLUME_MUTED_ICON_TAG, useUnmergedTree = true).assertDoesNotExist()
+        val title = composeTestRule.onNodeWithText(APP_VOLUME_TITLE, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val sliderBounds = slider().getUnclippedBoundsInRoot()
+        assertTrue("slider starts at the text column: $sliderBounds vs $title", abs(sliderBounds.left.value - title.left.value) <= 1f)
+        assertTrue("slider is below the title: $sliderBounds vs $title", sliderBounds.top >= title.bottom)
+        slider().assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+    }
+
+    /** TalkBack gets a slider named Volume with its percentage as its value text. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theSliderIsSpokenAsVolumeWithItsPercentage() {
+        showHost()
+        composeTestRule.openSettings()
+        slider()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(APP_VOLUME_TITLE)))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, appVolumePercentText(100)))
+    }
+
+    /** A changed percentage is shown and heard at once, and saved through the shared Rust factor. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun settingFortyPercentShowsItAndSendsTheSharedGain() {
+        showHost()
+        composeTestRule.openSettings()
+        setPercent(40f)
+        composeTestRule.onNodeWithText("40%").assertExists()
+        composeTestRule.onNodeWithTag(APP_VOLUME_ICON_TAG, useUnmergedTree = true).assertExists()
+        assertEquals(gainOfAppVolume(40), engine.lastVolume, 0f)
+        assertEquals(40, SessionStore.loadAppVolumePercent(context))
+        composeTestRule.onNodeWithText("Templates").assertExists()
+    }
+
+    /** Zero percent says it is silent and shows the speaker crossed out. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun zeroPercentSaysSilentAndShowsTheCrossedOutSpeaker() {
+        showHost()
+        composeTestRule.openSettings()
+        setPercent(0f)
+        composeTestRule.onNodeWithText("0%, silent").assertExists()
+        composeTestRule.onNodeWithTag(APP_VOLUME_MUTED_ICON_TAG, useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithTag(APP_VOLUME_ICON_TAG, useUnmergedTree = true).assertDoesNotExist()
+        slider().assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "0%, silent"))
+        assertEquals(0f, engine.lastVolume, 0f)
+        assertEquals(0, SessionStore.loadAppVolumePercent(context))
+    }
+
+    /** A kept percentage shows when the host starts and reaches the engine. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aSavedPercentageShowsAtStartAndReachesTheEngine() {
+        SessionStore.saveAppVolumePercent(context, percent = 40)
+        showHost()
+        composeTestRule.openSettings()
+        composeTestRule.onNodeWithText("40%").assertExists()
+        assertEquals(gainOfAppVolume(40), engine.lastVolume, 0f)
+    }
+
+    /** The near-left finger width counts as zero rather than one or two percent. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theNearLeftZoneCountsAsZero() {
+        showHost()
+        composeTestRule.openSettings()
+        setPercent(2f)
+        composeTestRule.onNodeWithText("0%, silent").assertExists()
+        assertEquals(0, SessionStore.loadAppVolumePercent(context))
+    }
+
+    /** In the unfolded two-pane Settings the slider leaves the selected template and its editor in place. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = INNER_PANEL)
+    fun onTheTwoPaneSettingsTheSliderLeavesTheSelectedTemplateAndEditor() {
+        showHost()
+        composeTestRule.openSettings()
+        composeTestRule.onNode(hasText("Track rows") and isSelected() and hasClickAction()).assertExists()
+        composeTestRule.onAllNodes(hasSetTextAction()).assertCountEquals(1)
+        setPercent(40f)
+        composeTestRule.onNode(hasText("Track rows") and isSelected() and hasClickAction()).assertExists()
+        composeTestRule.onAllNodes(hasSetTextAction()).assertCountEquals(1)
+        composeTestRule.onNode(hasText("Playing track", substring = true) and isNotSelected() and hasClickAction())
+            .assertExists()
+        composeTestRule.onNodeWithText("40%").assertExists()
+    }
+
+    /** A vertical scroll of the page that starts over the slider scrolls the page and leaves the volume alone. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aScrollOverTheSliderScrollsThePageAndKeepsTheVolume() {
+        showHost()
+        composeTestRule.openSettings()
+        val before = composeTestRule.onNodeWithText("Appearance", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        slider().performTouchInput { swipeUp() }
+        composeTestRule.waitForIdle()
+        val after = composeTestRule.onNodeWithText("Appearance", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue("the page scrolled: $before -> $after", after.top < before.top)
+        composeTestRule.onNodeWithText("100%").assertExists()
+        assertEquals(1.0f, engine.lastVolume, 0f)
+        assertEquals(100, SessionStore.loadAppVolumePercent(context))
+    }
+
+    /** The drag itself changes the heard volume without saving until it ends. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aDragChangesWhileMovingAndSavesWhenItEnds() {
+        showHost()
+        composeTestRule.openSettings()
+        val bounds = slider().getUnclippedBoundsInRoot()
+        val before = engine.lastVolume
+        slider().performTouchInput {
+            down(center)
+            moveTo(Offset(bounds.width.value * PIXELS_PER_DP * 0.4f, center.y))
+        }
+        composeTestRule.waitForIdle()
+        assertFalse("the volume changed while the finger moved", engine.lastVolume == before)
+        assertEquals("nothing is written during the drag", 100, SessionStore.loadAppVolumePercent(context))
+        slider().performTouchInput { up() }
+        composeTestRule.waitForIdle()
+        assertTrue("the drag wrote a lower percentage", SessionStore.loadAppVolumePercent(context) < 100)
+    }
+}

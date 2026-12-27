@@ -1051,6 +1051,14 @@ fn open_output<O: AudioOutput>(
     // let callbackGain = control.norm.callbackForOutput(rate, channels);
     // ```
     let mut callback_gain = control.norm.callback_for_output(rate, channels);
+    // What:     `callback_gain.seed_volume(control.volume());` starts the rebuilt output at the kept app volume.
+    // Why:      the first sample after a load or seek already carries the slider's value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // callbackGain.seedVolume(control.volume());
+    // ```
+    callback_gain.seed_volume(control.volume());
     // What:     `let callback_control = Arc::clone(control);`. `Arc::clone(control)` makes
     //           ANOTHER refcounted handle to the SAME shared `Control` block (bumps the
     //           atomic reference count; does not copy the block). `control` is already a
@@ -1395,3 +1403,17 @@ mod tests;
 #[cfg(test)]
 #[path = "engine_worker_unreadable_part_tests.rs"]
 mod unreadable_part_tests;
+
+/// What:
+///      `#[cfg(test)] #[path = "engine_worker_app_volume_tests.rs"] mod app_volume_tests;` attaches the host tests
+///      of the app-volume slider on the worker's samples.
+/// Why:
+///      the tests drive the same load and render path the phone runs without AAudio.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import "./engine_worker_app_volume_tests";
+/// ```
+#[cfg(test)]
+#[path = "engine_worker_app_volume_tests.rs"]
+mod app_volume_tests;

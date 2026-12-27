@@ -326,9 +326,10 @@ fn a_paused_block_before_the_first_sample_leaves_the_track_unheard() {
     assert_all_samples_use(&first_frame, LATE_GAIN);
 }
 
-/// A volume change applies at full strength to the next block while the level keeps its slow rate.
+/// A volume change starts at the old volume and reaches its target over the short ramp while the level keeps
+/// its slow rate.
 #[test]
-fn a_volume_change_applies_at_once_while_the_level_moves() {
+fn a_volume_change_ramps_over_a_few_milliseconds_while_the_level_moves() {
     let mut full = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false);
     let mut half = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false);
     let _ = process_one_second(&mut full, FULL_VOLUME, START_GAIN);
@@ -348,9 +349,20 @@ fn a_volume_change_applies_at_once_while_the_level_moves() {
     half.process_block(&mut half_samples, HALF_VOLUME, LATE_GAIN);
 
     assert_eq!(full_samples[0], level_before_full);
+    assert_eq!(
+        half_samples[0], level_before_full,
+        "the first frame after a change keeps the old volume instead of jumping"
+    );
+    let ramp_frames: usize = (SAMPLE_RATE * crate::engine_worker_volume_ramp::VOLUME_RAMP_MILLIS / 1_000) as usize;
+    let mut full_ramp: Vec<f32> = vec![UNIT_SAMPLE; ramp_frames * usize::from(CHANNELS)];
+    let mut half_ramp: Vec<f32> = vec![UNIT_SAMPLE; ramp_frames * usize::from(CHANNELS)];
+    full.process_block(&mut full_ramp, FULL_VOLUME, LATE_GAIN);
+    half.process_block(&mut half_ramp, HALF_VOLUME, LATE_GAIN);
+    let full_last: f32 = *full_ramp.last().expect("a ramp frame");
+    let half_last: f32 = *half_ramp.last().expect("a ramp frame");
     assert!(
-        (half_samples[0] - level_before_full * HALF_VOLUME).abs() <= f32::EPSILON,
-        "the volume applies to the very next sample"
+        (half_last / full_last - HALF_VOLUME).abs() <= 0.0001,
+        "the half volume reached its target after the short ramp"
     );
     let change = decibels_between(level_before_full, half.current_gain());
     assert!(

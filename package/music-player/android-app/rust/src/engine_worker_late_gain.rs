@@ -65,6 +65,19 @@ use std::sync::atomic::{
 };
 
 /// What:
+///     `use crate::engine_worker_volume_ramp::VolumeRamp;` brings in the short app-volume ramp.
+///     Its sibling `LateGainChange` moves a track's level slowly;
+///     this one moves the slider quickly.
+/// Why:
+///     the callback applies the app volume itself so the track's level stays the same at every percentage.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { VolumeRamp } from "./engine_worker_volume_ramp";
+/// ```
+use crate::engine_worker_volume_ramp::VolumeRamp;
+
+/// What:
 ///     `pub(crate) struct TrackGain { ... }` holds the shared normalization gain of the loaded track:
 ///     its target,
 ///     the level its callback last published,
@@ -527,6 +540,17 @@ pub(crate) struct CallbackGain {
     /// heard: boolean;
     /// ```
     heard: bool,
+    /// What:
+    ///     `volume_ramp: VolumeRamp` is the app-volume multiplier applied to this output.
+    ///     Its sibling `change` is the slow per-track level and stays independent of it.
+    /// Why:
+    ///     the slider is heard on the next block and never changes a track's measured level.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// volumeRamp: VolumeRamp;
+    /// ```
+    volume_ramp: VolumeRamp,
 }
 
 /// The gain operations the audio callback runs for one output stream.
@@ -597,7 +621,32 @@ impl CallbackGain {
             sample_rate,
             channels,
             heard,
+            volume_ramp: VolumeRamp::new(sample_rate, 1.0),
         };
+    }
+
+    /// What:
+    ///     `pub(crate) fn seed_volume(&mut self, volume: f32)` starts a rebuilt output at the volume the control
+    ///     block holds now.
+    /// Why:
+    ///     a load or seek rebuilds the callback and its first sample already carries the kept app volume.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// seedVolume(volume: number): void { this.volumeRamp.seed(volume); }
+    /// ```
+    pub(crate) fn seed_volume(
+        &mut self,
+        volume: f32,
+    ) {
+        // What:     seed the ramp settled at the control block's volume.
+        // Why:      no frame of the rebuilt output has played, so it must not slide from a default.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.volumeRamp.seed(volume);
+        // ```
+        self.volume_ramp.seed(volume);
     }
 
     /// What:
@@ -607,9 +656,9 @@ impl CallbackGain {
     ///     otherwise moves the level toward `target_gain` at most one decibel per played second,
     ///     and adopts `target_gain` when it differs from the last one used.
     ///     `samples: &mut [f32]` borrows the callback's output buffer for writing;
-    ///     `volume: f32` is the user's volume,
-    ///     applied at full strength without any rate limit;
-    ///     `target_gain: f32` is the control block's current target value.
+    ///     `volume: f32` is the control block's current app volume,
+    ///     snapped before the first heard sample and moved over the short de-click ramp after it;
+    ///     `target_gain: f32` is the control block's current track-level target.
     /// Why:
     ///     The audio callback owns one of these and calls this for every played block,
     ///     so a gain that arrived before the first sample is the track's starting level,
@@ -626,7 +675,9 @@ impl CallbackGain {
     ///     this.change.setTarget(targetGain);
     ///     this.targetBits = f32ToBits(targetGain);
     ///   }
-    ///   this.change.process(samples, volume);
+    ///   this.volumeRamp.setTarget(volume, !this.heard);
+    ///   this.change.process(samples, 1.0);
+    ///   this.volumeRamp.apply(samples, this.channels);
     ///   if (this.channels !== 0 && samples.length >= this.channels) this.heard = true;
     /// }
     /// ```
@@ -690,15 +741,20 @@ impl CallbackGain {
             // ```
             self.target_bits = target_gain.to_bits();
         }
-        // What:     `self.change.process(samples, volume);` scales every whole frame by the current
-        //           gain times the volume and advances one frame's decibels toward the target.
-        // Why:      One call applies the settled or moving level and the immediate volume to this block.
+        // What:     Aim the volume ramp at this block's control volume, apply only the track's own
+        //           level, then multiply by the app volume.
+        // Why:      The first sample after a start carries the kept volume, a later change ramps only
+        //           long enough not to click, 100% multiplies by exactly one and 0% writes positive zeros.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.change.process(samples, volume);
+        // this.volumeRamp.setTarget(volume, !this.heard);
+        // this.change.process(samples, 1.0);
+        // this.volumeRamp.apply(samples, this.channels);
         // ```
-        self.change.process(samples, volume);
+        self.volume_ramp.set_target(volume, !self.heard);
+        self.change.process(samples, 1.0);
+        self.volume_ramp.apply(samples, self.channels);
         // What:     `if self.channels != 0 && samples.len() >= usize::from(self.channels)` tests whether the
         //           block held at least one whole frame; `usize::from` widens the channel count for the comparison.
         // Why:      Only a played frame counts as heard; a paused or underrun empty block leaves the track unheard.
