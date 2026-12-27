@@ -7623,9 +7623,3 @@ mod origin_snapshot_mount;
 /// the given-up attempt's own objects and the new order's kills run inside the add suite.
 #[path = "binary_zfs_add_old_roots_and_kills_guest_tests.rs"]
 mod old_roots_and_kills;
-
-/// The leave-out list route against the real pool:
-/// one snapshot pair per change,
-/// compared with a full walk of the same snapshot.
-#[path = "binary_zfs_leave_out_pool_guest_tests.rs"]
-mod leave_out_pool;

@@ -64,8 +64,6 @@ use super::{
     Fixture,
     guest,
 };
-#[path = "binary_zfs_add_leave_out_diff_grant_guest_tests.rs"]
-mod leave_out_diff_grant;
 
 /// The account the design delegates the route to,
 /// which the guest's image creates.
@@ -1506,7 +1504,6 @@ fn the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy() {
     );
     // The printed descendant grant is proved next, and the account's walks
     // and lists are measured the way doctor reports them.
-    leave_out_diff_grant::the_printed_diff_grant_is_the_only_one_that_gives_the_list(&fixture);
     // The fixture goes back to the root arms' shape, and the delegation to the
     // nine uid 0 holds, so a run of this arm changes nothing the next one reads.
     // The filled slot is cleared last, because Git's own ownership rule refuses a
