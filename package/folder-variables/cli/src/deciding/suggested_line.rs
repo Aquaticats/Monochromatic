@@ -31,11 +31,24 @@ pub fn escape_regex_text(text: &str) -> String {
     return escaped;
 }
 
+/// Import the check for a character nobody can see.
+/// What:
+/// `is_unseen` says whether a character is a control or a direction sign.
+/// Why:
+/// A suggested line with such a character inside JSON stays printable and valid JSONC.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { is_unseen } from '../showing_characters_nobody_can_see';
+/// ```
+use crate::showing_characters_nobody_can_see::is_unseen;
+
 /// What:
 /// Escapes a text as a JSON string without its quotes.
 /// Why:
 /// The shown line has to be valid JSONC,
-/// and a value may hold a quote or a line break.
+/// and a value may hold a quote,
+/// a line break or a direction sign.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -50,8 +63,11 @@ pub fn escape_json_text(text: &str) -> String {
             '\n' => escaped.push_str("\\n"),
             '\r' => escaped.push_str("\\r"),
             '\t' => escaped.push_str("\\t"),
-            other if (other as u32) < 0x20 => {
-                escaped.push_str(&format!("\\u{:04x}", other as u32));
+            other if is_unseen(other) => {
+                let mut units: [u16; 2] = [0; 2];
+                for unit in other.encode_utf16(&mut units) {
+                    escaped.push_str(&format!("\\u{unit:04x}"));
+                }
             }
             other => escaped.push(other),
         }

@@ -122,6 +122,18 @@ use crate::doing_what_is_asked::the_record_in_apply::{
     value_before_project,
 };
 
+/// Import the terminal text shower.
+/// What:
+/// `shown_for_a_terminal` makes unseen characters visible in a printed line.
+/// Why:
+/// Every message may hold text from either file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shown_for_a_terminal } from '../showing_characters_nobody_can_see';
+/// ```
+use crate::showing_characters_nobody_can_see::shown_for_a_terminal;
+
 /// Import the record types.
 /// What:
 /// `Record`,
@@ -378,7 +390,7 @@ pub fn apply(
         &after_values,
     );
     for line in messages {
-        eprintln!("{line}");
+        eprintln!("{}", shown_for_a_terminal(&line));
     }
     print!("{script}");
     return Ok(0);

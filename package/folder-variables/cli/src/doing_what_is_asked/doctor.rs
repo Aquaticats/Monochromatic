@@ -131,6 +131,18 @@ use crate::names_with_extra_power::Door;
 /// ```
 use crate::reading_the_texts::the_projects_file::ProjectValue;
 
+/// Import the terminal text shower.
+/// What:
+/// `shown_for_a_terminal` makes unseen characters visible in a printed line.
+/// Why:
+/// Every line doctor prints may hold text from either file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shown_for_a_terminal } from '../showing_characters_nobody_can_see';
+/// ```
+use crate::showing_characters_nobody_can_see::shown_for_a_terminal;
+
 /// Import the record helpers.
 /// What:
 /// `read_record` reads the exported record and `value_before_project` gives the value from before the project.
@@ -169,7 +181,7 @@ use std::io::Write;
 /// ```
 fn say(line: &str) {
     let mut out = std::io::stdout().lock();
-    let result = out.write_all(format!("{line}\n").as_bytes());
+    let result = out.write_all(format!("{}\n", shown_for_a_terminal(line)).as_bytes());
     if let Err(error) = result
         && error.kind() != std::io::ErrorKind::BrokenPipe
     {

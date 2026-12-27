@@ -20,6 +20,18 @@
 /// ```
 use clap::Parser;
 
+/// Import the terminal text shower.
+/// What:
+/// `shown_for_a_terminal` makes unseen characters visible in an error line.
+/// Why:
+/// An error may name a file path from the person's folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shown_for_a_terminal } from './showing_characters_nobody_can_see';
+/// ```
+use folder_variables::showing_characters_nobody_can_see::shown_for_a_terminal;
+
 /// Import the command-line type.
 /// What:
 /// `Cli` holds the command that was typed.
@@ -47,7 +59,7 @@ fn main() {
     let code: i32 = match folder_variables::run_cli(cli) {
         Ok(code) => code,
         Err(problem) => {
-            eprintln!("folder-variables: {problem}");
+            eprintln!("folder-variables: {}", shown_for_a_terminal(&problem));
             1
         }
     };
