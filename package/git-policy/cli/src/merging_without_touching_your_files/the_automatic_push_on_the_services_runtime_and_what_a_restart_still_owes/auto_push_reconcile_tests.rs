@@ -3484,13 +3484,13 @@ fn a_fast_forward_that_loses_the_race_in_a_task_settles_its_record_from_a_thread
         text_of(&s.local, &["rev-parse", "refs/heads/main"])
     );
     let status: String = text_of(&s.local, &["status", "--porcelain=v1"]);
-    let records: usize = std::fs::read_dir(s.local.join(".git/monochromatic-git-policy-cli-merges"))
-        .map_or(0, Iterator::count);
+    let records: usize =
+        std::fs::read_dir(s.local.join(".git/monochromatic-git-policy-cli-merges"))
+            .map_or(0, Iterator::count);
     let cached: String = text_of(&s.local, &["diff", "--cached", "--name-status"]);
     let unstaged: String = text_of(&s.local, &["diff", "--name-status"]);
     assert_eq!(
-        status,
-        "",
+        status, "",
         "the checkout matches the branch; reason={reason:?}, records={records}, cached={cached:?}, unstaged={unstaged:?}"
     );
     assert_eq!(records, 0, "the record was settled");
