@@ -1303,8 +1303,3 @@ mod seek_tests;
 #[cfg(test)]
 #[path = "decode_he_aac_tests.rs"]
 mod he_aac_tests;
-
-/// Hand-run probe for a Matroska middle seek on an imitated slow drive.
-#[cfg(test)]
-#[path = "matroska_seek_probe_tests.rs"]
-mod matroska_seek_probe_tests;
