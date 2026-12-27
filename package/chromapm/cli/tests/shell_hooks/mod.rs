@@ -444,7 +444,7 @@ pub fn program_path(name: &str) -> String {
 }
 
 /// What:
-/// Runs the built `chromapm hook <shell>` and answers the exact text it prints.
+/// Runs the built `chromapm init <shell>` and answers the exact text it prints.
 /// Why:
 /// Every shell session loads the text the command prints,
 /// not a copy from this crate's source.
@@ -452,7 +452,7 @@ pub fn program_path(name: &str) -> String {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function hookText(shell: string): string {
-///   const answer = spawnSync(chromapm, ['hook', shell], { encoding: 'utf8' });
+///   const answer = spawnSync(chromapm, ['init', shell], { encoding: 'utf8' });
 ///   if (answer.status !== 0 || answer.stderr !== '') throw new Error(answer.stderr);
 ///   return answer.stdout;
 /// }
@@ -460,17 +460,17 @@ pub fn program_path(name: &str) -> String {
 pub fn hook_text(shell: &str) -> String {
     let answer: Output = Command::new(env!("CARGO_BIN_EXE_chromapm"))
         .env_clear()
-        .args(["hook", shell])
+        .args(["init", shell])
         .output()
-        .expect("start chromapm hook");
+        .expect("start chromapm init");
     assert!(
         answer.status.success(),
-        "chromapm hook {shell}: {}",
+        "chromapm init {shell}: {}",
         String::from_utf8_lossy(&answer.stderr)
     );
     assert!(
         answer.stderr.is_empty(),
-        "chromapm hook {shell} wrote on standard error: {}",
+        "chromapm init {shell} wrote on standard error: {}",
         String::from_utf8_lossy(&answer.stderr)
     );
     return String::from_utf8(answer.stdout).expect("the hook text is UTF-8");

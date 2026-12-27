@@ -103,6 +103,18 @@ use crate::deciding::working_out_values::{
     work_out,
 };
 
+/// Import the package that puts the hook into start files.
+/// What:
+/// `shells_without_the_line` names the shells of this computer whose start file has no line.
+/// Why:
+/// Doctor says when a shell lacks the line and what to type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shellsWithoutTheLine } from './offering_to_every_shell';
+/// ```
+use crate::doing_what_is_asked::offering_to_every_shell::shells_without_the_line;
+
 /// Import the setup loader.
 /// What:
 /// `AllowedLoad`,
@@ -257,6 +269,20 @@ pub fn doctor() -> Result<i32, String> {
         findings.push(problem.clone());
     }
     let home: Option<String> = home_folder();
+    if let Some(home_text) = &home {
+        match shells_without_the_line(std::path::Path::new(home_text)) {
+            Ok(missing) => {
+                for file in missing {
+                    findings.push(format!(
+                        "{}: {} has no line that loads folder-variables; add it with: folder-variables init",
+                        file.shell.name(),
+                        file.shown(std::path::Path::new(home_text))
+                    ));
+                }
+            }
+            Err(problem) => findings.push(problem),
+        }
+    }
     let allowed: AllowedLoad = load_allowed(home.as_deref());
     if allowed.missing {
         let where_text: String = match &allowed.path {

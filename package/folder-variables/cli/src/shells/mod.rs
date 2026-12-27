@@ -45,6 +45,36 @@ pub enum Shell {
 }
 
 /// What:
+/// The names of the four shells.
+/// Why:
+/// The command line,
+/// the tests and the hook all call a shell by the same name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const nameOf = (shell: Shell): string => shell;
+/// ```
+impl Shell {
+    /// What:
+    /// The name of the shell and of the program that runs it.
+    /// Why:
+    /// The command line and tests print it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function name(shell: Shell): string
+    /// ```
+    pub fn name(self) -> &'static str {
+        return match self {
+            Shell::Bash => "bash",
+            Shell::Zsh => "zsh",
+            Shell::Fish => "fish",
+            Shell::Pwsh => "pwsh",
+        };
+    }
+}
+
+/// What:
 /// Reads a shell by its name.
 /// Why:
 /// The command line and the hidden apply command name it as text.
@@ -66,7 +96,7 @@ pub fn shell_from_name(name: &str) -> Option<Shell> {
 /// What:
 /// The hook text for a shell.
 /// Why:
-/// `folder-variables hook bash` prints this,
+/// `folder-variables init bash` prints this,
 /// and the person's start file loads it.
 ///
 /// In TS you'd write (pseudocode):

@@ -81,7 +81,7 @@ impl Session {
             _ => format!("{saved}\n  printf '{RECEIVED}' >&2"),
         };
         let marked = hook.replace(saved, &marker);
-        return Self::start_with_hook(shell, rules, extra_lines, &marked, |_| {});
+        return Self::start_with_hook(shell, rules, extra_lines, Some(&marked), |_| {});
     }
 
     /// Submit a new command,
