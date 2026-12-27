@@ -7,6 +7,8 @@
  - `user-manager`: a lingering systemd user manager for the job's account
  - `user-namespaces`: unprivileged user namespaces, which Ubuntu's AppArmor setting restricts
  - `system-node`: the job's Node linked into `/usr/bin`, for programs started under a `PATH` of the system folders alone
+ - `own-control-group`: a cgroup of the process's own rather than the root group, which a Namespace machine puts every
+   process in
  - `jar`: a JDK's `jar` on `PATH`, which GitHub's image carries and the Namespace image lacks
  - `android-sdk`: the Android SDK's tools, which GitHub's image carries and the Namespace image lacks
  - `scanner`: the released `forbidden-strings` scanner installed on `PATH` for the package's tests
@@ -44,6 +46,11 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/config/tofu',
     needs: ['tool:tofu',],
     reason: 'its lint.tofu task checks the OpenTofu configuration with tofu, which its tests do not run',
+  },
+  {
+    folder: 'package/mvm/cli',
+    needs: ['own-control-group',],
+    reason: 'its libvirt placement tests read `/proc/<pid>/cgroup` and refuse a listener whose control group is the root group `/`, which is the group every process stands in on a Namespace machine',
   },
   {
     folder: 'package/monorepo-task/core-exec',

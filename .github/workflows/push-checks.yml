@@ -906,7 +906,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   oxlint-packages:
     concurrency:
-      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'oxlint-packages', matrix.shard) }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true' && matrix.namespace != true) && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'oxlint-packages', matrix.shard) }}
       cancel-in-progress: false
       queue: max
     name: Oxlint package lint (${{ matrix.shard }}/${{ matrix.shards }})
@@ -925,7 +925,10 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.check-oxlint-packages-matrix) }}
     outputs:
-      oxlint-packages-outcome: ${{ steps.oxlint-packages.outcome }}
+      oxlint-packages-outcome-1: ${{ matrix.namespace == true && matrix.shard == 1 && steps.oxlint-packages.outcome || '' }}
+      oxlint-packages-outcome-2: ${{ matrix.namespace == true && matrix.shard == 2 && steps.oxlint-packages.outcome || '' }}
+      oxlint-packages-outcome-3: ${{ matrix.namespace == true && matrix.shard == 3 && steps.oxlint-packages.outcome || '' }}
+      oxlint-packages-outcome-4: ${{ matrix.namespace == true && matrix.shard == 4 && steps.oxlint-packages.outcome || '' }}
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -960,9 +963,9 @@ jobs:
       - name: record oxlint-packages ci-push-checks-oxlint-packages-v6 ${{ steps.oxlint-packages.outputs.record-state }}
         if: ${{ !cancelled() && needs.plan.outputs.check-oxlint-packages-record != 'never' && needs.plan.outputs.check-oxlint-packages-runs == 'true' && steps.oxlint-packages.outputs.record-state != '' }}
         run: echo The Oxlint package check recorded its state at this commit
-# A shard that failed makes the matrix job's conclusion red, which the last job reads for every shard at once.
-# Namespace keeps the cache only of a job that ends green. There this step's red is not the job's, and the status job turns
-# the run red by the check's own answer.
+# Namespace keeps the cache only of a job that ends green. There this step's red is not the job's, each Namespace leg
+# publishes the check's own outcome under its shard number, and the status job turns the run red by the check's own answer.
+# On GitHub's machines the job conclusion answers for every leg.
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         continue-on-error: ${{ matrix.namespace == true }}
@@ -972,7 +975,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   package-tests:
     concurrency:
-      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'package-tests', matrix.shard) }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true' && matrix.namespace != true) && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'package-tests', matrix.shard) }}
       cancel-in-progress: false
       queue: max
     name: TypeScript package type checks and tests (${{ matrix.shard }}/${{ matrix.shards }})
@@ -992,7 +995,22 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.check-package-tests-matrix) }}
     outputs:
-      package-tests-outcome: ${{ steps.package-tests.outcome }}
+      package-tests-outcome-1: ${{ matrix.namespace == true && matrix.shard == 1 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-2: ${{ matrix.namespace == true && matrix.shard == 2 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-3: ${{ matrix.namespace == true && matrix.shard == 3 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-4: ${{ matrix.namespace == true && matrix.shard == 4 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-5: ${{ matrix.namespace == true && matrix.shard == 5 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-6: ${{ matrix.namespace == true && matrix.shard == 6 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-7: ${{ matrix.namespace == true && matrix.shard == 7 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-8: ${{ matrix.namespace == true && matrix.shard == 8 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-9: ${{ matrix.namespace == true && matrix.shard == 9 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-10: ${{ matrix.namespace == true && matrix.shard == 10 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-11: ${{ matrix.namespace == true && matrix.shard == 11 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-12: ${{ matrix.namespace == true && matrix.shard == 12 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-13: ${{ matrix.namespace == true && matrix.shard == 13 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-14: ${{ matrix.namespace == true && matrix.shard == 14 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-15: ${{ matrix.namespace == true && matrix.shard == 15 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-16: ${{ matrix.namespace == true && matrix.shard == 16 && steps.package-tests.outcome || '' }}
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -1011,6 +1029,7 @@ jobs:
         env:
           PACKAGES: ${{ needs.plan.outputs.check-package-tests-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+          GROUP: ${{ matrix.group }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-package-tests-prepare-runner.ts
       - name: Install the pinned forbidden-strings scanner for the packages that need it
 # The install runs before the tests for a leg whose packages name the scanner runner need, and its failure ends the leg
@@ -1038,6 +1057,7 @@ jobs:
         env:
           PACKAGES: ${{ needs.plan.outputs.check-package-tests-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+          GROUP: ${{ matrix.group }}
           START_LIMIT_MINUTES: '30'
         run: node package/monorepo-task/core-exec/src/ci-push-checks-package-tests-changed.ts
 # As with the Oxlint check, the record step runs whenever the test step wrote its state, red packages included, and the
@@ -1055,8 +1075,8 @@ jobs:
           path: target/window-test-evidence/
           if-no-files-found: ignore
           retention-days: 7
-# Namespace keeps the cache only of a job that ends green. There this step's red is not the job's, and the status job turns
-# the run red by the check's own answer.
+# Namespace keeps the cache only of a job that ends green. There this step's red is not the job's, each Namespace leg
+# publishes the check's own outcome under its shard number, and the status job turns the run red by the check's own answer.
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         continue-on-error: ${{ matrix.namespace == true }}

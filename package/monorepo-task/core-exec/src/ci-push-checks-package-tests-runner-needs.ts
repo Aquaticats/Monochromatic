@@ -17,9 +17,9 @@ export type PackageRunnerNeed = {
    */
   readonly folder: string;
   /**
-   One of `user-manager`, `user-namespaces`, `system-node`, `scanner`, `jar`, `android-sdk`, `tool:<name>`, `rust`,
-   `rust:<component>`, `apt:<package>`, `task:<Pants address>`, `image:<container image>`, `lfs:<include patterns>` or
-   `env:<name>=<value>`.
+   One of `user-manager`, `user-namespaces`, `system-node`, `own-control-group`, `scanner`, `jar`, `android-sdk`,
+   `tool:<name>`, `rust`, `rust:<component>`, `apt:<package>`, `task:<Pants address>`, `image:<container image>`,
+   `lfs:<include patterns>` or `env:<name>=<value>`.
    */
   readonly needs: readonly string[];
   /**
@@ -63,6 +63,10 @@ export type LegNeeds = {
    */
   readonly systemNode: boolean;
   /**
+   Whether one needs the process in a control group of its own rather than the root group.
+   */
+  readonly ownControlGroup: boolean;
+  /**
    Whether one runs a JDK's `jar`, which GitHub's image carries and the Namespace image lacks.
    */
   readonly jdk: boolean;
@@ -95,7 +99,7 @@ export type LegNeeds = {
 /**
  The needs that are a single word, each with the field that says it is needed.
  */
-const FLAG_NEEDS: ReadonlyMap<string, 'userManager' | 'userNamespaces' | 'systemNode' | 'jdk' | 'androidSdk' | 'scanner' | 'rustToolchain'> = new Map([
+const FLAG_NEEDS: ReadonlyMap<string, 'userManager' | 'userNamespaces' | 'systemNode' | 'ownControlGroup' | 'jdk' | 'androidSdk' | 'scanner' | 'rustToolchain'> = new Map([
   [
     'user-manager',
     'userManager',
@@ -107,6 +111,10 @@ const FLAG_NEEDS: ReadonlyMap<string, 'userManager' | 'userNamespaces' | 'system
   [
     'system-node',
     'systemNode',
+  ],
+  [
+    'own-control-group',
+    'ownControlGroup',
   ],
   [
     'jar',
@@ -437,6 +445,7 @@ export function legNeedsOf({
     userManager: false,
     userNamespaces: false,
     systemNode: false,
+    ownControlGroup: false,
     jdk: false,
     androidSdk: false,
     scanner: false,

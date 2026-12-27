@@ -7,9 +7,9 @@
  its `tools`, `toolchain`, `rust` and `scanner` outputs: the tools, whether the locked Rust toolchain is needed, its
  components, and whether the released forbidden-strings scanner is needed.
 
- Reads the plan's `PACKAGES` list and the leg's `SHARD` as environment variables. Imports only `node:` modules and
- sibling files that do, because the job runs it with the runner's Node. Every program it starts changes the runner, so it
- is for a hosted runner, which is thrown away after the job.
+ Reads the plan's `PACKAGES` list, the leg's `SHARD` and its machine `GROUP` as environment variables. Imports only `node:`
+ modules and sibling files that do, because the job runs it with the runner's Node. Every program it starts changes the
+ runner, so it is for a hosted runner, which is thrown away after the job.
 
  @example
  ```bash
@@ -22,7 +22,10 @@ import { userInfo, } from 'node:os';
 import { allowUnprivilegedUserNamespaces, } from './allow-unprivileged-user-namespaces.ts';
 import { aptGetUpdateArgumentsForUbuntuPackageLists, } from './apt-get-update-arguments-for-ubuntu-package-lists.ts';
 import { legNeedsOf, } from './ci-push-checks-package-tests-runner-needs.ts';
-import { packageTestsShardFoldersOf, } from './ci-push-checks-package-tests-shards.ts';
+import {
+  packageTestLegGroupOf,
+  packageTestsShardFoldersOf,
+} from './ci-push-checks-package-tests-shards.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import { PACKAGE_TEST_RUNNER_NEEDS, } from './ci-push-checks-tested-package-runner-needs.data.ts';
 import { publishUserManagerEnvironment, } from './ci-push-checks-user-manager.ts';
@@ -62,6 +65,12 @@ async function asRoot(args: readonly string[],): Promise<void> {
  */
 async function prepareRunner(): Promise<void> {
   /**
+   The machine group this leg takes, or nothing when the run did not split the selection.
+   */
+  const group = packageTestLegGroupOf({ text: process.env
+    .GROUP
+    ?? '', },);
+  /**
    What this leg's packages need.
    */
   const needs = legNeedsOf({
@@ -71,6 +80,7 @@ async function prepareRunner(): Promise<void> {
         .SHARD
         ?? '', },),
       cwd: process.cwd(),
+      ...(group === undefined ? {} : { group, }),
     },),
     needs: PACKAGE_TEST_RUNNER_NEEDS,
   },);

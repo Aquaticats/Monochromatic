@@ -27,6 +27,8 @@ import {
   fastSubsetTasksOf,
   jobVariableOf,
   MOST_NAMESPACE_LEGS,
+  MOST_NAMESPACE_LEGS_OXLINT,
+  MOST_NAMESPACE_LEGS_PACKAGE_TESTS,
   recordStepNameOf,
   repeatCommandsOf,
   type PushCheck,
@@ -1656,13 +1658,22 @@ await describe({
                 const publisher = LOOPED_TASK_IDS.has(check.id,)
                   ? `steps.tasks.outputs.${check.id}-outcome`
                   : `steps.${check.id}.outcome`;
-                if ((check.id === 'rust-lint') || (check.id === 'rust-tests')) {
+                /**
+                 The static output names this check publishes its Namespace legs' outcomes under, or nothing when the check
+                 publishes one outcome for its job.
+                 */
+                const mostNamespaceLegs = check.id === 'oxlint-packages'
+                  ? MOST_NAMESPACE_LEGS_OXLINT
+                  : (check.id === 'package-tests'
+                    ? MOST_NAMESPACE_LEGS_PACKAGE_TESTS
+                    : (((check.id === 'rust-lint') || (check.id === 'rust-tests')) ? MOST_NAMESPACE_LEGS : 0));
+                if (mostNamespaceLegs > 0) {
                   const outcomeLines = outputs.filter(function isOutcomeName(line: string,): boolean {
                     return line.trim()
                       .startsWith(`${check.id}-outcome-`,);
                   },);
-                  expect(outcomeLines,).toHaveLength(MOST_NAMESPACE_LEGS,);
-                  for (let shard = 1; shard <= MOST_NAMESPACE_LEGS; shard += 1) {
+                  expect(outcomeLines,).toHaveLength(mostNamespaceLegs,);
+                  for (let shard = 1; shard <= mostNamespaceLegs; shard += 1) {
                     expect(outputs,).toContain(
                       `      ${check.id}-outcome-${String(shard,)}: \${{ matrix.namespace == true && matrix.shard == ${String(shard,)} && ${publisher} || '' }}`,
                     );
@@ -2504,6 +2515,10 @@ await describe({
             expect(guard,).toContain('!cancelled()',);
             expect(guard,).toContain(`needs.plan.outputs.check-package-tests-runs == 'true'`,);
             expect(guard,).toContain(`steps.needs.outputs.scanner != 'yes' || steps.scanner-install.outcome == 'success'`,);
+            // Both steps read the leg's machine group so a split leg reads only its own packages.
+            for (const at of [prepareAt, testsAt,]) {
+              expect((steps[at]?.lines ?? []).join('\n',),).toContain(`GROUP: \${{ matrix.group }}`,);
+            }
           },
         },),
       ],

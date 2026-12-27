@@ -192,6 +192,13 @@ await describe({
             return need.need;
           },),).toContain('apt:fontconfig',);
         expect(namespaceUnmetNeedsOf({
+          folders: ['package/mvm/cli',],
+          needs: PACKAGE_TEST_RUNNER_NEEDS,
+        },)
+          .map(function needOf(need,) {
+            return need.need;
+          },),).toStrictEqual(['own-control-group',],);
+        expect(namespaceUnmetNeedsOf({
           folders: ['package/or-throw/core',],
           needs: PACKAGE_TEST_RUNNER_NEEDS,
         },),).toStrictEqual([],);
@@ -214,7 +221,7 @@ await describe({
           runnerName: NAMESPACE_RUNNER,
           packages: ['package/or-throw/core',],
         },);
-        expect(asked.packageTests?.matrix,).toBe('[{"shard":1,"shards":1,"namespace":true}]',);
+        expect(asked.packageTests?.matrix,).toBe('[{"shard":1,"shards":1,"namespace":true,"group":"namespace"}]',);
         expect(asked.oxlint?.matrix,).toBe('[{"shard":1,"shards":1,"namespace":true}]',);
         /**
          Every plan that does not ask for them, which is a run without the field, one naming github, a fork and the way
@@ -247,7 +254,7 @@ await describe({
           runnerName: NAMESPACE_RUNNER,
           packages: ['package/pi-plugin/bash-poke',],
         },);
-        expect(withApt.packageTests?.matrix,).toBe('[{"shard":1,"shards":1}]',);
+        expect(withApt.packageTests?.matrix,).toBe('[{"shard":1,"shards":1,"group":"github"}]',);
         // Linting reads source and runs no package test, so the Oxlint leg can still take a Namespace machine.
         expect(withApt.oxlint?.matrix,).toBe('[{"shard":1,"shards":1,"namespace":true}]',);
         /**
@@ -258,8 +265,26 @@ await describe({
           runnerName: NAMESPACE_RUNNER,
           packages: ['package/monorepo-task/core-exec',],
         },);
-        expect(withJar.packageTests?.matrix,).toBe('[{"shard":1,"shards":1}]',);
+        expect(withJar.packageTests?.matrix,).toBe('[{"shard":1,"shards":1,"group":"github"}]',);
         expect(withJar.oxlint?.matrix,).toBe('[{"shard":1,"shards":1,"namespace":true}]',);
+      },
+    },),
+    it({
+      name: 'splits a mixed selection into GitHub-only and Namespace legs, each carrying its group',
+      fn: async () => {
+        /**
+         The plan naming one package a Namespace machine can meet and one it cannot.
+         */
+        const mixed = await planOfRun({
+          machines: 'namespace',
+          runnerName: NAMESPACE_RUNNER,
+          packages: [
+            'package/or-throw/core',
+            'package/pi-plugin/bash-poke',
+          ],
+        },);
+        expect(mixed.packageTests?.matrix,).toBe('[{"shard":1,"shards":2,"group":"github"},{"shard":2,"shards":2,"namespace":true,"group":"namespace"}]',);
+        expect(mixed.oxlint?.matrix,).toBe('[{"shard":1,"shards":1,"namespace":true}]',);
       },
     },),
   ],

@@ -5,8 +5,9 @@
  leg's part of them built, type checked and tested.
 
  The work is `ci-push-checks-package-tests-run.ts` beside this file. This entry reads the plan's `PACKAGES` list, the leg's
- `SHARD` and the time the leg may keep starting packages, `START_LIMIT_MINUTES`, which the workflow gives the step as
- environment variables; writes the state token the record step carries; and turns a red package into the step's status.
+ `SHARD`, its machine `GROUP` and the time the leg may keep starting packages, `START_LIMIT_MINUTES`, which the workflow
+ gives the step as environment variables; writes the state token the record step carries; and turns a red package into
+ the step's status.
 
  @example
  ```bash
@@ -14,7 +15,10 @@
  ```
  */
 
-import { packageTestsShardWorksOf, } from './ci-push-checks-package-tests-shards.ts';
+import {
+  packageTestLegGroupOf,
+  packageTestsShardWorksOf,
+} from './ci-push-checks-package-tests-shards.ts';
 import { settleToolchain, } from './ci-push-checks-rust-tests-toolchain.ts';
 import {
   summaryLinesOf,
@@ -95,11 +99,18 @@ async function runPackageTestsStep(): Promise<void> {
     .SHARD
     ?? '', },);
   /**
+   The machine group this leg takes, or nothing when the run did not split the selection.
+   */
+  const group = packageTestLegGroupOf({ text: process.env
+    .GROUP
+    ?? '', },);
+  /**
    This leg's work items: each package whole or one part of it.
    */
   const works = packageTestsShardWorksOf({
     packages: requiredEnvironment('PACKAGES',),
     shard,
+    ...(group === undefined ? {} : { group, }),
   },);
   // The plan starts this job only for packages to test and never more legs than packages, so an empty leg means the list
   // was lost on the way. Passing it would record that nothing is red.

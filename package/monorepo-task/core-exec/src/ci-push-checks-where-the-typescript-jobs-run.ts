@@ -3,8 +3,8 @@
  run asks for one and the plan itself runs on a Namespace machine, and GitHub's machines otherwise.
 
  A leg whose packages need something the Namespace machine cannot meet stays on GitHub: an Ubuntu package GitHub's image
- carries, a JDK's `jar`, the Android tools, a browser, a lingering systemd user manager, a container image pull, Git LFS
- files, and the released string scanner, whose install step holds the repository token.
+ carries, a JDK's `jar`, the Android tools, a browser, a lingering systemd user manager, a control group of the process's
+ own, a container image pull, Git LFS files, and the released string scanner, whose install step holds the repository token.
 
  Imports only sibling modules that import `node:` builtins, because the plan runs with the runner's own Node.
 
@@ -90,6 +90,23 @@ export function takesNamespaceMachineForTheTypeScriptJobs({
 
 //endregion The machines field of a hand-started run
 
+//region The Namespace legs the workflow publishes outcomes for
+
+/**
+ The most Namespace legs the Oxlint package check's workflow can publish an outcome for: the whole tree's measured
+ 1,680.5 s of package work makes four shards at its 600 s target (run 50496832081), so four output names cover every
+ selection the check can make.
+ */
+export const MOST_NAMESPACE_LEGS_OXLINT: number = 4;
+
+/**
+ The most Namespace legs the package tests workflow can publish an outcome for: the whole tree made eight Namespace legs
+ on 2026-12-27, and sixteen output names leave room for twice the measured work.
+ */
+export const MOST_NAMESPACE_LEGS_PACKAGE_TESTS: number = 16;
+
+//endregion The Namespace legs the workflow publishes outcomes for
+
 //region What a Namespace machine cannot meet
 
 /**
@@ -126,6 +143,12 @@ const NEEDS_NAMESPACE_CANNOT_MEET: readonly {
       return word.startsWith('apt:',);
     },
     reason: 'an Ubuntu package GitHub\'s image carries, which the Namespace image lacks',
+  },
+  {
+    test: function isOwnControlGroup(word: string,): boolean {
+      return word === 'own-control-group';
+    },
+    reason: 'a control group of the process\'s own, while every process on a Namespace machine stands in the root group `/`',
   },
   {
     test: function isJar(word: string,): boolean {
