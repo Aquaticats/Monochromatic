@@ -202,23 +202,23 @@ Default policy:
 do not file.
 Every reported issue that does not satisfy all six is treated as a publicity incident.
 
-1. **Is it really upstream's fault?
-   ** Distinguish behavior from wording from architectural restriction.
-2. **Can upstream fix it?
-   ** This fails only when upstream genuinely cannot:
+1. Is it really upstream's fault?
+   Distinguish behavior from wording from architectural restriction.
+2. Can upstream fix it?
+   This fails only when upstream genuinely cannot:
     an architectural or algebraic-core limitation that makes the fix impossible.
     A fix that is large,
     structural,
     or spread across several files still meets this constraint.
     Trace the depth to scope the prototype,
     not to decide pass/fail.
-3. **Are they supporting this use case?
-   ** Look for docs,
+3. Are they supporting this use case?
+   Look for docs,
     examples,
    tests,
     or stated value propositions covering the combination.
-4. **Would the repo welcome our contribution?
-   ** Check `CONTRIBUTING.md`,
+4. Would the repo welcome our contribution?
+   Check `CONTRIBUTING.md`,
    issue templates,
     pull request templates,
     README,
@@ -238,8 +238,8 @@ Every reported issue that does not satisfy all six is treated as a publicity inc
     source trace,
     prototype,
     and workaround checks a human verified.
-5. **Will they likely fix it?
-   ** This fails only when upstream is actively leaning no,
+5. Will they likely fix it?
+   This fails only when upstream is actively leaning no,
     shown by their docs (a documented won't-fix or stated non-goal) or direct communication (a maintainer declining a
    comparable request).
     Absence of signal is not a fail:
@@ -251,8 +251,8 @@ Every reported issue that does not satisfy all six is treated as a publicity inc
     and release deltas to inform the draft,
     not to gate it;
     cite what you find.
-6. **Have we prototyped a minimal fix compatible with their architecture?
-   ** "Minimal" means the smallest set of changes that actually solves the issue;
+6. Have we prototyped a minimal fix compatible with their architecture?
+   "Minimal" means the smallest set of changes that actually solves the issue;
     it does not constrain the fix's complexity.
     The minimal set may span several files or be intricate.
    Speculative "suggested fix" prose without code,
