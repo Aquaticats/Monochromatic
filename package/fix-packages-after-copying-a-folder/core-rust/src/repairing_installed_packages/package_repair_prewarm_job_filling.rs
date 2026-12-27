@@ -319,6 +319,12 @@ impl FillFailure {
     }
 }
 
+impl From<String> for FillFailure {
+    fn from(reason: String) -> FillFailure {
+        return FillFailure::other(reason);
+    }
+}
+
 /// What a workspace's filling cloned,
 /// when it cloned a source build directory.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]

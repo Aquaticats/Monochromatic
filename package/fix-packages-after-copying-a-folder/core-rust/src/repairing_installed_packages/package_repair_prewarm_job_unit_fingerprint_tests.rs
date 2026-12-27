@@ -57,7 +57,7 @@ fn a_complete_fingerprint_is_read_and_an_incomplete_one_is_not() {
 ///  another identity key is another unit.
 #[test]
 fn only_the_four_rebuild_fields_make_an_older_result_unusable() {
-    let mut old: UnitFingerprint = UnitFingerprint {
+    let old: UnitFingerprint = UnitFingerprint {
         identity: String::from("same"),
         rustc: 1,
         deps: serde_json::json!([]),
