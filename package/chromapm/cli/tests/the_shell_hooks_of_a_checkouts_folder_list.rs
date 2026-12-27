@@ -1,0 +1,873 @@
+//! What:
+//! The controls of `chromapm hook bash`,
+//! `chromapm hook zsh` and `chromapm hook fish`,
+//! typed into those three real shells through their start files.
+//! Why:
+//! A hook text is a program in three shell languages,
+//! and only the real shell proves that `cd project && command` works,
+//! that leaving takes exactly the added folders away,
+//! that an unallowed list warns once and a change on disk counts at the next command,
+//! and that the texts pass each shell's own syntax checker.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // the-shell-hooks-of-a-checkouts-folder-list.test.ts
+//! for (const shell of ['bash', 'zsh', 'fish']) expect(runShell(fixture, shell, env, prelude, commands)).toContain(marker);
+//! ```
+
+/// What:
+/// the shared fixture and shell runner beside this test.
+/// Why:
+/// every control builds the same disposable checkout and types into a real shell.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as shellHooks from './shell_hooks/mod.ts';
+/// ```
+#[path = "shell_hooks/mod.rs"]
+mod shell_hooks;
+
+/// What:
+/// `fs` reads and writes the checker files and the fixture folders.
+/// Why:
+/// The syntax checks write each printed text to its own file and the controls create extra folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
+/// ```
+use std::fs;
+/// What:
+/// `PermissionsExt` adds the numeric Unix mode to file permissions.
+/// Why:
+/// The trap programs must be executable for the shell to try them if the hook calls one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { chmodSync } from 'node:fs';
+/// ```
+use std::os::unix::fs::PermissionsExt;
+/// What:
+/// `PathBuf` is an owned path.
+/// Why:
+/// The fixture and the checker keep paths of their own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Paths are plain strings in TS.
+/// ```
+use std::path::PathBuf;
+/// What:
+/// `Command` starts the shell checkers.
+/// Why:
+/// Each shell's own checker must read the file the command printed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnSync } from 'node:child_process';
+/// ```
+use std::process::Command;
+
+/// What:
+/// the three shell names in the order every control runs them.
+/// Why:
+/// all three shells must behave alike,
+/// and one list keeps a run from skipping one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SHELLS = ['bash', 'zsh', 'fish'];
+/// ```
+const SHELLS: [&str; 3] = ["bash", "zsh", "fish"];
+
+/// What:
+/// The three printed hook texts are accepted by bash -n,
+/// zsh -n and fish --no-execute.
+/// Why:
+/// The texts live in files with their own extensions,
+/// and each shell's checker is the proof that its own language parses them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const [shell, checker] of [['bash','-n'],['zsh','-n'],['fish','--no-execute']]) expect(spawnSync(shell, [checker, file]).status).toBe(0);
+/// ```
+#[test]
+fn each_shell_checker_accepts_the_printed_hook_text() {
+    for shell in SHELLS {
+        let text: String = shell_hooks::hook_text(shell);
+        let directory = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("checker scratch");
+        let extension: &str = match shell {
+            "bash" => "bash",
+            "zsh" => "zsh",
+            _ => "fish",
+        };
+        let file: PathBuf = directory.path().join(format!("hook.{extension}"));
+        fs::write(&file, &text).expect("write the printed text");
+        let (checker, flag): (&str, &str) = match shell {
+            "bash" => ("bash", "-n"),
+            "zsh" => ("zsh", "-n"),
+            _ => ("fish", "--no-execute"),
+        };
+        let answer = Command::new(checker)
+            .arg(flag)
+            .arg(&file)
+            .output()
+            .expect("run the shell checker");
+        assert!(
+            answer.status.success(),
+            "{shell} rejected its hook text: {}",
+            String::from_utf8_lossy(&answer.stderr)
+        );
+    }
+}
+
+/// What:
+/// Inside an allowed checkout,
+/// `cd project && command`,
+/// `pushd` and `popd` work in all three shells,
+/// folders stand behind the person's own,
+/// and leaving takes exactly the added folders away.
+/// Why:
+/// This is the main promise:
+/// a checkout's folders follow the folder with no extra Enter and only while inside.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const shell of SHELLS) {
+///   const output = runShell(fixture, shell, [], '', `cd ${project} && project-tool ...`);
+///   expect(printedPath(output, 'in')).toEqual([personBin, '/usr/bin', '/bin', scripts, tabFolder]);
+/// }
+/// ```
+#[test]
+fn folders_follow_cd_pushd_and_popd_in_all_three_shells() {
+    let tab_folder: &str = "folder with\ta tab";
+    let list: String = format!("# a comment line\nscripts\n{tab_folder}\n");
+    let fixture = shell_hooks::fixture(&list, true);
+    let tab_path = fixture.project.join(tab_folder);
+    fs::create_dir_all(&tab_path).expect("make the folder whose name holds a tab");
+    shell_hooks::write_executable(&tab_path.join("tab-tool"), "@@TOOL:tab");
+    let project = fixture.project.display().to_string();
+    let outside = fixture.outside.display().to_string();
+    for shell in SHELLS {
+        let in_line: String = shell_hooks::print_path(shell, "in");
+        let out_line: String = shell_hooks::print_path(shell, "out");
+        let pop_line: String = shell_hooks::print_path(shell, "pop");
+        let commands: String = format!(
+            "cd {project} && project-tool && both-tool && tab-tool\n{in_line}\ncd {outside}\ncommand -v project-tool || echo \"@@\"GONE\n{out_line}\npushd {project} > /dev/null && project-tool\npopd > /dev/null\ncommand -v project-tool || echo \"@@\"GONE\n{pop_line}\n"
+        );
+        let output: String = shell_hooks::run_shell(&fixture, shell, &[], "", &commands);
+        assert!(
+            output.contains("@@TOOL:project"),
+            "{shell}: project-tool did not run inside the checkout:\n{output}"
+        );
+        assert!(
+            output.contains("@@TOOL:tab"),
+            "{shell}: a folder holding a tab did not reach PATH:\n{output}"
+        );
+        assert!(
+            output.contains("@@TOOL:both-person"),
+            "{shell}: the person's folder did not stand ahead of the checkout's:\n{output}"
+        );
+        assert!(
+            !output.contains("@@TOOL:both-project"),
+            "{shell}: the checkout's copy beat the person's own:\n{output}"
+        );
+        assert_eq!(
+            output.matches("@@GONE").count(),
+            2,
+            "{shell}: leaving did not take the folder away:\n{output}"
+        );
+        let expected: Vec<String> = vec![
+            fixture.person_bin.display().to_string(),
+            "/usr/bin".to_string(),
+            "/bin".to_string(),
+            fixture.project.join("scripts").display().to_string(),
+            tab_path.display().to_string(),
+        ];
+        assert_eq!(
+            shell_hooks::printed_path(&output, "in"),
+            expected,
+            "{shell}: folders inside the checkout were in the wrong order:\n{output}"
+        );
+        let after: Vec<String> = vec![
+            fixture.person_bin.display().to_string(),
+            "/usr/bin".to_string(),
+            "/bin".to_string(),
+        ];
+        assert_eq!(
+            shell_hooks::printed_path(&output, "out"),
+            after,
+            "{shell}: leaving did not restore PATH:\n{output}"
+        );
+        assert_eq!(
+            shell_hooks::printed_path(&output, "pop"),
+            after,
+            "{shell}: popd did not restore PATH:\n{output}"
+        );
+    }
+}
+
+/// What:
+/// A worktree's own list counts inside it and the outer checkout's list does not.
+/// Why:
+/// A worktree inside a checkout is its own checkout,
+/// and the outer list would add folders of another tree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(printedPath(output, 'inner')).toContain(join(inner, 'inner-scripts'));
+/// expect(printedPath(output, 'inner')).not.toContain(join(outer, 'outer-scripts'));
+/// ```
+#[test]
+fn a_worktrees_own_list_counts_and_the_outer_one_does_not() {
+    let fixture = shell_hooks::fixture("outer-scripts\n", true);
+    fs::create_dir_all(fixture.project.join(".git")).expect("make the outer git folder");
+    fs::create_dir_all(fixture.project.join("outer-scripts")).expect("make the outer folder");
+    let inner = fixture.project.join("worktree");
+    fs::create_dir_all(inner.join(".chromapm")).expect("make the inner list folder");
+    fs::create_dir_all(inner.join("inner-scripts")).expect("make the inner folder");
+    fs::create_dir_all(inner.join("sub")).expect("make a folder inside the worktree");
+    fs::write(inner.join(".git"), "gitdir: somewhere\n").expect("write the worktree git file");
+    fs::write(
+        inner.join(".chromapm").join("environment.list"),
+        "inner-scripts\n",
+    )
+    .expect("write the inner list");
+    shell_hooks::write_allowed_copy(&fixture.state, &inner);
+    let inner_sub = inner.join("sub").display().to_string();
+    let outer = fixture.project.display().to_string();
+    for shell in SHELLS {
+        let inner_line: String = shell_hooks::print_path(shell, "inner");
+        let outer_line: String = shell_hooks::print_path(shell, "outer");
+        let commands: String = format!("cd {inner_sub}\n{inner_line}\ncd {outer}\n{outer_line}\n");
+        let output: String = shell_hooks::run_shell(&fixture, shell, &[], "", &commands);
+        let inner_path: Vec<String> = shell_hooks::printed_path(&output, "inner");
+        assert!(
+            inner_path.contains(&inner.join("inner-scripts").display().to_string()),
+            "{shell}: the worktree's own folder was not added:\n{output}"
+        );
+        assert!(
+            !inner_path.contains(&fixture.project.join("outer-scripts").display().to_string()),
+            "{shell}: the outer checkout's folder leaked into the worktree:\n{output}"
+        );
+        let outer_path: Vec<String> = shell_hooks::printed_path(&output, "outer");
+        assert!(
+            outer_path.contains(&fixture.project.join("outer-scripts").display().to_string()),
+            "{shell}: the outer checkout's own folder did not return:\n{output}"
+        );
+    }
+}
+
+/// What:
+/// An unallowed list adds nothing,
+/// warns once with `chromapm allow`,
+/// and a file written or removed in the terminal counts at the next command.
+/// Why:
+/// A downloaded project asks first,
+/// the warning must not repeat at every prompt,
+/// and a person's answer must take effect without another `cd`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = runShell(fixtureWithoutCopy, shell, [], '', `cd ${project}\n... cp ... \nproject-tool\n... rm ...\ncommand -v project-tool || echo GONE`);
+/// expect(output.match(/chromapm allow/g)).toHaveLength(1);
+/// ```
+/// What:
+/// An unallowed list adds nothing and warns once with `chromapm allow`,
+/// not at every prompt.
+/// Why:
+/// A downloaded project asks first and the warning must not repeat at each prompt.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = runShell(fixtureWithoutCopy, shell, [], '', `cd ${project}\ntrue\ntrue\ntrue\n`);
+/// expect(output.match(/chromapm allow/g)).toHaveLength(1);
+/// ```
+#[test]
+fn an_unallowed_list_adds_nothing_and_warns_once() {
+    let fixture = shell_hooks::fixture("scripts\n", false);
+    shell_hooks::prepare_allowed_folders(&fixture.state, &fixture.project);
+    let project = fixture.project.display().to_string();
+    for shell in SHELLS {
+        shell_hooks::remove_allowed_copy(&fixture.state, &fixture.project);
+        let before_line: String = shell_hooks::print_path(shell, "before");
+        let commands: String = format!("cd {project}\ntrue\ntrue\ntrue\n{before_line}\ntrue\n");
+        let output: String = shell_hooks::run_shell(&fixture, shell, &[], "", &commands);
+        assert_eq!(
+            output.matches("chromapm allow").count(),
+            1,
+            "{shell}: the unallowed warning did not appear exactly once:\n{output}"
+        );
+        let before_path: Vec<String> = shell_hooks::printed_path(&output, "before");
+        assert!(
+            !before_path.contains(&fixture.project.join("scripts").display().to_string()),
+            "{shell}: an unallowed list added a folder:\n{output}"
+        );
+    }
+}
+
+/// What:
+/// An allow or forbid in the terminal changes PATH at the next command without another `cd`.
+/// Why:
+/// A person answering the question must see the result at once,
+/// and taking the answer back must work the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = runShell(fixture, shell, [], '', `cd project\ncp list allowed\nproject-tool\nrm allowed\ncommand -v project-tool || echo GONE`);
+/// expect(output).toContain('@@TOOL:project');
+/// expect(output).toContain('@@GONE');
+/// ```
+#[test]
+fn an_allow_or_forbid_in_the_terminal_counts_at_the_next_command() {
+    let fixture = shell_hooks::fixture("scripts\n", false);
+    shell_hooks::prepare_allowed_folders(&fixture.state, &fixture.project);
+    let project = fixture.project.display().to_string();
+    let binary: &str = env!("CARGO_BIN_EXE_chromapm");
+    for shell in SHELLS {
+        shell_hooks::remove_allowed_copy(&fixture.state, &fixture.project);
+        let after_line: String = shell_hooks::print_path(shell, "after");
+        let commands: String = format!(
+            "cd {project}\n\"$CHROMAPM\" allow --yes\nproject-tool\n{after_line}\n\"$CHROMAPM\" forbid\ncommand -v project-tool || echo \"@@\"GONE\n"
+        );
+        let output: String =
+            shell_hooks::run_shell(&fixture, shell, &[("CHROMAPM", binary)], "", &commands);
+        assert!(
+            output.contains("@@TOOL:project"),
+            "{shell}: an allow in the terminal did not count at the next command:\n{output}"
+        );
+        let after_path: Vec<String> = shell_hooks::printed_path(&output, "after");
+        assert!(
+            after_path.contains(&fixture.project.join("scripts").display().to_string()),
+            "{shell}: the allowed folder was not on PATH:\n{output}"
+        );
+        assert!(
+            output.contains("@@GONE"),
+            "{shell}: a forbid in the terminal did not take the folder away at the next command:\n{output}"
+        );
+    }
+}
+
+/// What:
+/// A folder already on PATH is never duplicated or taken away,
+/// a folder the person adds meanwhile stays,
+/// and a removed folder is not put back.
+/// Why:
+/// The owner chose that a person may always set PATH and that only what the hook added leaves with the checkout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(printedPath(preloaded, 'in')).toEqual([personBin, scripts, '/usr/bin', '/bin']);
+/// expect(printedPath(preloaded, 'out')).toEqual([personBin, scripts, '/usr/bin', '/bin']);
+/// ```
+#[test]
+fn a_folder_the_person_had_or_changed_stays_as_they_left_it() {
+    let fixture = shell_hooks::fixture("scripts\n", true);
+    let scripts = fixture.project.join("scripts").display().to_string();
+    let preloaded: String = format!("{}:{scripts}:/usr/bin:/bin", fixture.person_bin.display());
+    let project = fixture.project.display().to_string();
+    let outside = fixture.outside.display().to_string();
+    for shell in SHELLS {
+        let in_line: String = shell_hooks::print_path(shell, "prein");
+        let out_line: String = shell_hooks::print_path(shell, "preout");
+        let commands: String = format!("cd {project}\n{in_line}\ncd {outside}\n{out_line}\n");
+        let output: String =
+            shell_hooks::run_shell(&fixture, shell, &[("PATH", &preloaded)], "", &commands);
+        let expected: Vec<String> = vec![
+            fixture.person_bin.display().to_string(),
+            scripts.clone(),
+            "/usr/bin".to_string(),
+            "/bin".to_string(),
+        ];
+        assert_eq!(
+            shell_hooks::printed_path(&output, "prein"),
+            expected,
+            "{shell}: a preexisting folder was duplicated or moved:\n{output}"
+        );
+        assert_eq!(
+            shell_hooks::printed_path(&output, "preout"),
+            expected,
+            "{shell}: a preexisting folder was taken away on leaving:\n{output}"
+        );
+        let changed_before: String = match shell {
+            "fish" => {
+                let mut parts: Vec<String> = vec![
+                    fixture.person_bin.display().to_string(),
+                    "/usr/bin".to_string(),
+                    "/bin".to_string(),
+                    "/extra/bin".to_string(),
+                ];
+                let mut command = String::from("set -gx PATH");
+                for part in &parts {
+                    command.push_str(&format!(" '{part}'"));
+                }
+                parts.clear();
+                command
+            }
+            _ => format!(
+                "PATH='{}:/usr/bin:/bin:/extra/bin'",
+                fixture.person_bin.display()
+            ),
+        };
+        let changed_in: String = shell_hooks::print_path(shell, "changein");
+        let changed_out: String = shell_hooks::print_path(shell, "changeout");
+        let changed_commands: String =
+            format!("cd {project}\n{changed_before}\n{changed_in}\ncd {outside}\n{changed_out}\n");
+        let changed_output: String =
+            shell_hooks::run_shell(&fixture, shell, &[], "", &changed_commands);
+        let changed_expected: Vec<String> = vec![
+            fixture.person_bin.display().to_string(),
+            "/usr/bin".to_string(),
+            "/bin".to_string(),
+            "/extra/bin".to_string(),
+        ];
+        assert_eq!(
+            shell_hooks::printed_path(&changed_output, "changein"),
+            changed_expected,
+            "{shell}: the person's change inside the checkout did not stand:\n{changed_output}"
+        );
+        assert_eq!(
+            shell_hooks::printed_path(&changed_output, "changeout"),
+            changed_expected,
+            "{shell}: leaving put a folder back or removed the person's own:\n{changed_output}"
+        );
+    }
+}
+
+/// What:
+/// An agent shell puts the three shadow folders first in the order search,
+/// pnpm and cargo,
+/// and an ordinary shell puts them behind the person's own folders with the rest of the list.
+/// Why:
+/// `.cache/path.bash` did that for agents,
+/// and the hook replaces it without changing a person's order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(path.slice(0, 3)).toEqual([search, pnpm, cargo]);
+/// expect(path.indexOf(personBin)).toBeLessThan(path.indexOf(scripts));
+/// ```
+#[test]
+fn an_agent_shell_gets_the_shadow_folders_first() {
+    let list: &str =
+        "scripts\n.cache/search-shadow-bin\n.cache/pnpm-shadow-bin\n.cache/cargo-shadow-bin\n";
+    let fixture = shell_hooks::fixture(list, true);
+    for relative in [
+        ".cache/search-shadow-bin",
+        ".cache/pnpm-shadow-bin",
+        ".cache/cargo-shadow-bin",
+    ] {
+        fs::create_dir_all(fixture.project.join(relative)).expect("make a shadow folder");
+    }
+    let project = fixture.project.display().to_string();
+    let search_bin = fixture
+        .project
+        .join(".cache/search-shadow-bin")
+        .display()
+        .to_string();
+    let pnpm_bin = fixture
+        .project
+        .join(".cache/pnpm-shadow-bin")
+        .display()
+        .to_string();
+    let cargo_bin = fixture
+        .project
+        .join(".cache/cargo-shadow-bin")
+        .display()
+        .to_string();
+    let scripts = fixture.project.join("scripts").display().to_string();
+    for shell in SHELLS {
+        let agent_variable: &str = match shell {
+            "bash" => "CLAUDECODE",
+            "zsh" => "PI_CODING_AGENT",
+            _ => "CODEX_THREAD_ID",
+        };
+        let agent_line: String = shell_hooks::print_path(shell, "agent");
+        let agent_commands: String = format!("cd {project}\n{agent_line}\n");
+        let agent_output: String = shell_hooks::run_shell(
+            &fixture,
+            shell,
+            &[(agent_variable, "1")],
+            "",
+            &agent_commands,
+        );
+        let agent_path: Vec<String> = shell_hooks::printed_path(&agent_output, "agent");
+        assert_eq!(
+            &agent_path[..3],
+            &[search_bin.clone(), pnpm_bin.clone(), cargo_bin.clone(),],
+            "{shell}: the shadow folders were not first in order:\n{agent_output}"
+        );
+        let person_position: usize = agent_path
+            .iter()
+            .position(|entry| return entry == &fixture.person_bin.display().to_string())
+            .expect("the person's folder is on PATH");
+        let scripts_position: usize = agent_path
+            .iter()
+            .position(|entry| return entry == &scripts)
+            .expect("the scripts folder is on PATH");
+        assert!(
+            person_position < scripts_position,
+            "{shell}: a checkout folder stood ahead of the person's own in an agent shell:\n{agent_output}"
+        );
+        let plain_line: String = shell_hooks::print_path(shell, "plain");
+        let plain_commands: String = format!("cd {project}\n{plain_line}\n");
+        let plain_output: String =
+            shell_hooks::run_shell(&fixture, shell, &[], "", &plain_commands);
+        let plain_path: Vec<String> = shell_hooks::printed_path(&plain_output, "plain");
+        let plain_person: usize = plain_path
+            .iter()
+            .position(|entry| return entry == &fixture.person_bin.display().to_string())
+            .expect("the person's folder is on PATH");
+        let plain_search: usize = plain_path
+            .iter()
+            .position(|entry| return entry == &search_bin)
+            .expect("the search folder is on PATH");
+        assert!(
+            plain_person < plain_search,
+            "{shell}: an ordinary shell put a shadow folder ahead of the person's own:\n{plain_output}"
+        );
+    }
+}
+
+/// What:
+/// Every one of the five agent variables marks the shell as an agent in bash.
+/// Why:
+/// `.cache/path.bash` names five variables,
+/// and any one of them alone must turn the order around.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const name of AGENT_VARIABLES) expect(firstThree(path)).toEqual(shadowFolders);
+/// ```
+#[test]
+fn each_of_the_five_agent_variables_counts() {
+    let list: &str =
+        "scripts\n.cache/search-shadow-bin\n.cache/pnpm-shadow-bin\n.cache/cargo-shadow-bin\n";
+    let fixture = shell_hooks::fixture(list, true);
+    for relative in [
+        ".cache/search-shadow-bin",
+        ".cache/pnpm-shadow-bin",
+        ".cache/cargo-shadow-bin",
+    ] {
+        fs::create_dir_all(fixture.project.join(relative)).expect("make a shadow folder");
+    }
+    let project = fixture.project.display().to_string();
+    let search_bin = fixture
+        .project
+        .join(".cache/search-shadow-bin")
+        .display()
+        .to_string();
+    for name in [
+        "CLAUDECODE",
+        "CLAUDE_CODE_ENTRYPOINT",
+        "MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING",
+        "PI_CODING_AGENT",
+        "CODEX_THREAD_ID",
+    ] {
+        let path_line: String = shell_hooks::print_path("bash", "agentvar");
+        let commands: String = format!("cd {project}\n{path_line}\n");
+        let output: String = shell_hooks::run_shell(&fixture, "bash", &[(name, "")], "", &commands);
+        let path: Vec<String> = shell_hooks::printed_path(&output, "agentvar");
+        assert_eq!(
+            path.first().map(String::as_str),
+            Some(search_bin.as_str()),
+            "{name} did not mark an agent shell:\n{output}"
+        );
+    }
+}
+
+/// What:
+/// A non-interactive agent bash finds `cargo` after `cd DIR` through `BASH_ENV` and through functions exported with `declare -f`.
+/// Why:
+/// Agents run `bash -c 'cd DIR && cargo ...'` with no prompt and no terminal,
+/// and both ways of loading the hook functions into that bash must work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(runBashWithBashEnv()).toContain('@@TOOL:shadow-cargo');
+/// expect(runBashWithExportedFunctions()).toContain('@@TOOL:shadow-cargo');
+/// ```
+#[test]
+fn agent_bash_without_a_prompt_finds_cargo_through_bash_env_and_exported_functions() {
+    let list: &str = "scripts\n.cache/cargo-shadow-bin\n.cache/chromapm-bin\n";
+    let fixture = shell_hooks::fixture(list, true);
+    let shadow_cargo = fixture.project.join(".cache/cargo-shadow-bin/cargo");
+    let real_cargo = fixture.project.join(".cache/chromapm-bin/cargo");
+    shell_hooks::write_executable(&shadow_cargo, "@@TOOL:shadow-cargo");
+    shell_hooks::write_executable(&real_cargo, "@@TOOL:real-cargo");
+    let hook_file: PathBuf = fixture.directory.path().join("hook.bash");
+    fs::write(&hook_file, shell_hooks::hook_text("bash")).expect("write the bash hook file");
+    let project = fixture.project.display().to_string();
+    let bash_program: String = shell_hooks::program_path("bash");
+    let path_value: String = shell_hooks::base_path(&fixture);
+    let bash_env_answer = Command::new(&bash_program)
+        .env_clear()
+        .env("HOME", &fixture.home)
+        .env("XDG_STATE_HOME", &fixture.state)
+        .env("PATH", &path_value)
+        .env("CLAUDECODE", "1")
+        .env("BASH_ENV", &hook_file)
+        .args(["-c", &format!("cd {project} && cargo")])
+        .current_dir(&fixture.outside)
+        .output()
+        .expect("run bash with BASH_ENV");
+    let bash_env_text: String = format!(
+        "{}{}",
+        String::from_utf8_lossy(&bash_env_answer.stdout),
+        String::from_utf8_lossy(&bash_env_answer.stderr)
+    );
+    assert!(
+        bash_env_answer.status.success() && bash_env_text.contains("@@TOOL:shadow-cargo"),
+        "BASH_ENV did not reach cargo after cd:\n{bash_env_text}"
+    );
+    let parent_script: String = format!(
+        "source '{}'\nexport -f $(compgen -A function)\nbash -c 'cd {project} && cargo'\n",
+        hook_file.display()
+    );
+    let exported_answer = Command::new(&bash_program)
+        .env_clear()
+        .env("HOME", &fixture.home)
+        .env("XDG_STATE_HOME", &fixture.state)
+        .env("PATH", &path_value)
+        .env("CLAUDECODE", "1")
+        .args(["-c", &parent_script])
+        .current_dir(&fixture.outside)
+        .output()
+        .expect("run bash with exported functions");
+    let exported_text: String = format!(
+        "{}{}",
+        String::from_utf8_lossy(&exported_answer.stdout),
+        String::from_utf8_lossy(&exported_answer.stderr)
+    );
+    assert!(
+        exported_answer.status.success() && exported_text.contains("@@TOOL:shadow-cargo"),
+        "exported functions did not reach cargo after cd:\n{exported_text}"
+    );
+    let plain_answer = Command::new(&bash_program)
+        .env_clear()
+        .env("HOME", &fixture.home)
+        .env("XDG_STATE_HOME", &fixture.state)
+        .env("PATH", &path_value)
+        .env("CLAUDECODE", "1")
+        .args(["-c", &format!("cd {project} && cargo")])
+        .current_dir(&fixture.outside)
+        .output()
+        .expect("run bash without the hook");
+    let plain_text: String = format!(
+        "{}{}",
+        String::from_utf8_lossy(&plain_answer.stdout),
+        String::from_utf8_lossy(&plain_answer.stderr)
+    );
+    assert!(
+        !plain_text.contains("@@TOOL:shadow-cargo"),
+        "a plain bash child found cargo without the hook:\n{plain_text}"
+    );
+}
+
+/// What:
+/// A bash with `set -euo pipefail` and its own `PROMPT_COMMAND` goes on working,
+/// and the exit status of the last command stays visible to the next one.
+/// Why:
+/// The hook adds a prompt command to the person's own,
+/// and its functions must survive strict options and failures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = runShell(fixture, 'bash', [], `set -euo pipefail\nPROMPT_COMMAND='echo "@@"USERPROMPT'`, commands);
+/// expect(output).toContain('@@USERPROMPT');
+/// expect(output).toContain('@@STATUS:1');
+/// ```
+#[test]
+fn bash_with_strict_options_and_its_own_prompt_command_goes_on_working() {
+    let fixture = shell_hooks::fixture("scripts\n", true);
+    let project = fixture.project.display().to_string();
+    let outside = fixture.outside.display().to_string();
+    let prelude_string: &str = "set -euo pipefail\nPROMPT_COMMAND='echo \"@@\"USERPROMPT'";
+    let prelude_array: &str = "set -euo pipefail\nPROMPT_COMMAND=('echo \"@@\"USERPROMPT')";
+    for prelude in [prelude_string, prelude_array] {
+        let commands: String = format!(
+            "cd {project} && project-tool | cat\necho \"@@\"STATUS:$?\n! true\necho \"@@\"STATUS:$?\necho \"@@\"ALIVE\ncd {outside}\ncommand -v project-tool || echo \"@@\"GONE\n"
+        );
+        let output: String = shell_hooks::run_shell(&fixture, "bash", &[], prelude, &commands);
+        assert!(
+            output.contains("@@USERPROMPT"),
+            "the person's PROMPT_COMMAND did not run:\n{output}"
+        );
+        assert!(
+            output.contains("@@TOOL:project"),
+            "the hook did not put the checkout on PATH under strict options:\n{output}"
+        );
+        assert!(
+            output.contains("@@STATUS:1"),
+            "the last command's exit status did not stay:\n{output}"
+        );
+        assert!(
+            output.contains("@@ALIVE"),
+            "set -e ended the shell after a failed command:\n{output}"
+        );
+        assert!(
+            output.contains("@@GONE"),
+            "leaving did not take the checkout off PATH:\n{output}"
+        );
+    }
+}
+
+/// What:
+/// A fish prompt written by the person keeps running beside the hook,
+/// and a failed command's status stays.
+/// Why:
+/// The hook must not replace fish_prompt,
+/// and a shell's `$status` must still be the last command's answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = runShell(fixture, 'fish', [], 'function fish_prompt; echo "@@"OWNPROMPT; end', 'false\necho "@@"STATUS:$status');
+/// expect(output).toContain('@@OWNPROMPT');
+/// expect(output).toContain('@@STATUS:1');
+/// ```
+#[test]
+fn fish_prompt_written_by_the_person_goes_on_working() {
+    let fixture = shell_hooks::fixture("scripts\n", true);
+    let project = fixture.project.display().to_string();
+    let prelude: &str = "function fish_prompt; echo \"@@\"OWNPROMPT; end";
+    let commands: String = format!(
+        "cd {project} && project-tool\nfalse\necho \"@@\"STATUS:$status\necho \"@@\"ALIVE\n"
+    );
+    let output: String = shell_hooks::run_shell(&fixture, "fish", &[], prelude, &commands);
+    assert!(
+        output.contains("@@OWNPROMPT"),
+        "the person's fish_prompt did not run:\n{output}"
+    );
+    assert!(
+        output.contains("@@TOOL:project"),
+        "the hook did not put the checkout on PATH in fish:\n{output}"
+    );
+    assert!(
+        output.contains("@@STATUS:1"),
+        "fish's status of the last command did not stay:\n{output}"
+    );
+    assert!(
+        output.contains("@@ALIVE"),
+        "the fish session did not continue after a failed command:\n{output}"
+    );
+}
+
+/// What:
+/// An ordinary prompt and a `cd` start no program and use no regular expression.
+/// Why:
+/// The brief forbids a program,
+/// jq or a regex engine in the hook on a prompt or `cd`,
+/// and a PATH holding only traps for their names catches any call by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = runShell(fixture, shell, [['PATH', trapDir]], '', `cd ${project}\n:\ncd ..\n`);
+/// expect(existsSync(trapMarker)).toBe(false);
+/// ```
+#[test]
+fn an_ordinary_prompt_and_cd_start_no_program() {
+    let fixture = shell_hooks::fixture("scripts\n", true);
+    let trap_dir: PathBuf = fixture.directory.path().join("trap-bin");
+    fs::create_dir_all(&trap_dir).expect("make the trap folder");
+    let trap_marker: PathBuf = fixture.directory.path().join("a-program-was-started");
+    let names: [&str; 10] = [
+        "realpath", "stat", "cat", "cmp", "jq", "tr", "sed", "awk", "grep", "dirname",
+    ];
+    for name in names {
+        let script: String = format!(
+            "#!/bin/sh\necho '{name}' >> '{}'\nexit 1\n",
+            trap_marker.display()
+        );
+        let target: PathBuf = trap_dir.join(name);
+        fs::write(&target, script).expect("write a trap program");
+        fs::set_permissions(&target, fs::Permissions::from_mode(0o755))
+            .expect("make the trap executable");
+    }
+    let trap_path: String = trap_dir.display().to_string();
+    let project = fixture.project.display().to_string();
+    let outside = fixture.outside.display().to_string();
+    for shell in SHELLS {
+        let in_line: String = shell_hooks::print_path(shell, "trapin");
+        let commands: String =
+            format!("cd {project}\n{in_line}\ncd {outside}\n:\ncd {project}\n:\n");
+        let output: String =
+            shell_hooks::run_shell(&fixture, shell, &[("PATH", &trap_path)], "", &commands);
+        assert!(
+            !trap_marker.exists(),
+            "{shell}: the hook started a program on a prompt or cd: {:?}",
+            fs::read_to_string(&trap_marker).unwrap_or_default()
+        );
+        let path: Vec<String> = shell_hooks::printed_path(&output, "trapin");
+        assert!(
+            path.contains(&fixture.project.join("scripts").display().to_string()),
+            "{shell}: the hook did not work with no program on PATH:\n{output}"
+        );
+    }
+}
+
+/// What:
+/// A checkout whose physical path holds a tab and whose folders lie under a long chain of folders works.
+/// Why:
+/// The allowed list lives under the checkout's physical path,
+/// so a tab there and a total path longer than one name must work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fixture = fixtureNamed('scripts\n', true, 'project\twith\ttabs');
+/// expect(runShell(...)).toContain('@@TOOL:project');
+/// ```
+#[test]
+fn a_tabbed_checkout_path_and_a_long_folder_chain_work() {
+    let fixture = shell_hooks::fixture_named("scripts\n", true, &format!("project\twith\ttabs"));
+    let mut deep_project: PathBuf = fixture.directory.path().join("deep");
+    for index in 0..12 {
+        deep_project.push(format!("a_very_long_folder_name_{index:02}_"));
+    }
+    deep_project.push("checkout");
+    fs::create_dir_all(deep_project.join(".chromapm")).expect("make the deep list folder");
+    fs::create_dir_all(deep_project.join("scripts")).expect("make the deep scripts folder");
+    fs::write(
+        deep_project.join(".chromapm").join("environment.list"),
+        "scripts\n",
+    )
+    .expect("write the deep list");
+    shell_hooks::write_executable(
+        &deep_project.join("scripts").join("deep-tool"),
+        "@@TOOL:deep",
+    );
+    shell_hooks::write_allowed_copy(&fixture.state, &deep_project);
+    let deep_display = deep_project.display().to_string();
+    for shell in SHELLS {
+        let tab_line: String = shell_hooks::print_path(shell, "tabbed");
+        let deep_line: String = shell_hooks::print_path(shell, "deep");
+        let tabbed = fixture.project.display().to_string();
+        let commands: String = format!(
+            "cd \"$TABBED_PROJECT\" && project-tool\n{tab_line}\ncd '{deep_display}' && deep-tool\n{deep_line}\n"
+        );
+        let output: String = shell_hooks::run_shell(
+            &fixture,
+            shell,
+            &[("TABBED_PROJECT", &tabbed)],
+            "",
+            &commands,
+        );
+        assert!(
+            output.contains("@@TOOL:project"),
+            "{shell}: a checkout path with a tab did not work:\n{output}"
+        );
+        assert!(
+            output.contains("@@TOOL:deep"),
+            "{shell}: a long checkout path did not work:\n{output}"
+        );
+        let tab_path: Vec<String> = shell_hooks::printed_path(&output, "tabbed");
+        assert!(
+            tab_path.contains(&fixture.project.join("scripts").display().to_string()),
+            "{shell}: the tabbed checkout's folder was missing:\n{output}"
+        );
+        let deep_path: Vec<String> = shell_hooks::printed_path(&output, "deep");
+        assert!(
+            deep_path.contains(&deep_project.join("scripts").display().to_string()),
+            "{shell}: the long checkout's folder was missing:\n{output}"
+        );
+    }
+}
