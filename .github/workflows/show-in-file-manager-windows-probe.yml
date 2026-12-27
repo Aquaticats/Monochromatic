@@ -32,7 +32,7 @@ jobs:
       - name: Check the changed Rust files' formatting
         working-directory: package/show-in-file-manager/core-rust
         shell: bash
-        run: rustfmt --check --edition 2024 src/windows.rs src/windows_tests.rs
+        run: rustfmt --check --edition 2024 --config-path "$GITHUB_WORKSPACE" src/windows.rs src/windows_tests.rs
       - name: Run clippy for the Windows target
         working-directory: package/show-in-file-manager/core-rust
         shell: bash
@@ -40,7 +40,16 @@ jobs:
       - name: Run the package tests on Windows
         working-directory: package/show-in-file-manager/core-rust
         shell: bash
+        env:
+          SHOW_IN_FILE_MANAGER_SCREENSHOT_DIR: ${{ github.workspace }}/screenshots-show-in-file-manager
         run: cargo test -- --test-threads=1 --nocapture
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: screenshots-show-in-file-manager
+          path: ${{ github.workspace }}/screenshots-show-in-file-manager
+          if-no-files-found: ignore
 
   linux-lint:
     runs-on: ubuntu-latest
