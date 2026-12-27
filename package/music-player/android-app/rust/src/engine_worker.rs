@@ -548,8 +548,8 @@ pub(crate) fn worker_run<O: AudioOutput>(
                 // ```ts
                 // if (cmd.kind === "load") handleLoad(state, control, cmd.file, cmd.startingGain);
                 // ```
-                Ok(Command::Load(file, starting_gain)) => {
-                    handle_load_boxed(&mut state, &control, file, starting_gain)
+                Ok(Command::Load(file, held, starting_gain)) => {
+                    handle_load_boxed(&mut state, &control, file, held, starting_gain)
                 }
                 // What:     `Ok(Command::SetNormalizationGain(gain)) => apply_late_gain(control.as_ref(), gain)`.
                 //           Matches the gain variant inside `Ok`, binds the `f32` gain, and applies it on the
@@ -697,6 +697,7 @@ fn handle_load_boxed<O: AudioOutput>(
     state: &mut WorkerState<O>,
     control: &Arc<Control>,
     file: Box<dyn symphonia::core::io::MediaSource>,
+    held: Option<monochromatic_file_read_ahead::HeldFile>,
     starting_gain: f32,
 ) {
     // What:     `state.loads_handled += 1;`. Count this load before any failure below.
@@ -727,6 +728,7 @@ fn handle_load_boxed<O: AudioOutput>(
         state,
         control,
         file: Some(file),
+        held,
     };
     // What:     `perform_load(&mut output, starting_gain);` runs the shared load order: close the old output,
     //           store the starting gain, prepare the new decoder, and start its output.
@@ -754,7 +756,7 @@ fn handle_load<O: AudioOutput>(
     file: impl symphonia::core::io::MediaSource + 'static,
     starting_gain: f32,
 ) {
-    handle_load_boxed(state, control, Box::new(file), starting_gain);
+    handle_load_boxed(state, control, Box::new(file), None, starting_gain);
 }
 
 /// What:

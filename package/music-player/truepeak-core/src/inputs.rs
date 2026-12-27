@@ -156,7 +156,7 @@ fn sniff_flac_prefix(
 
 /// Fills `into` from `offset` through a random-access reader.
 fn read_exact_at(
-    reader: &dyn crate::ReadAt,
+    reader: &dyn crate::cache_content::ReadAt,
     mut offset: u64,
     mut into: &mut [u8],
 ) -> io::Result<()> {
@@ -179,7 +179,7 @@ fn read_exact_at(
 ///  a phone descriptor or content reader must not pull a long film into memory
 ///  to learn that it is not lossless.
 pub fn probe_inputs_from_read_at(
-    reader: &dyn crate::ReadAt,
+    reader: &dyn crate::cache_content::ReadAt,
     policy: &Policy,
 ) -> (TrackProvenance, Option<Vec<usize>>) {
     let length = reader.size();

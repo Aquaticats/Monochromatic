@@ -54,6 +54,14 @@ pub use held_pieces::{
 /// Which held pieces go when the room is full.
 mod making_room;
 
+/// How much room a file with a moving picture gets ahead of its place.
+mod picture_ahead;
+/// What the module hands on.
+pub use picture_ahead::{
+    PICTURE_AHEAD_SECONDS,
+    picture_room,
+};
+
 /// The thread that reads.
 mod reading_thread;
 
@@ -278,6 +286,29 @@ impl HeldFile {
     #[must_use]
     pub fn is_whole(&self) -> bool {
         return self.handle.shared.lock().is_whole();
+    }
+
+    /// How many bytes the file may hold now.
+    #[must_use]
+    pub fn room_bytes(&self) -> usize {
+        return self.handle.shared.lock().room_bytes;
+    }
+
+    /// How many bytes the file gets once its first piece opened it,
+    /// before it starts with only a few pieces.
+    #[must_use]
+    pub fn full_room_bytes(&self) -> usize {
+        return self.handle.shared.lock().full_room_bytes;
+    }
+
+    /// Sets the room the file gets once its first piece opened it.
+    pub fn set_full_room_bytes(
+        &self,
+        full_room_bytes: usize,
+    ) {
+        let mut held = self.handle.shared.lock();
+        held.full_room_bytes = full_room_bytes;
+        self.handle.shared.moved.notify_all();
     }
 
     /// What the file's size and time were when it was opened;
@@ -536,6 +567,11 @@ impl Seek for HeldReader {
 #[cfg(test)]
 #[path = "lib_tests.rs"]
 mod tests;
+
+/// Tests of the room a picture-bearing file gets ahead of its place.
+#[cfg(test)]
+#[path = "picture_ahead_tests.rs"]
+mod picture_ahead_tests;
 
 /// What:
 ///     The tests of how the drive requests and the choosing of pieces grow with a file's length.

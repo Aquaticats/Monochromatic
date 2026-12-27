@@ -475,6 +475,52 @@ pub(crate) fn container_duration_secs(format: &dyn FormatReader) -> Option<f64> 
     return Some(seconds);
 }
 
+/// Length of `track` in seconds,
+/// from its frame count when that and its rate are known,
+/// else from the container.
+fn track_duration_secs(
+    format: &dyn FormatReader,
+    track: &Track,
+) -> Option<f64> {
+    let rate = track
+        .codec_params
+        .as_ref()
+        .and_then(CodecParameters::audio)
+        .and_then(|params| return params.sample_rate)
+        .filter(|&rate| return rate > 0);
+    if let (Some(frames), Some(rate)) = (track.num_frames, rate) {
+        return Some(frames as f64 / f64::from(rate));
+    }
+    return container_duration_secs(format);
+}
+
+/// Gives a held file with a moving picture only a stretch ahead of its place.
+/// A still cover is container metadata or an attachment,
+/// not a video track.
+fn limit_held_picture(
+    held: Option<&monochromatic_file_read_ahead::HeldFile>,
+    format: &dyn FormatReader,
+    track: &Track,
+) {
+    let Some(held) = held else {
+        return;
+    };
+    let has_picture = format
+        .tracks()
+        .iter()
+        .any(|other| return other.track_type() == Some(TrackType::Video));
+    let full_room = held.full_room_bytes();
+    let duration_secs = track_duration_secs(format, track);
+    let stamp = held.stamp();
+    let room = match (has_picture, duration_secs, stamp) {
+        (true, Some(duration_secs), Some(stamp)) => {
+            monochromatic_file_read_ahead::picture_room(stamp.size, duration_secs, full_room)
+        }
+        _ => full_room,
+    };
+    held.allow(room, true);
+}
+
 /// What:
 ///      `pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError>`.
 ///  `Box<dyn Source>` is an owning pointer to a heap value whose concrete type is erased to
@@ -505,6 +551,7 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
     // const file = await fsOpen(path);
     // ```
     let file = File::open(path)?;
+    let held = crate::read_ahead_held_file::joined_for_file(&file);
 
     // What:     `let mut hint = Hint::new();`. `Hint::new()` is a constructor returning an
     //           empty hint. `mut` marks the binding mutable so we can add the extension below.
@@ -551,7 +598,7 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
     // ```ts
     // return openMediaSource(file, hint);
     // ```
-    return open_media_source(Box::new(file), hint);
+    return open_media_source_with_held(Box::new(file), hint, held);
 }
 
 /// What:
@@ -579,6 +626,49 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
 pub fn open_media_source(
     source: Box<dyn MediaSource>,
     hint: Hint,
+) -> Result<Box<dyn Source>, PlayerError> {
+    return open_media_source_with_held(source, hint, None);
+}
+
+/// Reads only the header of a held file,
+/// and gives it the stretch room when it has a moving picture.
+pub(crate) fn limit_picture_room_of_held(
+    held: &monochromatic_file_read_ahead::HeldFile,
+    length: Option<u64>,
+) {
+    held.allow(
+        monochromatic_file_read_ahead::FEWEST_PIECES * monochromatic_file_read_ahead::PIECE_BYTES,
+        true,
+    );
+    let source = crate::read_ahead::reader_source(held, length);
+    let mss = MediaSourceStream::new(Box::new(source), Default::default());
+    let hint = Hint::new();
+    let format = match symphonia::default::get_probe().probe(
+        &hint,
+        mss,
+        FormatOptions::default(),
+        MetadataOptions::default(),
+    ) {
+        Ok(format) => format,
+        Err(error) => {
+            tracing::debug!(error = %error, "the next track's header could not be read");
+            held.allow(held.full_room_bytes(), true);
+            return;
+        }
+    };
+    if let Some(track) = format.first_track_known_codec(TrackType::Audio).cloned() {
+        limit_held_picture(Some(held), format.as_ref(), &track);
+        return;
+    }
+    held.allow(held.full_room_bytes(), true);
+}
+
+/// The same probe and route,
+/// given the held file the source reads when there is one.
+pub(crate) fn open_media_source_with_held(
+    source: Box<dyn MediaSource>,
+    hint: Hint,
+    held: Option<monochromatic_file_read_ahead::HeldFile>,
 ) -> Result<Box<dyn Source>, PlayerError> {
     // What:     `MediaSourceStream::new(source, Default::default())`. `source` is the already
     //           boxed media source, moved in. `Default::default()` builds the default options
@@ -685,6 +775,7 @@ pub fn open_media_source(
         // ```
         (track.id, audio_params.codec == CODEC_ID_OPUS, track.clone())
     };
+    limit_held_picture(held.as_ref(), format.as_ref(), &track);
 
     // What:     `if is_opus { ... } else { ... }`. Branch on the Opus flag computed above
     //           (the `track`/`format` borrow has ended, so `format` can move).
@@ -826,6 +917,11 @@ pub fn open_borrowed_fd(fd: RawFd) -> Result<Box<dyn Source>, PlayerError> {
     // const file = fileFromFd(owned);
     // ```
     let file = File::from(owned);
+    if let Some(held) = crate::read_ahead_held_file::joined_for_file(&file) {
+        let length = file.metadata().ok().map(|found| return found.len());
+        let source = crate::read_ahead::reader_source(&held, length);
+        return open_media_source_with_held(Box::new(source), Hint::new(), Some(held));
+    }
 
     // What:     `opened_from_held(&file)` answers a media source over the engine's held file
     //           when it holds this same unchanged open file.

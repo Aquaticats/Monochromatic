@@ -24,6 +24,11 @@ pub(crate) struct ReadAhead {
     next: Option<Kept>,
 }
 
+/// The fewest pieces a new file starts with until its header is read.
+fn small_start_room(room: usize) -> usize {
+    return room.min(FEWEST_PIECES * PIECE_BYTES);
+}
+
 /// Choosing what is held as the player moves on.
 impl ReadAhead {
     /// Whether the bytes of `path` are held for playing or for what follows.
@@ -59,7 +64,7 @@ impl ReadAhead {
         path: &Path,
     ) -> HeldFile {
         return self
-            .play_checked(path, None)
+            .play_checked_with_start(path, None, false)
             .expect("a play without a waiting command cannot be ended");
     }
 
@@ -69,6 +74,18 @@ impl ReadAhead {
         &mut self,
         path: &Path,
         waiter: Option<(&crate::drive_wait::DriveWait, crate::drive_wait::WaitTicket)>,
+    ) -> Option<HeldFile> {
+        return self.play_checked_with_start(path, waiter, true);
+    }
+
+    /// The held file of the track that is about to be heard.
+    /// A new file starts with only a few pieces until its header is read,
+    /// so its room can follow what it holds.
+    fn play_checked_with_start(
+        &mut self,
+        path: &Path,
+        waiter: Option<(&crate::drive_wait::DriveWait, crate::drive_wait::WaitTicket)>,
+        start_bounded: bool,
     ) -> Option<HeldFile> {
         let room = room_bytes();
         // Check an already held copy before changing any slot, so an ended wait leaves the slots as they were.
@@ -114,9 +131,17 @@ impl ReadAhead {
         // `match` takes the value, or starts one when there is none.
         let file = match known {
             Some(file) => file,
-            None => start(path, room),
+            None => {
+                let start_room = if start_bounded {
+                    small_start_room(room)
+                } else {
+                    room
+                };
+                start(path, start_room)
+            }
         };
-        file.allow(room, true);
+        file.set_full_room_bytes(room);
+        file.allow(file.room_bytes(), true);
         list(path, &file);
         self.playing = Some(Kept {
             path: path.to_path_buf(),
@@ -185,12 +210,23 @@ impl ReadAhead {
         if let Some(old) = self.next.take() {
             old.file.allow(room, false);
         }
-        let file = start(path, room);
+        let file = start(path, small_start_room(room));
+        file.set_full_room_bytes(room);
         list(path, &file);
         self.next = Some(Kept {
             path: path.to_path_buf(),
             file: file.clone(),
         });
+        let probe_path = path.to_path_buf();
+        let probe_held = file.clone();
+        if let Err(error) = std::thread::Builder::new()
+            .name("next track picture probe".to_owned())
+            .spawn(move || {
+                crate::decode::limit_picture_room_of_held(&probe_path, &probe_held);
+            })
+        {
+            tracing::warn!(error = %error, "could not start the next track's picture probe");
+        }
         return Some(file);
     }
 
@@ -299,7 +335,7 @@ impl ReadAhead {
         path: &Path,
         large: &Path,
     ) {
-        let file = start(large, PIECE_BYTES * FEWEST_PIECES);
+        let file = start(large, small_start_room(PIECE_BYTES * FEWEST_PIECES));
         self.playing = Some(Kept {
             path: path.to_path_buf(),
             file,

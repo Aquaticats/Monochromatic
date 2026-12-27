@@ -101,7 +101,7 @@ struct CountingReadAt {
     read: std::cell::Cell<usize>,
 }
 
-impl crate::ReadAt for CountingReadAt {
+impl crate::cache_content::ReadAt for CountingReadAt {
     fn size(&self) -> u64 {
         return self.length;
     }

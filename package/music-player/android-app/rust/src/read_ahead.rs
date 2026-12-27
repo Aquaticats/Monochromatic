@@ -132,6 +132,11 @@ use self::read_ahead_source::{
     start_held,
 };
 
+/// The fewest pieces a new file starts with until its header is read.
+fn small_start_room(room: usize) -> usize {
+    return room.min(FEWEST_PIECES * PIECE_BYTES);
+}
+
 /// One held file and the track it belongs to.
 struct Kept {
     /// The token the caller knows the track by.
@@ -204,7 +209,7 @@ impl ReadAhead {
         // const identity = FileIdentity.ofFile(file);
         // ```
         let identity = FileIdentity::of_file(&file);
-        return self.play_held(token, Box::new(file), length, identity);
+        return self.play_held(token, Box::new(file), length, identity, true);
     }
 
     /// The held file of the track that is about to be heard.
@@ -217,7 +222,7 @@ impl ReadAhead {
         drive: Box<dyn Drive>,
         length: Option<u64>,
     ) -> HeldSource {
-        return self.play_held(token, drive, length, None);
+        return self.play_held(token, drive, length, None, false);
     }
 
     /// [`ReadAhead::play`] with an open file's identity when the caller has one.
@@ -227,6 +232,7 @@ impl ReadAhead {
         drive: Box<dyn Drive>,
         length: Option<u64>,
         identity: Option<FileIdentity>,
+        start_bounded: bool,
     ) -> HeldSource {
         let room = self.room();
         let mut known: Option<Kept> = None;
@@ -252,7 +258,12 @@ impl ReadAhead {
                 known_kept
             }
             None => {
-                let held = start_held(drive, room);
+                let start_room = if start_bounded {
+                    small_start_room(room)
+                } else {
+                    room
+                };
+                let held = start_held(drive, start_room);
                 // What:     `register(identity, &held)` lists the new held file under the open file's
                 //           identity; `&held` lends it for the weak pointer.
                 // Why:      A second open of the same file can then take these held bytes.
@@ -269,7 +280,9 @@ impl ReadAhead {
                 }
             }
         };
-        playing.file.allow(room, true);
+        playing.file.set_full_room_bytes(room);
+        let kept_room = playing.file.room_bytes();
+        playing.file.allow(kept_room, true);
         list_heard(&playing.file);
         let source = source_of(playing.file.clone(), playing.length);
         self.playing = Some(playing);
@@ -287,7 +300,9 @@ impl ReadAhead {
         if playing.file.is_spent() {
             return None;
         }
-        playing.file.allow(room, true);
+        playing.file.set_full_room_bytes(room);
+        let kept_room = playing.file.room_bytes();
+        playing.file.allow(kept_room, true);
         list_heard(&playing.file);
         return Some(source_of(playing.file.clone(), playing.length));
     }
@@ -307,7 +322,9 @@ impl ReadAhead {
             old.file.allow(room, false);
         }
         let kept = self.next.take()?;
-        kept.file.allow(room, true);
+        kept.file.set_full_room_bytes(room);
+        let kept_room = kept.file.room_bytes();
+        kept.file.allow(kept_room, true);
         list_heard(&kept.file);
         let source = source_of(kept.file.clone(), kept.length);
         self.playing = Some(kept);
@@ -429,7 +446,8 @@ impl ReadAhead {
             return false;
         }
         self.forget_next();
-        let held = start_held(drive, left);
+        let held = start_held(drive, small_start_room(left));
+        held.set_full_room_bytes(left);
         // What:     `register(identity, &held)` lists the held next file under the file it came from.
         // Why:      The estimate of the next track finds its held bytes too.
         //
@@ -441,9 +459,18 @@ impl ReadAhead {
         list_heard(&held);
         self.next = Some(Kept {
             token,
-            file: held,
+            file: held.clone(),
             length,
         });
+        let probe_length = length;
+        if let Err(error) = std::thread::Builder::new()
+            .name("next track picture probe".to_owned())
+            .spawn(move || {
+                crate::decode::limit_picture_room_of_held(&held, probe_length);
+            })
+        {
+            tracing::warn!(error = %error, "could not start the next track's picture probe");
+        }
         return true;
     }
 
@@ -488,7 +515,7 @@ impl ReadAhead {
         length: Option<u64>,
         identity: Option<FileIdentity>,
     ) -> HeldSource {
-        return self.play_held(token, drive, length, identity);
+        return self.play_held(token, drive, length, identity, false);
     }
 
     /// The playing and the next held file,
