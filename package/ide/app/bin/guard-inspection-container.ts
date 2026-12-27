@@ -82,8 +82,8 @@ export function guardRenderArguments(mode: GuardRenderMode): readonly string[] {
   if (mode === 'hardware') return gpuArguments;
   if (mode === 'cpu-vulkan-for-tests') {
     return [
-      '--env',
-      CPU_VULKAN_DRIVER,
+      '--device',
+      '/dev/dri',
     ];
   }
   return [];
