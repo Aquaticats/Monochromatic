@@ -41,25 +41,23 @@ and never run a part first when the whole runs anyway.
 
 `.github/workflows/ide-release.yml` and `.github/workflows/music-player-release.yml`
 have a `tests` job beside their builds.
-Each `tests` job is a two-entry matrix,
-one leg per architecture the release ships,
-because both releases ship ARM64 Linux files as well as x86-64 ones.
-The `x64` leg runs on the runner each job had:
-`ubuntu-latest` for the music player,
-and a 16-processor,
-32 GiB Namespace Ubuntu 24.04 machine for the IDE,
+The music player's runs on `ubuntu-latest`.
+The IDE's is a two-entry matrix,
+one leg per architecture the release ships.
+Its `x64` leg runs on a 16-processor,
+32 GiB Namespace Ubuntu 24.04 machine,
 prepared by `.github/actions/namespace-machine-setup` with no cache volume and the privileged container feature
 (while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`,
-the IDE uses `ubuntu-latest` too).
-The `arm64` leg always runs on GitHub's `ubuntu-24.04-arm`.
-Both legs of a job must pass for publication;
+it uses `ubuntu-latest` too).
+Its `arm64` leg always runs on GitHub's `ubuntu-24.04-arm`.
+Both legs must pass for publication;
 `strategy.fail-fast` is `false`,
 so a dry run still shows both.
 The nested compositor cache key carries `runner.arch` beside `runner.os`,
 so a leg never restores a binary built for the other architecture.
 The `arm64` leg tests the same crates as the `x64` one.
 
-Each leg runs `.github/actions/release-rust-tests/action.yml`,
+Each job runs `.github/actions/release-rust-tests/action.yml`,
 which tests the released product's Rust crates on the Linux runner its caller gives it.
 The steps are those of the `rust-tests` job of `push-checks.yml` in the same order:
 the task setup,
@@ -104,7 +102,7 @@ Only the `release` job holds `contents: write`,
 to create the tag and the release.
 
 Nothing is attested,
-tagged or published before both test legs passed:
+tagged or published before the tests passed:
 
 - IDE:
   the `tests` job runs the Rust tests of `package/ide/app`
@@ -359,24 +357,6 @@ while the x64 tests leg,
 8 min 9 s,
 passed.
 
-The music-player dry run [52092564024](https://github.com/Aquaticats/Monochromatic/actions/runs/52092564024)
-(2026-12-27) skipped the `tests` job because the released version was `0.2.1-alpha.4`
-(an alpha runs no test suite),
-so its ARM64 tests leg has no timing yet.
-`build-flatpak` failed independently:
-the patch `zbus-6.8.0-send-begin-after-the-replies.patch` did not apply.
-Replaying the action steps for the music player on an ARM64 Ubuntu 24.04 machine on Google Cloud showed that
-`apt-get install libkf6config-bin` fails there:
-KDE Frameworks 6 is not in Ubuntu 24.04 at all,
-while the x64 `ubuntu-latest` runner is Ubuntu 26.04 and has it.
-The tests of `package/desktop-notification/core-rust` that call `kreadconfig6` and `kwriteconfig6` therefore
-cannot run on `ubuntu-24.04-arm`.
-That is unfinished:
-either the ARM64 leg needs `ubuntu-26.04-arm`,
-or those tests must be left out of the ARM64 leg
-by the repository mechanism,
-and the player ARM64 test replay still needs running with `XDG_RUNTIME_DIR` set.
-
 ## What the push checks pass, and what nobody runs
 
 Read from the steps and logs of push run 51727000959 (commit `34f848695519`,
@@ -413,5 +393,7 @@ so no release has them:
 - The Android app's tests on a device or emulator,
   which are built and not run.
 - Tests marked `#[ignore]`.
-- Anything of the IDE or the player on ARM64 in the push checks.
-  The releases' `tests` jobs now test both products on ARM64 Linux with glibc.
+- Anything of the player on ARM64 Linux with glibc,
+  although its release ships such files.
+- Anything of the IDE on ARM64 in the push checks:
+  its release tests it there.
