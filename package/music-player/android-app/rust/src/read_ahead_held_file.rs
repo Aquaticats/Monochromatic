@@ -688,3 +688,13 @@ fn lossless_without_bones() -> (TrackProvenance, Option<Vec<usize>>) {
 #[cfg(test)]
 #[path = "read_ahead_held_file_tests.rs"]
 mod tests;
+
+/// Reads only the header of a held file,
+/// and gives it the stretch room when it has a moving picture.
+pub(crate) fn limit_picture_room_of_held(
+    held: &monochromatic_file_read_ahead::HeldFile,
+    length: Option<u64>,
+) {
+    let source = crate::read_ahead::reader_source_that_can_be_interrupted(held, length);
+    truepeak_core::held_container::limit_picture_room_of_held(held, Hint::new(), Box::new(source));
+}

@@ -647,6 +647,15 @@ pub(crate) fn open_media_source_with_held(
 ///  The caller must pass `fd >= 0`
 ///           (`BorrowedFd::borrow_raw` panics on -1) and call this SYNCHRONOUSLY while the PFD is still alive,
 ///  so the dup lands before Kotlin's `use {}` closes the original.
+/// Opens a track by path or media source.
+#[path = "decode_open_by_path.rs"]
+mod decode_open_by_path;
+/// Re-export the path and media-source openers.
+pub use decode_open_by_path::{
+    open,
+    open_media_source,
+};
+
 /// Gotcha:
 ///    Passing `fd == -1` PANICS (a hard crash),
 ///  not a recoverable error;
