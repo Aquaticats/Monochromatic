@@ -37,8 +37,7 @@ The check is point-in-time.
 A mount or permission change after it can still make the caller's next write fail.
 An empty or relative `XDG_CACHE_HOME` is ignored,
 as the XDG Base Directory Specification requires.
-The same user cache is used when the project's nearest `node_modules` lies inside
-the system temporary directory,
+The same user cache is used when the project's nearest `node_modules` lies inside the system temporary directory,
 for example a Pants sandbox rooted under `/tmp`.
 The directory is created on demand and its absolute path is returned,
 so scratch for a project under the system temporary directory stays outside it.
@@ -51,8 +50,7 @@ bans `os.tmpdir()` because writes there can fill a shared tmpfs.
 This package reads it only to keep the scratch parent outside it.
 Its import carries one justified disable comment.
 The lint config's `systemTmpdirComparisonOverride`
-(`package/config/oxlint/src/overrides.ts`) covers only tests that compare against
-the directory;
+(`package/config/oxlint/src/overrides.ts`) covers only tests that compare against the directory;
 adding this production source there would loosen the rule,
 so the targeted disable is needed.
 
