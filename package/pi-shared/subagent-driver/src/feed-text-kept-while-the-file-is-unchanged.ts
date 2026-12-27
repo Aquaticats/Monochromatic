@@ -147,10 +147,8 @@ export function feedTextReaderOf({
      The file's metadata at this moment.
      */
     const now = await stamp();
-    if (
-      (kept.stamp !== undefined)
-      && (kept.stamp === now)
-    ) {
+    if ((kept.stamp !== undefined)
+      && (kept.stamp === now)) {
       return kept.text;
     }
     /**

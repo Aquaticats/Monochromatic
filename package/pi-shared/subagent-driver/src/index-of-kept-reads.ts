@@ -5,8 +5,14 @@
  @module
  */
 
-export { NO_FEED_FILE_STAMP, feedTextReaderOf, } from './feed-text-kept-while-the-file-is-unchanged.ts';
-export type { ReadATextFile, StampATextFile, } from './feed-text-kept-while-the-file-is-unchanged.ts';
+export {
+  NO_FEED_FILE_STAMP,
+  feedTextReaderOf,
+} from './feed-text-kept-while-the-file-is-unchanged.ts';
+export type {
+  ReadATextFile,
+  StampATextFile,
+} from './feed-text-kept-while-the-file-is-unchanged.ts';
 export {
   evidenceFromFinishedRunsKept,
   evidenceKeptOfFinishedRuns,

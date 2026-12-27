@@ -156,7 +156,7 @@ async function evidenceCacheKeyOf({
     },);
   },)))
     .filter(function isStamp(stamp,): stamp is string {
-      return typeof stamp === 'string';
+      return (typeof stamp) === 'string';
     },);
   return createHash('sha256',)
     .update(stamps.join('\n',),)
@@ -284,11 +284,9 @@ export async function evidenceFromFinishedRunsKept({
      The evidence the cache file holds, when its fields are the ones expected.
      */
     const held = cachedEvidenceOf({ value: cached, },);
-    if (
-      (held !== NOT_CACHED_EVIDENCE)
+    if ((held !== NOT_CACHED_EVIDENCE)
       && isRecord(cached,)
-      && (cached.key === key)
-    ) {
+      && (cached.key === key)) {
       return held;
     }
   }
