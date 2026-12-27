@@ -379,9 +379,8 @@ await describe({
       name: 'the legs',
       children: [
         it({
-          name: 'cuts the cases into legs of what fits in an hour',
+          name: 'gives one case more than a leg holds a second leg',
           fn: async () => {
-            expect(GUARD_INSPECTIONS_CASES_PER_LEG,).toBe(81,);
             /**
              More cases than one leg holds.
              */
@@ -392,8 +391,12 @@ await describe({
               },
             ).join(' ',);
             expect(guardInspectionsShardMatrixOf({ packages, },),).toBe('[{"shard":1,"shards":2},{"shard":2,"shards":2}]',);
-            expect(guardInspectionsShardTasksOf({ packages, shard: { index: 1, total: 2, }, },).length,).toBe(81,);
-            expect(guardInspectionsShardTasksOf({ packages, shard: { index: 2, total: 2, }, },),).toStrictEqual([`${THEME_TASK}#case-81`,],);
+            expect(guardInspectionsShardTasksOf({ packages, shard: { index: 1, total: 2, }, },).length,).toBe(
+              GUARD_INSPECTIONS_CASES_PER_LEG,
+            );
+            expect(guardInspectionsShardTasksOf({ packages, shard: { index: 2, total: 2, }, },),).toStrictEqual([
+              `${THEME_TASK}#case-${String(GUARD_INSPECTIONS_CASES_PER_LEG,)}`,
+            ],);
           },
         },),
         it({

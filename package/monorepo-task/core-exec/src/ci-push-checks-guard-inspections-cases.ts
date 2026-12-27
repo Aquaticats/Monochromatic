@@ -124,20 +124,22 @@ export const GUARD_INSPECTIONS_SHARED_INPUT_PATTERNS: readonly string[] = [
 ];
 
 /**
- Seconds from a leg's start until its first case has run, measured with the images and builds included.
+ Seconds from a leg's start until its first case has run. In run 52076219147 a GitHub machine took 1,605: 640 for the
+ source navigator's runtime, 635 for the first build of the tests, the rest for the image, the notices and the setup.
  */
-const FIRST_CASE_SECONDS = 360;
+const FIRST_CASE_SECONDS = 1_600;
 /**
  Seconds one case takes at the slow end of the measured range: 15 to 40 seconds.
  */
 const CASE_SECONDS = 40;
 /**
- Seconds one leg aims to take: about an hour.
+ Seconds one leg aims to take. Nobody waits for the night, and each further leg costs the preparation again, so four legs,
+ which is what the job runs at once, take all 580 cases of 2026-12-27; the job's own limit is three hours.
  */
-const LEG_TARGET_SECONDS = 3_600;
+const LEG_TARGET_SECONDS = 7_500;
 
 /**
- Cases one leg takes: 6 minutes and 81 cases of at most 40 seconds make one hour.
+ Cases one leg takes: what is left of its time after the preparation, at the slow end of a case's time.
  */
 export const GUARD_INSPECTIONS_CASES_PER_LEG: number = Math.floor(
   (LEG_TARGET_SECONDS - FIRST_CASE_SECONDS) / CASE_SECONDS,

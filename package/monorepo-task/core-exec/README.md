@@ -4573,13 +4573,12 @@ A night with no change and no red case records a pass at its head and runs nothi
 
 #### Its legs
 
-`GUARD_INSPECTIONS_CASES_PER_LEG` in `src/ci-push-checks-guard-inspections-cases.ts` is 81:
-6 minutes until the first case,
-builds included,
-plus 81 cases of at most 40 seconds,
-makes one hour.
-The plan cuts the selected cases into legs of that many,
-and at most four legs run at once.
+`GUARD_INSPECTIONS_CASES_PER_LEG` in `src/ci-push-checks-guard-inspections-cases.ts` says how many cases one leg takes.
+Most of a short leg is preparation:
+a GitHub machine builds for 27 minutes before its first case (run 52076219147),
+and a case then takes about 15 seconds.
+So the legs are long and few,
+and the four that run at once hold every case.
 
 Before its cases a leg runs `//package/ide/app:image`,
 `:fetch`,
