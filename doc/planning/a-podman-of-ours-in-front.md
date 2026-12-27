@@ -103,6 +103,35 @@ which is a program of its own with an hourly timer that somebody has to install:
 - `podman --version`,
   `podman ps` and the like start nothing.
 
+What the session that wrote `podman-lean` holds against a service that starts on demand,
+and what is required therefore:
+
+- **Only the owner's own storage.**
+  Tests and agents call `podman` with a `HOME`,
+  `XDG_*` or `CONTAINERS_*` of their own.
+  Such a call starts no service and is not remembered,
+  and the service never takes over the environment of a caller.
+  A pass over another storage is the one way in which this could remove what it should not.
+- **It does not wake itself.**
+  A pass calls the real `/usr/bin/podman` and never the one in front.
+- **It remembers the main checkout** and not each worktree,
+  because about a hundred of them stand at once and vanish by the hour.
+  A checkout that cannot be read just now is not gone:
+  nothing named goes in that pass.
+- **The state folder stays where it is,**
+  with its clock and its lock.
+  A new one would start every age anew,
+  and the lock keeps the old timer and the service from working at once.
+  Taking the old units away is a step that can be repeated safely.
+- **The end waits for a pass that runs,**
+  and a call in the moment of the end finds the service or starts a new one.
+- **A stop of the service leaves Podman's pause process alone,**
+  also when the pass was the first `podman` of the session.
+- **Without a manager of the account,**
+  as in containers and on GitHub's machines,
+  the call goes on without a word and without waiting.
+- The limits of today's unit go along.
+
 What must stay as it is for others is in "What other programs need from it":
 the call itself becomes the real `podman` at once,
 and the service never starts the first `podman` of a session in a namespace of its own.
