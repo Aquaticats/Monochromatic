@@ -236,9 +236,9 @@ The command `music-player --licenses` prints the same notices.
 
 Select **Permissions** to see what the player may access in the right pane while keeping the settings list in view.
 
-![The Licenses page in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/10809f4b15722ca75b84b8c5d1cfa7322ede0d8e80e2968789c0b152a344b13a/package/music-player/asset/readme/desktop-licenses-two-pane-light.avif)
+![The Licenses page beside the settings list with the Volume slider under Playback, in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/108bbcc4f3b7185d9891da07661d0531c841b0d50a69251cfc735a9751ecf3fd/package/music-player/asset/readme/desktop-licenses-two-pane-tall-light.avif)
 
-![The Licenses page in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/b462f22da378ac2d04adc73314ff5c247e12164599bbb95103b0d50fd712510a/package/music-player/asset/readme/desktop-licenses-two-pane-dark.avif)
+![The Licenses page beside the settings list with the Volume slider under Playback, in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/d8008b894a494890a335175faaca3924e9121d393ac0c185326effc7fed73aeb/package/music-player/asset/readme/desktop-licenses-two-pane-tall-dark.avif)
 
 A window too narrow for two panes opens a template as a page of its own,
 with the same preview,

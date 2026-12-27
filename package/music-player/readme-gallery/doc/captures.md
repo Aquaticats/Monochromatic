@@ -1,7 +1,7 @@
 # What the gallery captures
 
 Unapproved and non-final.
-Captured with the gallery at commit `47da10184468` in the nested Wayland compositor (monochromatic-nested-wayland-session 0.7.1),
+Captured with the gallery at commit `b66500be8bf2` in the nested Wayland compositor (monochromatic-nested-wayland-session 0.7.1),
 headless,
 with a private appearance portal and a private PipeWire null sink.
 Every desktop image below was written by `pants --no-pantsd run //package/music-player/readme-gallery:capture.desktop`,
@@ -1276,14 +1276,14 @@ drawn from the same session and cropped to the app's own card
   81840 bytes,
   SSIMULACRA 2 85.37 at `q70 s6 422 ssim`
 
-### `desktop-licenses-two-pane-light.avif`
+### `desktop-licenses-two-pane-tall-light.avif`
 
 - View:
   the notices opened from Settings,
   beside the list when both panes fit
 - Window shape:
-  two-pane,
-  3036 by 2400 pixels
+  two-pane-tall,
+  3036 by 2748 pixels
 - Colour scheme:
   light
 - Accent:
@@ -1294,11 +1294,11 @@ drawn from the same session and cropped to the app's own card
   the README column,
   which the image fills without a width attribute
 - PNG capture:
-  `desktop-licenses-two-pane-light.png`,
-  369902 bytes
+  `desktop-licenses-two-pane-tall-light.png`,
+  902221 bytes
 - AVIF:
-  35911 bytes,
-  SSIMULACRA 2 85.54 at `q50 s6 422 ssim`
+  132886 bytes,
+  SSIMULACRA 2 85.31 at `q60 s6 420 ssim`
 
 ### `desktop-copy-two-pane-light.avif`
 
@@ -1679,14 +1679,14 @@ drawn from the same session and cropped to the app's own card
   74285 bytes,
   SSIMULACRA 2 86.05 at `q60 s6 420 iq`
 
-### `desktop-licenses-two-pane-dark.avif`
+### `desktop-licenses-two-pane-tall-dark.avif`
 
 - View:
   the notices opened from Settings,
   beside the list when both panes fit
 - Window shape:
-  two-pane,
-  3036 by 2400 pixels
+  two-pane-tall,
+  3036 by 2748 pixels
 - Colour scheme:
   dark
 - Accent:
@@ -1697,11 +1697,11 @@ drawn from the same session and cropped to the app's own card
   the README column,
   which the image fills without a width attribute
 - PNG capture:
-  `desktop-licenses-two-pane-dark.png`,
-  375310 bytes
+  `desktop-licenses-two-pane-tall-dark.png`,
+  913658 bytes
 - AVIF:
-  33752 bytes,
-  SSIMULACRA 2 85.81 at `q50 s6 420 iq`
+  144989 bytes,
+  SSIMULACRA 2 86.13 at `q60 s6 444 ssim`
 
 ### `desktop-copy-two-pane-dark.avif`
 
