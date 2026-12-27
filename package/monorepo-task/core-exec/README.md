@@ -2294,8 +2294,13 @@ so a check that passed is not called failed because another check turned its job
 A check the plan split into shards,
 which it tells by writing `check-<id>-matrix`,
 takes its job's conclusion too,
-because every shard publishes the same output.
-That also names such a check when a shard's job failed outside the check itself.
+and that also names such a check when a shard's job failed outside the check itself.
+The Rust tests and Rust lint jobs publish every leg's outcome under `<id>-outcome-<shard>`,
+and the status job asks for the outcome of every leg the plan's matrix names,
+failing a leg that wrote none so a leg that never started does not look green.
+Each other sharded job publishes one `<id>-outcome`,
+which says what one shard did,
+so the job conclusion says what all of them did.
 A job whose result the workflow did not hand over is never read as a pass.
 
 ### The history the plan deepens
@@ -3646,6 +3651,7 @@ which the Playwright configurations leave out.
 Status:
 unapproved and non-final,
 written by Claude on 2026-12-26,
+revised by Claude on 2026-12-27,
 no review by another vendor has read it.
 
 The closure rule check takes one Namespace machine of 16 processors
@@ -3706,14 +3712,17 @@ so the volume holds what its crates built.
 
 Namespace keeps the volume only of a job that ends green
 (run 51950381251).
-On one machine the last step of such a job names the red packages and does not turn the job red.
+On one machine and on each of two the last step of such a job names the red packages and does not turn the job red.
 The step of the check stays red,
-the job hands its outcome to the job `status`,
-and that turns the run red.
+each leg publishes the check's outcome under a name with its shard number
+(`rust-tests-outcome-<shard>` or `rust-lint-outcome-<shard>`),
+and the job `status` asks for the outcome of every leg the plan's matrix names.
+A leg that wrote no outcome is not passed,
+so a leg that never started does not look green,
+and a red leg turns the run red while Namespace keeps the volume.
 A job with a green mark on a Namespace machine therefore does not say that its check passed:
 read the job "one status for this commit".
-With two machines each leg ends its job red when its crates do not pass,
-so the job result the status job reads covers every leg as it does for two GitHub legs.
+On GitHub's machines the last step still turns the job red when a check failed.
 Each leg records its part of the pass as `part=<index>/<total>`,
 and the plan joins the parts when every one is present.
 

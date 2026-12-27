@@ -8,9 +8,9 @@
 
  A check takes one Namespace machine for all its packages until its time expected there passes ten minutes, and two
  machines above that, so the crates are cut over two cache volumes. Namespace keeps the cache volume only of a job that
- ends green (measured on 2026-12-26 in run 51950381251): one machine keeps its job green there also with a red package,
- and the check's own answer turns the run's status red. With two machines each leg ends its job red when its packages do
- not pass, so the job result the status job reads covers every leg.
+ ends green (measured on 2026-12-26 in run 51950381251): with one machine or two, each leg keeps its job green there also
+ with a red crate, so the volume survives. Each leg publishes the check's own outcome under a name with its shard number,
+ and the status job asks for every leg the plan's matrix names, failing a leg that wrote none.
 
  Imports only sibling modules that import `node:` builtins, because the plan runs with the runner's own Node.
 

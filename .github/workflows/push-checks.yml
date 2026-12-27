@@ -1070,7 +1070,8 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.check-rust-lint-matrix) }}
     outputs:
-      rust-lint-outcome: ${{ steps.rust-lint.outcome }}
+# Every leg writes its outcome under a name with its shard number, so no leg's value hides another's.
+      rust-lint-outcome-${{ matrix.shard }}: ${{ steps.rust-lint.outcome }}
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -1121,12 +1122,12 @@ jobs:
       - name: record rust-lint ci-push-checks-rust-lint-v1 ${{ steps.rust-lint.outputs.record-state }}
         if: ${{ !cancelled() && needs.plan.outputs.check-rust-lint-record != 'never' && needs.plan.outputs.check-rust-lint-runs == 'true' && steps.rust-lint.outputs.record-state != '' }}
         run: echo The Rust lint check recorded its state at this commit
-# Namespace keeps the cache only of a job that ends green. With one machine this step's red is not the job's, and the status
-# job turns the run red by the check's own answer. Two machines cut the crates over two cache volumes, and their job red
-# lets the status job see every leg through the job result, as it does for two GitHub legs.
+# Namespace keeps the cache only of a job that ends green. There this step's red is not the job's, in one leg and in each
+# of two, and each leg publishes the check's own outcome under its shard number. The status job asks for every leg the
+# plan's matrix names, so a red leg turns the run red while Namespace keeps the volume. GitHub's machines change nothing.
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
-        continue-on-error: ${{ matrix.namespace == true && matrix.shards == 1 }}
+        continue-on-error: ${{ matrix.namespace == true }}
         env:
           CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
           STEPS: ${{ toJSON(steps) }}
@@ -1236,7 +1237,8 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.check-rust-tests-matrix) }}
     outputs:
-      rust-tests-outcome: ${{ steps.rust-tests.outcome }}
+# Every leg writes its outcome under a name with its shard number, so no leg's value hides another's.
+      rust-tests-outcome-${{ matrix.shard }}: ${{ steps.rust-tests.outcome }}
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -1315,12 +1317,12 @@ jobs:
           path: target/window-test-evidence/
           if-no-files-found: ignore
           retention-days: 7
-# Namespace keeps the cache only of a job that ends green. With one machine this step's red is not the job's, and the status
-# job turns the run red by the check's own answer. Two machines cut the crates over two cache volumes, and their job red
-# lets the status job see every leg through the job result, as it does for two GitHub legs.
+# Namespace keeps the cache only of a job that ends green. There this step's red is not the job's, in one leg and in each
+# of two, and each leg publishes the check's own outcome under its shard number. The status job asks for every leg the
+# plan's matrix names, so a red leg turns the run red while Namespace keeps the volume. GitHub's machines change nothing.
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
-        continue-on-error: ${{ matrix.namespace == true && matrix.shards == 1 }}
+        continue-on-error: ${{ matrix.namespace == true }}
         env:
           CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
           STEPS: ${{ toJSON(steps) }}
