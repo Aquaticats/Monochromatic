@@ -180,11 +180,8 @@ and a request that nobody answered was refused while the notice ran.
 ## Prompt wording
 
 The default `pam_u2f` `cue` message (`Please touch the FIDO authenticator.`) is compiled into `pam_u2f.so`.
-On 2026-12-27,
-`/etc/pam.d/sudo` replaced it with `[cue_prompt=...]` so the line names `sudo` and `pam_u2f`,
-says `FIDO key`,
-warns not to touch if unexpected,
-and states without a fixed time that no touch falls back to the password prompt or fails.
-The owner chose those terms and approved the exact string in chat.
-The previous `/etc/pam.d/sudo` was saved to `/root/pam-d-sudo-before-cue-prompt-2026-12-27`.
-`sudo --reset-timestamp true` printed the new prompt verbatim and succeeded after a touch.
+`/etc/pam.d/sudo` overrides it with `[cue_prompt=...]`.
+For why each phrase was chosen,
+what was rejected,
+and the backup and check details,
+see [custom `pam_u2f` cue prompt wording](../decision/sudo-pam-u2f-cue-prompt-wording.md).
