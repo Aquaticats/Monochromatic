@@ -257,11 +257,15 @@ export function shardMatrixOf({
       _value: unknown,
       index: number,
     ) {
+      /**
+       The extra fields this leg carries, when the caller gives it any.
+       */
+      const extra = fieldsOf?.(index,);
       return {
         shard: index + 1,
         shards,
         ...(namespaceOf?.(index,) === true ? { namespace: true, } : {}),
-        ...(fieldsOf?.(index,) ?? {}),
+        ...(extra === undefined ? {} : extra),
       };
     },
   ),);

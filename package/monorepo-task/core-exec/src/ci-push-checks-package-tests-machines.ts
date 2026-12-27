@@ -15,33 +15,33 @@ import { namespaceCanMeetNeedsOf, } from './ci-push-checks-where-the-typescript-
 //region The machine group of one leg
 
 /**
- Which machine a matrix leg of the package tests check takes, when the plan split the selection by what a Namespace
- machine can meet.
+ Which machine a matrix leg of the package tests check takes: all packages when the plan did not split the selection, or
+ one of the two groups it splits them into.
  */
-export type PackageTestLegGroup = 'github' | 'namespace';
+export type PackageTestLegGroup = 'all' | 'github' | 'namespace';
 
 /**
- The machine group one `GROUP` environment value names, or nothing when the leg carries no group.
+ The machine group one `GROUP` environment value names, `all` when the leg is not split by machine.
 
- @param text - the `GROUP` value, empty when the leg is not split by machine
+ @param text - the `GROUP` value, empty when the leg carries all packages
 
- @returns the group, or nothing
+ @returns the group
 
- @throws {@link Error} When the value names neither group
+ @throws {@link Error} When the value names no group
 
  @example
  ```ts
  packageTestLegGroupOf({ text: 'namespace' }); // 'namespace'
  ```
  */
-export function packageTestLegGroupOf({ text, }: { readonly text: string; },): PackageTestLegGroup | undefined {
+export function packageTestLegGroupOf({ text, }: { readonly text: string; },): PackageTestLegGroup {
   /**
    The value without surrounding whitespace.
    */
   const trimmed = text.trim();
-  if (trimmed === '') return undefined;
-  if ((trimmed === 'github') || (trimmed === 'namespace')) return trimmed;
-  throw new Error(`GROUP takes github or namespace, not ${JSON.stringify(trimmed,)}`,);
+  if (trimmed === '') return 'all';
+  if ((trimmed === 'github') || (trimmed === 'namespace') || (trimmed === 'all')) return trimmed;
+  throw new Error(`GROUP takes all, github or namespace, not ${JSON.stringify(trimmed,)}`,);
 }
 
 /**

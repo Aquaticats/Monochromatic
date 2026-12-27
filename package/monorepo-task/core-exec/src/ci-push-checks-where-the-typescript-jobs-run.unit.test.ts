@@ -13,17 +13,18 @@ import {
 
 import {
   CHECK_CATALOGUE,
-  MACHINES_INPUT_GITHUB,
-  MACHINES_INPUT_NAMESPACE,
-  machinesInputOf,
-  namespaceUnmetNeedsOf,
   planOf,
   type DependencyGraph,
   type PlanInput,
   type PushCheck,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 import {
+  MACHINES_INPUT_GITHUB,
+  MACHINES_INPUT_NAMESPACE,
+  machinesInputOf,
+  namespaceUnmetNeedsOf,
   PACKAGE_TEST_RUNNER_NEEDS,
+  packageTestLegGroupOf,
   type TestablePackages,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 
@@ -285,6 +286,18 @@ await describe({
         },);
         expect(mixed.packageTests?.matrix,).toBe('[{"shard":1,"shards":2,"group":"github"},{"shard":2,"shards":2,"namespace":true,"group":"namespace"}]',);
         expect(mixed.oxlint?.matrix,).toBe('[{"shard":1,"shards":1,"namespace":true}]',);
+      },
+    },),
+    it({
+      name: 'reads all, github and namespace machine groups from a leg, and refuses any other word',
+      fn: async () => {
+        expect(packageTestLegGroupOf({ text: '', },),).toBe('all',);
+        expect(packageTestLegGroupOf({ text: ' all ', },),).toBe('all',);
+        expect(packageTestLegGroupOf({ text: 'github', },),).toBe('github',);
+        expect(packageTestLegGroupOf({ text: 'namespace', },),).toBe('namespace',);
+        expect(function refuses() {
+          return packageTestLegGroupOf({ text: 'both', },);
+        },).toThrow('all, github or namespace',);
       },
     },),
   ],

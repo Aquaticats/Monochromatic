@@ -65,6 +65,8 @@ export type { TestablePackages, } from './ci-push-checks-package-tests-targets.t
 export {
   MACHINES_INPUT_GITHUB,
   MACHINES_INPUT_NAMESPACE,
+  MOST_NAMESPACE_LEGS_OXLINT,
+  MOST_NAMESPACE_LEGS_PACKAGE_TESTS,
   machinesInputOf,
   namespaceCanMeetNeedsOf,
   namespaceUnmetNeedsOf,

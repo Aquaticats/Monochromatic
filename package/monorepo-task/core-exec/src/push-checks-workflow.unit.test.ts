@@ -27,12 +27,14 @@ import {
   fastSubsetTasksOf,
   jobVariableOf,
   MOST_NAMESPACE_LEGS,
-  MOST_NAMESPACE_LEGS_OXLINT,
-  MOST_NAMESPACE_LEGS_PACKAGE_TESTS,
   recordStepNameOf,
   repeatCommandsOf,
   type PushCheck,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
+import {
+  MOST_NAMESPACE_LEGS_OXLINT,
+  MOST_NAMESPACE_LEGS_PACKAGE_TESTS,
+} from '../dist/final/node/ci-push-checks-package-testing.mjs';
 import { machinesChosenBy, } from './machines-a-runs-on-expression-chooses-from-fixture.ts';
 
 //region Reading the workflow as the runner does

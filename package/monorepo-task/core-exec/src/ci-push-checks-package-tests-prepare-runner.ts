@@ -63,7 +63,7 @@ async function asRoot(args: readonly string[],): Promise<void> {
  */
 async function prepareRunner(): Promise<void> {
   /**
-   The machine group this leg takes, or nothing when the run did not split the selection.
+   The machine group this leg takes, `all` when the run did not split the selection.
    */
   const group = packageTestLegGroupOf({ text: process.env
     .GROUP
@@ -78,7 +78,7 @@ async function prepareRunner(): Promise<void> {
         .SHARD
         ?? '', },),
       cwd: process.cwd(),
-      ...(group === undefined ? {} : { group, }),
+      group,
     },),
     needs: PACKAGE_TEST_RUNNER_NEEDS,
   },);

@@ -97,7 +97,7 @@ async function runPackageTestsStep(): Promise<void> {
     .SHARD
     ?? '', },);
   /**
-   The machine group this leg takes, or nothing when the run did not split the selection.
+   The machine group this leg takes, `all` when the run did not split the selection.
    */
   const group = packageTestLegGroupOf({ text: process.env
     .GROUP
@@ -108,7 +108,7 @@ async function runPackageTestsStep(): Promise<void> {
   const works = packageTestsShardWorksOf({
     packages: requiredEnvironment('PACKAGES',),
     shard,
-    ...(group === undefined ? {} : { group, }),
+    group,
   },);
   // The plan starts this job only for packages to test and never more legs than packages, so an empty leg means the list
   // was lost on the way. Passing it would record that nothing is red.

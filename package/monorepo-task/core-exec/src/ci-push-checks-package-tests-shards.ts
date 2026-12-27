@@ -385,13 +385,13 @@ function legWorksAndShardOf({
 }: {
   readonly allWorks: readonly PackageTestWork[];
   readonly shard: PackageShard;
-  readonly group: PackageTestLegGroup | undefined;
+  readonly group: PackageTestLegGroup;
   readonly needs: readonly PackageRunnerNeed[];
 },): {
   readonly items: readonly PackageTestWork[];
   readonly shard: PackageShard;
 } {
-  if (group === undefined) return {
+  if (group === 'all') return {
     items: allWorks,
     shard,
   };
@@ -453,7 +453,7 @@ export function packageTestsShardWorksOf({
   fileTimes = TESTED_PACKAGE_FILE_MILLISECONDS,
   targetMilliseconds = PACKAGE_PART_TARGET_MILLISECONDS,
   works,
-  group,
+  group = 'all',
   needs = PACKAGE_TEST_RUNNER_NEEDS,
 }: {
   readonly packages: string;
@@ -519,7 +519,7 @@ export function packageTestsShardFoldersOf({
   fileTimes = TESTED_PACKAGE_FILE_MILLISECONDS,
   targetMilliseconds = PACKAGE_PART_TARGET_MILLISECONDS,
   works,
-  group,
+  group = 'all',
   needs = PACKAGE_TEST_RUNNER_NEEDS,
 }: {
   readonly packages: string;
@@ -538,7 +538,7 @@ export function packageTestsShardFoldersOf({
     fileTimes,
     targetMilliseconds,
     ...(works === undefined ? {} : { works, }),
-    ...(group === undefined ? {} : { group, }),
+    group,
     needs,
   },)
     .map(function folderOfWork(work: PackageTestWork,): string {
