@@ -108,7 +108,7 @@ export const REMOVED_TRACK_NAME = '03 Three.wav';
 /**
  Number of tracks the SIGKILL step's library holds.
  */
-export const KILL_LIBRARY_TRACKS = 4_000;
+export const KILL_LIBRARY_TRACKS = 6_000;
 
 /**
  Seconds of the shared tone the SIGKILL step's library links.

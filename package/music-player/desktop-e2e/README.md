@@ -507,7 +507,8 @@ nothing repeats a storage to show their spread.
    Run as root,
    both checks are skipped with the reason that root can write into a read-only folder,
    so they need an ordinary user.
-  Step 6 kills the app with SIGKILL while it measures a 2,000-track hard-linked library:
+  Step 6 kills the app with SIGKILL while it measures a hard-linked library large enough
+   that the measuring outlasts the first write of the levels:
    it waits until the facts file holds a measured level,
    with a bound only against a hang,
    and kills then,
