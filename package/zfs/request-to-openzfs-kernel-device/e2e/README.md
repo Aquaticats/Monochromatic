@@ -1231,6 +1231,21 @@ and only its share runs again.
 The guests' logs are gathered into `step10-suite.log` with one nextest-shaped `Summary [` line and any `FAIL` rows;
 the delegated account log is `step10-account.log`,
 and `step10-suite-timing.log` holds the step timings.
+An archive `mvm run-commit` that ends `3` with the cleanup sentence of `package/mvm/cli/src/machine-may-still-stand.ts`
+promises a succeeded command and a machine that may still stand
+(`package/mvm/cli/src/run-commit-command.ts:69-72`);
+when the archive itself is present and whole the suite goes on with the tests,
+naming that machine and its ending command at that moment and once more at the end,
+and keeps it in the suite's machine list for one more ending.
+When the archive is missing or cut,
+or the command failed,
+the suite ends at once without starting guests,
+its summary says no test ran,
+and the archive reason is its first line.
+Every file `--pull` fetches is moved out of the checkout into the suite's build folder at once,
+also when the suite stops.
+A guest whose tests are done and whose log is here keeps its log when its destroy does not confirm the machine gone,
+as does the delegated account share.
 
 ```sh
 # package/zfs/request-to-openzfs-kernel-device: the whole add suite in one command
