@@ -35,6 +35,7 @@ import {
   matchingNodes,
   waitForLabel,
 } from './labels.ts';
+import { waitForLog, } from './log-wait.ts';
 import type { AndroidSession, } from './sessions.ts';
 import {
   SETUPS,
@@ -143,6 +144,15 @@ export async function runAndroidStep(
     await waitForLabel({
       adb,
       label: step.label,
+      sessionLabel: entry.label,
+      timeoutMs: step.timeoutMs,
+    },);
+    return [];
+  }
+  if (step.does === 'waitForLog') {
+    await waitForLog({
+      adb,
+      marker: step.marker,
       sessionLabel: entry.label,
       timeoutMs: step.timeoutMs,
     },);

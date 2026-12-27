@@ -10,6 +10,24 @@ Built:
 - Both call `.github/actions/music-player-desktop` with the new `tests_only` input.
 - Three new tests on main had failed the Windows job of release 0.2.0 first,
   in run 51948335447.
+- Since 2026-12-27 the tests-only path also runs the tests of every package the app is built from after the app's tests:
+  the list comes from `cargo metadata --filter-platform` of the app (development dependencies included,
+  never written by
+  hand),
+  each package runs into the app's shared target directory,
+  one failure does not stop the others,
+  a package
+  without a test for the system is no failure,
+  ignored tests stay ignored,
+  and the step ends naming every failed package.
+  Only the tests-only path runs them;
+  the release path is unchanged.
+- The tests-only cache prune reads the same metadata,
+  so every repository package's own artifacts are removed before a
+  save.
+  Cache key families,
+  machine naming and the main-only save rule are unchanged
+  ([ci caching](../../decision/ci-caching.md)).
 
 ## Measurements on 2026-12-26
 
@@ -79,6 +97,40 @@ checkout included.
   `planted_failing_test_on_macos`),
   then run 51956509192 passed with them taken out.
 
+## Measurements with the app's packages, 2026-12-27
+
+The tests-only path runs the app's tests and then the tests of the 18 packages the app is built from,
+all in the app's target directory.
+**Written by Claude**.
+
+- Run 52041179051 (red proof,
+  head `5de1a279ff3`):
+  Windows job 8m53s (533 s),
+  142 units at 16 units a minute;
+  macOS job 6m26s (386 s),
+  386 units at 60 units a minute.
+  All 18 packages ran on both systems;
+  the planted failing test in `opened-files` was named while the others continued,
+  and the run also exposed failures fixed after it in `debounced-folder-watch` (both systems)
+  and `trash-and-put-back` (macOS).
+- Run 52043806267 (head `d9fd9936cc9`):
+  Windows job 8m44s (524 s),
+  140 units,
+  green in all 18 packages;
+  macOS job 5m21s (321 s),
+  321 units,
+  red only in `trash-and-put-back`'s `fat_there_and_back`.
+- Both runs were branch dispatches,
+  which restore and save no cache entry;
+  their times are cold-cache times.
+  The longest job measured is 8m53s,
+  inside the 45-minute job limit.
+- A run by hand on Namespace therefore takes about 460 to 530 units,
+  against about 340 before the package tests.
+  A nightly run on `main` keeps Windows on GitHub's `windows-2025` at no cost and the Mac on Namespace,
+  whose job measured 5 to 6.5 minutes (321 to 386 units) in these runs.
+  The decision remains to run only when a path in the check's reads changed.
+
 ## Caches and the migration of keys
 
 - Windows tests (`mp-win-v1`) and macOS tests (`mp-mac-v1`) both name the machine's runner label in key and restore
@@ -115,10 +167,10 @@ With `machines: github` the Windows job takes GitHub's `windows-2025`,
 and the Mac job stays on Namespace,
 because GitHub gave no Mac on the day this was built
 ("Proof run on GitHub machines").
-A night costs about 200 units of the month's 250,000 for it,
+A night costs about 320 to 390 units of the month's 250,000 for it,
 and only when something it reads has changed.
 No push starts these tests:
-a run by hand on Namespace costs about 340 units,
+a run by hand on Namespace costs about 460 to 530 units with the app's packages,
 and twenty pushes a day would use up the month.
 The player's session starts one by hand before it lands a change to the player.
 Decided by Claude on 2026-12-26,
@@ -162,11 +214,13 @@ Its path list starts the nightly check when something the desktop tests read cha
   - `package/common-folder/core-rust/`
   - `package/disk-stored-names/core-rust/`
   - `package/opened-files/core-rust/`
+  - `package/speed-comparison-in-turns/core-rust/`
   - `package/trash-and-put-back/core-rust/`
 - The workflow and the composite actions and step programs it runs:
   - `.github/workflows/push-checks.yml` and `.github/workflows/music-player-tests-on-windows-and-mac.yml`
   - `.github/actions/music-player-desktop/` and `.github/actions/music-player-windows-tests/`
   - `.github/actions/pants-setup/`
+  - `package/monorepo-task/core-exec/src/music-player-app-packages-tests*`
   - `package/monorepo-task/core-exec/src/music-player-desktop-action*`
   - `package/monorepo-task/core-exec/src/music-player-windows-tests-action*`
   - `package/monorepo-task/core-exec/src/music-player-windows-tests-*.py`
