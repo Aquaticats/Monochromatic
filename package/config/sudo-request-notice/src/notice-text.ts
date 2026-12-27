@@ -7,6 +7,11 @@
  @module
  */
 
+import {
+  shellQuoteForShell,
+  type ShellName,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+
 import type {
   Shell,
   SudoRequest,
@@ -61,6 +66,23 @@ function visible(text: string,): string {
 }
 
 /**
+ Names the shell the shared quoting knows for a shell that started sudo.
+
+ @param shell - the shell that started sudo; none when it is unknown
+
+ @returns the shell name the shared quoting uses, POSIX for sh, dash and an unknown shell
+ */
+function quotingShellOf(shell?: Shell,): ShellName {
+  if ((shell === 'pwsh') || (shell === 'powershell'))
+    return 'pwsh';
+  if (shell === 'fish')
+    return 'fish';
+  if (shell === 'zsh')
+    return 'zsh';
+  return 'bash';
+}
+
+/**
  Writes one word the way the shell that started sudo would read it, so that where a word ends can be seen.
 
  @param word - one argument of a command
@@ -68,6 +90,8 @@ function visible(text: string,): string {
  @param shell - the shell that started sudo; none when it is unknown, quoted as a POSIX shell
 
  @returns the word, in quotes when it needs them
+
+ @throws ShellArgumentError when the word holds a NUL character, which no process argument can hold
  */
 function quoted({
   word,
@@ -78,41 +102,10 @@ function quoted({
 },): string {
   if (PLAIN_WORD.test(word,))
     return word;
-  if ((shell === 'pwsh') || (shell === 'powershell')) {
-    /**
-     The word with each single quote doubled, as PowerShell reads inside single quotes.
-     */
-    const inside = word.replaceAll(
-      "'",
-      "''",
-    );
-    return `'${inside}'`;
-  }
-  if (shell === 'fish') {
-    /**
-     The word with each backslash escaped, as fish reads inside single quotes.
-     */
-    const backslashes = word.replaceAll(
-      '\\',
-      String.raw`\\`,
-    );
-    /**
-     That word with each single quote escaped too.
-     */
-    const inside = backslashes.replaceAll(
-      "'",
-      String.raw`\'`,
-    );
-    return `'${inside}'`;
-  }
-  /**
-   The word with each quote closed, written and opened again, as POSIX shells read it.
-   */
-  const inside = word.replaceAll(
-    "'",
-    String.raw`'\''`,
-  );
-  return `'${inside}'`;
+  return shellQuoteForShell({
+    value: word,
+    shell: quotingShellOf(shell,),
+  },);
 }
 
 /**
@@ -164,6 +157,8 @@ function cut(command: string,): string {
  @param shell - the shell that started sudo, whose quoting the command follows
 
  @returns the bold line and the text under it, both plain text
+
+ @throws ShellArgumentError when a word holds a NUL character, which no process argument can hold
 
  @example
  ```ts
