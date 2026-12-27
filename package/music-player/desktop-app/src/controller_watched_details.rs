@@ -50,9 +50,7 @@ impl Controller {
         let found = self.watched_details.as_ref().filter(|candidate| {
             return measures.iter().any(|(path, _)| return path == *candidate);
         });
-        let Some(watched) = found else {
-            return None;
-        };
+        let watched = found?;
         return Some((
             watched.to_path_buf(),
             self.level_of(watched, prefer_measured),
