@@ -413,6 +413,42 @@ impl StandIns {
 }
 
 /// What:
+/// Whether a text holds a stand-in whose program still runs for this person.
+/// Why:
+/// Podman shows the variables of a container before it starts it,
+/// and only a container with a stand-in gets the settings for one.
+/// An image from a stranger can carry a stand-in of its own,
+/// and one whose program has ended or belongs to somebody else is worth nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aStandInThatCounts(text: string, person: number): boolean
+/// ```
+pub fn a_stand_in_that_counts(
+    text: &str,
+    person: u32,
+) -> bool {
+    for parts in LOOKS_LIKE.captures_iter(text) {
+        let (Ok(process), Ok(started)) = (parts[2].parse::<u32>(), parts[3].parse::<u64>()) else {
+            continue;
+        };
+        let program: RunningProgram = RunningProgram {
+            process,
+            started,
+        };
+        let runs: bool = program.still_runs().unwrap_or(false);
+        if !runs {
+            continue;
+        }
+        let belongs: bool = program.belongs_to(person).unwrap_or(false);
+        if belongs {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
 /// The secret and the program that a stand-in was made for,
 /// when the whole text is one.
 /// Why:
