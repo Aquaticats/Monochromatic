@@ -17634,11 +17634,16 @@ on the commit path:
   and recovery finishes it as any saved merge,
   so it is pushed once and landed worktrees are swept
   (`src/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merges_made_again_on_a_moved_target.rs`).
-  A command gives the commit service's own live hold on `index.lock` one bounded second look
-  when a held commit whose reference lock is gone waits behind it beside a saved merge,
-  and waits for no other lock.
-  At a command's start held commits whose locks are gone are settled by the recovery below,
-  and a saved merge made again is finished by the same recovery.
+  A command waits,
+  bounded by `MERGE_LOCK_CEILING`,
+  for the commit service's own live hold on `index.lock`
+  to end while it lands a held commit whose reference lock is gone,
+  and then settles that held commit itself;
+  it waits for no other lock.
+  At a command's start held commits whose locks are gone are settled before a saved merge is made again,
+  and a saved merge made again is finished by the same command,
+  so the next command after the reference lock goes lands both
+  unless the service's own live hold outlasts the ceiling or another program's lock stands.
   Before a merge reads the branch,
   the held commits of that worktree are settled in their order by the settlement of held commits;
   while an earlier held commit of the merged branch still waits for a lock,
