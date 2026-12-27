@@ -41,8 +41,9 @@ use symphonia::core::common::Limit;
 use symphonia::core::formats::Attachment;
 /// Import the format options type.
 use symphonia::core::formats::FormatOptions;
-/// Import the audio track type check.
+/// Import the audio track type.
 use symphonia::core::formats::Track;
+/// Import the audio track type check.
 use symphonia::core::formats::TrackType;
 /// Import the format probe hint.
 use symphonia::core::formats::probe::Hint;
