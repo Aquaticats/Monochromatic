@@ -92,6 +92,9 @@ async function runOne({
  @returns whether every test passed
  */
 export async function reportQuickChecks({ root, }: { readonly root: string; },): Promise<boolean> {
+  /**
+   Whether each quick check test passed.
+   */
   const results = await Promise.all(QUICK_CHECK_TEST_FILES.map(async function run(file: string,): Promise<boolean> {
     return await runOne({
       root,

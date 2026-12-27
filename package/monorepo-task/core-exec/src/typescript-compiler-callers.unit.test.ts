@@ -21,7 +21,9 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { trackedRepositoryFiles, } from './repository-package-files.ts';
+import {
+  trackedRepositoryFiles,
+} from '../dist/final/node/testing.mjs';
 
 //region The check's constants
 

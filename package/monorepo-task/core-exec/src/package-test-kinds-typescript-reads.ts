@@ -14,6 +14,8 @@ import { tokenizeSource, } from './import-specifier-tokenizer.ts';
 /**
  The calls that open or list a file or folder.
  */
+const NOT_A_CALL: unique symbol = Symbol('not a call');
+
 const READING_CALLS: ReadonlySet<string> = new Set([
   'access',
   'accessSync',
@@ -60,24 +62,24 @@ export function readPathLiteralsOf({ sourceText, }: { readonly sourceText: strin
    */
   const tokens = tokenizeSource({ sourceText, },);
   /**
-   The names of the calls whose parentheses are open, innermost last, with `null` for a parenthesis that is no call.
+   The names of the calls whose parentheses are open, innermost last, and the sentinel for a parenthesis that is no call.
    */
-  const calls: (string | null)[] = [];
+  const calls: (string | typeof NOT_A_CALL)[] = [];
   for (const [index, token,] of tokens.entries()) {
     if ((token.kind === 'punctuation') && (token.text === '(')) {
       /**
        The token directly before the parenthesis.
        */
       const before = tokens[index - 1];
-      calls.push(before?.kind === 'identifier' ? before.text : null,);
+      calls.push(before?.kind === 'identifier' ? before.text : NOT_A_CALL,);
       continue;
     }
     if ((token.kind === 'punctuation') && (token.text === ')')) {
       calls.pop();
       continue;
     }
-    if ((token.kind === 'string') && calls.some(function isReading(name: string | null,): boolean {
-      return name !== null && READING_CALLS.has(name,);
+    if ((token.kind === 'string') && calls.some(function isReading(name: string | typeof NOT_A_CALL,): boolean {
+      return (typeof name === 'string') && READING_CALLS.has(name,);
     },)) found.add(token.text,);
   }
   return found;

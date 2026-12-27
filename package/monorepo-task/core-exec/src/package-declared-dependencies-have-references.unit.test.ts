@@ -24,7 +24,7 @@ import {
 import {
   trackedPackageFileSets,
   type PackageManifest,
-} from './repository-package-files.ts';
+} from '../dist/final/node/testing.mjs';
 
 //region Scan
 

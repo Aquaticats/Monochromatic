@@ -67,11 +67,13 @@ export {
   foreignReadFindingsOf,
   reportForeignFileReads,
   type ForeignReadExemption,
+} from './package-test-kinds-foreign-reads.ts';
+export { QUICK_CHECK_TEST_FILES, QUICK_CHECK_TEST_FILE_SET, } from './package-test-kinds-quick-checks.ts';
+export {
   WIDE_READ_NOTICED_MEANWHILE,
   WIDE_REPOSITORY_READ_TESTS,
   type WideRepositoryReadTest,
-} from './package-test-kinds-foreign-reads.ts';
-export { QUICK_CHECK_TEST_FILES, QUICK_CHECK_TEST_FILE_SET, } from './package-test-kinds-quick-checks.ts';
+} from './package-test-kinds-wide-repository-reads.ts';
 export {
   EXCUSE_LIST,
   excuseListOf,

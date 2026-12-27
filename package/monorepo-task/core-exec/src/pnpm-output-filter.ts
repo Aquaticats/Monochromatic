@@ -14,10 +14,10 @@
  */
 
 import {
-  lstatSync,
-  readFileSync,
-  readdirSync,
-} from 'node:fs';
+  lstat,
+  readFile,
+  readdir,
+} from 'node:fs/promises';
 import {
   dirname,
   join,
@@ -112,18 +112,20 @@ function isJsonObject(value: unknown,): value is Readonly<Record<string, unknown
 
  @example
  ```ts
- cycleManifestAt('/repo/package/a/b/package.json');
+ await cycleManifestAt('/repo/package/a/b/package.json');
  ```
  */
-function cycleManifestAt(path: string,): CyclePackageManifest {
+async function cycleManifestAt(path: string,): Promise<CyclePackageManifest> {
   try {
     /**
      Value decoded from the manifest text.
      */
-    const decoded: unknown = JSON.parse(readFileSync(
-      path,
-      'utf8',
-    ),);
+    const decoded: unknown = JSON.parse(
+      await readFile(
+        path,
+        'utf8',
+      ),
+    );
     if (!isJsonObject(decoded,))
       return {};
     /**
@@ -185,14 +187,14 @@ function isAbsentPathError(error: unknown,): boolean {
 
  @example
  ```ts
- repositoryRootAbove({ start: '/repo/package/a/b' }); // { root: '/repo' }
+ await repositoryRootAbove({ start: '/repo/package/a/b' }); // { root: '/repo' }
  ```
  */
-function repositoryRootAbove({
+async function repositoryRootAbove({
   start,
 }: {
   readonly start: string;
-},): { readonly root?: string } {
+},): Promise<{ readonly root?: string }> {
   /**
    Folder being tested for the workspace file.
    */
@@ -202,7 +204,8 @@ function repositoryRootAbove({
       /**
        File information of the workspace marker.
        */
-      const marker = lstatSync(join(
+      /* oxlint-disable-next-line eslint/no-await-in-loop -- the walk tries one ancestor at a time: the next folder is this one's parent, known only after this attempt. */
+      const marker = await lstat(join(
         state.directory,
         WORKSPACE_FILE,
       ),);
@@ -230,14 +233,14 @@ function repositoryRootAbove({
 
  @example
  ```ts
- workspaceCycleManifests();
+ await workspaceCycleManifests();
  ```
  */
-function workspaceCycleManifests(): CycleManifestLookup {
+async function workspaceCycleManifests(): Promise<CycleManifestLookup> {
   /**
    Root found above this module, absent when no workspace marker exists.
    */
-  const { root, } = repositoryRootAbove({
+  const { root, } = await repositoryRootAbove({
     start: import.meta.dirname,
   },);
   /**
@@ -249,12 +252,12 @@ function workspaceCycleManifests(): CycleManifestLookup {
   /**
    Package folders to read manifests from.
    */
-  const packageDirectories = (function packageFolders(): readonly string[] {
+  const packageDirectories = await (async function packageFolders(): Promise<readonly string[]> {
     try {
       /**
        Category folders under `package/`.
        */
-      const categories = readdirSync(
+      const categories = await readdir(
         join(
           root,
           'package',
@@ -264,14 +267,14 @@ function workspaceCycleManifests(): CycleManifestLookup {
       /**
        Package folders under each category, in category order.
        */
-      const perCategory = categories.filter(function isCategory(category,) {
+      const perCategory = await Promise.all(categories.filter(function isCategory(category,) {
         return category.isDirectory();
       },)
-        .map(function foldersIn(category,): readonly string[] {
+        .map(async function foldersIn(category,): Promise<readonly string[]> {
           /**
            Package folders under one category folder.
            */
-          const names = readdirSync(
+          const names = await readdir(
             join(
               root,
               'package',
@@ -290,7 +293,7 @@ function workspaceCycleManifests(): CycleManifestLookup {
                 entry.name,
               );
             },);
-        },);
+        },),);
       return perCategory.flat();
     }
     catch (error) {
@@ -299,37 +302,30 @@ function workspaceCycleManifests(): CycleManifestLookup {
       return [];
     }
   })();
-  for (const directory of packageDirectories) {
-    manifests.set(
+  /**
+   Manifest reads of every package folder, in parallel.
+   */
+  const entries = await Promise.all(packageDirectories.map(async function readEntry(directory,) {
+    return [
       directory,
-      cycleManifestAt(join(
+      await cycleManifestAt(join(
         directory,
         'package.json',
       ),),
+    ] as const;
+  },));
+  for (const [directory, manifest,] of entries)
+    manifests.set(
+      directory,
+      manifest,
     );
-  }
   return manifests;
 }
 
 /**
- Manifest lookup loaded from the repository that holds this module, read only when a warning is judged.
+ Manifest lookup loaded from the repository that holds this module.
  */
-let workspaceManifestsCache: CycleManifestLookup | undefined;
-
-/**
- The repository's own workspace manifests, read on first use.
-
- @returns manifest lookup keyed by absolute package folder
-
- @example
- ```ts
- workspaceManifests();
- ```
- */
-function workspaceManifests(): CycleManifestLookup {
-  workspaceManifestsCache ??= workspaceCycleManifests();
-  return workspaceManifestsCache;
-}
+const workspaceManifests = await workspaceCycleManifests();
 
 //endregion
 
@@ -448,7 +444,7 @@ function loopPassesThroughDevelopmentDependency({
  */
 export function isAllowedCycleWarning({
   line,
-  manifests = workspaceManifests(),
+  manifests = workspaceManifests,
 }: {
   readonly line: string;
   readonly manifests?: CycleManifestLookup
@@ -483,7 +479,7 @@ export function isAllowedCycleWarning({
  */
 export function filterPnpmOutput({
   output,
-  manifests = workspaceManifests(),
+  manifests = workspaceManifests,
 }: {
   readonly output: string;
   readonly manifests?: CycleManifestLookup

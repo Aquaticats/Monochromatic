@@ -32,11 +32,9 @@ import {
 import {
   importedSpecifiers,
   packageNameOfSpecifier,
-} from './import-specifiers-in-source.ts';
-import {
   trackedPackageFileSets,
   type PackageManifest,
-} from './repository-package-files.ts';
+} from '../dist/final/node/testing.mjs';
 
 //region Scan
 
