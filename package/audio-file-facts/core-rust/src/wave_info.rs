@@ -1,24 +1,23 @@
-//! Captures the header bytes read once and recovers RIFF INFO tags from a WAV header.
-//! Symphonia's WavReader reads INFO chunks into a local log and then discards that log,
+//! Walks a seekable WAV file's RIFF chunks before the probe and reads the tags Symphonia drops.
+//! Symphonia's WavReader reads LIST/INFO into a local log and then discards it,
 //! keeping only external metadata,
-//! so the package parses the captured header with Symphonia's own RIFF INFO parser.
+//! it skips the "id3 " chunk entirely.
+//! Symphonia's WavReader has no RF64 reader,
+//! so RF64 files are not read here either.
 
 /// Import the tag record type and collector.
 use crate::tags::{
     TagRecord,
     collect_tags,
 };
-/// Import read and seek traits for the media source wrapper.
+/// Import read and seek traits for the media source.
 use std::io::{
     Read,
     Seek,
     SeekFrom,
 };
-/// Import the mutex shared with the header capture.
-use std::sync::{
-    Arc,
-    Mutex,
-};
+/// Import Symphonia's byte reader for the ID3 chunk.
+use symphonia::core::io::BufReader;
 /// Import the media source trait.
 use symphonia::core::io::MediaSource;
 /// Import the well-known WAV metadata id.
@@ -30,11 +29,16 @@ use symphonia::core::meta::{
 };
 /// Import Symphonia's RIFF INFO chunk parser.
 use symphonia::default::meta::embedded::riff::parse_riff_info_chunk;
+/// Import Symphonia's RIFF ID3 chunk reader.
+use symphonia::default::meta::embedded::riff::read_riff_id3_chunk;
 
-/// Largest header prefix kept for recovering WAV tags;
-/// 1 MiB covers RIFF INFO headers under the 256 KiB tag cap.
-pub(crate) const CAPTURED_HEADER_BYTES: usize = 1024 * 1024;
-
+/// Largest tag chunk body read;
+/// 256 KiB matches the tag cap in the metadata options.
+pub(crate) const TAG_BYTES_LIMIT: usize = 256 * 1024;
+/// Most RIFF chunks the walk looks at;
+/// 1024 chunk headers of at least 8 bytes each bound the walk to a small read
+/// while still reaching tags written after the sound.
+const MAX_WAVE_CHUNKS: usize = 1024;
 /// Metadata description used for the recovered RIFF INFO revision.
 const WAVE_INFO: MetadataInfo = MetadataInfo {
     metadata: METADATA_ID_WAVE,
@@ -42,123 +46,81 @@ const WAVE_INFO: MetadataInfo = MetadataInfo {
     long_name: "Waveform Audio File Format",
 };
 
-/// A media source that records the first bytes read while forwarding every call.
-pub(crate) struct RecordingSource {
-    /// The real source below.
-    inner: Box<dyn MediaSource>,
-    /// Bytes captured from the start of the file.
-    captured: Arc<Mutex<Vec<u8>>>,
-    /// Current position in the source.
-    position: u64,
-}
-
-/// Reading and seeking the wrapped source.
-impl RecordingSource {
-    /// Wraps a source and returns the shared capture handle.
-    pub(crate) fn new(inner: Box<dyn MediaSource>) -> (RecordingSource, Arc<Mutex<Vec<u8>>>) {
-        let captured = Arc::new(Mutex::new(Vec::new()));
-        let source = RecordingSource {
-            inner,
-            captured: Arc::clone(&captured),
-            position: 0,
-        };
-        return (source, captured);
-    }
-
-    /// Copies one read into the capture.
-    fn record(
-        &self,
-        position: u64,
-        bytes: &[u8],
-    ) {
-        let start = match usize::try_from(position) {
-            Ok(value) if value < CAPTURED_HEADER_BYTES => value,
-            _ => return,
-        };
-        let end = start.saturating_add(bytes.len()).min(CAPTURED_HEADER_BYTES);
-        let Ok(mut buffer) = self.captured.lock() else {
-            return;
-        };
-        if buffer.len() < end {
-            buffer.resize(end, 0);
-        }
-        buffer[start..end].copy_from_slice(&bytes[..end - start]);
-    }
-}
-
-/// Reading through the wrapped source.
-impl Read for RecordingSource {
-    /// Reads bytes and records them before returning them.
-    fn read(
-        &mut self,
-        buf: &mut [u8],
-    ) -> std::io::Result<usize> {
-        let count = self.inner.read(buf)?;
-        self.record(self.position, &buf[..count]);
-        self.position += count as u64;
-        return Ok(count);
-    }
-}
-
-/// Seeking the wrapped source.
-impl Seek for RecordingSource {
-    /// Moves the inner source and keeps the recorded position in step.
-    fn seek(
-        &mut self,
-        position: SeekFrom,
-    ) -> std::io::Result<u64> {
-        let moved = self.inner.seek(position)?;
-        self.position = moved;
-        return Ok(moved);
-    }
-}
-
-/// Forwarding source facts to Symphonia.
-impl MediaSource for RecordingSource {
-    /// Matches the inner source.
-    fn is_seekable(&self) -> bool {
-        return self.inner.is_seekable();
-    }
-
-    /// Matches the inner source length.
-    fn byte_len(&self) -> Option<u64> {
-        return self.inner.byte_len();
-    }
-}
-
-/// Parses RIFF INFO chunks from captured header bytes and appends their tags.
-pub(crate) fn collect_captured_wave_info(
-    captured: &Arc<Mutex<Vec<u8>>>,
+/// Reads RIFF LIST/INFO and id3 chunks when the source starts as a WAV,
+/// then seeks the source back to the start.
+pub(crate) fn collect_wave_tags(
+    source: &mut dyn MediaSource,
     records: &mut Vec<TagRecord>,
 ) {
-    let Ok(bytes) = captured.lock() else {
-        return;
-    };
-    if bytes.len() < 12 || &bytes[..4] != b"RIFF" || &bytes[8..12] != b"WAVE" {
+    if !source.is_seekable() {
         return;
     }
-    let mut offset = 12;
-    while offset + 8 <= bytes.len() {
-        let chunk_id = &bytes[offset..offset + 4];
+    let _ = walk_wave_chunks(source, records);
+    let _ = source.seek(SeekFrom::Start(0));
+}
+
+/// Reads the first header and walks chunks until a broken length or the chunk bound ends it.
+fn walk_wave_chunks(
+    source: &mut dyn MediaSource,
+    records: &mut Vec<TagRecord>,
+) -> std::io::Result<()> {
+    let mut header = [0u8; 12];
+    source.read_exact(&mut header)?;
+    if &header[..4] != b"RIFF" || &header[8..12] != b"WAVE" {
+        return Ok(());
+    }
+    let file_len = source.byte_len();
+    let mut offset: u64 = 12;
+    let mut chunks_seen: usize = 0;
+    while chunks_seen < MAX_WAVE_CHUNKS {
+        chunks_seen += 1;
+        let mut chunk_header = [0u8; 8];
+        if source.read_exact(&mut chunk_header).is_err() {
+            break;
+        }
+        let chunk_id = [
+            chunk_header[0],
+            chunk_header[1],
+            chunk_header[2],
+            chunk_header[3],
+        ];
         let length = u32::from_le_bytes([
-            bytes[offset + 4],
-            bytes[offset + 5],
-            bytes[offset + 6],
-            bytes[offset + 7],
-        ]) as usize;
-        let body_start = offset + 8;
-        let Some(body_end) = body_start.checked_add(length) else {
-            return;
+            chunk_header[4],
+            chunk_header[5],
+            chunk_header[6],
+            chunk_header[7],
+        ]);
+        let Some(body_start) = offset.checked_add(8) else {
+            break;
         };
-        if body_end > bytes.len() {
-            return;
+        let Some(body_end) = body_start.checked_add(u64::from(length)) else {
+            break;
+        };
+        if let Some(end) = file_len
+            && body_end > end
+        {
+            break;
         }
-        if chunk_id == b"LIST" && length >= 4 && &bytes[body_start..body_start + 4] == b"INFO" {
-            parse_wave_info_body(&bytes[body_start + 4..body_end], records);
-            return;
+        let next_offset = body_end.saturating_add(u64::from(length & 1));
+        if (chunk_id == *b"LIST" || chunk_id == *b"id3 ") && length as usize <= TAG_BYTES_LIMIT {
+            let mut body = vec![0u8; length as usize];
+            if source.read_exact(&mut body).is_err() {
+                break;
+            }
+            if chunk_id == *b"LIST" {
+                if length >= 4 && &body[..4] == b"INFO" {
+                    parse_wave_info_body(&body[4..], records);
+                }
+            } else {
+                parse_id3_body(&body, records);
+            }
         }
-        offset = body_end + (length & 1);
+        if source.seek(SeekFrom::Start(next_offset)).is_err() {
+            break;
+        }
+        offset = next_offset;
     }
+    return Ok(());
 }
 
 /// Parses one INFO list body into tag records.
@@ -192,5 +154,18 @@ fn parse_wave_info_body(
         offset = value_end + (length & 1);
     }
     let revision = builder.build();
+    collect_tags(&revision.media.tags, false, records);
+}
+
+/// Reads one RIFF "id3 " chunk body with Symphonia's ID3v2 reader.
+fn parse_id3_body(
+    body: &[u8],
+    records: &mut Vec<TagRecord>,
+) {
+    let mut reader = BufReader::new(body);
+    let mut side_data = Vec::new();
+    let Ok(revision) = read_riff_id3_chunk(&mut reader, &mut side_data) else {
+        return;
+    };
     collect_tags(&revision.media.tags, false, records);
 }

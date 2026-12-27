@@ -2,6 +2,8 @@
 //! kept as their file key,
 //! display text and standard meaning.
 
+/// Import the raw key meaning table.
+use crate::raw_tag_meanings::raw_key_standards;
 /// Import the text cleaner and raw value writer.
 use crate::words::{
     clean_text,
@@ -67,6 +69,23 @@ pub(crate) fn collect_tags(
         }
         if raw_text.is_empty() && tag.std.is_none() {
             continue;
+        }
+        if tag.std.is_none() {
+            let meanings = raw_key_standards(&raw_key, &raw_text);
+            if !meanings.is_empty() {
+                for meaning in meanings {
+                    if records.len() >= MAX_TAG_RECORDS {
+                        return;
+                    }
+                    records.push(TagRecord {
+                        raw_key: raw_key.clone(),
+                        raw_text: raw_text.clone(),
+                        standard: Some(meaning),
+                        from_id3v1,
+                    });
+                }
+                continue;
+            }
         }
         records.push(TagRecord {
             raw_key: raw_key.clone(),

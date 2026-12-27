@@ -18,12 +18,14 @@ use std::sync::atomic::{
 /// Import the media source trait.
 use symphonia::core::io::MediaSource;
 
-/// A cursor that counts every byte read through it.
+/// A cursor that counts every byte read and every seek through it.
 pub(crate) struct CountingSource {
     /// The bytes being read.
     pub(crate) inner: Cursor<Vec<u8>>,
     /// Count of bytes read.
     pub(crate) read_bytes: Arc<AtomicUsize>,
+    /// Count of seek calls.
+    pub(crate) seek_count: Arc<AtomicUsize>,
 }
 
 /// Reading and seeking the counted cursor.
@@ -41,11 +43,12 @@ impl Read for CountingSource {
 
 /// Seeking within the counted cursor.
 impl Seek for CountingSource {
-    /// Moves the cursor and counts no bytes.
+    /// Moves the cursor and counts the seek call.
     fn seek(
         &mut self,
         position: SeekFrom,
     ) -> std::io::Result<u64> {
+        self.seek_count.fetch_add(1, Ordering::Relaxed);
         return self.inner.seek(position);
     }
 }
@@ -145,8 +148,49 @@ pub(crate) fn flac_file(
 }
 
 /// Builds a WAV file with PCM format,
-/// a RIFF INFO list and a small data chunk.
+/// a RIFF INFO list before the sound and a small data chunk.
 pub(crate) fn wav_file(infos: &[(&str, &str)]) -> Vec<u8> {
+    return wav_file_layout(infos, false, false, None);
+}
+
+/// Builds a WAV file whose RIFF INFO list follows the sound.
+pub(crate) fn wav_file_info_after_sound(infos: &[(&str, &str)]) -> Vec<u8> {
+    return wav_file_layout(infos, true, false, None);
+}
+
+/// Builds a WAV file whose INFO chunk after the sound claims more bytes than the file holds.
+pub(crate) fn wav_file_broken_info_length_after_sound(infos: &[(&str, &str)]) -> Vec<u8> {
+    return wav_file_layout(infos, true, true, None);
+}
+
+/// Builds a WAV file carrying one RIFF "id3 " chunk.
+pub(crate) fn wav_file_with_id3(id3: &[u8]) -> Vec<u8> {
+    return wav_file_layout(&[], false, false, Some(id3));
+}
+
+/// Adds one RIFF chunk with its declared length,
+/// padding an odd body to an even boundary.
+fn push_wav_chunk(
+    out: &mut Vec<u8>,
+    kind: &[u8; 4],
+    body: &[u8],
+    declared: u32,
+) {
+    out.extend_from_slice(kind);
+    out.extend_from_slice(&declared.to_le_bytes());
+    out.extend_from_slice(body);
+    if body.len() % 2 == 1 {
+        out.push(0);
+    }
+}
+
+/// Builds a WAV file from the layout flags and optional id3 chunk.
+fn wav_file_layout(
+    infos: &[(&str, &str)],
+    info_after_sound: bool,
+    broken_length: bool,
+    id3: Option<&[u8]>,
+) -> Vec<u8> {
     let mut fmt: Vec<u8> = Vec::new();
     fmt.extend_from_slice(&1u16.to_le_bytes());
     fmt.extend_from_slice(&2u16.to_le_bytes());
@@ -165,20 +209,29 @@ pub(crate) fn wav_file(infos: &[(&str, &str)]) -> Vec<u8> {
             list_body.push(0);
         }
     }
-    let data_len: u32 = 1764;
-    let total = 4 + 8 + fmt.len() + 8 + list_body.len() + 8 + data_len as usize;
+    let declared_list = if broken_length {
+        (list_body.len() + 1_000_000) as u32
+    } else {
+        list_body.len() as u32
+    };
+    let mut chunks: Vec<u8> = Vec::new();
+    push_wav_chunk(&mut chunks, b"fmt ", &fmt, fmt.len() as u32);
+    if !info_after_sound {
+        push_wav_chunk(&mut chunks, b"LIST", &list_body, declared_list);
+    }
+    if let Some(tag) = id3 {
+        push_wav_chunk(&mut chunks, b"id3 ", tag, tag.len() as u32);
+    }
+    let data = vec![0u8; 1764];
+    push_wav_chunk(&mut chunks, b"data", &data, data.len() as u32);
+    if info_after_sound {
+        push_wav_chunk(&mut chunks, b"LIST", &list_body, declared_list);
+    }
+    let total = 4 + chunks.len();
     let mut out = b"RIFF".to_vec();
     out.extend_from_slice(&(total as u32).to_le_bytes());
     out.extend_from_slice(b"WAVE");
-    out.extend_from_slice(b"fmt ");
-    out.extend_from_slice(&(fmt.len() as u32).to_le_bytes());
-    out.extend_from_slice(&fmt);
-    out.extend_from_slice(b"LIST");
-    out.extend_from_slice(&(list_body.len() as u32).to_le_bytes());
-    out.extend_from_slice(&list_body);
-    out.extend_from_slice(b"data");
-    out.extend_from_slice(&data_len.to_le_bytes());
-    out.extend_from_slice(&vec![0u8; data_len as usize]);
+    out.extend_from_slice(&chunks);
     return out;
 }
 
