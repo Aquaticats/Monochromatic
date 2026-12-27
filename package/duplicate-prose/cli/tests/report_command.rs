@@ -29,7 +29,7 @@ use monochromatic_duplicate_prose::{
     REPORT_PASSAGE_TEXT_CHARS,
     REPORT_THRESHOLD,
     RERANK_INSTRUCTED_MODEL,
-    RERANK_INSTRUCTION,
+    RERANK_INSTRUCTION_ONCE,
     RERANK_LITE_MODEL,
     SCHEMA_VERSION,
     SECOND_MODEL_THRESHOLD,
@@ -388,7 +388,13 @@ impl Fixture {
         second_text: &str,
         score: f64,
     ) {
-        self.insert_pair_score(first_text, second_text, RERANK_LITE_MODEL, "", score);
+        self.insert_pair_score(
+            first_text,
+            second_text,
+            RERANK_LITE_MODEL,
+            RERANK_INSTRUCTION_ONCE,
+            score,
+        );
     }
 
     /// Stores the instructed second-model scores of a pair.
@@ -402,7 +408,7 @@ impl Fixture {
             first_text,
             second_text,
             RERANK_INSTRUCTED_MODEL,
-            RERANK_INSTRUCTION,
+            RERANK_INSTRUCTION_ONCE,
             score,
         );
     }
@@ -431,13 +437,13 @@ impl Fixture {
             transaction
                 .execute(
                     "INSERT OR IGNORE INTO rerank_score_keys (model, instruction) VALUES (?1, ?2)",
-                    params![RERANK_LITE_MODEL, ""],
+                    params![RERANK_LITE_MODEL, RERANK_INSTRUCTION_ONCE],
                 )
                 .expect("insert the fixture lite score key");
             let score_key_id: i64 = transaction
                 .query_row(
                     "SELECT id FROM rerank_score_keys WHERE model = ?1 AND instruction = ?2",
-                    params![RERANK_LITE_MODEL, ""],
+                    params![RERANK_LITE_MODEL, RERANK_INSTRUCTION_ONCE],
                     |row| return row.get::<_, i64>(0),
                 )
                 .expect("read the fixture lite score key");

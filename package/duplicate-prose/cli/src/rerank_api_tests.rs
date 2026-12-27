@@ -189,8 +189,12 @@ fn duplicate_and_out_of_range_indexes_are_refused() {
 #[test]
 fn the_instruction_and_limits_match_the_accepted_plan() {
     assert_eq!(
-        RERANK_INSTRUCTION,
-        "Relevant means that the document states the same idea or gives the same instruction as the text, in any wording, so that one of the two could be deleted. A document that only shares the topic is not relevant.\nText: "
+        RERANK_INSTRUCTION_ONCE,
+        "Relevant means that the document says again what the text says, in any wording, so that a person who looks after both would write it only once.\nText: "
+    );
+    assert_eq!(
+        RERANK_INSTRUCTION_SAYS,
+        "Relevant means that the document says what the text says, in any wording. The document may say much more. A document that only has the same subject, or says something else about it, is not relevant.\nText: "
     );
     assert_eq!(MAX_RERANK_DOCUMENTS_PER_REQUEST, 1000);
     assert_eq!(MAX_RERANK_TOKENS_PER_REQUEST, 600_000);

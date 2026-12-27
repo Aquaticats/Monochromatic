@@ -155,8 +155,8 @@ How the models and cut-offs were chosen is in
 - `duplicate-prose places` prints every place as one JSON line.
 - `duplicate-prose embed` stores a Voyage vector for each place text in one SQLite file.
 - `duplicate-prose score` does that too,
-  then scores the ten nearest places in other files with similarity 0.5 or more with `rerank-3-lite`,
-  and pairs from 0.65 up again with `rerank-2.5` and an instruction.
+  then scores the ten nearest places in other files with similarity 0.5 or more
+  with the three steps of "The method for places".
 - `duplicate-prose check` does the same for the places a change touches and shows them.
 - `duplicate-prose report` prints the groups whose stored `rerank-2.5` average says they state the same idea.
 
@@ -165,8 +165,9 @@ How the models and cut-offs were chosen is in
 It prints how many texts or pairs have no answer yet,
 an estimated token count (one token per four Unicode characters,
 at least one per text) and the price from the model's table.
-For `rerank-2.5` it is the upper bound,
-as if every pair reached the threshold.
+For `score` each of the three steps names its pairs,
+tokens and US dollars;
+before a step's scores exist its number is an upper limit and the output says so.
 The end of a real run prints the tokens and US dollars that run spent.
 
 ## Places
@@ -359,34 +360,56 @@ Both directions of a neighbour answer are deduplicated into one unordered pair.
 
 Two places with the same text in different files are a pair without asking Voyage:
 their score is 1 (`IDENTICAL_TEXT_SCORE`),
-stored for both model rows with no request and no cost row.
+stored for both `once` model rows with no request and no cost row.
 
-Every other pair is sent to `rerank-3-lite` in both directions and averaged:
+Every other pair goes through the three steps of "The method for places":
 
 - Endpoint:
   `https://api.voyageai.com/v1/rerank`.
-- One place is `query` and the places compared with it are `documents`.
+- One place or statement is `query` and the places compared with it are `documents`.
 - `truncation` is `false`,
-  except for a place longer than the 8000 tokens Voyage's rerankers read of a query:
+  except for a query longer than the 8000 tokens Voyage's rerankers read:
   that one is asked with `true`,
   and its first part decides.
-- Each passed direction is a stored score under `rerank-3-lite` and the empty instruction.
+- A stored score is found by model,
+  instruction and the SHA-256 of the query text and document text,
+  in the direction asked.
 
-A pair whose average is 0.65 or more
-(`SECOND_MODEL_THRESHOLD`,
-from the plan) is scored again by `rerank-2.5` in both directions and averaged,
-with this text in front of the query:
+Step 3 asks `rerank-3-lite` in both directions with the `once` instruction in front of each place query:
 
 ```text
-Relevant means that the document states the same idea or gives the same instruction as the text, in any wording, so that one of the two could be deleted. A document that only shares the topic is not relevant.
+Relevant means that the document says again what the text says, in any wording, so that a person who looks after both would write it only once.
 Text: 
 ```
 
-A score is found by model,
-instruction and the SHA-256 of both texts,
-in the direction asked.
-It stays when files move and is asked again only when a text changes.
-A pair's stored directions are its two model averages,
+A pair whose higher score is 0.62 or more
+(`PLACE_RULE_FIRST_PASS_LITE_AT_LEAST` in `src/place_rule.rs`) goes on.
+
+Step 4 asks `rerank-2.5` in both directions with the same `once` instruction.
+A pair whose higher score is 0.54 or more
+(`PLACE_RULE_SECOND_PASS_AT_LEAST` in `src/place_rule.rs`) goes on.
+
+Step 5 sends each statement of the shorter place with the whole longer place,
+and each statement of the longer place with the whole shorter place,
+with `rerank-3-lite` and the `says` instruction:
+
+```text
+Relevant means that the document says what the text says, in any wording. The document may say much more. A document that only has the same subject, or says something else about it, is not relevant.
+Text: 
+```
+
+With equal word counts the place that comes first in the listing is the shorter one.
+A statement's score is stored under the SHA-256 of the statement's text and the SHA-256 of the place,
+so a place that changes in one statement is asked again only where something changed.
+One request asks one statement about all the places it must still be compared with.
+
+The rule in `src/place_rule.rs` weighs the scores with the ratio of the lengths,
+the logarithm of the shorter length and the share of common words.
+A pair is shown from result -0.25 (`PLACE_RULE_SHOW_CUTOFF` in `src/place_rule.rs`) up,
+which people see as score 1 / (1 + e^-result),
+and equal text as exactly 1.
+
+A score stays when files move and is asked again only when a text changes,
 so a resumed run asks only the directions that are still missing.
 
 Twelve requests run at once by default
@@ -426,7 +449,7 @@ with each request's cost row.
 It never scores a pair without a touched place,
 and a stored vector or score is never asked again.
 
-`rerank-2.5` reads the pairs `rerank-3-lite` gives 0.55 or more
+`rerank-2.5` reads the pairs whose higher `rerank-3-lite` score is 0.55 or more
 (`CHECK_SECOND_MODEL_THRESHOLD` in `src/check_settings.rs`,
 from the plan's "Which pairs the second model reads" section,
 lower than `score` because a check has few pairs).
@@ -470,7 +493,7 @@ and the rest is shown:
 in a repository that several people edit there is nearly always a new paragraph without a score.
 It never changes a file and exits with success however many groups it finds.
 
-The deciding score is the averaged `rerank-2.5` score with the plan's instruction.
+The deciding score is the averaged `rerank-2.5` score with the `once` instruction.
 A pair is reported from `0.72` up
 (`REPORT_THRESHOLD` in `src/report_settings.rs`,
 from the plan's "Which score decides" section);
@@ -636,14 +659,17 @@ The embedding tests cover:
 
 The scoring tests cover:
 
-- both directions are asked and averaged;
+- both directions are asked and each step uses its named cut-off on the higher score;
 - a stored score is not asked again after a file moves;
 - a changed text is asked again;
 - the same file and a configured never-compared pair are left out;
-- equal texts cost no request and leave score 1 for both models;
-- only pairs from 0.65 up reach `rerank-2.5`,
-  with the instruction in front of the query;
-- the process ended in the middle keeps its committed answers and resumes the rest;
+- equal texts cost no request and leave score 1 for both `once` models;
+- only pairs from 0.62 up reach `rerank-2.5` with the `once` instruction,
+  and only pairs from 0.54 up reach the statement step;
+- each statement is asked against the whole other place and stored by both hashes;
+- one statement asks all its other places in one request;
+- the process ended in the middle keeps its committed answers and resumes the rest,
+  including during the statement step;
 - scores returned in another order are stored by document index;
 - the cost of both models is recorded with their own prices;
 - a text without a vector is embedded by the same run,

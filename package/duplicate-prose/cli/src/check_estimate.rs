@@ -60,18 +60,18 @@ use crate::embeddings::{
 /// Import the reranker model names and endpoint contract.
 /// What:
 ///     `RERANK_LITE_MODEL`,
-///     `RERANK_INSTRUCTED_MODEL` and `RERANK_INSTRUCTION` name what is asked;
+///     `RERANK_INSTRUCTED_MODEL` and `RERANK_INSTRUCTION_ONCE` name what is asked;
 ///     their siblings are the request limits.
 /// Why:
 ///     The estimate shapes the same two model phases the real check sends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RERANK_INSTRUCTED_MODEL, RERANK_INSTRUCTION, RERANK_LITE_MODEL } from './rerank_api.ts';
+/// import { RERANK_INSTRUCTED_MODEL, RERANK_INSTRUCTION_ONCE, RERANK_LITE_MODEL } from './rerank_api.ts';
 /// ```
 use crate::rerank_api::{
     RERANK_INSTRUCTED_MODEL,
-    RERANK_INSTRUCTION,
+    RERANK_INSTRUCTION_ONCE,
     RERANK_LITE_MODEL,
 };
 /// Import the steps from the listed places to candidate pairs.
@@ -264,16 +264,28 @@ pub(crate) fn write_check_estimate<W: Write>(
         match read_store.as_ref() {
             Some(open) => {
                 let mut lookup = open.prepare_score_lookup()?;
-                plan_lite_directions(&index, pairs.as_slice(), lookup.as_mut(), RERANK_LITE_MODEL)?
+                plan_lite_directions(
+                    &index,
+                    pairs.as_slice(),
+                    lookup.as_mut(),
+                    RERANK_LITE_MODEL,
+                    RERANK_INSTRUCTION_ONCE,
+                )?
             }
-            None => plan_lite_directions(&index, pairs.as_slice(), None, RERANK_LITE_MODEL)?,
+            None => plan_lite_directions(
+                &index,
+                pairs.as_slice(),
+                None,
+                RERANK_LITE_MODEL,
+                RERANK_INSTRUCTION_ONCE,
+            )?,
         }
     };
     let lite_tasks = build_phase_tasks(
         &index,
         lite_plan.directions.as_slice(),
         RERANK_LITE_MODEL,
-        "",
+        RERANK_INSTRUCTION_ONCE,
     );
     let lite_tokens = tasks_estimated_tokens(&index, lite_tasks.as_slice());
     let lite_tokens_u64: u64 = u64::try_from(lite_tokens).map_err(|error| {
@@ -315,7 +327,7 @@ pub(crate) fn write_check_estimate<W: Write>(
         )
         .as_str(),
     )?;
-    let instructed_directions = plan_instructed_reading(
+    let instructed_plan = plan_instructed_reading(
         database_file,
         &index,
         pairs.as_slice(),
@@ -325,9 +337,9 @@ pub(crate) fn write_check_estimate<W: Write>(
     )?;
     let instructed_tasks = build_phase_tasks(
         &index,
-        instructed_directions.as_slice(),
+        instructed_plan.directions.as_slice(),
         RERANK_INSTRUCTED_MODEL,
-        RERANK_INSTRUCTION,
+        RERANK_INSTRUCTION_ONCE,
     );
     let instructed_tokens = tasks_estimated_tokens(&index, instructed_tasks.as_slice());
     let instructed_tokens_u64: u64 = u64::try_from(instructed_tokens).map_err(|error| {
@@ -340,8 +352,8 @@ pub(crate) fn write_check_estimate<W: Write>(
         output,
         "check",
         format!(
-            "rerank-2.5 is asked only for pairs whose rerank-3-lite average is {CHECK_SECOND_MODEL_THRESHOLD} or more: at most {} directions",
-            instructed_directions.len()
+            "rerank-2.5 is asked only for pairs whose higher rerank-3-lite score is {CHECK_SECOND_MODEL_THRESHOLD} or more: at most {} directions",
+            instructed_plan.directions.len()
         )
         .as_str(),
     )?;

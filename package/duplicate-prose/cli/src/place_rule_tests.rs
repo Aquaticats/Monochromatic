@@ -470,3 +470,24 @@ fn texts_with_multi_byte_letters_work() {
         "sharedWords",
     );
 }
+
+/// What:
+///     Checks the named cut-off setting holds both the rule cut-off and the people-facing score it stands for.
+/// Why:
+///     Report and check will read one setting instead of repeating -0.25 or the transformed score.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the show cut-off holds result and people score', () => { ... });
+/// ```
+#[test]
+fn the_show_cutoff_holds_the_result_and_the_people_score_it_stands_for() {
+    assert_eq!(PLACE_RULE_SHOW_CUTOFF.result, -0.25);
+    assert_close(
+        PLACE_RULE_SHOW_CUTOFF.people_score,
+        people_score_from_result(PLACE_RULE_SHOW_CUTOFF.result),
+        "cut-off",
+        "people score",
+    );
+    assert_close(people_score_from_result(0.0), 0.5, "zero", "people score");
+}

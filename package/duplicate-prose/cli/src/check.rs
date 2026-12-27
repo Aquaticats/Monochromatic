@@ -165,7 +165,7 @@ use crate::report_places::CurrentPlaces;
 /// What:
 ///     `RERANK_LITE_MODEL`,
 ///     `RERANK_INSTRUCTED_MODEL`,
-///     `RERANK_INSTRUCTION`,
+///     `RERANK_INSTRUCTION_ONCE`,
 ///     `VOYAGE_RERANK_ENDPOINT_ENV` and `VOYAGE_RERANK_URL` name the requests;
 ///     their siblings are the request limits.
 /// Why:
@@ -173,11 +173,11 @@ use crate::report_places::CurrentPlaces;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RERANK_INSTRUCTED_MODEL, RERANK_INSTRUCTION, RERANK_LITE_MODEL, VOYAGE_RERANK_ENDPOINT_ENV, VOYAGE_RERANK_URL } from './rerank_api.ts';
+/// import { RERANK_INSTRUCTION_ONCE, RERANK_INSTRUCTED_MODEL, RERANK_LITE_MODEL, VOYAGE_RERANK_ENDPOINT_ENV, VOYAGE_RERANK_URL } from './rerank_api.ts';
 /// ```
 use crate::rerank_api::{
     RERANK_INSTRUCTED_MODEL,
-    RERANK_INSTRUCTION,
+    RERANK_INSTRUCTION_ONCE,
     RERANK_LITE_MODEL,
     VOYAGE_RERANK_ENDPOINT_ENV,
     VOYAGE_RERANK_URL,
@@ -397,23 +397,35 @@ pub fn check_places<W: Write>(
         match read_store.as_ref() {
             Some(open) => {
                 let mut lookup = open.prepare_score_lookup()?;
-                plan_lite_directions(&index, pairs.as_slice(), lookup.as_mut(), RERANK_LITE_MODEL)?
+                plan_lite_directions(
+                    &index,
+                    pairs.as_slice(),
+                    lookup.as_mut(),
+                    RERANK_LITE_MODEL,
+                    RERANK_INSTRUCTION_ONCE,
+                )?
             }
-            None => plan_lite_directions(&index, pairs.as_slice(), None, RERANK_LITE_MODEL)?,
+            None => plan_lite_directions(
+                &index,
+                pairs.as_slice(),
+                None,
+                RERANK_LITE_MODEL,
+                RERANK_INSTRUCTION_ONCE,
+            )?,
         }
     };
     let lite_tasks = build_phase_tasks(
         &index,
         lite_plan.directions.as_slice(),
         RERANK_LITE_MODEL,
-        "",
+        RERANK_INSTRUCTION_ONCE,
     );
-    // `Option<Vec<...>>` holds the instructed directions planned before a runner exists when no lite task remains.
+    // `Option<Vec<(usize, usize)>>` holds the instructed directions planned before a runner exists when no lite task remains.
     let mut instructed_directions: Option<Vec<(usize, usize)>> = None;
     // `bool` records whether the second model has work even when the first model has none.
     let mut needs_instructed: bool = false;
     if lite_tasks.is_empty() {
-        let directions = plan_instructed_reading(
+        let plan = plan_instructed_reading(
             database_file.as_path(),
             &index,
             pairs.as_slice(),
@@ -421,8 +433,8 @@ pub fn check_places<W: Write>(
             "check",
             false,
         )?;
-        needs_instructed = !directions.is_empty();
-        instructed_directions = Some(directions);
+        needs_instructed = !plan.directions.is_empty();
+        instructed_directions = Some(plan.directions);
     }
     let needs_runner: bool = !lite_tasks.is_empty() || needs_instructed || !free_scores.is_empty();
     if needs_runner {
@@ -443,7 +455,7 @@ pub fn check_places<W: Write>(
         // `Option<String>` holds the first phase error until every worker and writer has stopped.
         let mut phase_error: Option<String> = None;
         if !lite_tasks.is_empty() {
-            if let Err(message) = runner.run_phase(lite_tasks, &index) {
+            if let Err(message) = runner.run_phase(lite_tasks, &index, None) {
                 phase_error = Some(message);
             }
             if phase_error.is_none()
@@ -463,7 +475,8 @@ pub fn check_places<W: Write>(
                         CHECK_SECOND_MODEL_THRESHOLD,
                         "check",
                         false,
-                    ),
+                    )
+                    .map(|plan| return plan.directions),
                 };
             match directions_result {
                 Ok(directions) => {
@@ -471,9 +484,9 @@ pub fn check_places<W: Write>(
                         &index,
                         directions.as_slice(),
                         RERANK_INSTRUCTED_MODEL,
-                        RERANK_INSTRUCTION,
+                        RERANK_INSTRUCTION_ONCE,
                     );
-                    if let Err(message) = runner.run_phase(instructed_tasks, &index) {
+                    if let Err(message) = runner.run_phase(instructed_tasks, &index, None) {
                         phase_error = Some(message);
                     }
                 }

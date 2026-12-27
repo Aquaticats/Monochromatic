@@ -111,6 +111,25 @@ pub(crate) struct LitePlan {
 }
 
 /// What:
+///     The result of checking which second-model directions are missing.
+/// Why:
+///     The real run asks only these directions,
+///     while the estimate prints how many pairs they make and whether the count is an upper limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type InstructedPlan = { directions: [number, number][]; pairsMissingInstructed: number; upperLimit: boolean };
+/// ```
+pub(crate) struct InstructedPlan {
+    /// Missing directions as query place index and document place index.
+    pub directions: Vec<(usize, usize)>,
+    /// How many qualifying pairs lack at least one second-model direction.
+    pub pairs_missing_instructed: usize,
+    /// Whether missing first-model scores made this plan an upper limit of what may be asked.
+    pub upper_limit: bool,
+}
+
+/// What:
 ///     Plans the missing first-model directions for every non-equal candidate pair.
 /// Why:
 ///     A stored direction is never asked again,
@@ -119,13 +138,14 @@ pub(crate) struct LitePlan {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function planLiteDirections(index: PlaceIndex, pairs: CandidatePair[], lookup?: ScoreLookup): LitePlan
+/// function planLiteDirections(index: PlaceIndex, pairs: CandidatePair[], lookup: ScoreLookup | undefined, liteModel: string, instruction: string): LitePlan
 /// ```
 pub(crate) fn plan_lite_directions(
     index: &PlaceIndex,
     pairs: &[CandidatePair],
     mut lookup: Option<&mut ScoreLookup<'_>>,
     lite_model: &str,
+    instruction: &str,
 ) -> Result<LitePlan, String> {
     // `Vec::new()` collects each missing (query, document) place pair.
     let mut directions: Vec<(usize, usize)> = Vec::new();
@@ -141,11 +161,11 @@ pub(crate) fn plan_lite_directions(
             continue;
         }
         let forward: Option<f64> = match lookup.as_deref_mut() {
-            Some(active) => active.score(lite_model, "", &first_hash, &second_hash)?,
+            Some(active) => active.score(lite_model, instruction, &first_hash, &second_hash)?,
             None => None,
         };
         let backward: Option<f64> = match lookup.as_deref_mut() {
-            Some(active) => active.score(lite_model, "", &second_hash, &first_hash)?,
+            Some(active) => active.score(lite_model, instruction, &second_hash, &first_hash)?,
             None => None,
         };
         if forward.is_none() || backward.is_none() {
@@ -173,68 +193,88 @@ pub(crate) fn plan_lite_directions(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function planInstructedDirections(index, pairs, liteLookup, instructedLookup, liteModel, instructedModel, instruction, threshold, includeUnknown): [number, number][]
+/// function planInstructedDirections(index, pairs, lookup, liteModel, instructedModel, instruction, threshold, includeUnknown): InstructedPlan
 /// ```
 pub(crate) fn plan_instructed_directions(
     index: &PlaceIndex,
     pairs: &[CandidatePair],
-    mut lite_lookup: Option<&mut ScoreLookup<'_>>,
-    mut instructed_lookup: Option<&mut ScoreLookup<'_>>,
+    mut lookup: Option<&mut ScoreLookup<'_>>,
     lite_model: &str,
     instructed_model: &str,
     instruction: &str,
     threshold: f64,
     include_unknown: bool,
-) -> Result<Vec<(usize, usize)>, String> {
+) -> Result<InstructedPlan, String> {
     // `Vec::new()` collects each missing second-model direction.
     let mut directions: Vec<(usize, usize)> = Vec::new();
     // `HashSet` keeps each question once: which text is asked about which other one.
     let mut planned: HashSet<([u8; 32], [u8; 32])> = HashSet::new();
+    // `usize` counts pairs that lack at least one second-model direction.
+    let mut pairs_missing_instructed: usize = 0;
+    // `bool` records whether missing first-model scores made any pair's qualification unknown.
+    let mut upper_limit: bool = false;
     for pair in pairs {
         let first_hash = index.positions[pair.first].text_sha256;
         let second_hash = index.positions[pair.second].text_sha256;
         if first_hash == second_hash {
             continue;
         }
-        let forward_lite: Option<f64> = match lite_lookup.as_deref_mut() {
-            Some(active) => active.score(lite_model, "", &first_hash, &second_hash)?,
+        let forward_lite: Option<f64> = match lookup.as_deref_mut() {
+            Some(active) => active.score(lite_model, instruction, &first_hash, &second_hash)?,
             None => None,
         };
-        let backward_lite: Option<f64> = match lite_lookup.as_deref_mut() {
-            Some(active) => active.score(lite_model, "", &second_hash, &first_hash)?,
+        let backward_lite: Option<f64> = match lookup.as_deref_mut() {
+            Some(active) => active.score(lite_model, instruction, &second_hash, &first_hash)?,
             None => None,
         };
-        let qualifies: bool = match (forward_lite, backward_lite) {
-            (Some(forward), Some(backward)) => {
-                let average: f64 = (forward + backward) / 2.0;
-                average >= threshold
-            }
-            _ => include_unknown,
+        let lite_pass: Option<bool> = match (forward_lite, backward_lite) {
+            (Some(forward), Some(backward)) => Some(forward.max(backward) >= threshold),
+            _ => None,
         };
-        if !qualifies {
+        if lite_pass == Some(false) {
             continue;
         }
-        let forward_instructed: Option<f64> = match instructed_lookup.as_deref_mut() {
+        if lite_pass.is_none() {
+            upper_limit = true;
+            if !include_unknown {
+                continue;
+            }
+        }
+        let forward_instructed: Option<f64> = match lookup.as_deref_mut() {
             Some(active) => {
                 active.score(instructed_model, instruction, &first_hash, &second_hash)?
             }
             None => None,
         };
-        let backward_instructed: Option<f64> = match instructed_lookup.as_deref_mut() {
+        let backward_instructed: Option<f64> = match lookup.as_deref_mut() {
             Some(active) => {
                 active.score(instructed_model, instruction, &second_hash, &first_hash)?
             }
             None => None,
         };
+        let mut pair_missing: bool = false;
         // The same check as for the first model: one question for each two texts.
-        if forward_instructed.is_none() && planned.insert((first_hash, second_hash)) {
-            directions.push((pair.first, pair.second));
+        if forward_instructed.is_none() {
+            pair_missing = true;
+            if planned.insert((first_hash, second_hash)) {
+                directions.push((pair.first, pair.second));
+            }
         }
-        if backward_instructed.is_none() && planned.insert((second_hash, first_hash)) {
-            directions.push((pair.second, pair.first));
+        if backward_instructed.is_none() {
+            pair_missing = true;
+            if planned.insert((second_hash, first_hash)) {
+                directions.push((pair.second, pair.first));
+            }
+        }
+        if pair_missing {
+            pairs_missing_instructed += 1;
         }
     }
-    return Ok(directions);
+    return Ok(InstructedPlan {
+        directions,
+        pairs_missing_instructed,
+        upper_limit,
+    });
 }
 
 /// What:
@@ -244,18 +284,51 @@ pub(crate) fn plan_instructed_directions(
 /// Why:
 ///     Workers need the place indexes to load the texts and build the cost row.
 ///
+/// What:
+///     Which text of the run is the query of one rerank task.
+/// Why:
+///     Steps 3 and 4 query a whole place,
+///     while step 5 queries one statement of the statement index.
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RerankTask = { model: string; instruction: string; queryPlace: number; documentPlaces: number[]; shorten: boolean };
+/// type RerankQuery = { kind: 'place'; place: number } | { kind: 'statement'; statement: number };
+/// ```
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum RerankQuery {
+    /// The query is the whole text of this place index.
+    Place(
+        /// The place index whose text is the query.
+        usize,
+    ),
+    /// The query is this statement id in the statement index.
+    Statement(
+        /// The statement id whose text is the query.
+        usize,
+    ),
+}
+
+/// What:
+///     One rerank request's model,
+///     instruction,
+///     query,
+///     query token estimate and document places.
+/// Why:
+///     Workers need the query identity and the document places to load the texts and build the cost row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RerankTask = { model: string; instruction: string; query: RerankQuery; queryTokens: number; documentPlaces: number[]; shorten: boolean };
 /// ```
 pub(crate) struct RerankTask {
     /// The reranker model name for this request.
     pub model: &'static str,
-    /// The instruction in front of the query,
-    /// empty for the first model.
+    /// The instruction in front of the query.
     pub instruction: &'static str,
-    /// Place index of the one query.
-    pub query_place: usize,
+    /// Which text the request asks about.
+    pub query: RerankQuery,
+    /// The estimated token count of the query including any instruction prefix.
+    pub query_tokens: usize,
     /// Place indexes of the documents compared with the query.
     pub document_places: Vec<usize>,
     /// Whether Voyage may read only the first part of the query,
@@ -391,7 +464,8 @@ pub(crate) fn build_phase_tasks(
             tasks.push(RerankTask {
                 model,
                 instruction,
-                query_place: query,
+                query: RerankQuery::Place(query),
+                query_tokens,
                 document_places: documents[start..end].to_vec(),
                 shorten: query_tokens > MAX_RERANK_QUERY_TOKENS,
             });
@@ -416,14 +490,13 @@ pub(crate) fn tasks_estimated_tokens(
     // `sum` adds each task's query-times-documents plus document tokens.
     let mut total: usize = 0;
     for task in tasks {
-        let query_tokens: usize = query_estimated_tokens(index, task.query_place, task.instruction);
         let document_tokens: Vec<usize> = task
             .document_places
             .iter()
             .map(|place| return index.positions[*place].estimated_tokens)
             .collect();
         total = total.saturating_add(request_estimated_tokens(
-            query_tokens,
+            task.query_tokens,
             document_tokens.as_slice(),
         ));
     }

@@ -5,21 +5,21 @@
 //! Why:
 //!     The score entry point stays short while these helpers own their own imports.
 
-/// Import the reranker model names and instruction.
+/// Import the reranker model names and instructions.
 /// What:
 ///     `RERANK_LITE_MODEL` and `RERANK_INSTRUCTED_MODEL` name the two models,
-///     and `RERANK_INSTRUCTION` is the instruction in front of the second query;
-///     their sibling `RERANK_LITE_MODEL` is used first.
+///     and `RERANK_INSTRUCTION_ONCE` is the instruction in front of both step 3 and step 4 queries;
+///     their sibling `RERANK_INSTRUCTION_SAYS` belongs to step 5.
 /// Why:
 ///     The equal-text rows and instructed direction plan need these exact keys.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RERANK_INSTRUCTION, RERANK_INSTRUCTED_MODEL, RERANK_LITE_MODEL } from './rerank_api.ts';
+/// import { RERANK_INSTRUCTION_ONCE, RERANK_INSTRUCTED_MODEL, RERANK_LITE_MODEL } from './rerank_api.ts';
 /// ```
 use crate::rerank_api::{
     RERANK_INSTRUCTED_MODEL,
-    RERANK_INSTRUCTION,
+    RERANK_INSTRUCTION_ONCE,
     RERANK_LITE_MODEL,
 };
 /// Import one directional score row.
@@ -61,11 +61,14 @@ use crate::scoring_index::{
 /// ```ts
 /// import { planInstructedDirections } from './scoring_requests.ts';
 /// ```
-use crate::scoring_requests::plan_instructed_directions;
+use crate::scoring_requests::{
+    InstructedPlan,
+    plan_instructed_directions,
+};
 /// Import the equal-text score.
 /// What:
 ///     `IDENTICAL_TEXT_SCORE` is 1;
-///     its sibling `SECOND_MODEL_THRESHOLD` is 0.65.
+///     its sibling `SECOND_MODEL_THRESHOLD` is the same 0.62 setting.
 /// Why:
 ///     Equal texts in different files get this score without asking Voyage.
 ///
@@ -148,14 +151,14 @@ pub(crate) fn identical_text_scores(hashes: &HashSet<[u8; 32]>) -> Vec<StoredSco
     for hash in hashes {
         scores.push(StoredScore {
             model: RERANK_LITE_MODEL,
-            instruction: "",
+            instruction: RERANK_INSTRUCTION_ONCE,
             query_sha256: *hash,
             document_sha256: *hash,
             score: IDENTICAL_TEXT_SCORE,
         });
         scores.push(StoredScore {
             model: RERANK_INSTRUCTED_MODEL,
-            instruction: RERANK_INSTRUCTION,
+            instruction: RERANK_INSTRUCTION_ONCE,
             query_sha256: *hash,
             document_sha256: *hash,
             score: IDENTICAL_TEXT_SCORE,
@@ -172,7 +175,7 @@ pub(crate) fn identical_text_scores(hashes: &HashSet<[u8; 32]>) -> Vec<StoredSco
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function planInstructed(storePath, index, pairs, threshold, command, includeUnknown): [number, number][]
+/// function planInstructed(storePath, index, pairs, threshold, command, includeUnknown): InstructedPlan
 /// ```
 pub(crate) fn plan_instructed_reading(
     database_file: &std::path::Path,
@@ -181,21 +184,19 @@ pub(crate) fn plan_instructed_reading(
     threshold: f64,
     command: &'static str,
     include_unknown: bool,
-) -> Result<Vec<(usize, usize)>, String> {
+) -> Result<InstructedPlan, String> {
     // `open_existing_read_only` reads committed scores without writing the file.
     let store: Option<VectorStore> = VectorStore::open_existing_read_only(database_file, command)?;
     match store.as_ref() {
         Some(open) => {
-            let mut lite_lookup = open.prepare_score_lookup()?;
-            let mut instructed_lookup = open.prepare_score_lookup()?;
+            let mut lookup = open.prepare_score_lookup()?;
             return plan_instructed_directions(
                 index,
                 pairs,
-                lite_lookup.as_mut(),
-                instructed_lookup.as_mut(),
+                lookup.as_mut(),
                 RERANK_LITE_MODEL,
                 RERANK_INSTRUCTED_MODEL,
-                RERANK_INSTRUCTION,
+                RERANK_INSTRUCTION_ONCE,
                 threshold,
                 include_unknown,
             );
@@ -205,10 +206,9 @@ pub(crate) fn plan_instructed_reading(
                 index,
                 pairs,
                 None,
-                None,
                 RERANK_LITE_MODEL,
                 RERANK_INSTRUCTED_MODEL,
-                RERANK_INSTRUCTION,
+                RERANK_INSTRUCTION_ONCE,
                 threshold,
                 include_unknown,
             );

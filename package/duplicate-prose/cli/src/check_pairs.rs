@@ -103,18 +103,18 @@ use crate::report_scores::stored_pairs;
 use crate::report_settings::REPORT_THRESHOLD;
 /// Import the reranker model names and instruction.
 /// What:
-///     `RERANK_INSTRUCTED_MODEL` and `RERANK_INSTRUCTION` name the stored score that decides;
+///     `RERANK_INSTRUCTION_ONCE` is the instruction in front of the stored score that decides;
 ///     their sibling `RERANK_LITE_MODEL` is the first model.
 /// Why:
 ///     The shown score is the averaged stored `rerank-2.5` score with the plan's instruction.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RERANK_INSTRUCTED_MODEL, RERANK_INSTRUCTION } from './rerank_api.ts';
+/// import { RERANK_INSTRUCTED_MODEL, RERANK_INSTRUCTION_ONCE } from './rerank_api.ts';
 /// ```
 use crate::rerank_api::{
     RERANK_INSTRUCTED_MODEL,
-    RERANK_INSTRUCTION,
+    RERANK_INSTRUCTION_ONCE,
 };
 /// Import the candidate pair,
 /// place index and equal-text score types.
@@ -299,13 +299,13 @@ pub(crate) fn shown_pairs(
             };
             let forward: Option<f64> = active_lookup.score(
                 RERANK_INSTRUCTED_MODEL,
-                RERANK_INSTRUCTION,
+                RERANK_INSTRUCTION_ONCE,
                 &first_hash,
                 &second_hash,
             )?;
             let backward: Option<f64> = active_lookup.score(
                 RERANK_INSTRUCTED_MODEL,
-                RERANK_INSTRUCTION,
+                RERANK_INSTRUCTION_ONCE,
                 &second_hash,
                 &first_hash,
             )?;

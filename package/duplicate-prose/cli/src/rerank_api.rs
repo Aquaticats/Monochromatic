@@ -107,17 +107,32 @@ pub const VOYAGE_RERANK_URL: &str = "https://api.voyageai.com/v1/rerank";
 pub const VOYAGE_RERANK_ENDPOINT_ENV: &str = "DUPLICATE_PROSE_VOYAGE_RERANK_ENDPOINT";
 
 /// What:
-///     The instruction the accepted plan puts in front of the query for `rerank-2.5`.
+///     The `once` instruction that steps 3 and 4 of "The method for places" put in front of a place query.
 /// Why:
-///     The plan fixes this exact text so the second model prefers two places that say the same idea
-///     and refuses places that only share a topic;
-///     the stored score keys include it.
+///     The plan quotes this exact text,
+///     a line break,
+///     `Text: ` and the place,
+///     so two places are compared by whether a person who looks after both would write the text only once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const RERANK_INSTRUCTION = 'Relevant means that the document states the same idea or gives the same instruction as the text, in any wording, so that one of the two could be deleted. A document that only shares the topic is not relevant.\nText: ';
+/// const RERANK_INSTRUCTION_ONCE = 'Relevant means that the document says again what the text says, in any wording, so that a person who looks after both would write it only once.\nText: ';
 /// ```
-pub const RERANK_INSTRUCTION: &str = "Relevant means that the document states the same idea or gives the same instruction as the text, in any wording, so that one of the two could be deleted. A document that only shares the topic is not relevant.\nText: ";
+pub const RERANK_INSTRUCTION_ONCE: &str = "Relevant means that the document says again what the text says, in any wording, so that a person who looks after both would write it only once.\nText: ";
+
+/// What:
+///     The `says` instruction that step 5 of "The method for places" puts in front of a statement query.
+/// Why:
+///     The plan quotes this exact text,
+///     a line break,
+///     `Text: ` and the statement,
+///     so a statement matches a place that says it even when the place says much more.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RERANK_INSTRUCTION_SAYS = 'Relevant means that the document says what the text says, in any wording. The document may say much more. A document that only has the same subject, or says something else about it, is not relevant.\nText: ';
+/// ```
+pub const RERANK_INSTRUCTION_SAYS: &str = "Relevant means that the document says what the text says, in any wording. The document may say much more. A document that only has the same subject, or says something else about it, is not relevant.\nText: ";
 
 /// What:
 ///     The most documents one rerank request may list.

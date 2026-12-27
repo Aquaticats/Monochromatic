@@ -109,6 +109,18 @@ mod passages;
 /// ```
 pub mod places;
 
+/// Declare the module that evaluates one place pair from stored scores.
+/// What:
+///     `pub mod place_result;` links `src/place_result.rs` into this crate as a public module.
+/// Why:
+///     Report,
+///     check and integration tests read a pair's result through this one function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './placeResult.ts';
+/// ```
+pub mod place_result;
 /// Declare the module that weighs the scores of two places into one result.
 /// What:
 ///     `pub mod place_rule;` links `src/place_rule.rs` into this crate as a public module.
@@ -205,6 +217,12 @@ mod scoring_candidates;
 /// Why:
 ///     The score command loads vectors as bytes and searches nearest neighbours through it.
 mod scoring_index;
+/// Declare the module that plans the three steps of the method for places.
+/// What:
+///     `mod scoring_plan;` links `src/scoring_plan.rs` into this crate as a private module.
+/// Why:
+///     Estimate and real score runs share one three-step phase planner.
+mod scoring_plan;
 /// Declare the module that plans missing directions and rerank request tasks.
 /// What:
 ///     `mod scoring_requests;` links `src/scoring_requests.rs` into this crate as a private module.
@@ -223,6 +241,12 @@ mod scoring_settings;
 /// Why:
 ///     Price formatting and equal-text rows live beside the score entry point.
 mod scoring_setup;
+/// Declare the module that prints the three-step score summary.
+/// What:
+///     `mod scoring_summary;` links `src/scoring_summary.rs` into this crate as a private module.
+/// Why:
+///     Estimate and real score runs print the same step lines.
+mod scoring_summary;
 /// Declare the module that runs one score worker's tasks.
 /// What:
 ///     `mod scoring_task;` links `src/scoring_task.rs` into this crate as a private module.
@@ -249,6 +273,18 @@ mod scoring_writer;
 ///     The listing calls its loader,
 /// matcher and pair validation.
 mod settings;
+/// Declare the module that holds every place's statements once in a shared index.
+/// What:
+///     `mod statement_index;` links `src/statement_index.rs` into this crate as a private module.
+/// Why:
+///     Step 5 must not copy or token-estimate one statement per pair.
+mod statement_index;
+/// Declare the module that plans and groups step 5 statement questions.
+/// What:
+///     `mod statement_plan;` links `src/statement_plan.rs` into this crate as a private module.
+/// Why:
+///     Score plans missing statement scores and groups one statement's documents into requests.
+mod statement_plan;
 /// Declare the module that cuts a place's text into statements with word counts.
 /// What:
 ///     `pub mod statements;` links `src/statements.rs` into this crate as a public module,
@@ -344,6 +380,33 @@ pub use passages::{
     Passage,
     passages_of_markdown,
 };
+/// Re-export the pair evaluation entry point and its records.
+/// What:
+///     `evaluate_place_pair` reads a pair's stored scores into its result,
+///     and `PlacePairAnswer` tells missing,
+///     equal and scored pairs apart.
+/// Why:
+///     Report,
+///     check and integration tests evaluate pairs through one function.
+pub use place_result::{
+    PlacePairAnswer,
+    PlacePairEvaluation,
+    StatementHit,
+    evaluate_stored_place_pair,
+};
+/// Re-export the place rule cut-off and people-score setting.
+/// What:
+///     `PLACE_RULE_SHOW_CUTOFF` holds both the result cut-off and the score it stands for,
+///     and `PlaceRuleShowCutoff` is its record type.
+/// Why:
+///     Report and check will compare against the same named setting.
+pub use place_rule::{
+    PLACE_RULE_FIRST_PASS_LITE_AT_LEAST,
+    PLACE_RULE_SECOND_PASS_AT_LEAST,
+    PLACE_RULE_SHOW_CUTOFF,
+    PlaceRuleShowCutoff,
+    people_score_from_result,
+};
 /// Re-export the report command entry point.
 /// What:
 ///     `pub use` exposes `report_places` from the private report module at the crate root.
@@ -382,7 +445,8 @@ pub use rerank_api::{
     MAX_RERANK_QUERY_TOKENS,
     MAX_RERANK_TOKENS_PER_REQUEST,
     RERANK_INSTRUCTED_MODEL,
-    RERANK_INSTRUCTION,
+    RERANK_INSTRUCTION_ONCE,
+    RERANK_INSTRUCTION_SAYS,
     RERANK_LITE_MODEL,
     VOYAGE_RERANK_ENDPOINT_ENV,
     VOYAGE_RERANK_URL,
@@ -518,6 +582,20 @@ mod places_speed_tests;
 #[cfg(all(test, unix))]
 #[path = "scoring_speed_tests.rs"]
 mod scoring_speed_tests;
+/// Declare the speed test of planning the statement step.
+/// What:
+///     `mod scoring_statement_speed_tests;` compiles `src/scoring_statement_speed_tests.rs` only in tests on Unix,
+///     where the helper's processor clock exists.
+/// Why:
+///     Every crate this repository builds has an automatic test of how fast its work is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // scoring-statement-speed.unit.test.ts
+/// ```
+#[cfg(all(test, unix))]
+#[path = "scoring_statement_speed_tests.rs"]
+mod scoring_statement_speed_tests;
 /// Declare the speed test of cutting a place into statements.
 /// What:
 ///     `mod statements_speed_tests;` compiles `src/statements_speed_tests.rs` only in tests on Unix,

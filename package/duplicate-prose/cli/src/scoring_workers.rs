@@ -163,6 +163,18 @@ use crate::scoring_writer::{
     StoreMessageKind,
     writer_loop,
 };
+/// Import the shared statement index for statement query tasks.
+/// What:
+///     `StatementIndex` holds each distinct statement text once;
+///     its sibling `PlaceIndex` holds whole place texts.
+/// Why:
+///     Workers borrow the statement index while sending step 5 requests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { StatementIndex } from './statementIndex.ts';
+/// ```
+use crate::statement_index::StatementIndex;
 /// Import the open SQLite store.
 /// What:
 ///     `VectorStore` owns the database connection and batch write;
@@ -284,12 +296,13 @@ impl RerankRunner {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// runPhase(tasks: RerankTask[], index: PlaceIndex): void
+    /// runPhase(tasks: RerankTask[], index: PlaceIndex, statements?: StatementIndex): void
     /// ```
     pub(crate) fn run_phase(
         &self,
         tasks: Vec<RerankTask>,
         index: &PlaceIndex,
+        statements: Option<&StatementIndex>,
     ) -> Result<(), String> {
         if tasks.is_empty() {
             return Ok(());
@@ -314,7 +327,9 @@ impl RerankRunner {
                 let key = self.key.clone();
                 handles.push(scope.spawn(move || -> Result<(), String> {
                     let client: RerankClient = RerankClient::new(endpoint, "score");
-                    return worker_loop(client, key, sender_ref, queue_ref, stop_ref, index);
+                    return worker_loop(
+                        client, key, sender_ref, queue_ref, stop_ref, index, statements,
+                    );
                 }));
             }
             for handle in handles {

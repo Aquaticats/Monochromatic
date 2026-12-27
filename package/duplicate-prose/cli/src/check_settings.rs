@@ -27,7 +27,7 @@
 pub const CHECK_DEFAULT_BASE: &str = "main";
 
 /// What:
-///     The averaged `rerank-3-lite` score from which a check asks `rerank-2.5`.
+///     The higher `rerank-3-lite` score from which a check asks `rerank-2.5`.
 /// Why:
 ///     The accepted plan's "Which pairs the second model reads" section says the first value was 0.55
 ///     and that the check looks at few places,

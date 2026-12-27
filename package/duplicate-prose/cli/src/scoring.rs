@@ -3,9 +3,7 @@
 //!     it lists places,
 //!     embeds the texts that have no vector yet,
 //!     takes each place's nearest neighbours as candidate pairs,
-//!     asks `rerank-3-lite` for missing directional scores in both directions,
-//!     averages them,
-//!     asks `rerank-2.5` with the plan's instruction for pairs from 0.65 up,
+//!     asks the three steps of "The method for places" for missing scores,
 //!     and stores every paid answer and cost row.
 //! Why:
 //!     This is the one library entry point behind `duplicate-prose score`,
@@ -47,13 +45,13 @@ use std::io::Write;
 /// Import the summary output helpers shared with embed.
 /// What:
 ///     `write_summary_line` writes one line with the command's write-failure message,
-///     and `flush_summary` flushes before paid work.
+///     and `flush_summary` flushes buffered output before paid work.
 /// Why:
 ///     Both commands' summaries behave the same when standard output is closed or full.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { flushSummary, writeSummaryLine } from './command_output.ts';
+/// import { flushSummary, writeSummaryLine } from './commandOutput.ts';
 /// ```
 use crate::command_output::{
     flush_summary,
@@ -77,24 +75,20 @@ use crate::embeddings::{
     store_missing_vectors,
     write_missing_estimate,
 };
-/// Import the rerank contract constants and settings.
+/// Import the reranker model names and endpoint contract.
 /// What:
-///     The two model names,
-///     the instruction,
-///     the rerank endpoint variable and default URL,
-///     and the shared threshold and score constants name every value the command uses.
+///     `RERANK_LITE_MODEL` and `RERANK_INSTRUCTED_MODEL` name the two models,
+///     and the rerank endpoint variable and URL name the address;
+///     their siblings are the two instructions and request limits.
 /// Why:
-///     The command reads every model name,
-///     threshold and instruction from one named place.
+///     Prices and the endpoint are looked up by these names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RERANK_INSTRUCTION, RERANK_INSTRUCTED_MODEL, RERANK_LITE_MODEL, VOYAGE_RERANK_ENDPOINT_ENV, VOYAGE_RERANK_URL } from './rerank_api.ts';
-/// import { IDENTICAL_TEXT_SCORE, SECOND_MODEL_THRESHOLD } from './scoring_settings.ts';
+/// import { RERANK_INSTRUCTED_MODEL, RERANK_LITE_MODEL, VOYAGE_RERANK_ENDPOINT_ENV, VOYAGE_RERANK_URL } from './rerankApi.ts';
 /// ```
 use crate::rerank_api::{
     RERANK_INSTRUCTED_MODEL,
-    RERANK_INSTRUCTION,
     RERANK_LITE_MODEL,
     VOYAGE_RERANK_ENDPOINT_ENV,
     VOYAGE_RERANK_URL,
@@ -108,24 +102,20 @@ use crate::rerank_api::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { StoredScore } from './rerank_store.ts';
-/// import { VectorStore, databasePath } from './vector_store.ts';
+/// import { StoredScore } from './rerankStore.ts';
+/// import { VectorStore, databasePath } from './vectorStore.ts';
 /// ```
 use crate::rerank_store::StoredScore;
-/// Import the steps from the list of places to the pairs worth comparing.
+/// Import the candidate pair search.
 /// What:
-///     `list_places` scans the repository once into a `ListedPlaces`,
-///     `texts_without_vector` finds the texts to embed,
-///     `leave_out` takes them out for an estimate,
-///     `build_place_index` loads the stored vectors;
-///     its sibling `compute_candidate_pairs` runs the nearest vector search.
+///     `compute_candidate_pairs` runs the nearest vector search and returns each unordered pair once;
+///     its sibling `compute_candidate_pairs_for_places` searches only chosen places.
 /// Why:
-///     The run embeds and compares the same list,
-///     so an edit made meanwhile cannot leave a place without a vector.
+///     Steps 3 to 5 run on the candidate pairs this search finds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { computeCandidatePairs } from './scoring_candidates.ts';
+/// import { computeCandidatePairs } from './scoringCandidates.ts';
 /// ```
 use crate::scoring_candidates::compute_candidate_pairs;
 /// Import the scoring index steps.
@@ -140,7 +130,7 @@ use crate::scoring_candidates::compute_candidate_pairs;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { buildPlaceIndex, leaveOut, listPlaces, textsWithoutVector, type ListedPlaces } from './scoring_index.ts';
+/// import { buildPlaceIndex, leaveOut, listPlaces, textsWithoutVector, type ListedPlaces } from './scoringIndex.ts';
 /// ```
 use crate::scoring_index::{
     ListedPlaces,
@@ -149,64 +139,81 @@ use crate::scoring_index::{
     list_places,
     texts_without_vector,
 };
-/// Import the direction plans and task builders.
+/// Import the three phase planners.
 /// What:
-///     `plan_lite_directions` and `plan_instructed_directions` find missing directions,
-///     `build_phase_tasks` groups them under Voyage limits,
-///     and `tasks_estimated_tokens` sums the estimate.
+///     `PhasePlan` holds one step's tasks and numbers,
+///     `plan_lite_phase`,
+///     `plan_instructed_phase` and `plan_statement_phase` build each step's plan;
+///     their siblings are the request builders.
 /// Why:
-///     The command reuses the same plans in estimate and real runs.
+///     Estimate and real run print the same three-step summary and send the planned requests.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { buildPhaseTasks, planInstructedDirections, planLiteDirections, tasksEstimatedTokens } from './scoring_requests.ts';
+/// import { planInstructedPhase, planLitePhase, planStatementPhase, type PhasePlan } from './scoringPlan.ts';
 /// ```
-use crate::scoring_requests::{
-    build_phase_tasks,
-    plan_lite_directions,
-    tasks_estimated_tokens,
+use crate::scoring_plan::{
+    PhasePlan,
+    plan_instructed_phase,
+    plan_lite_phase,
+    plan_statement_phase,
 };
-/// Import the named settings and the second model threshold.
-/// What:
-///     `IDENTICAL_TEXT_SCORE` is the score of equal texts,
-///     and `SECOND_MODEL_THRESHOLD` is named in the printed estimate.
-/// Why:
-///     The command never repeats the plan's literals.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { IDENTICAL_TEXT_SCORE, DEFAULT_REQUESTS_AT_ONCE, DEFAULT_SEARCH_THREADS, SECOND_MODEL_THRESHOLD } from './scoring_settings.ts';
-/// ```
-use crate::scoring_settings::SECOND_MODEL_THRESHOLD;
 /// Import the score setup helpers.
 /// What:
 ///     `identical_text_scores` builds free score rows,
-///     `plan_instructed_reading` finds missing second-model directions,
-///     and `price_description` formats a price line.
+///     and `price_description` formats a price line;
+///     their sibling `plan_instructed_reading` is the check command's second-model planner.
 /// Why:
 ///     The score entry point reuses these named steps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { identicalTextScores, planInstructedReading, priceDescription } from './scoring_setup.ts';
+/// import { identicalTextScores, priceDescription } from './scoringSetup.ts';
 /// ```
-use crate::scoring_setup::{
-    identical_text_scores,
-    plan_instructed_reading,
-    price_description,
+use crate::scoring_setup::identical_text_scores;
+/// Import the three-step summary writer.
+/// What:
+///     `write_score_summary` prints each step with its pair count,
+///     tokens and US dollars;
+///     its sibling is the score command's first bidder.
+/// Why:
+///     Score --estimate and the real run share one three-step summary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeScoreSummary } from './scoringSummary.ts';
+/// ```
+use crate::scoring_summary::{
+    write_score_spent_summary,
+    write_score_summary,
 };
 /// Import the runner that sends requests and stores batched answers.
 /// What:
 ///     `RerankRunner` starts the writer thread,
 ///     runs worker phases and finishes with spent totals.
 /// Why:
-///     The command drives both model phases through one writer.
+///     The command drives all three phases through one writer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RerankRunner } from './scoring_workers.ts';
+/// import { RerankRunner } from './scoringWorkers.ts';
 /// ```
 use crate::scoring_workers::RerankRunner;
+/// Import the shared statement index builder.
+/// What:
+///     `build_statement_index` cuts every place into statements once and shares equal texts;
+///     its sibling is the statement planner.
+/// Why:
+///     Step 5 must not copy a statement's text once per pair.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildStatementIndex, type StatementIndex } from './statementIndex.ts';
+/// ```
+use crate::statement_index::{
+    StatementIndex,
+    build_statement_index,
+};
 /// Import the open SQLite store and its path helper.
 /// What:
 ///     `VectorStore` opens the database read-only or for writing,
@@ -216,28 +223,24 @@ use crate::scoring_workers::RerankRunner;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { VectorStore, databasePath } from './vector_store.ts';
+/// import { VectorStore, databasePath } from './vectorStore.ts';
 /// ```
 use crate::vector_store::{
     VectorStore,
     database_path,
 };
-/// Import the Voyage price helpers and constant.
+/// Import the Voyage price helpers.
 /// What:
 ///     `price_for` returns a model's price row and `cost_us_dollars` turns tokens into dollars;
-///     `setup` names the endpoint and key readers.
+///     their sibling is the price table.
 /// Why:
-///     Estimates and stored cost rows use the same price table and conversion as embed.
+///     Estimates use the same price table and conversion as stored cost rows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { costUsDollars, priceFor } from './voyage_api.ts';
-/// import { readApiKey, readEndpoint } from './voyage_connection.ts';
+/// import { priceFor } from './voyageApi.ts';
 /// ```
-use crate::voyage_api::{
-    cost_us_dollars,
-    price_for,
-};
+use crate::voyage_api::price_for;
 /// Import the shared key and endpoint readers.
 /// What:
 ///     `read_api_key` reports both starts when the key is absent,
@@ -247,7 +250,7 @@ use crate::voyage_api::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readApiKey, readEndpoint } from './voyage_connection.ts';
+/// import { readApiKey, readEndpoint } from './voyageConnection.ts';
 /// ```
 use crate::voyage_connection::{
     read_api_key,
@@ -256,8 +259,8 @@ use crate::voyage_connection::{
 
 /// What:
 ///     Runs `duplicate-prose score`,
-///     printing the estimate,
-///     scoring missing pairs with both rerankers and storing every paid answer.
+///     printing the three-step summary,
+///     scoring missing pairs with the planned rerank requests and storing every paid answer.
 /// Why:
 ///     This is the one library entry point behind the command.
 ///
@@ -334,108 +337,26 @@ pub fn score_places<W: Write>(
             identical_hashes.insert(first_hash);
         }
     }
-    // `open_existing_read_only` gives the score lookup without writing.
-    let lite_plan = {
-        let read_store: Option<VectorStore> =
-            VectorStore::open_existing_read_only(database_file.as_path(), "score")?;
-        match read_store.as_ref() {
-            Some(open) => {
-                let mut lookup = open.prepare_score_lookup()?;
-                plan_lite_directions(&index, &pairs, lookup.as_mut(), RERANK_LITE_MODEL)?
-            }
-            None => plan_lite_directions(&index, &pairs, None, RERANK_LITE_MODEL)?,
-        }
-    };
-    let lite_tasks = build_phase_tasks(&index, &lite_plan.directions, RERANK_LITE_MODEL, "");
-    let lite_tokens = tasks_estimated_tokens(&index, &lite_tasks);
-    let lite_tokens_u64: u64 = u64::try_from(lite_tokens).map_err(|error| {
-        return format!(
-            "the estimated rerank-3-lite token count is too large: {error}; report this defect and run duplicate-prose score again"
-        );
-    })?;
-    let lite_dollars = cost_us_dollars(lite_tokens_u64, lite_price);
-    write_summary_line(
+    let statements: StatementIndex = build_statement_index(&index);
+    let lite_phase: PhasePlan = plan_lite_phase(&database_file, &index, &pairs, "score")?;
+    let instructed_summary: PhasePlan =
+        plan_instructed_phase(&database_file, &index, &pairs, true, "score")?;
+    let statement_summary: PhasePlan =
+        plan_statement_phase(&database_file, &index, &statements, &pairs, true, "score")?;
+    write_score_summary(
         output,
-        "score",
-        format!("pairs to compare: {}", pairs.len()).as_str(),
+        pairs.len(),
+        identical_pairs,
+        &lite_phase,
+        &instructed_summary,
+        &statement_summary,
+        lite_price,
+        instructed_price,
     )?;
-    write_summary_line(
-        output,
-        "score",
-        format!("pairs with equal text: {identical_pairs}").as_str(),
-    )?;
-    write_summary_line(
-        output,
-        "score",
-        format!(
-            "pairs without a rerank-3-lite score: {}",
-            lite_plan.pairs_missing_lite
-        )
-        .as_str(),
-    )?;
-    write_summary_line(
-        output,
-        "score",
-        format!("estimated rerank-3-lite tokens: {lite_tokens}").as_str(),
-    )?;
-    write_summary_line(
-        output,
-        "score",
-        format!(
-            "estimated rerank-3-lite US dollars: {lite_dollars:.8} ({})",
-            price_description(lite_price)
-        )
-        .as_str(),
-    )?;
+    flush_summary(output, "score")?;
     if estimate_only {
-        let instructed_directions = plan_instructed_reading(
-            database_file.as_path(),
-            &index,
-            &pairs,
-            SECOND_MODEL_THRESHOLD,
-            "score",
-            true,
-        )?;
-        let instructed_tasks = build_phase_tasks(
-            &index,
-            &instructed_directions,
-            RERANK_INSTRUCTED_MODEL,
-            RERANK_INSTRUCTION,
-        );
-        let instructed_tokens = tasks_estimated_tokens(&index, &instructed_tasks);
-        let instructed_tokens_u64: u64 = u64::try_from(instructed_tokens).map_err(|error| {
-            return format!(
-                "the estimated rerank-2.5 token count is too large: {error}; report this defect and run duplicate-prose score again"
-            );
-        })?;
-        let instructed_dollars = cost_us_dollars(instructed_tokens_u64, instructed_price);
-        write_summary_line(
-            output,
-            "score",
-            format!(
-                "rerank-2.5 is asked only for pairs whose rerank-3-lite average is {SECOND_MODEL_THRESHOLD} or more: at most {} directions",
-                instructed_directions.len()
-            )
-            .as_str(),
-        )?;
-        write_summary_line(
-            output,
-            "score",
-            format!("estimated rerank-2.5 tokens at most: {instructed_tokens}").as_str(),
-        )?;
-        write_summary_line(
-            output,
-            "score",
-            format!(
-                "estimated rerank-2.5 US dollars at most: {instructed_dollars:.8} ({})",
-                price_description(instructed_price)
-            )
-            .as_str(),
-        )?;
-        flush_summary(output, "score")?;
         return Ok(());
     }
-    flush_summary(output, "score")?;
     let key: String = read_api_key("score")?;
     let endpoint: String = read_endpoint("score", VOYAGE_RERANK_ENDPOINT_ENV, VOYAGE_RERANK_URL)?;
     let free_scores: Vec<StoredScore> = identical_text_scores(&identical_hashes);
@@ -444,8 +365,11 @@ pub fn score_places<W: Write>(
     if !free_scores.is_empty() {
         runner.send_free_scores(free_scores)?;
     }
+    let lite_pairs: usize = lite_phase.pairs_missing;
+    let mut instructed_pairs: usize = 0;
+    let mut statement_pairs: usize = 0;
     let mut phase_error: Option<String> = None;
-    if let Err(message) = runner.run_phase(lite_tasks, &index) {
+    if let Err(message) = runner.run_phase(lite_phase.tasks, &index, Some(&statements)) {
         phase_error = Some(message);
     }
     if phase_error.is_none()
@@ -454,23 +378,29 @@ pub fn score_places<W: Write>(
         phase_error = Some(message);
     }
     if phase_error.is_none() {
-        // Phase A's committed answers are now visible to this fresh read-only lookup.
-        match plan_instructed_reading(
-            database_file.as_path(),
-            &index,
-            &pairs,
-            SECOND_MODEL_THRESHOLD,
-            "score",
-            false,
-        ) {
-            Ok(instructed_directions) => {
-                let instructed_tasks = build_phase_tasks(
-                    &index,
-                    &instructed_directions,
-                    RERANK_INSTRUCTED_MODEL,
-                    RERANK_INSTRUCTION,
-                );
-                if let Err(message) = runner.run_phase(instructed_tasks, &index) {
+        match plan_instructed_phase(&database_file, &index, &pairs, false, "score") {
+            Ok(instructed_phase) => {
+                instructed_pairs = instructed_phase.pairs_missing;
+                if let Err(message) =
+                    runner.run_phase(instructed_phase.tasks, &index, Some(&statements))
+                {
+                    phase_error = Some(message);
+                } else if let Err(message) = runner.flush() {
+                    phase_error = Some(message);
+                }
+            }
+            Err(message) => {
+                phase_error = Some(message);
+            }
+        }
+    }
+    if phase_error.is_none() {
+        match plan_statement_phase(&database_file, &index, &statements, &pairs, false, "score") {
+            Ok(statement_phase) => {
+                statement_pairs = statement_phase.pairs_missing;
+                if let Err(message) =
+                    runner.run_phase(statement_phase.tasks, &index, Some(&statements))
+                {
                     phase_error = Some(message);
                 }
             }
@@ -484,6 +414,14 @@ pub fn score_places<W: Write>(
         return Err(message);
     }
     let totals = totals_result?;
+    write_score_spent_summary(
+        output,
+        lite_pairs,
+        instructed_pairs,
+        statement_pairs,
+        &totals.step_tokens,
+        &totals.step_us_dollars,
+    )?;
     write_summary_line(
         output,
         "score",

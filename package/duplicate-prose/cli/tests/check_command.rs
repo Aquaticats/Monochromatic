@@ -31,7 +31,7 @@ use monochromatic_duplicate_prose::{
     IGNORE_FILE_NAME,
     MINIMUM_PASSAGE_WORDS,
     RERANK_INSTRUCTED_MODEL,
-    RERANK_INSTRUCTION,
+    RERANK_INSTRUCTION_ONCE,
     RERANK_LITE_MODEL,
     SCHEMA_VERSION,
     VOYAGE_API_KEY_ENV,
@@ -1111,14 +1111,14 @@ impl Fixture {
             first_text,
             second_text,
             RERANK_LITE_MODEL,
-            "",
+            RERANK_INSTRUCTION_ONCE,
             SECOND_MODEL_THRESHOLD_FOR_SCORE,
         );
         self.insert_pair_score(
             first_text,
             second_text,
             RERANK_INSTRUCTED_MODEL,
-            RERANK_INSTRUCTION,
+            RERANK_INSTRUCTION_ONCE,
             instructed_score,
         );
     }
@@ -1638,17 +1638,20 @@ fn check_thresholds_decide_the_second_model_and_shown_pairs() {
         let query: String = request.query_text();
         let documents: Vec<String> = request.document_texts();
         if model == RERANK_LITE_MODEL {
+            let plain_lite_query: &str = query
+                .strip_prefix(RERANK_INSTRUCTION_ONCE)
+                .unwrap_or(query.as_str());
             let entries: Vec<(usize, f64)> = documents
                 .iter()
                 .enumerate()
                 .map(|(index, document)| {
-                    return (index, pair_lite(query.as_str(), document.as_str()));
+                    return (index, pair_lite(plain_lite_query, document.as_str()));
                 })
                 .collect();
             return rerank_answer(entries.as_slice());
         }
         let plain_query: &str = query
-            .strip_prefix(RERANK_INSTRUCTION)
+            .strip_prefix(RERANK_INSTRUCTION_ONCE)
             .unwrap_or(query.as_str());
         let entries: Vec<(usize, f64)> = documents
             .iter()
@@ -1674,7 +1677,7 @@ fn check_thresholds_decide_the_second_model_and_shown_pairs() {
     for request in instructed_requests.iter() {
         let query_text_value: String = request.query_text();
         let query: &str = query_text_value
-            .strip_prefix(RERANK_INSTRUCTION)
+            .strip_prefix(RERANK_INSTRUCTION_ONCE)
             .unwrap_or(query_text_value.as_str());
         let documents: Vec<String> = request.document_texts();
         assert!(

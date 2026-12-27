@@ -63,17 +63,53 @@ pub const PLACE_RULE_FIRST_PASS_LITE_AT_LEAST: f64 = 0.62;
 /// ```
 pub const PLACE_RULE_SECOND_PASS_AT_LEAST: f64 = 0.54;
 /// What:
-///     The rule result from which step 6 of "The method for places" shows a pair,
-///     copied from `doc/planning/finding-prose-that-says-the-same-thing-twice-evidence/rule-for-places.json`.
+///     The rule cut-off and the people-facing score that cut-off stands for.
 /// Why:
-///     The report compares `place_rule_result` with this cut-off,
-///     and the number belongs in one named place beside the rule it feeds.
+///     Step 6 of "The method for places" shows a pair whose result is -0.25 or more,
+///     and a person reads the same pair as the score 1 / (1 + e^-result);
+///     keeping both numbers in one setting keeps report and check from drifting apart.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const PLACE_RULE_SHOW_FROM = -0.25;
+/// type PlaceRuleShowCutoff = { result: number; peopleScore: number };
+/// const PLACE_RULE_SHOW_CUTOFF: PlaceRuleShowCutoff = { result: -0.25, peopleScore: 1 / (1 + Math.exp(0.25)) };
 /// ```
-pub const PLACE_RULE_SHOW_FROM: f64 = -0.25;
+pub struct PlaceRuleShowCutoff {
+    /// The rule result from which step 6 shows a pair.
+    pub result: f64,
+    /// The people-facing score that this result stands for.
+    pub people_score: f64,
+}
+/// What:
+///     The one named setting holding both the rule result cut-off and the people-facing score it stands for.
+/// Why:
+///     Report and check compare against the result while people read the score,
+///     so both values belong in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PLACE_RULE_SHOW_CUTOFF: PlaceRuleShowCutoff = { result: -0.25, peopleScore: 0.43782349911420193 };
+/// ```
+pub const PLACE_RULE_SHOW_CUTOFF: PlaceRuleShowCutoff = PlaceRuleShowCutoff {
+    result: -0.25,
+    people_score: 0.43782349911420193,
+};
+/// What:
+///     Turns a rule result into the number between 0 and 1 that people see.
+/// Why:
+///     A person reading a result expects a score between 0 and 1,
+///     and the logistic curve keeps its order while mapping every result into that range.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function peopleScoreFromResult(result: number): number {
+///   return 1 / (1 + Math.exp(-result));
+/// }
+/// ```
+pub fn people_score_from_result(result: f64) -> f64 {
+    // `exp(-result)` is e raised to the negative result that the logistic formula divides by.
+    return 1.0 / (1.0 + (-result).exp());
+}
 
 /// What:
 ///     The average of the `lite once` signal in

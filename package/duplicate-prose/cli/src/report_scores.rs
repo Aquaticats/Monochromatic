@@ -66,18 +66,18 @@ use crate::report_places::CurrentPlaces;
 /// Import the names under which the scores are stored.
 /// What:
 ///     `RERANK_LITE_MODEL` and `RERANK_INSTRUCTED_MODEL` name the two models,
-///     and `RERANK_INSTRUCTION` is the text in front of the second model's query.
+///     and `RERANK_INSTRUCTION_ONCE` is the text in front of the stored query.
 /// Why:
 ///     The second model's score decides,
 ///     and the first model's scores show what was compared.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RERANK_INSTRUCTED_MODEL, RERANK_INSTRUCTION, RERANK_LITE_MODEL } from './rerank_api.ts';
+/// import { RERANK_INSTRUCTED_MODEL, RERANK_INSTRUCTION_ONCE, RERANK_LITE_MODEL } from './rerank_api.ts';
 /// ```
 use crate::rerank_api::{
     RERANK_INSTRUCTED_MODEL,
-    RERANK_INSTRUCTION,
+    RERANK_INSTRUCTION_ONCE,
     RERANK_LITE_MODEL,
 };
 /// Import the score settings shared with the score command.
@@ -306,7 +306,7 @@ pub(crate) fn stored_pairs(
     let mut read_by_second: HashSet<([u8; 32], [u8; 32])> = HashSet::new();
     open.visit_average_scores(
         RERANK_INSTRUCTED_MODEL,
-        RERANK_INSTRUCTION,
+        RERANK_INSTRUCTION_ONCE,
         |first_text, second_text, average| {
             read_by_second.insert((first_text, second_text));
             let current_pairs: Vec<(usize, usize)> = places.pairs_of(&first_text, &second_text);
@@ -331,15 +331,20 @@ pub(crate) fn stored_pairs(
         },
     )?;
     let mut pairs_not_scored: usize = 0;
-    open.visit_average_scores(RERANK_LITE_MODEL, "", |first_text, second_text, average| {
-        if average >= SECOND_MODEL_THRESHOLD
-            && !read_by_second.contains(&(first_text, second_text))
-            && !places.pairs_of(&first_text, &second_text).is_empty()
-        {
-            pairs_not_scored += 1;
-        }
-    })?;
-    let compared: HashSet<[u8; 32]> = open.queries_of(RERANK_LITE_MODEL, "")?;
+    open.visit_average_scores(
+        RERANK_LITE_MODEL,
+        RERANK_INSTRUCTION_ONCE,
+        |first_text, second_text, average| {
+            if average >= SECOND_MODEL_THRESHOLD
+                && !read_by_second.contains(&(first_text, second_text))
+                && !places.pairs_of(&first_text, &second_text).is_empty()
+            {
+                pairs_not_scored += 1;
+            }
+        },
+    )?;
+    let compared: HashSet<[u8; 32]> =
+        open.queries_of(RERANK_LITE_MODEL, RERANK_INSTRUCTION_ONCE)?;
     let mut places_not_scored: usize = 0;
     for place in current.places.iter() {
         if !compared.contains(&place.text_sha256) {

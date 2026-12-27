@@ -23,6 +23,18 @@
 /// import * as scoring from './scoring.ts';
 /// ```
 use super::*;
+/// Import the once instruction the score steps store.
+/// What:
+///     `RERANK_INSTRUCTION_ONCE` is the instruction in front of both `once` queries;
+///     its sibling `RERANK_INSTRUCTION_SAYS` belongs to step 5.
+/// Why:
+///     The equal-text row test checks the exact instruction key.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RERANK_INSTRUCTION_ONCE } from './rerankApi.ts';
+/// ```
+use crate::rerank_api::RERANK_INSTRUCTION_ONCE;
 /// Import the rerank limit constants the split test names directly.
 /// What:
 ///     `MAX_RERANK_DOCUMENTS_PER_REQUEST` is 1000 and `MAX_RERANK_TOKENS_PER_REQUEST` is 600000.
@@ -95,7 +107,7 @@ use monochromatic_nearest_vectors::Vectors;
 ///     Checks the score command's named settings hold the plan's values.
 /// Why:
 ///     The method for places fixes ten neighbours and 0.5 similarity,
-///     and the plan fixes 0.65 for the second model,
+///     and the plan fixes 0.62 for the first pass and 0.54 for the second,
 ///     four search threads and twelve requests at once.
 ///
 /// In TS you'd write (pseudocode):
@@ -107,7 +119,12 @@ fn the_score_settings_match_the_accepted_plan() {
     assert_eq!(crate::scoring_settings::NEAREST_NEIGHBOURS_PER_PLACE, 10);
     assert_eq!(crate::scoring_settings::MINIMUM_CANDIDATE_SIMILARITY, 0.5);
     assert_eq!(crate::scoring_settings::DEFAULT_SEARCH_THREADS, 4);
-    assert_eq!(crate::scoring_settings::SECOND_MODEL_THRESHOLD, 0.65);
+    assert_eq!(
+        crate::scoring_settings::SECOND_MODEL_THRESHOLD,
+        crate::place_rule::PLACE_RULE_FIRST_PASS_LITE_AT_LEAST
+    );
+    assert_eq!(crate::place_rule::PLACE_RULE_FIRST_PASS_LITE_AT_LEAST, 0.62);
+    assert_eq!(crate::place_rule::PLACE_RULE_SECOND_PASS_AT_LEAST, 0.54);
     assert_eq!(crate::scoring_settings::DEFAULT_REQUESTS_AT_ONCE, 12);
     assert_eq!(crate::scoring_settings::IDENTICAL_TEXT_SCORE, 1.0);
     assert_eq!(
@@ -179,10 +196,10 @@ fn equal_texts_produce_a_score_one_row_for_both_models() {
     let rows: Vec<StoredScore> = identical_text_scores(&hashes);
     assert_eq!(rows.len(), 2);
     assert_eq!(rows[0].model, RERANK_LITE_MODEL);
-    assert_eq!(rows[0].instruction, "");
+    assert_eq!(rows[0].instruction, RERANK_INSTRUCTION_ONCE);
     assert_eq!(rows[0].score, crate::scoring_settings::IDENTICAL_TEXT_SCORE);
     assert_eq!(rows[1].model, RERANK_INSTRUCTED_MODEL);
-    assert_eq!(rows[1].instruction, RERANK_INSTRUCTION);
+    assert_eq!(rows[1].instruction, RERANK_INSTRUCTION_ONCE);
     assert_eq!(rows[1].score, crate::scoring_settings::IDENTICAL_TEXT_SCORE);
     assert_eq!(rows[0].query_sha256, [7u8; 32]);
     assert_eq!(rows[0].document_sha256, [7u8; 32]);
@@ -223,13 +240,19 @@ fn directions_group_by_query_with_model_and_instruction() {
         &index,
         &[(0, 1), (0, 2), (2, 0)],
         RERANK_INSTRUCTED_MODEL,
-        RERANK_INSTRUCTION,
+        RERANK_INSTRUCTION_ONCE,
     );
     assert_eq!(tasks.len(), 2);
-    assert_eq!(tasks[0].query_place, 0);
+    assert!(matches!(
+        tasks[0].query,
+        crate::scoring_requests::RerankQuery::Place(0)
+    ));
     assert_eq!(tasks[0].document_places, vec![1, 2]);
     assert_eq!(tasks[0].model, RERANK_INSTRUCTED_MODEL);
-    assert_eq!(tasks[0].instruction, RERANK_INSTRUCTION);
-    assert_eq!(tasks[1].query_place, 2);
+    assert_eq!(tasks[0].instruction, RERANK_INSTRUCTION_ONCE);
+    assert!(matches!(
+        tasks[1].query,
+        crate::scoring_requests::RerankQuery::Place(2)
+    ));
     assert_eq!(tasks[1].document_places, vec![0]);
 }

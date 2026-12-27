@@ -84,7 +84,7 @@ fn a_batch_stores_each_score_key_once_and_reads_its_scores_back() {
         .expect("open the fixture database for writing");
     let lite_model: &'static str = crate::rerank_api::RERANK_LITE_MODEL;
     let instructed_model: &'static str = crate::rerank_api::RERANK_INSTRUCTED_MODEL;
-    let instruction: &'static str = crate::rerank_api::RERANK_INSTRUCTION;
+    let instruction: &'static str = crate::rerank_api::RERANK_INSTRUCTION_ONCE;
     let query_hash: [u8; 32] = [3u8; 32];
     let document_hash: [u8; 32] = [4u8; 32];
     let equal_hash: [u8; 32] = [5u8; 32];
