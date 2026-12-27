@@ -62,6 +62,13 @@ An agent that a restart cut off goes on from the session file its run folder nam
   (`git-policy-speed-proved`):
   the automatic speed test of the Git wrapper.
   It is written and has not run yet.
+- `ci/push-checks-the-git-wrappers-fuzz-run-joins-the-night`:
+  the Git wrapper's fuzz run joins the nightly check.
+  It was left out for its memory on 2026-12-25,
+  hours before that was mended.
+- `ci/push-checks-the-source-navigators-container-inspections-run-at-night`
+  (`navigator-container-inspections`):
+  the source navigator's inspections that need a container run at night.
 
 Landings go through user units named `ci-landing-queue-<number>`;
 one that a restart cut off is started again.
@@ -319,8 +326,8 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
   a person's hardware or hours:
   the long fuzz runs,
   the benchmarks and the mutation campaigns have no schedule yet.
-  Two short fuzz runs are push checks (`logger-fuzz` and `toml-edit-fuzz`);
-  `git-policy-cli-fuzz` only type-checks its package.
+  Two short fuzz runs are push checks (`logger-fuzz` and `toml-edit-fuzz`),
+  and the nightly `fuzz` check runs the others that end by themselves.
 - Every start of a built command reads its own sources again,
   to notice that it is stale:
   23 files before `terminal-exec` opens a terminal,
