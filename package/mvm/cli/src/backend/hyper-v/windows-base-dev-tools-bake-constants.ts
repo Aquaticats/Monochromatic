@@ -29,25 +29,25 @@ export const WINDOWS_TOOLS_BAKE_MEMORY_GIB: number = 6;
 export const WINDOWS_TOOLS_BAKE_VCPUS: number = WINDOWS_INSTALL_VCPUS;
 
 /**
- Minutes the Windows dev-tools install script may run inside the guest.
+ Minutes the shared dev-tools install script may run inside the guest.
  */
-const WINDOWS_TOOLS_INSTALL_TIMEOUT_MINUTES = 30;
+const WINDOWS_DEV_TOOLS_INSTALL_TIMEOUT_MINUTES = 30;
 
 /**
  Longest the shared dev-tools install script may run inside the guest before the
  bake stops: the local Windows layer allows its script 30 minutes
  (`WINDOWS_DEV_TOOLS_INSTALL_TIMEOUT_MS`).
  */
-export const WINDOWS_TOOLS_INSTALL_TIMEOUT_MS: number = WINDOWS_TOOLS_INSTALL_TIMEOUT_MINUTES * MS_PER_MINUTE;
+export const WINDOWS_TOOLS_INSTALL_TIMEOUT_MS: number = WINDOWS_DEV_TOOLS_INSTALL_TIMEOUT_MINUTES * MS_PER_MINUTE;
 
 /**
- Extra time the host call that runs the install script gets past the script's own
- bound, for PowerShell Direct's session and the guest's shutdown request.
+ Minutes the host install call gets past the script's own bound.
  */
 const WINDOWS_TOOLS_INSTALL_SLACK_MINUTES = 5;
 
 /**
- Extra time the host call gets past the script's own bound, in milliseconds.
+ Extra time the host call that runs the install script gets past the script's own
+ bound, for PowerShell Direct's session and the guest's shutdown request.
  */
 const WINDOWS_TOOLS_INSTALL_SLACK_MS = WINDOWS_TOOLS_INSTALL_SLACK_MINUTES * MS_PER_MINUTE;
 

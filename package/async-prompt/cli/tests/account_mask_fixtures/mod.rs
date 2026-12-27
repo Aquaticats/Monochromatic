@@ -75,15 +75,19 @@ pub fn expected_mask(text: &str) -> String {
     let first: char = characters[0];
     let last: char = characters[characters.len() - 1];
     // What:
-    // `.len() - 2` counts every character between the kept ends.
+    // Each hidden character needs one or two UTF-16 code units.
     // Why:
-    // The token writes that count into `(xN)`.
+    // The pattern keeps whole characters at the ends and uses JavaScript string length for the middle.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const middleCount = characters.length - 2;
+    // const middleCount = characters.slice(1, -1).join('').length;
     // ```
-    let middle_count: usize = characters.len() - 2;
+    let middle_count: usize = characters[1..characters.len() - 1]
+        .iter()
+        .copied()
+        .map(char::len_utf16)
+        .sum();
     // What:
     // `format!` puts the kept ends around the star and the hidden count.
     // Why:

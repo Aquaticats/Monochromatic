@@ -78,10 +78,10 @@ import {
  @returns final base path on the host
 
  @throws Error when no lock file stands, the plain base cannot be made, or the bake fails
-
+ 
  @example
  ```ts
- await bakeWindowsBaseDevToolsOnHost({ alias: 'x13-win', folder, now: Date.now(), onLine, startedAt: Date.now() });
+ await bakeWindowsBaseDevToolsOnHost({ alias, folder, now, onLine, startedAt });
  ```
  */
 export async function bakeWindowsBaseDevToolsOnHost({

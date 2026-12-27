@@ -31,10 +31,10 @@ import { WINDOWS_TOOLS_SHUTDOWN_SECONDS, } from './windows-base-dev-tools-bake-c
  @param machineId - Hyper-V identifier of the bake machine
 
  @throws Error when the guest does not confirm its own shutdown
-
+ 
  @example
  ```ts
- await shutDownWindowsToolsBakeGuest({ alias: 'x13-win', credentialsPath, machineId });
+ await shutDownWindowsToolsBakeGuest({ alias, credentialsPath, machineId });
  ```
  */
 export async function shutDownWindowsToolsBakeGuest({
@@ -88,10 +88,10 @@ export async function shutDownWindowsToolsBakeGuest({
  @param workFolder - work folder holding the disk and the machine's files
 
  @throws Error when the finish step fails
-
+ 
  @example
  ```ts
- await finishWindowsToolsBase({ alias: 'x13-win', digest, diskPath, fileName, finalPath, machineId, now: Date.now(), onLine, recordPath, workFolder });
+ await finishWindowsToolsBase({ alias, digest, diskPath, fileName, finalPath, machineId, now, onLine, recordPath, workFolder });
  ```
  */
 export async function finishWindowsToolsBase({

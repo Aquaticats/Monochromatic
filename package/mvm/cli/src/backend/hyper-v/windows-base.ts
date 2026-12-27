@@ -84,12 +84,12 @@ const l = tagged({ tag: 'mvm', },);
  */
 async function expectedDigestOf({
   candidates,
-  lockRoot,
+  lockRoot: rootFolder,
 }: {
   readonly candidates: readonly FoundBase[];
   readonly lockRoot: string | typeof NO_LOCK_ROOT;
 },): Promise<string | typeof NO_LOCK_ROOT> {
-  if ((typeof lockRoot) === 'symbol')
+  if ((typeof rootFolder) === 'symbol')
     return NO_LOCK_ROOT;
   /**
    Newest whole plain base.
@@ -105,9 +105,10 @@ async function expectedDigestOf({
       size: plain.record
         .size,
     },
-    root: lockRoot,
+    root: rootFolder,
   },);
 }
+
 
 /**
  Answers the path of the read-only Windows Hyper-V base disk on a host that is

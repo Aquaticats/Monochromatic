@@ -68,10 +68,10 @@ async function holdAtOnce({ alias, }: { readonly alias: string; },): Promise<boo
  @param work - work that runs under the hold
 
  @returns what the work answered
-
+ 
  @example
  ```ts
- await whileHoldingHost({ alias: 'x13-win', onLine, work: async () => true });
+ await whileHoldingHost({ alias: 'win-host', onLine, work });
  ```
  */
 export async function whileHoldingHost<T>({

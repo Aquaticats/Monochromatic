@@ -396,7 +396,12 @@ await describe({
           expect(script,).toContain(release.sha256,);
         }
         expect(script,).toContain('Get-FileHash -LiteralPath $Destination -Algorithm SHA256',);
-        expect(script,).toContain(['mvm dev tools: SHA-256 mismatch for $', '{Url}: expected $', '{Sha256}, got $', '{actual}',].join('',),);
+        expect(script,).toContain([
+          'mvm dev tools: SHA-256 mismatch for $',
+          '{Url}: expected $',
+          '{Sha256}, got $',
+          '{actual}',
+        ].join('',),);
         expect(script,).toContain('function Invoke-MvmNative {',);
         expect(script,).toContain('LongPathsEnabled',);
         expect(script,).toContain('REG_DWORD',);
@@ -404,8 +409,8 @@ await describe({
         expect(script,).toContain('[Environment]::SetEnvironmentVariable(\'Path\'',);
         expect(script,).toContain('Join-Path $cargoHome \'bin\'',);
         expect(script,).toContain('RUSTUP_HOME',);
-        expect(script,).toContain(`--default-host 'x86_64-pc-windows-gnu'`,);
-        expect(script,).toContain(`--default-toolchain '${LOCK_RUST_RELEASE}'`,);
+        expect(script,).toContain("'--default-host', 'x86_64-pc-windows-gnu'",);
+        expect(script,).toContain(`'--default-toolchain', '${LOCK_RUST_RELEASE}'`,);
         expect(script,).toContain("'component', 'add'",);
         for (const component of LOCK_RUST_COMPONENTS)
           expect(script,).toContain(`'${component}'`,);

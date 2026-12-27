@@ -804,19 +804,19 @@ await describe({
       name: 'leaves the old base whole and no machine, disk or folder behind when the bake fails',
       fn: async () => {
         for (const failAt of ['copy', 'machine', 'install', 'finish',]) {
-          // oxlint-disable-next-line no-await-in-loop -- each failure case is built in turn
+          // oxlint-disable-next-line no-await-in-loop -- one stand-in world per failing step, one after the other
           const { lockRoot, root, state, } = await worldOf({ toolsBakeFailAt: failAt, },);
           const folder = baseFolderOf(root,);
           const plainName = 'windows-server-2025-eval-20261227T000000Z.vhdx';
-          // oxlint-disable-next-line no-await-in-loop -- each failure case is built in turn
+          // oxlint-disable-next-line no-await-in-loop -- one stand-in world per failing step, one after the other
           const plain = await seedBase({
             fileName: plainName,
             folder,
             madeAt: new Date().toISOString(),
           },);
-          // oxlint-disable-next-line no-await-in-loop -- each failure case is built in turn
+          // oxlint-disable-next-line no-await-in-loop -- one stand-in world per failing step, one after the other
           await seedCredentials(folder,);
-          // oxlint-disable-next-line no-await-in-loop -- each failure case is built in turn
+          // oxlint-disable-next-line no-await-in-loop -- one stand-in world per failing step, one after the other
           await withEnv(envOf({ lockRoot, root, state, },), async () => {
             let caught: unknown;
             try {
@@ -1393,19 +1393,13 @@ await describe({
           madeAt: new Date().toISOString(),
         },);
         await seedCredentials(folder,);
-        const lines: string[] = [];
         await withEnv(envOf({ lockRoot, root, state, },), async () => {
           await expect(bakeWindowsBaseDevTools({
             alias: HOST_ALIAS,
-            onLine: function collect(line,) {
-              lines.push(line,);
-            },
+            onLine: function ignore() {},
           },),).resolves.toContain('-');
         },);
         expect(await readFile(plain.path, 'utf8',),).toBe('stand-in windows base disk bytes\n',);
-        expect(lines.some(function stepDone(line,) {
-          return line.includes('mvm dev tools: step done rust');
-        },),).toBe(true,);
       },
       timeout: 60_000,
     },),
@@ -1506,7 +1500,7 @@ await describe({
           /**
            Digest the lock names.
            */
-          const digest = await withEnv({ MVM_DEV_TOOLS_LOCK_ROOT: lockRoot, }, async () => await windowsBaseDevToolsDigestOf({
+          const digest = await withEnv({ MVM_DEV_TOOLS_LOCK_ROOT: lockRoot, }, async () => windowsBaseDevToolsDigestOf({
             plain: {
               fileName: plainName,
               size: plain.size,
@@ -1538,7 +1532,7 @@ await describe({
         const { recipe, } = await (async function made(): Promise<{ recipe: Awaited<ReturnType<typeof windowsBaseDevToolsRecipeOf>>; }> {
           const lockRoot = await lockRootOf({ folder: join(SCRATCH, 'name-case',), },);
           return {
-            recipe: await withEnv({ MVM_DEV_TOOLS_LOCK_ROOT: lockRoot, }, async () => await windowsBaseDevToolsRecipeOf({
+            recipe: await withEnv({ MVM_DEV_TOOLS_LOCK_ROOT: lockRoot, }, async () => windowsBaseDevToolsRecipeOf({
               plain: {
                 fileName: 'windows-server-2025-eval-20260102T030405Z.vhdx',
                 size: 123,

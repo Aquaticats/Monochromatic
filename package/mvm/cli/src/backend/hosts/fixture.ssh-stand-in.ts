@@ -306,6 +306,7 @@ type AliasWorld = {
   readonly startFails?: string;
   readonly tasksLeftOnCutOff?: boolean;
   readonly windowsIsoSource?: string;
+  readonly windowsNativeStderr?: string;
   readonly hashDelayMs?: number;
   readonly directMode?: string;
   readonly windowsExecChunks?: readonly {
@@ -473,6 +474,7 @@ async function readWorld({
       ...(parsed.cutOffOnStart === true ? { cutOffOnStart: true, } : {}),
       ...(delayMs === undefined ? {} : { delayMs, }),
       ...((typeof parsed.windowsIsoSource) === 'string' ? { windowsIsoSource: parsed.windowsIsoSource, } : {}),
+      ...((typeof parsed.windowsNativeStderr) === 'string' ? { windowsNativeStderr: parsed.windowsNativeStderr, } : {}),
       ...((typeof parsed.hashDelayMs) === 'number' ? { hashDelayMs: parsed.hashDelayMs, } : {}),
       ...((typeof parsed.directMode) === 'string' ? { directMode: parsed.directMode, } : {}),
       ...(parsed.windowsNeverAnswers === true ? { windowsNeverAnswers: true, } : {}),
@@ -2059,20 +2061,23 @@ async function runWindowsGuestInner({
       /**
        Where the quoted progress path ends, or -1 when absent.
        */
-      const progressEnd = (function endOfProgress(): number {
-        if (progressStart === -1)
-          return -1;
-        return inner.indexOf(
-          "'",
-          progressStart + progressMarker.length,
-        );
-      })();
-      if (progressEnd > progressStart) {
+      const progressPathStart = Math.max(
+        0,
+        progressStart,
+      ) + progressMarker.length;
+      /**
+       Where the quoted progress path ends, or -1 when absent.
+       */
+      const progressEnd = inner.indexOf(
+        "'",
+        progressPathStart,
+      );
+      if (progressEnd > progressPathStart) {
         /**
          Progress file path the stand-in appends lines to.
          */
         const progressPath = inner.slice(
-          progressStart + progressMarker.length,
+          progressPathStart,
           progressEnd,
         );
         await writeFile(
@@ -2100,20 +2105,23 @@ async function runWindowsGuestInner({
     /**
      Where the digest ends after the marker, or -1 when absent.
      */
-    const digestEnd = (function endOfDigest(): number {
-      if (digestStart === -1)
-        return -1;
-      return recipeScript.indexOf(
-        "'",
-        digestStart + digestMarker.length,
-      );
-    })();
+    const digestValueStart = Math.max(
+      0,
+      digestStart,
+    ) + digestMarker.length;
+    /**
+     Where the quoted digest ends, or -1 when absent.
+     */
+    const digestEnd = recipeScript.indexOf(
+      "'",
+      digestValueStart,
+    );
     /**
      Digest text the marker names, empty when absent.
      */
-    const digest = (digestEnd > digestStart)
+    const digest = (digestEnd > digestValueStart)
       ? recipeScript.slice(
-        digestStart + digestMarker.length,
+        digestValueStart,
         digestEnd,
       )
       : '';
@@ -2133,7 +2141,7 @@ async function runWindowsGuestInner({
       recipeScript,
     );
     if (toolsWorld.toolsBakeFailAt === 'native-stderr') {
-      if (recipeScript.includes('Invoke-MvmNative',))
+      if (recipeScript.includes('function Invoke-MvmNative {',))
         return {
           status: 0,
           stderr: '',
@@ -2146,7 +2154,7 @@ async function runWindowsGuestInner({
       };
     }
     if (toolsWorld.toolsBakeFailAt === 'native-exit-3') {
-      if (recipeScript.includes('Invoke-MvmNative',))
+      if (recipeScript.includes('function Invoke-MvmNative {',))
         return {
           status: 0,
           stderr: '',
@@ -4008,6 +4016,12 @@ async function runPowerShellScript({
         ?? '',
       root: state,
     },);
+    if ((world.windowsNativeStderr === 'iso') && (!script.includes('function Invoke-MvmNative {',)))
+      return {
+        status: 1,
+        stderr: 'curl.exe: info: lookup failed\n',
+        stdout: '',
+      };
     if (await pathStands(isoPath,)) {
       return {
         status: 0,
@@ -4059,6 +4073,12 @@ async function runPowerShellScript({
         stdout: '',
       };
     }
+    if ((world.windowsNativeStderr === 'rights') && (!script.includes('function Invoke-MvmNative {',)))
+      return {
+        status: 1,
+        stderr: 'dism.exe: info: image info written to standard error\n',
+        stdout: '',
+      };
     return {
       status: 0,
       stderr: '',
@@ -4215,16 +4235,24 @@ async function runPowerShellScript({
       await writeHyperVVms({
         alias: cleanAlias,
         vms: cleanVms.filter(function kept(entry,) {
-          if (entry.folder === machineFolder)
-            return false;
           /**
-           Whether the entry lies below the machine folder with either separator.
+           Whether the entry is the machine folder itself.
            */
-          const insideFolder = entry.folder
-            .startsWith(`${machineFolder  }/`,)
-            || entry.folder
-              .startsWith(`${machineFolder  }\\`,);
-          return !insideFolder;
+          const same = entry.folder === machineFolder;
+          /**
+           Folder of the entry, read once for its prefix checks.
+           */
+          const { folder, } = entry;
+          /**
+           Whether the entry stands below the machine folder.
+           */
+          const below = [
+            `${machineFolder}/`,
+            `${machineFolder}\\`,
+          ].some(function prefixOf(prefix,) {
+            return folder.startsWith(prefix,);
+          },);
+          return !(same || below);
         },),
       },);
     }
@@ -4750,6 +4778,21 @@ async function runPowerShellScript({
     };
   }
   if (script.includes('# mvm-windows-credentials',)) {
+    /**
+     Alias world this call runs in.
+     */
+    const credentialsWorld = await readWorld({
+      alias: process.env
+        .MVM_FAKE_HOST_ALIAS
+        ?? '',
+      root: state,
+    },);
+    if ((credentialsWorld.windowsNativeStderr === 'credentials') && (!script.includes('function Invoke-MvmNative {',)))
+      return {
+        status: 1,
+        stderr: 'icacls.exe: info: access rule written to standard error\n',
+        stdout: '',
+      };
     /**
      Password the caller handed on standard input.
      */

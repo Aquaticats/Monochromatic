@@ -138,7 +138,7 @@ so an edit counts at once.
     {
       "name": "claude-yolo",
       "when": "^claude(?:\\s|$)",
-      "rewrite": { "replace": "\\s--yolo(\\s|$)", "with": " --dangerously-skip-permissions$1" },
+      "rewrite": { "replace": "\\s--yolo(\\s|$)", "with": " --dangerously-skip-permissions${match[1]}" },
     },
   ],
 }
@@ -214,10 +214,7 @@ The recording shows `before-enter info` with one rule file in the invented home:
   so that one key runs it and nobody has to type it.
 - `rewrite`:
   `replace` is a pattern,
-  and `with` is the text to put there,
-  with `$1` or `${name}` for what a group caught,
-  `${len:name}` for how many Unicode characters (scalar values) it caught (`0` when it took no part),
-  and `$$` for a plain dollar sign.
+  and `with` is the [template](#rewrite-templates) to fill for each match.
 - `env`:
   variables for this command only.
   `{ "NAME": "value" }` sets one and `{ "NAME": null }` takes one away.
@@ -234,8 +231,43 @@ The recording shows `before-enter info` with one rule file in the invented home:
 Patterns are those of the Rust `regex` library,
 which has no look-around and no backreferences.
 `not` and named rules cover most of what look-around is used for.
+Every capture name in a pattern must also be a JavaScript identifier.
+This applies even to unused groups and conditions.
+Rename groups such as `word.length`,
+`match[1]` or the reserved word `class` before using them.
 End a pattern with `(?:\s|$)` and not with `\b`,
 because `^npm\b` also matches `npm-run-all`.
+
+### Rewrite templates
+
+`before-enter` and `async-prompt` share a JavaScript-style template syntax.
+For `^echo (?<word>.+)$` matching `echo cat`,
+these are the substitutions in `rewrite.with`.
+
+- `${word}` and `${match[1]}` give `cat`.
+  Named groups also have numbers in the order their opening parentheses appear.
+- `${match[0]}` gives the whole match,
+  `echo cat`.
+- `${word.length}` and `${match[1].length}` give `3`.
+  Length counts UTF-16 code units as in JavaScript,
+  so `🐈` counts as `2`.
+- `$$` gives a dollar sign.
+  Use `$${HOME}` to pass `${HOME}` through to the shell.
+
+An optional group that did not participate gives empty text and length `0`.
+An unknown group or unsupported expression turns the rule off.
+Check the message in `before-enter info`.
+The templates do not run JavaScript.
+The index in `${match[1]}` selects a capture directly.
+Arrays,
+spread and `Intl.Segmenter` are unsupported.
+
+When updating older rules,
+change `$word` to `${word}`,
+`$1` or `${1}` to `${match[1]}`,
+and `${len:word}` or `${len:1}` to `${word.length}` or `${match[1].length}`.
+The old length counted Unicode scalar values,
+so `🐈` used to count as `1`.
 
 ### A warning as a notification
 

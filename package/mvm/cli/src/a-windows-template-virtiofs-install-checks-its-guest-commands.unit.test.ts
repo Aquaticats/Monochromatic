@@ -347,7 +347,8 @@ await describe({
         const winfsp = commands.find(function installsWinfsp(command,) {
           return command.includes('winfsp.msi',);
         },);
-        expect(winfsp,).toContain('-Wait -PassThru',);
+        expect(winfsp,).toContain('-PassThru',);
+        expect(winfsp,).toContain('$null = $p.Handle',);
         expect(winfsp,).toContain('exit $p.ExitCode',);
         /**
          The command that installs the VirtIO guest tools.
@@ -355,7 +356,8 @@ await describe({
         const guestTools = commands.find(function installsGuestTools(command,) {
           return command.includes('virtio-win-gt-x64.msi',);
         },);
-        expect(guestTools,).toContain('-Wait -PassThru',);
+        expect(guestTools,).toContain('-PassThru',);
+        expect(guestTools,).toContain('$null = $p.Handle',);
         expect(guestTools,).toContain('exit $p.ExitCode',);
         expect(guestTools,).toContain('else { exit 1 }',);
         /**

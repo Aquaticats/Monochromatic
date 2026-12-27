@@ -37,7 +37,7 @@
       "rewrite": {
         "value": "account",
         "replace": "^(?<first>.)(?<middle>.+)(?<last>.)$",
-        "with": "${first}*(x${len:middle})${last}"
+        "with": "${first}*(x${middle.length})${last}"
       }
     },
     "bun": {
@@ -133,7 +133,7 @@
       "run": ["zig", "version"],
       "rewrite": {
         "replace": "^(\\S+)[\\s\\S]*$",
-        "with": "zig $1"
+        "with": "zig ${match[1]}"
       }
     }
   }

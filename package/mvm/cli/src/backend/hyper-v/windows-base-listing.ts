@@ -41,10 +41,10 @@ export const NO_FOUND_BASE: unique symbol = Symbol('no whole Hyper-V Windows bas
  @param bases - bases found on the host
 
  @returns whole bases, newest first
-
+ 
  @example
  ```ts
- newestWholeFirst([]); // []
+ newestWholeFirst(bases);
  ```
  */
 export function newestWholeFirst(bases: readonly FoundBase[],): readonly FoundBase[] {
@@ -78,10 +78,10 @@ export function newestWholeFirst(bases: readonly FoundBase[],): readonly FoundBa
  @param candidates - whole bases, newest first
 
  @returns newest plain base, or {@link NO_PLAIN_BASE}
-
+ 
  @example
  ```ts
- newestPlainOf([]); // NO_PLAIN_BASE
+ newestPlainOf(bases);
  ```
  */
 export function newestPlainOf(candidates: readonly FoundBase[],): FoundBase | typeof NO_PLAIN_BASE {
@@ -131,10 +131,10 @@ export async function listWindowsBaseCandidates({
  @param path - path to take the last part of
 
  @returns last path part
-
+ 
  @example
  ```ts
- fileNameOf('C:\\b\\windows.vhdx'); // 'windows.vhdx'
+ fileNameOf('C:\\b\\base.vhdx');
  ```
  */
 export function fileNameOf(path: string,): string {
@@ -155,10 +155,10 @@ export function fileNameOf(path: string,): string {
  @param expected - digest this checkout bakes, or the sentinel
 
  @returns the base to use, when any stands
-
+ 
  @example
  ```ts
- baseForUse({ candidates: [], expected: NO_LOCK_ROOT }); // NO_FOUND_BASE
+ baseForUse({ candidates, expected });
  ```
  */
 export function baseForUse({
@@ -210,7 +210,7 @@ function madeAtMilliseconds(record: HyperVBaseRecord,): number {
  @param record - base's record
 
  @returns whether the base is fresh
-
+ 
  @example
  ```ts
  baseFresh({ now: Date.now(), record });
@@ -239,10 +239,10 @@ export function baseFresh({
  @param record - base's record
 
  @throws Error when the base has run out
-
+ 
  @example
  ```ts
- refuseRanOutBase({ alias: 'x13-win', now: Date.now(), record });
+ refuseRanOutBase({ alias: 'win-host', now: Date.now(), record });
  ```
  */
 export function refuseRanOutBase({

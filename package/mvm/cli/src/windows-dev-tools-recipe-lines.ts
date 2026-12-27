@@ -46,9 +46,12 @@ function vcRuntimeLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
     },),
     String.raw`$vcOut = Join-Path $Workspace 'vc-redist.out'`,
     String.raw`$vcErr = Join-Path $Workspace 'vc-redist.err'`,
-    String.raw`$vcInstall = Start-Process -FilePath $archive -ArgumentList '/install', '/quiet', '/norestart' -RedirectStandardOutput $vcOut -RedirectStandardError $vcErr -Wait -PassThru -WindowStyle Hidden`,
+    String.raw`$vcInstall = Start-Process -FilePath $archive -ArgumentList '/install', '/quiet', '/norestart' -RedirectStandardOutput $vcOut -RedirectStandardError $vcErr -PassThru -WindowStyle Hidden`,
+    '$null = $vcInstall.Handle',
+    '$vcInstall.WaitForExit()',
     'if (Test-Path -LiteralPath $vcOut) { Get-Content -LiteralPath $vcOut | ForEach-Object { Write-Output ([string]$_) }; Remove-Item -LiteralPath $vcOut -Force -ErrorAction SilentlyContinue }',
     'if (Test-Path -LiteralPath $vcErr) { Get-Content -LiteralPath $vcErr | ForEach-Object { Write-Output ([string]$_) }; Remove-Item -LiteralPath $vcErr -Force -ErrorAction SilentlyContinue }',
+    'if ($null -eq $vcInstall.ExitCode) { throw \'Windows gave no exit code for vc-redist\' }',
     'if (($vcInstall.ExitCode -ne 0) -and ($vcInstall.ExitCode -ne 3010)) { throw ("mvm dev tools: step vc-redist failed with exit code " + $vcInstall.ExitCode) }',
     doneStepLineOf('vc-redist',),
   ];
