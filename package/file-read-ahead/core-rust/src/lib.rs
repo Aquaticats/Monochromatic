@@ -315,7 +315,7 @@ impl HeldFile {
         let mut held = self.handle.shared.lock();
         held.stop = true;
         // What: `Some` says there is a value: why no more can be read.
-        held.spent = Some(held_pieces::Why {
+        held.spent = Some(drive::Why {
             kind: ErrorKind::Other,
             // What: `to_owned` copies the fixed text into a string of its own.
             words: "the file was let go".to_owned(),
