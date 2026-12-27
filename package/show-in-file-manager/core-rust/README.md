@@ -91,7 +91,24 @@ It stays as it was:
 it is already the system's selection call and shorter than reaching
 `NSWorkspace`'s `activateFileViewerSelectingURLs` through the Objective-C runtime.
 The crate waits for `open` to end and answers `Shown::Selected` only on a zero exit status;
-any other status or a missing `open` is `ShowError::CouldNotStart`.
+any other status answers `ShowError::CouldNotStart` with the exit status and what `open` printed on its error output,
+and a missing `open` answers `ShowError::CouldNotStart` with the start error.
+
+On macOS 15.8.5 on `nscloud-macos-sequoia-arm64-6x14` (run 52062821630),
+`open -R` answered `Shown::Selected` and Finder selected exactly the song for an ordinary name,
+a space,
+a comma,
+`#`,
+`%`,
+an accented letter,
+Japanese letters and a name starting with a hyphen.
+On a FAT volume made with `hdiutil create -fs MS-DOS`,
+`read_dir` gave the song name decomposed (`Track u\u{308}.flac`),
+and `open -R` with that path answered `Shown::Selected` and Finder selected that song;
+no retry with a composed name was needed.
+A file that is gone and a folder that is gone answered `ShowError::CouldNotStart`
+with `open`'s exit status and its complaint that the path does not exist,
+never `Shown::Selected`.
 
 ## Windows
 
@@ -129,6 +146,14 @@ and,
 on an interactive desktop,
 ask a PowerShell process of their own which item Explorer selected
 after opening the folder with and without another Explorer window open.
+The macOS tests run only when `GITHUB_ACTIONS` is `true`,
+because a Finder window or a permission question must never appear on a person's Mac;
+otherwise the test prints that it was left out and returns.
+On a runner they call the public function for every naming case,
+ask Finder through `osascript` which files it selected and compare each selected path with the song
+by device and inode,
+make a FAT disk image with `hdiutil create -fs MS-DOS` and call the path `read_dir` gives on it,
+and check that a gone file and a gone folder answer `ShowError::CouldNotStart`.
 
 ## Speed
 
