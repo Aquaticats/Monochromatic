@@ -6766,8 +6766,9 @@ What this means in the player (**Written by Claude**):
   No answer gives such a file away,
   so its entry on the list names what the file says of itself.
   The first is FLAC with 32 bits per sample:
-  Symphonia 0.6.1 loses the top bit where it puts two channels together,
-  and loud samples come out wrong by full scale
+  Symphonia 0.6.1 has one bit too few where it puts two channels together,
+  and loud samples come out wrong by up to full scale
+  ([the proof](../../../doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md))
   (added 2026-12-26,
   **Written by Claude**).
 - Each entry has a test with an invented file that Symphonia must refuse.
