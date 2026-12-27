@@ -1697,8 +1697,10 @@ publishing it must not install a `pants` command.
 
 Which shells find it differs on a development computer.
 chromapm's shell hook composes `PATH` with the folders in the declared order after `cd`.
-The shell activation files that `file-enforcer` writes (`.cache/path.bash`,
-`.cache/path.fish`) append a folder only when it is absent,
+The shell activation files that `file-enforcer` used to write (`.cache/path.bash`,
+`.cache/path.fish`) are left as they were in an existing checkout and are no longer generated;
+where a shell still sources one,
+it appends a folder only when it is absent,
 so a shell whose `PATH` already holds `.cache/chromapm-bin` gets this folder behind it and keeps running Pants directly.
 It finds the guard once it starts from a `PATH` without the checkout's folders,
 as a new login does.
