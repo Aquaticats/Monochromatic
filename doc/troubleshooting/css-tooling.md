@@ -267,7 +267,7 @@ Motivation:
 dissatisfaction with postcss
 (unguarded `process.env` reach-in forcing a browser shim,
 stringly-typed at-rule params,
-mutable OO AST,
+2013-era mutable OO AST,
 dated dependency posture).
 Every candidate was probed empirically on the same corpus
 (`@mixin` bodies mixing declarations with relaxed and `&` nesting,
