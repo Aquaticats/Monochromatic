@@ -25,8 +25,7 @@ impl Controller {
         let finished = self.music_folder_start.look_finished.clone();
         let look_root: PathBuf = root_path.clone();
         let abandoned: Arc<std::sync::atomic::AtomicBool> =
-            Arc::new(std::sync::atomic::AtomicBool::new(false));
-        self.music_folder_start.look_abandoned = Arc::clone(&abandoned);
+            Arc::clone(&self.music_folder_start.left_behind);
         // A cache that is awake is fed by this walk, so that it needs none of its own.
         let private: Option<wake::PrivateListing> = if self.peaks.is_asleep() {
             None

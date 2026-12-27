@@ -241,7 +241,7 @@ impl Controller {
         let cache = self.peaks.clone();
         let wake: Thread = thread::current();
         let abandoned: Arc<std::sync::atomic::AtomicBool> =
-            Arc::clone(&self.music_folder_start.wake_abandoned);
+            Arc::clone(&self.music_folder_start.left_behind);
         // `move || { ... }` is an arrow function that takes ownership of what it uses, run on a new thread.
         let _detached = thread::spawn(move || {
             let mut listing = PrivateListing::new(cache, root.clone(), abandoned);

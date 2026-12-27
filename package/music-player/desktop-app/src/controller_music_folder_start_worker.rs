@@ -58,9 +58,6 @@ impl Controller {
     /// releaseWorker(): MusicFolderLibrary | undefined
     /// ```
     pub(crate) fn release_worker(&mut self) -> Option<MusicFolderLibrary> {
-        self.music_folder_start
-            .look_abandoned
-            .store(true, std::sync::atomic::Ordering::Release);
         self.music_folder_start.look = None;
         // `take()` moves the handle out and leaves nothing behind.
         return self.music_folder_start.library.take();
