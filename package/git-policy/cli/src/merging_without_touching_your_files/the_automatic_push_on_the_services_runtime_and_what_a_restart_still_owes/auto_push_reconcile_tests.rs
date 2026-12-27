@@ -122,9 +122,8 @@ const INSTALL_MARK_WAIT_TEST_MINIMUM: Duration = Duration::from_millis(125);
 /// How long a control holds the install mark before releasing it for a waiting fast-forward.
 const INSTALL_MARK_RELEASE_DELAY: Duration = Duration::from_millis(120);
 
-/// A fast-forward's move that first runs the command settling a dead saved merge while the fast-forward
-/// stands between its record and its move,
-/// then moves the branch as the shipped step does.
+/// A fast-forward's move that moves the branch as the shipped step does,
+/// then runs the command settling a dead saved merge while the fast-forward still holds its record and its mark.
 struct CheckingWhileMarked {
     /// The worktree whose Git directory holds the records and mark.
     local: PathBuf,
@@ -166,6 +165,9 @@ impl crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_
                 common_dir: self.git_dir.clone(),
                 git_dir: self.git_dir.clone(),
             };
+            let moved = crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::SHIPPED_MOVE
+                .move_branch(git_ref, branch_ref, local, merge_oid)
+                .await;
             let mut out: Vec<u8> = Vec::new();
             let recovered = crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_records::recover_interrupted_merges_awaiting(&place, self.git_dir.as_path(), &mut out).await;
             let observed: (bool, bool, bool) = (
@@ -176,9 +178,7 @@ impl crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_
             if let Ok(mut slot) = self.seen.lock() {
                 *slot = Some(observed);
             }
-            return crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::SHIPPED_MOVE
-                .move_branch(git_ref, branch_ref, local, merge_oid)
-                .await;
+            return moved;
         });
     }
 }
