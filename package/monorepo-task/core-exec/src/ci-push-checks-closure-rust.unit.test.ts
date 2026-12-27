@@ -391,11 +391,12 @@ await describe({
               return `package/p-${String(at,)}/core`;
             },)
               .join(' ',);
+            /**
+             The work one shard ends in the shorter time, beside its setup.
+             */
+            const workOfAShortShard = CLOSURE_SHORT_SHARD_TARGET_MILLISECONDS - CLOSURE_MEASURED_SETUP_MILLISECONDS;
             expect(count * CLOSURE_MEASURED_PACKAGE_MILLISECONDS,)
-              .toBeGreaterThan(
-                CLOSURE_SHARDS_WHILE_MACHINES_ARE_FREE
-                  * (CLOSURE_SHORT_SHARD_TARGET_MILLISECONDS - CLOSURE_MEASURED_SETUP_MILLISECONDS),
-              );
+              .toBeGreaterThan(CLOSURE_SHARDS_WHILE_MACHINES_ARE_FREE * workOfAShortShard,);
             expect(closureShardCountOf({ packages, },),).toBe(CLOSURE_SHARDS_WHILE_MACHINES_ARE_FREE,);
           },
         },),
