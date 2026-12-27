@@ -83,6 +83,20 @@ pub fn hook_text(shell: Shell) -> &'static str {
 }
 
 /// What:
+/// The signs that end a text between single quotes in PowerShell.
+/// Why:
+/// The typographic ones count there as much as the plain one.
+/// A value with one of them would end early,
+/// and what follows it would run as a command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SINGLE_QUOTES_OF_POWERSHELL = ["'", '\u2018', '\u2019', '\u201a', '\u201b'];
+/// ```
+const SINGLE_QUOTES_OF_POWERSHELL: [char; 5] =
+    ['\'', '\u{2018}', '\u{2019}', '\u{201a}', '\u{201b}'];
+
+/// What:
 /// One text as a single-quoted shell word.
 /// Why:
 /// Values with spaces,
@@ -115,7 +129,20 @@ pub fn quote(
             format!("'{escaped}'")
         }
         Shell::Pwsh => {
-            let escaped: String = text.replace('\'', "''");
+            let mut escaped: String = String::with_capacity(text.len());
+            for sign in text.chars() {
+                escaped.push(sign);
+                // What: a single quote of any kind is written twice.
+                // Why: PowerShell reads two of them as one that belongs to the text.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (SINGLE_QUOTES_OF_POWERSHELL.includes(sign)) escaped += sign;
+                // ```
+                if SINGLE_QUOTES_OF_POWERSHELL.contains(&sign) {
+                    escaped.push(sign);
+                }
+            }
             format!("'{escaped}'")
         }
     };

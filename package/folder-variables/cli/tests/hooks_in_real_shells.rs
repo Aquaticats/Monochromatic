@@ -100,7 +100,8 @@ fn a_variable_the_person_changed_stays() {
 
 #[test]
 fn values_with_shell_signs_stay_plain_text() {
-    let value: &str = "a 'b' \"c\" $(touch should-not-run) `touch also-not`\nnext é中\r\nend";
+    // PowerShell takes the typographic quotes for quotes too.
+    let value: &str = "a 'b' \"c\" $(touch should-not-run) `touch also-not`\nnext é中\r\nend\u{2019}; New-Item should-not-run; \u{2018}\u{201a}\u{201b}\u{201d}; New-Item should-not-run; \u{201c}";
     for shell in common::shells() {
         let world: World = world(Some(ALLOWED));
         let project: PathBuf = folder(&world, "work/proj");
@@ -119,6 +120,10 @@ fn values_with_shell_signs_stay_plain_text() {
         let out: PathBuf = world.home.join("value.out");
         let answer_5 = session.type_line(&write_var_to_file_command(shell, "SAFE", &out));
         assert!(!touched.exists(), "{shell:?}: command substitution ran");
+        assert!(
+            !project.join("should-not-run").exists(),
+            "{shell:?}: a part of the value ran in the folder of the project"
+        );
         assert_eq!(
             fs::read_to_string(&out).expect("read value file"),
             value,
