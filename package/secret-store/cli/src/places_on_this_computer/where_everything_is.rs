@@ -135,6 +135,31 @@ pub const FOR_APPARMOR: &str = "/etc/apparmor.d/secret-store";
 pub const FOR_CONTAINERS: &str = "/usr/local/share/secret-store-for-containers.conf";
 
 /// What:
+/// The folder in which Podman looks for the hook before a container is created.
+/// Why:
+/// The settings for Podman name it,
+/// and the installation writes the hook into it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HOOKS_FOR_CONTAINERS = '/usr/local/share/secret-store/oci-hooks';
+/// ```
+pub const HOOKS_FOR_CONTAINERS: &str = "/usr/local/share/secret-store/oci-hooks";
+
+/// What:
+/// The second name of the command under which a build step starts it as its runtime.
+/// Why:
+/// A build cannot use the stage before it creates a container,
+/// so its runtime is started as a link to the command,
+/// at the name `podman-shadow` looks for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RUNTIME_FOR_BUILDS = '/usr/local/lib/secret-store/crun-for-a-step-of-a-build';
+/// ```
+pub const RUNTIME_FOR_BUILDS: &str = "/usr/local/lib/secret-store/crun-for-a-step-of-a-build";
+
+/// What:
 /// Where the service sees the folder with the secrets.
 /// Why:
 /// systemd shows it nothing else of any home folder.

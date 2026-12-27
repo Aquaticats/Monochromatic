@@ -21,6 +21,7 @@ use super::{
     Found,
     StandIns,
     Worth,
+    a_stand_in_that_counts,
 };
 
 /// What:
@@ -173,6 +174,41 @@ fn an_ended_program_is_told_apart() {
     };
     let made: String = stand_ins.make(&name("A"), &gone);
     assert_eq!(the_only_one(&stand_ins, &made).worth, Worth::ProgramEnded);
+}
+
+/// Text is recognised as a stand-in only when its program runs for the person,
+/// which is what a container's settings are checked with.
+#[test]
+fn a_stand_in_counts_only_for_a_running_program_of_the_person() {
+    let stand_ins = StandIns::new(&TheKey::new_random(), "today");
+    let running = this_program();
+    let made: String = stand_ins.make(&name("A"), &running);
+    let person: u32 = rustix::process::getuid().as_raw();
+    assert!(a_stand_in_that_counts(&made, person));
+    assert!(a_stand_in_that_counts(&format!("Bearer {made}"), person));
+    let ended = RunningProgram {
+        started: running.started - 1,
+        ..running
+    };
+    let ended_text: String = format!(
+        "standin-A-{}-{}-{}",
+        ended.process,
+        ended.started,
+        "0".repeat(32)
+    );
+    assert!(!a_stand_in_that_counts(&ended_text, person));
+    let other = RunningProgram::look_up(1).expect("can look");
+    if let Some(first) = other {
+        let other_text: String = format!(
+            "standin-A-{}-{}-{}",
+            first.process,
+            first.started,
+            "0".repeat(32)
+        );
+        assert!(!a_stand_in_that_counts(&other_text, person));
+    }
+    assert!(!a_stand_in_that_counts("a real value", person));
+    assert!(!a_stand_in_that_counts("standin-A-1-2-nothex", person));
 }
 
 /// A stand-in has only signs that need no encoding in an address,

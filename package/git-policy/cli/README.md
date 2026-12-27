@@ -3135,15 +3135,9 @@ but they narrow the window and do not close it.
 A command that can change or delete files states the risk in its own `--help`,
 where it has one,
 and says it once on standard error;
-a command whose own line already states it never prints a second one:
-`git monochromatic-git-policy-cli migrate-to-subvolume` before it first writes,
-keeps,
-swaps or deletes anything (a `--dry-run` and a refusal change nothing and say nothing);
-`git monochromatic-git-policy-cli convert-worktree-to-subvolume` before it touches the first worktree
-(a `--dry-run`,
-an `--abandon` and a run that names no worktree say nothing);
-and `git worktree remove` once it has destroyed the worktree's subvolume in one step
-(its `--help` is Git's own).
+a command whose own line already states it never prints a second one.
+[The specification](SPEC.md#other-processes-changing-files) lists each command and when its notice prints,
+including which options say nothing.
 
 ## Requirements
 
@@ -6143,26 +6137,15 @@ The rejections that already carry their own alternatives (`require-root`,
 `branch-worktree-only` and the commit-only rules) keep them in the message.
 The `final-newline` finding says what corrects the file where the finding is made:
 an `add` and a direct check name `git monochromatic-git-policy-cli fix -- <path>` and the `git add -- <path>` staging after it,
-which are the steps that work where the add is refused at `error` severity,
-and which also correct an index that already holds the bytes;
-the same two places name a commit's own correction for a commit that names the file,
-as in `git commit -- <path>`,
-because a commit whose selection is read-only (`-p`,
+which work where the add is refused at `error` severity and also correct an index that already holds the bytes.
+For a commit that names the file they name `git commit -- <path>`;
+a commit whose selection is read-only (`-p`,
 `-i`,
-`--include`) records the bytes it takes as they are;
-a commit whose selection is read-only says to edit the file and stage it again;
-and a landed commit and a pushed commit say to edit the file and commit the correction,
-because nothing corrects bytes that are already recorded.
-A commit that goes on to land reports the bytes it holds,
-not the index the pass read before it:
-the staged-lifecycle sentence is dropped once the commit lands,
-and the landed sentence follows from the post-commit gate,
-so the person reads one sentence about the file and it is still true.
-`src/running_every_check_in_order/the_repository_facts_the_transforms_and_the_events_of_a_check/hints_after_a_finding.rs` holds the texts,
-and its tests fail when a finding code or an engine failure code has no hint.
-The hint never says that a commit which may correct the bytes corrects them,
-because a lifecycle that corrects applies its correction in a pass of its own and reports no finding at all:
-the run prints a `fix-summary` instead.
+`--include`) says to edit the file and stage it again,
+and a landed commit or a pushed commit says to edit the file and commit the correction.
+The hint never says that a commit which may correct the bytes corrects them:
+a lifecycle that corrects prints a `fix-summary` instead.
+[The specification](SPEC.md#final-newline) has the exact rule for each finding and for a commit that goes on to land.
 
 ### Discarding commands
 
@@ -7243,15 +7226,14 @@ Now the merge runs and the person's work is carried across it:
   and the merge is made again on what the file holds now.
 - After the branch moved,
   each of the person's two layers is merged with the merge on its own:
-  a staged edit stays staged and an unsaved edit stays unsaved.
-  The index entries of a path are written before its file,
-  and the next command takes the entries a killed merge wrote as its own,
-  so a kill between the two restores the layer that was not written.
-  A layer the merge does not reach is written back byte for byte.
+  a staged edit stays staged and an unsaved edit stays unsaved,
+  and a layer the merge does not reach is written back byte for byte.
   A text both sides changed goes through the word-level second pass;
   a region it cannot resolve keeps both sides between conflict markers,
   the file is named on standard error,
   and the command still exits 0.
+  [The specification](SPEC.md#a-merge-in-conflict-is-parked) has the exact rule,
+  including how a kill between writing the index and the file is recovered.
 - A binary file,
   a symbolic link,
   a mode the pass cannot take,
@@ -7259,15 +7241,16 @@ Now the merge runs and the person's work is carried across it:
   the merge's version is in the merge commit.
   A file whose bytes are what an earlier commit of the branch held at that path,
   and into which the merge would write conflict markers,
-  is kept too:
-  its staged and its unsaved layer both stay whole,
-  no markers are written,
+  is kept whole on both layers too,
+  with no markers written:
   the line names the path and the earlier commit's short name,
   says the merge's version is in the merge commit and was not written into the file,
   and names `git restore` for the merged content and `git commit --message <message> -- <file>` to keep this one.
+  The merge still lands with status 0.
   A merge that Git can fast-forward is Git's own:
   over such a file it ends with Git's refusal and changes nothing,
   and `--no-ff` makes it a merge that carries the file.
+  [The specification](SPEC.md#what-a-landed-batch-leaves-behind) has the exact rule.
   A path written again while the merge ran is left alone and named,
   and the naming is true:
   nothing was written to it before the check that found it changed.
@@ -7278,20 +7261,13 @@ Now the merge runs and the person's work is carried across it:
   A permission bit Git does not record,
   like the `0600` of a `chmod 0600` on a tracked `0644` file,
   follows the same rule,
-  so a merge that changes such a file writes Git's mode over it
-  (owner's decision of 2026-11-12T12:26:24-05:00,
-  "As real Git,
-  both cases";
-  `SPEC.md`,
-  "Merges and commits never fail").
-  The one place your own bits are written for a file you did not stage is a path the merge deletes while your file stays,
-  which is a deletion against an edit you made:
-  nothing of the merge's stands there,
-  so your entry goes back with every bit the capture read.
-  A mode you staged is your work as your staged bytes are,
-  because `git add` writes the executable bit into the index:
+  so a merge that changes such a file writes Git's mode over it.
+  The one place your own bits are written for a file you did not stage is a path the merge deletes while your file stays:
+  your entry goes back with every bit the capture read.
+  A mode you staged is your work as your staged bytes are:
   it stays staged over the merge's object,
   and at a path the merge deletes the entry and the file it names come back.
+  [The specification](SPEC.md#a-merge-in-conflict-is-parked) has the exact rule and the owner's decision of 2026-11-12T12:26:24-05:00.
 - A merge killed after it cleared those paths puts the captured bytes back
   when it turns out the merge never landed,
   and carries them when it did.
@@ -7355,66 +7331,50 @@ A merge killed while it runs is finished or discarded by the next invocation (se
 
 #### The editor a carried merge opens
 
-A merge started from a terminal opens the person's editor for its message
-(`default_edit_option` in Git's `builtin/merge.c`).
-Native Git performs the merge before the editor opens,
-so over the person's own work it refuses before anything is edited;
-this wrapper opens the editor itself:
-
-- The message is written to `<git-dir>/MERGE_MSG`,
-  with the help lines Git writes under it.
-  A comment character other than `#` (`core.commentChar`,
-  `core.commentString`) opens the message alone,
-  because those help lines would not be stripped then.
-- The program is the one `git var GIT_EDITOR` names,
-  and its arguments are the words of that command line,
-  made here as a shell makes them:
-  blanks separate them,
-  single quotes hold their bytes,
-  double quotes hold theirs,
-  and a backslash escapes the next byte (`merge_isolation_editor_words.rs`).
-  No shell is started,
-  since the wrapper writes no shell text,
-  so `code --wait` and `emacsclient -nw` work as under Git.
-  A line that asks for an expansion,
-  a tilde,
-  a glob,
-  a control operator or a comment is not guessed:
-  that merge is native Git's whole.
-  The editor gets this command's terminal,
-  and no ceiling.
-- What it leaves is cleaned the way a commit that opens an editor cleans it
-  (`git stripspace --strip-comments`),
-  and it is the merge's message.
-  `--no-edit` and `-m` keep the merge away from the editor,
-  as under Git.
-- The message is written once,
-  so a round made again because the branch moved never asks the person to type it twice.
-
+A merge started from a terminal opens the person's editor for its message.
+Over the person's own work the wrapper opens the editor itself,
+since native Git performs the merge before the editor opens.
+The message is written to `<git-dir>/MERGE_MSG` with Git's help lines under it,
+and the program `git var GIT_EDITOR` names runs on it with this command's terminal and no ceiling,
+its arguments made as a shell makes them with no shell started.
+A line that asks for an expansion,
+a tilde,
+a glob,
+a control operator or a comment is not guessed:
+that merge is native Git's whole.
+What the editor leaves is cleaned with `git stripspace --strip-comments`
+and becomes the merge's message.
+`--no-edit` and `-m` keep the merge away from the editor,
+as under Git.
+The message is written once,
+so a round made again because the branch moved never asks the person to type it twice.
 A merge whose editor left nothing,
 or one whose editor failed,
 exits 1 with the reason and changes nothing;
 the message file goes either way.
+[The specification](SPEC.md#a-merge-in-conflict-is-parked) has the exact rule,
+including the comment character that opens the message alone
+and the forms of command line that stay native Git's.
 
 #### A merge in conflict is parked
 
 In the main checkout a merge that no resolver settles changes neither the branch,
 nor the index,
 nor a file:
-it is kept on a side ref,
-ends with status `1`,
-and says,
-word for word:
-
-```text
-monochromatic-git-policy-cli: git merge <reference>: merging it into <target> conflicts in <paths>, so this merge is parked on <side_ref> and this command exits 1. <target> has not moved and nothing of this merge is in the checkout. Resolve it in <where>: merge <target> into <typed> there, resolve the conflict, and commit. Once <typed> merges cleanly into <target>, the next git command in this worktree lands it by itself.
-```
-
-`<where>` is the worktree of the typed branch at `<path>` when one has it checked out,
-or `a worktree of <typed>: run` followed by the command in backticks,
-where `<command>` is `git worktree add <path> <branch>` for a local branch
-and `git worktree add --detach <path> <ref>` for any other ref,
-quoted for a shell where needed.
+it is kept on a side ref with a record of the conflicting paths and the typed branch,
+and the command ends with status `1`.
+Its message names the conflicting paths,
+the side ref,
+and where to resolve the conflict:
+the worktree of the typed branch at its path,
+or,
+when none has it checked out,
+a `git worktree add <path> <branch>` command
+(or `git worktree add --detach <path> <ref>` for any other ref).
+There you merge the target into the typed branch,
+resolve the conflict and commit;
+once the typed branch merges cleanly into the target,
+the next git command in this worktree lands the parked merge by itself.
 A linked worktree keeps Git's way:
 a conflict stays open with Git's `MERGE_HEAD` and markers.
 
@@ -7426,29 +7386,14 @@ and the parking line names only the files still in conflict.
 A second merge of the same branch into the same target replaces the parked one:
 one record and its side ref remain,
 the newer ones.
-A parked merge whose branch is gone or that the target already contains is dropped,
-and the command says,
-word for word,
-
-```text
-monochromatic-git-policy-cli: the parked merge of <typed> into <target> is dropped because <typed> no longer exists, so it cannot land; <target>, its files and its index are as they were, and the side reference <side_ref> is gone.
-```
-
-or
-
-```text
-monochromatic-git-policy-cli: the parked merge of <typed> into <target> is dropped because <target> already contains <typed>, so there is nothing to land; <target>, its files and its index are as they were, and the side reference <side_ref> is gone.
-```
+A parked merge whose branch is gone or that the target already contains is dropped.
+[The specification](SPEC.md#a-merge-in-conflict-is-parked)
+has the word-for-word lines the command prints when it parks,
+drops or lands a parked merge.
 
 The next git command in the worktree lands the parked merge once the typed branch merges cleanly into the target,
 with the message the merge would have carried,
-and says,
-word for word,
-
-```text
-monochromatic-git-policy-cli: the parked merge saved on <side_ref> landed: <typed> now merges cleanly into <target>, so <target> now names <merged>, the merge commit. The side reference <side_ref> is gone, and the conflict commit saved earlier (<saved>) is named by nothing any more, so a collection may drop it.
-```
-
+and says that it landed.
 A branch and a target that have not moved since the last conflict answer ask nothing again.
 When a later command tries a parked merge again and only built files are left in conflict,
 the configured task builds them again in the separate folder before the merge lands,
@@ -7461,30 +7406,17 @@ One command lists what is parked and takes one back:
 `git monochromatic-git-policy-cli parked-merges [--take-back <side reference or typed branch>]`.
 The listing starts with `No merge is parked.`,
 `1 parked merge.` or `<N> parked merges.`,
-gives each as
-
-```text
-<side_ref> keeps the merge of <typed> into <target>
-  conflicts: <paths>
-  merge commit <commit>
-```
-
-and ends with
-
-```text
-Take one back with `git monochromatic-git-policy-cli parked-merges --take-back <side reference or typed branch>`.
-```
-
+names each parked merge's side ref,
+typed branch,
+target,
+conflicts and merge commit,
+and ends with the `--take-back` command.
 Taking one back removes its record and side ref,
 leaves the branch,
 files and index as they were,
-and prints
-
-```text
-monochromatic-git-policy-cli: took back the parked merge of <typed> into <target>; it will not land later. <target>, its files and its index are as they were, and the side reference <side_ref> is gone.
-```
-
+and says it will not land later.
 A selector matching no parked merge or more than one fails with status `2` and changes nothing.
+[The specification](SPEC.md#a-merge-in-conflict-is-parked) has the word-for-word lines the command prints for each case.
 
 #### A pull that merges
 
@@ -7497,14 +7429,8 @@ the wrapper runs the pull's fetch,
 then the merge of `FETCH_HEAD` through the path of a typed `git merge`
 that carries the pull's own merge options,
 so the editor opens on a terminal exactly where `git pull` opens it.
-Whether a setting says false is Git's own reading of it:
-the wrapper asks `git config --bool --get` for the branch's setting and then for `pull.rebase`,
-so the last of several values decides,
-and every spelling Git reads as false (`00`,
-`0x0`,
-`0k`,
-the empty value) takes this path.
-A value Git reads as a rebase,
+A setting Git reads as false takes this path;
+a value Git reads as a rebase,
 or refuses,
 leaves the pull whole to Git.
 When the pull the wrapper completes cannot move the working tree along,
@@ -7531,6 +7457,7 @@ the staged index,
 the late ref update);
 run `git fetch`,
 then `git merge --no-edit origin/<branch>`.
+[The specification](SPEC.md#a-merge-in-conflict-is-parked) has the exact rule for reading the settings and the options.
 
 #### A merge asked for while another merge is open
 
@@ -8227,35 +8154,16 @@ after the message Git prepared or the message you gave (`-m`,
 `-F`,
 an edited one),
 which is kept byte for byte and separated from them by one blank line.
-The example is one run of this package's build on 2026-11-30,
-in a throwaway repository whose `HOME` and `XDG_RUNTIME_DIR` are its own:
-real Git stopped on the merge,
-the pass settled the file,
-and the commit was made with the words the finish's own commit carries.
-
-```text
-Merge branch 'topic'
-
-word-level merge: notes.md: part 1 of 1: base lines 3 to 4, ours lines 3 to 4, theirs lines 3 to 5 became "Flags are required.\nExit code is zero on success.\nRetries are bounded.\n" from base blob 6db139ac510a8e7ae02ffeba07fc2116a0b360f5, ours blob d9ad5bc16a03387ef62311a080e2e5deef4db70e, theirs blob 6d19a4e67e4fe239af900ed1f4142aac35172555
-Each part line ends with the three blobs it came from; `git cat-file blob <oid>` shows one.
-```
-
 The lines are written into `MERGE_MSG`,
-the message every command that concludes the merge reads,
 so a `git commit` you type after `--no-commit` or `--squash`,
 the editor `--edit` opens
 and a commit you make after resolving the remaining files by hand all carry them,
 and so does the finish's own commit,
 which writes them after cutting Git's conflict hint from that file.
-A `git commit -m` or `git commit -F` you type after `--no-commit` or `--squash` names a message of its own,
-which Git reads in place of the prepared one,
-and that message carries no line.
+A `git commit -m` or `git commit -F` you type after `--no-commit` or `--squash` carries no line.
 A path in those lines is written the way Git writes a path into a message
 (`core.quotePath` on,
-as `git ls-tree` does),
-so a name holding a line feed,
-a tab or a quote stays on the one line that names it
-and no part of it reads as a comment or as the scissors line.
+as `git ls-tree` does).
 A merge the pass did not touch keeps exactly the message it had,
 and a cherry-pick's,
 a revert's and a rebase's commit message keeps the picked commit's,
@@ -8263,9 +8171,8 @@ without these lines.
 A `SQUASH_MSG` an earlier squash merge left is no merge of this checkout once a cherry-pick,
 a revert or a rebase is what stopped,
 so the pass adds nothing to such an operation's message.
-Git itself still reads that file at the commit the operation makes,
-so its text stands before the message the operation would otherwise carry,
-and the wrapper neither removes the file nor corrects what Git writes.
+[The specification's Word-level second merge pass](SPEC.md#word-level-second-merge-pass) has the exact rule,
+the path quoting and an example of the commit's message.
 
 The journal gets one entry per merged file (`journalctl --identifier=monochromatic-git-policy-cli`),
 with the fields `CLI_GIT_WORD_MERGE_FILE`,
@@ -8288,15 +8195,7 @@ The merge is Git's own line merge:
 your side and the other side,
 so the lines both sides wrote identically stay out of a conflict,
 and the record of each file says which line regions the word pass settled.
-The owner on 2026-11-10:
-"there are still ways you haven't tried to make this happen less often,
-for example,
-using a better algorithm or something."
-Measured on 723 files that both sides of a two-parent merge changed and that plain Git conflicts on,
-from 3,194 merges of this repository,
-`--zdiff3` resolved 130 of them where the pass's own line merge resolved 108,
-and Git's `patience`,
-`histogram` and `minimal` algorithms resolved the same 130 to 129.
+[The specification](SPEC.md#word-level-second-merge-pass) has the measurement behind it and the owner's words that prompted it.
 
 A region whose merge would write more than a resolution keeps both sides instead:
 a word written twice in a row that neither side writes twice
@@ -8315,55 +8214,20 @@ two edits of different arguments of one call become one call with both edits.
 Nothing either side added is dropped,
 and no line both sides kept is dropped,
 and the parts are listed so you can check them.
-A region both sides only deleted lines from resolves to the lines both sides kept,
+A region both sides only deleted lines from resolves to the lines both sides kept
 when the base writes each of its lines there once:
-a file that holds one record per line is merged as the union of the two deletions,
-which the word level alone cannot give,
-because it pairs one side's deleted line with the other side's kept line and keeps it
-(issue 6529;
-the allow list of a merge of 2026-11-27,
-whose record stays deleted in `24f8c1947b`).
-That holds for a region at the end of a file as well,
-whether the file's last line ends with a line end or has none,
-and whether the file's lines end with a line feed or with a carriage return and a line feed:
+a file that holds one record per line is merged as the union of the two deletions.
+That holds at the end of a file too,
+whether lines end with a line feed or with a carriage return and a line feed:
 the merge writes the lines' own bytes,
 so a file keeps the ending it has,
 and a merge that ends a file writes no line end that file did not hold.
-A region whose word merge would write back more copies of a line one side deleted
-than that side still holds,
-while the other side left it as it was,
-keeps both sides instead,
-so you resolve it;
-a merge that writes only the copies that side still holds is right and resolves.
-An answer that holds more copies of a line than the two sides leave keeps both sides as well,
-at most as many as the side that holds fewer of them holds
-while neither side wrote more copies of that line than the base held,
-and at most as many as the side that wrote more of them holds
-while exactly one side did,
-which covers a region where one side also wrote a line:
-a copy that side wrote lifts the bound of that one line and no other.
-That bound is read over the answer of one word merge,
-never over the file you resolve:
-each region Git's line merge left is merged on its own,
-and a region that holds more copies of a line than its own two sides leave
-can be right when another region of the same file holds fewer of them,
-so no region resolves to a copy its own two sides removed.
-The one answer that is a whole file rather than a region is a path both sides added,
-whose base is empty;
-no line of that answer is a line of the base,
-so the bound cannot fire there.
-A base line written twice is where the word level cannot tell which copy a side deleted,
-so a region both sides only deleted lines from keeps both sides as well
-when its answer would hold its lines in an order one side does not hold them in,
-which no union of the two deletions does.
-That is the shape a file of one record per line reaches when it writes one record more than once:
-the words are merged rather than the records,
-so an answer that writes a record back would land with no marker for you to read.
-Two sides that each wrote more copies of one line than the base held are not judged by that bound:
-no count over the two sides is right there,
-and such a merge resolves as the word pass writes it.
-A file the bound refuses keeps both sides of every region the two sides disagree about,
-so the answer it refused never lands without a marker.
+When the base writes a line twice,
+or a merge would write back more copies of a line than the sides leave
+or hold its lines in an order one side does not,
+the region keeps both sides instead and you resolve it;
+a file so refused never lands without a marker.
+[The specification](SPEC.md#word-level-second-merge-pass) has the exact rules and the bound read over one word merge.
 The wrapper's own merges from objects (the merge of a staged-index checkout above,
 the merge of an auto-push that lost a race,
 and the replay of a commit another commit beat to the branch) use the same pass and publish or commit a merge only when every
@@ -12520,14 +12384,16 @@ git-lfs or ssh commands of this package that may reach a login set `GIT_ASKPASS`
 `SSH_ASKPASS=false` and `SSH_ASKPASS_REQUIRE=force`
 ([why][askpass-dialog]).
 
-Set only `GIT_TERMINAL_PROMPT=0` and the desktop's password dialog still opens on a host whose `SSH_ASKPASS` names one;
+Set only `GIT_TERMINAL_PROMPT=0` and the desktop's password dialog still opens on a host whose `SSH_ASKPASS` names one,
+because Git and `git-lfs` try the askpass programs before they read `GIT_TERMINAL_PROMPT`;
 leave out the two OpenSSH variables and an `ssh://` remote still asks for a key's passphrase,
-which the owner counts as a credential (answer of 2026-11-19T16:58:00-05:00,
-"Passphrases count too");
-`SSH_ASKPASS_REQUIRE=never` alone stops the askpass program and not OpenSSH's own question at a terminal
-(measured through this wrapper at a real pseudo-terminal,
-2026-11-19),
-so the rule names a program that answers nothing and tells OpenSSH to use it everywhere.
+which the owner counts as a credential;
+and `SSH_ASKPASS_REQUIRE=never` alone stops the askpass program but not OpenSSH's own question at a terminal.
+[Git tries three prompt programs before it looks at `GIT_TERMINAL_PROMPT`](../../../doc/troubleshooting/git-askpass-dialog-despite-terminal-prompt-off.md#git-tries-three-prompt-programs-before-it-looks-at-git_terminal_prompt)
+in the troubleshooting note has the order's source trace,
+and [`SSH_ASKPASS_REQUIRE=never` does not reach OpenSSH's own terminal question](../../../doc/troubleshooting/git-askpass-dialog-despite-terminal-prompt-off.md#ssh_askpass_requirenever-does-not-reach-opensshs-own-terminal-question-found-2026-11-19)
+has the source of `force`,
+the owner's answer ("Passphrases count too") and the measurements.
 In a Rust test that is `.env("GIT_ASKPASS", "")`,
 `.env("GIT_TERMINAL_PROMPT", "0")`,
 `.env("SSH_ASKPASS", "false")` and `.env("SSH_ASKPASS_REQUIRE", "force")`.

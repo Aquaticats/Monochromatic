@@ -367,14 +367,11 @@ Add one line to the `overrides` block:
 'readable-stream': 'link:package/pnpm-override/shim-readable-stream'
 ```
 
-A single override entry suffices for both v3.6.2 and v4.7.0.
-The `link:` protocol is a path resolver,
-not a semver resolver:
-pnpm substitutes the symlinked path regardless of which version a transitive dependent declared,
-identical to how the existing `'node-domexception': 'link:package/pnpm-override/shim-node-domexception'` line handles every upstream
-`node-domexception` request.
-No version-qualified entry (`readable-stream@3`,
+A single override entry suffices for both v3.6.2 and v4.7.0,
+and no version-qualified entry (`readable-stream@3`,
 `readable-stream@4`) is needed.
+[pnpm-workspace.yaml override](proper-lockfile-removal.md#pnpm-workspaceyaml-override)
+in the proper-lockfile decision states why the `link:` path entry covers every declared version.
 
 Place the new line adjacent to the existing `'node-domexception': 'link:package/pnpm-override/shim-node-domexception'` entry inside
 `overrides`,
