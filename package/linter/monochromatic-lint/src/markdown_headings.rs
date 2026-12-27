@@ -15,9 +15,15 @@ use crate::diagnostic::{
     Severity,
 };
 /// Import node findings and the processing failure reported when the document's structure cannot be walked.
-use crate::markdown_finding::finding;
+use crate::markdown_finding::{
+    finding,
+    structure_failure,
+};
 /// Import the parsed Markdown source whose heading structure is inspected.
-use crate::markdown_source::MarkdownSource;
+use crate::markdown_source::{
+    MarkdownError,
+    MarkdownSource,
+};
 /// Import native heading data and shared finding construction.
 use satteri_ast::mdast::{
     MdastNodeType,
@@ -81,6 +87,14 @@ pub fn single_h1(
     return findings;
 }
 
+/// Identify misplaced titles and the paragraphs that own them.
+#[path = "markdown_section_labels.rs"]
+mod section_labels;
+
+/// Build content edits only when the original section gives them a clear boundary.
+#[path = "markdown_section_repairs.rs"]
+mod section_repairs;
+
 /// What:
 ///  Detect section titles in prose and lists through the existing heading rule.
 /// Why:
@@ -89,13 +103,29 @@ pub fn single_h1(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { noEmphasisAsHeading } from './markdown-section-labels';
+/// function check(doc: MarkdownSource, severity: Severity): Diagnostic[];
 /// ```
-#[path = "markdown_section_labels.rs"]
-mod section_labels;
-/// Keep the public entry point shared by dispatch and the fuzz harness.
-pub use section_labels::no_emphasis_as_heading;
+fn check_labels(
+    doc: &MarkdownSource,
+    severity: Severity,
+) -> Result<Vec<Diagnostic>, MarkdownError> {
+    // Collect reports before deciding which labels can safely move together.
+    let mut out = Vec::new();
+    let positions = section_labels::collect(doc, severity, &mut out)?;
+    if !positions.is_empty() {
+        section_repairs::attach_repairs(doc, &positions, &mut out)?;
+    }
+    return Ok(out);
+}
 
-/// Build content edits only when the original section gives them a clear boundary.
-#[path = "markdown_section_repairs.rs"]
-mod section_repairs;
+/// Preserve the diagnostic for a failed bounded walk instead of returning partial findings.
+pub fn no_emphasis_as_heading(
+    doc: &MarkdownSource,
+    severity: Severity,
+) -> Vec<Diagnostic> {
+    // The failure has the source offset of the damaged index.
+    match check_labels(doc, severity) {
+        Ok(found) => return found,
+        Err(error) => return vec![structure_failure(doc, section_labels::RULE, error)],
+    }
+}

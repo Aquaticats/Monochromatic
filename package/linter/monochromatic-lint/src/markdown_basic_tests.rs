@@ -134,6 +134,9 @@ fn emphasis_heading_preserves_inline_bold_and_the_italic_exceptions() {
 fn emphasis_heading_reports_bold_lines_and_single_labels() {
     for source in [
         "**A sentence.**\n",
+        "**Two** **spans**\n",
+        "***Extra emphasis***\n",
+        "**Label**\\\nExplanation.\n",
         "- **Label**\n",
         "1. **Label:** text\n",
         "**Label**: text\n",
