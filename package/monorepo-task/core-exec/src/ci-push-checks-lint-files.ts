@@ -48,10 +48,7 @@ import {
   workflowPermissionLinesOf,
   type WorkflowTextReader,
 } from './ci-push-checks-workflow-permissions.ts';
-import {
-  findingsOf,
-  LintOutputError,
-} from './ci-push-checks-lint-findings.ts';
+import { findingsOf, } from './ci-push-checks-lint-findings.ts';
 import {
   judgementOf,
   type LintJudgement,
@@ -537,7 +534,7 @@ async function lintedProgram(request: {
 
  @returns what the check decided
 
- @throws {@link LintOutputError} When the linter's output cannot be read as findings
+ @throws LintOutputError When the linter's output cannot be read as findings
 
  @example
  ```ts
