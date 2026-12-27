@@ -533,6 +533,14 @@ fn a_command_in_an_unmounted_clone_asks_for_the_mount_and_refuses_when_it_cannot
         !blocked_slot.join("stranger.txt").exists(),
         "the bare folder's stray entry no longer stands before the mounted clone"
     );
+    // What: remove the fixture's kept folder after its file was checked.
+    // Why:  the next control on this guest expects the checkout's trash parent to hold only its own kept folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // rmSync(kept, { recursive: true });
+    // ```
+    std::fs::remove_dir_all(kept.as_path()).expect("the fixture's kept folder goes");
     fixture.clear_the_slot(blocked);
 }
 

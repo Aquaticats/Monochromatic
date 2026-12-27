@@ -504,8 +504,7 @@ fn a_root_half_that_never_answers_finishes_with_gits_own_checkout_and_leaves_the
     let snapshot_name: String = old_snapshot_name.borrow().clone();
     let clone_name: String = fixture.clone(name);
     let started: std::time::Instant = std::time::Instant::now();
-    let mut both_stood_at_the_look: bool = false;
-    loop {
+    let both_stood_at_the_look: bool = loop {
         let snapshot_stands: bool = fixture.snapshot_stands(snapshot_name.as_str());
         let clone_stands: bool = fixture.dataset_stands(clone_name.as_str());
         if snapshot_stands != clone_stands {
@@ -517,11 +516,10 @@ fn a_root_half_that_never_answers_finishes_with_gits_own_checkout_and_leaves_the
             continue;
         }
         if !snapshot_stands {
-            both_stood_at_the_look = false;
             println!(
                 "SILENT-ROOT-HALF snapshot_stands={snapshot_stands} clone_stands={clone_stands} stderr={said}"
             );
-            break;
+            break false;
         }
         // What: the clone's own guid, read while it still answers; the commit service may destroy it at any moment.
         // Why:  a clone that went between the listing and this read is the commit service's ending, which the test accepts once the snapshot goes too.
@@ -548,7 +546,6 @@ fn a_root_half_that_never_answers_finishes_with_gits_own_checkout_and_leaves_the
         println!(
             "SILENT-ROOT-HALF snapshot_stands={snapshot_stands} clone_stands={clone_stands} stderr={said}"
         );
-        both_stood_at_the_look = true;
         assert_eq!(
             Some(live_guid),
             old_clone
@@ -556,8 +553,8 @@ fn a_root_half_that_never_answers_finishes_with_gits_own_checkout_and_leaves_the
                 .map(|guid| return guid.file_name().to_string()),
             "the clone that stands is the unanswered attempt's own"
         );
-        break;
-    }
+        break true;
+    };
     assert!(
         said.contains("commit service"),
         "the add says the attempt is left to the commit service: {said}"
