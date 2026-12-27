@@ -43,8 +43,7 @@ attestations and GitHub pre-release stay as for any version.
 It leaves no Flatpak repository update,
 and an existing tag still skips it without failing.
 So whoever installs an alpha's Flatpak file sees `flatpak update` refuse the older version of the repository
-("Update is older than current version")
-and stays on the alpha until the next plain version is published.
+("Update is older than current version") and stays on the alpha until the next plain version is published.
 
 ## Default release path
 
@@ -159,8 +158,7 @@ at `https://music-player-flatpak.aquaticat.workers.dev`,
 so a client installs and updates from there.
 The GitHub environment `music-player-flatpak` holds the secrets
 `MUSIC_PLAYER_FLATPAK_WRITE_TOKEN` and `MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY`.
-The job `build-flatpak` also uses that environment to sign the single file's commit and embed the committed
-public key,
+The job `build-flatpak` also uses that environment to sign the single file's commit and embed the committed public key,
 and `publish-flatpak` checks the secret's public halves against that key file before any upload.
 [The Flatpak repository runbook](music-player-flatpak-repository.md) makes,
 restores or rotates them.
@@ -354,8 +352,7 @@ and fails loudly on:
     The push starts the production workflow.
 
 5.  Watch the run:
-    `gh run list --workflow music-player-release.yml` and
-    `gh run watch <run id> --interval 60`
+    `gh run list --workflow music-player-release.yml` and `gh run watch <run id> --interval 60`
     ([why a minute](../troubleshooting/gh-run-watch-asks-for-every-job-and-rate-limit-shows-another-count.md)).
     The `tests` job beside the builds runs the Rust tests of the crates the player is built from,
     through `.github/actions/release-rust-tests`,

@@ -39,6 +39,15 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its check:docs task renders the README with pandoc',
   },
   {
+    folder: 'package/config/sudo-request-notice',
+    needs: [
+      'apt:fish',
+      'apt:zsh',
+      'tool:pwsh',
+    ],
+    reason: 'its tests start bash, fish, zsh and pwsh to read the notice command as each shell would',
+  },
+  {
     folder: 'package/config/tofu',
     needs: ['tool:tofu',],
     reason: 'its lint.tofu task checks the OpenTofu configuration with tofu, which its tests do not run',
@@ -135,13 +144,25 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its tests read and write a sops-encrypted configuration',
   },
   {
+    folder: 'package/shell-argument/core',
+    needs: [
+      'apt:fish',
+      'apt:zsh',
+      'tool:pwsh',
+    ],
+    reason: 'its tests start bash, fish, zsh and pwsh to check the quoting of each shell',
+  },
+  {
     folder: 'package/wg/cli-quicker',
     needs: [
       'task://package/logger/core:build',
       'user-namespaces',
+      'apt:fish',
       'apt:wireguard-tools',
+      'apt:zsh',
+      'tool:pwsh',
     ],
-    reason: 'its start notice test starts a child that imports the built logger by a URL no scan of imports sees, and its integration tests make user and network namespaces of their own and run wg in them',
+    reason: 'its start notice test starts a child that imports the built logger by a URL no scan of imports sees, its integration tests make user and network namespaces of their own and run wg in them, and its shell quoting and teardown tests start bash, fish, zsh and pwsh',
   },
   {
     folder: 'package/ssg/aquati.cat',

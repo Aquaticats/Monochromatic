@@ -7,7 +7,10 @@
  @module
  */
 
-import type { SudoRequest, } from './read-sudo-request.ts';
+import type {
+  Shell,
+  SudoRequest,
+} from './read-sudo-request.ts';
 
 /**
  Characters of a command shown from its start when it is too long, about four lines of a Plasma notification.
@@ -58,17 +61,52 @@ function visible(text: string,): string {
 }
 
 /**
- Writes one word the way a shell would have to be given it, so that where a word ends can be seen.
+ Writes one word the way the shell that started sudo would read it, so that where a word ends can be seen.
 
  @param word - one argument of a command
 
+ @param shell - the shell that started sudo; none when it is unknown, quoted as a POSIX shell
+
  @returns the word, in quotes when it needs them
  */
-function quoted(word: string,): string {
+function quoted({
+  word,
+  shell,
+}: {
+  readonly word: string;
+  readonly shell?: Shell;
+},): string {
   if (PLAIN_WORD.test(word,))
     return word;
+  if ((shell === 'pwsh') || (shell === 'powershell')) {
+    /**
+     The word with each single quote doubled, as PowerShell reads inside single quotes.
+     */
+    const inside = word.replaceAll(
+      "'",
+      "''",
+    );
+    return `'${inside}'`;
+  }
+  if (shell === 'fish') {
+    /**
+     The word with each backslash escaped, as fish reads inside single quotes.
+     */
+    const backslashes = word.replaceAll(
+      '\\',
+      String.raw`\\`,
+    );
+    /**
+     That word with each single quote escaped too.
+     */
+    const inside = backslashes.replaceAll(
+      "'",
+      String.raw`\'`,
+    );
+    return `'${inside}'`;
+  }
   /**
-   The word with each quote closed, written and opened again.
+   The word with each quote closed, written and opened again, as POSIX shells read it.
    */
   const inside = word.replaceAll(
     "'",
@@ -123,6 +161,8 @@ function cut(command: string,): string {
 
  @param folder - where the request comes from
 
+ @param shell - the shell that started sudo, whose quoting the command follows
+
  @returns the bold line and the text under it, both plain text
 
  @example
@@ -135,6 +175,7 @@ export function noticeText({
   words,
   program,
   folder,
+  shell,
 }: SudoRequest,): {
   readonly title: string;
   readonly body: string;
@@ -144,7 +185,12 @@ export function noticeText({
    */
   const command = [
     'sudo',
-    ...words.map(quoted,),
+    ...words.map(function quoteWord(word,): string {
+      return quoted({
+        word,
+        ...(shell === undefined ? {} : { shell, }),
+      },);
+    },),
   ]
     .join(' ',);
   /**

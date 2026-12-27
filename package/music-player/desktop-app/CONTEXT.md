@@ -9,7 +9,7 @@ decisions live in `doc/adr/`.
 
 ## Language
 
-**Source Root**:
+Source Root:
 The single directory that identifies what is loaded:
 the directory a user opened,
 the auto-loaded music directory,
@@ -22,14 +22,14 @@ watch root,
 folder,
 playlist.
 
-**Track**:
+Track:
 One playable audio file found under a Source Root (extension in the audio allowlist).
 _Avoid_:
 song,
 item,
 media.
 
-**Queue**:
+Queue:
 The in-memory,
 ordered,
 ad-hoc list of Tracks projected from the current Source Root.
@@ -40,7 +40,7 @@ library,
 playlist,
 database.
 
-**Selected Track**:
+Selected Track:
 The one Track the user has cued,
 if any (a Source Root can be loaded with nothing selected).
 It is both highlighted and followed in the list,
@@ -49,7 +49,7 @@ _Avoid_:
 current track,
 now-playing.
 
-**Session**:
+Session:
 The persisted snapshot used to restore on launch:
 the Source Root,
 the optional Selected Track,
@@ -61,10 +61,10 @@ playlist file,
 saved queue,
 state file.
 
-**Live Updating**:
+Live Updating:
 Keeping the Queue in sync with on-disk changes to the Source Root while the app runs.
 
-**Restore Auto-Correction**:
+Restore Auto-Correction:
 Re-deriving the Queue by re-scanning the Source Root at launch,
 so Tracks added,
 removed,

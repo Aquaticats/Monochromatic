@@ -260,15 +260,15 @@ the films of this pass were not finished when the emulator was shut down and are
 
 ## Not shown by this run
 
-- **Headphones pulled.**
+- **Headphones pulled**.
   The emulator's guest has no headphone switch (`getevent` lists only `SW_LID`),
   `adb emu event send EV_SW:SW_HEADPHONE_INSERT` changed nothing in `dumpsys audio`,
   and the shell may not send `AUDIO_BECOMING_NOISY`.
-- **The choice withdrawn while the engine's worker holds the new track.**
+- **The choice withdrawn while the engine's worker holds the new track**.
   The provider could not stall a read at that point:
   the file is already read in the opening check.
 - **What the notification and the next launch name** after the shown row was tapped.
-- **A pull before a card track was opened**:
+- A pull before a card track was opened:
   card files open too fast to stage it.
 - A physical phone,
   a physical card

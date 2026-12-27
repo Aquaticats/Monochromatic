@@ -69,6 +69,7 @@ fn first_bytes(path: std::path::PathBuf) -> std::io::Result<[u8; 4]> {
   `is_spent`,
   `held_bytes` and `stamp` tell what is held,
   without waiting for the drive.
+- `has_nothing_to_read` says whether the reading thread has no piece to read now.
 - `downgrade` gives a `WeakHeldFile`,
   which does not keep the file held,
   so a program can list its held files and share them.

@@ -120,8 +120,7 @@ but Windows did not draw it here.
 ## Unlock
 
 No notification with an **Unlock** button appeared on Windows.
-The Windows keystore adapter reads the wrapped secret through DPAPI and returns only
-`Opened`,
+The Windows keystore adapter reads the wrapped secret through DPAPI and returns only `Opened`,
 `Lost` or `Unreachable`:
 `package/music-player/desktop-app/src/peakcache_keystore/windows_dpapi.rs`.
 The shared notice decision shows the waiting notice only after `Answer::NeedsYou`,
@@ -178,7 +177,7 @@ and the final Windows runner checks were unfinished when the hour ended.
 
 ## Round 5: scheme handed over by the app (2026-12-26)
 
-**Written by Claude**:
+Written by Claude:
 `AppIdentity` now carries an optional `windows_toast_body_scheme`.
 The notification crate names no app:
 it builds `<scheme>:bring-to-front` from the field and writes the scheme under `HKCU\Software\Classes`.
