@@ -17,10 +17,6 @@ export component Snackbar inherits Rectangle {
     // The other way round than the page, so it does not look like a graph.
     background: Theme.mark;
 
-    accessible-role: text;
-    accessible-label: Arranging.message;
-    accessible-live-region: polite;
-
     // Time stands still under the pointer: whoever is about to click is not to be hurried.
     leaving := Timer {
         interval: root.stays;
@@ -42,6 +38,9 @@ export component Snackbar inherits Rectangle {
         font-size: Theme.text-size;
         vertical-alignment: center;
         overflow: elide;
+        // Only the sentence is read out by itself. Everything inside of a region like this is, and the last of it cuts off
+        // the rest: with the button in it, a screen reader said "Undo" and not what had happened.
+        accessible-live-region: polite;
     }
     undo := TouchArea {
         x: parent.width - self.width;
@@ -64,6 +63,8 @@ export component Snackbar inherits Rectangle {
             background: undo.pressed ? Theme.on-mark.with-alpha(0.2) : transparent;
         }
         undo-text := Text {
+            // The button has a longer name of its own.
+            accessible-role: none;
             text: "Undo";
             color: Theme.on-mark;
             font-size: Theme.text-size;

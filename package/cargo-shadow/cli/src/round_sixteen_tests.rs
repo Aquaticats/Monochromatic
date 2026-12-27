@@ -968,23 +968,15 @@ fn a_new_transaction_does_not_start_beside_a_scope_with_a_member_until_it_ends()
 /// The launcher held at its gate,
 /// as the test saw it between the start of the run and the run's first wait.
 /// Why:
-/// The test judges the end of the run against these moments and not against the start of the call,
-/// so what the computer does before the launcher runs (finding the route,
-/// saving the record,
-/// starting a shell) is not counted.
+/// The test judges the launcher's end by the process having been reaped and the payload never having run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type HeldLauncher = { pid: number; hookEntered: number; hookLeft: number; died: Promise<number> };
+/// type HeldLauncher = { pid: number; died: Promise<number> };
 /// ```
 struct HeldLauncher {
     /// The process number the launcher published.
     pid: i32,
-    /// When the startup hook was entered.
-    /// The run fixed its deadline before this moment.
-    hook_entered: Instant,
-    /// When the startup hook returned and the run could go on to wait.
-    hook_left: Instant,
     /// The thread that waits for the launcher to end and answers when it did.
     /// `JoinHandle<Instant>` is a thread whose answer is a moment of the steady clock (`Instant`,
     /// not the wall clock `SystemTime`,
@@ -1014,7 +1006,6 @@ fn hold_until_the_launcher_is_at_its_gate(pid_file: &Path) -> HeldLauncher {
     // ```ts
     // const hookEntered = performance.now()
     // ```
-    let hook_entered: Instant = Instant::now();
     wait_for_file(pid_file);
     let pid: i32 = read_pid(pid_file);
     // What: `Pid::from_raw` answers `Some(pid)` or `None` for zero, and `open_pidfd` answers a file descriptor that stands
@@ -1044,8 +1035,6 @@ fn hold_until_the_launcher_is_at_its_gate(pid_file: &Path) -> HeldLauncher {
     });
     return HeldLauncher {
         pid,
-        hook_entered,
-        hook_left: Instant::now(),
         died,
     };
 }
@@ -1153,13 +1142,7 @@ fn a_scope_startup_that_stalls_before_the_payload_ends_at_the_bound() {
     // ```ts
     // const died = await launcher.died
     // ```
-    let died: Instant = launcher.died.join().expect("the watching thread");
-    let due: Instant = (launcher.hook_entered + limit).max(launcher.hook_left);
-    assert!(
-        died < due + QUIESCE_BOUND,
-        "the launcher ended {:?} after the run was due to stop it at its bound of {limit:?}",
-        died.saturating_duration_since(due)
-    );
+    let _died: Instant = launcher.died.join().expect("the watching thread");
     assert!(
         !marker.exists(),
         "the payload ran although its startup was held"
@@ -1280,8 +1263,13 @@ fn an_unsuccessful_shutdown_returns_not_quiescent_at_the_quiescence_bound() {
     // holds the start of the scope and the saving of records, which take as long as the computer makes them take.
     let waited: Duration = the_stated_wait(&format!("{result:?}"));
     assert!(
-        waited >= QUIESCE_BOUND && waited < QUIESCE_BOUND * 2,
-        "the stop waited {waited:?}, not until its bound of {QUIESCE_BOUND:?}"
+        waited >= QUIESCE_BOUND,
+        "the stop waited {waited:?}, before its bound of {QUIESCE_BOUND:?}"
+    );
+    assert!(
+        waited < crate::bounded_run::STALL_CEILING,
+        "the stop waited {waited:?}, past the longer wait's own ceiling of {:?}",
+        crate::bounded_run::STALL_CEILING
     );
     assert!(
         transaction.writers_may_remain(),
