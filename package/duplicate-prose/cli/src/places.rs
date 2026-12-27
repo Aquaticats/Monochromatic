@@ -88,12 +88,12 @@ use crate::passages::{
 pub const MINIMUM_PLACE_PARAGRAPH_WORDS: usize = 12;
 
 /// What:
-///     The word count a place may pass before its next paragraph starts a new place.
+///     The most words a place of several paragraphs holds.
 ///     `usize` matches the word counts of passages and places,
 ///     the sibling of `u32` and `u64`.
 /// Why:
-///     The method cuts a place before a paragraph would add to text already past 400 words,
-///     so one place stays near the embedding model's useful length.
+///     The rule of `place_rule.rs` was fitted on places cut before they passed 400 words,
+///     so its results hold only for places cut the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -407,19 +407,24 @@ impl PlaceBuilder {
     }
 
     /// What:
-    ///     Says whether the place already holds more words than `PLACE_CUTOFF_WORDS` and has a paragraph.
+    ///     Says whether a paragraph of `added_words` words would take the place past `PLACE_CUTOFF_WORDS`.
     /// Why:
-    ///     The next paragraph starts a new place only after the current place passed the cutoff,
-    ///     and an empty place never splits.
+    ///     Such a paragraph starts a new place.
+    ///     An empty place takes any paragraph,
+    ///     so one long paragraph stays whole.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// passesCutoff(): boolean {
-    ///   return this.paragraphFirstLines.length > 0 && this.wordCount > PLACE_CUTOFF_WORDS;
+    /// wouldPassCutoff(addedWords: number): boolean {
+    ///   return this.paragraphFirstLines.length > 0 && this.wordCount + addedWords > PLACE_CUTOFF_WORDS;
     /// }
     /// ```
-    fn passes_cutoff(&self) -> bool {
-        return !self.paragraph_first_lines.is_empty() && self.word_count > PLACE_CUTOFF_WORDS;
+    fn would_pass_cutoff(
+        &self,
+        added_words: usize,
+    ) -> bool {
+        return !self.paragraph_first_lines.is_empty()
+            && self.word_count + added_words > PLACE_CUTOFF_WORDS;
     }
 
     /// What:
@@ -546,7 +551,7 @@ fn headings_of_markdown(source: &str) -> Vec<Heading> {
 /// function placesOfMarkdown(source: string): Place[] {
 ///   const paragraphs = passagesOfMarkdownWithMinimumWords(source, MINIMUM_PLACE_PARAGRAPH_WORDS);
 ///   const headings = headingsOfMarkdown(source);
-///   // walk paragraphs, switching headings and cutting places before a paragraph when the current place passed 400 words
+///   // walk paragraphs, switching headings and cutting a place before a paragraph that would take it past 400 words
 /// }
 /// ```
 pub fn places_of_markdown(source: &str) -> Vec<Place> {
@@ -573,7 +578,7 @@ pub fn places_of_markdown(source: &str) -> Vec<Place> {
             current = PlaceBuilder::new(&current_heading, 0);
             heading_index += 1;
         }
-        if current.passes_cutoff() {
+        if current.would_pass_cutoff(paragraph.text.split_whitespace().count()) {
             let next_number: usize = current.number + 1;
             current.finish(places.as_mut());
             current = PlaceBuilder::new(&current_heading, next_number);

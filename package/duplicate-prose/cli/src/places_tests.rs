@@ -192,7 +192,7 @@ fn a_hash_inside_a_code_fence_is_no_heading() {
 }
 
 /// What:
-///     Checks that a place ends before a paragraph once the place has text past 400 words.
+///     Checks that a place ends before a paragraph that would take it past 400 words.
 /// Why:
 ///     The cut must land between paragraphs,
 ///     number the next place from 0 upward,
@@ -205,7 +205,7 @@ fn a_hash_inside_a_code_fence_is_no_heading() {
 #[test]
 fn the_cut_at_the_place_cutoff_makes_numbered_places_below_one_heading() {
     let paragraph_words: usize = PLACE_CUTOFF_WORDS / 4;
-    let first_place_paragraphs: usize = PLACE_CUTOFF_WORDS / paragraph_words + 1;
+    let first_place_paragraphs: usize = PLACE_CUTOFF_WORDS / paragraph_words;
     let second_place_paragraphs: usize = 2;
     let total_paragraphs: usize = first_place_paragraphs + second_place_paragraphs;
     let mut paragraphs: Vec<String> = Vec::new();

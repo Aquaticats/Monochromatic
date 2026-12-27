@@ -129,9 +129,10 @@ fn word_counts_of(text: &str) -> Vec<usize> {
 /// ```
 #[test]
 fn the_worked_examples_cut_to_the_recorded_statement_word_counts() {
-    let examples: Vec<WorkedExample> =
-        serde_json::from_str(include_str!("../fixtures/worked-places-statements.json"))
-            .expect("the worked-places fixture is JSON");
+    let examples: Vec<WorkedExample> = serde_json::from_str(include_str!(
+        "../fixtures/rule-for-places-worked-examples.json"
+    ))
+    .expect("the worked-places fixture is JSON");
     let mut matching: usize = 0;
     let mut mismatches: Vec<String> = Vec::new();
     for example in examples.iter() {
