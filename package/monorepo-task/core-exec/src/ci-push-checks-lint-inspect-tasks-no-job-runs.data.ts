@@ -74,12 +74,6 @@ export const TEST_TASKS_NO_JOB_RUNS_LINT_AND_INSPECT: readonly TestTasksNoJobRun
     ],
   },
   {
-    reason: 'waits in vain on a Namespace machine for the first configure in the client\'s protocol log, in run 52025319159, where GitHub\'s machine shows it; ci/nested-wayland-session-cli-why-the-resize-inspection-sees-no-configure looks for the cause',
-    tasks: [
-      '//package/nested-wayland-session/cli:inspect.resize-callbacks',
-    ],
-  },
-  {
     reason: 'needs a running Plasma session to compare the fake services with the live host\'s D-Bus interfaces; it skips when the host session bus has no org.kde.kuiserver owner, and tests/fake_services/contract.rs compares the same interfaces with Plasma 6.7.5\'s XML fixtures on every push',
     tasks: [
       '//package/nested-wayland-session/cli:inspect.plasma-host-contract',
