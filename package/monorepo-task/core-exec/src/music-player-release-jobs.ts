@@ -4,7 +4,10 @@
  @module
  */
 
-import type { Platform, } from './music-player-release-platforms.ts';
+import {
+  LINUX_X64_PLATFORM_ID,
+  type Platform,
+} from './music-player-release-platforms.ts';
 import {
   isDesktopLike,
   isFamily,
@@ -31,6 +34,12 @@ export type ReleaseJob = {
  rule.
  */
 export const RELEASE_JOBS: readonly ReleaseJob[] = [
+  {
+    id: 'build-linux-x64',
+    covers: function isLinuxX64(platform: Platform,): boolean {
+      return platform.id === LINUX_X64_PLATFORM_ID;
+    },
+  },
   {
     id: 'build-desktop',
     covers: isDesktopLike,

@@ -519,13 +519,15 @@ await describe({
             const checksums = jobs.checksums ?? {};
             const release = jobs.release ?? {};
             expect(needsOf(tests,),).toContain('detect',);
-            for (const needed of ['detect', 'tests', 'android-checks',])
+            for (const needed of ['detect', 'tests', 'android-checks', 'desktop-e2e',])
               expect(needsOf(buildAndroid,),).toContain(needed,);
             expect(buildAndroid.if,).toContain("needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_android == 'true'",);
             for (const needed of [
               'detect',
               'tests',
               'android-checks',
+              'desktop-e2e',
+              'build-linux-x64',
               'build-desktop',
               'build-flatpak',
               'build-android',
@@ -536,11 +538,14 @@ await describe({
             expect(checksums.if,).toContain("needs.detect.outputs.should_build == 'true'",);
             expect(checksums.if,).toContain("needs.tests.result == 'success'",);
             expect(checksums.if,).toContain("needs.android-checks.result == 'success'",);
+            expect(checksums.if,).toContain("needs.desktop-e2e.result == 'success'",);
             for (const needed of [
               'detect',
               'tests',
               'android-checks',
+              'desktop-e2e',
               'checksums',
+              'build-linux-x64',
               'build-desktop',
               'build-flatpak',
             ])
@@ -549,6 +554,7 @@ await describe({
             expect(release.if,).toContain("needs.detect.outputs.should_build == 'true'",);
             expect(release.if,).toContain("needs.checksums.result == 'success'",);
             expect(release.if,).toContain("needs.detect.outputs.dry_run == 'true'",);
+            expect(release.if,).toContain("needs.desktop-e2e.result == 'success'",);
             expect(release.if,).toContain("needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success'",);
           },
         },),

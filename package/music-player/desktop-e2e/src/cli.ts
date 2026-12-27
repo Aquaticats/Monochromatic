@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  `music-player-desktop-e2e`: runs the keyboard end-to-end suite of the desktop music player against its release
- binary. Run it from the desktop app directory, or name that directory with `--app-dir`.
+ binary. Run it from the desktop app directory, name that directory with `--app-dir`, or name the program itself with
+ `--program`.
  
  The run is headless: nothing appears on the desktop. A person who wants to watch passes `--visible` (or sets
  `E2E_VISIBLE=1`), which opens a nested window in the current graphical session. Importing this module runs nothing; the
@@ -11,6 +12,7 @@
  ```bash
  music-player-desktop-e2e
  music-player-desktop-e2e --app-dir package/music-player/desktop-app
+ music-player-desktop-e2e --program /tmp/extracted/music-player
  E2E_ONLY=seek music-player-desktop-e2e
  music-player-desktop-e2e --visible
  ```
@@ -64,6 +66,10 @@ export type CommandLine = {
    */
   readonly appDir: string;
   /**
+   The program to run: the `--program` value as an absolute path, or undefined to use the build under `appDir`.
+   */
+  readonly program: string | undefined;
+  /**
    True when `--visible` was given: a person asked for a nested window on the desktop.
    */
   readonly visible: boolean;
@@ -74,13 +80,13 @@ export type CommandLine = {
  
  @param args - arguments after the script name
  
- @returns the directory of the desktop app and whether a visible window was asked for
+ @returns the directory of the desktop app, the program when one was named, and whether a visible window was asked for
  
  @throws TypeError when an unknown flag is given
  
  @example
  ```ts
- parseCommandLine(['--app-dir', 'package/music-player/desktop-app',],); // { appDir: '/abs/...', visible: false }
+ parseCommandLine(['--app-dir', 'package/music-player/desktop-app',],); // { appDir: '/abs/...', program: undefined, visible: false }
  ```
  */
 export function parseCommandLine(args: readonly string[],): CommandLine {
@@ -91,12 +97,14 @@ export function parseCommandLine(args: readonly string[],): CommandLine {
     args: [...args,],
     options: {
       'app-dir': { type: 'string', },
+      'program': { type: 'string', },
       visible: { type: 'boolean', },
     },
     strict: true,
   },);
   return {
     appDir: resolve(values['app-dir'] ?? process.cwd(),),
+    program: values.program === undefined ? undefined : resolve(values.program,),
     visible: values.visible === true,
   };
 }
@@ -127,15 +135,17 @@ export async function main(args: readonly string[],): Promise<void> {
    */
   const {
     appDir,
+    program,
     visible,
   } = parseCommandLine(args,);
-  rl.info(`running against ${appDir}`,);
+  rl.info(`running against ${program ?? appDir}`,);
 
   /**
-   Values the user set in the environment, and the visible window if the flag asked for it.
+   Values the user set in the environment, the named program, and the visible window if the flag asked for it.
    */
   const overrides = {
     ...overridesFromEnvironment(),
+    ...program === undefined ? {} : { program, },
     ...visible ? { visible: true, } : {},
   };
   /**

@@ -393,6 +393,11 @@ async function selectPlatforms(): Promise<void> {
         .desktop,),
     ],
     [
+      'linux_x64_leg',
+      JSON.stringify(plan.matrices
+        .linuxX64,),
+    ],
+    [
       'desktop_notices',
       String(plan.desktopNotices,),
     ],
