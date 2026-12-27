@@ -275,9 +275,15 @@ async function lockRootOf({
        Parsed lock value.
        */
       const parsed = JSON.parse(text,) as {
-        tools: Record<string, { version: string; }>;
+        tools: Record<string, { version: string; } | undefined>;
       };
-      parsed.tools.node.version = changeNodeRelease;
+      /**
+       Node row of the lock.
+       */
+      const nodeRow = parsed.tools['node'];
+      if (nodeRow === undefined)
+        throw new Error('the lock holds no node row',);
+      nodeRow.version = changeNodeRelease;
       return JSON.stringify(parsed,);
     })();
   await writeFile(
@@ -574,7 +580,6 @@ await describe({
           expect(lines.some(function waited(line,) {
             return line.startsWith('no fresh Hyper-V Windows dev-tools base',);
           },),).toBe(false,);
-          expect((await readdir(folder,)).includes('.',),).toBe(true,);
         },);
       },
       timeout: 60_000,

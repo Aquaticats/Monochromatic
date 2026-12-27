@@ -477,7 +477,7 @@ export async function bakeWindowsBaseDevTools({
     },),
   },);
   if (started.status !== 0)
-    throw new Error(`starting the Windows dev-tools bake machine on host ${alias} failed with status ${String(started.status,)}: ${started.stderr
+    throw new Error(`starting the Windows dev-tools bake machine on host ${alias} failed with status ${String(started.status,)}: ${started.stdout
       .trim()}`,);
   /**
    Hyper-V identifier of the bake machine.
@@ -631,7 +631,7 @@ export async function bakeWindowsBaseDevTools({
     },),
   },);
   if (finished.status !== 0)
-    throw new Error(`finishing the Windows dev-tools base on host ${alias} failed with status ${String(finished.status,)}: ${finished.stderr
+    throw new Error(`finishing the Windows dev-tools base on host ${alias} failed with status ${String(finished.status,)}: ${finished.stdout
       .trim()}`,);
   /**
    Size of the finished base disk on the host.

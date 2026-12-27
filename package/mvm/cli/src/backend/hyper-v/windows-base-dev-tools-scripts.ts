@@ -36,6 +36,8 @@ export function windowsToolsBakeCopyScript({
     '# mvm-windows-tools-copy',
     '$ErrorActionPreference = \'Stop\'',
     `$mvmDisk = ${powerShellSingleQuoted(diskPath,)}`,
+    '$mvmParent = Split-Path -Parent $mvmDisk',
+    'if ($mvmParent -and (-not (Test-Path -LiteralPath $mvmParent))) { New-Item -ItemType Directory -Force -Path $mvmParent | Out-Null }',
     `Copy-Item -LiteralPath ${powerShellSingleQuoted(plainPath,)} -Destination $mvmDisk -Force`,
     '$mvmDiskItem = Get-Item -LiteralPath $mvmDisk',
     '$mvmDiskItem.IsReadOnly = $false',

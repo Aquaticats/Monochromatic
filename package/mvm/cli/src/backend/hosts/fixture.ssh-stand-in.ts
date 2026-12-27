@@ -1817,7 +1817,7 @@ async function runWindowsGuestInner({
     for (const line of recipeScript.split('\n',)) {
       const match = /^  '([a-z0-9-]+=[^']*)',?$/u.exec(line,);
       if (match !== null)
-        markerEntries.push(match[1],);
+        markerEntries.push(match[1] ?? '',);
     }
     /**
      Guest manifest file the stand-in writes.
@@ -3538,6 +3538,33 @@ async function runPowerShellScript({
       ),
       { force: true, },
     );
+    /**
+     Machine folder the cleanup script names, whose machines it removes.
+     */
+    const machineFolder = quotedAfter({
+      marker: '$mvmMachine = ',
+      script,
+    },);
+    if (machineFolder !== '') {
+      /**
+       Alias this call reaches.
+       */
+      const cleanAlias = process.env
+        .MVM_FAKE_HOST_ALIAS
+        ?? '';
+      /**
+       Machine records of this alias.
+       */
+      const cleanVms = await readHyperVVms(cleanAlias,);
+      await writeHyperVVms({
+        alias: cleanAlias,
+        vms: cleanVms.filter(function kept(entry,) {
+          return !(entry.folder === machineFolder
+            || entry.folder.startsWith(machineFolder + '/',)
+            || entry.folder.startsWith(machineFolder + '\\',));
+        },),
+      },);
+    }
     return {
       status: 0,
       stderr: '',
@@ -3574,16 +3601,22 @@ async function runPowerShellScript({
         stderr: 'Copy-Item: the stand-in copy failed\n',
         stdout: '',
       };
-    await mkdir(
-      diskPath.slice(
-        0,
-        Math.max(
-          diskPath.lastIndexOf('/'),
-          diskPath.lastIndexOf('\\'),
-        ),
+    /**
+     Parent folder of the destination disk, which Copy-Item needs to stand.
+     */
+    const diskParent = diskPath.slice(
+      0,
+      Math.max(
+        diskPath.lastIndexOf('/'),
+        diskPath.lastIndexOf('\\'),
       ),
-      { recursive: true, },
     );
+    if (!await pathStands(diskParent,))
+      return {
+        status: 1,
+        stderr: `Copy-Item: the folder ${diskParent} does not stand\n`,
+        stdout: '',
+      };
     await copyFile(
       plainPath,
       diskPath,

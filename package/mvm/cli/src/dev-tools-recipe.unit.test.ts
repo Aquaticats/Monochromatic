@@ -697,7 +697,6 @@ await describe({
               .some(function namesTheFile(part,) {
                 return part.startsWith(starts,) && part.includes(ends,);
               },),
-            `${starts}<version>${ends}`,
           ).toBe(true,);
         }
         expect(arm.script,).toContain('pnpm-linux-arm64.tar.gz',);
