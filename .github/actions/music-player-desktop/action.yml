@@ -143,6 +143,20 @@ runs:
         CARGO_PROFILE_DEV_DEBUG: '0'
         CARGO_TERM_COLOR: 'always'
       run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts test-app-packages
+    # Clippy over the macOS code needs a Mac because opusic-sys compiles C with Apple's compiler; the Windows code is
+    # linted by the push checks from Linux. It runs only in the tests-only path, after the tests, in the same target
+    # directory they built, so its dependencies are reused. The environment matches the tests so Cargo sees the same profile.
+    # The toolchain is installed with the minimal profile, which has no Clippy, so this step adds it.
+    - name: Run Clippy on the macOS code (tests only)
+      if: ${{ fromJSON(inputs.platform).os == 'macos' && inputs.alpha != 'true' && inputs.tests_only == 'true' && !cancelled() }}
+      working-directory: package/music-player/desktop-app
+      shell: bash
+      env:
+        SLINT_EMIT_DEBUG_INFO: '1'
+        CARGO_INCREMENTAL: '0'
+        CARGO_PROFILE_DEV_DEBUG: '0'
+        CARGO_TERM_COLOR: 'always'
+      run: rustup component add clippy && cargo clippy --locked --target "$TARGET" --all-targets -- -D warnings
     # No test may write the person's configuration folder. The runner is fresh and the player has not run on it yet.
     - name: Check that no test wrote the configuration folder (macOS)
       if: ${{ fromJSON(inputs.platform).os == 'macos' && inputs.alpha != 'true' && !cancelled() }}
