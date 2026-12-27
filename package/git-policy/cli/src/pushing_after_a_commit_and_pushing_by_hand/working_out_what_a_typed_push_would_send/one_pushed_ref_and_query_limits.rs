@@ -493,9 +493,12 @@ pub(crate) fn write_within(
             }
             Ok(took) => written += took,
             Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {}
-            // The red control: the old broken-pipe answer, before the mend.
+            // A command that closed its input itself is noted with how much of the list it took.
             Err(error) if error.kind() == std::io::ErrorKind::BrokenPipe => {
-                return InputWriteEnd::Deadline;
+                return InputWriteEnd::ClosedByTheCommand {
+                    written,
+                    total: text.len(),
+                };
             }
             Err(_ended) => return InputWriteEnd::Deadline,
         }
