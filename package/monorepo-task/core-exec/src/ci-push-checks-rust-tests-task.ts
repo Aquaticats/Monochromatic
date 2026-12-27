@@ -249,11 +249,17 @@ export function crateRedReasonOf({ run, }: { readonly run: PackageTestRun; },): 
  */
 function hasPantsLogPrefix(line: string,): boolean {
   if (line.length < 13) return false;
-  if ((line[2] !== ':') || (line[5] !== ':') || (line[8] !== '.') || (line[11] !== ' ')) return false;
-  for (const index of [0, 1, 3, 4, 6, 7, 9, 10,]) {
-    if ((line[index] < '0') || (line[index] > '9')) return false;
+  if ((line.charAt(2,) !== ':') || (line.charAt(5,) !== ':') || (line.charAt(8,) !== '.') || (line.charAt(11,) !== ' ')) {
+    return false;
   }
-  return line[12] === '[';
+  for (const index of [0, 1, 3, 4, 6, 7, 9, 10,]) {
+    /**
+     Chronological or numeric character at the index.
+     */
+    const character = line.charAt(index,);
+    if ((character < '0') || (character > '9')) return false;
+  }
+  return line.charAt(12,) === '[';
 }
 
 /**
