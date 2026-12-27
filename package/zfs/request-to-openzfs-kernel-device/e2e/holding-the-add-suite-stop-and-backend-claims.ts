@@ -163,8 +163,10 @@ export async function holdTheAddSuiteStopAndBackendClaims({
     claim: 'the suite asks for the archive first and asks for no guest before the archive machine is listed',
     holds: (runCommitAt !== (-1))
       && (firstCreateAt > runCommitAt)
-      && (!suiteRun.said
-        .includes('asked for before the archive machine',)),
+      && (!suiteRun.calls
+        .some(function isTooEarly(call: string,): boolean {
+          return call.startsWith('guest-asked-for-before-the-archive-machine',);
+        },)),
   },);
   /**
    The world of the child create step.

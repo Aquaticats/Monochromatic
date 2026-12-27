@@ -695,6 +695,8 @@ if (verb === 'create') {
       .some(function isArchive(machine: Machine,): boolean {
         return machine.name === archiveName;
       },)) {
+      // The recipe keeps a create's error text in its own log file, so the check reads this from the call log.
+      await record({ callArgs: ['guest-asked-for-before-the-archive-machine', name ?? '',], },);
       console.error(`stand-in mvm: guest ${name} asked for before the archive machine ${archiveName} was listed`);
       process.exit(1,);
     }
