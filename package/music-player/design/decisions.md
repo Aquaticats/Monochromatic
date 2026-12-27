@@ -6714,9 +6714,13 @@ the words and how it is built.
   Android's own reader (`MediaExtractor`) goes from this dialog:
   what the player can play,
   the package can read.
-- The dialog opens at once when the file answers quickly,
-  with everything in it.
-  When a drive is slow it opens as tall as the window allows and says that it is reading,
+- The click starts the read on its own thread and the window keeps running.
+  The dialog opens when the facts arrive or after 120 ms,
+  whichever is first:
+  120 ms is the owner's choice,
+  because 99.8 of 100 files in the owner's real library are read within 66 ms.
+  When the facts arrive first the dialog opens with everything in it.
+  When the wait ends first it opens as tall as the window allows and says that it is reading,
   so nothing moves when the rows come.
 ### D189. Show in file manager selects the song (2026-12-26T20:53:03-05:00)
 

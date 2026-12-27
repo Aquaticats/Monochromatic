@@ -37,6 +37,11 @@ use slint::{
     Model,
 };
 
+use std::time::{
+    Duration,
+    Instant,
+};
+
 use crate::AppWindow;
 use crate::Focus;
 use crate::ui_screen::{
@@ -75,6 +80,21 @@ use crate::ui_test_shortcuts::{
 // import { ShortcutAction } from "./keymap";
 // ```
 use music_player::keymap::ShortcutAction;
+
+/// Longer than any step of these tests takes on a loaded host.
+const PATIENCE: Duration = monochromatic_waiting_in_tests::A_HANG;
+
+/// Waits for the dialog's facts after its click,
+/// letting the event loop's deliver step run as a person's window would.
+fn wait_for_details(app: &AppWindow) {
+    let end = Instant::now() + PATIENCE;
+    while !app.get_details_open() || app.get_file_details().reading {
+        assert!(Instant::now() < end, "the file details never arrived");
+        crate::ui_file_details::deliver(app);
+        std::thread::yield_now();
+    }
+    settle();
+}
 
 /// What:
 /// `library_window` builds a window of the given size with the library loaded.
@@ -1153,7 +1173,7 @@ fn file_details_stay_open_on_the_requested_row_and_follow_its_measurements() {
         run_menu_action(false, music_player::track_menu::TrackMenuAction::Details);
     // The window closes the context menu after dispatching its action.
     app.invoke_close_menu();
-    advance(20_000);
+    wait_for_details(&app);
     assert!(app.get_details_open());
     assert!(toast_texts(&app).is_empty());
     // A centered header would draw over the duration row instead of preceding the file name.
@@ -1309,7 +1329,7 @@ fn file_details_close_button_and_backdrop_dismiss_without_playing_a_track() {
         let (app, host, _effects) =
             run_menu_action(false, music_player::track_menu::TrackMenuAction::Details);
         app.invoke_close_menu();
-        settle();
+        wait_for_details(&app);
         // A click within the card must leave it open.
         left_click(&app, 600.0, 400.0);
         assert!(app.get_details_open());

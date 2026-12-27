@@ -284,6 +284,7 @@ mod test_modules;
 pub(crate) use test_modules::{
     scale_library_tests,
     test_scratch,
+    time_limits_for_tests,
     ui_focus_ring_tests,
     ui_render_support,
     ui_test_shortcuts,
@@ -1240,6 +1241,7 @@ fn main() -> Result<()> {
     // mediaControlsFeed.stop();
     // ```
     media_controls_feed::stop();
+    ui_file_details::cancel_pending();
     // What:     `let_the_window_go` runs the event loop for one turn, in which the hidden window is destroyed.
     // Why:      `run` hides the window after its loop ended, and the window system hears of it only from a loop:
     //           without this turn the window stays on the screen through every wait that follows.

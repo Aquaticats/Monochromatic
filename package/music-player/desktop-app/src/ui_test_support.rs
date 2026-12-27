@@ -164,6 +164,7 @@ impl Host for RecordingHost {
     /// What:
     /// `quit` counts the request instead of ending the process.
     fn quit(&self) {
+        crate::ui_file_details::cancel_pending();
         self.quits.set(self.quits.get() + 1);
     }
 
