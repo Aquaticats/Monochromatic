@@ -97,6 +97,15 @@ and after leaving it is what it was before.
   A pair counts for one of them only when it names it letter by letter.
   So `.*` does not open that door by accident,
   and a person who wants it can still say so.
+- A list of such names is never complete.
+  So whole families belong to it by their endings,
+  such as `_PAGER`,
+  `_EDITOR`,
+  `_COMMAND`,
+  `FLAGS`,
+  `_BASE_URL` and `_HOST`.
+  It costs a person little,
+  because names are mostly written out anyway.
 - **Some names lead a connection somewhere else,**
   such as `HTTPS_PROXY`,
   `NPM_CONFIG_REGISTRY`,
@@ -189,6 +198,30 @@ and Claude agreed).
   The owner wants that effort:
   "because prepending is arguably more risky here
   and this would make writing more intentional and knowledge-driven."
+
+## How the shells do it
+
+- The hook of a shell only decides when to ask,
+  and the program decides everything else.
+  It asks when another project's file counts than before,
+  or when the text of that file or of the person's file is another one.
+  A `cd` inside of a project,
+  or between folders without one,
+  asks nothing.
+- **What was set is written down in one exported variable,**
+  `FOLDER_VARIABLES_RECORD`:
+  each name,
+  what it was before and what the project made of it.
+  The program reads it,
+  takes back what belongs to the old project,
+  sets what belongs to the new one and answers with a new record.
+- A shell inside of another one,
+  tmux and an agent get that record together with the variables,
+  so they let go of them as well when they leave the folder.
+  direnv and mise do the same.
+- What was appended is taken out only where it stands as a whole item between its separators,
+  together with one separator,
+  so no half words and no empty items are left.
 
 ## What `folder-variables doctor` says
 
