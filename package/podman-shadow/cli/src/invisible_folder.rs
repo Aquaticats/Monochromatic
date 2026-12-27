@@ -4,7 +4,9 @@
 //! Rootless Podman joins the mount namespace of its pause process;
 //! a worktree mounted after that process started exists in this process's namespace and not in Podman's
 //! (`doc/troubleshooting/podman-cannot-see-a-zfs-worktree-mounted-after-its-pause-process-started.md`).
-//! The shadow says so and refuses a build or a container start before Podman fails with a misleading error.
+//! The shadow says so before Podman fails with a misleading error.
+//! It goes on all the same,
+//! because a container that does not use the folder works.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -51,7 +53,7 @@ pub struct InvisibleFolderCheck {
 /// or `None` when there is no pause process to compare with.
 /// Why:
 /// Without a pause process the next Podman command starts a new one and sees today's mounts,
-/// so there is nothing this check can refuse.
+/// so there is nothing to warn about.
 fn pause_pid_of(check: &InvisibleFolderCheck) -> Result<Option<u32>, String> {
     let state: PathBuf = state_dir(&check.runtime_dir);
     if fs::metadata(state.join(NAMESPACE_HANDLES_FILE)).is_ok() {

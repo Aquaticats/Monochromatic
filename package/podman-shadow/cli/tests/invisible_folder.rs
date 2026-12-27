@@ -1,10 +1,9 @@
 //! What:
 //! The invisible folder quirk of the built shadow:
 //! a folder that is a mount in the test's private mount namespace and absent from the pause process's mount list
-//! is refused for a build before Podman fails,
-//! and the controls show a visible folder,
-//! no pause process and help
-//! are not refused.
+//! is named before Podman starts all the same,
+//! and the controls show that nothing is said about a visible folder,
+//! without a pause process and for help.
 
 #[path = "support/world.rs"]
 mod world;
@@ -101,7 +100,7 @@ fn run_in_private_mount(
 }
 
 #[test]
-fn a_mount_missing_from_the_pause_process_is_refused_for_a_build() {
+fn a_mount_missing_from_the_pause_process_is_named_for_a_build() {
     let world: World = make_world();
     let _pause: PauseProcess = start_pause_process(&world);
     let folder: PathBuf = world.workspace.join("mounted folder");
@@ -109,18 +108,18 @@ fn a_mount_missing_from_the_pause_process_is_refused_for_a_build() {
     let output: Output = run_in_private_mount(&world, &folder, true, &["build", "."], &[]);
     let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
 
-    assert_eq!(output.status.code(), Some(78), "{stderr}");
-    assert!(output.stdout.is_empty());
+    assert_eq!(output.status.code(), Some(0), "{stderr}");
+    assert_eq!(arguments_of(&output), words(&["build", "."]));
     assert_eq!(stderr.lines().count(), 1, "{stderr}");
     assert!(
-        stderr.contains("not visible to Podman's pause process"),
+        stderr.contains("Podman cannot see the files in"),
         "{stderr}"
     );
     assert!(stderr.contains("mounted folder"), "{stderr}");
 }
 
 #[test]
-fn a_mount_missing_from_the_pause_process_is_refused_for_a_run() {
+fn a_mount_missing_from_the_pause_process_is_named_for_a_run() {
     let world: World = make_world();
     let _pause: PauseProcess = start_pause_process(&world);
     let folder: PathBuf = world.workspace.join("mounted run folder");
@@ -128,13 +127,13 @@ fn a_mount_missing_from_the_pause_process_is_refused_for_a_run() {
     let output: Output =
         run_in_private_mount(&world, &folder, true, &["run", "alpine", "true"], &[]);
 
-    assert_eq!(output.status.code(), Some(78), "{:?}", output.stderr);
-    assert!(output.stdout.is_empty());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("not visible"));
+    assert_eq!(output.status.code(), Some(0), "{:?}", output.stderr);
+    assert_eq!(arguments_of(&output), words(&["run", "alpine", "true"]));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("cannot see the files in"));
 }
 
 #[test]
-fn the_common_mount_is_not_refused() {
+fn nothing_is_said_about_a_folder_that_podman_sees() {
     let world: World = make_world();
     let _pause: PauseProcess = start_pause_process(&world);
     let folder: PathBuf = world.workspace.join("ordinary folder");
@@ -148,7 +147,7 @@ fn the_common_mount_is_not_refused() {
 }
 
 #[test]
-fn no_refusal_when_the_pause_process_is_gone() {
+fn nothing_is_said_when_the_pause_process_is_gone() {
     let world: World = make_world();
     let pause: PathBuf = world.runtime.join("libpod").join("tmp").join("pause.pid");
     fs::remove_file(&pause).expect("remove the pause.pid fixture");
@@ -162,7 +161,7 @@ fn no_refusal_when_the_pause_process_is_gone() {
 }
 
 #[test]
-fn a_help_request_is_not_refused() {
+fn nothing_is_said_for_a_help_request() {
     let world: World = make_world();
     let _pause: PauseProcess = start_pause_process(&world);
     let folder: PathBuf = world.workspace.join("mounted help folder");

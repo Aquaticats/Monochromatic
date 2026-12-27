@@ -106,9 +106,8 @@ fn a_build_in_a_terminal_with_stand_ins_names_the_runtime_before_the_command() {
         ])
     );
     assert_eq!(output.status.code(), Some(0), "{:?}", output.stderr);
-    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
-    assert_eq!(stderr.lines().count(), 1, "{stderr}");
-    assert!(stderr.contains("--runtime"), "{stderr}");
+    // It is the usual case in such a terminal, so nothing is said about it.
+    assert!(output.stderr.is_empty(), "{:?}", output.stderr);
 }
 
 #[test]

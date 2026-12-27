@@ -2,11 +2,6 @@
 
 EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 
-Unapproved and non-final.
-Written on 2026-12-27 by the writer pool model (`PI_MODEL=writer`,
-`PI_PROVIDER=rate-limit-fallback`);
-the owner has not accepted its details.
-
 Shadows `podman`.
 Started as `podman`,
 it deals with five Podman quirks for one call,
@@ -15,7 +10,7 @@ Standard output is the real podman's,
 byte for byte,
 and so is the exit status.
 Its own words go to standard error,
-one line when it changed or refused something,
+one line when a person has to know about something,
 and nothing on an ordinary call.
 
 Why it exists:
@@ -72,8 +67,9 @@ before the command word.
 It does that only when that file is there,
 when no `--runtime` was named before or after the command,
 and when the build is not `--network=none` (as `--network=none` or `--network none`).
-It never depends on a terminal being there:
-`podman-compose` and other programs start `podman` by name and are not changed by this quirk.
+It says nothing about it,
+because it is the usual case there.
+`podman-compose` and other programs that start `podman` by its name get it as well.
 A command whose options it cannot read is left alone.
 
 ### The address of a proxy on this computer
@@ -134,11 +130,11 @@ it compares the mount that covers the current folder in this process with the mo
 pause process in `/proc/<pause.pid>/mountinfo`.
 If that mount point,
 root and device are absent from the pause process's list,
-it refuses with one line and status `78`,
-naming the folder and the ways out:
-run from the main checkout,
-run on a machine at Beam,
-or ask a person to run `podman system migrate` when no container runs.
+it says so in one line,
+names the folder and the ways out,
+and goes on.
+A container that does not use the folder works all the same,
+and one that does would only see an empty folder.
 The check is of the working directory only.
 A missing or dead pause process,
 `ns_handles`,
@@ -170,7 +166,7 @@ passing over a copy of the shadow,
 the loop guard cap,
 both argument changes and their conditions,
 the lost conmon pid repair with a real named process,
-the agent refusal and the mounted folder refusal in a private mount namespace.
+the agent refusal and the line about a mounted folder in a private mount namespace.
 
 The speed test compares `podman --version` through the shadow with the same fake podman without it,
 in turns of processor time.

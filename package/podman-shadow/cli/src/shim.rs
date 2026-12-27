@@ -7,7 +7,7 @@
 //! Why:
 //! The shadow adds no wrapper process,
 //! keeps standard output and the exit status podman's own,
-//! and writes one line on standard error only when it changed or refused something.
+//! and writes one line on standard error only when a person has to know about it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -230,11 +230,10 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         };
         match is_invisible(&invisible_check, &current) {
             Ok(true) => {
-                let message: String = format!(
-                    "refused `{SHADOWED_NAME}` because folder {} is not visible to Podman's pause process (it was mounted after that process started); run the command from the main checkout, on a machine at Beam, or ask a person to run `podman system migrate` when no container runs",
+                notices.push(format!(
+                    "Podman cannot see the files in {}, because it was mounted after Podman's pause process started; what needs them has to run in the main checkout or on a rented machine, or after `podman system migrate`, which stops every container of this account",
                     current.display()
-                );
-                return refuse(&notices, &message);
+                ));
             }
             Ok(false) => {}
             Err(why) => notices.push(format!(
@@ -242,7 +241,9 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
             )),
         }
     }
-    if let (Some(found), Some(words)) = (&scanned, &text_refs) {
+    if let (Some(found), Some(words)) = (&scanned, &text_refs)
+        && !asks_for_help(words, found.options_start)
+    {
         match refusal_for_system_command(words, found, &real, agent_is_running()) {
             Ok(Some(message)) => return refuse(&notices, &message),
             Ok(None) => {}
@@ -270,9 +271,6 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
                     OsString::from(RUNTIME_OPTION),
                     OsString::from(BUILD_STEP_RUNTIME_PATH),
                 ],
-            ));
-            notices.push(format!(
-                "added {RUNTIME_OPTION} {BUILD_STEP_RUNTIME_PATH} so each build step starts with the stand-ins"
             ));
         }
         let settings = read_settings();

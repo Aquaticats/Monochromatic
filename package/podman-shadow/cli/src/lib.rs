@@ -35,7 +35,7 @@ pub mod guard;
 /// The identity every shadow carries,
 /// and the launcher records that lead to one.
 pub mod identity;
-/// Refuses a build or start whose working folder Podman's pause process cannot see.
+/// Says when Podman's pause process cannot see the working folder of a build or a start.
 pub mod invisible_folder;
 /// Decides when to add `--http-proxy=false` and reads Podman's proxy configuration.
 pub mod local_proxy;

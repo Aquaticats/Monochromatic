@@ -70,6 +70,26 @@ fn an_agent_may_migrate_when_no_container_runs() {
 }
 
 #[test]
+fn an_agent_may_read_the_help_while_a_container_runs() {
+    let world: World = make_world();
+    let output: Output = run_shadow(
+        &world,
+        &["system", "migrate", "--help"],
+        &[
+            ("CLAUDECODE", "1"),
+            ("FAKE_PODMAN_PS_OUTPUT", "container-id-one\n"),
+        ],
+    );
+
+    assert_eq!(output.status.code(), Some(0), "{:?}", output.stderr);
+    assert_eq!(
+        arguments_of(&output),
+        words(&["system", "migrate", "--help"])
+    );
+    assert!(output.stderr.is_empty(), "{:?}", output.stderr);
+}
+
+#[test]
 fn a_person_may_migrate_while_a_container_runs() {
     let world: World = make_world();
     let output: Output = run_shadow(
