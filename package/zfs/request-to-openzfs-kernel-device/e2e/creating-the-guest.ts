@@ -83,7 +83,6 @@ export function create({
     logDir: options.logDir,
     name: options.name,
     backend: options.backend,
-    ...((options.backends === undefined) ? {} : { backends: options.backends, }),
     bounds,
     ...((imageWord === undefined) ? {} : { imageWord, }),
     ...((sizeWords.length === 0) ? {} : { sizeWords, }),

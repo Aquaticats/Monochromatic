@@ -229,11 +229,6 @@ export type MachineToCreate = {
    a real run's `mvm` reads the account's own home.
    */
   readonly environment?: Readonly<Record<string, string>>;
-  /**
-   Every backend this create may try, in order: the first is {@link backend}, and a later one is tried at once when an
-   earlier answers that a quota or its room is full.
-   */
-  readonly backends?: readonly GuestBackend[];
 };
 
 /**
@@ -307,89 +302,16 @@ export function createTheMachine(machine: MachineToCreate,): void {
       `guest '${name}' already exists; pass another --name so this run destroys only the guest it creates`,
     );
   }
-  /**
-   Every backend this create may try, in order, without repeats.
-   */
-  const candidates = (machine.backends ?? [backend,]).filter(function firstOfKind(
-    each: GuestBackend,
-    index: number,
-    all: readonly GuestBackend[],
-  ): boolean {
-    return (index === 0) || (all.findIndex(function sameKind(other: GuestBackend,): boolean {
-      return other.kind === each.kind;
-    },) === index);
-  },);
-  /**
-   Refusals of backends that answered that a quota or their room is full, in the order tried.
-   */
-  const fullRefusals: string[] = [];
-  for (const candidate of candidates) {
-    /**
-     What this backend's create answered.
-     */
-    const attempt = attemptTheCreate({
-      backend: candidate,
-      machine,
-    },);
-    if (attempt.answer === 'made')
-      return;
-    /**
-     What this backend's refusal said.
-     */
-    const causeText = String(attempt.cause,);
-    /**
-     Whether another named backend may take the machine after this refusal.
-     */
-    const anotherMayTake = (candidate !== candidates.at(-1,)) && quotaOrRoomFull(causeText);
-    if (anotherMayTake) {
-      fullRefusals.push(`'${candidate.kind}' refused for a full quota or room: ${causeText}`,);
-      continue;
-    }
-    if (fullRefusals.length > 0)
-      throw new Error(`creating '${name}' failed: ${fullRefusals.join('; ',)}; and on '${candidate.kind}': ${causeText}`,);
-    removeWhatAFailedCreateLeft({
-      logDir,
-      name,
-      backend: candidate,
-      cause: attempt.cause,
-      bounds: machine.bounds,
-      ...((environment === undefined) ? {} : { environment, }),
-    },);
-  }
-  throw new Error(`creating '${name}' failed: every backend refused for a full quota or room: ${fullRefusals.join('; ',)}`,);
-}
-
-/**
- Whether a backend's refusal says a quota or its room is full, so another named backend may take the machine.
-
- @param text - what the create said
-
- @returns whether the refusal is about full quota or room
-
- @example
- ```ts
- quotaOrRoomFull("Quota 'CPUS_ALL_REGIONS' is full"); // true
- ```
- */
-export function quotaOrRoomFull(text: string,): boolean {
-  /**
-   Lower-cased refusal text, without the provider's own casing.
-   */
-  const lower = text.toLowerCase();
-  return [
-    'quota',
-    'cpus_all_regions',
-    'not enough resources',
-    'does not have enough resources',
-    'insufficient capacity',
-    'insufficientcapacity',
-    'zone_resource_pool_exhausted',
-    'outofcapacity',
-    'is full',
-    'capacity is',
-    'no room',
-  ].some(function namesFullQuotaOrRoom(phrase: string,): boolean {
-    return lower.includes(phrase,);
+  const attempt = attemptTheCreate(machine,);
+  if (attempt.answer === 'made')
+    return;
+  removeWhatAFailedCreateLeft({
+    logDir,
+    name,
+    backend,
+    cause: attempt.cause,
+    bounds: machine.bounds,
+    ...((environment === undefined) ? {} : { environment, }),
   },);
 }
 
@@ -400,19 +322,14 @@ export function quotaOrRoomFull(text: string,): boolean {
 
  @returns the machine this create made, or the failure that stopped it
  */
-function attemptTheCreate({
-  backend,
-  machine,
-}: {
-  readonly backend: GuestBackend;
-  readonly machine: MachineToCreate;
-},): CreateAttempt {
+function attemptTheCreate(machine: MachineToCreate,): CreateAttempt {
   /**
-   The run's log directory, the name it asks for, the image word and the bounds.
+   The run's log directory, the name it asks for, the backend it resolved, the image word and the bounds.
    */
   const {
     logDir,
     name,
+    backend,
     imageWord,
     sizeWords,
     bounds,

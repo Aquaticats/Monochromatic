@@ -1,13 +1,9 @@
-// Ending every machine of the add suite before the suite goes, on SIGTERM, SIGINT or SIGHUP.
+// Ending every machine of the add suite before the suite goes, on SIGINT, SIGTERM or SIGHUP.
 //
-// What:  remembers which machines the suite asked providers for, ends the child programs still making or using them,
-//        destroys every remembered machine by its name on the backend it was asked for, and ends the process by the
-//        same signal. A later signal says the ending is still going.
-// Why signals: a stopped suite used to leave its machines standing until their three-hour limit; nine stood idle on
-//        2026-12-26. A SIGKILL cannot be heard, so every `mvm create` also carries `--end-with-process <suite pid>`,
-//        and the next `mvm` command of a rented backend or `auto` ends a machine whose asking process is gone.
-// Why synchronous destroys: the handler runs while the process is going, and `mvm destroy` answers only once it has
-//        seen the machine gone, so each is awaited before the process ends.
+// What:  remembers the names of the suite's machines with the backend each was asked on, ends the child programs
+//        still running, destroys every remembered machine by its name, and ends this process by the same signal.
+// Why only names: `mvm create` carries `--end-with-process <suite pid>`, so the next rung on a rented backend or `auto`
+//        ends a machine whose suite is gone, also after a SIGKILL; the signal handler only saves that wait.
 
 import type {
   ChildProcess,
@@ -39,16 +35,11 @@ export const SUITE_OWNER_PID_ENV = 'ZFS_SUITE_OWNER_PID';
 
 //endregion Constants
 
-//region Signals and tracked children
+//region The suite's process number and running children
 
 /**
- Child programs this process started that are still running, so a signal ends them too.
- */
-const runningChildren: Set<ChildProcess> = new Set();
-
-/**
- The process number a `mvm create` should name as the process its machine ends with: the suite's own when it handed
- one to this child step, otherwise this process.
+ The process number a create names in `--end-with-process`: the suite's own when it handed one to this child step,
+ otherwise this process.
 
  @returns the process number
 
@@ -66,14 +57,18 @@ export function suiteOwnerPid(): number {
 }
 
 /**
+ Child programs this process started that are still running, so a signal ends them too.
+ */
+const runningChildren: Set<ChildProcess> = new Set();
+
+/**
  Remembers a child program so a signal ends it before the suite goes.
 
  @param child - the child program just started
 
  @example
  ```ts
- const child = spawn('mvm', args);
- trackChildProgram(child);
+ trackChildProgram(spawn('mvm', args));
  ```
  */
 export function trackChildProgram(child: ChildProcess,): void {
@@ -95,7 +90,6 @@ function killTrackedChildren(): void {
       child.kill('SIGKILL',);
     }
     catch (error: unknown) {
-      // The child may have ended between the signal and the kill; the destroy still runs.
       if (!(Error.isError(error,)))
         throw error;
     }
@@ -103,12 +97,12 @@ function killTrackedChildren(): void {
   runningChildren.clear();
 }
 
-//endregion Signals and tracked children
+//endregion The suite's process number and running children
 
-//region The machines a suite remembers
+//region Remembered names and the signal handler
 
 /**
- One machine the suite asked a provider for, by the backend word it was asked on.
+ One machine the suite asked a provider for, by the name it gave and the backend word it asked on.
  */
 export type SuiteMachine = {
   readonly name: string;
@@ -116,7 +110,7 @@ export type SuiteMachine = {
 };
 
 /**
- What the suite remembers about the machines it has in flight.
+ The suite's machine names and the handlers that end them on a signal.
  */
 export type SuiteMachines = {
   readonly add: (machine: SuiteMachine,) => void;
@@ -125,7 +119,7 @@ export type SuiteMachines = {
 };
 
 /**
- Creates the list of machines a suite remembers.
+ Creates the list of the suite's machine names.
 
  @returns the list, with adding, removing and reading all
 
@@ -166,18 +160,14 @@ export function suiteMachines(): SuiteMachines {
   };
 }
 
-//endregion The machines a suite remembers
-
-//region Ending them on a signal
-
 /**
- Ends one remembered machine by its name on the backend it was asked for.
+ Destroys one remembered machine by its name on the backend it was asked on.
 
  @param machine - the machine to end
 
  @param logDir - the suite's log folder
 
- @param logNumber - number of this stop's log, so each log has its own name
+ @param logNumber - number of this stop's log
  */
 function endOneMachine({
   machine,
@@ -207,7 +197,7 @@ function endOneMachine({
 }
 
 /**
- Installs the signal handlers that end every remembered machine before the process ends.
+ Installs the signal handlers that end every remembered machine before this process ends.
 
  @param machines - the machines this suite remembers
 
@@ -232,7 +222,7 @@ export function keepTheSuiteEndingItsMachines({
    */
   const stopping = { started: false, };
   /**
-   Ends every remembered machine because `signal` arrived, then ends this process by that signal.
+   Ends the remembered machines and this process because `signal` arrived.
 
    @param signal - the signal that arrived
    */
@@ -244,17 +234,14 @@ export function keepTheSuiteEndingItsMachines({
     stopping.started = true;
     console.error(`zfs add suite: ${signal}: ending every machine of this suite before it goes`,);
     killTrackedChildren();
-    /**
-     The machines this suite still remembers.
-     */
-    const ending = machines.all();
-    ending.forEach(function endIt(machine: SuiteMachine, index: number,): void {
-      endOneMachine({
-        machine,
-        logDir,
-        logNumber: index + 1,
+    machines.all()
+      .forEach(function endIt(machine: SuiteMachine, index: number,): void {
+        endOneMachine({
+          machine,
+          logDir,
+          logNumber: index + 1,
+        },);
       },);
-    },);
     for (const each of ENDING_SIGNALS)
       process.removeAllListeners(each,);
     process.kill(
@@ -263,30 +250,46 @@ export function keepTheSuiteEndingItsMachines({
     );
   }
   /**
-   Listens for one ending signal, remembering which signal it was.
+   Listens for one ending signal and hands its name to the handler.
 
    @param signal - signal to listen for
 
    @returns the listener installed for that signal
    */
-  function onSignal(signal: NodeJS.Signals,): void {
-    stopNow(signal,);
+  function listenerFor(signal: NodeJS.Signals,): () => void {
+    return function onIt(): void {
+      stopNow(signal,);
+    };
   }
-  for (const signal of ENDING_SIGNALS) {
+  /**
+   Every listener installed, so disposal removes exactly those.
+   */
+  const installed: readonly {
+    readonly signal: NodeJS.Signals;
+    readonly listener: () => void
+  }[] = ENDING_SIGNALS.map(function one(signal: NodeJS.Signals,) {
+    /**
+     The listener for this signal.
+     */
+    const listener = listenerFor(signal,);
     process.on(
       signal,
-      function listener() {
-        onSignal(signal,);
-      },
+      listener,
     );
-  }
+    return {
+      signal,
+      listener,
+    };
+  },);
   return {
     [Symbol.dispose](): void {
-      for (const signal of ENDING_SIGNALS) {
-        process.removeAllListeners(signal,);
-      }
+      for (const each of installed)
+        process.removeListener(
+          each.signal,
+          each.listener,
+        );
     },
   };
 }
 
-//endregion Ending them on a signal
+//endregion Remembered names and the signal handler

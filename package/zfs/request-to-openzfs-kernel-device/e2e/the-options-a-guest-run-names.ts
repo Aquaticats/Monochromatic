@@ -75,11 +75,6 @@ export type Options = {
    The backend every guest command and every `mvm` of this run is made for.
    */
   readonly backend: GuestBackend;
-  /**
-   Every backend this run named, in order, so a suite of several shares can spread them over the clouds it names.
-   Absent when a caller built options for one backend alone.
-   */
-  readonly backends?: readonly GuestBackend[];
 };
 
 /**
@@ -152,10 +147,7 @@ export function parseFixtureOptions(): Options {
     args: rest,
     options: {
       'add-tests-build-dir': { type: 'string', },
-      backend: {
-        type: 'string',
-        multiple: true,
-      },
+      backend: { type: 'string', },
       crate: { type: 'string', },
       'delete-after': { type: 'string', },
       'guest-image': { type: 'string', },
@@ -187,42 +179,9 @@ export function parseFixtureOptions(): Options {
    */
   const addTestsBuildDir = values['add-tests-build-dir'];
   /**
-   Every backend word this run gave, each possibly holding a comma-separated list.
+   The backend word this run gave, or absent when it gave none.
    */
-  const backendWords = (values.backend ?? [])
-    .flatMap(function splitOne(word: string,): readonly string[] {
-      return word.split(',',)
-        .map(function trimmed(each: string,): string {
-          return each.trim();
-        },)
-        .filter(function hasText(each: string,): boolean {
-          return each !== '';
-        },);
-    },);
-  /**
-   Every backend this run named, resolved in order and without repeats.
-   */
-  const namedBackends: readonly GuestBackend[] = (backendWords.length === 0)
-    ? [resolveGuestBackend({
-      env: process.env,
-    },),]
-    : backendWords.map(function resolved(word: string,): GuestBackend {
-      return resolveGuestBackend({
-        env: process.env,
-        raw: word,
-      },);
-    },)
-      .filter(function firstOfKind(backend: GuestBackend, index: number, all: readonly GuestBackend[],): boolean {
-        return all.findIndex(function sameKind(each: GuestBackend,): boolean {
-          return each.kind === backend.kind;
-        },) === index;
-      },);
-  /**
-   The first backend this run named, or the one the environment names.
-   */
-  const primaryBackend = namedBackends[0];
-  if (primaryBackend === undefined)
-    throw new Error('no backend named: --backend must name at least one backend',);
+  const backendWord = values.backend;
   return {
     step,
     name: values.name ?? 'zfs-step-2-fixture',
@@ -250,8 +209,10 @@ export function parseFixtureOptions(): Options {
     ...((values['kernel-release'] === undefined) ? {} : { kernelRelease: values['kernel-release'], }),
     // The one place this run takes its machine from: the run's own word, then `MVM_BACKEND`; a run that names
     // neither refuses here, before any step reaches a guest.
-    backend: primaryBackend,
-    backends: namedBackends,
+    backend: resolveGuestBackend({
+      ...((backendWord === undefined) ? {} : { raw: backendWord, }),
+      env: process.env,
+    },),
   };
 }
 

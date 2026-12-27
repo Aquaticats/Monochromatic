@@ -1,10 +1,9 @@
-// Holding the claims that a suite spreads its shares over the backends it named and ends its machines when stopped.
+// Holding the claims that a suite makes no guest before its archive machine stands, asks Google Cloud for the
+// delegated account share under `auto`, and names the suite's process in every create.
 //
-// What:  checks which backends each share tries, that the delegated account share never takes Beam, that a quota or
-//        room refusal is recognised, that every `mvm create` carries `--end-with-process`, and that a machine whose
-//        asking process is gone is ended by the next command of its provider.
-// Why a stand-in: a real rented machine bills and takes minutes; the stand-in models `--end-with-process` and the
-//        sweep a real `mvm` runs on every non-destroy command, cited where it models them in `fixture.stand-in-mvm.ts`.
+// What:  runs the suite's own commands against the stand-in `mvm`, reads its calls and its machines, checks the
+//        backend the account share is given, and runs the stop-signal claims.
+// Why a stand-in: a real rented machine bills and takes minutes; no claim about real `mvm` rests on this file.
 
 import {
   spawn,
@@ -13,13 +12,13 @@ import { once, } from 'node:events';
 import {
   mkdir,
   readFile,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
   backendForShareOf,
-  endOfASuiteGuest,
 } from './the-add-suite-guest-share-helpers.ts';
 import {
   GUEST_BACKENDS,
@@ -28,14 +27,8 @@ import {
   hold,
 } from './the-claims-a-check-holds.ts';
 import {
-  runTheCreateStep,
-} from './running-the-create-step.ts';
-import {
-  quotaOrRoomFull,
-} from './create-the-machine-step.ts';
-import type {
-  Options,
-} from './the-options-a-guest-run-names.ts';
+  runAOneGuestShareWithStandIn,
+} from './running-a-guest-share-against-the-mvm-stand-in.ts';
 import {
   holdTheAddSuiteStopSignalClaims,
 } from './holding-the-add-suite-stop-signal-claims.ts';
@@ -43,109 +36,73 @@ import {
 //region Constants
 
 /**
- The stand-in `mvm` the end-with-process world reaches.
+ The stand-in `mvm` the child commands reach.
  */
 const STAND_IN = join(
   import.meta.dirname,
   'fixture.stand-in-mvm.ts',
 );
 
+/**
+ The recipe entry point the child commands run.
+ */
+const RUN_FIXTURE = join(
+  import.meta.dirname,
+  'run-fixture.ts',
+);
+
+/**
+ Milliseconds a child command may take before the check ends it.
+ */
+const CHILD_BOUND_MS = 30_000;
+
+/**
+ A made-up process number the suite hands its child step in the end-with-process check.
+ */
+const SUITE_PROCESS_NUMBER = '777777';
+
 //endregion Constants
 
-//region Backend per share
+//region World and child helpers
 
 /**
- Builds the options part one share's backend choice reads.
+ Copies the string-valued variables of this process's environment into a plain record.
 
- @param kinds - backend kinds the run named
-
- @param name - share name
-
- @returns options carrying the named backends and share name
+ @returns the record to start a child with
  */
-function optionsForShare({
-  kinds,
-  name,
-}: {
-  readonly kinds: readonly (keyof typeof GUEST_BACKENDS)[];
-  readonly name: string;
-},): Pick<Options, 'backend' | 'backends' | 'deleteAfter' | 'name'> {
+function environmentRecord(): Record<string, string> {
   /**
-   The resolved backends the run named.
+   The variables collected so far.
    */
-  const backends = kinds.map(function resolved(kind: keyof typeof GUEST_BACKENDS,) {
-    return GUEST_BACKENDS[kind];
-  },);
-  /**
-   The first named backend.
-   */
-  const backend = backends[0] ?? GUEST_BACKENDS.gcloud;
-  return {
-    backend,
-    backends,
-    name,
-  };
-}
-
-//endregion Backend per share
-
-//region End-with-process
-
-/**
- Run the stand-in `mvm` with one environment and one call, waiting for it to end.
-
- @param env - environment for the stand-in
-
- @param args - words after the program name
- */
-async function runStandIn({
-  env,
-  args,
-}: {
-  readonly env: Readonly<Record<string, string>>;
-  readonly args: readonly string[];
-},): Promise<void> {
-  /**
-   The stand-in process.
-   */
-  const child = spawn(
-    process.execPath,
-    [
-      STAND_IN,
-      ...args,
-    ],
-    {
-      env,
-      stdio: 'ignore',
-    },
-  );
-  await once(
-    child,
-    'close',
-  );
+  const record: Record<string, string> = {};
+  for (const [name, value,] of Object.entries(process.env,)) {
+    if ((typeof value) === 'string')
+      record[name] = value;
+  }
+  return record;
 }
 
 /**
- Hold the claim that a machine whose asking process is gone is ended by the next command of its provider.
+ Make a stand-in world with the given control files and an empty machine store and call log.
 
- @param folder - the check's own home folder
+ @param world - folder to make the world in
 
- @returns nothing
+ @param controls - control file name to text
+
+ @returns the state folder and the environment a child command runs with
  */
-async function holdEndWithProcessSweepClaims({
-  folder,
+async function makeWorld({
+  world,
+  controls,
 }: {
-  readonly folder: string;
-},): Promise<void> {
+  readonly world: string;
+  readonly controls: Readonly<Record<string, string>>;
+},): Promise<{
+  readonly state: string;
+  readonly env: Record<string, string>;
+}> {
   /**
-   The stand-in world of the killed owner's machine.
-   */
-  const world = join(
-    folder,
-    'end-with-process-sweep',
-  );
-  /**
-   The stand-in state folder.
+   The stand-in's state folder.
    */
   const state = join(
     world,
@@ -154,6 +111,27 @@ async function holdEndWithProcessSweepClaims({
   await mkdir(
     state,
     { recursive: true, },
+  );
+  await mkdir(
+    join(
+      world,
+      'logs',
+    ),
+    { recursive: true, },
+  );
+  await symlink(
+    STAND_IN,
+    join(
+      world,
+      'mvm',
+    ),
+  );
+  await symlink(
+    process.execPath,
+    join(
+      world,
+      'node',
+    ),
   );
   await writeFile(
     join(
@@ -169,80 +147,118 @@ async function holdEndWithProcessSweepClaims({
     ),
     '',
   );
-  await writeFile(
-    join(
-      state,
-      'create-records-machine',
-    ),
-    'yes',
+  await Promise.all(
+    Object.entries(controls,)
+      .map(async function writeOne(entry: readonly [string, string,],): Promise<void> {
+        await writeFile(
+          join(
+            state,
+            entry[0],
+          ),
+          entry[1],
+        );
+      },),
   );
   /**
-   An owner process that has already ended.
+   The environment the child learns the stand-in from.
    */
-  const owner = spawn(
-    process.execPath,
-    ['-e', '',],
-  );
-  await once(
-    owner,
-    'close',
-  );
-  /**
-   The ended process number its machine now names.
-   */
-  const deadPid = String(owner.pid ?? 0,);
-  /**
-   The environment the stand-in runs with.
-   */
-  const env = {
-    ...process.env,
-    MVM_STAND_IN_ROOT: state,
+  const env = environmentRecord();
+  env.MVM_STAND_IN_ROOT = state;
+  env.PATH = world;
+  delete env.MVM_BACKEND;
+  return {
+    state,
+    env,
   };
-  await runStandIn({
-    env,
-    args: [
-      '--backend',
-      'gcloud',
-      'create',
-      '--end-with-process',
-      deadPid,
-      'killed-owner-machine',
-    ],
-  },);
-  await runStandIn({
-    env,
-    args: [
-      '--backend',
-      'gcloud',
-      'list',
-    ],
-  },);
-  /**
-   Every machine left after the next command of the provider.
-   */
-  const left = (await readFile(
-    join(
-      state,
-      'machines.txt',
-    ),
-    'utf8',
-  ))
-    .split('\n',)
-    .filter(function hasText(line: string,): boolean {
-      return line.length > 0;
-    },);
-  hold({
-    claim: 'the next command of the provider ends a machine whose --end-with-process owner is gone',
-    holds: left.length === 0,
-  },);
 }
 
-//endregion End-with-process
+/**
+ Run a recipe command as a child and wait for it to end, reading the stand-in's calls.
 
-//region Always called
+ @param input - environment, words after the recipe file and the state folder
+
+ @returns the child's error text and every stand-in call
+ */
+async function runRecipeChild({
+  env,
+  args,
+  state,
+}: {
+  readonly env: Record<string, string>;
+  readonly args: readonly string[];
+  readonly state: string;
+},): Promise<{
+  readonly said: string;
+  readonly calls: readonly string[];
+}> {
+  /**
+   The child command.
+   */
+  const child = spawn(
+    process.execPath,
+    [
+      RUN_FIXTURE,
+      ...args,
+    ],
+    {
+      env,
+      stdio: [
+        'ignore',
+        'ignore',
+        'pipe',
+      ],
+    },
+  );
+  /**
+   The child's standard error read to its end.
+   */
+  const errorText = (async function readError(): Promise<string> {
+    /**
+     Every chunk of standard error.
+     */
+    const chunks: Buffer[] = [];
+    for await (const chunk of child.stderr)
+      chunks.push((Buffer.isBuffer(chunk,)) ? chunk : Buffer.from(String(chunk,),),);
+    return Buffer.concat(chunks,)
+      .toString('utf8',);
+  })();
+  await Promise.race([
+    once(
+      child,
+      'close',
+    ),
+    new Promise<void>(function giveUp(resolve) {
+      setTimeout(
+        function late() {
+          child.kill('SIGKILL',);
+          resolve();
+        },
+        CHILD_BOUND_MS,
+      );
+    },),
+  ],);
+  return {
+    said: await errorText,
+    calls: (await readFile(
+      join(
+        state,
+        'calls.txt',
+      ),
+      'utf8',
+    ))
+      .split('\n',)
+      .filter(function hasText(line: string,): boolean {
+        return line.length > 0;
+      },),
+  };
+}
+
+//endregion World and child helpers
+
+//region Claims
 
 /**
- Hold the per-share backend claims, the quota-refusal claim, the stop-signal claims and the end-with-process claims.
+ Hold the suite's stand-in claims and the stop-signal claims.
 
  @param folder - the check's own home folder, under which the stand-in worlds work
 
@@ -257,129 +273,164 @@ export async function holdTheAddSuiteStopAndBackendClaims({
   readonly folder: string;
 },): Promise<void> {
   /**
-   The share backend of an `auto` run's first part.
-   */
-  const autoPart = backendForShareOf({
-    options: optionsForShare({
-      kinds: ['auto',],
-      name: 'suite-part-1',
-    },),
-  },);
-  /**
-   The share backend of an `auto` run's account share.
+   The backend an `auto` run gives its delegated account share.
    */
   const autoAccount = backendForShareOf({
-    options: optionsForShare({
-      kinds: ['auto',],
+    options: {
+      backend: GUEST_BACKENDS.auto,
       name: 'suite-account',
-    },),
+    },
   },);
   /**
-   The options given the account share of an `auto` run.
+   The backend an `auto` run gives an ordinary share.
    */
-  const autoAccountEnd = endOfASuiteGuest({
-    options: optionsForShare({
-      kinds: ['auto',],
+  const autoPart = backendForShareOf({
+    options: {
+      backend: GUEST_BACKENDS.auto,
+      name: 'suite-part-1',
+    },
+  },);
+  /**
+   The backend a named Beam run gives its delegated account share.
+   */
+  const beamAccount = backendForShareOf({
+    options: {
+      backend: GUEST_BACKENDS.beam,
       name: 'suite-account',
-    },),
-  },);
-  hold({
-    claim: 'with --backend auto a suite part keeps mvm auto and the delegated account share goes to Google Cloud with an end',
-    holds: (autoPart.kind === 'auto')
-      && (autoAccount.kind === 'gcloud')
-      && (autoAccountEnd.deleteAfter !== undefined),
-  },);
-  /**
-   The second part of a suite spread over two clouds named in a list.
-   */
-  const partTwo = backendForShareOf({
-    options: optionsForShare({
-      kinds: ['beam', 'gcloud',],
-      name: 'suite-part-2',
-    },),
-  },);
-  /**
-   The delegated account share of the same list, which never lands on Beam.
-   */
-  const listAccount = backendForShareOf({
-    options: optionsForShare({
-      kinds: ['beam', 'gcloud',],
-      name: 'suite-account',
-    },),
-  },);
-  /**
-   Every backend the delegated account share of that list may try.
-   */
-  const listAccountOptions = endOfASuiteGuest({
-    options: optionsForShare({
-      kinds: ['beam', 'gcloud',],
-      name: 'suite-account',
-    },),
-  },);
-  /**
-   Backend kind words the account share of that list may try.
-   */
-  const listAccountKinds = (listAccountOptions.backends ?? []).map(function kindOf(each: { readonly kind: string },): string {
-    return each.kind;
-  },);
-  hold({
-    claim: 'a list of backends spreads the shares in order and gives the delegated account share every listed backend without Beam',
-    holds: (partTwo.kind === 'gcloud')
-      && (listAccount.kind === 'gcloud')
-      && (listAccountKinds.join(',',) === 'gcloud'),
-  },);
-  /**
-   Refusal of a suite naming Beam alone, which the delegated account share cannot run on.
-   */
-  const refusal = { text: '', };
-  try {
-    backendForShareOf({
-      options: optionsForShare({
-        kinds: ['beam',],
-        name: 'suite-account',
-      },),
-    },);
-  }
-  catch (caught) {
-    refusal.text = String(caught,);
-  }
-  hold({
-    claim: 'naming Beam alone is refused for the delegated account share, naming the kernel reason',
-    holds: refusal.text.includes('/sys/kernel/btf/zfs',) && refusal.text.includes('Beam',),
-  },);
-  hold({
-    claim: 'a quota or room refusal is told from another create failure',
-    holds: quotaOrRoomFull("Quota 'CPUS_ALL_REGIONS' is full",)
-      && quotaOrRoomFull('ZONE_RESOURCE_POOL_EXHAUSTED',)
-      && (!quotaOrRoomFull('permission denied',)),
-  },);
-  /**
-   What a create through the recipe asks the stand-in for, to read `--end-with-process`.
-   */
-  const createRun = await runTheCreateStep({
-    scenario: {
-      name: 'a create that names the process its machine ends with',
-      backend: 'gcloud',
-      bounds: {
-        createMs: 20_000,
-        listingMs: 100,
-        pollMs: 10,
-        removalMs: 20_000,
-      },
-      controls: {
-        'create-records-machine': 'yes',
-      },
-      machineName: 'end-with-process-guest',
     },
   },);
   hold({
-    claim: 'every mvm create asks mvm to end the machine with the process that asked for it',
-    holds: createRun.calls.some(function namesAnOwner(call: string,): boolean {
-      return call.includes('--end-with-process ',);
+    claim: 'under auto the delegated account share is made at Google Cloud and every other share keeps auto; a named backend stays as it is',
+    holds: (autoAccount.kind === 'gcloud')
+      && (autoPart.kind === 'auto')
+      && (beamAccount.kind === 'beam'),
+  },);
+  /**
+   The stand-in share of an `auto` run that names itself as the delegated account share.
+   */
+  const accountShare = await runAOneGuestShareWithStandIn({
+    folder,
+    name: 'suite-auto-account',
+    ending: 'prepare-fails',
+    backendKind: 'auto',
+  },);
+  hold({
+    claim: 'the delegated account share under auto asks Google Cloud through mvm, never auto or Beam',
+    holds: accountShare.calls.some(function asksGoogle(call: string,): boolean {
+      return call.startsWith('--backend gcloud create ',);
+    },),
+  },);
+  /**
+   The world of the archive-first run.
+   */
+  const archiveWorld = join(
+    folder,
+    'archive-first',
+  );
+  await mkdir(
+    archiveWorld,
+    { recursive: true, },
+  );
+  /**
+   The stand-in world that refuses any guest asked for before the archive machine stands.
+   */
+  const archiveSetup = await makeWorld({
+    world: archiveWorld,
+    controls: {
+      'archive-name': 'archive-suite-archive',
+      'create-records-machine': 'yes',
+      'create-state': 'active',
+      'require-archive-listed': 'yes',
+      'run-commit-sleep-ms': '400',
+    },
+  },);
+  /**
+   What the suite command said and asked from the stand-in.
+   */
+  const suiteRun = await runRecipeChild({
+    env: archiveSetup.env,
+    state: archiveSetup.state,
+    args: [
+      'zfs-add-suite',
+      '--backend',
+      'gcloud',
+      '--name',
+      'archive-suite',
+      '--log-dir',
+      join(
+        archiveWorld,
+        'logs',
+      ),
+      '--suite-guests',
+      '1',
+    ],
+  },);
+  /**
+   Position of the archive run-commit call in the stand-in's log, or -1 when none.
+   */
+  const runCommitAt = suiteRun.calls.findIndex(function isRunCommit(call: string,): boolean {
+    return call.includes(' run-commit ');
+  },);
+  /**
+   Position of the first guest create call, or -1 when none.
+   */
+  const firstCreateAt = suiteRun.calls.findIndex(function isCreate(call: string,): boolean {
+    return call.includes(' create ') && (!call.includes(' run-commit '));
+  },);
+  hold({
+    claim: 'the suite asks for the archive first and asks for no guest before the archive machine is listed',
+    holds: (runCommitAt !== (-1))
+      && (firstCreateAt > runCommitAt)
+      && (!suiteRun.said.includes('asked for before the archive machine',)),
+  },);
+  /**
+   The world of the child create step.
+   */
+  const childWorld = join(
+    folder,
+    'child-create',
+  );
+  await mkdir(
+    childWorld,
+    { recursive: true, },
+  );
+  /**
+   The stand-in world the child create step asks.
+   */
+  const childSetup = await makeWorld({
+    world: childWorld,
+    controls: {
+      'create-records-machine': 'yes',
+      'create-state': 'active',
+    },
+  },);
+  childSetup.env.ZFS_SUITE_OWNER_PID = SUITE_PROCESS_NUMBER;
+  /**
+   The create step run as a child program of the suite.
+   */
+  const childRun = await runRecipeChild({
+    env: childSetup.env,
+    state: childSetup.state,
+    args: [
+      'create',
+      '--backend',
+      'gcloud',
+      '--name',
+      'child-pid-guest',
+      '--log-dir',
+      join(
+        childWorld,
+        'logs',
+      ),
+    ],
+  },);
+  hold({
+    claim: 'a create run as a child step carries the suite\'s process number in --end-with-process',
+    holds: childRun.calls.some(function namesSuite(call: string,): boolean {
+      return call.includes(`--end-with-process ${SUITE_PROCESS_NUMBER} `,);
     },),
   },);
   await holdTheAddSuiteStopSignalClaims({ folder, },);
-  await holdEndWithProcessSweepClaims({ folder, },);
 }
 
-//endregion Always called
+//endregion Claims

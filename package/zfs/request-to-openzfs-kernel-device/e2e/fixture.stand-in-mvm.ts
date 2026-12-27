@@ -62,6 +62,7 @@ const VERBS: readonly string[] = [
   'exec',
   'push',
   'pull',
+  'run-commit',
 ];
 
 /**
@@ -415,28 +416,119 @@ const storeState = { machines: await readStore(), };
 /**
  The machine this call is about, or nothing when the store holds none of that name.
  */
+await sweepMachinesWhoseOwnerIsGone();
+
 const held = storeState.machines.find(function sameName(machine: Machine,): boolean {
   return machine.name === name;
 },);
+
+/**
+ Ends every machine whose `--end-with-process` owner process is gone, as a real mvm does on its next command.
+ */
+async function sweepMachinesWhoseOwnerIsGone(): Promise<void> {
+  /**
+   Machines whose asking process is still alive, or which named none.
+   */
+  const kept: Machine[] = [];
+  for (const machine of storeState.machines) {
+    if (ownerIsStillAlive(machine.endWithProcess,))
+      kept.push(machine,);
+    else
+      console.error(`[info] ended ${machine.name} on the ${backendWord} backend, whose asking process is gone`);
+  }
+  if (kept.length !== storeState.machines.length) {
+    storeState.machines = kept;
+    await writeStore({ machines: storeState.machines, },);
+  }
+}
 
 if ((verb === 'push') || (verb === 'pull')) {
   // A push or pull writes or reads one file on a provider; the check only needs to see the call it was given.
   process.exit(0,);
 }
 
-if (verb === 'list') {
-  // Models the option the other author adds to mvm create, --end-with-process <pid>: a machine whose asking process
-  // is gone is ended by the next command of its provider, here on list.
-  const keptAfterSweep: Machine[] = [];
-  for (const machine of storeState.machines) {
-    if (ownerIsStillAlive(machine.endWithProcess,))
-      keptAfterSweep.push(machine);
-    else
-      console.error(`[info] ended ${machine.name} on the ${backendWord} backend, whose asking process is gone`);
+if (verb === 'run-commit') {
+  /**
+   Where the option naming the machine stands among the words, or -1 when it stands nowhere.
+   */
+  const at = args.indexOf('--name',);
+  if (at !== (-1)) {
+    /**
+     The machine name the option names.
+     */
+    const madeName = args[at + 1] ?? '';
+    storeState.machines = [
+      ...storeState.machines.filter(function anotherName(machine: Machine,): boolean {
+        return machine.name !== madeName;
+      },),
+      {
+        name: madeName,
+        state: 'active',
+        vcpus: 2,
+        memoryGiB: 8,
+        endWithProcess: 0,
+      },
+    ];
+    await writeStore({ machines: storeState.machines, },);
   }
-  if (keptAfterSweep.length !== storeState.machines.length) {
-    storeState.machines = keptAfterSweep;
-    await writeStore({ machines: storeState.machines },);
+  /**
+   Milliseconds this run-commit takes before it answers.
+   */
+  const runCommitMs = await controlNumber({
+    controlName: 'run-commit-sleep-ms',
+    fallback: 0,
+  },);
+  if (runCommitMs > 0)
+    await wait(runCommitMs,);
+  process.exit(0,);
+}
+
+if (verb === 'list') {
+  /**
+   Name of a machine a scenario makes appear after some listings.
+   */
+  const appearName = await control({ controlName: 'appear-name', },);
+  /**
+   How many listings pass before that machine appears.
+   */
+  const appearAfter = await controlNumber({
+    controlName: 'appear-after-listings',
+    fallback: 0,
+  },);
+  if (appearName !== '')
+    await writeControl({
+      controlName: 'appear-name',
+      text: appearName,
+    },);
+  if ((appearName !== '') && (appearAfter > 0)) {
+    /**
+     How many listings this stand-in has answered, this one included.
+     */
+    const seen = (await controlNumber({
+      controlName: 'appear-seen',
+      fallback: 0,
+    },)) + 1;
+    await writeControl({
+      controlName: 'appear-seen',
+      text: String(seen,),
+    },);
+    if (seen >= appearAfter) {
+      storeState.machines = [
+        ...storeState.machines,
+        {
+          name: appearName,
+          state: 'active',
+          vcpus: 2,
+          memoryGiB: 8,
+          endWithProcess: 0,
+        },
+      ];
+      await writeStore({ machines: storeState.machines, },);
+      await writeControl({
+        controlName: 'appear-name',
+        text: '',
+      },);
+    }
   }
   /**
    A failed listing before a run can claim a guest.
@@ -506,6 +598,18 @@ if (verb === 'list') {
 }
 
 if (verb === 'create') {
+  if ((await control({ controlName: 'require-archive-listed', },)) === 'yes') {
+    /**
+     Name of the archive machine a scenario says must stand before any guest is asked for.
+     */
+    const archiveName = await control({ controlName: 'archive-name', },);
+    if (!storeState.machines.some(function isArchive(machine: Machine,): boolean {
+      return machine.name === archiveName;
+    },)) {
+      console.error(`stand-in mvm: guest ${name} asked for before the archive machine ${archiveName} was listed`);
+      process.exit(1,);
+    }
+  }
   /**
    The state the scenario says the machine reaches once this create answers.
    */
