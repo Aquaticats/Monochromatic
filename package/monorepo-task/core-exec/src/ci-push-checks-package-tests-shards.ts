@@ -24,6 +24,13 @@ import {
 import {
   TESTED_PACKAGE_FILE_MILLISECONDS,
 } from './ci-push-checks-tested-package-file-times.data.ts';
+import {
+  type PackageTestLegGroup,
+  worksByMachineOf,
+} from './ci-push-checks-package-tests-machines.ts';
+import type { PackageRunnerNeed, } from './ci-push-checks-package-tests-runner-needs.ts';
+import { PACKAGE_TEST_RUNNER_NEEDS, } from './ci-push-checks-tested-package-runner-needs.data.ts';
+import { takesNamespaceMachineForTheTypeScriptJobs, } from './ci-push-checks-where-the-typescript-jobs-run.ts';
 
 export {
   PACKAGE_PART_TARGET_MILLISECONDS,
@@ -110,6 +117,61 @@ function packageTestWorksOfPackages({
 }
 
 /**
+ How many shards some work items need, by the same targets the whole selection uses.
+
+ @param items - the work items
+
+ @returns at least one shard
+ */
+function shardCountOfWorkItemsOf({ items, }: { readonly items: readonly PackageTestWork[]; },): number {
+  /**
+   What they are estimated to take.
+   */
+  const estimated = items.reduce(
+    function addWork(
+      total: number,
+      work: PackageTestWork,
+    ): number {
+      return total + work.milliseconds;
+    },
+    0,
+  );
+  /**
+   How many shards that work fills when each aims for one wall time.
+
+   @param target - the wall time one shard aims for
+
+   @returns at least one shard, and no more than there are work items
+   */
+  function shardsAimingFor(target: number,): number {
+    return shardCountOfWork({
+      estimatedMilliseconds: estimated,
+      targetMilliseconds: target,
+      setupMilliseconds: PACKAGE_TESTS_SETUP_MILLISECONDS,
+      packageCount: items.length,
+    },);
+  }
+  return Math.max(
+    shardsAimingFor(PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS,),
+    Math.min(
+      shardsAimingFor(PACKAGE_TESTS_SHORT_SHARD_TARGET_MILLISECONDS,),
+      PACKAGE_TESTS_SHARDS_WHILE_MACHINES_ARE_FREE,
+    ),
+  );
+}
+
+/**
+ How many shards one machine group of work items needs, none when the group holds no work.
+
+ @param works - the group's work items
+
+ @returns zero for an empty group, otherwise at least one shard
+ */
+function shardCountOfGroupOf({ works, }: { readonly works: readonly PackageTestWork[]; },): number {
+  return works.length === 0 ? 0 : shardCountOfWorkItemsOf({ items: works, },);
+}
+
+/**
  How many shards one run's selected packages and their parts need.
 
  @param packages - the plan's package list, or empty when nothing is selected
@@ -149,44 +211,16 @@ export function packageTestsShardCountOf({
     fileTimes,
     targetMilliseconds,
   },);
-  /**
-   What they are estimated to take.
-   */
-  const estimated = items.reduce(
-    function addWork(
-      total: number,
-      work: PackageTestWork,
-    ): number {
-      return total + work.milliseconds;
-    },
-    0,
-  );
-  /**
-   How many shards that work fills when each aims for one wall time.
-
-   @param target - the wall time one shard aims for
-
-   @returns at least one shard, and no more than there are work items
-   */
-  function shardsAimingFor(target: number,): number {
-    return shardCountOfWork({
-      estimatedMilliseconds: estimated,
-      targetMilliseconds: target,
-      setupMilliseconds: PACKAGE_TESTS_SETUP_MILLISECONDS,
-      packageCount: items.length,
-    },);
-  }
-  return Math.max(
-    shardsAimingFor(PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS,),
-    Math.min(
-      shardsAimingFor(PACKAGE_TESTS_SHORT_SHARD_TARGET_MILLISECONDS,),
-      PACKAGE_TESTS_SHARDS_WHILE_MACHINES_ARE_FREE,
-    ),
-  );
+  return shardCountOfWorkItemsOf({ items, },);
 }
 
 /**
  The matrix a workflow's `fromJSON` reads for the package tests shards.
+
+ When the plan did not ask for a Namespace machine, every leg stays on GitHub with all the selected packages. When it
+ asked, the work splits by whether a Namespace machine can meet its packages' needs: one leg holds only packages that can
+ run there and takes a Namespace machine, and another holds only packages that cannot and stays on GitHub. Each group is
+ sharded on its own, and every leg carries its group so its steps read only that group's packages.
 
  @param packages - the plan's package list, or empty when nothing is selected
 
@@ -195,6 +229,12 @@ export function packageTestsShardCountOf({
  @param fileTimes - the last known file times by package folder and file
 
  @param targetMilliseconds - the wall time one part aims for
+
+ @param machines - the machine choice the hand-started run asked for
+
+ @param runnerName - the name of the runner the plan runs on
+
+ @param needs - the runner needs data
 
  @returns one JSON line holding the matrix's legs as an array
 
@@ -208,19 +248,71 @@ export function packageTestsShardMatrixOf({
   cwd = process.cwd(),
   fileTimes = TESTED_PACKAGE_FILE_MILLISECONDS,
   targetMilliseconds = PACKAGE_PART_TARGET_MILLISECONDS,
+  machines = 'github',
+  runnerName = '',
+  needs = PACKAGE_TEST_RUNNER_NEEDS,
 }: {
   readonly packages: string;
   readonly cwd?: string;
   readonly fileTimes?: ReadonlyMap<string, ReadonlyMap<string, number>>;
   readonly targetMilliseconds?: number;
+  readonly machines?: string;
+  readonly runnerName?: string;
+  readonly needs?: readonly PackageRunnerNeed[];
 },): string {
+  /**
+   Each work item the selected packages make.
+   */
+  const works = packageTestWorksOfPackages({
+    packages,
+    cwd,
+    fileTimes,
+    targetMilliseconds,
+  },);
+  /**
+   How many shards the selection needs.
+   */
+  const shards = packageTestsShardCountOf({
+    packages,
+    cwd,
+    fileTimes,
+    targetMilliseconds,
+    works,
+  },);
+  /**
+   Whether this run asks the TypeScript jobs for Namespace machines.
+   */
+  const asksForNamespace = takesNamespaceMachineForTheTypeScriptJobs({
+    runnerName,
+    machines,
+  },);
+  if (!asksForNamespace) return shardMatrixOf({ shards, },);
+  if (works.length === 0) return shardMatrixOf({ shards: 1, },);
+  /**
+   The work items split by the machine a leg may take.
+   */
+  const groups = worksByMachineOf({
+    works,
+    needs,
+  },);
+  /**
+   How many legs the GitHub-only packages need.
+   */
+  const githubShards = shardCountOfGroupOf({ works: groups.github, },);
+  /**
+   How many legs the Namespace-capable packages need.
+   */
+  const namespaceShards = shardCountOfGroupOf({ works: groups.namespace, },);
   return shardMatrixOf({
-    shards: packageTestsShardCountOf({
-      packages,
-      cwd,
-      fileTimes,
-      targetMilliseconds,
-    },),
+    shards: githubShards + namespaceShards,
+    namespaceOf: function legTakesNamespace(index: number,): boolean {
+      return index >= githubShards;
+    },
+    fieldsOf: function legGroup(index: number,): Readonly<Record<string, unknown>> {
+      return {
+        group: index < githubShards ? 'github' : 'namespace',
+      };
+    },
   },);
 }
 
@@ -273,17 +365,79 @@ function compareWorks({
 }
 
 /**
+ The work items and local shard one matrix leg takes from the whole selection.
+
+ @param allWorks - every work item of the selection
+
+ @param shard - the leg's shard, with its global index and total
+
+ @param group - the leg's machine group, or nothing when the run did not split the selection
+
+ @param needs - the runner needs data
+
+ @returns the group's work items and the leg's shard within that group
+ */
+function legWorksAndShardOf({
+  allWorks,
+  shard,
+  group,
+  needs,
+}: {
+  readonly allWorks: readonly PackageTestWork[];
+  readonly shard: PackageShard;
+  readonly group: PackageTestLegGroup;
+  readonly needs: readonly PackageRunnerNeed[];
+},): {
+  readonly items: readonly PackageTestWork[];
+  readonly shard: PackageShard;
+} {
+  if (group === 'all') return {
+    items: allWorks,
+    shard,
+  };
+  /**
+   The work items split by the machine a leg may take.
+   */
+  const groups = worksByMachineOf({
+    works: allWorks,
+    needs,
+  },);
+  if (group === 'github') return {
+    items: groups.github,
+    shard: {
+      index: shard.index,
+      total: shardCountOfGroupOf({ works: groups.github, },),
+    },
+  };
+  /**
+   How many GitHub legs come before the Namespace legs.
+   */
+  const githubShards = shardCountOfGroupOf({ works: groups.github, },);
+  return {
+    items: groups.namespace,
+    shard: {
+      index: shard.index - githubShards,
+      total: shardCountOfGroupOf({ works: groups.namespace, },),
+    },
+  };
+}
+
+/**
  The work items one matrix leg builds and tests, each package whole or one part of it.
 
  @param packages - the plan's package list
 
- @param shard - the matrix leg
+ @param shard - the matrix leg, with its global index and total
 
  @param cwd - the checkout root
 
  @param fileTimes - the last known file times by package folder and file
 
  @param targetMilliseconds - the wall time one part aims for
+
+ @param group - the leg's machine group, or nothing when the run did not split the selection
+
+ @param needs - the runner needs data
 
  @returns the leg's work items, sorted by package folder and part
 
@@ -299,6 +453,8 @@ export function packageTestsShardWorksOf({
   fileTimes = TESTED_PACKAGE_FILE_MILLISECONDS,
   targetMilliseconds = PACKAGE_PART_TARGET_MILLISECONDS,
   works,
+  group = 'all',
+  needs = PACKAGE_TEST_RUNNER_NEEDS,
 }: {
   readonly packages: string;
   readonly shard: PackageShard;
@@ -306,15 +462,26 @@ export function packageTestsShardWorksOf({
   readonly fileTimes?: ReadonlyMap<string, ReadonlyMap<string, number>>;
   readonly targetMilliseconds?: number;
   readonly works?: readonly PackageTestWork[];
+  readonly group?: PackageTestLegGroup;
+  readonly needs?: readonly PackageRunnerNeed[];
 },): readonly PackageTestWork[] {
-  return longestFirstShardItemsOf({
-    items: works ?? packageTestWorksOfPackages({
+  /**
+   The leg's work items and local shard.
+   */
+  const leg = legWorksAndShardOf({
+    allWorks: works ?? packageTestWorksOfPackages({
       packages,
       cwd,
       fileTimes,
       targetMilliseconds,
     },),
     shard,
+    group,
+    needs,
+  },);
+  return longestFirstShardItemsOf({
+    items: leg.items,
+    shard: leg.shard,
     millisecondsOf: millisecondsOfWork,
     keyOf: keyOfWork,
     compareOf: compareWorks,
@@ -326,13 +493,17 @@ export function packageTestsShardWorksOf({
 
  @param packages - the plan's package list
 
- @param shard - the matrix leg
+ @param shard - the matrix leg, with its global index and total
 
  @param cwd - the checkout root
 
  @param fileTimes - the last known file times by package folder and file
 
  @param targetMilliseconds - the wall time one part aims for
+
+ @param group - the leg's machine group, or nothing when the run did not split the selection
+
+ @param needs - the runner needs data
 
  @returns the leg's packages, each once, sorted
 
@@ -348,6 +519,8 @@ export function packageTestsShardFoldersOf({
   fileTimes = TESTED_PACKAGE_FILE_MILLISECONDS,
   targetMilliseconds = PACKAGE_PART_TARGET_MILLISECONDS,
   works,
+  group = 'all',
+  needs = PACKAGE_TEST_RUNNER_NEEDS,
 }: {
   readonly packages: string;
   readonly shard: PackageShard;
@@ -355,6 +528,8 @@ export function packageTestsShardFoldersOf({
   readonly fileTimes?: ReadonlyMap<string, ReadonlyMap<string, number>>;
   readonly targetMilliseconds?: number;
   readonly works?: readonly PackageTestWork[];
+  readonly group?: PackageTestLegGroup;
+  readonly needs?: readonly PackageRunnerNeed[];
 },): readonly string[] {
   return [...new Set(packageTestsShardWorksOf({
     packages,
@@ -363,6 +538,8 @@ export function packageTestsShardFoldersOf({
     fileTimes,
     targetMilliseconds,
     ...(works === undefined ? {} : { works, }),
+    group,
+    needs,
   },)
     .map(function folderOfWork(work: PackageTestWork,): string {
       return work.folder;

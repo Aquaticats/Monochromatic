@@ -50,6 +50,7 @@ import type {
   WorkflowEventName,
 } from './ci-push-checks-types.ts';
 import { runProgram as runProgramOf, } from './ci-push-checks-program-run.ts';
+import { machinesInputOf, } from './ci-push-checks-where-the-typescript-jobs-run.ts';
 
 /**
  Runs one program without a shell, within its output and time bounds; defined in `ci-push-checks-program-run.ts`.
@@ -359,6 +360,10 @@ export async function decideRun({
    */
   const event = eventOf();
   /**
+   The machine choice the hand-started run asked for, which an empty value reads as GitHub's machines.
+   */
+  const machines = machinesInputOf({ text: environmentOf('CI_PUSH_CHECKS_MACHINES',), },);
+  /**
    The kind of run the event and the ref name.
    */
   const kind = runKindOf({
@@ -481,6 +486,7 @@ export async function decideRun({
     dayStart: kind === 'schedule' ? compared.commit : '',
     checks: CHECK_CATALOGUE,
     runnerName: environmentOf('RUNNER_NAME',),
+    machines,
     graph,
     cargoFolders: cargoFoldersOf(manifests,),
     recordOf: recordOfCheck,
