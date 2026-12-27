@@ -143,11 +143,12 @@ and 4 lost their mend in a later change.
   with public repro repos.
   They only banned direct AI text and full PRs.")
   and writes their text.
-  Being prepared:
-  two reproduction repositories in the account `Aquaticat`,
-  private until every file and commit of them has been read.
-  The small fixes tried against Symphonia's newest code lie beside
+  Ready since 2026-12-26:
+  two public reproduction repositories,
+  the facts and the small fixes that were tried,
+  all on or beside
   [the page](../troubleshooting/symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md).
+  Whether somebody else has reported the same meanwhile is looked up again on the day of posting.
 - After 0.2.1-alpha.4:
   UniFFI comes from its makers again and no longer from a copy of our own.
   The owner on 2026-12-26:
