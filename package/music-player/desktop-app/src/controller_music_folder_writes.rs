@@ -52,10 +52,10 @@ impl MusicFolderStart {
                     },
                 );
             }
-            let Some(root) = root.as_deref() else {
+            let Some(root_path) = root.as_deref() else {
                 continue;
             };
-            let Some(relative) = path_below_root(root, &path) else {
+            let Some(relative) = path_below_root(root_path, &path) else {
                 continue;
             };
             if self.library.is_none() {
