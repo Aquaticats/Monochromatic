@@ -33,9 +33,22 @@ import { takesNamespaceMachine, } from './ci-push-checks-where-the-rust-jobs-run
 export const CLOSURE_SHARD_TARGET_MILLISECONDS: number = 1_200_000;
 
 /**
+ The wall time one shard aims for while GitHub has machines to spare. In push run 52049689372 of 2026-12-27 UTC the
+ closure rule ran on one machine for 849 seconds and ended last, 205 seconds after the longest other check, and no job had
+ waited more than 32 seconds for a machine.
+ */
+export const CLOSURE_SHORT_SHARD_TARGET_MILLISECONDS: number = 600_000;
+
+/**
+ The most shards a run starts to reach the shorter time. A run starts six shards of the TypeScript tests and three of the
+ Android app beside about eight other jobs, and GitHub runs 20 jobs at once.
+ */
+export const CLOSURE_SHARDS_WHILE_MACHINES_ARE_FREE: number = 2;
+
+/**
  The time one shard spends before its first package is checked: checkout, system libraries, tool install and the warm
  run, which builds the rule's library and the Dylint driver. The three shards of GitHub Actions run 51794114335 on
- 2026-12-25 took 156, 185 and 372 seconds, the longest of them preparing `package/terminal/app`.
+ 2026-12-25 took 156, 185 and 372 seconds, the longest of them preparing `package-paused/terminal/app`.
  */
 export const CLOSURE_MEASURED_SETUP_MILLISECONDS: number = 180_000;
 
@@ -336,12 +349,33 @@ export function closureShardCountOf({ packages, }: { readonly packages: string; 
    check, which fails.
    */
   const families = familiesOf({ packages, },);
-  return shardCountOfWork({
-    estimatedMilliseconds: estimated,
-    targetMilliseconds: CLOSURE_SHARD_TARGET_MILLISECONDS,
-    setupMilliseconds: CLOSURE_MEASURED_SETUP_MILLISECONDS,
-    packageCount: families.size,
-  },);
+  /**
+   How many shards the selection needs so that each ends in the given time.
+
+   @param target - the wall time a shard aims for, in milliseconds
+
+   @returns at least one shard, and no more than there are families
+
+   @example
+   ```ts
+   shardsAimingFor(CLOSURE_SHARD_TARGET_MILLISECONDS);
+   ```
+   */
+  function shardsAimingFor(target: number,): number {
+    return shardCountOfWork({
+      estimatedMilliseconds: estimated,
+      targetMilliseconds: target,
+      setupMilliseconds: CLOSURE_MEASURED_SETUP_MILLISECONDS,
+      packageCount: families.size,
+    },);
+  }
+  return Math.max(
+    shardsAimingFor(CLOSURE_SHARD_TARGET_MILLISECONDS,),
+    Math.min(
+      shardsAimingFor(CLOSURE_SHORT_SHARD_TARGET_MILLISECONDS,),
+      CLOSURE_SHARDS_WHILE_MACHINES_ARE_FREE,
+    ),
+  );
 }
 
 /**

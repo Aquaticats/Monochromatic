@@ -4,9 +4,10 @@
  2026-12-06, when it replaced `.github/workflows/forbidden-strings.yml`.
 
  The program is the source file the workflow runs, not a built copy, because the workflow runs it right after checkout with
- the runner's Node and no installed dependencies. The scanner is the repository's own release binary, so a case's finding is
- the scanner's real answer rather than a stand-in's, which is what the cases of issue 6632 need: that failure was the
- scanner refusing to open a tracked link to a folder.
+ the runner's Node and no installed dependencies. The scanner is the released `forbidden-strings` found on `PATH`, or the
+ checkout's built scanner when `PATH` has none, so a case's finding is the real scanner's answer rather than a stand-in's,
+ which is what the cases of issue 6632 need: that failure was the scanner refusing to open a tracked link to a folder. The
+ fixture reports once which scanner and version it uses.
 
  The runner's own file names are written here rather than imported from the program: a fixture reads the program only
  through the files it leaves behind, so a case would notice a renamed file as a missing one. The case that reads the
@@ -388,7 +389,6 @@ export async function createScanFixture(): Promise<ScanFixture> {
           GH_TOKEN: 'fixture-token',
           FORBIDDEN_STRINGS_LIST: secret,
           FORBIDDEN_STRINGS_CACHE_DIR: scannerCache,
-          FORBIDDEN_STRINGS_BIN: scanner,
           SCAN_FIXTURE_RECORD_DIRECTORY: records,
           SCAN_FIXTURE_GH_READ_FAILS: runListFails ? '1' : '0',
           [RUN_LIST_FIXTURE_VARIABLE]: runs,

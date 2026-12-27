@@ -33,6 +33,8 @@ import {
 
 import {
   createUtmRunCommitPort,
+  devToolsLockRoot,
+  devToolsRecipeOf,
   HOST_ROOT_FOLDER_ENV,
   HOSTS_FILE_ENV,
   readHostNotes,
@@ -79,6 +81,20 @@ await mkdir(BIN, { recursive: true, },);
  Writes a finished base record and bundle folder into the world.
  */
 async function writeBaseReady(): Promise<void> {
+  /**
+   Folder holding the repository lock the base recipe digest is read from.
+   */
+  const lockRoot = await devToolsLockRoot();
+  if ((typeof lockRoot) !== 'string')
+    throw new Error('the UTM run-commit test fixture needs a chromapm.lock.json',);
+  /**
+   Recipe digest of the Arm base the record names.
+   */
+  const recipe = await devToolsRecipeOf({
+    architecture: 'arm64',
+    root: lockRoot,
+    system: 'ubuntu',
+  },);
   const baseFolder = join(HOST_ROOT, 'base',);
   const bundle = join(baseFolder, 'mvm-base.utm',);
   await mkdir(join(bundle, 'Data',), { recursive: true, },);
@@ -90,7 +106,10 @@ async function writeBaseReady(): Promise<void> {
       efiSourceSha256: 'efi',
       folder: baseFolder,
       imageSha256: 'image',
+      madeAt: new Date()
+        .toISOString(),
       qemuImgSourceSha256: 'qemu',
+      recipeDigest: recipe.digest,
       state: 'ready',
       uuid: 'UUID-BASE',
     },),

@@ -351,15 +351,50 @@ fn a_message_says_what_became_of_the_graphs() {
     page.select_all();
     page.duplicate_selected();
     page.put_selected_away();
-    assert_eq!(page.message(), Some("Copy removed"));
+    // One graph is called by its title, so the message for the next one is another one.
+    let title: String = line("chip 0", "one", Unit::Celsius, 0).first_graph.title;
+    assert_eq!(
+        page.message(),
+        Some(format!("Copy of {title} removed").as_str())
+    );
     page.duplicate_selected();
     page.select_all();
     page.put_selected_away();
-    assert_eq!(page.message(), Some("Graph hidden"));
+    assert_eq!(page.message(), Some(format!("{title} hidden").as_str()));
     // What was let go of is still there to undo.
     page.forget_the_message();
     assert_eq!(page.message(), None);
     assert!(page.can_undo());
     page.start_over();
     assert_eq!(page.message(), Some("Layout reset"));
+    // The graph is there again, and so is a copy of it: one of the two is only hidden.
+    page.select_all();
+    page.duplicate_selected();
+    page.select_all();
+    page.put_selected_away();
+    assert_eq!(page.message(), Some("1 graph hidden, 1 copy removed"));
+}
+
+/// A graph that starts hidden is not on the page,
+/// can be brought back,
+/// and hides again when the layout is reset.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a graph can start hidden', () => ...);
+/// ```
+#[test]
+fn a_graph_can_start_hidden() {
+    let mut rare: monochromatic_system_monitor::Line = line("chip rare", "one", Unit::Celsius, 9);
+    rare.first_graph.starts_hidden = true;
+    let mut page: Page = page_with(vec![line("chip 0", "one", Unit::Celsius, 0), rare]);
+    assert_eq!(order_of(&page).len(), 1);
+    assert_eq!(page.hidden().len(), 1);
+    // That is how it is at first, so there is nothing to reset.
+    assert!(page.is_as_at_first());
+    page.bring_back(&page.hidden());
+    assert_eq!(order_of(&page).len(), 2);
+    assert!(!page.is_as_at_first());
+    page.start_over();
+    assert_eq!(page.hidden().len(), 1);
 }

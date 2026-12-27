@@ -1,7 +1,66 @@
 # Release build environment for the IDE: the executable that ships is compiled in this image (IDE_RELEASE=1 selects it).
-# It is Ubuntu 24.04 through the terminal-release image because the glibc of the build image sets the oldest glibc the
-# released binary runs on (doc/decision/container-base-distro.md, exceptions). Development uses Containerfile.
-FROM localhost/monochromatic/terminal-release
+# Ubuntu 24.04 on purpose, with the version tag: the glibc of the image that compiles a shipped binary sets the oldest
+# glibc the binary runs on, and Ubuntu 24.04 ships glibc 2.39, the floor of the IDE release and the glibc of the GitHub
+# release runners (doc/decision/container-base-distro.md, exceptions). Development uses Containerfile, which is CachyOS.
+FROM docker.io/library/ubuntu:24.04
+
+# Build tools:
+#   rustup-installed nightly Rust with clippy, not a distro rust (the repository builds everything with
+#   the nightly pinned in chromapm.lock.json).
+#   git, curl, tar and xz fetch the language grammars and unpack the test runner.
+# Runtime libraries:
+#   mesa, wayland, libxkbcommon for Slint winit/femtovg.
+#   fontconfig and freetype for Slint text rendering.
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends \
+      ca-certificates \
+      gcc \
+      git \
+      curl \
+      tar \
+      xz-utils \
+      pkgconf \
+      libgl1-mesa-dri libgbm1 libgl1 libegl1 \
+      libwayland-client0 libwayland-cursor0 libwayland-egl1 libxkbcommon0 \
+      fontconfig libfontconfig-dev libfreetype6 libfreetype-dev \
+      fonts-noto-core fonts-noto-cjk \
+    && rm --recursive --force /var/lib/apt/lists/*
+
+# The toolchain is the one chromapm.lock.json pins (`.tools.rust.version`), so the image builds with what
+# developers and CI build with. The build context is this package directory, not the repository root, so the
+# lock cannot be read at build time: the caller reads that key and passes it as
+# `--build-arg RUST_TOOLCHAIN=` (package/test-harness/core-matrix/src/bin/locked-rust-toolchain.ts prints it); an empty value stops the build. A floating `stable` here gave the IDE image cargo 1.98, which
+# rejected manifests the repository's nightly accepts (doc/troubleshooting/cargo-1-98-inherited-default-features.md).
+ARG RUST_TOOLCHAIN
+RUN test -n "${RUST_TOOLCHAIN}" \
+    || { echo "RUST_TOOLCHAIN is empty: pass --build-arg RUST_TOOLCHAIN=<tools.rust.version of chromapm.lock.json>" >&2; exit 1; }
+ENV RUSTUP_HOME=/rustup
+RUN curl --proto '=https' --tlsv1.2 --silent --show-error --fail https://sh.rustup.rs \
+      | env CARGO_HOME=/usr/local sh -s -- -y --no-modify-path --profile minimal \
+          --default-toolchain "${RUST_TOOLCHAIN}" --component clippy
+
+# cargo-nextest is the test runner the `test` task invokes
+# (`cargo nextest run`). Install the prebuilt binary from get.nexte.st into
+# /usr/local/bin (already on PATH, persistent in the image) rather than
+# `cargo install cargo-nextest`, which would add a multi-minute source compile
+# to every image rebuild. The archive follows
+# the architecture of the machine.
+RUN arch="$(uname -m)" \
+    && case "$arch" in \
+      x86_64) nextest_url="https://get.nexte.st/latest/linux" ;; \
+      aarch64) nextest_url="https://get.nexte.st/latest/linux-arm" ;; \
+      *) echo "unsupported architecture: $arch" >&2; exit 1 ;; \
+    esac \
+    && curl --proto '=https' --tlsv1.2 --location --silent --show-error --fail "$nextest_url" \
+      | tar zxf - -C /usr/local/bin
+
+ENV CARGO_HOME=/cargo
+# Slint's experimental language surface used by the UI is compiled consistently
+# for build, lint, test, and run tasks. The markup uses none of the features, and
+# Slint 1.19.0 rejects the former boolean `1`, so the list is empty
+# (doc/troubleshooting/slint-lsp-experimental-features.md).
+ENV SLINT_ENABLE_EXPERIMENTAL_FEATURES=
+WORKDIR /work
 
 # Helix's grammar manager requests a C++ driver even for grammars whose generated parser is C.
 # Search integration tests exercise the same ripgrep subprocess protocol as the native reader.

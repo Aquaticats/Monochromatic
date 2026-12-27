@@ -368,7 +368,7 @@ The discovery check must compare matching test files with the selected configura
 ### Other native applications and desktop infrastructure
 
 - Tasks:
-  [`terminal`](../../package/terminal/app/mise.toml) `build`,
+  [`terminal`](../../package-paused/terminal/app/mise.toml) `build`,
   `test`,
   `lint:clippy`,
   and `lint:slint`;

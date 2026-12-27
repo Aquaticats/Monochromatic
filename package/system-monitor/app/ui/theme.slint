@@ -7,6 +7,8 @@ export global Theme {
     out property <brush> background: self.is-dark ? #000000 : #eeeeee;
     // Tooltips and panels lie on top of the page.
     out property <brush> raised: self.is-dark ? #171717 : #ffffff;
+    // Lies over the page while a question waits for its answer.
+    out property <brush> veil: #00000099;
     out property <brush> border: self.is-dark ? #2e2e2e : #c6c6c6;
     out property <color> grid-line: self.is-dark ? #262626 : #d6d6d6;
     out property <color> text: self.is-dark ? #ececec : #171717;
@@ -52,6 +54,7 @@ export global Theme {
     out property <length> text-start: self.gap + 7px;
     out property <length> text-size: 12px;
     out property <length> small-text-size: 10.5px;
-    // The system's font whose signs are all equally wide, for the numbers of a scale. The program looks it up.
-    in-out property <string> scale-font;
+    // The program brings its fonts along (`src/own_fonts.rs`). The second one is for the numbers of a scale.
+    out property <string> text-font: "Roboto Flex";
+    out property <string> scale-font: "Roboto Mono";
 }

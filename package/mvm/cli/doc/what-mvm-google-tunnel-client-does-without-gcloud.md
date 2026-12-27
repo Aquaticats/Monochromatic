@@ -3,15 +3,16 @@
 Status:
 unapproved draft,
 written by a Pi run on 2026-12-25,
+updated by a Pi run on 2026-12-26,
 not final.
 Checked:
 unit tests against a local stand-in tunnel server,
 one real trial
 against Google's service through the `ws` library,
-and the installed SDK
-sources it follows.
+the installed SDK
+sources it follows,
+and five real machines for the lookup bound.
 Open:
-close code 4004,
 the 100 MB each-way timing,
 the
 program count for one `run-commit`,
@@ -157,6 +158,47 @@ real trial below rests on real invocations against one rented machine;
 unit
 tests rest on a hand-written stand-in server (`fixture.iap-tunnel-server.ts`),
 never on Google's service.
+
+## Close codes on a fresh machine
+
+Google's IAP troubleshooting FAQ
+(`https://cloud.google.com/iap/docs/faq`,
+error codes)
+lists `4047` as an instance that does not exist or is stopped,
+`4003` as a connection or firewall problem,
+`4010` as the destination closing the connection,
+and `4033` as permissions,
+existence or VM state.
+The installed SDK 596.0.1 raises both `4047` and `4003` from the first connect
+(`/opt/google-cloud-cli/lib/googlecloudsdk/api_lib/compute/iap_tunnel_websocket.py:555-568`),
+adding only a port hint for `4003` at line 564,
+and never asks again there;
+its reconnect retries (`iap_tunnel_websocket.py:243-270`)
+start after a tunnel stood,
+and only close code `4004` is called resumable
+(`iap_tunnel_websocket_helper.py:191-199`).
+
+On five real machines
+(`gcloud compute instances create` in `us-east1-b`,
+measured 2026-12-26T21:10-05:00),
+IAP closed the connect with `4047: Failed to lookup instance` for
+23741,
+17839,
+23166,
+20752 and 23317 ms after the create returned,
+then stopped;
+the first non-4047 answer was `4003` on four and an open tunnel on one
+(one run's output did not name the non-4047 answer).
+mvm's own tunnel now asks again every 1 s for up to 60 s over all asks when the
+connect closes with `4047` (2.5 times the longest measured wait),
+says nothing unless the bound is reached,
+and then exits nonzero with the masked reason without starting `gcloud`.
+Other failures still fall back to `gcloud` on one line.
+The kept connection's 120-second wait passes its remaining time into the tunnel
+and ends the opener at it,
+so the two waits do not add up.
+`MVM_GCLOUD_IAP_NOT_KNOWN_PAUSE_MS` and
+`MVM_GCLOUD_IAP_NOT_KNOWN_BOUND_MS` override the pause and bound.
 
 ## What the real service answered on 2026-12-25
 

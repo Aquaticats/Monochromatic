@@ -10,14 +10,23 @@
  @module
  */
 
+import { readFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
+
 import {
   readToolchainPins,
   type DownloadedRelease,
 } from './backend/run-commit/toolchain-pins.ts';
 import {
+  downloadInLock,
+  LOCK_ARTIFACT_OF,
+  TOOLCHAIN_LOCK_FILE_NAME,
+} from './backend/run-commit/toolchain-lock-read.ts';
+import {
   cargoShadowReleaseInLock,
   type CargoShadowRelease,
 } from './dev-tools-recipe-cargo-shadow.ts';
+import type { DevToolsArchitecture, } from './dev-tools-recipe-systems.ts';
 
 export {
   DEV_TOOLS_GUEST_SCRIPT_PATH,
@@ -74,9 +83,20 @@ export const GIT_LFS_TARBALL_URL: string =
   `https://github.com/git-lfs/git-lfs/releases/download/v${GIT_LFS_RELEASE}/git-lfs-linux-amd64-v${GIT_LFS_RELEASE}.tar.gz`;
 
 /**
+ Git-lfs archive address for the Arm Linux build.
+ */
+export const GIT_LFS_ARM64_TARBALL_URL: string =
+  `https://github.com/git-lfs/git-lfs/releases/download/v${GIT_LFS_RELEASE}/git-lfs-linux-arm64-v${GIT_LFS_RELEASE}.tar.gz`;
+
+/**
  git-lfs archive sha256, recorded from the same Rust constants file.
  */
 export const GIT_LFS_TARBALL_SHA256 = 'e72cf723a4a660438862282e8aecf3885fc8123e88bfcad534cf6b941a354b75';
+
+/**
+ Git-lfs Arm Linux archive sha256: hashed from the release asset named beside it.
+ */
+export const GIT_LFS_ARM64_TARBALL_SHA256 = '67895dd77b63329796bc5efdd47b57f218e1f7b98717ebaf936a8238dbcaec0f';
 
 /**
  OpenSSH release the image builds from source, as the rented machine builds it.
@@ -106,9 +126,20 @@ export const PODMAN_TARBALL_URL: string =
   `https://github.com/mgoltzsche/podman-static/releases/download/v${PODMAN_RELEASE}/podman-linux-amd64.tar.gz`;
 
 /**
+ Static podman archive address for the Arm Linux build.
+ */
+export const PODMAN_ARM64_TARBALL_URL: string =
+  `https://github.com/mgoltzsche/podman-static/releases/download/v${PODMAN_RELEASE}/podman-linux-arm64.tar.gz`;
+
+/**
  Static podman archive sha256, recorded from the same Rust constants file.
  */
 export const PODMAN_TARBALL_SHA256 = 'e95435d3ad37be41ec00a6b10ea5063563c9f8b485da47fbb1cbc21eb102464f';
+
+/**
+ Static podman Arm Linux archive sha256: hashed from the release asset named beside it.
+ */
+export const PODMAN_ARM64_TARBALL_SHA256 = '8379c337701ec827bc86916478ba8953aca9992d0a08bc6b85a9de72e352f857';
 
 /**
  rustup install program release, as the rented machine pins it.
@@ -122,9 +153,20 @@ export const RUSTUP_INIT_URL: string =
   `https://static.rust-lang.org/rustup/archive/${RUSTUP_INIT_RELEASE}/x86_64-unknown-linux-gnu/rustup-init`;
 
 /**
+ Rustup installer address for the Arm Linux build.
+ */
+export const RUSTUP_INIT_ARM64_URL: string =
+  `https://static.rust-lang.org/rustup/archive/${RUSTUP_INIT_RELEASE}/aarch64-unknown-linux-gnu/rustup-init`;
+
+/**
  rustup install program sha256, recorded from the same Rust constants file.
  */
 export const RUSTUP_INIT_SHA256 = 'b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55';
+
+/**
+ Rustup installer Arm Linux sha256: hashed from the archive named beside it.
+ */
+export const RUSTUP_INIT_ARM64_SHA256 = '9f608c142e0e38a78957d0661ba1dfaf0b6fb37184cfaa4b9a0aa57af6184282';
 
 /**
  `cargo-nextest` archive sha256 for the locked release: the tarball
@@ -133,6 +175,57 @@ export const RUSTUP_INIT_SHA256 = 'b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df81
  digest, so this record is what the recipe checks each download against.
  */
 export const NEXTEST_TARBALL_SHA256 = '4168dffaa1d41dd9490c7027e4f59fe654d0a139cebcc96bf418d42c7c4b0e31';
+
+/**
+ `cargo-nextest` Arm Linux archive sha256: hashed from the release asset named
+ beside the URL in {@link nextestReleaseOf}.
+ */
+export const NEXTEST_ARM64_TARBALL_SHA256 = '991bd6d0abb41769429936b95e3ae3f925e61a6098cc205d73aca3b1bffabe80';
+
+/**
+ Target triple of the Rust toolchain for each architecture.
+ */
+export const RUST_TARGET_OF: Readonly<Record<DevToolsArchitecture, string>> = {
+  arm64: 'aarch64-unknown-linux-gnu',
+  x64: 'x86_64-unknown-linux-gnu',
+};
+
+/**
+ `cargo-nextest` release asset for one architecture: the redirector for x64,
+ which serves only x86_64, and GitHub's own asset for Arm.
+
+ @param release - nextest release word
+
+ @param architecture - target architecture
+
+ @returns address and sha256 of the archive
+
+ @example
+ ```ts
+ nextestReleaseOf({ architecture: 'arm64', release: '0.9.154' });
+ ```
+ */
+function nextestArchiveOf({
+  architecture,
+  release,
+}: {
+  readonly architecture: DevToolsArchitecture;
+  readonly release: string;
+},): {
+  readonly sha256: string;
+  readonly url: string;
+} {
+  if (architecture === 'x64') {
+    return {
+      sha256: NEXTEST_TARBALL_SHA256,
+      url: `https://get.nexte.st/${release}/linux`,
+    };
+  }
+  return {
+    sha256: NEXTEST_ARM64_TARBALL_SHA256,
+    url: `https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-${release}/cargo-nextest-${release}-aarch64-unknown-linux-gnu.tar.gz`,
+  };
+}
 
 //endregion Releases
 
@@ -160,6 +253,7 @@ export type DevToolsRelease = {
  Every pinned release and component one dev-tools image holds.
  */
 export type DevToolsRecipePins = {
+  readonly architecture: DevToolsArchitecture;
   readonly node: DownloadedRelease;
   readonly pnpm: DownloadedRelease;
   readonly pants: DownloadedRelease;
@@ -175,6 +269,7 @@ export type DevToolsRecipePins = {
   readonly rust: {
     readonly release: string;
     readonly components: readonly string[];
+    readonly target: string;
   };
 };
 
@@ -190,6 +285,8 @@ export type DevToolsRecipePins = {
 
  @param lockText - lock text to read instead of the folder's own file
 
+ @param architecture - architecture the downloads must run on, x64 when omitted
+
  @returns releases, addresses and digests
 
  @throws Error when the lock cannot be read or lacks a field the recipe needs
@@ -200,9 +297,11 @@ export type DevToolsRecipePins = {
  ```
  */
 export async function devToolsPinsOf({
+  architecture = 'x64',
   root,
   lockText,
 }: {
+  readonly architecture?: DevToolsArchitecture;
   readonly root: string;
   readonly lockText?: string;
 },): Promise<DevToolsRecipePins> {
@@ -214,13 +313,74 @@ export async function devToolsPinsOf({
     ...((lockText === undefined) ? {} : { lockText, }),
   },);
   /**
+   Artifact row the lock's own downloads must name.
+   */
+  const artifact = LOCK_ARTIFACT_OF[architecture];
+  /**
+   Parsed lock, read only when an artifact other than x64 is needed.
+   */
+  const lock: unknown = (architecture === 'x64')
+    ? null
+    : JSON.parse(lockText ?? await readFile(
+      join(
+        root,
+        TOOLCHAIN_LOCK_FILE_NAME,
+      ),
+      'utf8',
+    ),);
+  /**
+   One lock download row for the chosen architecture, read only when the
+   architecture is not x64.
+
+   @param row - row name under `tools`
+
+   @returns release, address and digest
+   */
+  function lockReleaseOf(row: string,): DownloadedRelease {
+    return downloadInLock({
+      artifact,
+      lock,
+      row,
+    },);
+  }
+  /**
    The locked prebuilt `cargo-shadow` release.
    */
   const cargoShadow = await cargoShadowReleaseInLock({
+    architecture,
     root,
     ...((lockText === undefined) ? {} : { lockText, }),
   },);
+  /**
+   Nextest archive for the chosen architecture, with the lock's release word.
+   */
+  const nextest = nextestArchiveOf({
+    architecture,
+    release: pins.nextest
+      .release,
+  },);
+  /**
+   Release of each lock row, x64 from the toolchain pins and other architectures
+   from the lock itself.
+   */
+  /**
+   Node release of the chosen architecture.
+   */
+  const node = (architecture === 'x64') ? pins.node : lockReleaseOf('node',);
+  /**
+   pnpm release of the chosen architecture.
+   */
+  const pnpm = (architecture === 'x64') ? pins.pnpm : lockReleaseOf('pnpm',);
+  /**
+   Pants release of the chosen architecture.
+   */
+  const pants = (architecture === 'x64') ? pins.pants : lockReleaseOf('pants',);
+  /**
+   Linter release of the chosen architecture.
+   */
+  const linter = (architecture === 'x64') ? pins.linter : lockReleaseOf('cargo:monochromatic-lint',);
   return {
+    architecture,
     cargoShadow,
     git: {
       release: GIT_RELEASE,
@@ -229,45 +389,46 @@ export async function devToolsPinsOf({
     },
     gitLfs: {
       release: GIT_LFS_RELEASE,
-      sha256: GIT_LFS_TARBALL_SHA256,
-      url: GIT_LFS_TARBALL_URL,
+      sha256: (architecture === 'arm64') ? GIT_LFS_ARM64_TARBALL_SHA256 : GIT_LFS_TARBALL_SHA256,
+      url: (architecture === 'arm64') ? GIT_LFS_ARM64_TARBALL_URL : GIT_LFS_TARBALL_URL,
     },
     gitManpages: {
       release: GIT_RELEASE,
       sha256: GIT_MANPAGES_TARBALL_SHA256,
       url: GIT_MANPAGES_TARBALL_URL,
     },
-    linter: pins.linter,
+    linter,
     nextest: {
       release: pins.nextest
         .release,
-      sha256: NEXTEST_TARBALL_SHA256,
-      url: pins.nextest
-        .url,
+      sha256: (architecture === 'x64') ? NEXTEST_TARBALL_SHA256 : nextest.sha256,
+      url: (architecture === 'x64') ? pins.nextest
+        .url : nextest.url,
     },
-    node: pins.node,
+    node,
     openssh: {
       release: OPENSSH_RELEASE,
       sha256: OPENSSH_TARBALL_SHA256,
       url: OPENSSH_TARBALL_URL,
     },
-    pants: pins.pants,
+    pants,
     podman: {
       release: PODMAN_RELEASE,
-      sha256: PODMAN_TARBALL_SHA256,
-      url: PODMAN_TARBALL_URL,
+      sha256: (architecture === 'arm64') ? PODMAN_ARM64_TARBALL_SHA256 : PODMAN_TARBALL_SHA256,
+      url: (architecture === 'arm64') ? PODMAN_ARM64_TARBALL_URL : PODMAN_TARBALL_URL,
     },
-    pnpm: pins.pnpm,
+    pnpm,
     rust: {
       components: pins.rust
         .components,
       release: pins.rust
         .release,
+      target: RUST_TARGET_OF[architecture],
     },
     rustupInit: {
       release: RUSTUP_INIT_RELEASE,
-      sha256: RUSTUP_INIT_SHA256,
-      url: RUSTUP_INIT_URL,
+      sha256: (architecture === 'arm64') ? RUSTUP_INIT_ARM64_SHA256 : RUSTUP_INIT_SHA256,
+      url: (architecture === 'arm64') ? RUSTUP_INIT_ARM64_URL : RUSTUP_INIT_URL,
     },
   };
 }

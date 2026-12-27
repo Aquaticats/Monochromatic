@@ -6,16 +6,9 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export const chooseHowToDraw = (): void => { ... };
+//! export const chooseHowToDraw = (card: GraphicsCard): void => { ... };
 //! ```
 
-/// The graphics card.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { openGraphicsCard } from './gpu_device.ts';
-/// ```
-use crate::gpu_device::open_graphics_card;
 /// What:
 ///     `BackendSelector` picks what Slint opens windows with.
 ///     The two `winit` items are the settings of a window that is about to be made
@@ -31,6 +24,7 @@ use crate::gpu_device::open_graphics_card;
 /// ```
 use slint::{
     BackendSelector,
+    wgpu_30::WGPUConfiguration,
     winit_030::winit::{
         platform::wayland::WindowAttributesExtWayland,
         window::WindowAttributes,
@@ -54,13 +48,13 @@ fn with_app_id(attributes: WindowAttributes) -> WindowAttributes {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const chooseHowToDraw = (): void => { ... }; // throws when no window can be opened
+/// const chooseHowToDraw = (card: GraphicsCard): void => { ... }; // throws when no window can be opened
 /// ```
-pub fn choose_how_to_draw() -> anyhow::Result<()> {
+pub fn choose_how_to_draw(card: WGPUConfiguration) -> anyhow::Result<()> {
     BackendSelector::new()
         .backend_name("winit".to_string())
         .renderer_name("femtovg-wgpu".to_string())
-        .require_wgpu_30(open_graphics_card()?)
+        .require_wgpu_30(card)
         .with_winit_window_attributes_hook(with_app_id)
         .select()?;
     return Ok(());

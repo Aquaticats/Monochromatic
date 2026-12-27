@@ -844,21 +844,55 @@ fn a_git_that_outlives_its_bound_is_stopped_and_named() {
     // Typed binding: `environment: NativeEnvironment`.
     let mut environment: NativeEnvironment = controlled(&fixture);
     let directory = scratch();
-    // Replace the shell so the timeout only needs to reap its own child.
-    // `bounded_run_tests` separately checks descendants left by a command.
-    environment.git.program = script(directory.path(), "slow-git", "exec sleep 5");
-    environment.git.bound = Duration::from_millis(300);
-    let started = Instant::now();
-
-    // `None`: the present or the absent value of an `Option`.
-    // Borrow `&fixture.work`: lends the value without copying or giving it away.
-    let base = resolve_trust_base_with(&fixture.work, false, None, &environment);
-
-    // Macro `assert!`: builds or prints text (or a list) from a template.
+    let started_marker: std::path::PathBuf = directory.path().join("git-started");
+    let finished: std::path::PathBuf = directory.path().join("git-finished");
+    let fifo: std::path::PathBuf = directory.path().join("git-fifo");
     assert!(
-        started.elapsed() < Duration::from_secs(3),
-        "{:?}",
-        started.elapsed()
+        Command::new("mkfifo")
+            .arg(&fifo)
+            .status()
+            .expect("mkfifo")
+            .success(),
+        "mkfifo {fifo:?}"
+    );
+    let mut limit: Duration = Duration::from_millis(300);
+    let mut judged = None;
+    for _attempt in 0..6 {
+        // Replace the shell so the timeout only needs to reap its own child.
+        // `bounded_run_tests` separately checks descendants left by a command.
+        // The stand-in waits inside bash without starting a child, so it shows no sign of work and the quiet window stops it.
+        let body: String = format!(
+            ": > {started}\nexec bash -c 'exec 3<> \"$1\"; read -r -t {hang} -u 3 line; : > \"$2\"' bash '{fifo}' '{finished}'",
+            started = started_marker.display(),
+            fifo = fifo.display(),
+            finished = finished.display(),
+            hang = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_secs(),
+        );
+        environment.git.program = script(directory.path(), "slow-git", &body);
+        environment.git.bound = limit;
+        let began = Instant::now();
+        // `None`: the present or the absent value of an `Option`.
+        // Borrow `&fixture.work`: lends the value without copying or giving it away.
+        let base = resolve_trust_base_with(&fixture.work, false, None, &environment);
+        let elapsed: Duration = began.elapsed();
+        if started_marker.exists() {
+            judged = Some((base, limit, elapsed));
+            break;
+        }
+        let _ = std::fs::remove_file(&started_marker);
+        let _ = std::fs::remove_file(&finished);
+        limit *= 2;
+    }
+    let (base, bound_of_the_try, elapsed) =
+        judged.expect("the slow git never started, so the bound was not its lifetime");
+    assert!(
+        elapsed >= bound_of_the_try,
+        "the call returned after {elapsed:?}, before its bound of {bound_of_the_try:?}"
+    );
+    // The stand-in writes `finished` only after its fallback, so absent here means the call did not wait for it to end by itself.
+    assert!(
+        !finished.exists(),
+        "the call waited for the slow git to end by itself: {finished:?} appeared"
     );
     // Typed binding: `message: String`.
     let message: String = base.commit.expect_err("a stopped git has no answer");
@@ -1243,9 +1277,22 @@ fn a_timeout_in_the_sequential_fallback_is_reported_not_skipped() {
     // Macro `format!`: builds or prints text (or a list) from a template.
     // The upstream query itself outlives the bound. A second process would
     // also test whether the surrounding container collects an orphan.
+    let fifo: PathBuf = directory.path().join("upstream-fifo");
+    let finished: PathBuf = directory.path().join("upstream-finished");
+    assert!(
+        Command::new("mkfifo")
+            .arg(&fifo)
+            .status()
+            .expect("mkfifo")
+            .success(),
+        "mkfifo {fifo:?}"
+    );
     let body = format!(
-        "case \"$1\" in\n  cat-file) head -n 1 >/dev/null; echo '{second} commit 100'; exit 128;;\n  rev-parse) case \"$*\" in *upstream*) exec sleep 5;; *) echo {second};; esac;;\nesac",
-        second = fixture.second
+        "case \"$1\" in\n  cat-file) head -n 1 >/dev/null; echo '{second} commit 100'; exit 128;;\n  rev-parse) case \"$*\" in *upstream*) exec bash -c 'exec 3<> \"$1\"; read -r -t {hang} -u 3 line; : > \"$2\"' bash '{fifo}' '{finished}';; *) echo {second};; esac;;\nesac",
+        second = fixture.second,
+        hang = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_secs(),
+        fifo = fifo.display(),
+        finished = finished.display(),
     );
     // Borrow `&fixture`: lends the value without copying or giving it away.
     // `let mut`: a binding that may change.
@@ -1265,6 +1312,10 @@ fn a_timeout_in_the_sequential_fallback_is_reported_not_skipped() {
         .expect_err("the upstream query did not finish, so no lower candidate may be chosen");
     // Macro `assert!`: builds or prints text (or a list) from a template.
     assert!(message.contains("did not finish"), "{message}");
+    assert!(
+        !finished.exists(),
+        "the bounded git call waited for the upstream query to end by itself: {finished:?} appeared"
+    );
 }
 
 /// A Git stand-in that answers `git var GIT_CONFIG_SYSTEM` with the given path (counting the questions in `asked`) and runs the real
@@ -1590,7 +1641,7 @@ fn opening_a_fifo_for_reading_returns_without_waiting() {
         let _ = sender.send(crate::git_objects::open_regular(&probe).is_err());
     });
 
-    let answered = receiver.recv_timeout(Duration::from_secs(2));
+    let answered = receiver.recv_timeout(crate::cgroup_test_support::STAND_IN_HANG_LIMIT);
 
     assert_eq!(answered, Ok(true), "the open of a FIFO waited for a writer");
     // Release a reader that may still be blocked, so no thread outlives the test.
@@ -1863,9 +1914,32 @@ fn a_git_call_that_shows_no_sign_of_work_says_what_it_waited_for_and_for_how_lon
     include_with(&fixture, "");
     let mut environment: NativeEnvironment = controlled(&fixture);
     let directory = scratch();
-    environment.git.program = script(directory.path(), "sleeping-git", "exec sleep 5");
+    let fifo: PathBuf = directory.path().join("sleeping-fifo");
+    let finished: PathBuf = directory.path().join("sleeping-finished");
+    assert!(
+        Command::new("mkfifo")
+            .arg(&fifo)
+            .status()
+            .expect("mkfifo")
+            .success(),
+        "mkfifo {fifo:?}"
+    );
+    environment.git.program = script(
+        directory.path(),
+        "sleeping-git",
+        &format!(
+            "exec bash -c 'exec 3<> \"$1\"; read -r -t {hang} -u 3 line; : > \"$2\"' bash '{fifo}' '{finished}'",
+            hang = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_secs(),
+            fifo = fifo.display(),
+            finished = finished.display(),
+        ),
+    );
     environment.git.bound = Duration::from_millis(300);
     let base = resolve_trust_base_with(&fixture.work, false, None, &environment);
+    assert!(
+        !finished.exists(),
+        "the stopped git call waited for its stand-in to end by itself: {finished:?} appeared"
+    );
     let message: String = base.commit.expect_err("a stopped git has no answer");
     assert!(
         message.contains("showed no sign of work for"),

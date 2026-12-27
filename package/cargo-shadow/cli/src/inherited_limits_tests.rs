@@ -424,6 +424,7 @@ fn the_launcher_carries_exactly_the_callers_limits_as_properties() {
             "--quiet".to_string(),
             "--collect".to_string(),
             "--property=Delegate=yes".to_string(),
+            "--expand-environment=no".to_string(),
             "--property=MemoryMax=1073741824".to_string(),
             "--property=CPUQuota=100.00%".to_string(),
             "--property=TasksMax=64".to_string(),

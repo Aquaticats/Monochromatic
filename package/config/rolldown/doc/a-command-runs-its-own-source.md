@@ -47,8 +47,8 @@ These packages name their TypeScript source in `bin`:
 - `package/rgffplay/cli`
 - `package/search-fetch/cli`
 - `package/search-fetch/mcp`
-- `package/vm-builder/cli`
-- `package/vmsync/cli`
+- `package-paused/vm-builder/cli`
+- `package-paused/vmsync/cli`
 - `package/wg/cli-allowedips`
 
 Every one is `"private": true`.
@@ -130,7 +130,7 @@ so they keep the built `bin` and gain the start-time warning:
 - `package/repository-move/cli`
 - `package/terminal-exec/cli`
 - `package/test-harness/core-matrix`
-- `package/watch-restart/cli`
+- `package-paused/watch-restart/cli`
 - `package/wg/cli-quicker`
 
 ## Cost per start

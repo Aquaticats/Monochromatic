@@ -90,6 +90,18 @@ const SUDO: &str = include_str!("texts/sudo.txt");
 const APPARMOR: &str = include_str!("texts/apparmor.txt");
 
 /// What:
+/// The settings for Podman.
+/// Why:
+/// They have no places to fill in,
+/// because they are the same for everyone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import CONTAINERS from './texts/containers.txt' with { type: 'text' };
+/// ```
+pub const CONTAINERS: &str = include_str!("texts/containers.txt");
+
+/// What:
 /// The rules that a person begins with.
 /// They allow nothing and show how rules look.
 /// Why:

@@ -2005,9 +2005,9 @@ which named the path twice
   and it lives until the deadline its launcher gave it,
   at most the call's bound plus `REAP_BOUND` and `QUIESCE_BOUND`,
   which is 1810 s for a cargo call while those two are five seconds each.
-  `systemd-run` reads the command it starts as a unit's command line (it turns two dollar signs into one and replaces a braced
-  variable name),
-  so every argument is encoded for that before it is handed over,
+  `systemd-run` would replace variable names in the command it starts,
+  and releases differ in what they do with two dollar signs,
+  so it is told `--expand-environment=no` and hands every argument over as it is,
   and a command with a cleared environment runs through `env --ignore-environment`.
   The scope keeps the resource limits of the control group that started the run.
   The manager makes the scope under its own slice,
@@ -4544,7 +4544,7 @@ The shadow is on PATH only where the toolchain plan's links are,
 in the checkout's environment on a development machine.
 Containers do not have it:
 the podman builds of `package/ide/app`,
-`package/music-player/desktop-app` (and its Alpine and Windows GNU variants) and `package/terminal/app` run the image's own cargo,
+`package/music-player/desktop-app` (and its Alpine and Windows GNU variants) and `package-paused/terminal/app` run the image's own cargo,
 so a lockfile is not checked there and a stale one would be rewritten by cargo.
 Run a cargo command on the host first,
 or `cargo-shadow install`,

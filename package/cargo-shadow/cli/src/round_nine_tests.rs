@@ -334,74 +334,83 @@ fn a_discovery_whose_descendant_holds_the_pipes_ends_at_its_deadline() {
     let shell_file: PathBuf = directory.path().join("shell");
     let ready_file: PathBuf = directory.path().join("descendant-ready");
     let descendant_file: PathBuf = directory.path().join("descendant");
-    // The direct program records its own process id, starts a descendant that records its id, says it is ready and holds the
-    // inherited pipes open, waits for that readiness, and exits: both facts of the claim are established before the deadline.
+    let direct_done: PathBuf = directory.path().join("direct-done");
+    let release: PathBuf = directory.path().join("release");
+    let finished: PathBuf = directory.path().join("finished");
+    let looks: u128 = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_millis() / 50;
+    // The direct program records its own process id, starts a descendant that records its id, says it is ready and holds the inherited pipes open, waits for that readiness, writes `direct-done`, and exits: both facts of the claim are established before the deadline.
     let script: String = format!(
-        "echo $$ > {shell}; sh -c 'echo $$ > {descendant}; : > {ready}; exec sleep 5' & n=0; while [ ! -e {ready} ] && [ $n -lt {looks} ]; do sleep 0.01; n=$((n+1)); done; exit 0",
+        "echo $$ > {shell}; sh -c 'echo $$ > {descendant}; : > {ready}; i=0; while [ ! -e {release} ] && [ $i -lt {looks} ]; do sleep 0.05; i=$((i+1)); done; : > {finished}' & n=0; while [ ! -e {ready} ] && [ $n -lt {looks} ]; do sleep 0.05; n=$((n+1)); done; : > {direct_done}; exit 0",
         shell = shell_file.display(),
         descendant = descendant_file.display(),
         ready = ready_file.display(),
-        // The descendant makes the gate; where it fails to, the loop gives up instead of polling for ever (issue 6576).
-        looks = crate::cgroup_test_support::gate_looks(Duration::from_millis(10))
+        direct_done = direct_done.display(),
+        release = release.display(),
+        finished = finished.display(),
+        looks = looks,
     );
-    let bound: Duration = Duration::from_millis(2500);
+    let bound: Duration = Duration::from_secs(5);
     let settings: RouteSettings = RouteSettings {
         systemctl: "sh".to_string(),
         question: Some(vec!["-c".to_string(), script]),
         discovery_bound: bound,
         ..RouteSettings::default()
     };
-    // An observer, alongside the discovery, establishes at the boundary (not after the return) that the direct program has exited
-    // while the descendant is alive and ready, and when that was.
-    let observer = std::thread::spawn({
-        let (watched_shell, watched_ready, watched_descendant) = (
-            shell_file.clone(),
-            ready_file.clone(),
-            descendant_file.clone(),
-        );
-        move || -> (Instant, bool) {
-            crate::cgroup_test_support::wait_until("the descendant to be ready", &|| {
-                return watched_ready.exists() && watched_descendant.exists();
-            });
-            let shell: i32 = crate::contain_counterexample_tests::read_pid(&watched_shell);
-            let descendant: i32 =
-                crate::contain_counterexample_tests::read_pid(&watched_descendant);
-            crate::cgroup_test_support::wait_until("the direct program to exit", &|| {
-                return !crate::contain_counterexample_tests::is_running(shell);
-            });
-            return (
-                Instant::now(),
-                crate::contain_counterexample_tests::is_running(descendant),
-            );
-        }
-    });
+    // The control beside the discovery: a program that does not hold the pipes, on the same bound, answers in the same wait.
+    let control_fifo: PathBuf = directory.path().join("control-fifo");
+    let control_done: PathBuf = directory.path().join("control-done");
+    assert!(
+        Command::new("mkfifo")
+            .arg(&control_fifo)
+            .status()
+            .expect("mkfifo")
+            .success(),
+        "mkfifo {control_fifo:?}"
+    );
+    let control_script: String = format!(
+        "exec bash -c 'exec 3<> \"$1\"; read -r -t {hang} -u 3 line; : > \"$2\"' bash '{fifo}' '{done}'",
+        hang = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_secs(),
+        fifo = control_fifo.display(),
+        done = control_done.display(),
+    );
+    let control_settings: RouteSettings = RouteSettings {
+        systemctl: "sh".to_string(),
+        question: Some(vec!["-c".to_string(), control_script]),
+        discovery_bound: bound,
+        ..RouteSettings::default()
+    };
+    let control_started = Instant::now();
+    let _control_refused = detect_route(&control_settings)
+        .expect_err("a manager that does not answer is a missing capability");
+    let control: Duration = control_started.elapsed();
     let started = Instant::now();
 
     let refused = detect_route(&settings)
         .expect_err("a manager whose answer never ends is a missing capability");
     let returned: Instant = Instant::now();
-    let (exited_at, descendant_alive_then): (Instant, bool) =
-        observer.join().expect("the observer");
+    let descendant_alive_at_return: bool = crate::contain_counterexample_tests::is_running(
+        crate::contain_counterexample_tests::read_pid(&descendant_file),
+    );
     crate::contain_counterexample_tests::stop_quietly(
         crate::contain_counterexample_tests::read_pid(&descendant_file),
     );
 
     assert!(
-        descendant_alive_then,
-        "the descendant was not alive when the direct program exited, so it did not hold the pipes"
+        direct_done.exists(),
+        "the direct program did not exit by itself before the deadline, so the boundary of the claim was not reached"
     );
     assert!(
-        exited_at < started + bound,
-        "the direct program exited only at the deadline, so the boundary of the claim was not reached before it"
+        descendant_alive_at_return && ready_file.exists(),
+        "the descendant was not alive and ready when the direct program exited, so it did not hold the pipes"
     );
     assert!(
-        exited_at < returned,
-        "the direct program had not exited when the discovery returned"
+        !release.exists() && !finished.exists(),
+        "the discovery waited for the descendant to end by itself: {finished:?} appeared"
     );
     assert!(refused.to_string().contains("did not answer"), "{refused}");
     assert!(
-        returned.duration_since(started) < bound + Duration::from_millis(1500),
-        "the discovery waited {:?} for a descendant that lives five seconds",
+        returned.duration_since(started) < control + control / 2,
+        "the discovery waited {:?} for a descendant that holds the pipes, beside a control discovery of {control:?}",
         returned.duration_since(started)
     );
 }

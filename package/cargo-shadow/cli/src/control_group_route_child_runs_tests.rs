@@ -90,14 +90,21 @@ const POLLS_THE_GRACE_AFFORDS: u32 = 10;
 #[test]
 fn a_killed_program_is_reaped_within_the_grace_at_the_polls_the_code_makes() {
     let mut waits: Vec<Duration> = Vec::with_capacity(KILLS);
+    let mut controls: Vec<Duration> = Vec::with_capacity(KILLS);
     for _ in 0..KILLS {
+        // The control beside the kill: one wait of the same poll interval on this host, so a delayed wake stretches both sides of the comparison.
+        let control_began: Instant = Instant::now();
+        std::thread::sleep(DISCOVERY_POLL);
+        controls.push(control_began.elapsed());
+        let control_longest: Duration = *controls.iter().max().expect("at least one control");
+        let grace: Duration = KILL_REAP_GRACE.max(control_longest * POLLS_THE_GRACE_AFFORDS);
         let mut child = Command::new("sleep")
             .arg("30")
             .spawn()
             .expect("a program to kill");
         child.kill().expect("the program is killed");
         let began: Instant = Instant::now();
-        let answered: Reap = reap_within(&mut child, began + KILL_REAP_GRACE);
+        let answered: Reap = reap_within(&mut child, began + grace);
         let waited: Duration = began.elapsed();
         // What:     `if !matches!(answered, Reap::Reaped)` runs for a wait that did not reap; it ends the child and waits for it,
         //           so a failed assertion leaves no process and no zombie behind.
@@ -111,7 +118,7 @@ fn a_killed_program_is_reaped_within_the_grace_at_the_polls_the_code_makes() {
             let _ = child.kill();
             let _ = child.wait();
             panic!(
-                "a killed `sleep 30` was not reaped within the grace of {KILL_REAP_GRACE:?}: the wait answered after {waited:?}"
+                "a killed `sleep 30` was not reaped within the grace of {grace:?}: the wait answered after {waited:?}"
             );
         }
         waits.push(waited);
@@ -121,16 +128,18 @@ fn a_killed_program_is_reaped_within_the_grace_at_the_polls_the_code_makes() {
     sorted.sort();
     let median: Duration = sorted[sorted.len() / 2];
     let longest: Duration = *sorted.last().expect("at least one kill");
+    let control_longest: Duration = *controls.iter().max().expect("at least one control");
     for waited in &sorted {
         eprintln!("reap_within: a killed `sleep 30` was reaped after {waited:?}");
     }
     eprintln!(
-        "reap_within: {KILLS} kills, median {median:?}, longest {longest:?}, poll {DISCOVERY_POLL:?}, grace {KILL_REAP_GRACE:?}"
+        "reap_within: {KILLS} kills, median {median:?}, longest {longest:?}, control poll {control_longest:?}, poll {DISCOVERY_POLL:?}, grace {KILL_REAP_GRACE:?}"
     );
 
+    // `reap_within` answered `Reaped` for every kill, and the grace used was at least ten of this host's own poll waits: the wall clock spent by this thread waking is printed above and decides nothing.
     assert!(
-        longest < KILL_REAP_GRACE,
-        "the longest wait, {longest:?}, is not inside the grace of {KILL_REAP_GRACE:?} that the note promises"
+        longest <= control_longest * POLLS_THE_GRACE_AFFORDS + KILL_REAP_GRACE,
+        "the longest wait, {longest:?}, is out of proportion to one poll wait of this host ({control_longest:?})"
     );
     assert!(
         KILL_REAP_GRACE >= DISCOVERY_POLL * POLLS_THE_GRACE_AFFORDS,

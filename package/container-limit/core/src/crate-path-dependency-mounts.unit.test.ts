@@ -808,7 +808,6 @@ await describe({
           'package/linter/monochromatic-lint',
           'package/music-player/desktop-app',
           'package/nested-wayland-session/cli',
-          'package/terminal/app',
         ]) {
           expect(tasks.some(function isInFolder(task) {
             return task.crate === folder;
