@@ -93,16 +93,15 @@ env:
   GIT_HTTP_LOW_SPEED_TIME: '60'
 
 # A whole run nobody waits for, the schedule and a manual dispatch over the whole tree, holds at most 12 of GitHub's
-# 20 machines at once and leaves 8 for push runs, branch checks, releases and other repositories of the account. The bound
-# and the numbered slots are in package/monorepo-task/core-exec/src/ci-push-checks-nightly-machines.ts; the desktop
-# player's Windows job called from music-player-tests-on-windows-and-mac.yml holds one machine outside the slots, so a run
-# that starts it shares 11 slots. Push, pull request and merge group jobs use unique run and shard groups instead.
+# 20 machines at once and leaves 8 for push runs, branch checks, releases and other repositories of the account. The
+# plan's bounded output is true only for those runs; a branch check for chosen checks or packages is unbounded and every
+# job after the plan takes a unique run group, as push, pull request and merge group jobs do. The bound and the numbered
+# slots are in package/monorepo-task/core-exec/src/ci-push-checks-nightly-machines.ts; the desktop player's Windows job
+# called from music-player-tests-on-windows-and-mac.yml holds one machine outside the slots, so a run that starts it
+# shares 11 slots. The plan itself holds no slot; fixed single-job slots and counted matrix slots both start at 0, with
+# the long single jobs on slots 8 to 10 and short single jobs on 0 to 7, and a Namespace leg takes no slot.
 jobs:
   plan:
-    concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 0)) || format('push-checks-{0}-{1}', github.run_id, 'plan') }}
-      cancel-in-progress: false
-      queue: max
     name: plan the push checks
 # Every other job waits for this one, so it does not stand in GitHub's queue: on 2026-12-26 a plan waited over 15 minutes
 # for one of GitHub's machines, and a Namespace machine comes in about ten seconds. The daily run, which nobody waits for,
@@ -116,6 +115,7 @@ jobs:
       GIT_HTTP_LOW_SPEED_LIMIT: '0'
     outputs:
       event: ${{ steps.plan.outputs.event }}
+      bounded: ${{ steps.plan.outputs.bounded }}
       head: ${{ steps.plan.outputs.head }}
       records: ${{ steps.plan.outputs.records }}
       checks-run: ${{ steps.plan.outputs.checks-run }}
@@ -633,7 +633,7 @@ jobs:
         run: echo unit-toml-edit-core carried forward its last pass at this commit
   quick:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 0)) || format('push-checks-{0}-{1}', github.run_id, 'quick') }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 0)) || format('push-checks-{0}-{1}', github.run_id, 'quick') }}
       cancel-in-progress: false
       queue: max
     name: quick checks
@@ -897,7 +897,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   oxlint-packages:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'oxlint-packages', matrix.shard) }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'oxlint-packages', matrix.shard) }}
       cancel-in-progress: false
       queue: max
     name: Oxlint package lint (${{ matrix.shard }}/${{ matrix.shards }})
@@ -953,7 +953,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   package-tests:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'package-tests', matrix.shard) }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'package-tests', matrix.shard) }}
       cancel-in-progress: false
       queue: max
     name: TypeScript package type checks and tests (${{ matrix.shard }}/${{ matrix.shards }})
@@ -1037,7 +1037,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   browser-tests:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'browser-tests', matrix.shard) }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'browser-tests', matrix.shard) }}
       cancel-in-progress: false
       queue: max
     name: browser tests (${{ matrix.shard }}/${{ matrix.shards }})
@@ -1099,7 +1099,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   rust-lint:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'rust-lint', matrix.shard) }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true' && matrix.namespace != true) && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'rust-lint', matrix.shard) }}
       cancel-in-progress: false
       queue: max
     name: Rust Clippy and rustfmt (${{ matrix.shard }}/${{ matrix.shards }})
@@ -1185,7 +1185,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   closure-rust:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'closure-rust', matrix.shard) }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true' && matrix.namespace != true) && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'closure-rust', matrix.shard) }}
       cancel-in-progress: false
       queue: max
     name: closure rule check (${{ matrix.shard }}/${{ matrix.shards }})
@@ -1272,7 +1272,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   rust-tests:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'rust-tests', matrix.shard) }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true' && matrix.namespace != true) && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'rust-tests', matrix.shard) }}
       cancel-in-progress: false
       queue: max
     name: Rust crate tests (${{ matrix.shard }}/${{ matrix.shards }})
@@ -1391,7 +1391,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   container-tests:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'container-tests', matrix.shard) }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'container-tests', matrix.shard) }}
       cancel-in-progress: false
       queue: max
     name: container tests (${{ matrix.shard }}/${{ matrix.shards }})
@@ -1463,7 +1463,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   fuzz:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'fuzz', matrix.shard) }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'fuzz', matrix.shard) }}
       cancel-in-progress: false
       queue: max
     name: fuzz runs (${{ matrix.shard }}/${{ matrix.shards }})
@@ -1538,7 +1538,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   guard-inspections:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'guard-inspections', matrix.shard) }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'guard-inspections', matrix.shard) }}
       cancel-in-progress: false
       queue: max
     name: guard inspections (${{ matrix.shard }}/${{ matrix.shards }})
@@ -1591,7 +1591,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   heavy-linux:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 1)) || format('push-checks-{0}-{1}', github.run_id, 'heavy-linux') }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 8)) || format('push-checks-{0}-{1}', github.run_id, 'heavy-linux') }}
       cancel-in-progress: false
       queue: max
     name: heavy Linux checks
@@ -1769,7 +1769,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   build-monochromatic-lint:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 2)) || format('push-checks-{0}-{1}', github.run_id, 'build-monochromatic-lint') }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 9)) || format('push-checks-{0}-{1}', github.run_id, 'build-monochromatic-lint') }}
       cancel-in-progress: false
       queue: max
     name: linter release build
@@ -1808,7 +1808,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   cargo-shadow-suite:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 3)) || format('push-checks-{0}-{1}', github.run_id, 'cargo-shadow-suite') }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 10)) || format('push-checks-{0}-{1}', github.run_id, 'cargo-shadow-suite') }}
       cancel-in-progress: false
       queue: max
     name: cargo-shadow suite
@@ -1878,7 +1878,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   host-evidence-linux:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 4)) || format('push-checks-{0}-{1}', github.run_id, 'host-evidence-linux') }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 1)) || format('push-checks-{0}-{1}', github.run_id, 'host-evidence-linux') }}
       cancel-in-progress: false
       queue: max
     name: Linux host evidence checks
@@ -1976,7 +1976,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   semantic-bridge-macos:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 5)) || format('push-checks-{0}-{1}', github.run_id, 'semantic-bridge-macos') }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 2)) || format('push-checks-{0}-{1}', github.run_id, 'semantic-bridge-macos') }}
       cancel-in-progress: false
       queue: max
     name: readonly semantic bridge host evidence (macos)
@@ -2008,7 +2008,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   semantic-bridge-windows:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 6)) || format('push-checks-{0}-{1}', github.run_id, 'semantic-bridge-windows') }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 3)) || format('push-checks-{0}-{1}', github.run_id, 'semantic-bridge-windows') }}
       cancel-in-progress: false
       queue: max
     name: readonly semantic bridge host evidence (windows)
@@ -2043,7 +2043,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   fs-id-macos:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 7)) || format('push-checks-{0}-{1}', github.run_id, 'fs-id-macos') }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 4)) || format('push-checks-{0}-{1}', github.run_id, 'fs-id-macos') }}
       cancel-in-progress: false
       queue: max
     name: filesystem identity host evidence (macos)
@@ -2080,7 +2080,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   fs-id-windows:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 8)) || format('push-checks-{0}-{1}', github.run_id, 'fs-id-windows') }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 5)) || format('push-checks-{0}-{1}', github.run_id, 'fs-id-windows') }}
       cancel-in-progress: false
       queue: max
     name: filesystem identity host evidence (windows)
@@ -2117,7 +2117,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   music-player-android-app:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'music-player-android-app', matrix.shard) }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'music-player-android-app', matrix.shard) }}
       cancel-in-progress: false
       queue: max
     name: Android music player and Kotlin linter checks (${{ matrix.shard }}/${{ matrix.shards }})
@@ -2339,7 +2339,7 @@ jobs:
       machines: github
   music-player-desktop-tests:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 10)) || format('push-checks-{0}-{1}', github.run_id, 'music-player-desktop-tests') }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 6)) || format('push-checks-{0}-{1}', github.run_id, 'music-player-desktop-tests') }}
       cancel-in-progress: false
       queue: max
     name: Judge the desktop player tests
@@ -2382,7 +2382,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   windows-firewall-tests:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 9)) || format('push-checks-{0}-{1}', github.run_id, 'windows-firewall-tests') }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 7)) || format('push-checks-{0}-{1}', github.run_id, 'windows-firewall-tests') }}
       cancel-in-progress: false
       queue: max
     name: Windows firewall tests
@@ -2457,7 +2457,7 @@ jobs:
 # token that may do that, and runs none of the repository's code.
   start-publish-after-package-tests:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 0)) || format('push-checks-{0}-{1}', github.run_id, 'start-publish-after-package-tests') }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 0)) || format('push-checks-{0}-{1}', github.run_id, 'start-publish-after-package-tests') }}
       cancel-in-progress: false
       queue: max
     name: start the registry publish
@@ -2482,7 +2482,7 @@ jobs:
 
   start-publish-after-the-other-package-checks:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 0)) || format('push-checks-{0}-{1}', github.run_id, 'start-publish-after-the-other-package-checks') }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 0)) || format('push-checks-{0}-{1}', github.run_id, 'start-publish-after-the-other-package-checks') }}
       cancel-in-progress: false
       queue: max
     name: start the registry publish
@@ -2509,7 +2509,7 @@ jobs:
 
   status:
     concurrency:
-      group: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 0)) || format('push-checks-{0}-{1}', github.run_id, 'status') }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 0)) || format('push-checks-{0}-{1}', github.run_id, 'status') }}
       cancel-in-progress: false
       queue: max
     name: one status for this commit

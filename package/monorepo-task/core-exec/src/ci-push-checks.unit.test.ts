@@ -1397,11 +1397,13 @@ await describe({
                 },
               ],
               recordsDetail: '1 run(s) read',
+              bounded: false,
             },);
             expect(lines,).toStrictEqual([
               'event=push',
               `head=${HEAD}`,
               'records=1 run(s) read',
+              'bounded=false',
               'checks-run=build-consumer-core',
               'checks-failed=semantic-bridge-macos',
               'check-build-consumer-core-runs=true',

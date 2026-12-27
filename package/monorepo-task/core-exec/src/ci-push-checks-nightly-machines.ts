@@ -3,11 +3,16 @@
 
  A whole run nobody waits for (the schedule and a manual dispatch over the whole tree) puts every job it starts into one of
  a fixed set of numbered concurrency slots. Each slot is a concurrency group of the run with `queue: max`, so one job runs
- at a time in each slot and the rest wait in FIFO order. The plan writes the slot number into each matrix leg it answers,
- and the workflow gives each single-machine job its own numbered slot.
+ at a time in each slot and the rest wait in FIFO order. A branch check for chosen checks or packages takes no slot: every
+ one of its jobs has a group of its own. The plan writes the slot number into each running matrix leg that holds a GitHub
+ machine, and the workflow gives each single-machine job its own numbered slot.
 
  @module
  */
+
+import type {
+  RunKind,
+} from './ci-push-checks-decision.ts';
 
 //region The bound and the slots
 
@@ -34,6 +39,11 @@ export const NIGHTLY_MACHINES_OUTSIDE_SLOTS: number = 1;
  How many numbered slots the jobs of a run share while the desktop player's Windows tests hold the one machine outside them.
  */
 export const NIGHTLY_SLOTS: number = NIGHTLY_GITHUB_MACHINES - NIGHTLY_MACHINES_OUTSIDE_SLOTS;
+
+/**
+ The number both the fixed slots of single jobs and the counted slots of matrix legs start at.
+ */
+export const NIGHTLY_FIRST_SLOT: number = 0;
 
 /**
  One check's plan answer as the slot count reads it: which check it is and whether it runs.
@@ -74,6 +84,41 @@ export function nightlySlotCountOf({
     return (candidate.id === NIGHTLY_DESKTOP_TESTS_CHECK_ID) && candidate.run;
   },);
   return desktopRuns ? NIGHTLY_SLOTS : NIGHTLY_GITHUB_MACHINES;
+}
+
+/**
+ Whether a run is bounded to the numbered slots: the schedule, and a manual run that names no checks, packages or cases
+ and so covers the whole tree. A manual run for chosen checks or packages is a branch check and takes no numbered slot.
+
+ @param kind - the kind of run
+
+ @param namedChecks - the checks a manual run names, empty when it names none
+
+ @param namedPackages - the packages a manual run names, empty when it names none
+
+ @param namedCases - the guard cases a manual run names, empty when it names none
+
+ @returns whether the run's jobs share the numbered slots
+
+ @example
+ ```ts
+ boundedRunOf({ kind: 'schedule', namedChecks: [], namedPackages: [], namedCases: [] }); // true
+ ```
+ */
+export function boundedRunOf({
+  kind,
+  namedChecks,
+  namedPackages,
+  namedCases,
+}: {
+  readonly kind: RunKind;
+  readonly namedChecks: readonly string[];
+  readonly namedPackages: readonly string[];
+  readonly namedCases: readonly string[];
+},): boolean {
+  if (kind === 'schedule') return true;
+  if (kind !== 'dispatch') return false;
+  return namedChecks.length === 0 && namedPackages.length === 0 && namedCases.length === 0;
 }
 
 //endregion The bound and the slots
@@ -135,27 +180,39 @@ export function slottedMatrixOf({
   const parsed: unknown = JSON.parse(matrix,);
   if (!Array.isArray(parsed,)) throw new Error(`a matrix must be a JSON array: ${matrix}`,);
   /**
-   Each leg with its slot number.
+   Each leg with its slot number, and the next slot after the last leg that took one.
    */
-  const slotted = parsed.map(function withSlot(
+  const slotted = parsed.reduce(function withSlot(
+    state: { readonly legs: readonly Record<string, unknown>[]; readonly nextSlot: number; },
     leg: unknown,
-    at: number,
-  ): Record<string, unknown> {
+  ): { readonly legs: readonly Record<string, unknown>[]; readonly nextSlot: number; } {
     if (!isObjectRecord(leg,)) {
       throw new Error(`a matrix leg must be a JSON object: ${matrix}`,);
     }
     /**
-     The leg with this leg's slot.
+     A leg on a Namespace machine holds none of GitHub's machines, so it takes no slot.
      */
-    const result: Record<string, unknown> = {
-      ...leg,
-      slot: (firstSlot + at) % slotCount,
+    const namespace = leg.namespace === true;
+    /**
+     The leg with this leg's slot, when it takes one.
+     */
+    const result: Record<string, unknown> = namespace
+      ? { ...leg, }
+      : {
+        ...leg,
+        slot: state.nextSlot % slotCount,
+      };
+    return {
+      legs: [...state.legs, result,],
+      nextSlot: namespace ? state.nextSlot : state.nextSlot + 1,
     };
-    return result;
+  }, {
+    legs: [],
+    nextSlot: firstSlot,
   },);
   return {
-    matrix: JSON.stringify(slotted,),
-    nextSlot: firstSlot + parsed.length,
+    matrix: JSON.stringify(slotted.legs,),
+    nextSlot: slotted.nextSlot,
   };
 }
 

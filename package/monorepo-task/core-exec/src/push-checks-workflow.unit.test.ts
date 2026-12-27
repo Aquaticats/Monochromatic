@@ -908,7 +908,7 @@ await describe({
           },
         },),
         it({
-          name: 'gives every job that runs on a machine a concurrency group of its own, so no job competes with the workflow group',
+          name: 'gives every job after the plan that runs on a machine a concurrency group of its own, so no job competes with the workflow group',
           fn: async () => {
             for (const job of JOBS) {
               /**
@@ -919,10 +919,14 @@ await describe({
                   return line.trim()
                     .startsWith('uses:',);
                 },);
+              /**
+               Whether this is the plan job, which owns no slot and runs before every other job.
+               */
+              const isPlan = job.id === PLAN_JOB;
               expect(declares({
                 lines: job.lines,
                 key: 'concurrency',
-              },),).toBe(!callsWorkflow,);
+              },),).toBe(!callsWorkflow && !isPlan,);
             }
           },
         },),
@@ -2588,7 +2592,7 @@ await describe({
                 return line.trim() === 'outputs:';
               },),
             },);
-            for (const key of ['event', 'head', 'records', 'checks-run', 'checks-failed',]) {
+            for (const key of ['event', 'head', 'records', 'bounded', 'checks-run', 'checks-failed',]) {
               expect(outputs,).toContain(`      ${key}: \${{ steps.plan.outputs.${key} }}`,);
             }
             for (const check of CHECK_CATALOGUE) {

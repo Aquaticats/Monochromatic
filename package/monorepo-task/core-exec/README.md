@@ -2235,29 +2235,40 @@ no reviewer from another vendor has read it.
   so its commit shows no status from this workflow;
   the next run that starts plans every check at its carried pass over the range that includes the overtaken changes.
   A push,
-  pull request or merge group job carries a concurrency group named for its run,
+  pull request,
+  merge group or branch-check job carries a concurrency group named for its run,
   its job and its matrix shard,
-  so it never waits behind another job of its own run;
-  a schedule or manual dispatch job carries one of the numbered nightly slots below.
+  so it never waits behind another job of its own run.
+  The plan writes `bounded=true` for the schedule and for a hand-started run that names no checks,
+  packages or cases over the whole tree,
+  and `bounded=false` for a branch check that names checks or packages;
+  only a job with `bounded=true` takes one of the numbered nightly slots below,
+  and no other job shares a slot with it.
 - a whole run nobody waits for holds at most 12 of GitHub's 20 machines at once:
   the bound is `NIGHTLY_GITHUB_MACHINES` in `src/ci-push-checks-nightly-machines.ts`,
   leaving 8 free for push runs,
   branch checks,
   product releases and the account's other repositories.
-  The plan writes each matrix leg's numbered slot into the check's matrix answer,
+  The plan job itself holds no slot.
+  The plan writes each running matrix leg's numbered slot into the check's matrix answer,
   and every single-machine job of the workflow holds a numbered slot too,
   in a run-scoped concurrency group with `queue: max`.
+  A leg on a Namespace machine holds none of GitHub's machines and takes no slot.
   The desktop player's Windows job called from
   `.github/workflows/music-player-tests-on-windows-and-mac.yml` holds one machine outside the slots,
   so a run that starts it shares 11 slots instead of 12.
+  Fixed single-job slots and counted matrix slots both start at 0;
+  the three long single jobs hold slots 8 to 10,
+  while the short single jobs hold slots 0 to 7,
+  so the first eight matrix legs do not fall on the long single jobs' slots.
   Simulated with the job times of run 51937708363 plus four guard-inspection legs of two hours each,
-  the nightly run holds at most 12 machines at once and ends 201.3 minutes after it starts,
-  about 3 hours 21 minutes,
+  the old consecutive single-job slots gave a peak of 12 machines at once and an end after 201.4 minutes,
+  and the spread slots give the same peak of 12 and an end after 200.3 minutes,
   against 1433.4 machine minutes of work.
   The run 51937708363 jobs alone took 953.4 machine minutes and ended after 123 minutes.
   `src/ci-push-checks-nightly-machines.unit.test.ts` counts every single-machine job and every matrix leg
   from the workflow and the plan's answers,
-  and fails for a job that breaks the bound.
+  and fails for a job that breaks the bound or takes a slot on a branch check.
 - A newer commit of a pull request ends the run of the older one:
   each of its runs looks at all the request changes and leaves no record,
   so the older run says nothing the newer does not.
@@ -5541,8 +5552,8 @@ a newer push replaces only the waiting run,
 before it starts.
 The workflow's own `concurrency` block therefore holds one group per event and ref with `cancel-in-progress: false`,
 and no job competes with that workflow group:
-nightly and manual jobs share numbered slot groups of their own run,
-and push jobs carry unique groups of their own.
+nightly and whole-tree manual jobs share numbered slot groups of their own run,
+and push runs and branch checks carry unique groups of their own.
 
 What a commit whose run was replaced shows:
 its waiting run is cancelled before any job starts,
