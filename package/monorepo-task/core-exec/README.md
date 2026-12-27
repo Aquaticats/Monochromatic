@@ -6911,14 +6911,17 @@ and `.github/actions/release-rust-tests/action.yml` runs the steps of the push c
 in the same order,
 saving no cache and writing no record step.
 
-- The IDE release's `tests` and `build` jobs have an `x64` and an `arm64` leg each.
-  The `arm64` legs run on GitHub's `ubuntu-24.04-arm`.
-  The `x64` legs run on Namespace machines of 16 processors and 32 GiB,
+- Both releases' `tests` jobs have an `x64` and an `arm64` leg.
+  The IDE release's `build` job has the same two legs.
+  The IDE's `arm64` legs run on GitHub's `ubuntu-24.04-arm`.
+  The IDE's `x64` legs run on Namespace machines of 16 processors and 32 GiB,
   Ubuntu 24.04 with the privileged container feature and no cache volume or cache label,
   and every run stays on GitHub's runner while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`.
   `.github/actions/namespace-machine-setup` prepares each machine with `caches: 'false'` and `containers: 'true'`.
   The container bound follows the machine through `package/ide/app/bin/container-bounds-for-ci-runner.ts`.
-  The music player's `tests` job stays on `ubuntu-latest`.
+  The music player's `x64` tests leg stays on `ubuntu-latest`,
+  and its `arm64` tests leg runs on GitHub's `ubuntu-26.04-arm`,
+  because Ubuntu 24.04 has no KDE Frameworks 6 that the desktop notification tests call.
 - The IDE release tests `package/ide/app` and every crate it reaches;
   the music player release tests `package/music-player/desktop-app`,
   `package/music-player/android-app` and every crate they reach.

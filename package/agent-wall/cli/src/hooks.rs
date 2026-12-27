@@ -1,16 +1,32 @@
 //! Native events carry identity and fixed references.
 //! A hook never forwards the text of a post.
 use crate::{
-    command::{Caller, Response},
+    command::{
+        Caller,
+        Response,
+    },
     delivery,
-    sessions::{self, Registration},
+    sessions::{
+        self,
+        Registration,
+    },
 };
-use anyhow::{Context, Result, ensure};
+use anyhow::{
+    Context,
+    Result,
+    ensure,
+};
 use rusqlite::Connection;
-use serde_json::{Value, json};
+use serde_json::{
+    Value,
+    json,
+};
 use std::path::Path;
 
-fn field<'a>(input: &'a Value, keys: &[&str]) -> Option<&'a str> {
+fn field<'a>(
+    input: &'a Value,
+    keys: &[&str],
+) -> Option<&'a str> {
     return keys.iter().find_map(|key| return input.get(key)?.as_str());
 }
 

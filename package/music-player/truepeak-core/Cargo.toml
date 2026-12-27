@@ -110,9 +110,9 @@ aes-gcm = ">=0.11.1"
 arc-swap = ">=1.9.5"
 getrandom = ">=0.4.4"
 sha2 = ">=0.11.3"
+symphonia = ">=0.6.1"
 sysinfo = { version = ">=0.40.5", default-features = false }
 tracing = ">=0.1.45"
-symphonia = ">=0.6.1"
 twox-hash = { version = ">=2.1.5", default-features = false }
 
 # The meter's tests work out what a true peak is with a filter of 129 samples at 32 points between every two samples.

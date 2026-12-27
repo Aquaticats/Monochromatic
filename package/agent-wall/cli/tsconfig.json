@@ -1,0 +1,19 @@
+{
+  // The Rust crate has no TypeScript under src; the host adapters and isolated test runner are the package's
+  // TypeScript, written for the crate's strict check without explicit declaration types or checked index access.
+  "extends": "@monochromatic-dev/config-typescript/dom",
+  "compilerOptions": {
+    "rootDir": ".",
+    "isolatedDeclarations": false,
+    "noUncheckedIndexedAccess": false,
+    // The crate has no package.json; these workspace packages hold the catalog'd declarations its code imports.
+    "paths": {
+      "ws": ["../../mvm/cli/node_modules/@types/ws/index.d.ts"],
+      "@earendil-works/pi-coding-agent": ["../../pi-shared/extension-verification/node_modules/@earendil-works/pi-coding-agent/dist/index.d.ts"]
+    }
+  },
+  "include": [
+    "hosts/**/*.ts",
+    "tests/**/*.ts"
+  ]
+}

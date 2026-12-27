@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-27 08:32 (UTC-05:00).
+State of 2026-12-27 08:56 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -58,6 +58,20 @@ as the check `music-player-desktop-tests` of `push-checks`.
 That finds what landed without a run by hand;
 it does not replace the run before landing.
 
+## Rented machines
+
+A run on a rented machine takes one of the names `mp-android-1`,
+`mp-android-2`,
+`mp-apk`,
+`mp-engine` and `mp-desktop-1` to `mp-desktop-5`,
+never a new one:
+the name is the prepared disk.
+A new name starts without one
+(on 2026-12-27 thirteen tests of the app took 16.5 minutes and an app build 10,
+against 3 to 4 with a prepared disk),
+and because all sessions share one disk quota,
+it pushes out the oldest prepared disk of another.
+
 ## The open issues at GitHub
 
 On 2026-12-26 every open issue about the player was read against the code of that day,
@@ -94,7 +108,10 @@ and 4 lost their mend in a later change.
 - The next alpha,
   0.2.1-alpha.5,
   landed on `main` on 2026-12-27 at 08:30 (`a713cd033ab`);
-  its release run started with it.
+  its first release run was stopped before it built anything,
+  because on Android the arrow keys could not leave 0% or 100% of the volume slider.
+  With that mended (`6f1ffbdd69c`) it was dispatched once from `main` at 08:54:
+  [52118643123](https://github.com/Aquaticats/Monochromatic/actions/runs/52118643123).
   - It holds WebM and Matroska in both apps and the installed FFmpeg for files Symphonia refuses
     ([D190](../../package/music-player/design/decisions.md)),
     the song after a hard stop (D192),
@@ -114,15 +131,19 @@ and 4 lost their mend in a later change.
   - Also checked before it landed:
     Linux and Android in full on its last code,
     the slider of both apps used by hand
-    (the emulator found two faults at the ends of the Android slider and one for screen readers;
-    all are mended),
+    (the emulator found three faults at the ends of the Android slider and one for screen readers;
+    all are mended;
+    the steps a screen reader makes were not tried there,
+    only in the unit tests),
     and [the sound of the desktop slider](../audit/music-player-the-sound-of-the-desktop-volume-slider.md).
     Its pictures were shown to the owner at 08:14.
   - Then:
     install the release on the computer and the phone,
     and write its record into the release runbook.
 - After that alpha,
-  each on a branch of its own:
+  each on a branch of its own.
+  What is finished is brought together on `feat/music-player-what-follows-0.2.1-alpha.5`,
+  so that one check of each system serves all:
   - File details for a file only FFmpeg reads,
     `fix/music-player-desktop-app-file-details-name-what-ffmpeg-plays`;
     read and found good,
