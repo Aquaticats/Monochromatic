@@ -29,6 +29,7 @@ import {
   type ProgramAnswer,
   type ProgramRequest,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
+import { collect, } from './github-actions-step-fixture-process.ts';
 
 //region The words the fixtures use
 
@@ -68,22 +69,71 @@ const FAILED_STATUS = 1;
 const NOT_FOUND = 404;
 
 /**
- The error message a call threw.
+ The standard error and status of a child that runs the install with a throwing download.
 
- @param work - Call expected to fail
+ @param options - Disposable runner folders and which download throws
 
- @returns The thrown value as text
-
- @throws When the call did not throw
+ @returns The child's status and standard error
  */
-async function thrownMessageOf(work: () => Promise<unknown>,): Promise<string> {
-  try {
-    await work();
-  }
-  catch (error) {
-    return String(error,);
-  }
-  throw new Error('the install was expected to fail, and did not',);
+async function downloadFailureOf({
+  runnerTemp,
+  cwd,
+  mode,
+  fallbackTag,
+}: {
+  readonly runnerTemp: string;
+  readonly cwd: string;
+  readonly mode: 'first' | 'fallback';
+  readonly fallbackTag: string;
+},): Promise<{ readonly status: number; readonly stderr: string; }> {
+  /**
+   Path of the child's program.
+   */
+  const probePath = join(
+    runnerTemp,
+    `download-failure-${mode}.ts`,
+  );
+  /**
+   The install logic the child imports.
+   */
+  const logicUrl = new URL('./forbidden-strings-cli-install-logic.ts', import.meta.url,).href;
+  await writeFile(
+    probePath,
+    `import { installScanner } from ${JSON.stringify(logicUrl,)};
+const mode = ${JSON.stringify(mode,)};
+const downloads = { count: 0 };
+const noProgram = async function noProgram() { return { status: ${String(OK_STATUS,)}, stdout: '' }; };
+const list = async function list(request) {
+  return request.file === 'gh' ? { status: ${String(OK_STATUS,)}, stdout: ${JSON.stringify(`${fallbackTag}\n`,)} } : { status: ${String(OK_STATUS,)}, stdout: '' };
+};
+await installScanner({
+  repository: ${JSON.stringify(REPOSITORY,)},
+  runnerTemp: process.argv[2],
+  cwd: process.argv[3],
+  download: async function download() {
+    downloads.count += 1;
+    if (mode === 'fallback' && downloads.count === 1) return { status: ${String(NOT_FOUND,)} };
+    throw new Error(mode === 'fallback' ? 'fallback network down' : 'network down');
+  },
+  run: mode === 'fallback' ? list : noProgram,
+  runCaptured: noProgram,
+  appendPath: async function append() {},
+});
+`,
+  );
+  return await collect({
+    command: [
+      process.execPath,
+      probePath,
+      runnerTemp,
+      cwd,
+    ],
+    env: {
+      PATH: process.env.PATH ?? '',
+      HOME: process.env.HOME ?? '',
+    },
+    cwd,
+  },);
 }
 
 /**
@@ -576,78 +626,31 @@ await describe({
              */
             const named = archiveOf({ version: VERSION, },);
             /**
-             The refusal's message.
-             */
-            const firstMessage = await thrownMessageOf(async function refusesDownload(): Promise<unknown> {
-              return await installScanner({
-                repository: REPOSITORY,
-                runnerTemp: checkout.runnerTemp,
-                cwd: checkout.cwd,
-                download: async function refuses(): Promise<Download> {
-                  throw new Error('network down',);
-                },
-                run: async function never(): Promise<ProgramAnswer> {
-                  return {
-                    status: OK_STATUS,
-                    stdout: '',
-                  };
-                },
-                runCaptured: async function never(): Promise<ProgramAnswer> {
-                  return {
-                    status: OK_STATUS,
-                    stdout: '',
-                  };
-                },
-                appendPath: async function append() {
-                  // The step ends before anything is put on PATH.
-                },
-              },);
-            },);
-            expect(firstMessage,).toContain(`Downloading ${named.archive} from ${REPOSITORY} failed`,);
-            /**
              A fallback release whose download throws after the checkout's version answered 404.
              */
             const fallback = archiveOf({ version: VERSION, },);
             /**
-             How often the download was called.
+             What the child printed and answered for the first download.
              */
-            const downloads = { count: 0, };
-            /**
-             The fallback download's message.
-             */
-            const fallbackMessage = await thrownMessageOf(async function failsFallback(): Promise<unknown> {
-              return await installScanner({
-                repository: REPOSITORY,
-                runnerTemp: checkout.runnerTemp,
-                cwd: checkout.cwd,
-                download: async function download(): Promise<Download> {
-                  downloads.count += 1;
-                  if (downloads.count === 1) return { status: NOT_FOUND, };
-                  throw new Error('fallback network down',);
-                },
-                run: async function list(request,): Promise<ProgramAnswer> {
-                  return request.file === 'gh'
-                    ? {
-                      status: OK_STATUS,
-                      stdout: `${fallback.tag}\n`,
-                    }
-                    : {
-                      status: OK_STATUS,
-                      stdout: '',
-                    };
-                },
-                runCaptured: async function never(): Promise<ProgramAnswer> {
-                  return {
-                    status: OK_STATUS,
-                    stdout: '',
-                  };
-                },
-                appendPath: async function append() {
-                  // The step ends before anything is put on PATH.
-                },
-              },);
+            const firstFailure = await downloadFailureOf({
+              runnerTemp: checkout.runnerTemp,
+              cwd: checkout.cwd,
+              mode: 'first',
+              fallbackTag: fallback.tag,
             },);
-            expect(fallbackMessage,).toContain(`Downloading ${fallback.archive} from ${REPOSITORY} failed`,);
+            expect(firstFailure.status,).not.toBe(0,);
+            expect(firstFailure.stderr,).toContain(`Downloading ${named.archive} from ${REPOSITORY} failed`,);
+            /**
+             What the child printed and answered for the fallback download.
+             */
+            const fallbackFailure = await downloadFailureOf({
+              runnerTemp: checkout.runnerTemp,
+              cwd: checkout.cwd,
+              mode: 'fallback',
+              fallbackTag: fallback.tag,
+            },);
+            expect(fallbackFailure.status,).not.toBe(0,);
+            expect(fallbackFailure.stderr,).toContain(`Downloading ${fallback.archive} from ${REPOSITORY} failed`,);
           },
         },),
         it({

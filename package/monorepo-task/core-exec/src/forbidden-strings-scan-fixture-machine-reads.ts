@@ -116,7 +116,7 @@ async function executableFile(path: string,): Promise<boolean> {
       },
     );
   if (!runnable) return false;
-  return (await stat(path,)).isFile;
+  return (await stat(path,)).isFile();
 }
 
 /**
