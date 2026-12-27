@@ -8,6 +8,8 @@ mvm says so and never takes the broken connection for the command's result.
  @module
  */
 
+import { rm, } from 'node:fs/promises';
+
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
