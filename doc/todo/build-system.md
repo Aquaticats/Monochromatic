@@ -15,13 +15,13 @@
 
 ### Fresh Clone Setup Problems
 
-**Status**:
+Status:
 High Priority,
 Blocking new developers
 
 The current setup process fails for fresh clones due to build order issues:
 
-1.  **Critical Build Order Problem**:
+1.  Critical Build Order Problem:
      The `js` tasks run before `bun install` completes
     - Root cause:
        The `js_default` task calls `tsdown` directly without ensuring dependencies are installed
@@ -49,9 +49,9 @@ mise run build
 
 ### TypeScript Configuration Issues
 
-1.  **TypeScript baseUrl Warnings**:
+1.  TypeScript baseUrl Warnings:
      Fixed by adding `baseUrl: "./"` to all tsconfig files
-2.  **TypeScript Compilation Errors**:
+2.  TypeScript Compilation Errors:
      Fresh clones have TypeScript errors that block the build:
     - Missing type declarations for `postcss-mixins`
     - Cannot find module 'astro:
@@ -59,7 +59,7 @@ mise run build
 
 ### Missing Export Issues (New - High Priority)
 
-**Status**:
+Status:
 Critical,
 TypeScript compilation errors
 
@@ -105,12 +105,12 @@ multiple files have missing export issues:
   - [ ] Fix `TupleArray` type constraint issue in `array.type.fixedLength.unit.test.ts`
   - [ ] Fix `PatternMatcher` type issue with boolean in `moon.index-claude-user-messages.ts`
 
-**Cross-Reference**:
+Cross-Reference:
 See [Code Quality Todo](code-quality.md#current-linting-issues) for related TypeScript fixes.
 
 ### Task Runner and TypeScript Integration
 
-- **Research Astro integration with mise**:
+- Research Astro integration with mise:
    Review mise task configuration for Astro build workflows
 
 ## Package Management Improvements
@@ -121,7 +121,7 @@ See [Code Quality Todo](code-quality.md#current-linting-issues) for related Type
 
 Make it bidirectional update to keep both files in sync.
 
-**Cross-Reference**:
+Cross-Reference:
 See [CLI Tools Todo](cli-tools.md#high-priority-tools) for related tooling.
 
 #### Write `package.jsonc` support
@@ -130,7 +130,7 @@ Add JSON with Comments support for package configuration.
 
 #### Fix Module Import/Export Consistency
 
-**Status**:
+Status:
 High Priority,
 Build reliability
 
@@ -140,7 +140,7 @@ Build reliability
 - [ ] Ensure proper TypeScript module declarations
 - [ ] Validate `package.json` exports fields match actual exports
 
-**Cross-Reference**:
+Cross-Reference:
 See [Packages Todo](packages.md#cross-package-improvements) for package standards.
 
 ### Medium Priority
@@ -157,7 +157,7 @@ but keeping for reference).
 
 #### Package Dependency Optimization
 
-**Status**:
+Status:
 Medium Priority,
 Build efficiency
 
@@ -167,34 +167,34 @@ Build efficiency
 - [ ] Create dependency update automation with conflict resolution
 - [ ] Implement dependency security scanning integration
 
-**Cross-Reference**:
+Cross-Reference:
 See [Security Todo](security.md#dependency-security) for dependency security concerns.
 
 ## Framework Updates
 
 ### Completed/No Action Needed
 
-- **Astro RSS endpoint**:
+- Astro RSS endpoint:
    Seems like they've fixed it upstream
-- **lightningCSS resolver**:
+- lightningCSS resolver:
    Switched back to postcss
 
 ### Low Priority
 
-- **Find a way to format MDX**:
+- Find a way to format MDX:
    Priority low,
    investigating solutions
 
-**Cross-Reference**:
+Cross-Reference:
 See [Documentation Todo](documentation.md#format-mdx-files) for MDX formatting details.
 
 ## Validation and Testing
 
 ### Setup Validation
 
-- **validateSetup task**:
+- validateSetup task:
    Successfully implemented to help diagnose environment issues
-- **Validation scripts**:
+- Validation scripts:
    checkTools,
    checkDependencies,
    checkBuild,
@@ -202,7 +202,7 @@ See [Documentation Todo](documentation.md#format-mdx-files) for MDX formatting d
 
 ### Enhanced Validation (New)
 
-**Status**:
+Status:
 Normal Priority,
 Development reliability
 
@@ -212,7 +212,7 @@ Development reliability
 - [ ] Add development environment consistency validation
 - [ ] Implement automated dependency conflict detection
 
-**Cross-Reference**:
+Cross-Reference:
 See [Development Todo](development.md#environment-validation) for environment validation details.
 
 ### Testing Commands
@@ -239,7 +239,7 @@ pants --no-pantsd run //:buildAndTest
 
 ### Performance Monitoring
 
-**Status**:
+Status:
 Normal Priority,
 Build optimization
 
@@ -249,7 +249,7 @@ Build optimization
 - [ ] Add build cache efficiency tracking
 - [ ] Implement build bottleneck identification
 
-**Cross-Reference**:
+Cross-Reference:
 See [Performance Todo](performance.md#build-performance) for comprehensive build performance optimization.
 
 ## Mise Configuration Enhancements
@@ -280,14 +280,14 @@ See [Performance Todo](performance.md#build-performance) for comprehensive build
 - [ ] Implement mise metric collection and analysis
 - [ ] Add mise configuration automation
 
-**Cross-Reference**:
+Cross-Reference:
 See [Automation Todo](automation.md#development-automation) for build automation improvements.
 
 ## Integration with Other Systems
 
 ### CI/CD Integration
 
-**Status**:
+Status:
 High Priority,
 Production deployment
 
@@ -297,12 +297,12 @@ Production deployment
 - [ ] Create deployment pipeline integration
 - [ ] Implement build result validation in CI/CD
 
-**Cross-Reference**:
+Cross-Reference:
 See [Automation Todo](automation.md#cicd-pipeline) for comprehensive CI/CD improvements.
 
 ### Development Tool Integration
 
-**Status**:
+Status:
 Normal Priority,
 Developer experience
 
@@ -312,7 +312,7 @@ Developer experience
 - [ ] Create development workflow automation
 - [ ] Add development productivity metrics
 
-**Cross-Reference**:
+Cross-Reference:
 See [Development Todo](development.md#ide-and-editor-configuration) for IDE integration details.
 
 ## Success Criteria
@@ -328,7 +328,7 @@ See [Development Todo](development.md#ide-and-editor-configuration) for IDE inte
 
 ## Notes
 
-- **IMPORTANT**:
+- IMPORTANT:
    Never run direct package scripts;
    always use `mise run` commands
 - Tests can only be run from workspace root

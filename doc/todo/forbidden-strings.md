@@ -82,9 +82,9 @@ Concrete budget for this repo:
 - Expected rule set:
    **~1k rules** mixing literals and regexes,
   some of which would be catastrophic-backtracking shaped under a backtracking engine
-- **Full-repo scan budget:
+- Full-repo scan budget:
    under 5s wall time,
-   latest snapshot only**
+   latest snapshot only
   (history scanning is out of scope,
    see threat model)
 - Pre-commit hot path (changed files only):
@@ -184,7 +184,7 @@ so the engine sees a single uniform input.
 
 ### Why not the alternatives
 
-- **betterleaks (gitleaks fork)**:
+- betterleaks (gitleaks fork):
   evaluated and rejected on perf.
   Has the right config story (`BETTERLEAKS_CONFIG` and `BETTERLEAKS_CONFIG_TOML` env vars load rules out-of-band;
    `--redact=100` suppresses matched values from output) and is actively maintained (`v1.1.2` 2026-04-08,
@@ -198,30 +198,30 @@ so the engine sees a single uniform input.
   forcing an `xargs git ls-files` shape that interacts with file-target config-handling bugs
   (issues #85,
    #87 still open as of writing).
-- **gitleaks + custom rules**:
+- gitleaks + custom rules:
   same perf concerns as betterleaks plus the canonical pattern stores patterns in a TOML file in the repo;
   out-of-band is possible but cuts against the tool's grain.
-- **git-secrets**:
+- git-secrets:
   AWS Labs project,
    last tag in 2020,
    no CI story without scripting it yourself.
   Rules live in opaque `git config` entries (good for the out-of-band requirement)
   but the project is effectively unmaintained.
-- **trufflehog**:
+- trufflehog:
   custom regex detectors require a `keywords` filter,
   not a clean deny-list.
    Designed for credential scanning,
    not literal blocking.
-- **secretlint with `@secretlint/secretlint-rule-pattern`**:
+- secretlint with `@secretlint/secretlint-rule-pattern`:
   works,
   but pulls a JS-ecosystem secret-scanning framework for one rule type
   and inherits Node startup overhead.
-- **TypeScript scanner with `aho-corasick` + `re2-wasm`**:
+- TypeScript scanner with `aho-corasick` + `re2-wasm`:
   viable on smaller repos
   but on this one's corpus + rule budget the WASM regex engine is the bottleneck;
   Bun startup + WASM init + per-file overhead × 2.7k files exceeds the budget.
   Native code is the structural fix.
-- **RE2 directly (without resharp)**:
+- RE2 directly (without resharp):
   linear-time same as resharp.
   Reasonable alternative;
    resharp's edge is the combined-pattern construction
@@ -229,13 +229,13 @@ so the engine sees a single uniform input.
   Picking resharp is a soft preference;
    if resharp throughput disappoints in practice,
   swapping to RE2 is mechanical.
-- **GitHub native push protection / custom patterns**:
+- GitHub native push protection / custom patterns:
   custom patterns require GitHub Secret Protection (paid),
   unavailable on free public repos owned by individuals.
-- **Native git hook + `grep` script**:
+- Native git hook + `grep` script:
   `AGENTS.md` prohibits bash scripts;
    perf is fine for small rule sets but degrades with 1k rules.
-- **`pre-commit/pre-commit-hooks` (Python pre-commit framework)**:
+- `pre-commit/pre-commit-hooks` (Python pre-commit framework):
   no built-in or popular community hook for arbitrary forbidden-words enforcement.
   Pulls a Python tool into a Bun/mise repo;
    tool-family mismatch.
@@ -550,7 +550,7 @@ Make this a required check in branch protection so `--no-verify` locally cannot 
    Excluding any class of file is a request to allow the term there,
   which should be a deliberate,
    justified decision.
-- **Documents that legitimately need to discuss a forbidden term**
+- Documents that legitimately need to discuss a forbidden term
   (e.g. an incident postmortem referencing a customer name).
   The minimal format has no per-rule path filter,
   so this means either:

@@ -6,7 +6,7 @@
 
 #### JavaScript Performance
 
-**Status**:
+Status:
 High priority,
 user experience
 
@@ -19,7 +19,7 @@ user experience
 
 #### Logging performance
 
-**Status**:
+Status:
 Migration rejected after source inspection and a bounded level comparison.
 The logger constructs the same record for `trace` and `debug`,
 and the console sink suppresses both levels when verbose output is off.
@@ -34,7 +34,7 @@ for the reproduction and limits of the measurement.
 
 #### Memory Management
 
-**Status**:
+Status:
 High priority,
 resource efficiency
 
@@ -47,7 +47,7 @@ resource efficiency
 
 #### Async Performance
 
-**Status**:
+Status:
 High priority,
 responsiveness
 
