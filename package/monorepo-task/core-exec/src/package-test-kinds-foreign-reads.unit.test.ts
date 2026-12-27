@@ -289,18 +289,18 @@ await describe({
               files: {
                 BUILD: rootBuildWith([],),
                 'package/a/b/src/probe.unit.test.ts': "const sources = new URL('../../../c/src/', import.meta.url);\n",
-                'package/a/c/src/foreign.txt': '',
+                'package/c/src/foreign.txt': '',
               },
             },);
             expect(await foreignReadFindingsOf({ tree: planted, },),).toStrictEqual([
-              'package/a/b/src/probe.unit.test.ts reads package/a/c/src outside package/a/b, which no declaration names; add "package/a/c/src/**", to the sources of files(name="external_inputs_package_a_b", ...) in the root BUILD, creating that target when the package has none',
+              'package/a/b/src/probe.unit.test.ts reads package/c/src outside package/a/b, which no declaration names; add "package/c/src/**", to the sources of files(name="external_inputs_package_a_b", ...) in the root BUILD, creating that target when the package has none',
             ],);
             expect(await foreignReadFindingsOf({
               tree: plantedTreeOf({
                 files: {
-                  BUILD: rootBuildWith(['package/a/c/src/**',],),
+                  BUILD: rootBuildWith(['package/c/src/**',],),
                   'package/a/b/src/probe.unit.test.ts': "const sources = new URL('../../../c/src/', import.meta.url);\n",
-                  'package/a/c/src/foreign.txt': '',
+                  'package/c/src/foreign.txt': '',
                 },
               },),
             },),).toStrictEqual([],);
