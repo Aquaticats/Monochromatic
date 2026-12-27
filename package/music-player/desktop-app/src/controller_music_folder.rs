@@ -273,6 +273,12 @@ pub(crate) struct MusicFolderStart {
     pub(crate) pending_open: Option<PendingOpen>,
     /// The one look running after a cached start.
     pub(crate) look: Option<LookRun>,
+    /// Set when the folder is left behind,
+    /// so its look stops asking for folders and feeding the private cache.
+    pub(crate) look_abandoned: Arc<std::sync::atomic::AtomicBool>,
+    /// Set when the folder is left behind,
+    /// so its waking walk stops asking for folders and feeding the private cache.
+    pub(crate) wake_abandoned: Arc<std::sync::atomic::AtomicBool>,
     /// Identifier of the newest look.
     pub(crate) look_id: u64,
     /// Count of watcher changes and rescans that make a running look's snapshot stale.
@@ -410,6 +416,8 @@ impl MusicFolderStart {
             library: None,
             pending_open: None,
             look: None,
+            look_abandoned: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            wake_abandoned: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             look_id: 0,
             rescan_generation: 0,
             integrated_looks: 0,

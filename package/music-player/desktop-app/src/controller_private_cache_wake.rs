@@ -37,6 +37,9 @@ pub(super) struct PrivateListing {
     /// The open folder,
     /// which every folder is named below.
     root: PathBuf,
+    /// Set when the folder is left behind:
+    /// nothing more is asked and the cache gets nothing more.
+    abandoned: Arc<std::sync::atomic::AtomicBool>,
 }
 
 /// Around the walk.
@@ -46,15 +49,20 @@ impl PrivateListing {
     pub(super) fn new(
         cache: crate::peakcache::CacheHandle,
         root: PathBuf,
+        abandoned: Arc<std::sync::atomic::AtomicBool>,
     ) -> PrivateListing {
         return PrivateListing {
             cache,
             root,
+            abandoned,
         };
     }
 
     /// Say that a listing begins.
     pub(super) fn begin(&self) {
+        if self.abandoned.load(std::sync::atomic::Ordering::Acquire) {
+            return;
+        }
         self.cache.begin_listing();
     }
 
@@ -68,7 +76,9 @@ impl PrivateListing {
         &self,
         tracks: &[PathBuf],
     ) {
-        if crate::sweep_gate::SweepGate::shared().is_quitting() {
+        if self.abandoned.load(std::sync::atomic::Ordering::Acquire)
+            || crate::sweep_gate::SweepGate::shared().is_quitting()
+        {
             return;
         }
         self.cache.finish_listing();
@@ -78,6 +88,15 @@ impl PrivateListing {
 
 /// The walk's callbacks.
 impl crate::scan_stream::BatchListener for PrivateListing {
+    /// Ask the real drive,
+    /// and nothing more once the folder is left behind.
+    fn how_folders_are_asked(&self) -> crate::folders_read_ahead::HowFoldersAreAsked {
+        return crate::folders_read_ahead::HowFoldersAreAsked {
+            abandoned: Arc::clone(&self.abandoned),
+            ..crate::folders_read_ahead::HowFoldersAreAsked::telling(None)
+        };
+    }
+
     /// Batches of paths go nowhere:
     /// the list is already shown.
     fn on_batch(
@@ -92,6 +111,9 @@ impl crate::scan_stream::BatchListener for PrivateListing {
         folder: &Path,
         entries: &[crate::scan_stream::FolderEntry],
     ) {
+        if self.abandoned.load(std::sync::atomic::Ordering::Acquire) {
+            return;
+        }
         // `&self.root` lends the path: the callee reads it and keeps nothing.
         let chunks =
             crate::peakcache::pages::page_listing_chunks_for_folder(&self.root, folder, entries);
@@ -106,6 +128,9 @@ impl crate::scan_stream::BatchListener for PrivateListing {
         folder: &Path,
         _entries: &[crate::scan_stream::FolderEntry],
     ) {
+        if self.abandoned.load(std::sync::atomic::Ordering::Acquire) {
+            return;
+        }
         let parts = crate::peakcache::pages::relative_folder_parts(&self.root, folder);
         self.cache.try_folder_locks(parts);
     }
@@ -215,9 +240,11 @@ impl Controller {
         // `clone` copies the handle, not the cache; `current` names this thread so the walk can wake it.
         let cache = self.peaks.clone();
         let wake: Thread = thread::current();
+        let abandoned: Arc<std::sync::atomic::AtomicBool> =
+            Arc::clone(&self.music_folder_start.wake_abandoned);
         // `move || { ... }` is an arrow function that takes ownership of what it uses, run on a new thread.
         let _detached = thread::spawn(move || {
-            let mut listing = PrivateListing::new(cache, root.clone());
+            let mut listing = PrivateListing::new(cache, root.clone(), abandoned);
             listing.begin();
             let tracks: Vec<PathBuf> =
                 crate::scan_stream::scan_streaming(&root, usize::MAX, &mut listing);

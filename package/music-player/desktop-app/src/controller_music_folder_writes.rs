@@ -139,6 +139,11 @@ impl Controller {
         self.music_folder_start.look_retries = 0;
         self.music_folder_start.look_planned_off_thread = false;
         self.music_folder_start.wake_feed = None;
+        self.music_folder_start
+            .wake_abandoned
+            .store(true, std::sync::atomic::Ordering::Release);
+        self.music_folder_start.wake_abandoned =
+            Arc::new(std::sync::atomic::AtomicBool::new(false));
         self.music_folder_start.listing_settling = None;
         self.music_folder_start.first_restore = None;
         self.music_folder_start.place_awaiting_the_walk = None;
