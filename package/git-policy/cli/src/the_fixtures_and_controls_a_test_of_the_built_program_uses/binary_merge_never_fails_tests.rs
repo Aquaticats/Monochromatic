@@ -4142,6 +4142,7 @@ fn a_saved_merge_lands_beside_a_kept_conflicting_held_commit() {
         current_transaction_owner,
     };
     let fixture: Fixture = fixture("merge-beside-kept-conflict");
+    crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
     std::fs::write(repo.join("f.txt"), b"base\n").expect("base file");
     git(&fixture, repo.as_path(), &["add", "--", "f.txt"]);
