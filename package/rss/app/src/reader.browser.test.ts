@@ -195,16 +195,11 @@ const test = base.extend<{
         + `<outline text="${FEED.title}" type="rss" xmlUrl="${FEED_URL}"/></body></opml>`,
     );
 
-    // The reader takes no port of the system's choosing, so one is found for it.
-    const probe = createServer();
-    const port = await listening(probe,);
-    await closed(probe,);
-
     const server = spawn(process.execPath, ['src/index.ts',], {
       cwd: copy,
       env: {
         ...process.env,
-        RSS_PORT: String(port,),
+        RSS_PORT: '0',
         OPMLS: `file://${join(copy, 'feeds.opml',)}`,
         NODE_USE_ENV_PROXY: '1',
         HTTP_PROXY: proxy,
@@ -229,9 +224,9 @@ const test = base.extend<{
           await testInfo.attach('server-errors', { body: errorOutput.join('',), contentType: 'text/plain', },);
       },
     };
-    await addressPrintedAfter({ output: server.stdout, words: 'listening on ', },);
+    const printed = await addressPrintedAfter({ output: server.stdout, words: 'listening on ', },);
     await use({
-      address: `http://127.0.0.1:${String(port,)}`,
+      address: `http://127.0.0.1:${printed.port}`,
       askedFeeds,
       dismissedFile: join(copy, 'ignore', 'api.jsonl',),
     },);
