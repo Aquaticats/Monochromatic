@@ -454,7 +454,7 @@ async function readWorld({
       ...((typeof parsed.windowsStartFails) === 'string' ? { windowsStartFails: parsed.windowsStartFails, } : {}),
       ...(parsed.windowsCorruptTransfer === true ? { windowsCorruptTransfer: true, } : {}),
       ...((typeof parsed.buildFailAt) === 'string' ? { buildFailAt: parsed.buildFailAt, } : {}),
-      ...((Array.isArray(parsed.bakeFailLines,) && (parsed.bakeFailLines.length > 0)) ? { bakeFailLines: stringArrayOf(parsed.bakeFailLines,), } : {}),
+      ...((stringArrayOf(parsed.bakeFailLines,).length > 0) ? { bakeFailLines: stringArrayOf(parsed.bakeFailLines,), } : {}),
       ...((typeof parsed.execStatus) === 'number' ? { execStatus: parsed.execStatus, } : {}),
       ...((typeof parsed.execStderr) === 'string' ? { execStderr: parsed.execStderr, } : {}),
       ...((typeof parsed.execStderrBase64) === 'string' ? { execStderrBase64: parsed.execStderrBase64, } : {}),
