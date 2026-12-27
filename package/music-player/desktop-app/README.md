@@ -988,8 +988,36 @@ and a picture-only file is refused as having no audio track.
   the player looks for an installed FFmpeg.
   The fallback uses only the selected audio track,
   even when video comes first.
+- If Symphonia refuses a file with one of the listed answers,
+  or reports a FLAC file with 32 bits per sample,
+  the player looks for an installed FFmpeg too.
+  The proven list in `src/decode_refusals.rs` holds:
+  - the Matroska and WebM missing-element answers for elements no player needs,
+    proven in
+    [`doc/troubleshooting/symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md`](../../../doc/troubleshooting/symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md);
+  - the Matroska `mkv: missing Tracks element` answer for a file with junk bytes
+    after an unknown-size Segment header,
+    proven in [`doc/planning/which-files-symphonia-refuses-and-ffmpeg-reads.md`](../../../doc/planning/which-files-symphonia-refuses-and-ffmpeg-reads.md);
+  - the FLAC `flac: stream sample rate out of bounds` answer for a 768 kHz file,
+    proven in
+    [`doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md`](../../../doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md);
+  - the WAV `wav: bits per sample for fmt_adpcm must be 4 bits` answer for an
+    IMA ADPCM file declaring 3 bits,
+    proven in [`doc/planning/which-files-symphonia-refuses-and-ffmpeg-reads.md`](../../../doc/planning/which-files-symphonia-refuses-and-ffmpeg-reads.md);
+  - the fact that a FLAC file declares 32 bits per sample,
+    where Symphonia decodes wrongly without an error,
+    proven in
+    [`doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md`](../../../doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md).
+  Only entries on that list fall back;
+  any other error stays a refusal,
+  and a file that opens normally pays no look-up.
+  Two answers are deliberately not listed:
+  `mpa: free bit-rate is not supported`,
+  because a valid free-format MP3 in Matroska gives those words and FFmpeg cannot read it;
+  and `riff: chunk length exceeds parent (list) chunk length`,
+  because a truncated WAV gives those words too.
 
-### Play an HE-AAC file
+### Play an HE-AAC file or a file Symphonia refuses without good reason
 
 Install FFmpeg and make `ffmpeg` (`ffmpeg.exe` on Windows) available on the player's `PATH`.
 Use an absolute directory on that search path.
@@ -999,9 +1027,25 @@ then select the row again.
 FFmpeg must have read access to the file.
 The player does not require `ffprobe` or ship either program.
 
+For HE-AAC the player knows the sound track from Symphonia.
+For a refused Matroska or WebM file,
+a 768 kHz FLAC,
+or a WAV IMA ADPCM file declaring 3 bits,
+nothing is known from Symphonia:
+the player takes the first sound track,
+and FFmpeg reports the file's length in its own `Duration:` line.
+For a FLAC file declaring 32 bits per sample the player also takes the first sound track,
+so the file reaches FFmpeg before Symphonia decodes it.
+The fallback happens without a setting and without a message.
+Without an installed FFmpeg a refused file stays refused with Symphonia's error,
+a 32-bit FLAC plays as Symphonia decodes it today,
+and the log names the executable and directories that were searched.
+
 The player pipes floating-point audio from FFmpeg and reads the output's sample rate and channel layout.
 Seeking restarts just that stream at the requested position.
 The current-track worker and the library sweep use the same audio source.
+Playback,
+peak measurement and seeking all go through this one source.
 A single sequential scan measures the peak on this path,
 including for long tracks.
 It avoids launching a new process for each measurement window.
@@ -1020,7 +1064,28 @@ The HE-AAC test uses `fixture/tone.he-aac.m4a`,
 a synthetic stereo tone with a change in level.
 It checks playback,
 both peak paths and seeks when FFmpeg is installed and the unsupported result otherwise.
-ADPCM and AIFF have no committed fixture or decode test.
+The refusal tests use `fixture/invented-matroska.mka`,
+a synthetic Matroska tone carrying every listed element.
+Each Matroska missing-element entry is refused by Symphonia with its exact words,
+plays and seeks through FFmpeg,
+and measures the same peak as the fixture without the fault.
+A `mkv: missing Tracks element` file is made by putting junk bytes after an
+unknown-size Segment header in the same fixture.
+When a later Symphonia reads one of the invented files,
+that test fails and the entry leaves the list.
+The WAV IMA ADPCM test uses `fixture/invented-ima-adpcm-3bits.wav`,
+which declares 3 bits and plays through FFmpeg;
+a truncated copy with the same answer stays refused.
+A WAV whose RIFF length is 12 bytes short is built from `fixture/tone.wav`,
+but its answer is not listed because a truncated WAV gives the same words,
+and the test checks that both stay refused.
+The 32-bit FLAC test uses `fixture/loud-32-bit-mid-side.flac`,
+a loud synthetic mid-side stereo tone whose decode through FFmpeg differs from Symphonia's,
+and checks playback,
+seeking and both peak paths.
+The 768 kHz FLAC test uses `fixture/invented-flac-768khz.flac`,
+refused by Symphonia with its exact words and played through FFmpeg.
+AIFF has no committed fixture or decode test.
 
 ## Background measuring and what is heard
 
@@ -1070,7 +1135,7 @@ No real slow storage was run.
   Other code raises it with `let _heard = HeardFirst::shared().raise();`,
   and dropping the guard lowers it.
 - Not covered:
-  the look-up of HE-AAC files,
+  the look-up of HE-AAC files and of files Symphonia refuses on the proven list,
   which the installed FFmpeg reads,
   the measurement of the playing track itself,
   which is not held back,
@@ -1134,7 +1199,7 @@ What still waits for the drive:
   so the same newer commands end its wait too.
 - Staging the next song waits on nothing:
   it opens the next file only when the pieces its start needs are already held.
-- An HE-AAC file that FFmpeg decodes is read by FFmpeg itself and is not held for it.
+- An HE-AAC file or a listed refused file that FFmpeg decodes is read by FFmpeg itself and is not held for it.
 
 ## Cold-scan Ogg opens
 
