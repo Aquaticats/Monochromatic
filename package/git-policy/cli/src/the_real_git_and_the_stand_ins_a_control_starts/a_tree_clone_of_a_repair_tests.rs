@@ -601,14 +601,16 @@ fn a_filling_clones_under_a_low_open_file_limit() {
         .expect("open for time");
     timed.set_modified(old).expect("set modified");
     drop(timed);
+    // What: one descriptor held open before the limit is lowered, and freed by a helper thread after a moment.
+    // Why:  the limit leaves exactly one descriptor free, so the clone's second open meets `EMFILE`
+    //       until the helper gives the descriptor back.
+    let drain: std::fs::File = std::fs::File::open(timed_file.as_path()).expect("drain file");
     let room: u64 = 1;
     let before =
         set_soft_limit(u64::try_from(open_descriptors()).expect("a count of descriptors") + room);
-    let filled_gaps: Vec<std::fs::File> =
-        leave_free(usize::try_from(room).expect("a count of descriptors"));
     let held_for_a_moment = std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(300));
-        drop(filled_gaps);
+        drop(drain);
     });
     let made = clone_tree(
         source.as_path(),
@@ -662,14 +664,13 @@ fn a_copy_under_short_descriptors_still_clones_and_keeps_times() {
     timed.set_modified(old).expect("set modified");
     drop(timed);
     let destination: PathBuf = root.join("destination");
+    let drain: std::fs::File = std::fs::File::open(source.as_path()).expect("drain file");
     let room: u64 = 1;
     let before =
         set_soft_limit(u64::try_from(open_descriptors()).expect("a count of descriptors") + room);
-    let filled_gaps: Vec<std::fs::File> =
-        leave_free(usize::try_from(room).expect("a count of descriptors"));
     let held_for_a_moment = std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(300));
-        drop(filled_gaps);
+        drop(drain);
     });
     let copied = crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::copy_file_exclusive_with(
         source.as_path(),
