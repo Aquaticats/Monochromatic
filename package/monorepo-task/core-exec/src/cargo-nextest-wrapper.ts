@@ -16,6 +16,7 @@ import {
   constants as fileConstants,
   realpathSync,
   statSync,
+  writeSync,
 } from 'node:fs';
 import {
   delimiter,
@@ -29,6 +30,11 @@ import { replaceWithProgram, } from './pants-hand-over.ts';
  The program this wrapper stands in for.
  */
 const PROGRAM_NAME = 'cargo-nextest';
+
+/**
+ The file descriptor of standard error.
+ */
+const STANDARD_ERROR = 2;
 
 /**
  The options that already decide whether a failing test ends a `nextest run`.
@@ -154,11 +160,14 @@ function realNextestOf({
       PROGRAM_NAME,
     );
     try {
-      if (statSync(
+      /**
+       What stands at the candidate's path, when anything does.
+       */
+      const found = statSync(
         candidate,
         { throwIfNoEntry: false, },
-      )
-        ?.isFile() !== true) continue;
+      );
+      if ((found === undefined) || (!found.isFile())) continue;
       accessSync(
         candidate,
         fileConstants.X_OK,
@@ -166,7 +175,11 @@ function realNextestOf({
       if (realpathSync(candidate,) !== ownProgram) return candidate;
     }
     catch (error) {
-      process.stderr.write(`the cargo-nextest wrapper leaves out ${candidate}: ${String(error,)}\n`,);
+      // Opening `process.stderr` would leave its pipe non-blocking for the program this process becomes.
+      writeSync(
+        STANDARD_ERROR,
+        `the cargo-nextest wrapper leaves out ${candidate}: ${String(error,)}\n`,
+      );
     }
   }
   return '';
