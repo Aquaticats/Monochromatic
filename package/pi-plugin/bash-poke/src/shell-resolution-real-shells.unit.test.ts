@@ -210,7 +210,7 @@ function onlyUserBashHandler(
    Registered user_bash handlers.
    */
   const registered = handlers.get('user_bash', );
-  if (registered === undefined || registered.length !== 1)
+  if ((registered === undefined) || (registered.length !== 1))
     throw new Error('expected one user_bash handler');
   /**
    Sole registered handler.
@@ -232,7 +232,7 @@ const WAIT_SECONDS = WAIT_MILLISECONDS / 1_000;
 const REAL_SHELL_CASES: readonly RealShellCase[] = [
   {
     executableName: 'bash',
-    identifyCommand: 'printf \'shell=bash:%s\\n\' "$BASH_VERSION"',
+    identifyCommand: String.raw`printf 'shell=bash:%s\n' "$BASH_VERSION"`,
     expectedPrefix: 'shell=bash:',
     waitingCommand: `sleep ${String(WAIT_SECONDS)}; printf waited`,
     isPowerShell: false,
@@ -246,7 +246,7 @@ const REAL_SHELL_CASES: readonly RealShellCase[] = [
   },
   {
     executableName: 'fish',
-    identifyCommand: 'printf \'shell=fish:%s\\n\' $FISH_VERSION',
+    identifyCommand: String.raw`printf 'shell=fish:%s\n' $FISH_VERSION`,
     expectedPrefix: 'shell=fish:',
     waitingCommand: `sleep ${String(WAIT_SECONDS)}; echo waited`,
     isPowerShell: false,

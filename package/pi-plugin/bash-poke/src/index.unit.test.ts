@@ -30,6 +30,16 @@ import {
 //region Fixtures
 
 /**
+ Milliseconds between polls while waiting for a poke.
+ */
+const POLL_INTERVAL_MS = 20;
+
+/**
+ Milliseconds a poke is given to arrive before a case fails.
+ */
+const POKE_DEADLINE_MS = 5_000;
+
+/**
  Disposable home directory that owns the `HOME` override for one case.
  */
 type DisposableHome = {
@@ -162,7 +172,7 @@ function onlyUserBashHandler(
    Registered user_bash handlers.
    */
   const registered = handlers.get('user_bash', );
-  if (registered === undefined || registered.length !== 1)
+  if ((registered === undefined) || (registered.length !== 1))
     throw new Error('expected one user_bash handler');
   /**
    Sole registered handler.
@@ -251,7 +261,7 @@ await describe({
          */
         const taken = await onlyUserBashHandler(fake.handlers, )({
           type: 'user_bash',
-          command: 'printf "shell=fish:%s\\n" $FISH_VERSION',
+          command: String.raw`printf "shell=fish:%s\n" $FISH_VERSION`,
           excludeFromContext: false,
           cwd: home.path,
         }, context.ctx, ) as { result?: { output?: string; }; };
@@ -259,10 +269,10 @@ await describe({
         /**
          Deadline for the poke to arrive.
          */
-        const deadline = Date.now() + 5_000;
-        while (fake.sentMessages.length === 0 && Date.now() < deadline)
+        const deadline = Date.now() + POKE_DEADLINE_MS;
+        while ((fake.sentMessages.length === 0) && (Date.now() < deadline))
           // oxlint-disable-next-line no-await-in-loop -- polling waits for the spawned job to exit before the next check.
-          await wait(20, );
+          await wait(POLL_INTERVAL_MS, );
         expect(fake.sentMessages, ).toHaveLength(1, );
         /**
          Poke message carrying the command output.
@@ -270,7 +280,8 @@ await describe({
         const [sent] = fake.sentMessages;
         if (sent === undefined)
           throw new Error('expected one poke');
-        expect(String(sent.message.content, ), ).toMatch(/shell=fish:\d+\.\d+/, );
+        // oxlint-disable-next-line no-restricted-syntax/no-regex -- matching the one fish version line in a bounded poke body; no input is parsed.
+        expect(String(sent.message.content, ), ).toMatch(/shell=fish:\d+\.\d+/u, );
       },
     }, ),
   ],
