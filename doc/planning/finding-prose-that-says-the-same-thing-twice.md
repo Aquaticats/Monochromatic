@@ -547,6 +547,38 @@ The owner's "B:
 Keep researching first" stands,
 and nothing is built from this method until a fresh sample passes.
 
+Refitted on all 1524 judged pairs,
+the same signals do better than the fifth sample alone suggests.
+Each of the samples two to five was tested with a rule and a cut-off that came from the other samples only.
+
+- On the clear cases 4.0 percent is wrong,
+  between 2.4 and 5.7 when the pairs are drawn again,
+  and 96.0 percent is found,
+  between 92.0 and 99.0.
+- By Sonnet's answers alone it is 8.4 percent wrong and 92.0 percent found,
+  by DeepSeek's alone 6.9 and 89.1.
+- `rerank-3` and `rerank-2.5` for the statements,
+  shared rare words,
+  shared runs of three words and the distance to other neighbours change these numbers by less than that spread.
+
+The clear cases leave out most of what is shown.
+Of the shown pairs,
+weighed by how common they are:
+
+- 23 percent are mostly the same for both judges,
+  and 16 percent for one of them.
+- 50 percent share one point only for both judges.
+- 7 percent are no repeat for one judge,
+  and 4 percent for both.
+
+Where both judges see at least one shared point,
+51 percent of the pairs are shown.
+So the limits hold only while a pair with one shared point is neither wrong when shown nor missed when not.
+The rule shows 11.3 percent of the candidates,
+about 23,000 pairs of places in the repository.
+What counts as a repeat is a question for the owner,
+asked on 2026-12-26.
+
 What these numbers leave out:
 
 - Two places that share one point only count as neither wrong nor missed.
