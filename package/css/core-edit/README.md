@@ -18,15 +18,11 @@ unchanged nodes shared by reference.
 
 ## Why this exists
 
-The 2026-07 parser survey
-(recorded in [doc/troubleshooting/css-tooling.md](../../../doc/troubleshooting/css-tooling.md))
-found no established pure-JS CSS parser that is simultaneously lossless,
+The [2026-07 parser survey](../../../doc/troubleshooting/css-tooling.md#why-the-2026-07-pure-js-parser-survey)
+found no established pure-JS CSS parser that is at once lossless,
 nesting-correct,
-and maintained:
-css-tree corrupts relaxed nesting and drops comments,
-`@adobe/css-tools` throws on custom-property block values,
-`@projectwallace/css-parser` cannot emit CSS,
-and postcss carries process-global reach-ins and a 2013-era mutable AST.
+maintained and able to emit CSS;
+the survey records why each candidate failed.
 The `@csstools` tokenizer is spec-exact and byte-lossless but deliberately headless;
 this package supplies the head:
 the CSS Syntax Module Level 3 section 5 structure layer.
