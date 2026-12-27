@@ -136,7 +136,6 @@ Being worked on:
   (`fix/git-policy-the-lock-check-tells-a-missing-download-from-a-stale-lock`);
   the format and the placement list of the Git wrapper's newly split files,
   with the session that split them;
-  the speed test of `agent-wall/cli`;
   and the owner's new lint rule on the website's pages.
 - The Rust tests and Clippy take two Namespace machines above ten expected minutes since 2026-12-27T08:26-05:00.
   What is open:
