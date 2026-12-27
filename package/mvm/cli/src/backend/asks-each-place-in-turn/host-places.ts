@@ -324,9 +324,9 @@ export async function tryHostPlaces({
     /**
      Owner process identity the create named for its end, when it named one.
      */
-    // oxlint-disable-next-line no-await-in-loop -- hosts are asked one at a time, stopping at the first that answers
     const ownerIdentity = (args.endWithProcess === undefined)
       ? undefined
+      // oxlint-disable-next-line no-await-in-loop -- hosts are asked one at a time, stopping at the first that answers
       : await processIdentityOf({
         pid: args.endWithProcess,
         records: ctx.records,

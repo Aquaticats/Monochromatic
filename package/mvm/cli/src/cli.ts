@@ -199,10 +199,7 @@ async function dispatch(): Promise<void> {
    credentials are read.
    */
   const backend = await selectBackendWithStoredCredentials(kind,);
-  await sweepMachinesOfEndedRuns({
-    cmd: args.cmd,
-    kind,
-  },);
+  await sweepMachinesOfEndedRuns({ cmd: args.cmd, kind, },);
 
   if (args.cmd
     === 'create') {

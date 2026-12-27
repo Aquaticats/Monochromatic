@@ -51,7 +51,7 @@ import {
 /**
  Process number the tests name as the machine's owner.
  */
-const GIVEN_PID = 4242;
+const GIVEN_PID = 4_242;
 
 /**
  Start time of the given process before it is replaced by another process of the
@@ -67,7 +67,7 @@ const RECYCLED_START = '999900';
 /**
  Process number no fake process table holds.
  */
-const ABSENT_PID = 9898;
+const ABSENT_PID = 9_898;
 
 /**
  A mutable fake process table one record store reads.
@@ -202,7 +202,7 @@ async function recordWorld({
   readonly alive?: Set<number>;
   readonly starts?: Map<number, string>;
 } = {},): Promise<{
-  readonly clean: () => Promise<void>;
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
   readonly dir: string;
   readonly records: ReturnType<typeof createProviderRecordStore>;
   readonly table: ProcessTable;
@@ -242,7 +242,7 @@ async function recordWorld({
     },
   },);
   return {
-    clean: async function clean(): Promise<void> {
+    [Symbol.asyncDispose]: async function disposeWorld(): Promise<void> {
       await rm(
         dir,
         { force: true, recursive: true, },
@@ -321,279 +321,245 @@ await describe({
     it({
       name: 'writes a record naming the given process before the first provider request, then marks it ready',
       fn: async () => {
-        const world = await recordWorld();
-        try {
-          /**
-           Record the stand-in saw when its create was first called.
-           */
-          const seen: ProviderRecord[] = [];
-          /**
-           Stand-in provider whose create is the first request a record must precede.
-           */
-          const beam = createStandIn('beam',);
-          beam.onCreate = async function capture(args,) {
-            seen.push(recordOf(await world.records.read(args.name,),),);
-          };
-          /**
-           Backend with the process-owned record in front of it.
-           */
-          const backend = processOwnedBackend({
-            backend: beam.backend,
-            kind: 'beam',
-            records: world.records,
-          },);
-          await backend.create({
-            endWithProcess: GIVEN_PID,
-            name: 'dev-01',
-          },);
-          expect(beam.calls.create,).toHaveLength(1,);
-          expect(seen,).toHaveLength(1,);
-          const creating = seen[0];
-          expect(creating?.state,).toBe('creating',);
-          expect(creating?.owner,).toBe('run',);
-          expect(creating?.pid,).toBe(GIVEN_PID,);
-          expect(creating?.processStart,).toBe(GIVEN_START,);
-          expect(creating?.computer,).toBe(await computerMark(),);
-          expect(creating?.provider,).toBe('beam',);
-          expect(creating?.providerName,).toBe('mvm-dev-01',);
-          const ready = recordOf(await world.records.read('dev-01',),);
-          expect(ready.state,).toBe('ready',);
-          expect(ready.pid,).toBe(GIVEN_PID,);
-          expect(ready.processStart,).toBe(GIVEN_START,);
-        }
-        finally {
-          await world.clean();
-        }
+        await using world = await recordWorld();
+        /**
+         Record the stand-in saw when its create was first called.
+         */
+        const seen: ProviderRecord[] = [];
+        /**
+         Stand-in provider whose create is the first request a record must precede.
+         */
+        const beam = createStandIn('beam',);
+        beam.onCreate = async function capture(args,) {
+          const record = await world.records.read(args.name,);
+          seen.push(recordOf(record,),);
+        };
+        /**
+         Backend with the process-owned record in front of it.
+         */
+        const backend = processOwnedBackend({
+          backend: beam.backend,
+          kind: 'beam',
+          records: world.records,
+        },);
+        await backend.create({
+          endWithProcess: GIVEN_PID,
+          name: 'dev-01',
+        },);
+        expect(beam.calls.create,).toHaveLength(1,);
+        expect(seen,).toHaveLength(1,);
+        const [creating,] = seen;
+        expect(creating?.state,).toBe('creating',);
+        expect(creating?.owner,).toBe('run',);
+        expect(creating?.pid,).toBe(GIVEN_PID,);
+        expect(creating?.processStart,).toBe(GIVEN_START,);
+        expect(creating?.computer,).toBe(await computerMark(),);
+        expect(creating?.provider,).toBe('beam',);
+        expect(creating?.providerName,).toBe('mvm-dev-01',);
+        const ready = recordOf(await world.records.read('dev-01',),);
+        expect(ready.state,).toBe('ready',);
+        expect(ready.pid,).toBe(GIVEN_PID,);
+        expect(ready.processStart,).toBe(GIVEN_START,);
       },
     },),
     it({
       name: 'leaves its creating record and machine when a create is killed in the middle, for the sweep after the process is gone',
       fn: async () => {
-        const world = await recordWorld();
+        await using world = await recordWorld();
+        /**
+         Stand-in provider that leaves a machine and fails as a killed create does.
+         */
+        const gcloud = createStandIn('gcloud',);
+        gcloud.createError = new Error('the create stopped in the middle',);
+        gcloud.leaveMachineOnCreateError = true;
+        /**
+         Backend with the process-owned record in front of it.
+         */
+        const backend = processOwnedBackend({
+          backend: gcloud.backend,
+          kind: 'gcloud',
+          records: world.records,
+        },);
+        let caught: unknown;
         try {
-          /**
-           Stand-in provider that leaves a machine and fails as a killed create does.
-           */
-          const gcloud = createStandIn('gcloud',);
-          gcloud.createError = new Error('the create stopped in the middle',);
-          gcloud.leaveMachineOnCreateError = true;
-          /**
-           Backend with the process-owned record in front of it.
-           */
-          const backend = processOwnedBackend({
-            backend: gcloud.backend,
-            kind: 'gcloud',
-            records: world.records,
+          await backend.create({
+            endWithProcess: GIVEN_PID,
+            name: 'dev-01',
           },);
-          let caught: unknown;
-          try {
-            await backend.create({
-              endWithProcess: GIVEN_PID,
-              name: 'dev-01',
-            },);
-          }
-          catch (error: unknown) {
-            caught = error;
-          }
-          expect(caught,).toBeInstanceOf(Error,);
-          const left = recordOf(await world.records.read('dev-01',),);
-          expect(left.state,).toBe('creating',);
-          expect(left.pid,).toBe(GIVEN_PID,);
-          expect(gcloud.machines.has('dev-01',),).toBe(true,);
-          expect(gcloud.calls.destroy,).toEqual([],);
-          world.table.alive.delete(GIVEN_PID,);
-          await workOnEndedRunMachines({
-            backend: backend,
-            kind: 'gcloud',
-            records: world.records,
-          },);
-          expect(gcloud.calls.destroy,).toEqual(['dev-01',],);
-          expect(gcloud.machines.has('dev-01',),).toBe(false,);
-          expect(await world.records.read('dev-01',),).toBe(NO_PROVIDER_RECORD,);
         }
-        finally {
-          await world.clean();
+        catch (error: unknown) {
+          caught = error;
         }
+        expect(caught,).toBeInstanceOf(Error,);
+        const left = recordOf(await world.records.read('dev-01',),);
+        expect(left.state,).toBe('creating',);
+        expect(left.pid,).toBe(GIVEN_PID,);
+        expect(gcloud.machines.has('dev-01',),).toBe(true,);
+        expect(gcloud.calls.destroy,).toEqual([],);
+        world.table.alive.delete(GIVEN_PID,);
+        await workOnEndedRunMachines({
+          backend,
+          kind: 'gcloud',
+          records: world.records,
+        },);
+        expect(gcloud.calls.destroy,).toEqual(['dev-01',],);
+        expect(gcloud.machines.has('dev-01',),).toBe(false,);
+        expect(await world.records.read('dev-01',),).toBe(NO_PROVIDER_RECORD,);
       },
     },),
     it({
       name: 'ends the machine and its record after the given process is gone and leaves the one-line sweep message',
       fn: async () => {
-        const world = await recordWorld();
-        try {
-          /**
-           Stand-in provider holding the machine.
-           */
-          const beam = createStandIn('beam',);
-          /**
-           Backend with the process-owned record in front of it.
-           */
-          const backend = processOwnedBackend({
-            backend: beam.backend,
-            kind: 'beam',
-            records: world.records,
-          },);
-          await backend.create({
-            endWithProcess: GIVEN_PID,
-            name: 'dev-01',
-          },);
-          world.table.alive.delete(GIVEN_PID,);
-          await workOnEndedRunMachines({
-            backend,
-            kind: 'beam',
-            records: world.records,
-          },);
-          expect(beam.calls.destroy,).toEqual(['dev-01',],);
-          expect(beam.machines.has('dev-01',),).toBe(false,);
-          expect(await world.records.read('dev-01',),).toBe(NO_PROVIDER_RECORD,);
-          expect(await sweepLines({
-            dir: world.dir,
-            kind: 'beam',
-          },),).toEqual(['ended mvm-dev-01 on the beam backend, which a run that ended left behind',],);
-        }
-        finally {
-          await world.clean();
-        }
+        await using world = await recordWorld();
+        /**
+         Stand-in provider holding the machine.
+         */
+        const beam = createStandIn('beam',);
+        /**
+         Backend with the process-owned record in front of it.
+         */
+        const backend = processOwnedBackend({
+          backend: beam.backend,
+          kind: 'beam',
+          records: world.records,
+        },);
+        await backend.create({
+          endWithProcess: GIVEN_PID,
+          name: 'dev-01',
+        },);
+        world.table.alive.delete(GIVEN_PID,);
+        await workOnEndedRunMachines({
+          backend,
+          kind: 'beam',
+          records: world.records,
+        },);
+        expect(beam.calls.destroy,).toEqual(['dev-01',],);
+        expect(beam.machines.has('dev-01',),).toBe(false,);
+        expect(await world.records.read('dev-01',),).toBe(NO_PROVIDER_RECORD,);
+        expect(await sweepLines({
+          dir: world.dir,
+          kind: 'beam',
+        },),).toEqual(['ended mvm-dev-01 on the beam backend, which a run that ended left behind',],);
       },
     },),
     it({
       name: 'keeps the machine while the given process lives',
       fn: async () => {
-        const world = await recordWorld();
-        try {
-          /**
-           Stand-in provider holding the machine.
-           */
-          const beam = createStandIn('beam',);
-          /**
-           Backend with the process-owned record in front of it.
-           */
-          const backend = processOwnedBackend({
-            backend: beam.backend,
-            kind: 'beam',
-            records: world.records,
-          },);
-          await backend.create({
-            endWithProcess: GIVEN_PID,
-            name: 'dev-01',
-          },);
-          await workOnEndedRunMachines({
-            backend,
-            kind: 'beam',
-            records: world.records,
-          },);
-          expect(beam.calls.destroy,).toEqual([],);
-          expect(beam.machines.has('dev-01',),).toBe(true,);
-          expect(recordOf(await world.records.read('dev-01',),).state,).toBe('ready',);
-        }
-        finally {
-          await world.clean();
-        }
+        await using world = await recordWorld();
+        /**
+         Stand-in provider holding the machine.
+         */
+        const beam = createStandIn('beam',);
+        /**
+         Backend with the process-owned record in front of it.
+         */
+        const backend = processOwnedBackend({
+          backend: beam.backend,
+          kind: 'beam',
+          records: world.records,
+        },);
+        await backend.create({
+          endWithProcess: GIVEN_PID,
+          name: 'dev-01',
+        },);
+        await workOnEndedRunMachines({
+          backend,
+          kind: 'beam',
+          records: world.records,
+        },);
+        expect(beam.calls.destroy,).toEqual([],);
+        expect(beam.machines.has('dev-01',),).toBe(true,);
+        expect(recordOf(await world.records.read('dev-01',),).state,).toBe('ready',);
       },
     },),
     it({
       name: 'ends the machine when the given process number was reused with another start time',
       fn: async () => {
-        const world = await recordWorld();
-        try {
-          /**
-           Stand-in provider holding the machine.
-           */
-          const beam = createStandIn('beam',);
-          /**
-           Backend with the process-owned record in front of it.
-           */
-          const backend = processOwnedBackend({
-            backend: beam.backend,
-            kind: 'beam',
-            records: world.records,
-          },);
-          await backend.create({
-            endWithProcess: GIVEN_PID,
-            name: 'dev-01',
-          },);
-          world.table.starts.set(GIVEN_PID, RECYCLED_START,);
-          await workOnEndedRunMachines({
-            backend,
-            kind: 'beam',
-            records: world.records,
-          },);
-          expect(beam.calls.destroy,).toEqual(['dev-01',],);
-          expect(beam.machines.has('dev-01',),).toBe(false,);
-          expect(await world.records.read('dev-01',),).toBe(NO_PROVIDER_RECORD,);
-        }
-        finally {
-          await world.clean();
-        }
+        await using world = await recordWorld();
+        /**
+         Stand-in provider holding the machine.
+         */
+        const beam = createStandIn('beam',);
+        /**
+         Backend with the process-owned record in front of it.
+         */
+        const backend = processOwnedBackend({
+          backend: beam.backend,
+          kind: 'beam',
+          records: world.records,
+        },);
+        await backend.create({
+          endWithProcess: GIVEN_PID,
+          name: 'dev-01',
+        },);
+        world.table.starts.set(GIVEN_PID, RECYCLED_START,);
+        await workOnEndedRunMachines({
+          backend,
+          kind: 'beam',
+          records: world.records,
+        },);
+        expect(beam.calls.destroy,).toEqual(['dev-01',],);
+        expect(beam.machines.has('dev-01',),).toBe(false,);
+        expect(await world.records.read('dev-01',),).toBe(NO_PROVIDER_RECORD,);
       },
     },),
     it({
       name: 'still lets a destroy end the machine and remove its record while the process lives',
       fn: async () => {
-        const world = await recordWorld();
-        try {
-          /**
-           Stand-in provider holding the machine.
-           */
-          const beam = createStandIn('beam',);
-          /**
-           Backend with the process-owned record in front of it.
-           */
-          const backend = processOwnedBackend({
-            backend: beam.backend,
-            kind: 'beam',
-            records: world.records,
-          },);
-          await backend.create({
-            endWithProcess: GIVEN_PID,
-            name: 'dev-01',
-          },);
-          await backend.destroy({ word: 'dev-01', },);
-          expect(beam.calls.destroy,).toEqual(['dev-01',],);
-          expect(beam.machines.has('dev-01',),).toBe(false,);
-          expect(await world.records.read('dev-01',),).toBe(NO_PROVIDER_RECORD,);
-        }
-        finally {
-          await world.clean();
-        }
+        await using world = await recordWorld();
+        /**
+         Stand-in provider holding the machine.
+         */
+        const beam = createStandIn('beam',);
+        /**
+         Backend with the process-owned record in front of it.
+         */
+        const backend = processOwnedBackend({
+          backend: beam.backend,
+          kind: 'beam',
+          records: world.records,
+        },);
+        await backend.create({
+          endWithProcess: GIVEN_PID,
+          name: 'dev-01',
+        },);
+        await backend.destroy({ word: 'dev-01', },);
+        expect(beam.calls.destroy,).toEqual(['dev-01',],);
+        expect(beam.machines.has('dev-01',),).toBe(false,);
+        expect(await world.records.read('dev-01',),).toBe(NO_PROVIDER_RECORD,);
       },
     },),
     it({
       name: 'carries --delete-after beside the process end, whichever comes first ending the machine',
       fn: async () => {
-        const world = await recordWorld();
-        try {
-          /**
-           Stand-in provider that records the create arguments.
-           */
-          const gcloud = createStandIn('gcloud',);
-          /**
-           Backend with the process-owned record in front of it.
-           */
-          const backend = processOwnedBackend({
-            backend: gcloud.backend,
-            kind: 'gcloud',
-            records: world.records,
-          },);
-          await backend.create({
-            deleteAfter: '30m',
-            endWithProcess: GIVEN_PID,
-            name: 'dev-01',
-          },);
-          expect(gcloud.calls.create[0]?.deleteAfter,).toBe('30m',);
-          expect(gcloud.calls.create[0]?.endWithProcess,).toBe(GIVEN_PID,);
-          world.table.alive.delete(GIVEN_PID,);
-          await workOnEndedRunMachines({
-            backend,
-            kind: 'gcloud',
-            records: world.records,
-          },);
-          expect(gcloud.calls.destroy,).toEqual(['dev-01',],);
-          expect(gcloud.machines.has('dev-01',),).toBe(false,);
-        }
-        finally {
-          await world.clean();
-        }
+        await using world = await recordWorld();
+        /**
+         Stand-in provider that records the create arguments.
+         */
+        const gcloud = createStandIn('gcloud',);
+        /**
+         Backend with the process-owned record in front of it.
+         */
+        const backend = processOwnedBackend({
+          backend: gcloud.backend,
+          kind: 'gcloud',
+          records: world.records,
+        },);
+        await backend.create({
+          deleteAfter: '30m',
+          endWithProcess: GIVEN_PID,
+          name: 'dev-01',
+        },);
+        expect(gcloud.calls.create[0]?.deleteAfter,).toBe('30m',);
+        expect(gcloud.calls.create[0]?.endWithProcess,).toBe(GIVEN_PID,);
+        world.table.alive.delete(GIVEN_PID,);
+        await workOnEndedRunMachines({
+          backend,
+          kind: 'gcloud',
+          records: world.records,
+        },);
+        expect(gcloud.calls.destroy,).toEqual(['dev-01',],);
+        expect(gcloud.machines.has('dev-01',),).toBe(false,);
       },
     },),
 
@@ -604,50 +570,45 @@ await describe({
     it({
       name: 'refuses a missing process number and anything that is not a whole positive number before the provider is asked',
       fn: async () => {
-        const world = await recordWorld();
-        try {
-          for (const bad of ['0', '-1', '1.5', 'abc', '',]) {
-            let caught: unknown;
-            try {
-              wholePositiveProcessNumber(bad,);
-            }
-            catch (error: unknown) {
-              caught = error;
-            }
-            expect(caught,).toBeInstanceOf(Error,);
-            expect(String(caught,),).toContain('whole positive number',);
-          }
-          /**
-           Stand-in provider that must not be called.
-           */
-          const beam = createStandIn('beam',);
-          /**
-           Backend with the process-owned record in front of it.
-           */
-          const backend = processOwnedBackend({
-            backend: beam.backend,
-            kind: 'beam',
-            records: world.records,
-          },);
+        await using world = await recordWorld();
+        for (const bad of ['0', '-1', '1.5', 'abc', '',]) {
           let caught: unknown;
           try {
-            await backend.create({
-              endWithProcess: ABSENT_PID,
-              name: 'dev-01',
-            },);
+            wholePositiveProcessNumber(bad,);
           }
           catch (error: unknown) {
             caught = error;
           }
           expect(caught,).toBeInstanceOf(Error,);
-          expect(String(caught,),).toContain(`process ${String(ABSENT_PID,)} does not exist`,);
-          expect(beam.calls.create,).toEqual([],);
-          expect(await world.records.read('dev-01',),).toBe(NO_PROVIDER_RECORD,);
-          expect(await readdir(world.dir,),).toEqual([],);
+          expect(String(caught,),).toContain('whole positive number',);
         }
-        finally {
-          await world.clean();
+        /**
+         Stand-in provider that must not be called.
+         */
+        const beam = createStandIn('beam',);
+        /**
+         Backend with the process-owned record in front of it.
+         */
+        const backend = processOwnedBackend({
+          backend: beam.backend,
+          kind: 'beam',
+          records: world.records,
+        },);
+        let caught: unknown;
+        try {
+          await backend.create({
+            endWithProcess: ABSENT_PID,
+            name: 'dev-01',
+          },);
         }
+        catch (error: unknown) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(Error,);
+        expect(String(caught,),).toContain(`process ${String(ABSENT_PID,)} does not exist`,);
+        expect(beam.calls.create,).toEqual([],);
+        expect(await world.records.read('dev-01',),).toBe(NO_PROVIDER_RECORD,);
+        expect(await readdir(world.dir,),).toEqual([],);
       },
     },),
     it({
@@ -699,136 +660,133 @@ await describe({
     it({
       name: 'writes the record before the first request of auto whichever provider makes the machine',
       fn: async () => {
-        const world = await recordWorld();
-        try {
-          /**
-           In-memory places auto may choose, each recording what its create saw.
-           */
-          const beam = createStandIn('beam',);
-          const libvirt = createStandIn('libvirt',);
-          /**
-           Records seen by one place when its create ran.
-           */
-          const seenByBeam: ProviderRecord[] = [];
-          const seenByLibvirt: ProviderRecord[] = [];
-          beam.onCreate = async function captureBeam(args,) {
-            seenByBeam.push(recordOf(await world.records.read(args.name,),),);
-          };
-          libvirt.onCreate = async function captureLibvirt(args,) {
-            seenByLibvirt.push(recordOf(await world.records.read(args.name,),),);
-          };
-          /**
-           Places auto asks, with only Beam and this workstation able to answer.
-           */
-          const providers = {
-            aws: createStandIn('beam',).backend,
-            beam: beam.backend,
-            'beam-container': createStandIn('beam',).backend,
-            gcloud: createStandIn('gcloud',).backend,
-            'gcloud-run': createStandIn('gcloud',).backend,
-            libvirt: libvirt.backend,
-            podman: createStandIn('libvirt',).backend,
-          } as const;
-          /**
-           Auto backend that skips local and lands on Beam.
-           */
-          const onBeam = createAsksEachPlaceInTurnBackend({
-            containerToolchain: async function unusableContainer() {
-              return { platform: 'linux' as const, podman: false, reason: 'no podman here', usable: false, };
-            },
-            listCloudRunOffers: async function noCloudRunOffers() {
-              return [];
-            },
-            listGcloudOffers: async function noGcloudOffers() {
-              return [];
-            },
-            logReadings: function ignoreReadings(): void {},
-            probeResources: async function idleProbe() {
-              return { atOrAboveThreshold: false, readings: [], };
-            },
-            providers,
-            readBeamPriceList: async function beamPrices() {
-              return fixtureBeamPriceListRead();
-            },
-            readCloudRunPriceList: async function cloudRunPrices() {
-              return fixtureCloudRunPriceListRead();
-            },
-            readGcloudPriceList: async function gcloudPrices() {
-              return { readOn: '2026-12-19', status: 'current' as const, };
-            },
-            records: world.records,
-            toolchain: async function noLocalToolchain() {
-              return { kvm: false, platform: 'linux' as const, qemuImg: false, reason: 'no kvm here', usable: false, virsh: false, };
-            },
-          },);
-          await onBeam.create({
-            endWithProcess: GIVEN_PID,
-            name: 'auto-beam',
-            needs: ['own-kernel',],
-          },);
-          expect(beam.calls.create,).toHaveLength(1,);
-          expect(seenByBeam,).toHaveLength(1,);
-          expect(seenByBeam[0]?.pid,).toBe(GIVEN_PID,);
-          expect(seenByBeam[0]?.processStart,).toBe(GIVEN_START,);
-          expect(seenByBeam[0]?.provider,).toBe('beam',);
-          expect(recordOf(await world.records.read('auto-beam',),).state,).toBe('ready',);
-          /**
-           Auto backend whose probe admits this workstation, landing locally.
-           */
-          const onLibvirt = createAsksEachPlaceInTurnBackend({
-            containerToolchain: async function unusableContainer() {
-              return { platform: 'linux' as const, podman: false, reason: 'no podman here', usable: false, };
-            },
-            listCloudRunOffers: async function noCloudRunOffers() {
-              return [];
-            },
-            listGcloudOffers: async function noGcloudOffers() {
-              return [];
-            },
-            logReadings: function ignoreReadings(): void {},
-            probeResources: async function idleProbe() {
-              return { atOrAboveThreshold: false, readings: [], };
-            },
-            providers,
-            readBeamPriceList: async function beamPrices() {
-              return fixtureBeamPriceListRead();
-            },
-            readCloudRunPriceList: async function cloudRunPrices() {
-              return fixtureCloudRunPriceListRead();
-            },
-            readGcloudPriceList: async function gcloudPrices() {
-              return { readOn: '2026-12-19', status: 'current' as const, };
-            },
-            records: world.records,
-            toolchain: async function localToolchain() {
-              return { kvm: true, platform: 'linux' as const, qemuImg: true, reason: '', usable: true, virsh: true, };
-            },
-          },);
-          await onLibvirt.create({
-            endWithProcess: GIVEN_PID,
-            name: 'auto-libvirt',
-            needs: ['own-kernel',],
-          },);
-          expect(libvirt.calls.create,).toHaveLength(1,);
-          expect(seenByLibvirt,).toHaveLength(1,);
-          expect(seenByLibvirt[0]?.pid,).toBe(GIVEN_PID,);
-          expect(seenByLibvirt[0]?.processStart,).toBe(GIVEN_START,);
-          expect(seenByLibvirt[0]?.provider,).toBe('libvirt',);
-          expect(recordOf(await world.records.read('auto-libvirt',),).provider,).toBe('libvirt',);
-          world.table.alive.delete(GIVEN_PID,);
-          await workOnEndedRunMachines({
-            backend: onLibvirt,
-            kind: 'auto',
-            records: world.records,
-          },);
-          expect(beam.machines.has('auto-beam',),).toBe(false,);
-          expect(libvirt.machines.has('auto-libvirt',),).toBe(false,);
-          expect(await world.records.read('auto-beam',),).toBe(NO_PROVIDER_RECORD,);
-          expect(await world.records.read('auto-libvirt',),).toBe(NO_PROVIDER_RECORD,);
-        }
-        finally {
-          await world.clean();
-        }
+        await using world = await recordWorld();
+        /**
+         In-memory places auto may choose, each recording what its create saw.
+         */
+        const beam = createStandIn('beam',);
+        const libvirt = createStandIn('libvirt',);
+        /**
+         Records seen by one place when its create ran.
+         */
+        const seenByBeam: ProviderRecord[] = [];
+        const seenByLibvirt: ProviderRecord[] = [];
+        beam.onCreate = async function captureBeam(args,) {
+          const record = await world.records.read(args.name,);
+          seenByBeam.push(recordOf(record,),);
+        };
+        libvirt.onCreate = async function captureLibvirt(args,) {
+          const record = await world.records.read(args.name,);
+          seenByLibvirt.push(recordOf(record,),);
+        };
+        /**
+         Places auto asks, with only Beam and this workstation able to answer.
+         */
+        const providers = {
+          aws: createStandIn('beam',).backend,
+          beam: beam.backend,
+          'beam-container': createStandIn('beam',).backend,
+          gcloud: createStandIn('gcloud',).backend,
+          'gcloud-run': createStandIn('gcloud',).backend,
+          libvirt: libvirt.backend,
+          podman: createStandIn('libvirt',).backend,
+        } as const;
+        /**
+         Auto backend that skips local and lands on Beam.
+         */
+        const onBeam = createAsksEachPlaceInTurnBackend({
+          containerToolchain: async function unusableContainer() {
+            return { platform: 'linux' as const, podman: false, reason: 'no podman here', usable: false, };
+          },
+          listCloudRunOffers: async function noCloudRunOffers() {
+            return [];
+          },
+          listGcloudOffers: async function noGcloudOffers() {
+            return [];
+          },
+          logReadings: function ignoreReadings(): void {},
+          probeResources: async function idleProbe() {
+            return { atOrAboveThreshold: false, readings: [], };
+          },
+          providers,
+          readBeamPriceList: async function beamPrices() {
+            return fixtureBeamPriceListRead();
+          },
+          readCloudRunPriceList: async function cloudRunPrices() {
+            return fixtureCloudRunPriceListRead();
+          },
+          readGcloudPriceList: async function gcloudPrices() {
+            return { readOn: '2026-12-19', status: 'current' as const, };
+          },
+          records: world.records,
+          toolchain: async function noLocalToolchain() {
+            return { kvm: false, platform: 'linux' as const, qemuImg: false, reason: 'no kvm here', usable: false, virsh: false, };
+          },
+        },);
+        await onBeam.create({
+          endWithProcess: GIVEN_PID,
+          name: 'auto-beam',
+          needs: ['own-kernel',],
+        },);
+        expect(beam.calls.create,).toHaveLength(1,);
+        expect(seenByBeam,).toHaveLength(1,);
+        expect(seenByBeam[0]?.pid,).toBe(GIVEN_PID,);
+        expect(seenByBeam[0]?.processStart,).toBe(GIVEN_START,);
+        expect(seenByBeam[0]?.provider,).toBe('beam',);
+        expect(recordOf(await world.records.read('auto-beam',),).state,).toBe('ready',);
+        /**
+         Auto backend whose probe admits this workstation, landing locally.
+         */
+        const onLibvirt = createAsksEachPlaceInTurnBackend({
+          containerToolchain: async function unusableContainer() {
+            return { platform: 'linux' as const, podman: false, reason: 'no podman here', usable: false, };
+          },
+          listCloudRunOffers: async function noCloudRunOffers() {
+            return [];
+          },
+          listGcloudOffers: async function noGcloudOffers() {
+            return [];
+          },
+          logReadings: function ignoreReadings(): void {},
+          probeResources: async function idleProbe() {
+            return { atOrAboveThreshold: false, readings: [], };
+          },
+          providers,
+          readBeamPriceList: async function beamPrices() {
+            return fixtureBeamPriceListRead();
+          },
+          readCloudRunPriceList: async function cloudRunPrices() {
+            return fixtureCloudRunPriceListRead();
+          },
+          readGcloudPriceList: async function gcloudPrices() {
+            return { readOn: '2026-12-19', status: 'current' as const, };
+          },
+          records: world.records,
+          toolchain: async function localToolchain() {
+            return { kvm: true, platform: 'linux' as const, qemuImg: true, reason: '', usable: true, virsh: true, };
+          },
+        },);
+        await onLibvirt.create({
+          endWithProcess: GIVEN_PID,
+          name: 'auto-libvirt',
+          needs: ['own-kernel',],
+        },);
+        expect(libvirt.calls.create,).toHaveLength(1,);
+        expect(seenByLibvirt,).toHaveLength(1,);
+        expect(seenByLibvirt[0]?.pid,).toBe(GIVEN_PID,);
+        expect(seenByLibvirt[0]?.processStart,).toBe(GIVEN_START,);
+        expect(seenByLibvirt[0]?.provider,).toBe('libvirt',);
+        expect(recordOf(await world.records.read('auto-libvirt',),).provider,).toBe('libvirt',);
+        world.table.alive.delete(GIVEN_PID,);
+        await workOnEndedRunMachines({
+          backend: onLibvirt,
+          kind: 'auto',
+          records: world.records,
+        },);
+        expect(beam.machines.has('auto-beam',),).toBe(false,);
+        expect(libvirt.machines.has('auto-libvirt',),).toBe(false,);
+        expect(await world.records.read('auto-beam',),).toBe(NO_PROVIDER_RECORD,);
+        expect(await world.records.read('auto-libvirt',),).toBe(NO_PROVIDER_RECORD,);
       },
     },),
 

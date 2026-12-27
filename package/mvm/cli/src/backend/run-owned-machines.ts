@@ -487,7 +487,10 @@ export async function workOnEndedRunMachines({
     }
     try {
       // oxlint-disable-next-line no-await-in-loop -- one machine at a time, each confirmed gone
-      await backend.destroy({ ...(record.host === undefined ? {} : { host: record.host, }), word: record.name, },);
+      await backend.destroy({
+        ...(record.host === undefined ? {} : { host: record.host, }),
+        word: record.name,
+      },);
       /**
        Line a later command reads on standard error.
        */

@@ -49,7 +49,17 @@ export function wholePositiveProcessNumber(candidate: number | string,): number 
    Text form of the candidate, so digits alone decide.
    */
   const text = String(candidate,);
-  if (!/^[0-9]+$/.test(text,)) {
+  /**
+   Whether every character of the text is an ASCII digit.
+   */
+  let digits = text.length > 0;
+  for (const character of text) {
+    if ((character < '0') || (character > '9')) {
+      digits = false;
+      break;
+    }
+  }
+  if (!digits) {
     throw new Error(
       `--end-with-process needs the number of a running process, a whole positive number, and "${text}" is not one; nothing was created`,
     );
@@ -158,7 +168,7 @@ export function refusingEndWithProcessOnBackend({
 },): Backend {
   return {
     ...backend,
-    create: async function createUnlessEndWithProcess(args,) {
+    create: async function createUnlessEndWithProcess(args,): ReturnType<Backend['create']> {
       if (args.endWithProcess !== undefined) {
         wholePositiveProcessNumber(args.endWithProcess,);
         throw new Error(
@@ -199,7 +209,7 @@ export function processOwnedBackend({
 },): Backend {
   return {
     ...backend,
-    create: async function createWithEndWithProcess(args,) {
+    create: async function createWithEndWithProcess(args,): ReturnType<Backend['create']> {
       if (args.endWithProcess === undefined)
         return await backend.create(args,);
       /**
@@ -242,7 +252,7 @@ export function processOwnedBackend({
       await records.writeReplacing(ready,);
       return created;
     },
-    destroy: async function destroyWithRecordRemoved(target,) {
+    destroy: async function destroyWithRecordRemoved(target,): ReturnType<Backend['destroy']> {
       await backend.destroy(target,);
       if (target.by === 'id')
         return;
