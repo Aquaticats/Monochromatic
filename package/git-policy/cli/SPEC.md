@@ -4100,7 +4100,7 @@ with the same force:
   because the person ends them or leaves the worktree and the refusal is the only complete list;
   with hundreds the sentence stays as short and only the comma-separated numbers grow),
   and says that nothing was removed and that `--force` takes the folder anyway
-  (`process_working_inside` in `src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside.rs`).
+  (`process_working_inside` in `src/removing_a_worktree_clone_and_settling_what_it_leaves/processes_working_inside_a_folder/worktree_process_inside.rs`).
   The same reading serves both routes,
   the person's own removal and the landed sweep,
   and it asks only readable evidence:
@@ -4117,7 +4117,7 @@ with the same force:
   and a path in the worktree there keeps it,
   unless the program led to this removal or the removal's own process started it
   (see "A process that hides its working folder keeps nothing by itself")
-  (`process_working_inside` in `src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside.rs`).
+  (`process_working_inside` in `src/removing_a_worktree_clone_and_settling_what_it_leaves/processes_working_inside_a_folder/worktree_process_inside.rs`).
 - The worktree is clean by the proof of `worktree_clean.rs`,
   unless Git counts a force from the command's words.
   Git's own removal makes that proof only when the force is zero
@@ -4777,7 +4777,7 @@ an open file in it,
 and,
 for a process whose working folder the kernel refuses,
 a path in the worktree on the command line are the evidence the reading asks for
-(`process_working_inside` in `src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside.rs`).
+(`process_working_inside` in `src/removing_a_worktree_clone_and_settling_what_it_leaves/processes_working_inside_a_folder/worktree_process_inside.rs`).
 A process table that cannot be listed,
 or whose listing breaks off partway,
 is no reading and keeps the worktree;
@@ -10091,7 +10091,7 @@ the owner chose "Skip own parent chain".
   and the reason it gives for its own process is its own words:
   "this command is working in it,
   because it was started in that folder"
-  (`this_command_working_in_the_folder_keeps_it` in `src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside_tests.rs`,
+  (`this_command_working_in_the_folder_keeps_it` in `src/removing_a_worktree_clone_and_settling_what_it_leaves/processes_working_inside_a_folder/worktree_process_inside_tests.rs`,
   whose doc gives the defect a skip of the command's own number brought back:
   it removed that folder,
   which a cross-vendor audit of the landed sweep reproduced).

@@ -6,12 +6,14 @@
 //! settles the records it leaves,
 //! destroys the origin snapshot each worktree command finds,
 //! spells the numbers a removal plan writes,
+//! tells whether any process is working inside a folder,
 //! and runs the root handler's sweep of the standing mounts.
 
 pub mod cancelling_a_zfs_clone_removal;
 pub mod destroying_the_origin_snapshot_each_worktree_command_finds;
 pub mod finding_who_keeps_a_refused_destroy_busy;
 pub mod finishing_a_zfs_clone_removal;
+pub mod processes_working_inside_a_folder;
 pub mod proving_a_zfs_clone_may_be_removed;
 pub mod reading_and_writing_the_record_of_an_owed_snapshot_cleanup;
 pub mod removing_a_clone_the_kernel_will_not_release;

@@ -12157,11 +12157,6 @@
         "lines_about_worktrees_and_large_files",
         "message_when_a_step_on_a_path_fails"
       ],
-      "worktree_process_inside": [
-        "cli",
-        "filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there",
-        "worktree_process_inside"
-      ],
       "worktree_registration_proof": [
         "cli",
         "planning_a_worktree_add_and_what_git_made",
@@ -12387,11 +12382,6 @@
         "making_a_worktree_quickly",
         "worktree_trash_entries"
       ],
-      "worktree_trash_exclude_line": [
-        "cli",
-        "the_trash_a_worktree_removal_sets_aside",
-        "worktree_trash_exclude_line"
-      ],
       "worktree_trash_hand_over": [
         "cli",
         "the_trash_a_worktree_removal_sets_aside",
@@ -12406,11 +12396,6 @@
         "cli",
         "the_names_a_trash_shares_and_the_manifest_it_records",
         "worktree_trash_manifest"
-      ],
-      "worktree_trash_own_manifest": [
-        "cli",
-        "the_trash_a_worktree_removal_sets_aside",
-        "worktree_trash_own_manifest"
       ],
       "worktree_trash_remove": [
         "linux-file-and-disk-calls",
@@ -14257,26 +14242,6 @@
         "filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there",
         "worktree_operands_tests"
       ],
-      "worktree_process_inside_answers": [
-        "cli",
-        "filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there",
-        "worktree_process_inside_answers"
-      ],
-      "worktree_process_inside_parents_and_children_of_this_command": [
-        "cli",
-        "filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there",
-        "worktree_process_inside_parents_and_children_of_this_command"
-      ],
-      "worktree_process_inside_parents_and_children_of_this_command_tests": [
-        "cli",
-        "filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there",
-        "worktree_process_inside_parents_and_children_of_this_command_tests"
-      ],
-      "worktree_process_inside_tests": [
-        "cli",
-        "filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there",
-        "worktree_process_inside_tests"
-      ],
       "worktree_process_mount_namespace": [
         "cli",
         "checking_the_origin_mark_and_where_a_process_stands",
@@ -15767,6 +15732,7 @@
       ]
     },
     "new_target_folders": {
+      "cli/processes_working_inside_a_folder": "Tells whether any process is working inside a folder, the answers one read of a process gives, and the parents and children of this command whose command lines keep no worktree.",
       "cli/settling_a_proof_refused_clone_whose_worktree_is_gone": "The settle the commit service runs for a proof-refused clone whose worktree folder is gone: the proof at a private slot, the destroy of a proved clone and the notice of a kept one.",
       "cli/the_account_companion_of_the_zfs_add": "The account companion of the ZFS add route: the user-namespace check the add runs before its first write, with its deadline and its printed skip and refusals.",
       "cli/the_boot_units_that_reconcile_zfs_clones": "The boot and shutdown units of the ZFS route, and the gate that reconciles clone mounts once the checkout is ready.",
