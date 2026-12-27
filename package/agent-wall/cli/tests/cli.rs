@@ -75,7 +75,7 @@ impl Wall {
             "--pid",
             &pid.to_string(),
             "--wake",
-            "file",
+            if family == "agy" { "event" } else { "file" },
         ]);
         assert!(Path::new(signal.trim()).is_absolute(), "{signal}");
     }
@@ -309,4 +309,86 @@ fn assert_retry(post: &Value, wall: &Wall) {
     assert_eq!(updated[0]["id"], post["id"]);
     assert_eq!(updated[0]["body"], post["body"]);
     assert_eq!(updated[0]["missing"], serde_json::json!([]));
+}
+
+#[test]
+fn aliases_follow_the_live_run_and_do_not_make_a_closed_id_a_recipient() {
+    let mut wall = Wall::new();
+    wall.peer("agy", "kite-id", "");
+    wall.run(&["name", "agy", "kite-id", "kite"]);
+    wall.reject(&["name", "agy", "kite-id", "everyone"]);
+    let receipt = wall.run(&["send", "@kite", "--", "Take another look"]);
+    assert!(receipt.contains("no immediate wake"));
+    wall.receive("agy", "kite-id", &wall.inbox()[0], true);
+    wall.run(&["unregister", "agy", "kite-id"]);
+    wall.peer("agy", "kite-id", "");
+    wall.reject(&["send", "@kite", "--", "Old name"]);
+    assert!(wall.pending("agy", "kite-id").is_empty());
+}
+
+#[test]
+fn piped_bodies_never_create_targets() {
+    use std::io::Write;
+    let mut wall = Wall::new();
+    wall.peer("pi", "moss-id", "moss");
+    let mut sender = wall
+        .command(&["send"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let message = "@everyone\n@pi @moss\n";
+    sender
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(message.as_bytes())
+        .unwrap();
+    assert!(sender.wait().unwrap().success());
+    assert_eq!(wall.inbox()[0]["body"], message);
+    assert!(wall.pending("pi", "moss-id").is_empty());
+}
+
+#[test]
+fn racing_consumers_cannot_both_claim_a_notice() {
+    let mut wall = Wall::new();
+    wall.peer("claude", "fern-id", "fern");
+    wall.run(&["send", "@fern", "--", "Claim once"]);
+    let mut command = wall.command(&["pending", "claude", "fern-id", "--json"]);
+    command.stdout(Stdio::piped());
+    let first = command.spawn().unwrap();
+    let second = command.spawn().unwrap();
+    let claimed: Vec<Value> = [first, second]
+        .into_iter()
+        .flat_map(|child| {
+            let out = child.wait_with_output().unwrap();
+            assert!(out.status.success());
+            return serde_json::from_slice::<Vec<Value>>(&out.stdout).unwrap();
+        })
+        .collect();
+    assert_eq!(claimed.len(), 1);
+    assert_eq!(claimed[0]["id"], wall.inbox()[0]["id"]);
+}
+
+#[test]
+fn concurrent_starters_and_restarts_preserve_one_inbox() {
+    let wall = Wall::new();
+    let input = ["first server candidate", "other server candidate"];
+    let clients = input.map(|message| {
+        return wall
+            .command(&["send", "--", message])
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+    });
+    for mut client in clients {
+        assert!(client.wait().unwrap().success());
+    }
+    wall.run(&["shutdown"]);
+    let posts = wall.inbox();
+    assert_eq!(posts.len(), input.len());
+    assert!(posts[0]["id"].as_i64() > posts[1]["id"].as_i64());
+    for message in input {
+        assert!(posts.iter().any(|p| return p["body"] == message));
+    }
 }

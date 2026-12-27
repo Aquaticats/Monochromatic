@@ -279,8 +279,8 @@ fn dispatch(paths: &Paths, db: &mut Connection, request: Request) -> Result<Resp
         }
         Action::Unregister { agent, id } => {
             for s in sessions::roster(db)? {
-                if s.agent==agent && s.id==id{
-                    sessions::retire(db,&paths.runtime,s.run)?;
+                if s.agent == agent && s.id == id {
+                    sessions::retire(db, &paths.runtime, s.run)?;
                 }
             }
             String::new()

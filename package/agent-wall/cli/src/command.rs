@@ -189,11 +189,23 @@ pub fn parse() -> Result<Action> {
         *payload = serde_json::from_reader(io::stdin().lock())
             .context("Expected a JSON hook event on stdin")?;
         // Keep the prompt, tool arguments and result out of the service protocol.
-        payload.as_object_mut().context("Expected a JSON object from the host")?.retain(|key, value| {
-            return value.is_string() && matches!(key.as_str(),
-                "session_id" | "thread_id" | "conversationId" | "session_title" | "session_name" |
-                "conversationTitle" | "thread_name" | "file_path");
-        });
+        payload
+            .as_object_mut()
+            .context("Expected a JSON object from the host")?
+            .retain(|key, value| {
+                return value.is_string()
+                    && matches!(
+                        key.as_str(),
+                        "session_id"
+                            | "thread_id"
+                            | "conversationId"
+                            | "session_title"
+                            | "session_name"
+                            | "conversationTitle"
+                            | "thread_name"
+                            | "file_path"
+                    );
+            });
     }
     return Ok(action);
 }

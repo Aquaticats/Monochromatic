@@ -219,3 +219,60 @@ impl Signals {
         return Ok(());
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::store;
+
+    #[test]
+    fn a_lost_claim_retries_at_most_once_for_the_same_run() -> Result<()> {
+        let mut db = Connection::open_in_memory()?;
+        store::init(&db)?;
+        let pid = std::process::id();
+        let run = sessions::register(
+            &db,
+            sessions::Registration {
+                agent: "claude",
+                id: "current",
+                name: Some("fern"),
+                pid,
+                wake: "file",
+                endpoint: "",
+            },
+        )?;
+        let runtime = tempfile::tempdir()?;
+        let mut signals = Signals::default();
+        store::send(
+            &mut db,
+            sessions::Sender::Shell,
+            &["@claude".into()],
+            Some("Passive"),
+            None,
+        )?;
+        assert!(claim(&db, run, pid, true)?.is_empty());
+        store::send(
+            &mut db,
+            sessions::Sender::Shell,
+            &["@fern".into()],
+            Some("Direct"),
+            None,
+        )?;
+        let first = claim(&db, run, pid, true)?;
+        assert_eq!(first.len(), 2);
+        assert!(first[0].wake && !first[1].wake);
+        ack(&db, run, &[first[1].id])?;
+        // A PID reused by a different process must count as a lost claim.
+        let interrupt = "UPDATE deliveries SET birth='previous process' WHERE state='claimed'";
+        db.execute(interrupt, [])?;
+        signals.tick(&db, runtime.path())?;
+        let retry = claim(&db, run, pid, true)?;
+        assert_eq!(retry.len(), 1);
+        assert_eq!(first[0].id, retry[0].id);
+        db.execute(interrupt, [])?;
+        signals.tick(&db, runtime.path())?;
+        assert!(claim(&db, run, pid, true)?.is_empty());
+        assert!(crate::history::status(&db, first[0].id)?.contains("uncertain"));
+        return Ok(());
+    }
+}

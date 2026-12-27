@@ -74,8 +74,12 @@ fn process(pid: u32) -> Option<(u32, String, String)> {
     // Start time is field 22; the iterator now begins at field 5.
     let start = parts.nth(22 - 5)?.to_owned();
     static BOOT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-    let boot = BOOT.get_or_init(|| return fs::read_to_string("/proc/sys/kernel/random/boot_id")
-        .unwrap_or_default().trim().to_owned());
+    let boot = BOOT.get_or_init(|| {
+        return fs::read_to_string("/proc/sys/kernel/random/boot_id")
+            .unwrap_or_default()
+            .trim()
+            .to_owned();
+    });
     return Some((parent, format!("{boot}:{start}"), comm));
 }
 
@@ -229,10 +233,12 @@ pub fn signal_path(runtime: &Path, run: i64) -> std::path::PathBuf {
     return runtime.join(format!("session-{run}.signal"));
 }
 
-pub fn retire(db:&Connection,runtime:&Path,run:i64)->Result<()>{
-    db.execute("DELETE FROM sessions WHERE run=?",[run])?;
+pub fn retire(db: &Connection, runtime: &Path, run: i64) -> Result<()> {
+    db.execute("DELETE FROM sessions WHERE run=?", [run])?;
     let file = signal_path(runtime, run);
-    if let Err(error)=fs::remove_file(file) && error.kind()!=std::io::ErrorKind::NotFound{
+    if let Err(error) = fs::remove_file(file)
+        && error.kind() != std::io::ErrorKind::NotFound
+    {
         return Err(error.into());
     }
     return Ok(());
@@ -241,7 +247,7 @@ pub fn retire(db:&Connection,runtime:&Path,run:i64)->Result<()>{
 pub fn prune(db: &Connection, runtime: &Path) -> Result<()> {
     for s in roster(db)? {
         if !alive(s.pid, &s.birth) {
-            retire(db,runtime,s.run)?;
+            retire(db, runtime, s.run)?;
         }
     }
     db.execute(

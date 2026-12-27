@@ -32,8 +32,8 @@ pub fn handle(
     let empty = Response::text("{}".to_owned());
     if event == "SessionEnd" {
         for s in sessions::roster(db)? {
-            if s.agent==agent && s.pid==pid && s.id==id{
-                sessions::retire(db,runtime,s.run)?;
+            if s.agent == agent && s.pid == pid && s.id == id {
+                sessions::retire(db, runtime, s.run)?;
             }
         }
         return Ok(empty);
@@ -56,8 +56,8 @@ pub fn handle(
     if agent == "claude" && event == "SessionStart" {
         // A clear, resume or fork can replace the identity attached to this same process.
         for s in sessions::roster(db)? {
-            if s.agent=="claude" && s.pid==pid && s.id!=id{
-                sessions::retire(db,runtime,s.run)?;
+            if s.agent == "claude" && s.pid == pid && s.id != id {
+                sessions::retire(db, runtime, s.run)?;
             }
         }
     }
