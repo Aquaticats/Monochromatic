@@ -494,7 +494,7 @@ pub fn the_removal_with(
     };
     // What: whether the slot folder is a bare underlay a person may have written into, with no clone mounted over it.
     // Why:  a pending removal or a known unmounted clone must move those entries aside before anything is destroyed,
-    //  or a settled removal would refuse a folder it left non-empty after dropping the registration.
+    //  or the settle would refuse a folder a person filled.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -855,9 +855,6 @@ fn proved_clone_absence(
     clone_dataset: &str,
     clone_guid: DatasetGuid,
 ) -> ProvedCloneAbsence {
-    if let RemovalReads::Unreadable(reason) = reads {
-        return ProvedCloneAbsence::Unproved(String::from(*reason));
-    }
     // What: the compatibility gate every account-side pool read asks before its first request.
     // Why:  the absence proof opens the kernel's ZFS device, so a gate that refused must answer here and be named,
     //  rather than the proof opening the device and reporting a pool read failure.
