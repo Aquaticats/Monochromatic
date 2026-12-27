@@ -110,10 +110,9 @@ Being worked on:
   and no daily update has yet taken the plugin bundles GitHub built
   or renewed the five lists of measured times from the nightly run,
   which starts at 04:17 UTC.
-- **`main` is red since run 52071599303 until `deepmerge-ts` 9 is followed**:
-  the daily update of 2026-12-27 moved that library over a major version,
-  and `package/upstream-fork/deepmerge-ts.fuzz` still describes version 8;
-  `fix/upstream-fork-deepmerge-ts-fuzz-follows-version-9` follows it.
+- **`deepmerge-ts` 9 brought about 110 lines that no test of `deepmerge-ts.fuzz` runs**:
+  2,081 of 2,193 since 2026-12-27,
+  against 1,768 of 1,775 for version 8.
 - **No test is known to turn `main` red now and then** since 2026-12-27.
 
 ## Main is red and does not say why
