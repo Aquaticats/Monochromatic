@@ -47,15 +47,19 @@ use std::os::unix::process::CommandExt;
 use std::process::Command;
 
 /// What:
-/// The type for a path that belongs to this program.
+/// A borrowed path and one that belongs to this program.
 /// Why:
-/// The present folder is one.
+/// The present folder is one of its own,
+/// and the settings for containers are only looked for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: a path is a string.
 /// ```
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 /// The number of the person this program runs for.
@@ -133,6 +137,7 @@ use crate::making_stand_ins::stand_ins::made_for;
 use crate::places_on_this_computer::{
     a_person::Person,
     where_everything_is::{
+        FOR_CONTAINERS,
         all_certificates_of,
         certificate_of,
     },
@@ -160,11 +165,13 @@ use crate::speaking_with_the_service::questions_and_answers::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CertificateFiles, toGoThroughTheService, toTrustTheService } from '../starting_programs/settings_for_programs.ts';
+/// import { CertificateFiles, SETTINGS_OF_PODMAN, toGoThroughTheService, toLeaveContainersAlone, toTrustTheService } from '../starting_programs/settings_for_programs.ts';
 /// ```
 use crate::starting_programs::settings_for_programs::{
     CertificateFiles,
+    SETTINGS_OF_PODMAN,
     to_go_through_the_service,
+    to_leave_containers_alone,
     to_trust_the_service,
 };
 
@@ -232,7 +239,11 @@ pub fn start_a_shell() -> Result<i32, String> {
         return Ok(0);
     }
     let has_ssh: bool = for_ssh.is_some();
-    let settings: Vec<Variable> = settings_of_a_shell(&go_between, for_ssh);
+    let settings: Vec<Variable> = settings_of_a_shell(
+        &go_between,
+        for_ssh,
+        value_of(&of_the_person, SETTINGS_OF_PODMAN),
+    );
     if has_them_already(&of_the_person, &settings, &variables) {
         say(&format!(
             "This terminal already has {}. Type your programs as usual, there is nothing to start.",
@@ -296,19 +307,26 @@ fn has_them_already(
 /// What:
 /// The variables that a shell needs beside its stand-ins,
 /// with the mark that says what it is.
+/// `settings_of_podman` is the file that the terminal names to Podman now.
 /// Why:
 /// A terminal that gets stand-ins by itself needs the same.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function settingsOfAShell(goBetween: string, forSsh?: string): Variable[]
+/// function settingsOfAShell(goBetween: string, forSsh?: string, settingsOfPodman?: string): Variable[]
 /// ```
 pub fn settings_of_a_shell(
     go_between: &str,
     for_ssh: Option<String>,
+    settings_of_podman: Option<&OsStr>,
 ) -> Vec<Variable> {
     let mut settings: Vec<Variable> = to_trust_the_service(&certificate_files());
     settings.extend(to_go_through_the_service(go_between));
+    settings.extend(to_leave_containers_alone(
+        FOR_CONTAINERS,
+        Path::new(FOR_CONTAINERS).exists(),
+        settings_of_podman,
+    ));
     if let Some(place) = for_ssh {
         settings.push(Variable {
             name: SSH_ASKS_AT.to_owned(),

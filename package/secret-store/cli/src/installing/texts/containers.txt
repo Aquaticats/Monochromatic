@@ -1,0 +1,6 @@
+# Made by "secret install".
+# A terminal with stand-ins names this file to Podman in CONTAINERS_CONF_OVERRIDE.
+# Without it Podman copies the address of the service of "secret" into every container.
+# There it leads to the container itself, where nobody answers, so no website can be reached.
+[containers]
+http_proxy = false
