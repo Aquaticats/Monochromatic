@@ -30,6 +30,11 @@ const SHELL_SHEBANG_LINES: readonly { readonly line: string; readonly program: s
   { line: '#!/bin/ksh', program: 'ksh', },
   { line: '#!/usr/local/bin/zsh', program: 'zsh', },
   { line: '#!/bin/mksh', program: 'mksh', },
+  { line: '#!/usr/bin/env fish', program: 'fish', },
+  { line: '#!/usr/bin/fish', program: 'fish', },
+  { line: '#!/usr/bin/env pwsh', program: 'pwsh', },
+  { line: '#!/usr/bin/env -S pwsh -NoProfile', program: 'pwsh', },
+  { line: '#!/usr/bin/powershell', program: 'powershell', },
 ];
 
 /**
@@ -126,7 +131,7 @@ await describe({
         it({
           name: 'recognizes every shell-script extension',
           fn: async function testExtensions() {
-            for (const extension of ['.sh', '.bash', '.zsh', '.ksh', '.dash', '.bats',]) {
+            for (const extension of ['.sh', '.bash', '.zsh', '.ksh', '.dash', '.bats', '.fish', '.ps1', '.psm1',]) {
               expect(
                 isShellScriptFile({ path: `/repo/script${extension}`, text: 'echo hi\n', },),
               ).toBe(true,);
@@ -138,6 +143,20 @@ await describe({
           fn: async function testShebangFile() {
             expect(
               isShellScriptFile({ path: '/repo/cleanup', text: '#!/bin/bash\nrm -rf /tmp/x\n', },),
+            ).toBe(true,);
+          },
+        },),
+        it({
+          name: 'recognizes a file whose first line asks for fish or PowerShell',
+          fn: async function testFishAndPowerShellShebangFile() {
+            expect(
+              isShellScriptFile({ path: '/repo/cleanup', text: '#!/usr/bin/env fish\nrm -rf $d\n', },),
+            ).toBe(true,);
+            expect(
+              isShellScriptFile({ path: '/repo/setup.psm1', text: 'function Remove-Old { Remove-Item $d }\n', },),
+            ).toBe(true,);
+            expect(
+              isShellScriptFile({ path: '/repo/cleanup', text: '#!/usr/bin/env pwsh\nRemove-Item $d\n', },),
             ).toBe(true,);
           },
         },),
