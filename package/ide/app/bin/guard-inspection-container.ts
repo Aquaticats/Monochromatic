@@ -4,7 +4,6 @@
 // Why: the guard scripts copied this argv into eleven files, so every missing path-dependency mount and every
 // `/dev/dri` argument had to be mended in each of them; a guard inspection on a machine without a graphics card can
 // build the `cpu-vulkan-for-tests` feature and render on Mesa's CPU driver instead.
-import { existsSync } from 'node:fs';
 import {
   cp,
   mkdir,
@@ -44,8 +43,8 @@ export type GuardRenderMode = 'hardware' | 'cpu-vulkan-for-tests' | 'none';
 
  @internal
  */
-export function hostHasGraphicsCard(): boolean {
-  return existsSync('/dev/dri',);
+export async function hostHasGraphicsCard(): Promise<boolean> {
+  return await pathExists('/dev/dri',);
 }
 
 /**
@@ -81,7 +80,12 @@ export function guardRenderModeOf({
  */
 export function guardRenderArguments(mode: GuardRenderMode): readonly string[] {
   if (mode === 'hardware') return gpuArguments;
-  if (mode === 'cpu-vulkan-for-tests') return ['--env', CPU_VULKAN_DRIVER,];
+  if (mode === 'cpu-vulkan-for-tests') {
+    return [
+      '--env',
+      CPU_VULKAN_DRIVER,
+    ];
+  }
   return [];
 }
 
@@ -95,7 +99,13 @@ export function guardRenderArguments(mode: GuardRenderMode): readonly string[] {
  @internal
  */
 export function guardFeatureArguments(mode: GuardRenderMode): readonly string[] {
-  return mode === 'cpu-vulkan-for-tests' ? ['--features', 'cpu-vulkan-for-tests',] : [];
+  if (mode === 'cpu-vulkan-for-tests') {
+    return [
+      '--features',
+      'cpu-vulkan-for-tests',
+    ];
+  }
+  return [];
 }
 
 /**
@@ -154,7 +164,25 @@ export type GuardPodmanRun = {
 /**
  Build the podman argv of one guard-inspection run.
 
- @param options - copy, caches, package and repository folders, bound, render mode, and command
+ @param source - host folder of the disposable package copy
+
+ @param cache - host Cargo target cache
+
+ @param cargoHome - host Cargo home or the shared volume name
+
+ @param packageFolder - host package folder whose Cargo.toml names path dependencies
+
+ @param repositoryRoot - repository root the path dependencies resolve against
+
+ @param containerLimits - bound and environment arguments from the container bound
+
+ @param renderMode - driver choice the container receives
+
+ @param command - command and arguments inside the container
+
+ @param image - container image the copy builds in
+
+ @param slintDebugInfo - whether to set SLINT_EMIT_DEBUG_INFO
 
  @returns podman arguments ready for `spawnProcess({ program: 'podman', args })`
 
@@ -165,7 +193,10 @@ export function guardPodmanArguments({
   cache,
   cargoHome,
   packageFolder,
-  repositoryRoot = resolve(packageFolder, '../../..',),
+  repositoryRoot = resolve(
+    packageFolder,
+    '../../..',
+  ),
   containerLimits,
   renderMode,
   command,
@@ -197,7 +228,12 @@ export function guardPodmanArguments({
     '--workdir',
     '/work',
     ...containerLimits.environmentArguments,
-    ...(slintDebugInfo ? ['--env', 'SLINT_EMIT_DEBUG_INFO=1',] : []),
+    ...(slintDebugInfo
+      ? [
+        '--env',
+        'SLINT_EMIT_DEBUG_INFO=1',
+      ]
+      : []),
     ...guardRenderArguments(renderMode),
     '--env',
     'HELIX_RUNTIME=/work/target/debug/runtime',
@@ -213,7 +249,7 @@ export function guardPodmanArguments({
  `target/guard-inspection-cache` is seeded with the package's prepared `debug/runtime` folder and `crate-licenses.json`,
  which the build script embeds.
 
- @param value - `usage_cache` value, or nothing for the default
+ @param value - `usage_cache` value, empty for the default
 
  @param privateRoot - private agent scratch root explicit caches have to sit below
 
@@ -230,11 +266,14 @@ export async function resolveGuardCache({
   privateRoot,
   packageFolder
 }: {
-  readonly value: string | undefined;
+  readonly value: string;
   readonly privateRoot: string;
   readonly packageFolder: string;
 }): Promise<string> {
-  if ((value !== undefined) && (value !== '')) {
+  if (value !== '') {
+    /**
+     The explicit cache path, resolved through any link.
+     */
     const cache = await realpath(value,);
     if ((!cache.startsWith((await realpath(privateRoot,)) + sep))
       || (!(await stat(cache,)).isDirectory())) {
@@ -242,20 +281,82 @@ export async function resolveGuardCache({
     }
     return cache;
   }
-  const target = join(packageFolder, 'target',);
-  const cache = join(target, DEFAULT_CACHE_FOLDER,);
-  const runtimeSource = join(target, 'debug', 'runtime',);
-  const licensesSource = join(target, 'crate-licenses.json',);
-  if (!(await pathExists(runtimeSource,)) || !(await pathExists(licensesSource,))) {
+  /**
+   The package's own build folder.
+   */
+  const target = join(
+    packageFolder,
+    'target',
+  );
+  /**
+   The default cache folder under the build folder.
+   */
+  const cache = join(
+    target,
+    DEFAULT_CACHE_FOLDER,
+  );
+  /**
+   The prepared runtime folder the build script embeds.
+   */
+  const runtimeSource = join(
+    target,
+    'debug',
+    'runtime',
+  );
+  /**
+   The prepared crate license list the build script embeds.
+   */
+  const licensesSource = join(
+    target,
+    'crate-licenses.json',
+  );
+  /**
+   Whether the prepared runtime folder is there.
+   */
+  const runtimePresent = await pathExists(runtimeSource,);
+  /**
+   Whether the prepared crate license list is there.
+   */
+  const licensesPresent = await pathExists(licensesSource,);
+  if (!runtimePresent || !licensesPresent) {
     throw new Error(
       `The default guard cache needs ${runtimeSource} and ${licensesSource}; build //package/ide/app:runtime and //package/ide/app:notices first, or pass a cache that holds debug/runtime and crate-licenses.json`,
     );
   }
-  await mkdir(join(cache, 'debug',), { recursive: true },);
-  if (!(await pathExists(join(cache, 'debug', 'runtime',)))) {
-    await cp(runtimeSource, join(cache, 'debug', 'runtime',), { recursive: true },);
+  /**
+   The runtime folder inside the default cache.
+   */
+  const cachedRuntime = join(
+    cache,
+    'debug',
+    'runtime',
+  );
+  await mkdir(
+    join(
+      cache,
+      'debug',
+    ),
+    { recursive: true },
+  );
+  if (!(await pathExists(cachedRuntime,))) {
+    await cp(
+      runtimeSource,
+      cachedRuntime,
+      { recursive: true },
+    );
   }
-  const licenses = join(cache, 'crate-licenses.json',);
-  if (!(await pathExists(licenses,))) await cp(licensesSource, licenses,);
+  /**
+   The crate license list inside the default cache.
+   */
+  const licenses = join(
+    cache,
+    'crate-licenses.json',
+  );
+  if (!(await pathExists(licenses,))) {
+    await cp(
+      licensesSource,
+      licenses,
+    );
+  }
   return await realpath(cache,);
 }

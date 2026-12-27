@@ -61,7 +61,8 @@ if (((await stat(privateRoot))
  The cache value, defaulting to a folder under the package's target folder.
  */
 const cache = (await resolveGuardCache({
-  value: process.env.usage_cache,
+  value: process.env
+    .usage_cache ?? '',
   privateRoot,
   packageFolder: process.cwd()
 }));
@@ -69,7 +70,7 @@ const cache = (await resolveGuardCache({
  Whether the container renders through the hardware GPU or the CPU test feature.
  */
 const renderMode = guardRenderModeOf({
-  hasGraphicsCard: hostHasGraphicsCard(),
+  hasGraphicsCard: await hostHasGraphicsCard(),
   needsGraphics: true
 });
 console.log(guardRenderModeLine(renderMode));

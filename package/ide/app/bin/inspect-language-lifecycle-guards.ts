@@ -103,7 +103,8 @@ async function disposable({
  The cache value, defaulting to a folder under the package's target folder.
  */
 const cache = (await resolveGuardCache({
-  value: process.env.usage_cache,
+  value: process.env
+    .usage_cache ?? '',
   privateRoot,
   packageFolder: process.cwd()
 }));
@@ -111,7 +112,7 @@ const cache = (await resolveGuardCache({
  The render mode this script has no window test for.
  */
 const renderMode = guardRenderModeOf({
-  hasGraphicsCard: hostHasGraphicsCard(),
+  hasGraphicsCard: await hostHasGraphicsCard(),
   needsGraphics: false
 });
 console.log(guardRenderModeLine(renderMode));

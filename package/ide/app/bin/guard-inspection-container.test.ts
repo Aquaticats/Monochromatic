@@ -72,7 +72,11 @@ void test(
     assert.ok(args.includes('--device',),);
     assert.equal(args[args.indexOf('--device',) + 1], '/dev/dri',);
     assert.ok(args.includes('VK_DRIVER_FILES=/usr/share/vulkan/icd.d/radeon_icd.json',),);
-    assert.ok(!args.some(function namesCpuDriver(argument) { return argument.includes('lvp_icd',); }),);
+    assert.ok(!args.some(
+      function namesCpuDriver(argument: string) {
+        return argument.includes('lvp_icd',);
+      },
+    ),);
     assert.deepEqual(guardFeatureArguments(mode,), [],);
     assert.deepEqual(
       guardRenderArguments(mode,),
@@ -123,7 +127,11 @@ void test(
       command: ['cargo', 'test',],
     },);
     assert.ok(!args.includes('--device',),);
-    assert.ok(!args.some(function namesDriver(argument) { return argument.startsWith('VK_DRIVER_FILES=',); }),);
+    assert.ok(!args.some(
+      function namesDriver(argument: string) {
+        return argument.startsWith('VK_DRIVER_FILES=',);
+      },
+    ),);
     assert.ok(!args.includes('SLINT_EMIT_DEBUG_INFO=1',),);
   }
 );
