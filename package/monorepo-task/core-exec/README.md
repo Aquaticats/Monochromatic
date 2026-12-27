@@ -4019,6 +4019,12 @@ The source navigator's three inspections no test replaces run here too:
 `inspect.search-accessibility`,
 and include `agent-browser` and `user-namespaces` for `inspect.find-reference`,
 whose Chrome sandbox needs a user namespace.
+Measured on this workstation on 2026-12-26,
+with no build of the source navigator to wait for,
+they took 0.3 s (`inspect.layout-constraints`),
+1.9 s (`inspect.search-accessibility`),
+and 1.6 s (`inspect.find-reference`),
+beside the time the runner spends installing `agent-browser` and its Chrome.
 
 Run 52021300570 of 2026-12-26 ran all eight of that crate's runnable inspections on a hosted machine with no graphics
 card and no desktop,
