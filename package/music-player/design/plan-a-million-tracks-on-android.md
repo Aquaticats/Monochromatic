@@ -54,37 +54,37 @@ and leave out what the rest of the app holds.
 
 ### Who uses the list, and how
 
-- **By index,
-  on the main thread**:
+- By index,
+  on the main thread:
   a row on the screen,
   the playing track,
   the queue (`Queue`,
   whose order and page scope are `List<Int>`,
   about 20 bytes a number).
-- **By address,
-  on the main thread**:
+- By address,
+  on the main thread:
   `uris.indexOf` finds a track again,
   at `PlayerController` and its callers.
   It reads the whole list:
   18 to 63 ms at a million in the probe.
-- **All at once,
-  on a worker**:
+- All at once,
+  on a worker:
   `buildLibrary` and `LibraryIngest` for every scan batch,
   the sorts in each source,
   `paginate`,
   the search index's intake,
   `PeakSweep` (which builds a second `BuiltLibrary`).
-- **All at once,
-  as new objects**:
+- All at once,
+  as new objects:
   `PlayerController.libraryTracks()`,
   asked by `PlaybackService`,
   `PlayerHost` and `FolderPlaceRestore`.
-- **By address as a map key**:
+- By address as a map key:
   `TrackSignatures`,
   `TrackCacheMetadata`,
   `MusicFolderKnownLevels`.
   No address can stop being a string while these are keyed by it.
-- **By path**:
+- By path:
   pages,
   the folder rail,
   the search index,
@@ -228,22 +228,22 @@ C needs it less still.
 
 ## What 10,000 tracks notice
 
-- **A**:
+- A:
   nothing.
   Listing takes about as long as today,
   sorting and adding are as fast or faster,
   finding one track takes under 0.3 ms,
   the list takes about 1 MB instead of 6,
   and a screen of rows costs under 25 µs instead of about 2.
-- **B**:
+- B:
   by the same reasoning nothing;
   not measured.
-- **C**:
+- C:
   rows that wait for the disk,
   or placeholders.
-- **`largeHeap`**:
+- `largeHeap`:
   nothing visible.
-- **The window**:
+- The window:
   nothing on the device's own screens.
   An app using Media3's controller would see 1,000 entries of a longer queue.
 
@@ -560,14 +560,14 @@ in `Music/Five` (5,000) and `Music/Twenty` (20,000).
 
 The states:
 
-- **Chosen**:
+- Chosen:
   the folder was just chosen,
   the list is whole and the levels are being measured.
-- **At rest**:
+- At rest:
   after a restart,
   every level measured,
   half a minute or more after the folder walk and the sweep had answered.
-- **Measuring**:
+- Measuring:
   after a restart,
   about twenty seconds into the sweep of the songs still unmeasured
   (17,824 before and 19,758 after,
@@ -610,7 +610,7 @@ Outside those rows:
   that it is the names rests on reading `FolderPickerPane.kt`.
 - The media session,
   the framework and the rest hold 1.1 to 1.5 MB.
-- **The media session's queue rows were not counted.**
+- The media session's queue rows were not counted.
   "Shuffle all folders" was tapped at rest,
   but the player was asked for no rows,
   so the plan's 813 bytes a row remains the JVM probe's figure.
@@ -697,7 +697,7 @@ not build the structures by hand.
   its own 179 bytes a song,
   the second packed list (about 90) and its two addresses (400).
   It does nothing for the app at rest.
-- **13**:
+- 13:
   a test;
   it earns no bytes by itself.
 - **14**,
@@ -811,14 +811,13 @@ a million come from the test provider in
 100,000 ran twice,
 100 songs once or twice.
 
-**100,000 songs hold.**
+100,000 songs hold.
 Nothing was killed or refused memory.
 
-**A million songs do not,
-still.**
+A million songs do not,
+still.
 With all four mends on `859b787d760` the first start at 1,000,000 holds longer,
-but measuring at 256 MB runs out of memory in `SafTreeSource.scanDirectory`
-inside `CursorWrapper.moveToNext`,
+but measuring at 256 MB runs out of memory in `SafTreeSource.scanDirectory` inside `CursorWrapper.moveToNext`,
 as the table below says.
 
 ### What fails at a million, and what holds the memory
@@ -972,8 +971,7 @@ The digest is taken before the writing,
 in a pass of its own,
 because most starts find nothing changed
 and a million songs are 75 MB that must not be written for nothing.
-The reader fills packed rows directly from the stored id and path
-through `PackedTracksBuilder.addStored`,
+The reader fills packed rows directly from the stored id and path through `PackedTracksBuilder.addStored`,
 so it no longer builds each full address with `DocumentsContract`
 and takes it apart again,
 and it feeds the digest from the stored texts.
@@ -1072,8 +1070,7 @@ x86_64,
 rooted),
 not on a phone,
 with the release build of commit `859b787d760`
-(main and the fourth mend)
-and `dalvik.vm.heapgrowthlimit` 256m read back.
+(main and the fourth mend) and `dalvik.vm.heapgrowthlimit` 256m read back.
 All sizes are invented songs from the test provider,
 no files on storage.
 One cold run at 1,000,000 was made;
@@ -1136,7 +1133,7 @@ about two seconds.
 
 ## Open
 
-- **Nothing was counted on a phone.**
+- Nothing was counted on a phone.
   The counts are a computer's JVM;
   Android's runtime lays objects out differently.
   Count on a device after step 13.
@@ -1144,7 +1141,7 @@ about two seconds.
 - **A rescan** of a folder as it was changes the one list and builds no second one.
   A list of other songs does stand beside the first until it takes its place:
   two at a million are about 187 MB of 256.
-- **Not counted**:
+- Not counted:
   the analysis sweep's ledger,
   the temporary sets of a rescan,
   names longer than the invented ones (their UTF-8 bytes add one for one).
@@ -1174,8 +1171,7 @@ rooted),
 `dalvik.vm.heapgrowthlimit` 256m read back.
 Invented-library provider only (a million and 1,000 songs).
 Main app (today's main) for 100,000 and 100 songs;
-trial app (branch `perf/music-player-android-app-the-visible-measuring-walks-no-second-list`)
-for the million.
+trial app (branch `perf/music-player-android-app-the-visible-measuring-walks-no-second-list`) for the million.
 Figures from round 1 (first start,
 kept list,
 measuring,
@@ -1198,11 +1194,9 @@ Raw records are in the scratch keep/ of the two runs.
 - Kept list:
   not written;
   no `no_backup/music-folder-lists` folder at any point.
-  The folder held its facts file and the
-  private cache generation existed with only a salt;
+  The folder held its facts file and the private cache generation existed with only a salt;
   the log has no line from the kept-list writer.
-  In source the write
-  returns false silently when the seal answers null,
+  In source the write returns false silently when the seal answers null,
   and the folder directory is made only after the first seal.
 - Measuring from the held list:
   no second folder walk.
@@ -1226,8 +1220,7 @@ Raw records are in the scratch keep/ of the two runs.
   three `peak-sweep-fg` threads.
   With the player in front 57,
   58 and 58 ticks per 3 s;
-  with Settings
-  in front 17,
+  with Settings in front 17,
   17 and 18 (52 together,
   against 57 for one thread alone:
   one worker's share,
@@ -1244,8 +1237,7 @@ Raw records are in the scratch keep/ of the two runs.
   100 songs whole 7.4 s (0.5 s by the log),
   Java 5.5 / 10.6 MB,
   native 19.1 MB.
-  Restart re-walked
-  the folder in both (no kept list).
+  Restart re-walked the folder in both (no kept list).
 
 ### Round 2: the measuring to its death and back, trial app, 1,000,000 songs
 
@@ -1256,14 +1248,12 @@ Raw records are in the scratch keep/ of the two runs.
 - The first write of the facts file came at 18:31 as `...-library-facts-pending` (166 bytes);
   memory kept climbing to the OOM,
   so the levels waiting for their write stayed in the heap.
-  The pending file was taken in
-  at the next start (`...-library-facts-current` rewritten 18:46).
+  The pending file was taken in at the next start (`...-library-facts-current` rewritten 18:46).
 - Restart after the crash:
   walked the folder again (232.9 s,
   `fromFile=false`),
   Java 191.5 / 249.0 MB;
-  measuring said
-  `starting fresh=880806 of 1000000`:
+  measuring said `starting fresh=880806 of 1000000`:
   19,194 levels kept out of 285,561 measured.
 - Killed with `kill -9` while measuring at 18:48:07 (18,585 measured in that pass):
   restart walked again (231.7 s),
@@ -1317,8 +1307,7 @@ next measuring 31 and 99 frames (not 517
 and 1,650),
 a song in the list measuring 31 frames (not 517),
 a letter measuring 30 frames (not 500),
-next paused 38
-frames (not 633),
+next paused 38 frames (not 633),
 a letter paused 50 frames (not 834).
 
 At a million songs,
@@ -1373,8 +1362,7 @@ not seen:
 the same playback start for a song in the list;
 `layOutNames` (`FolderNameRowsState.kt:98`) for a letter in the pane;
 `pickNextShuffle` (`core/Queue.kt:1206`) for Shuffle.
-No mapping file of the trial build was kept and no build could run
-here,
+No mapping file of the trial build was kept and no build could run here,
 so the app's shortened names stay unresolved.
 Round 4 tested the other cause that log held.
 
@@ -1460,27 +1448,24 @@ straight afterwards:
 What the experiment shows:
 with the limit doubled to 512m the same taps on the same million-song library stayed at
 16 to 150 ms p99 (one Next at 1,250 ms) and the main thread never waited for the collector;
-at 256m the wait lines and the
-long frames are those of round 3.
+at 256m the wait lines and the long frames are those of round 3.
 So most of the half-to-one-second stalls at 256m are the main thread waiting for the
 collector when the heap is near its limit,
 not work that scales with the million rows alone.
-The source work named in
-round 3 is still what the taps do,
+The source work named in round 3 is still what the taps do,
 but the wait on the collector is what a person feels.
 
 ### What is wrong today, and what already has a job
 
-- **Out of memory while measuring,
-  and levels lost on death or kill**:
+- Out of memory while measuring,
+  and levels lost on death or kill:
   measuring at a million songs runs the heap to the
   256 MB growth limit in about 21 minutes (285,561 of 900,000 measured) and dies;
-  after a death or a kill only about 19,194
-  levels come back because the ledger is flushed rarely,
+  after a death or a kill only about 19,194 levels come back because the ledger is flushed rarely,
   so each start loses nearly all progress.
   Job:
   branch `perf/music-player-levels-that-wait-for-their-write-are-bounded`.
-- **The folder is walked anew at every start**:
+- The folder is walked anew at every start:
   no kept list is written at a million songs,
   so every start and every
   crash re-walks the folder for about 233 s (the kept list is not written because the seal answers null while the private
@@ -1488,11 +1473,10 @@ but the wait on the collector is what a person feels.
   and the folder directory is made only after a first seal).
   Job:
   branch `fix/music-player-android-app-the-kept-list-is-written-while-the-private-cache-sleeps`.
-- **Main-thread stalls on every tap at a million songs at 256m**:
+- Main-thread stalls on every tap at a million songs at 256m:
   0.5 to 1.15 s against 32 to 101 ms at 1,000 songs;
   at 512m the same taps stay at 16 to 150 ms with no collector wait on the main thread,
-  so most of the stall is the main
-  thread waiting for the collector near the heap limit.
+  so most of the stall is the main thread waiting for the collector near the heap limit.
   No job yet;
   not mended in this round.
 
@@ -1503,50 +1487,39 @@ unapproved,
 non-final;
 no owner acceptance is cited beyond the brief.
 Source:
-this worktree's
-change on branch `fix/music-player-android-app-a-million-songs-are-read-back-once-after-a-restart`,
-read from source and
-measured on a rented Beam machine (8 vCPUs,
-24 GiB) running Gradle's Robolectric unit tests with the existing 3 GiB
-test heap and serial collector.
+this worktree's change on branch `fix/music-player-android-app-a-million-songs-are-read-back-once-after-a-restart`,
+read from source and measured on a rented Beam machine (8 vCPUs,
+24 GiB) running Gradle's Robolectric unit tests with the existing 3 GiB test heap and serial collector.
 
 - `MusicFolderHeldListFiles.read(folder)` is one shared read per folder for the start:
-  the first asker reads the file
-  piece by piece and a second asker waits on the same read;
+  the first asker reads the file piece by piece and a second asker waits on the same read;
   both get the same `HeldList`;
-  a list already in memory
-  answers without opening the kept file.
+  a list already in memory answers without opening the kept file.
   `write`,
   `deleteClear` and `keepOnly` drop the remembered read.
 - `MusicFolderHeldListFiles.stamp(folder)` reads the same pieces and returns the file's digest and sealing without
   building a `PackedTracks`;
   `MusicFolderOwner.hold` compares a new walk with that stamp when memory has none,
-  so a
-  walk compared with the old list reads the file piece by piece and holds no second list.
+  so a walk compared with the old list reads the file piece by piece and holds no second list.
 - `MusicFolderKnownLevels.listHeld()` returns the adopted list at once (`adopted`),
   before its address index is built.
   `MusicFolderOwner.use` uses a list already in memory for the folder instead of the kept file.
 - For a provider whose ids are no paths,
-  `readAnswers` waits for that one kept-list read before taking the opening's
-  runs;
+  `readAnswers` waits for that one kept-list read before taking the opening's runs;
   `OpeningRead` fills the file's facts into the installed rows and,
   on a differing song,
   continues from the
   installed rows with `PackedTracksBuilder.continueFrom` and `mergedOrder` instead of copying every matched row.
   `MusicFolderKnownLevels.takeColumns` makes the installed rows the columns for those levels.
 - `FactsInRows` answers `isEmpty` and `get` from the rows without building the map,
-  and `fillInto` writes the file's
-  facts into a kept list's rows in place;
-  `rowsOfFileList` and `rowsOfFileListWithMissing` use it and build no
-  second list or facts map.
+  and `fillInto` writes the file's facts into a kept list's rows in place;
+  `rowsOfFileList` and `rowsOfFileListWithMissing` use it and build no second list or facts map.
 - `PreparedSweep.prepareSweep` waits for `MusicFolderProcessOwner.heldRowsOf` (the same kept-list read) when
   `heldSweepList` has none yet,
-  so the measuring service starting after or during the start uses the same rows and
-  walks no folder.
+  so the measuring service starting after or during the start uses the same rows and walks no folder.
 
 Measured by `RestartFromKeptListHeapTest` at 1,000,000 invented opaque-provider songs,
-in bytes a song over the test's
-empty heap (the test's ceilings are `FolderStartHeapTest`'s provider ceilings,
+in bytes a song over the test's empty heap (the test's ceilings are `FolderStartHeapTest`'s provider ceilings,
 165 resting and 170 peak):
 
 - Start from the kept list,
@@ -1557,26 +1530,21 @@ empty heap (the test's ceilings are `FolderStartHeapTest`'s provider ceilings,
   first list **125** MB.
   256 MB - 125 MB = **136 MB left** for pages and pictures and the
   rest of the app (the plan's Android dumps held Compose 3.3 to 7.8 MB at 5,000 to 20,000 songs,
-  the open folder pane
-  1.4 to 1.7 MB at 8,400 folders,
+  the open folder pane 1.4 to 1.7 MB at 8,400 folders,
   the media session and framework 1.1 to 1.5 MB).
-  The opening took 1,954 runs of 512
-  rows;
+  The opening took 1,954 runs of 512 rows;
   every sampled stretch (200,
   700,
   1,200,
-  1,700 and all runs) stayed at 125 bytes a song and the settled state
-  was 117.
+  1,700 and all runs) stayed at 125 bytes a song and the settled state was 117.
 - A rescan that finds one new song at a million:
   first list 117,
   the walk held 132,
-  the new list built beside the old
-  132,
+  the new list built beside the old 132,
   rescanned resting **140** peak **140** MB,
   **122 MB left**.
   The walk kept only its new row,
-  the written kept
-  list is compared with the in-memory digest (no stamp call),
+  the written kept list is compared with the in-memory digest (no stamp call),
   and the installed list shares the row blocks.
 - An unchanged walk after a new start whose list was already in memory:
   `MusicFolderHeldListFiles.stamp` called once,
@@ -1670,8 +1638,7 @@ Seen in the same trial and not good yet:
   against 0.27 s on the first start.
   The main thread stood for 1.5 s of it (89 frames) between the tap's row and the start of the song,
   which was already in memory.
-  Its cause was `PlayerController.shownIndex()` asking `uris.indexOf(loadedUri)` for
-  `PackedTracks.positionOfUri`,
+  Its cause was `PlayerController.shownIndex()` asking `uris.indexOf(loadedUri)` for `PackedTracks.positionOfUri`,
   which tried the path search and then compared every row for a numbered provider,
   about four walks over all rows on the main thread for one tap,
   and the lookup of the opening song in `refresh` did the same.
@@ -1712,8 +1679,7 @@ Nothing ran out of memory and nothing crashed.
   On a Pixel 6 with an ordinary library it is about 0.85 s.
   Why it still comes long after the app holds all rows is not known.
 - The folder is read to its end after 242 s to 248 s,
-  the measuring service is asked for about 9 s after that (38 s before)
-  and begins about 5.5 s later (61 s before).
+  the measuring service is asked for about 9 s after that (38 s before) and begins about 5.5 s later (61 s before).
 - A tapped song sounds after 204 ms to 222 ms while songs are measured,
   and after 83 ms to 244 ms while the folder is looked through at the same time (4.3 s before).
   No frame was late after any of those taps (89 frames before).

@@ -698,8 +698,7 @@ neither has been tried here.
 ### Proactive background refresh of standby accounts
 
 Rejected by Q32 in favor of lazy refresh:
-about 200
-token rotations a day across eight accounts to save one round trip during a failure that is already waiting.
+about 200 token rotations a day across eight accounts to save one round trip during a failure that is already waiting.
 
 ### Warm-up inference requests
 

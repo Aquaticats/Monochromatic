@@ -257,8 +257,7 @@ The pieces:
   a repository root holding `forbidden-strings.append.txt` makes the scanner
   load that shared appendix and the optional `forbidden-strings.append.local.txt`,
   resolved against the repository root;
-  a clean clone therefore scans with the shared one alone and no environment
-  variable is needed.
+  a clean clone therefore scans with the shared one alone and no environment variable is needed.
   No file is generated from them.
 - A compiled runtime artifact lives under the current user's native cache root,
   partitioned by scanner version,
@@ -288,8 +287,7 @@ The rules list is resolved in this order:
 then `FORBIDDEN_STRINGS_RULES` environment variable,
 then the implicit default:
 when the repository root holds `forbidden-strings.append.txt`,
-the scanner loads that shared appendix plus the optional
-`forbidden-strings.append.local.txt`,
+the scanner loads that shared appendix plus the optional `forbidden-strings.append.local.txt`,
 resolved against the repository root;
 otherwise it loads `forbidden-strings.local.txt` at the repository root
 (or in the current working directory outside a Git repository).
@@ -396,8 +394,7 @@ path  := one or more characters, none of them ","
 - A value with no `,` and no trailing `?` is one required entry equal to the whole value,
   which is exactly what it meant before lists existed.
   The only values whose meaning changed are those containing a `,` or ending in `?`.
-- Relative entries resolve against the repository root when the process runs
-  inside a Git repository,
+- Relative entries resolve against the repository root when the process runs inside a Git repository,
   and against the working directory otherwise.
   Absolute entries are used as written.
   The implicit appendix list resolves its paths against the repository root,
@@ -480,8 +477,7 @@ With `--builtin-rules`:
 - When no rules file resolves at all
   (no `--rules`,
    no env var,
-   and no `forbidden-strings.local.txt` at the repository root or in the working
-   directory outside a repository),
+   and no `forbidden-strings.local.txt` at the repository root or in the working directory outside a repository),
   the baseline alone is the ruleset;
    passing the flag is itself the configuration.
 - An explicitly named missing file
@@ -498,8 +494,7 @@ forbidden-strings --builtin-rules --rules ./rules.txt --all
 ```
 
 `--all` and positional files are mutually exclusive:
-passing both exits 2 with a usage error instead of silently dropping the
-positional list.
+passing both exits 2 with a usage error instead of silently dropping the positional list.
 
 ## Rule file format
 
@@ -1112,8 +1107,7 @@ instead of scanning a name that names no file.
 ## Walker behaviour
 
 - `--all` semantics.
-  Walks the working tree from the repository root when the process runs inside a
-  repository,
+  Walks the working tree from the repository root when the process runs inside a repository,
   and from the working directory otherwise,
   via `ignore::WalkBuilder` in `src/walk.rs`:
   `.hidden(false)` (dotfiles like `.github/`,
@@ -1166,8 +1160,7 @@ instead of scanning a name that names no file.
    so secrets there fire;
    the tail past 8 KiB is skipped.
    Constant `BIN_PROBE_SIZE` in `src/lib.rs`.
-  A NUL-free file larger than the probe is streamed through `src/streaming_file_scan.rs`
-  in chunks of complete lines,
+  A NUL-free file larger than the probe is streamed through `src/streaming_file_scan.rs` in chunks of complete lines,
   so a multi-gigabyte text file does not stay whole in one worker's memory;
   line numbers remain file-wide.
 - Self-skip set.

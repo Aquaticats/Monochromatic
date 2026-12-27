@@ -8,8 +8,7 @@
 //!     The service creates these tables at start,
 //!     and every `aw journal` subcommand enters through `command` here;
 //!     the actual rule storage,
-//!     post import and journalctl child handling live
-//!     in the sibling modules so each stays small.
+//!     post import and journalctl child handling live in the sibling modules so each stays small.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,14 +21,11 @@
 /// the single-row priority parser,
 ///     and `Journal`,
 /// the service's map of running followers;
-/// this declaration
-///     makes that file part of the crate.
+/// this declaration makes that file part of the crate.
 /// Why:
 ///     The service loop calls `Journal::tick`,
-/// while this file only dispatches
-///     CLI subcommands,
-/// so the follower code lives beside the rules instead of
-///     here.
+/// while this file only dispatches CLI subcommands,
+/// so the follower code lives beside the rules instead of here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -39,12 +35,10 @@ mod import;
 /// Import the local journal reader.
 /// What:
 ///     The `reader` submodule builds journalctl commands,
-/// runs one-off page
-///     reads and owns the nonblocking follower process.
+/// runs one-off page reads and owns the nonblocking follower process.
 /// Why:
 ///     `preview` and `show` are answered here by calling into that reader,
-/// and
-///     the service's import tick drives its followers.
+/// and the service's import tick drives its followers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -54,13 +48,11 @@ mod reader;
 /// Import the saved journal rule model.
 /// What:
 ///     The `rules` submodule parses unit selectors,
-/// reads and resolves saved
-///     rules and formats their status.
+/// reads and resolves saved rules and formats their status.
 /// Why:
 ///     This file's `command` dispatches `add`,
 /// `route`,
-/// `remove` and `status`
-///     through those rule functions.
+/// `remove` and `status` through those rule functions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -70,8 +62,7 @@ mod rules;
 /// The controls of the journal feature,
 /// compiled only for a test run.
 /// What:
-///     The `tests` submodule is the sidecar file `journal/tests.rs` holding the
-///     journal's fictional-journalctl tests.
+///     The `tests` submodule is the sidecar file `journal/tests.rs` holding the journal's fictional-journalctl tests.
 /// Why:
 ///     Unit tests stay out of production modules and load only under `cfg(test)`.
 ///
@@ -85,13 +76,10 @@ mod tests;
 /// Re-export the service's journal follower set.
 /// What:
 ///     `pub use` exposes `import::Journal` at `journal::Journal`,
-/// so callers
-///     outside this module keep naming `journal::Journal` instead of the
-///     internal submodule path.
+/// so callers outside this module keep naming `journal::Journal` instead of the internal submodule path.
 /// Why:
 ///     The service creates and ticks `journal::Journal`,
-/// and moving its code
-///     into `journal/import.rs` must not change that public path.
+/// and moving its code into `journal/import.rs` must not change that public path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -102,12 +90,9 @@ pub use import::Journal;
 /// Import the wall clock source.
 /// What:
 ///     `SystemTime` is Rust's clock reading of the current wall time,
-/// and
-///     `UNIX_EPOCH` is the reference point 1970-01-01T00:00:00Z it can be
-///     measured from.
+/// and `UNIX_EPOCH` is the reference point 1970-01-01T00:00:00Z it can be measured from.
 /// Why:
-///     New journal rules record the current time in microseconds as the floor
-///     of entries they will import.
+///     New journal rules record the current time in microseconds as the floor of entries they will import.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -118,8 +103,7 @@ use std::time::SystemTime;
 /// What:
 ///     `UNIX_EPOCH` is the `SystemTime` value for 1970-01-01T00:00:00Z.
 /// Why:
-///     Subtracting it from the current time gives microseconds since 1970 for
-///     the `since_us` column.
+///     Subtracting it from the current time gives microseconds since 1970 for the `since_us` column.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -129,11 +113,9 @@ use std::time::UNIX_EPOCH;
 
 /// Import the error-context helper.
 /// What:
-///     `Context` is the `anyhow` trait whose `context` method adds a plain
-///     message to an error from a lower call.
+///     `Context` is the `anyhow` trait whose `context` method adds a plain message to an error from a lower call.
 /// Why:
-///     `command` must explain a missing or non-numeric post ID when `show` is
-///     given one,
+///     `command` must explain a missing or non-numeric post ID when `show` is given one,
 /// instead of exposing a bare parse error.
 ///
 /// In TS you'd write (pseudocode):
@@ -157,11 +139,9 @@ use anyhow::Result;
 /// Import the early-error macro.
 /// What:
 ///     `bail!(message)` returns a fresh error from the current function,
-/// like
-///     `throw new Error(message)`.
+/// like `throw new Error(message)`.
 /// Why:
-///     Unknown journal subcommands and malformed `route` targets must stop the
-///     command with a message.
+///     Unknown journal subcommands and malformed `route` targets must stop the command with a message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -170,12 +150,10 @@ use anyhow::Result;
 use anyhow::bail;
 /// Import the condition-check macro.
 /// What:
-///     `ensure!(condition, message)` returns an error when the condition is
-///     false,
+///     `ensure!(condition, message)` returns an error when the condition is false,
 /// like `if (!condition) throw new Error(message)`.
 /// Why:
-///     `add` refuses a duplicate rule and `route` refuses a target that is not
-///     a valid `@family` or `@name`.
+///     `add` refuses a duplicate rule and `route` refuses a target that is not a valid `@family` or `@name`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -197,8 +175,7 @@ use anyhow::ensure;
 use rules::Unit;
 /// Import the rule resolver.
 /// What:
-///     `resolve` finds the one saved journal rule named by a short or exact
-///     unit selector.
+///     `resolve` finds the one saved journal rule named by a short or exact unit selector.
 /// Why:
 ///     `route`,
 /// `remove` and the tests need one rule from that selector.
@@ -210,8 +187,7 @@ use rules::Unit;
 use rules::resolve;
 /// Import the rule argument parser.
 /// What:
-///     `selection` parses one unit selector and one `--priority=LEVEL` argument
-///     into a `Unit` and a priority index.
+///     `selection` parses one unit selector and one `--priority=LEVEL` argument into a `Unit` and a priority index.
 /// Why:
 ///     `add` and `preview` share the same argument validation through it.
 ///
@@ -222,8 +198,7 @@ use rules::resolve;
 use rules::selection;
 /// Import the rule status formatter.
 /// What:
-///     `status` formats every saved journal rule as the lines `aw journal
-///     status` prints.
+///     `status` formats every saved journal rule as the lines `aw journal status` prints.
 /// Why:
 ///     `command` returns that text after status,
 /// add,
@@ -239,8 +214,7 @@ use rules::status;
 ///     `Connection` is `rusqlite`'s open handle to the wall's SQLite database;
 ///     `rusqlite` is the crate wrapping SQLite for Rust.
 /// Why:
-///     `init` creates the journal tables and `command` reads and changes rules
-///     through this handle.
+///     `init` creates the journal tables and `command` reads and changes rules through this handle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -250,11 +224,9 @@ use rusqlite::Connection;
 /// Import the optional-query-row helper.
 /// What:
 ///     `OptionalExtension` adds `.optional()` to a query result,
-/// turning a
-///     missing row into `None` instead of an error.
+/// turning a missing row into `None` instead of an error.
 /// Why:
-///     `aw journal show` must distinguish "no journal entry for that post ID"
-///     from a database error.
+///     `aw journal show` must distinguish "no journal entry for that post ID" from a database error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -263,14 +235,12 @@ use rusqlite::Connection;
 use rusqlite::OptionalExtension;
 /// Import the SQL-parameter helper.
 /// What:
-///     `params!` packs several Rust values into the positional `?` bindings of
-///     one SQL statement.
+///     `params!` packs several Rust values into the positional `?` bindings of one SQL statement.
 /// Why:
 ///     `add`,
 /// `route` and `show` bind names,
 /// booleans,
-/// priority numbers and
-///     post IDs without building SQL text from them.
+/// priority numbers and post IDs without building SQL text from them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -281,8 +251,7 @@ use rusqlite::params;
 /// What:
 ///     Creates the journal feature's two SQLite tables when they do not exist:
 ///     `journal_sources` for saved rules and their cursor state,
-///     and
-///     `journal_lookup` mapping each saved post to the unit and cursor it came
+///     and `journal_lookup` mapping each saved post to the unit and cursor it came
 ///     from so the same entry is not posted twice.
 /// Why:
 ///     The service calls this at startup beside `store::init`,
@@ -321,8 +290,7 @@ pub fn init(db: &Connection) -> Result<()> {
 ///     before comparing with a stored timestamp.
 /// Why:
 ///     A new rule starts importing from the moment it is added,
-///     and a new
-///     follower marks that moment as `live_since` so older entries stay quiet.
+///     and a new follower marks that moment as `live_since` so older entries stay quiet.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -344,8 +312,7 @@ fn now_us() -> Result<i64> {
 ///     `remove` deletes a rule,
 ///     and `show POST_ID` reads the original entry for a saved journal post.
 /// Why:
-///     The service dispatches every `Action::Journal` through this one entry
-///     point,
+///     The service dispatches every `Action::Journal` through this one entry point,
 ///     and preview/show run on a separate connection in a worker thread.
 ///
 /// In TS you'd write (pseudocode):

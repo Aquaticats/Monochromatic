@@ -1,6 +1,5 @@
 //! The journal is fictional throughout.
-//! A local printf stands in for the
-//! journalctl child and only the in-memory SQLite database receives posts.
+//! A local printf stands in for the journalctl child and only the in-memory SQLite database receives posts.
 //!
 //! What:
 //!     The journal feature's unit tests,
@@ -8,8 +7,7 @@
 //! Why:
 //!     They exercise rule parsing,
 //!     cursor deduplication,
-//!     gap recovery and the
-//!     live follower against an in-memory database and a fake journalctl.
+//!     gap recovery and the live follower against an in-memory database and a fake journalctl.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -18,12 +16,10 @@
 
 /// Import the child process builder for the fake journalctl.
 /// What:
-///     `Command` builds the small local program (`printf` or `false`) that
-///     stands in for journalctl in these tests.
+///     `Command` builds the small local program (`printf` or `false`) that stands in for journalctl in these tests.
 /// Why:
 ///     The reader tests need a child that writes one JSON row and exits,
-/// or
-///     one that exits with failure,
+/// or one that exits with failure,
 /// without touching the real journal.
 ///
 /// In TS you'd write (pseudocode):
@@ -33,8 +29,7 @@
 use std::process::Command;
 /// Import the slice helper.
 /// What:
-///     `slice::from_ref` borrows one value as a one-element slice without
-///     cloning it.
+///     `slice::from_ref` borrows one value as a one-element slice without cloning it.
 /// Why:
 ///     The tests pass a single journal row to functions taking a batch slice.
 ///
@@ -58,8 +53,7 @@ use std::time::Instant;
 
 /// Import the JSON value type.
 /// What:
-///     `Value` is `serde_json`'s in-memory JSON tree holding one fabricated
-///     journalctl row.
+///     `Value` is `serde_json`'s in-memory JSON tree holding one fabricated journalctl row.
 /// Why:
 ///     `entry` returns a row as `Value` and the tests pass rows to `save`,
 ///     `resume` and `original`.
@@ -72,14 +66,12 @@ use serde_json::Value;
 /// Import the JSON value constructor macro.
 /// What:
 ///     `json!` builds a `serde_json::Value` from a JSON-like literal,
-/// standing
-///     in for one parsed journalctl row.
+/// standing in for one parsed journalctl row.
 /// Why:
 ///     Each test builds rows with a unit,
 /// priority,
 /// timestamp,
-/// cursor and
-///     message and modifies single fields by key.
+/// cursor and message and modifies single fields by key.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -89,13 +81,11 @@ use serde_json::json;
 
 /// Import the importer's row-saving function.
 /// What:
-///     `save` writes a batch of journal rows into posts and advances the
-///     rule's cursor in one transaction.
+///     `save` writes a batch of journal rows into posts and advances the rule's cursor in one transaction.
 /// Why:
 ///     The tests call it to check filtering,
 /// deduplication,
-/// rollback and fake
-///     follower delivery into the database.
+/// rollback and fake follower delivery into the database.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -116,8 +106,7 @@ use super::reader::Follower;
 /// Import the journalctl query mode enum.
 /// What:
 ///     `Query` chooses between checking a saved cursor,
-/// recovering after a
-///     gap and following live.
+/// recovering after a gap and following live.
 /// Why:
 ///     The tests build commands for checking and resuming through it.
 ///
@@ -141,8 +130,7 @@ use super::rules::Source;
 /// What:
 ///     `US_PER_SECOND` is the number of microseconds in one second.
 /// Why:
-///     The tests compute a timestamp one second after the rule's `since_us`
-///     to check live routing.
+///     The tests compute a timestamp one second after the rule's `since_us` to check live routing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -170,8 +158,7 @@ use super::*;
 /// What:
 ///     The exact user-service selector used by the tests.
 ///     `&str` borrows the literal without owning a copy,
-///     matching the argument
-///     type of `command`.
+///     matching the argument type of `command`.
 /// Why:
 ///     Several tests add,
 ///     resolve or route the same `workshop.service` rule.
@@ -195,8 +182,7 @@ const PRIORITY: &str = "--priority=err";
 /// What:
 ///     Calls `command` with string arguments and returns its text answer.
 /// Why:
-///     The tests write CLI arguments as `&str` literals while `command` takes
-///     owned `String`s from the CLI parser.
+///     The tests write CLI arguments as `&str` literals while `command` takes owned `String`s from the CLI parser.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -212,8 +198,7 @@ fn run(
 
 /// What:
 ///     Opens a fresh in-memory SQLite database with foreign keys,
-///     the wall
-///     schema and the journal schema initialized.
+///     the wall schema and the journal schema initialized.
 /// Why:
 ///     Each test needs an empty wall with both table sets and working cascades.
 ///
@@ -251,8 +236,7 @@ fn configured() -> Result<(Connection, Source)> {
 ///     its user unit name,
 ///     priority,
 ///     timestamp equal to `since_us`,
-///     a literal
-///     message,
+///     a literal message,
 ///     and the cursor under test.
 /// Why:
 ///     Tests need a matching row that `save`,
@@ -276,12 +260,10 @@ fn entry(
 }
 
 /// What:
-///     Builds a `printf` command that prints one row's JSON followed by a
-///     newline,
+///     Builds a `printf` command that prints one row's JSON followed by a newline,
 ///     standing in for journalctl.
 /// Why:
-///     The reader's page and follower functions only invoke a child and parse
-///     its JSON stdout,
+///     The reader's page and follower functions only invoke a child and parse its JSON stdout,
 ///     so a local `printf` exercises the same code.
 ///
 /// In TS you'd write (pseudocode):
@@ -296,15 +278,11 @@ fn fake_journalctl(row: &Value) -> Command {
 
 /// What:
 ///     Checks that a fresh journal has no rules,
-///     that invalid service
-///     selectors and priorities are refused,
+///     that invalid service selectors and priorities are refused,
 ///     and that adding,
-///     routing and
-///     removing one rule works while entries older than the live point stay
-///     unrouted.
+///     routing and removing one rule works while entries older than the live point stay unrouted.
 /// Why:
-///     These are the user-visible validation and configuration paths of
-///     `aw journal`.
+///     These are the user-visible validation and configuration paths of `aw journal`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -348,11 +326,9 @@ fn rules_start_empty_and_require_a_concrete_service_and_priority() -> Result<()>
 ///     a lower priority or
 ///     before `since_us`,
 ///     posts a repeated cursor only once,
-///     advances the saved
-///     cursor and that deleting posts also clears the cursor lookup rows.
+///     advances the saved cursor and that deleting posts also clears the cursor lookup rows.
 /// Why:
-///     These filters and cursor deduplication are what keep imported summaries
-///     to exactly the selected entries.
+///     These filters and cursor deduplication are what keep imported summaries to exactly the selected entries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -390,10 +366,8 @@ fn summaries_filter_by_service_and_priority_and_deduplicate_by_cursor() -> Resul
 
 /// What:
 ///     Checks that when updating the rule's cursor fails,
-///     the transaction rolls
-///     back both the new post and its lookup row,
-///     and that a later retry saves
-///     both.
+///     the transaction rolls back both the new post and its lookup row,
+///     and that a later retry saves both.
 /// Why:
 ///     A failed bookmark must not leave a post that would be inserted twice.
 ///
@@ -425,8 +399,7 @@ fn failed_bookmark_write_rolls_back_the_post_and_its_lookup() -> Result<()> {
 ///     Returns the argument list of the journalctl command a follower would run
 ///     for `source` and `query`.
 /// Why:
-///     Tests inspect the flags journalctl receives without starting a real
-///     journalctl.
+///     Tests inspect the flags journalctl receives without starting a real journalctl.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -445,15 +418,11 @@ fn flags(
 
 /// What:
 ///     Checks that a saved cursor is checked with `--cursor=old`,
-///     that a still
-///     matching cursor follows from it with the unit and priority flags and no
-///     `MESSAGE` field,
+///     that a still matching cursor follows from it with the unit and priority flags and no `MESSAGE` field,
 ///     and that a different cursor records a gap,
-///     clears the
-///     saved cursor,
+///     clears the saved cursor,
 ///     follows from `--since=@...`,
-///     and refuses to show a
-///     neighboring entry.
+///     and refuses to show a neighboring entry.
 /// Why:
 ///     This is the expired-bookmark recovery path and the rule that a summary
 ///     must not present another entry as the original.
@@ -502,15 +471,11 @@ fn expired_bookmark_records_a_gap_and_cannot_show_a_neighbor() -> Result<()> {
 }
 
 /// What:
-///     Checks that a fake `printf` journalctl delivers its JSON row through
-///     `read_page`,
+///     Checks that a fake `printf` journalctl delivers its JSON row through `read_page`,
 ///     that a failing child makes `read_page` fail,
-///     and that a
-///     spawned `Follower` delivers the row to `save` and advances the rule's
-///     cursor.
+///     and that a spawned `Follower` delivers the row to `save` and advances the rule's cursor.
 /// Why:
-///     It exercises the real child-process pipe and follower poll path without
-///     the host journal.
+///     It exercises the real child-process pipe and follower poll path without the host journal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

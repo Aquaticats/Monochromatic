@@ -14,11 +14,9 @@
 
 /// Import the query mode that decides how a follower starts journalctl.
 /// What:
-///     `Query` is the enum from the sibling `reader` module with the three
-///     journalctl modes:
+///     `Query` is the enum from the sibling `reader` module with the three journalctl modes:
 /// `Check` verifies a saved cursor,
-/// `Recover` starts
-///     again after a gap and `Follow` follows live entries.
+/// `Recover` starts again after a gap and `Follow` follows live entries.
 /// Why:
 ///     `Source::resume` returns `Follow` when the cursor is still valid and
 ///     `Recover` when the saved history cannot be continued.
@@ -30,21 +28,17 @@
 use super::reader::Query;
 /// Import the four ways this file reports a failure or a missing value.
 /// What:
-///     `anyhow` is the error-handling crate this crate uses for every fallible
-///     operation;
+///     `anyhow` is the error-handling crate this crate uses for every fallible operation;
 /// it replaces `throw` with a returned `Result` value.
 ///     `Context` attaches a plain message to an error from a lower call.
 ///     `Result` is the success-or-error return type,
-/// with `anyhow::Error`
-///     already in its error slot.
+/// with `anyhow::Error` already in its error slot.
 ///     `bail!` returns a fresh error early from the current function.
 ///     `ensure!` returns an error when a condition is false,
 /// like an `if (!x) throw`.
 /// Why:
-///     Rule parsing and database reads must tell the person which unit or
-///     priority was refused and why,
-/// without every helper defining its own
-///     error type.
+///     Rule parsing and database reads must tell the person which unit or priority was refused and why,
+/// without every helper defining its own error type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -56,8 +50,7 @@ use anyhow::Context;
 /// Import the success-or-error return type.
 /// What:
 ///     `Result<T>` here is `anyhow::Result<T>`,
-/// which means either a `T` or an
-///     `anyhow::Error`.
+/// which means either a `T` or an `anyhow::Error`.
 /// Why:
 ///     Every rule function returns this one result type so callers can use `?`.
 ///
@@ -68,12 +61,10 @@ use anyhow::Context;
 use anyhow::Result;
 /// Import the early-error macro.
 /// What:
-///     `bail!(message)` stops the current function and returns the formatted
-///     message as an error;
+///     `bail!(message)` stops the current function and returns the formatted message as an error;
 /// the macro writes `return Err(...)`.
 /// Why:
-///     Refused rule arguments have several different messages and need no
-///     shared error type.
+///     Refused rule arguments have several different messages and need no shared error type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -97,8 +88,7 @@ use anyhow::ensure;
 ///     `Connection` is `rusqlite`'s open handle to one SQLite database file;
 ///     `rusqlite` is the crate that wraps the SQLite C library for Rust.
 /// Why:
-///     Rules are read and changed in the wall's SQLite database through this
-///     handle.
+///     Rules are read and changed in the wall's SQLite database through this handle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,15 +117,12 @@ use serde_json::Value;
 ///     The syslog priority names in journalctl's numeric order:
 ///     zero is `emerg`,
 ///     seven is `debug`.
-///     `&'static str` is a borrowed slice pointing at literal text built into
-///     the binary;
+///     `&'static str` is a borrowed slice pointing at literal text built into the binary;
 ///     a `String` would own a copy this fixed table never changes.
 ///     The sibling `&[&str]` is the fixed-length slice this file indexes.
 /// Why:
-///     `--priority=err` is parsed into an index of this table and printed back
-///     from the same index,
-///     so the accepted words and the stored numbers
-///     cannot drift apart.
+///     `--priority=err` is parsed into an index of this table and printed back from the same index,
+///     so the accepted words and the stored numbers cannot drift apart.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -149,12 +136,10 @@ pub(super) const LEVELS: &[&str] = &[
 ///     `i64` is a signed 64-bit integer,
 ///     the width SQLite stores as INTEGER
 ///     and the width `__REALTIME_TIMESTAMP` parses into;
-///     `u64` would need a
-///     conversion before dividing a signed journal timestamp.
+///     `u64` would need a conversion before dividing a signed journal timestamp.
 /// Why:
 ///     journalctl prints timestamps in microseconds,
-///     while stored posts keep
-///     whole Unix seconds and `--since=@...` needs the remainder back.
+///     while stored posts keep whole Unix seconds and `--since=@...` needs the remainder back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -165,15 +150,13 @@ pub(super) const US_PER_SECOND: i64 = 1_000_000;
 /// What:
 ///     One exact systemd service selected by the user.
 ///     `name` is the service file name including `.service`;
-///     `user` is true for a `--user-unit` service and false for a system
-///     `--unit` service.
+///     `user` is true for a `--user-unit` service and false for a system `--unit` service.
 ///     `name: String` owns the formatted name because it is built at run time
 ///     and kept in the rule struct;
 ///     `&str` would borrow a temporary.
 /// Why:
 ///     The same service name can exist in the system and the user manager,
-///     so
-///     both parts must travel together to format selectors and match journal rows.
+///     so both parts must travel together to format selectors and match journal rows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -190,14 +173,12 @@ pub(super) struct Unit {
 }
 
 /// What:
-///     Reading the exact service name and scope from the CLI and from stored
-///     rows,
+///     Reading the exact service name and scope from the CLI and from stored rows,
 ///     and turning them back into journalctl selectors.
 /// Why:
 ///     Rules are entered as text,
 ///     stored as a name and a boolean,
-///     and checked
-///     against journalctl's JSON unit fields.
+///     and checked against journalctl's JSON unit fields.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -207,16 +188,14 @@ impl Unit {
     /// What:
     ///     Parses `--user-unit=NAME.service` or `--unit=NAME.service`.
     ///     The `.service` suffix is optional,
-    ///     and the stem may hold only ASCII
-    ///     letters,
+    ///     and the stem may hold only ASCII letters,
     ///     digits and `@_.:-`,
     ///     so wildcard patterns and paths are refused.
     ///     `Option` here is Rust's value-or-nothing type,
     ///     matched with `if let`.
     /// Why:
     ///     A journal rule must name one concrete service;
-    ///     accepting a glob or
-    ///     path could follow many units or something outside systemd.
+    ///     accepting a glob or path could follow many units or something outside systemd.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -245,11 +224,9 @@ impl Unit {
     }
 
     /// What:
-    ///     Formats this unit back into the CLI spelling `--user-unit=...` or
-    ///     `--unit=...`.
+    ///     Formats this unit back into the CLI spelling `--user-unit=...` or `--unit=...`.
     /// Why:
-    ///     `status` prints each rule with this spelling and `resolve` compares
-    ///     an exact argument with it.
+    ///     `status` prints each rule with this spelling and `resolve` compares an exact argument with it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -262,13 +239,11 @@ impl Unit {
 
     /// What:
     ///     Checks whether one journalctl JSON row belongs to this unit.
-    ///     System rows carry `_SYSTEMD_UNIT` and user rows carry
-    ///     `_SYSTEMD_USER_UNIT`;
+    ///     System rows carry `_SYSTEMD_UNIT` and user rows carry `_SYSTEMD_USER_UNIT`;
     ///     the matching field must equal this name.
     /// Why:
     ///     A journal query can return rows from other units,
-    ///     so each row is
-    ///     filtered against the rule before a post is made.
+    ///     so each row is filtered against the rule before a post is made.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -289,17 +264,14 @@ impl Unit {
 
 /// What:
 ///     One row of `journal_sources`,
-///     with the columns already parsed into
-///     Rust values:
+///     with the columns already parsed into Rust values:
 ///     which unit is watched,
 ///     its minimum priority,
-///     its routing
-///     targets,
+///     its routing targets,
 ///     the import time floor,
 ///     the saved cursor and any gap or error.
 /// Why:
-///     The service reads all rules every tick and needs one value carrying the
-///     whole rule so `save`,
+///     The service reads all rules every tick and needs one value carrying the whole rule so `save`,
 ///     `status` and `advance` do not query the row again.
 ///
 /// In TS you'd write (pseudocode):
@@ -311,46 +283,37 @@ impl Unit {
 /// ```
 pub(super) struct Source {
     /// The SQLite row id of this rule,
-    /// as `i64` because SQLite row ids are
-    /// signed 64-bit integers;
+    /// as `i64` because SQLite row ids are signed 64-bit integers;
     /// a `u64` would need conversion on every query.
     pub(super) id: i64,
     /// The exact service and manager scope this rule follows.
     pub(super) unit: Unit,
     /// The index into `LEVELS` of the most urgent level this rule keeps;
     /// it is `usize` because the table is indexed with it,
-    /// and `u32` would
-    /// need a cast at every lookup.
+    /// and `u32` would need a cast at every lookup.
     pub(super) priority: usize,
     /// The session targets (`@family`,
-    /// `@name`) that new matching entries are
-    /// routed to;
+    /// `@name`) that new matching entries are routed to;
     /// empty means the rule only stores entries quietly.
     pub(super) targets: Vec<String>,
-    /// The earliest entry time in microseconds since the Unix epoch that this
-    /// rule imports;
+    /// The earliest entry time in microseconds since the Unix epoch that this rule imports;
     /// earlier history is skipped.
     pub(super) since_us: i64,
     /// The last journal cursor saved for this rule,
-    /// or `None` before the first
-    /// import or after a gap cleared it.
+    /// or `None` before the first import or after a gap cleared it.
     pub(super) cursor: Option<String>,
-    /// True when the saved cursor is missing or expired and the next import
-    /// must start with a gap notice.
+    /// True when the saved cursor is missing or expired and the next import must start with a gap notice.
     pub(super) gap: bool,
     /// The last journalctl error message for this rule,
-    /// or `None` when the
-    /// last tick succeeded.
+    /// or `None` when the last tick succeeded.
     pub(super) problem: Option<String>,
 }
 
 /// What:
-///     Deciding where an entry goes and whether still following after a saved
-///     cursor is safe.
+///     Deciding where an entry goes and whether still following after a saved cursor is safe.
 /// Why:
 ///     Entries from before a follower started stay quiet,
-///     and an expired cursor
-///     must be recorded as a gap instead of silently pretending history is whole.
+///     and an expired cursor must be recorded as a gap instead of silently pretending history is whole.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -359,15 +322,13 @@ pub(super) struct Source {
 impl Source {
     /// What:
     ///     Returns the routing targets for an entry at `time`,
-    ///     but only when
-    ///     `time` is at or after `live_since`;
+    ///     but only when `time` is at or after `live_since`;
     ///     older entries get no targets.
     ///     `&[String]` is a borrowed slice of the target list,
     ///     not a copy.
     /// Why:
     ///     Entries that appear while a new follower starts up are history,
-    ///     not
-    ///     live notices,
+    ///     not live notices,
     ///     so they are stored without waking anyone.
     ///
     /// In TS you'd write (pseudocode):
@@ -390,11 +351,9 @@ impl Source {
     ///     when the first row's `__CURSOR` equals this rule's saved cursor,
     ///     follow from it;
     ///     otherwise mark the rule as having a gap,
-    ///     clear the
-    ///     cursor in SQLite and recover from the configured time.
+    ///     clear the cursor in SQLite and recover from the configured time.
     /// Why:
-    ///     journalctl can fall back to a nearby entry when the saved cursor
-    ///     expired;
+    ///     journalctl can fall back to a nearby entry when the saved cursor expired;
     ///     without comparing the returned cursor the wall would claim
     ///     the history is continuous when entries were lost.
     ///
@@ -427,10 +386,8 @@ impl Source {
 ///     and refuses a value outside that table.
 /// Why:
 ///     `status`,
-///     `resolve` and each service tick need the same complete list of
-///     rules,
-///     and a corrupt priority must be reported rather than indexing past
-///     the table.
+///     `resolve` and each service tick need the same complete list of rules,
+///     and a corrupt priority must be reported rather than indexing past the table.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -468,15 +425,13 @@ pub(super) fn sources(db: &Connection) -> Result<Vec<Source>> {
 
 /// What:
 ///     Finds the single saved rule that `selector` names,
-///     either by exact
-///     `--user-unit=...` / `--unit=...` spelling or by the bare or `.service`
+///     either by exact `--user-unit=...` / `--unit=...` spelling or by the bare or `.service`
 ///     name in the current scope.
 ///     No match and two matches are both errors.
 /// Why:
 ///     `route`,
 ///     `remove` and the tests address rules by short names,
-///     while the
-///     system and user managers can hold units with the same name.
+///     while the system and user managers can hold units with the same name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -506,15 +461,13 @@ pub(super) fn resolve(
 
 /// What:
 ///     Builds the text `aw journal status` prints:
-///     one line per rule with its
-///     selector,
+///     one line per rule with its selector,
 ///     priority and targets (or `quiet`),
 ///     followed by indented gap
 ///     and last-problem lines when present.
 /// Why:
 ///     People and the tests inspect the configured rules through this text,
-///     and
-///     a gap or repeated journalctl error must stay visible until cleared.
+///     and a gap or repeated journalctl error must stay visible until cleared.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -548,8 +501,7 @@ pub(super) fn status(db: &Connection) -> Result<String> {
 
 /// What:
 ///     Parses the two arguments of `aw journal add` and `aw journal preview`,
-///     which are one exact unit selector and one `--priority=LEVEL` in either
-///     order,
+///     which are one exact unit selector and one `--priority=LEVEL` in either order,
 ///     into the unit and the level's index in `LEVELS`.
 /// Why:
 ///     Both subcommands need the same validation of a concrete service and a

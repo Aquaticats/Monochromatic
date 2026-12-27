@@ -4,8 +4,7 @@
 //!     reading one page for `preview` and `show`,
 //!     and following a live journal through a nonblocking Unix socket pipe.
 //! Why:
-//!     Follow and bookmark verification never wait for a line on the service
-//!     thread,
+//!     Follow and bookmark verification never wait for a line on the service thread,
 //!     while the explicit local reads ask for one page at most.
 //!
 //! In TS you'd write (pseudocode):
@@ -15,14 +14,12 @@
 
 /// Import the buffered line reader.
 /// What:
-///     `BufRead` is the trait for sources that can fill and consume a byte
-///     buffer,
+///     `BufRead` is the trait for sources that can fill and consume a byte buffer,
 /// and `BufReader` wraps a reader such as `&UnixStream` so
 ///     `fill_buf` returns bytes currently available without blocking past them.
 /// Why:
 ///     The live follower reads one available buffer per tick,
-/// and `read_page`
-///     consumes exactly the bytes it has read without growing a line string.
+/// and `read_page` consumes exactly the bytes it has read without growing a line string.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -31,11 +28,9 @@
 use std::io::BufRead;
 /// Import the buffering wrapper.
 /// What:
-///     `BufReader` wraps a stream and keeps an internal byte buffer for
-///     `fill_buf` and `consume`.
+///     `BufReader` wraps a stream and keeps an internal byte buffer for `fill_buf` and `consume`.
 /// Why:
-///     Both the nonblocking follower and the bounded page reader need
-///     `fill_buf` over a `UnixStream`.
+///     Both the nonblocking follower and the bounded page reader need `fill_buf` over a `UnixStream`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -48,8 +43,7 @@ use std::io::BufReader;
 ///     when no bytes are ready yet,
 /// rather than an EOF or a real failure.
 /// Why:
-///     `Follower::poll` treats that as "no data this tick" so the service
-///     thread can serve other work.
+///     `Follower::poll` treats that as "no data this tick" so the service thread can serve other work.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -58,8 +52,7 @@ use std::io::BufReader;
 use std::io::ErrorKind;
 /// Import the owned file descriptor wrapper.
 /// What:
-///     `OwnedFd` is an owned Unix file descriptor that closes itself when
-///     dropped;
+///     `OwnedFd` is an owned Unix file descriptor that closes itself when dropped;
 /// it is the sibling of the borrowed `BorrowedFd`.
 /// Why:
 ///     `Pipe::start` turns one end of the socket pair into `Stdio` for the
@@ -73,14 +66,11 @@ use std::os::fd::OwnedFd;
 /// Import the Unix socket stream pair.
 /// What:
 ///     `UnixStream` is one end of a Unix-domain socket;
-/// `UnixStream::pair()`
-///     creates two connected ends in one process.
+/// `UnixStream::pair()` creates two connected ends in one process.
 /// Why:
 ///     journalctl writes JSON to its stdout,
 /// which is one end of this pair,
-/// and
-///     the follower or page reader reads from the other end without reading the
-///     child's stderr.
+/// and the follower or page reader reads from the other end without reading the child's stderr.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -89,8 +79,7 @@ use std::os::fd::OwnedFd;
 use std::os::unix::net::UnixStream;
 /// Import the child process handle.
 /// What:
-///     `Child` is a spawned child process whose exit status and lifetime the
-///     parent can wait on or kill.
+///     `Child` is a spawned child process whose exit status and lifetime the parent can wait on or kill.
 /// Why:
 ///     `Pipe` keeps the journalctl child so `Drop` can stop an idle reader and
 ///     `poll` can see when a checking child exited.
@@ -103,11 +92,9 @@ use std::process::Child;
 /// Import the command builder.
 /// What:
 ///     `Command` builds a program invocation with its arguments,
-/// working
-///     directory and standard streams before it is spawned.
+/// working directory and standard streams before it is spawned.
 /// Why:
-///     Every journalctl query builds its flags from the rule's unit and query
-///     mode through this builder.
+///     Every journalctl query builds its flags from the rule's unit and query mode through this builder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -122,8 +109,7 @@ use std::process::Command;
 /// an inherited stream or a descriptor from this process.
 /// Why:
 ///     journalctl needs no input and its stderr is discarded,
-/// while stdout is
-///     redirected into the socket pair.
+/// while stdout is redirected into the socket pair.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -133,12 +119,10 @@ use std::process::Stdio;
 /// Import the duration and monotonic clock types.
 /// What:
 ///     `Duration` is a span of time with its unit in the type,
-/// and `Instant` is
-///     a monotonic timestamp used to measure elapsed time without wall-clock jumps.
+/// and `Instant` is a monotonic timestamp used to measure elapsed time without wall-clock jumps.
 /// Why:
 ///     `LOOKUP_LIMIT` is a 30-second budget,
-/// and each follower and page read
-///     measures its own elapsed time from an `Instant`.
+/// and each follower and page read measures its own elapsed time from an `Instant`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -147,8 +131,7 @@ use std::process::Stdio;
 use std::time::Duration;
 /// Import the monotonic clock reading.
 /// What:
-///     `Instant` is a point on the monotonic clock that can be compared and
-///     subtracted from another reading.
+///     `Instant` is a point on the monotonic clock that can be compared and subtracted from another reading.
 /// Why:
 ///     Timeouts must measure real elapsed time even if the wall clock changes.
 ///
@@ -160,12 +143,10 @@ use std::time::Instant;
 
 /// Import the single-row priority parser from the importer.
 /// What:
-///     `severity` turns one journal row's `PRIORITY` string into an index of
-///     `LEVELS`,
+///     `severity` turns one journal row's `PRIORITY` string into an index of `LEVELS`,
 /// refusing an unknown priority.
 /// Why:
-///     `preview` must decide KEEP or SKIP for each row with the same priority
-///     check the importer uses.
+///     `preview` must decide KEEP or SKIP for each row with the same priority check the importer uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -191,8 +172,7 @@ use super::rules::LEVELS;
 /// cursor,
 ///     since time and targets already parsed.
 /// Why:
-///     `follow_command` and `Follower::start` build their journalctl invocation
-///     from a rule's fields.
+///     `follow_command` and `Follower::start` build their journalctl invocation from a rule's fields.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -213,8 +193,7 @@ use super::rules::Source;
 use super::rules::US_PER_SECOND;
 /// Import the parsed systemd unit selector.
 /// What:
-///     `Unit` is one exact service name and whether it belongs to the user or
-///     system manager.
+///     `Unit` is one exact service name and whether it belongs to the user or system manager.
 /// Why:
 ///     Each journalctl command selects a unit with its user flag and selector,
 ///     and `preview` and `original` compare rows against it.
@@ -226,13 +205,10 @@ use super::rules::US_PER_SECOND;
 use super::rules::Unit;
 /// Import the error-context helper.
 /// What:
-///     `Context` is the `anyhow` trait whose `context` method adds a plain
-///     message to a lower error,
-/// such as a failed journalctl start or an
-///     invalid JSON line.
+///     `Context` is the `anyhow` trait whose `context` method adds a plain message to a lower error,
+/// such as a failed journalctl start or an invalid JSON line.
 /// Why:
-///     Every journalctl failure must tell the person what stage failed while
-///     preserving the underlying error's text.
+///     Every journalctl failure must tell the person what stage failed while preserving the underlying error's text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -254,11 +230,9 @@ use anyhow::Result;
 /// Import the early-error macro.
 /// What:
 ///     `bail!(message)` returns a fresh error from the current function,
-/// like
-///     `throw new Error(message)`.
+/// like `throw new Error(message)`.
 /// Why:
-///     A checking follower that times out and an unavailable original entry
-///     must stop with an explicit message.
+///     A checking follower that times out and an unavailable original entry must stop with an explicit message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -267,8 +241,7 @@ use anyhow::Result;
 use anyhow::bail;
 /// Import the condition-check macro.
 /// What:
-///     `ensure!(condition, message)` returns an error when the condition is
-///     false,
+///     `ensure!(condition, message)` returns an error when the condition is false,
 /// like `if (!condition) throw new Error(message)`.
 /// Why:
 ///     The reader checks that journalctl exited successfully and that no
@@ -295,17 +268,14 @@ use serde_json::Value;
 /// What:
 ///     The time budget for one journal lookup or page read.
 ///     `Duration` is Rust's typed span of time;
-///     storing `from_secs(30)` keeps
-///     the unit attached,
-///     where a bare integer would be easy to misread as
-///     milliseconds.
+///     storing `from_secs(30)` keeps the unit attached,
+///     where a bare integer would be easy to misread as milliseconds.
 /// Why:
 ///     Reuses the per-query journal budget of the Garage alert reader,
 ///     `package/garage-file-sync/linux-client/src/alert-journal.ts`
 ///     (`JOURNAL_TIMEOUT_MS`);
 ///     a live follower can legitimately be silent for its whole lifetime,
-///     so
-///     only checking and one-off reads have a deadline.
+///     so only checking and one-off reads have a deadline.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -319,8 +289,7 @@ pub(super) const LOOKUP_LIMIT: Duration = Duration::from_secs(30);
 ///     `Recover` starts again from the rule's time after a gap,
 ///     and `Follow` follows new entries from the start or a cursor.
 /// Why:
-///     `follow_command` and `Follower::start` change flags and exit handling
-///     according to this mode.
+///     `follow_command` and `Follower::start` change flags and exit handling according to this mode.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -328,15 +297,12 @@ pub(super) const LOOKUP_LIMIT: Duration = Duration::from_secs(30);
 /// ```
 pub(super) enum Query {
     /// Verify that the saved cursor still points at the same entry;
-    /// the child
-    /// exits after delivering that page.
+    /// the child exits after delivering that page.
     Check,
-    /// Start following again from the rule's configured time after a gap was
-    /// recorded.
+    /// Start following again from the rule's configured time after a gap was recorded.
     Recover,
     /// Follow live journal entries,
-    /// from a saved cursor when one exists or from
-    /// the rule's time otherwise.
+    /// from a saved cursor when one exists or from the rule's time otherwise.
     Follow,
 }
 
@@ -346,8 +312,7 @@ pub(super) enum Query {
 ///     unit fields or the priority and unit fields.
 /// Why:
 ///     Every reader entry point needs the same base flags,
-///     and asking only for
-///     `MESSAGE` when the original entry is shown keeps the output small.
+///     and asking only for `MESSAGE` when the original entry is shown keeps the output small.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -374,12 +339,10 @@ fn command(
 
 /// What:
 ///     Adds a cursor seek to `cmd`:
-///     `--cursor=...` and `--lines=+1` so one
-///     entry at or after the saved cursor is requested.
+///     `--cursor=...` and `--lines=+1` so one entry at or after the saved cursor is requested.
 /// Why:
 ///     Seeking a cursor can return a nearby entry if the original has expired,
-///     so the caller must compare the returned opaque cursor before using the
-///     row.
+///     so the caller must compare the returned opaque cursor before using the row.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -440,8 +403,7 @@ pub(super) fn follow_command(
 }
 
 /// What:
-///     One running journalctl child and the parent end of the Unix socket
-///     carrying its stdout JSON.
+///     One running journalctl child and the parent end of the Unix socket carrying its stdout JSON.
 /// Why:
 ///     The child's stdout is redirected into a nonblocking socket so the
 ///     service can poll it without ever blocking on a silent journalctl.
@@ -452,22 +414,18 @@ pub(super) fn follow_command(
 /// ```
 struct Pipe {
     /// The journalctl child,
-    /// or `None` once `Drop` has taken it to stop or
-    /// reap it;
+    /// or `None` once `Drop` has taken it to stop or reap it;
     /// `Option` makes that one-time move explicit.
     child: Option<Child>,
-    /// The parent's nonblocking read end of the socket pair connected to the
-    /// child's stdout.
+    /// The parent's nonblocking read end of the socket pair connected to the child's stdout.
     stream: UnixStream,
 }
 
 /// What:
 ///     Creating the socket pair and spawning journalctl into it,
-///     and borrowing
-///     the child for status checks.
+///     and borrowing the child for status checks.
 /// Why:
-///     The child must be redirected before spawning so its stdout is the socket
-///     from birth,
+///     The child must be redirected before spawning so its stdout is the socket from birth,
 ///     and callers need the child handle to detect its exit.
 ///
 /// In TS you'd write (pseudocode):
@@ -478,15 +436,12 @@ impl Pipe {
     /// What:
     ///     Creates a `UnixStream` pair,
     ///     spawns `cmd` with stdin null,
-    ///     stdout the
-    ///     child end of the pair and stderr null,
-    ///     releases the parent's extra
-    ///     copy of the child end,
+    ///     stdout the child end of the pair and stderr null,
+    ///     releases the parent's extra copy of the child end,
     ///     and stores the child and read end.
     /// Why:
     ///     journalctl needs no input and its stderr would be noise;
-    ///     dropping the
-    ///     extra stdout writer lets the read end see EOF when the child exits.
+    ///     dropping the extra stdout writer lets the read end see EOF when the child exits.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -517,8 +472,7 @@ impl Pipe {
     ///     or an error
     ///     if `Drop` already took it.
     /// Why:
-    ///     `poll` and `read_page` check the child's exit status while the pipe
-    ///     is alive,
+    ///     `poll` and `read_page` check the child's exit status while the pipe is alive,
     ///     and a missing child means the reader has stopped.
     ///
     /// In TS you'd write (pseudocode):
@@ -537,11 +491,9 @@ impl Pipe {
 ///     Stopping the journalctl child when its `Pipe` is dropped.
 /// Why:
 ///     An idle reader could otherwise survive a rule removal indefinitely;
-///     the
-///     drop tries a nonblocking wait first,
+///     the drop tries a nonblocking wait first,
 ///     kills the child if still running,
-///     and waits on it in a detached thread so a child blocked in disk I/O
-///     does not hold up the service thread.
+///     and waits on it in a detached thread so a child blocked in disk I/O does not hold up the service thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -580,14 +532,11 @@ impl Drop for Pipe {
 /// What:
 ///     One live journal reader for a configured rule:
 ///     its pipe,
-///     the unfinished
-///     JSON bytes carried between ticks,
-///     when it started and whether it is
-///     checking a saved cursor or following live.
+///     the unfinished JSON bytes carried between ticks,
+///     when it started and whether it is checking a saved cursor or following live.
 /// Why:
 ///     A journalctl line can arrive split across reads,
-///     and a checking follower
-///     needs its start time for the lookup deadline while a live follower
+///     and a checking follower needs its start time for the lookup deadline while a live follower
 ///     remembers `live_since` to keep older entries quiet.
 ///
 /// In TS you'd write (pseudocode):
@@ -600,13 +549,11 @@ pub(super) struct Follower {
     /// The child process and its nonblocking JSON stream.
     pipe: Pipe,
     /// Bytes of an unfinished JSON line left from earlier ticks;
-    /// an empty
-    /// `Vec<u8>` is a growable byte buffer,
+    /// an empty `Vec<u8>` is a growable byte buffer,
     /// the sibling of a fixed `[u8; N]`.
     partial: Vec<u8>,
     /// The monotonic time the follower was created,
-    /// used for the checking
-    /// deadline.
+    /// used for the checking deadline.
     started: Instant,
     /// True while this follower is verifying a saved cursor and should exit
     /// after one page;
@@ -621,8 +568,7 @@ pub(super) struct Follower {
 /// What:
 ///     Creating and polling a `Follower`.
 /// Why:
-///     The importer starts a follower in the mode its rule needs and polls it
-///     once per service tick without blocking.
+///     The importer starts a follower in the mode its rule needs and polls it once per service tick without blocking.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -630,13 +576,10 @@ pub(super) struct Follower {
 /// ```
 impl Follower {
     /// What:
-    ///     Builds the command for `source` and `query` and spawns a follower
-    ///     from it,
-    ///     passing `checking = matches!(query, Query::Check)` and the
-    ///     given `live_since`.
+    ///     Builds the command for `source` and `query` and spawns a follower from it,
+    ///     passing `checking = matches!(query, Query::Check)` and the given `live_since`.
     /// Why:
-    ///     The importer starts a checking follower for a rule with a saved
-    ///     cursor and a following follower otherwise,
+    ///     The importer starts a checking follower for a rule with a saved cursor and a following follower otherwise,
     ///     both from one entry point.
     ///
     /// In TS you'd write (pseudocode):
@@ -654,15 +597,13 @@ impl Follower {
 
     /// What:
     ///     Wraps an already built command in a pipe,
-    ///     sets its stream
-    ///     nonblocking,
+    ///     sets its stream nonblocking,
     ///     and records the start time,
     ///     empty partial buffer,
     ///     checking flag and `live_since`.
     /// Why:
     ///     Tests call it with a fake journalctl command,
-    ///     and `start` delegates
-    ///     the common spawn step here.
+    ///     and `start` delegates the common spawn step here.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -685,29 +626,23 @@ impl Follower {
     }
 
     /// What:
-    ///     Reads at most one bufferful of journal JSON from the nonblocking
-    ///     stream,
+    ///     Reads at most one bufferful of journal JSON from the nonblocking stream,
     ///     joins it with bytes left from earlier ticks,
-    ///     parses each
-    ///     complete newline-terminated row,
-    ///     and returns `None` when no data is
-    ///     ready yet.
+    ///     parses each complete newline-terminated row,
+    ///     and returns `None` when no data is ready yet.
     ///     A checking follower that exceeds `LOOKUP_LIMIT` fails,
-    ///     and a checking child that exited successfully with no partial line
-    ///     returns an empty batch.
+    ///     and a checking child that exited successfully with no partial line returns an empty batch.
     /// Why:
     ///     Taking one bufferful per tick lets a busy journal not starve commands
     ///     or the other followers,
-    ///     and preserving unfinished JSON across ticks
-    ///     keeps split lines intact.
+    ///     and preserving unfinished JSON across ticks keeps split lines intact.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// poll(): any[][] | null
     /// ```
     /// Take at most one bufferful per tick,
-    /// so a busy journal cannot starve
-    /// commands or the other followers.
+    /// so a busy journal cannot starve commands or the other followers.
     /// Preserve unfinished JSON across ticks.
     pub(super) fn poll(&mut self) -> Result<Option<Vec<Value>>> {
         if self.checking && self.started.elapsed() >= LOOKUP_LIMIT {
@@ -743,14 +678,11 @@ impl Follower {
 
 /// What:
 ///     Runs one short-lived journalctl command and collects its JSON rows,
-///     reading stdout until EOF within `LOOKUP_LIMIT` and then waiting for the
-///     child to exit within the same deadline,
-///     refusing a nonzero exit or
-///     invalid JSON.
+///     reading stdout until EOF within `LOOKUP_LIMIT` and then waiting for the child to exit within the same deadline,
+///     refusing a nonzero exit or invalid JSON.
 /// Why:
 ///     `preview` and `show` wait for one page on a worker thread,
-///     and a stuck
-///     journalctl must not hang that thread forever.
+///     and a stuck journalctl must not hang that thread forever.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -800,14 +732,11 @@ pub(super) fn read_page(cmd: &mut Command) -> Result<Vec<Value>> {
 
 /// What:
 ///     Answers `aw journal preview`:
-///     reads journalctl's own default reverse
-///     page,
+///     reads journalctl's own default reverse page,
 ///     keeps rows of this unit,
-///     and prints `KEEP` or `SKIP` with the
-///     unit name and row priority against the requested threshold.
+///     and prints `KEEP` or `SKIP` with the unit name and row priority against the requested threshold.
 /// Why:
-///     A person can see which recent entries a rule would import before saving
-///     any posts,
+///     A person can see which recent entries a rule would import before saving any posts,
 ///     without writing anything to the wall database.
 ///
 /// In TS you'd write (pseudocode):
@@ -836,12 +765,9 @@ pub(super) fn preview(
 /// What:
 ///     Answers `aw journal show POST_ID`:
 ///     seeks the saved cursor,
-///     reads the
-///     single original row and returns its message after terminal controls are
-///     removed.
+///     reads the single original row and returns its message after terminal controls are removed.
 /// Why:
-///     A journal summary post stores an empty body and shows the original log
-///     line on demand through this lookup.
+///     A journal summary post stores an empty body and shows the original log line on demand through this lookup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -857,18 +783,14 @@ pub(super) fn show(
 }
 
 /// What:
-///     Finds the first row matching `unit` and `cursor` and returns its
-///     `MESSAGE` as text:
+///     Finds the first row matching `unit` and `cursor` and returns its `MESSAGE` as text:
 ///     a JSON string is kept,
-///     a JSON array of bytes is
-///     decoded as UTF-8,
-///     and control characters other than newline and tab are
-///     stripped.
+///     a JSON array of bytes is decoded as UTF-8,
+///     and control characters other than newline and tab are stripped.
 ///     A missing row fails with the summary-stays message.
 /// Why:
 ///     journalctl can seek to a neighbor or return binary bytes,
-///     and log text
-///     must not inject terminal escapes into the reader's terminal.
+///     and log text must not inject terminal escapes into the reader's terminal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

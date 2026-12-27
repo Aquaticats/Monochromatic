@@ -88,8 +88,7 @@ the Volume row was cycled ten times with End then Home.
 The monitor was recorded with `parec --latency-msec=1 --process-time-msec=1` (128-frame chunks,
 arrival timestamped);
 each first zero sample was mapped to time by its chunk arrival minus the frames after it in the chunk.
-The ten delays from the log timestamp of percent=0 to the first silent sample were
-12.1,
+The ten delays from the log timestamp of percent=0 to the first silent sample were 12.1,
 16.0,
 19.1,
 23.0,

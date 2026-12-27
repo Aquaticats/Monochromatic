@@ -4,8 +4,7 @@ EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 
 Checks a command line typed in bash,
 zsh,
-fish or PowerShell 7
-against your own rules when you press Enter.
+fish or PowerShell 7 against your own rules when you press Enter.
 A rule can warn,
 rewrite the line,
 set variables for the command,

@@ -4,10 +4,8 @@
 //!     writing the post and its cursor bookmark in one transaction,
 //!     and polling one live follower per configured journal rule.
 //! Why:
-//!     A journal summary must appear at most once per cursor and must not be
-//!     saved unless its bookmark is saved too,
-//!     and the service thread must not
-//!     wait on a silent journalctl child while serving other commands.
+//!     A journal summary must appear at most once per cursor and must not be saved unless its bookmark is saved too,
+//!     and the service thread must not wait on a silent journalctl child while serving other commands.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -78,8 +76,7 @@ use super::rules::Source;
 /// What:
 ///     `US_PER_SECOND` is the number of microseconds in one second.
 /// Why:
-///     Journal timestamps are microseconds and stored post timestamps are
-///     whole seconds,
+///     Journal timestamps are microseconds and stored post timestamps are whole seconds,
 /// so `save` divides by it.
 ///
 /// In TS you'd write (pseudocode):
@@ -91,8 +88,7 @@ use super::rules::US_PER_SECOND;
 /// What:
 ///     `sources` reads all saved journal rules from SQLite.
 /// Why:
-///     `Journal::tick` reloads the rules on every tick to drop removed ones and
-///     advance every remaining one.
+///     `Journal::tick` reloads the rules on every tick to drop removed ones and advance every remaining one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,12 +99,10 @@ use super::rules::sources;
 /// What:
 ///     `Context` is the `anyhow` extension trait whose `context` method adds a
 ///     plain message to an error from a lower call,
-/// such as a missing journal
-///     timestamp or an unreadable priority.
+/// such as a missing journal timestamp or an unreadable priority.
 /// Why:
 ///     A journal row can lack one field,
-/// and the person needs to know which
-///     field and for which unit rather than seeing a bare SQLite or parse error.
+/// and the person needs to know which field and for which unit rather than seeing a bare SQLite or parse error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -120,8 +114,7 @@ use anyhow::Context;
 ///     `Result<T>` is `anyhow::Result<T>`,
 /// either a `T` or an `anyhow::Error`.
 /// Why:
-///     Every import step can fail on SQLite or journalctl and reports through
-///     this same type.
+///     Every import step can fail on SQLite or journalctl and reports through this same type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -130,12 +123,10 @@ use anyhow::Context;
 use anyhow::Result;
 /// Import the condition-check macro.
 /// What:
-///     `ensure!(condition, message)` returns an error when the condition is
-///     false,
+///     `ensure!(condition, message)` returns an error when the condition is false,
 /// like `if (!condition) throw new Error(message)`.
 /// Why:
-///     Saving must stop when a rule vanished mid-import or a row lacks its
-///     priority,
+///     Saving must stop when a rule vanished mid-import or a row lacks its priority,
 /// cursor or timestamp.
 ///
 /// In TS you'd write (pseudocode):
@@ -148,8 +139,7 @@ use anyhow::ensure;
 ///     `Connection` is `rusqlite`'s open handle to the wall's SQLite database;
 ///     `rusqlite` wraps SQLite for Rust callers.
 /// Why:
-///     `save` opens a transaction on it and `Journal::tick` updates rule rows
-///     through it.
+///     `save` opens a transaction on it and `Journal::tick` updates rule rows through it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -158,12 +148,10 @@ use anyhow::ensure;
 use rusqlite::Connection;
 /// Import the SQL-parameter helper.
 /// What:
-///     `params!` packs several Rust values into the positional `?` bindings of
-///     one SQL statement.
+///     `params!` packs several Rust values into the positional `?` bindings of one SQL statement.
 /// Why:
 ///     Each post,
-/// lookup row and rule update binds several columns and must
-///     never build SQL from their values.
+/// lookup row and rule update binds several columns and must never build SQL from their values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -175,8 +163,7 @@ use rusqlite::params;
 ///     `Value` is `serde_json`'s in-memory JSON tree holding one journalctl row.
 /// Why:
 ///     `severity`,
-/// `save` and `Journal::advance` read fields of journalctl's
-///     JSON rows through this type.
+/// `save` and `Journal::advance` read fields of journalctl's JSON rows through this type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -186,12 +173,10 @@ use serde_json::Value;
 /// Import the map of active followers.
 /// What:
 ///     `HashMap` is the hash table from Rust's standard library,
-/// keyed here by
-///     the rule's database id;
+/// keyed here by the rule's database id;
 /// it is the sibling of the ordered `BTreeMap`.
 /// Why:
-///     `Journal` keeps one running follower per rule id and looks it up by id
-///     on every tick,
+///     `Journal` keeps one running follower per rule id and looks it up by id on every tick,
 /// so ordering is not needed and hashing is enough.
 ///
 /// In TS you'd write (pseudocode):
@@ -201,14 +186,11 @@ use serde_json::Value;
 use std::collections::HashMap;
 
 /// What:
-///     Reads a journalctl row's `PRIORITY` string and returns its index in
-///     `LEVELS`,
+///     Reads a journalctl row's `PRIORITY` string and returns its index in `LEVELS`,
 ///     refusing an unknown value.
 /// Why:
 ///     journalctl prints the priority as a decimal string,
-///     and indexing
-///     `LEVELS` with the parsed index keeps the stored name and threshold check
-///     in one vocabulary.
+///     and indexing `LEVELS` with the parsed index keeps the stored name and threshold check in one vocabulary.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -224,18 +206,14 @@ pub(super) fn severity(row: &Value) -> Result<usize> {
 
 /// What:
 ///     Saves every row of one journalctl batch that belongs to `source`,
-///     is
-///     urgent enough (`priority <= source.priority`) and is at or after the
-///     rule's `since_us`,
+///     is urgent enough (`priority <= source.priority`) and is at or after the rule's `since_us`,
 ///     skipping cursors already in `journal_lookup`.
 ///     Each new post and its lookup row are written inside one transaction
 ///     together with the rule's new cursor and `since_us`.
 /// Why:
 ///     The same entry can be read again after a restart,
-///     so deduplication by
-///     cursor must share the transaction with the bookmark update;
-///     otherwise a
-///     failed bookmark write would leave a post that would be posted twice.
+///     so deduplication by cursor must share the transaction with the bookmark update;
+///     otherwise a failed bookmark write would leave a post that would be posted twice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -297,13 +275,11 @@ pub(super) fn save(
 /// A follower never keeps the service itself alive.
 /// What:
 ///     The service's set of running journalctl followers,
-/// one per configured
-///     rule id,
+/// one per configured rule id,
 /// advanced on each service tick.
 /// Why:
 ///     journalctl can stay silent forever,
-/// so the service must keep a child
-///     per rule and poll it without blocking the inbox loop.
+/// so the service must keep a child per rule and poll it without blocking the inbox loop.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -313,21 +289,18 @@ pub(super) fn save(
 pub struct Journal {
     /// The live followers,
     /// keyed by the rule's database id;
-    /// an entry is
-    /// dropped when its rule disappears or its child fails.
+    /// an entry is dropped when its rule disappears or its child fails.
     active: HashMap<i64, Follower>,
 }
 
 /// What:
 ///     Advancing every configured rule by one service tick:
-///     dropping followers
-///     of removed rules,
+///     dropping followers of removed rules,
 ///     starting absent ones,
 ///     and polling running ones.
 /// Why:
 ///     The service calls this on a timer,
-///     and each rule's failure is recorded
-///     in its `problem` column rather than stopping other rules.
+///     and each rule's failure is recorded in its `problem` column rather than stopping other rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -336,20 +309,15 @@ pub struct Journal {
 impl Journal {
     /// What:
     ///     Runs one tick for every saved rule:
-    ///     removes followers whose rule was
-    ///     deleted,
+    ///     removes followers whose rule was deleted,
     ///     starts a new follower for a rule without one,
-    ///     polls existing
-    ///     followers,
-    ///     and stores a changed `problem` message when journalctl
-    ///     fails.
+    ///     polls existing followers,
+    ///     and stores a changed `problem` message when journalctl fails.
     ///     A brand-new follower that starts successfully is not treated
     ///     as recovered yet.
     /// Why:
-    ///     Called from the service loop so rules added or removed through
-    ///     `aw journal` take effect on the next tick,
-    ///     and a transient failure
-    ///     is shown on the rule until a later poll succeeds.
+    ///     Called from the service loop so rules added or removed through `aw journal` take effect on the next tick,
+    ///     and a transient failure is shown on the rule until a later poll succeeds.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -388,21 +356,15 @@ impl Journal {
 
     /// What:
     ///     Advances one rule:
-    ///     starts a follower when none is running (checking
-    ///     a saved cursor if present,
+    ///     starts a follower when none is running (checking a saved cursor if present,
     ///     otherwise following),
-    ///     otherwise polls the
-    ///     running follower.
+    ///     otherwise polls the running follower.
     ///     For a checking follower whose batch arrived,
-    ///     it
-    ///     resumes or recovers the rule and restarts the follower;
-    ///     otherwise it
-    ///     saves the polled batch.
+    ///     it resumes or recovers the rule and restarts the follower;
+    ///     otherwise it saves the polled batch.
     /// Why:
     ///     A new process alone does not prove recovery,
-    ///     and a check query must
-    ///     compare its cursor before live following can resume from the right
-    ///     place.
+    ///     and a check query must compare its cursor before live following can resume from the right place.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

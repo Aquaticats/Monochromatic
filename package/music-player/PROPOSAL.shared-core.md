@@ -669,8 +669,7 @@ This is the "slint-or-jetpack" package's central bet and its hardest part.
 
 Choosing a registry,
  an API stability policy,
- and a versioning cadence for the
-published UI package once a second Rust app depends on it alongside the music player.
+ and a versioning cadence for the published UI package once a second Rust app depends on it alongside the music player.
 
 ## Prototype evidence (2026-12-20)
 

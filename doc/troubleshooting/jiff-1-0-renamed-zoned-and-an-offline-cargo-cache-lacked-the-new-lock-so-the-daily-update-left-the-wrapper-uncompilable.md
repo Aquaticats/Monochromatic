@@ -559,8 +559,7 @@ but it is what separates "the update broke the build" from "the update moved a v
 
 ### Reading the download line as the cause
 
-It was read that way in the handover at 2026-11-29T01:28:40-05:00 and corrected at 03:06:38-05:00
-in the same section.
+It was read that way in the handover at 2026-11-29T01:28:40-05:00 and corrected at 03:06:38-05:00 in the same section.
 The measured fixture shows why the reading is so easy:
 a `--offline` run that cannot download prints no compiler output at all,
 so the run's whole evidence is one line about a crate.

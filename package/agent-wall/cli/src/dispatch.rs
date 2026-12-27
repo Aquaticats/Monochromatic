@@ -3,8 +3,7 @@
 //!     history,
 //!     hooks or sessions.
 //! Why:
-//!     The serving loop owns the socket and database but must not grow a branch for every
-//!     `aw` subcommand;
+//!     The serving loop owns the socket and database but must not grow a branch for every `aw` subcommand;
 //!     this file is the one place that turns an `Action` into rows and reply text.
 //!
 //! In TS you'd write (pseudocode):
@@ -18,8 +17,7 @@
 ///     the runtime folder and the socket path that the service works with.
 /// Why:
 ///     Registering,
-/// unregistering and pending notice reads need the runtime
-///     folder to create or look for a session's signal file,
+/// unregistering and pending notice reads need the runtime folder to create or look for a session's signal file,
 ///     while the service takes the paths from its parent module.
 ///
 /// In TS you'd write (pseudocode):
@@ -84,8 +82,7 @@ use crate::{
 ///     and `bail!(message)` always returns that error.
 /// Why:
 ///     A bad session name,
-/// an unknown hook host or a hidden `serve` call
-///     must answer with a readable error while succeeds return reply text.
+/// an unknown hook host or a hidden `serve` call must answer with a readable error while succeeds return reply text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -102,8 +99,7 @@ use anyhow::{
 ///     `Connection` is the open service database,
 ///     and `params!` binds values to the `?` placeholders of a statement.
 /// Why:
-///     `aw name` and the `action` lookups read or write rows in the shared connection
-///     passed in by the serve loop.
+///     `aw name` and the `action` lookups read or write rows in the shared connection passed in by the serve loop.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

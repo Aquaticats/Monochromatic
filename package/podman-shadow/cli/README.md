@@ -1035,10 +1035,8 @@ the mount point recorded and judged for a gone folder,
 a disk not mounted,
 a disk below another one,
 an empty mount point folder,
-escape sequences in mountinfo and old records in
-`src/remembered_checkout_on_its_mount_tests.rs`,
-the same with a real bind mount in a private namespace in
-`src/remembered_checkout_on_its_real_mount_tests.rs`,
+escape sequences in mountinfo and old records in `src/remembered_checkout_on_its_mount_tests.rs`,
+the same with a real bind mount in a private namespace in `src/remembered_checkout_on_its_real_mount_tests.rs`,
 leftover and malformed records in `src/remembered_checkouts_tests.rs`,
 and a call from a test's own home leaving no trace in `tests/remembered_checkouts.rs`.
 

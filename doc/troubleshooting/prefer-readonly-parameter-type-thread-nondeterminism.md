@@ -288,8 +288,7 @@ each of which produced a clean-looking wrong answer before it was noticed:
 
 ### Concurrent edits to linted source
 
-Comparing a sweep taken now against one taken hours
- earlier attributed nine moved report locations to a plugin change,
+Comparing a sweep taken now against one taken hours earlier attributed nine moved report locations to a plugin change,
  when `package/config/tofu/src` had been edited twice in between by other work.
  The tell was line numbers shifting by a constant while the message text stayed identical,
  and `git log --since` over the named files confirmed it.

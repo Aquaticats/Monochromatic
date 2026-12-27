@@ -639,8 +639,7 @@ once from before the plan and once from the act's own read.
 
 ### A control's stale expectation, mended here
 
-`the_childs_act::tests`' control for the hand-over line expected a command without the two words that
-end its options,
+`the_childs_act::tests`' control for the hand-over line expected a command without the two words that end its options,
 and it is red on `origin/main` since `5d8294f319`
 (step 5,
 commit `ee1531ab4c`).

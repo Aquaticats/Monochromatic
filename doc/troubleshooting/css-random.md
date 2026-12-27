@@ -410,8 +410,7 @@ the default is per-element.
 
 ### Round-tripping a declaration through `cssText`
 
-Setting `height: random(100px, 200px)` serialises back as
-`height: random(element-scoped ua-height-1, 100px, 200px)`,
+Setting `height: random(100px, 200px)` serialises back as `height: random(element-scoped ua-height-1, 100px, 200px)`,
 because the specification requires the UA ident to survive serialisation.
 Any test that string-compares declarations will break.
 

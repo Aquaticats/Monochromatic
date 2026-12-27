@@ -389,8 +389,7 @@ which fans out into many paginated requests and trips a secondary rate limit
    The maintainer declined it as "too hacky" (constraint 4).
    <https://github.com/jdx/mise/pull/9839>
 - PR #9988 "fix(rust):
-   include toolchain install options in lock identity"
-  (merged 2026-05-31).
+   include toolchain install options in lock identity" (merged 2026-05-31).
    Records `profile`/`components`/`targets` in the lock
   identity so a default-profile lock entry is not treated as equivalent to one
   that also installs `clippy`/`rustfmt` or extra targets.
@@ -399,8 +398,7 @@ which fans out into many paginated requests and trips a secondary rate limit
    so the reconcile-on-install behavior stayed declined.
   <https://github.com/jdx/mise/pull/9988>
 - PR #10178 "fix(rust):
-   store toolchain options on idiomatic requests"
-  (open).
+   store toolchain options on idiomatic requests" (open).
    Attaches `rust-toolchain.toml` options to the generated requests.
   Adjacent,
    not a reconcile fix.

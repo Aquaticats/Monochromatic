@@ -966,8 +966,7 @@ while one `next_packet` drain cost nothing but leaves frames of a laced block be
   - the FLAC `flac: stream sample rate out of bounds` answer for a 768 kHz file,
     proven in
     [`doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md`](../../../doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md);
-  - the WAV `wav: bits per sample for fmt_adpcm must be 4 bits` answer for an
-    IMA ADPCM file declaring 3 bits,
+  - the WAV `wav: bits per sample for fmt_adpcm must be 4 bits` answer for an IMA ADPCM file declaring 3 bits,
     proven in [`doc/planning/which-files-symphonia-refuses-and-ffmpeg-reads.md`](../../../doc/planning/which-files-symphonia-refuses-and-ffmpeg-reads.md);
   - the fact that a FLAC file declares 32 bits per sample,
     where Symphonia decodes wrongly without an error,

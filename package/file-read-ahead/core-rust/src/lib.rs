@@ -243,8 +243,7 @@ impl HeldFile {
         };
     }
 
-    /// A reader like [`HeldFile::reader`]
-    /// whose wait for a missing piece can be ended.
+    /// A reader like [`HeldFile::reader`] whose wait for a missing piece can be ended.
     #[must_use]
     pub fn reader_that_can_be_interrupted(&self) -> HeldReader {
         return HeldReader {

@@ -179,14 +179,12 @@ struct Outcome {
     /// What:
     ///     Whether a target resolved to the sender's own session and was left out of delivery.
     /// Why:
-    ///     The reply notes that the sender was skipped
-    ///     rather than reporting it as an unknown target.
+    ///     The reply notes that the sender was skipped rather than reporting it as an unknown target.
     skipped: bool,
 }
 
 /// What:
-///     Checks whether a non-group target token names session `s`
-///     by its host id or by its nonempty wall name.
+///     Checks whether a non-group target token names session `s` by its host id or by its nonempty wall name.
 /// Why:
 ///     `aw send @fern` reaches a session by its wall name
 ///     and `aw send @claude/current` by its host id,
@@ -307,8 +305,7 @@ fn route(
 ///     routed to the given targets and stamped by its source and severity,
 ///     and returns its post number.
 /// Why:
-///     The journal follower turns selected journal entries into wall posts in the
-///     same transaction as its bookmark,
+///     The journal follower turns selected journal entries into wall posts in the same transaction as its bookmark,
 ///     so a post and the position it came from are stored together or not at all.
 ///
 /// In TS you'd write (pseudocode):

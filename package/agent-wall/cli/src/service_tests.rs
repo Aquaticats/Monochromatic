@@ -15,8 +15,7 @@
 ///     `TICK` is one cleanup interval,
 ///     and `idle_exit` is the function that checks whether the period has passed.
 /// Why:
-///     The test calls `idle_exit` directly with made-up moments
-///     instead of waiting hours for the real clock.
+///     The test calls `idle_exit` directly with made-up moments instead of waiting hours for the real clock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -74,8 +73,7 @@ use rusqlite::Connection;
 ///     `Instant` is a moment on a clock that never goes back.
 /// Why:
 ///     The test chooses the start,
-/// quiet and gone moments itself
-///     instead of sleeping for real time.
+/// quiet and gone moments itself instead of sleeping for real time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

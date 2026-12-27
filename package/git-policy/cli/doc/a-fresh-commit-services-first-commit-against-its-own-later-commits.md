@@ -250,8 +250,7 @@ A ratio whose arms differ by less than the control differs from itself is no eff
 Here the ratio straddles one,
 its median is 0.98,
 and its extremes fall inside what one unchanged arm does from one commit to the next:
-a fresh service's first commit is not slower than that service's later commits in any way this
-measurement can resolve.
+a fresh service's first commit is not slower than that service's later commits in any way this measurement can resolve.
 
 ## What carries the difference, with the lines that decide it
 

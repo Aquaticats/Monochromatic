@@ -516,8 +516,7 @@ Inside the container:
 
 The cast header's `env.RECORDING_IMAGE` records the image name and its digest-qualified id,
 for example `localhost/monochromatic/terminal-recording:latest@sha256:...`.
-The cast header's `env.SHELL` and `command` name the chosen shell and its
-command.
+The cast header's `env.SHELL` and `command` name the chosen shell and its command.
 
 ### Shells a scenario can name
 
@@ -548,8 +547,7 @@ and a test scenario records in it.
 `--no-config` makes the staged start file the only configuration fish reads,
 `--private` stores no history,
 and `--features=no-query-term,no-mark-prompt` stops fish waiting for terminal
-answers the recording pseudo-terminal never sends and keeps OSC 133 prompt
-markers out of the cast.
+answers the recording pseudo-terminal never sends and keeps OSC 133 prompt markers out of the cast.
 The fish start file also turns autosuggestions off,
 so the recording shows no dim ghost text from the image's filesystem.
 

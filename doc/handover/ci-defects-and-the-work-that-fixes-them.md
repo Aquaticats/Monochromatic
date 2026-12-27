@@ -154,7 +154,7 @@ Being worked on:
   the peak and the length of its first run,
   on 2026-12-28 at about 11:07 UTC.
   The simulation says 12 machines and 200 minutes.
-- **`package/agent-wall/cli` lacks a speed test.**
+- `package/agent-wall/cli` lacks a speed test.
   Its type check,
   Clippy,
   format and the bounds of its containers and release jobs are on `main` since 2026-12-27T09:49-05:00.
@@ -229,7 +229,7 @@ On 2026-12-27 the package test kinds check judged 285 packages and found none mi
   so it says when that changes;
   the next step is to join each level without copying the text below it.
 - `music-player/desktop-e2e` loads every session's code at each start
-- **`no-arrow-function` reads a file again for arrow functions inside each other.**
+- `no-arrow-function` reads a file again for arrow functions inside each other.
   Its test holds the known behavior.
   Decided by Claude on 2026-12-27:
   not rewritten,
@@ -239,7 +239,7 @@ On 2026-12-27 the package test kinds check judged 285 packages and found none mi
   Its test measures a depth no page reaches and says when that changes.
   Decided by Claude on 2026-12-27:
   not rewritten before a page needs it.
-- **`music-player/desktop-e2e` loads every session's code at each start**
+- `music-player/desktop-e2e` loads every session's code at each start
   (about 15 times an empty Node program,
   by its test of 2026-12-25).
   `music-player/readme-gallery` imports a subcommand's code only when it is asked for,

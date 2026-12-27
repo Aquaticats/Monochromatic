@@ -1,14 +1,11 @@
 //! What:
 //!     The history feature's unit tests,
-//!     in the sidecar file
-//!     `history_tests.rs`.
+//!     in the sidecar file `history_tests.rs`.
 //! Why:
 //!     They exercise paging,
 //!     control-character escaping,
-//!     journal summary
-//!     ordering,
-//!     delivery status and guarded history clearing against an
-//!     in-memory wall database.
+//!     journal summary ordering,
+//!     delivery status and guarded history clearing against an in-memory wall database.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -23,8 +20,7 @@
 /// `params`,
 ///     `read`,
 /// `status` and `clear`,
-/// which the tests call or use in
-///     signatures.
+/// which the tests call or use in signatures.
 /// Why:
 ///     The tests call the module's public read and status functions and build
 ///     deliveries with the same SQLite parameter helper.
@@ -36,11 +32,9 @@
 use super::*;
 /// Import the JSON value type.
 /// What:
-///     `Value` is `serde_json`'s in-memory JSON tree parsed from the `--json`
-///     output of `read`.
+///     `Value` is `serde_json`'s in-memory JSON tree parsed from the `--json` output of `read`.
 /// Why:
-///     One test parses that output and checks the post's fields survived the
-///     terminal-sanitized round trip.
+///     One test parses that output and checks the post's fields survived the terminal-sanitized round trip.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -60,11 +54,9 @@ use serde_json::Value;
 use serde_json::json;
 
 /// What:
-///     Opens a fresh in-memory wall database with the store schema
-///     initialized and no posts.
+///     Opens a fresh in-memory wall database with the store schema initialized and no posts.
 /// Why:
-///     Every test needs an empty inbox whose foreign keys and tables match the
-///     real wall.
+///     Every test needs an empty inbox whose foreign keys and tables match the real wall.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,8 +69,7 @@ fn inbox() -> Result<Connection> {
 }
 
 /// What:
-///     Inserts one simple shell post with the given body and returns its new
-///     post ID.
+///     Inserts one simple shell post with the given body and returns its new post ID.
 /// Why:
 ///     Tests need posts with known IDs to page,
 ///     read,
@@ -102,14 +93,11 @@ fn save(
 }
 
 /// What:
-///     Checks that an empty inbox returns an empty JSON list and the "No posts"
-///     text,
+///     Checks that an empty inbox returns an empty JSON list and the "No posts" text,
 ///     and that a missing post ID,
-///     conflicting read options and
-///     non-positive IDs or page sizes are refused.
+///     conflicting read options and non-positive IDs or page sizes are refused.
 /// Why:
-///     These are the argument-validation and empty-page paths of `read` and
-///     `status`.
+///     These are the argument-validation and empty-page paths of `read` and `status`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -134,17 +122,13 @@ fn empty_pages_missing_posts_and_invalid_requests_have_distinct_results() -> Res
 }
 
 /// What:
-///     Checks that terminal output escapes control characters and a
-///     directional override while keeping the newline,
-///     that the JSON output
-///     escapes C1 and bidi characters transport-safely,
-///     and that parsing it
-///     recovers the original body,
+///     Checks that terminal output escapes control characters and a directional override while keeping the newline,
+///     that the JSON output escapes C1 and bidi characters transport-safely,
+///     and that parsing it recovers the original body,
 ///     targets and id.
 /// Why:
 ///     Human output must not let a post change the terminal,
-///     while `--json`
-///     must still round-trip the stored body.
+///     while `--json` must still round-trip the stored body.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -170,12 +154,10 @@ fn human_output_neutralizes_controls_and_json_recovers_the_body() -> Result<()> 
 /// What:
 ///     Checks that a journal summary created with timestamp zero still sorts
 ///     before an older post whose wall timestamp is later,
-///     that `--limit 1`
-///     shows the summary with its journal show command and older-page footer,
+///     that `--limit 1` shows the summary with its journal show command and older-page footer,
 ///     and that paging after the summary returns the older post.
 /// Why:
-///     New journal summaries must be found on the first page even when their
-///     source timestamp is old,
+///     New journal summaries must be found on the first page even when their source timestamp is old,
 ///     and paging must follow id order.
 ///
 /// In TS you'd write (pseudocode):
@@ -201,14 +183,11 @@ fn new_journal_summaries_precede_posts_with_later_timestamps() -> Result<()> {
 }
 
 /// What:
-///     Checks that status distinguishes a Codex wake waiting for its next hook
-///     from a notice-only delivery,
+///     Checks that status distinguishes a Codex wake waiting for its next hook from a notice-only delivery,
 ///     hides the post body,
-///     and stops reporting the
-///     unconfirmed wake once the delivery is handed off.
+///     and stops reporting the unconfirmed wake once the delivery is handed off.
 /// Why:
-///     A failed Codex client sets signalled even though the wake was not
-///     confirmed,
+///     A failed Codex client sets signalled even though the wake was not confirmed,
 ///     which must be visible only while the delivery remains queued.
 ///
 /// In TS you'd write (pseudocode):
@@ -237,17 +216,12 @@ fn a_failed_wake_is_distinct_from_a_quiet_pending_notice() -> Result<()> {
 }
 
 /// What:
-///     Checks that `clear` refuses neither/ both confirmation flags and a zero
-///     cutoff,
+///     Checks that `clear` refuses neither/ both confirmation flags and a zero cutoff,
 ///     that preview lists all initially eligible posts,
-///     and that after
-///     deliveries are added queued and claimed posts are kept while an expired
-///     one is deleted;
-///     also checks status shows the delivered state and
-///     missing recipient.
+///     and that after deliveries are added queued and claimed posts are kept while an expired one is deleted;
+///     also checks status shows the delivered state and missing recipient.
 /// Why:
-///     This covers the preview-versus-confirm guards and the re-check of
-///     pending notices inside deletion.
+///     This covers the preview-versus-confirm guards and the re-check of pending notices inside deletion.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

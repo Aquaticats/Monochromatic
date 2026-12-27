@@ -1875,8 +1875,7 @@ Read from `filesystem_identity.rs`,
 
 `filesystem_identity(path)` canonicalizes `path`,
 then on Linux returns
-`fs-uuid_<payload>` where the payload is the `findmnt --target <canonical> --output=UUID --noheadings` standard
-output,
+`fs-uuid_<payload>` where the payload is the `findmnt --target <canonical> --output=UUID --noheadings` standard output,
 trimmed with JavaScript `.trim()` semantics,
 lowercased,
 and accepted only if it is 1 to 512 characters of `[a-z0-9.-]` and not a lone `-`.

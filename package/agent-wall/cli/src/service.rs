@@ -170,8 +170,7 @@ pub use serve::serve;
 ///     not `Instant` (a moment) or a bare number of seconds.
 /// Why:
 ///     Only client activity resets this clock,
-///     so a quiet session keeping its registration in the hook window does not hold
-///     the service forever,
+///     so a quiet session keeping its registration in the hook window does not hold the service forever,
 ///     while a period of no work ends the resident process.
 ///
 /// In TS you'd write (pseudocode):
@@ -185,8 +184,7 @@ const IDLE: Duration = Duration::from_secs(3 * 60 * 60);
 ///     matching Claude `UserPromptSubmit`'s documented default hook timeout.
 /// Why:
 ///     A hook blocks on `aw`,
-///     so the socket read and write waits and the service start retries must end before
-///     the host gives up on the hook.
+///     so the socket read and write waits and the service start retries must end before the host gives up on the hook.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -246,11 +244,9 @@ pub struct Paths {
 
 /// What:
 ///     Creates the folder at `path` if needed with mode 0700
-///     and refuses it unless it is a real directory owned by this user with no
-///     group or other permission bits.
+///     and refuses it unless it is a real directory owned by this user with no group or other permission bits.
 /// Why:
-///     The state folder holds agent messages and the runtime folder holds sockets and
-///     signal files,
+///     The state folder holds agent messages and the runtime folder holds sockets and signal files,
 ///     so another account must neither read them nor replace a folder with a symlink.
 ///
 /// In TS you'd write (pseudocode):
@@ -343,8 +339,7 @@ impl Paths {
     ///     Returns the path of the wall's SQLite file,
     ///     `wall.sqlite` inside the state folder.
     /// Why:
-    ///     The serve loop opens it at start and the journal preview thread opens its own
-    ///     connection to the same file.
+    ///     The serve loop opens it at start and the journal preview thread opens its own connection to the same file.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -361,8 +356,7 @@ impl Paths {
 ///     its standard input and output closed and its errors appended to `service.log`.
 /// Why:
 ///     The first `aw` command of an account starts the resident service,
-///     and it must not inherit the calling host's provider environment or keep
-///     the caller's pipes open;
+///     and it must not inherit the calling host's provider environment or keep the caller's pipes open;
 ///     only the runtime,
 ///     state,
 ///     `AW_CODEX_WAKE` and locale variables pass through.
@@ -468,8 +462,7 @@ fn connect(paths: &Paths) -> Result<UnixStream> {
 /// Why:
 ///     Every ordinary CLI subcommand goes through this one entry point;
 ///     if an older service rejects the request to restart for this `aw` version,
-///     the same request is replayed once because only a rejection before dispatch
-///     is safe to replay,
+///     the same request is replayed once because only a rejection before dispatch is safe to replay,
 ///     never a lost reply.
 ///
 /// In TS you'd write (pseudocode):
@@ -562,8 +555,7 @@ fn exchange(
 
 /// What:
 ///     Writes one `Response` as JSON back to the client socket;
-///     a failed result becomes a response whose warning is `aw: <error>` and whose
-///     `failed` flag is set.
+///     a failed result becomes a response whose warning is `aw: <error>` and whose `failed` flag is set.
 /// Why:
 ///     The serve loop answers every accepted connection through this function,
 ///     so a request error reaches the CLI as a printed warning rather than a dropped connection.

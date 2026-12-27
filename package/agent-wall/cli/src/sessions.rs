@@ -273,8 +273,7 @@ impl Caller {
 /// What:
 ///     The values `register` needs to create or update one session row.
 /// Why:
-///     The CLI's `aw register` command and the three host hooks build this from
-///     their arguments or event fields,
+///     The CLI's `aw register` command and the three host hooks build this from their arguments or event fields,
 ///     and the borrowed `&str` fields are read and copied into SQLite during the call.
 ///
 /// In TS you'd write (pseudocode):
@@ -494,13 +493,11 @@ fn is_host(
 }
 
 /// What:
-///     Finds the process id of the host program that owns a hook
-///     by walking upward from the hook caller `pid`,
+///     Finds the process id of the host program that owns a hook by walking upward from the hook caller `pid`,
 ///     skipping shells and timeout wrappers and recognizing `host`'s process name.
 /// Why:
 ///     A hook runs as a child of the host session,
-///     and its session row must be bound to the host process rather than the
-///     short-lived hook command,
+///     and its session row must be bound to the host process rather than the short-lived hook command,
 ///     so liveness and pruning follow the real owner.
 ///
 /// In TS you'd write (pseudocode):

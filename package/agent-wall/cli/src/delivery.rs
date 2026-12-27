@@ -10,8 +10,7 @@
 /// wall name,
 /// process and wake mode.
 /// Why:
-///     A notice is addressed to a session and its path is named after the
-///     session's run number,
+///     A notice is addressed to a session and its path is named after the session's run number,
 ///     so every delivery step reads or writes one of those rows.
 ///
 /// In TS you'd write (pseudocode):
@@ -31,8 +30,7 @@ use crate::sessions::{
 ///     `Context` adds a readable sentence to an error without replacing its cause.
 ///     `ensure!(condition, message)` returns an error early when the condition is false.
 /// Why:
-///     Opening or querying the database and finding the target session can fail
-///     in many ways;
+///     Opening or querying the database and finding the target session can fail in many ways;
 ///     the caller needs one error and a sentence saying which notice step failed.
 ///
 /// In TS you'd write (pseudocode):
@@ -194,8 +192,7 @@ pub fn prepare_file(
 /// Why:
 ///     `aw name`,
 ///     `aw pending`,
-///     `aw ack` and the hook flow all take an
-///     `agent/id` address,
+///     `aw ack` and the hook flow all take an `agent/id` address,
 ///     and a typo must say so and point at `aw who` rather than act on the wrong session.
 ///
 /// In TS you'd write (pseudocode):
@@ -319,8 +316,7 @@ struct InFlight {
 /// What:
 ///     Cleanup that runs automatically when an `InFlight` value goes away.
 /// Why:
-///     A notice helper that outlived the service or was timed out
-///     must not be left as a stray child process.
+///     A notice helper that outlived the service or was timed out must not be left as a stray child process.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

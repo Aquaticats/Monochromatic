@@ -1860,8 +1860,7 @@ not a confinement's.
 
 #### Locked mounts
 
-`mount(NULL, "/", NULL, MS_REC|MS_PRIVATE, NULL)` and every later bind and tmpfs mount
-succeeded inside the container,
+`mount(NULL, "/", NULL, MS_REC|MS_PRIVATE, NULL)` and every later bind and tmpfs mount succeeded inside the container,
 so no locked mount refused a step of the common start.
 
 #### Mount ids are reused

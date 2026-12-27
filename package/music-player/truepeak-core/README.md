@@ -495,7 +495,7 @@ so a look or take-over at a million files scales with the library.
 
 ## Peak cache
 
-**The rule for this cache and its callers**:
+The rule for this cache and its callers:
 measure and cache on disk and cache in memory aggressively,
 and only evict what doesn't fit.
 The memory it may take is the cap in `src/cache_budget.rs`.

@@ -14,8 +14,7 @@
 
 /// Import the error-context helper.
 /// What:
-///     `Context` is the `anyhow` trait whose `context` method adds a plain
-///     message to an error from a lower call.
+///     `Context` is the `anyhow` trait whose `context` method adds a plain message to an error from a lower call.
 /// Why:
 ///     `read` and `status` turn a missing post row into a message telling the
 ///     person to run `aw read` for recent posts.
@@ -30,8 +29,7 @@ use anyhow::Context;
 ///     `Result<T>` is `anyhow::Result<T>`,
 /// either a `T` or an `anyhow::Error`.
 /// Why:
-///     Every history function returns this type so the service can report one
-///     error format.
+///     Every history function returns this type so the service can report one error format.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -40,8 +38,7 @@ use anyhow::Context;
 use anyhow::Result;
 /// Import the condition-check macro.
 /// What:
-///     `ensure!(condition, message)` returns an error when the condition is
-///     false,
+///     `ensure!(condition, message)` returns an error when the condition is false,
 /// like `if (!condition) throw new Error(message)`.
 /// Why:
 ///     `read` and `clear` reject conflicting paging or clear flags and
@@ -67,11 +64,9 @@ use rusqlite::Connection;
 /// Import the optional-query-row helper.
 /// What:
 ///     `OptionalExtension` adds `.optional()` to a query result,
-/// turning a
-///     missing row into `None` instead of an error.
+/// turning a missing row into `None` instead of an error.
 /// Why:
-///     `status` uses it to distinguish a post with no deliveries from a missing
-///     post row.
+///     `status` uses it to distinguish a post with no deliveries from a missing post row.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -80,8 +75,7 @@ use rusqlite::Connection;
 use rusqlite::OptionalExtension;
 /// Import the SQL-parameter helper.
 /// What:
-///     `params!` packs several Rust values into the positional `?` bindings of
-///     one SQL statement.
+///     `params!` packs several Rust values into the positional `?` bindings of one SQL statement.
 /// Why:
 ///     Paging limits and post IDs are bound as values,
 /// never pasted into SQL.
@@ -93,8 +87,7 @@ use rusqlite::OptionalExtension;
 use rusqlite::params;
 /// Import the JSON serialization derive.
 /// What:
-///     `Serialize` makes `serde_json` able to turn `Post` into JSON for
-///     `aw read --json`.
+///     `Serialize` makes `serde_json` able to turn `Post` into JSON for `aw read --json`.
 /// Why:
 ///     A post read as JSON must expose the same columns the human page shows.
 ///
@@ -108,12 +101,10 @@ use serde::Serialize;
 /// What:
 ///     The default number of posts on one terminal page.
 ///     `u32` matches the `--limit` option type,
-///     so the page-size conversion to
-///     SQLite and back needs no casts;
+///     so the page-size conversion to SQLite and back needs no casts;
 ///     `u64` and `usize` would need conversions.
 /// Why:
-///     A bare `aw read` shows this many newest posts unless `--limit` overrides
-///     it,
+///     A bare `aw read` shows this many newest posts unless `--limit` overrides it,
 ///     and retention is independent of the page size.
 ///
 /// In TS you'd write (pseudocode):
@@ -133,8 +124,7 @@ const PAGE_SIZE: u32 = 20;
 ///     and missing recipients.
 /// Why:
 ///     The human page and the `--json` output both render this record,
-///     so the
-///     selected columns and their types live in one place.
+///     so the selected columns and their types live in one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -143,18 +133,15 @@ const PAGE_SIZE: u32 = 20;
 #[derive(Serialize)]
 struct Post {
     /// The post's SQLite row id,
-    /// as `i64` because SQLite INTEGER primary keys
-    /// are signed 64-bit numbers;
+    /// as `i64` because SQLite INTEGER primary keys are signed 64-bit numbers;
     /// `u64` would need conversion on every query.
     id: i64,
     /// When the post was created,
     /// in whole Unix seconds,
-    /// as `i64` to match the
-    /// signed integer SQLite stores and `strftime` reads.
+    /// as `i64` to match the signed integer SQLite stores and `strftime` reads.
     timestamp: i64,
     /// The formatted time shown in the header,
-    /// derived by SQLite from
-    /// `timestamp`;
+    /// derived by SQLite from `timestamp`;
     /// skipped by JSON so the raw timestamp is sent instead.
     #[serde(skip)]
     time: String,
@@ -176,10 +163,8 @@ struct Post {
     /// a journal summary post has an empty body.
     body: String,
     /// The mentions or routed targets recorded on the post,
-    /// as a list of
-    /// `String`s decoded from the JSON column;
-    /// `Vec` is used because SQLite
-    /// returns a variable-length list.
+    /// as a list of `String`s decoded from the JSON column;
+    /// `Vec` is used because SQLite returns a variable-length list.
     targets: Vec<String>,
     /// The syslog priority name when this is a journal summary post,
     /// or `None`
@@ -194,14 +179,12 @@ struct Post {
 /// What:
 ///     Renders a `Post` for the terminal:
 ///     a header line with id,
-///     time and
-///     sender,
+///     time and sender,
 ///     followed either by the journal severity and `aw journal show`
 ///     command for a summary or by the post body for an ordinary post.
 /// Why:
 ///     `aw read` shows the same record in human and JSON form,
-///     and a journal
-///     summary links to the command that fetches its original entry.
+///     and a journal summary links to the command that fetches its original entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -212,11 +195,9 @@ impl Post {
     ///     Builds the human-readable text of this post:
     ///     the sanitized sender
     ///     and time in a header,
-    ///     plus either `journal` with the sanitized
-    ///     severity and show command or the sanitized body keeping newlines.
+    ///     plus either `journal` with the sanitized severity and show command or the sanitized body keeping newlines.
     /// Why:
-    ///     The terminal output must not pass log or post control characters
-    ///     through,
+    ///     The terminal output must not pass log or post control characters through,
     ///     and a journal summary points at the original entry.
     ///
     /// In TS you'd write (pseudocode):
@@ -238,19 +219,15 @@ impl Post {
 }
 
 /// What:
-///     Replaces control characters and directional overrides in `text` with
-///     `\uXXXX` escapes,
+///     Replaces control characters and directional overrides in `text` with `\uXXXX` escapes,
 ///     keeping newline when `keep_newlines` is true.
 /// Why:
 ///     C0,
 ///     DEL,
-///     C1 and directional overrides must not change the reader's
-///     terminal;
+///     C1 and directional overrides must not change the reader's terminal;
 ///     the same escapes are valid in JSON,
-///     where the original data
-///     must round-trip,
-///     and serde_json already escapes ASCII controls but
-///     leaves C1 characters intact.
+///     where the original data must round-trip,
+///     and serde_json already escapes ASCII controls but leaves C1 characters intact.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -277,12 +254,9 @@ fn visible(
 
 /// What:
 ///     Answers `aw read`:
-///     validates that either one post ID or paging options
-///     are given with positive bounds,
-///     reads the newest page or the single post
-///     from SQLite,
-///     and returns JSON or the terminal text with an older-page
-///     footer when more posts exist.
+///     validates that either one post ID or paging options are given with positive bounds,
+///     reads the newest page or the single post from SQLite,
+///     and returns JSON or the terminal text with an older-page footer when more posts exist.
 /// Why:
 ///     This is the one read path for both `aw read` and `aw read --json`;
 ///     bounding the query by the newest id range and looking ahead one row
@@ -386,15 +360,13 @@ pub fn read(
 /// What:
 ///     Answers `aw status POST_ID`:
 ///     prints the post id,
-///     each queued delivery
-///     with its agent,
+///     each queued delivery with its agent,
 ///     recipient,
 ///     wake request,
 ///     state and attempt count,
 ///     a note
 ///     when Codex requested a wake that is not confirmed,
-///     and any missed
-///     recipients with the retry command.
+///     and any missed recipients with the retry command.
 /// Why:
 ///     People debug delivery by seeing every recipient's state and whether a
 ///     wake is only a queued notice or still unconfirmed.
@@ -463,14 +435,11 @@ pub fn status(
 ///     Answers `aw clear --before ID`:
 ///     validates that exactly one of `--preview`
 ///     or `--confirm` is given and the cutoff is positive,
-///     then either lists
-///     eligible posts without changing anything or deletes them.
-///     Posts with a
-///     queued or claimed delivery are kept in both modes.
+///     then either lists eligible posts without changing anything or deletes them.
+///     Posts with a queued or claimed delivery are kept in both modes.
 /// Why:
 ///     Preview lets a person inspect what will be removed,
-///     and the protection
-///     against deleting pending notices is re-evaluated inside the DELETE so a
+///     and the protection against deleting pending notices is re-evaluated inside the DELETE so a
 ///     post that acquires a delivery after preview is still kept.
 ///
 /// In TS you'd write (pseudocode):
@@ -493,8 +462,7 @@ pub fn clear(
     ///     The SQL `WHERE` condition shared by preview and delete that selects
     ///     posts older than `before` with no queued or claimed delivery.
     /// Why:
-    ///     Both the listing and the deletion must agree on which posts are
-    ///     eligible,
+    ///     Both the listing and the deletion must agree on which posts are eligible,
     ///     and the DELETE re-checks the condition at delete time.
     ///
     /// In TS you'd write (pseudocode):
@@ -530,8 +498,7 @@ pub fn clear(
 ///     compiled only for a test run.
 /// Why:
 ///     The sidecar `history_tests.rs` holds the tests of paging,
-///     JSON
-///     round-tripping,
+///     JSON round-tripping,
 ///     journal ordering,
 ///     status output and guarded clearing.
 ///
