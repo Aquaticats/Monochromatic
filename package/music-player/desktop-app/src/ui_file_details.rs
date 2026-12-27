@@ -13,10 +13,7 @@ use monochromatic_audio_file_facts::{
 /// Imports the command that tells the engine which file details is open.
 use music_player::command::Command;
 /// Imports the Slint model and window handle traits.
-use slint::{
-    ComponentHandle,
-    Model,
-};
+use slint::ComponentHandle;
 /// Imports the cell that holds this thread's dialog state.
 use std::cell::RefCell;
 /// Imports the borrowed path type that names the inspected file.
@@ -112,7 +109,7 @@ struct State {
     loaded: Option<Loaded>,
 }
 
-/// Declares the window thread's dialog state.
+// Declares the window thread's dialog state.
 thread_local! {
     /// This thread's state;
     /// only the window thread opens dialogs,

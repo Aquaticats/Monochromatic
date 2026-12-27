@@ -3,10 +3,7 @@
 /// Imports the window under test.
 use crate::AppWindow;
 /// Imports the window and its row model trait.
-use slint::{
-    ComponentHandle,
-    Model,
-};
+use slint::Model;
 
 /// What:
 /// `file_details_rows` returns every row the File details model holds.

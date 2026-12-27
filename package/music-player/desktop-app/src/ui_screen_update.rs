@@ -79,7 +79,6 @@ use music_player::prepared_track_list::free_elsewhere;
 /// ```
 use super::{
     project,
-    read_screen,
     write_screen,
 };
 

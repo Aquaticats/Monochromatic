@@ -8,7 +8,7 @@ use i_slint_core::textlayout::sharedparley::parley;
 use slint::ComponentHandle;
 
 /// Imports the dialog row builder.
-use crate::ui_file_details_cells::{
+use super::cells::{
     FactMeasure,
     dialog_rows,
 };

@@ -33,10 +33,7 @@ use crate::ui_screen::{
     write_screen,
 };
 /// Imports the Slint model and window handle traits.
-use slint::{
-    ComponentHandle,
-    Model,
-};
+use slint::Model;
 /// Imports the borrowed path type.
 use std::path::Path;
 
