@@ -3,21 +3,22 @@
 // The development image starts from CachyOS, so it also needs the variant this host's CPU runs; the release image names
 // its Ubuntu base itself. The values come from the repository's tool lock, which the build context does not hold.
 
-import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-/**
- Folder of the commands that print build arguments.
- */
-const COMMAND_FOLDER = new URL('../../../test-harness/core-matrix/src/bin/', import.meta.url);
+import { execFileProcess } from './async-child-process.ts';
 
 /**
- Runs one command of that folder and gives what it printed.
+ One command that prints `NAME=value` lines, by its file name in `package/test-harness/core-matrix/src/bin`.
  */
-export type PrintBuildArguments = (request: {
+export type BuildArgumentCommand = {
   readonly command: string;
   readonly args: readonly string[];
-}) => string;
+};
+
+/**
+ Runs one of those commands and gives its standard output.
+ */
+export type PrintBuildArguments = (request: BuildArgumentCommand) => Promise<string>;
 
 /**
  Runs the command with this process's own Node.
@@ -30,22 +31,34 @@ export type PrintBuildArguments = (request: {
 
  @example
  ```ts
- printBuildArguments({ command: 'locked-rust-toolchain.ts', args: ['--build-argument'] });
+ await printBuildArguments({ command: 'locked-rust-toolchain.ts', args: ['--build-argument'] });
  ```
  */
-function printBuildArguments({
+async function printBuildArguments({
   command,
   args,
-}: {
-  readonly command: string;
-  readonly args: readonly string[];
-}): string {
-  return execFileSync(process.execPath, [
-    fileURLToPath(new URL(command, COMMAND_FOLDER)),
-    ...args,
-  ], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'inherit'],
+}: BuildArgumentCommand): Promise<string> {
+  /**
+   The command's file.
+   */
+  const file = fileURLToPath(new URL(
+    `../../../test-harness/core-matrix/src/bin/${command}`,
+    import.meta.url,
+  ));
+  return await execFileProcess({
+    program: process.execPath,
+    args: [
+      file,
+      ...args,
+    ],
+    options: {
+      encoding: 'utf8',
+      stdio: [
+        'ignore',
+        'pipe',
+        'inherit',
+      ],
+    },
   });
 }
 
@@ -60,23 +73,52 @@ function printBuildArguments({
 
  @example
  ```ts
- ideImageBuildArguments({ release: false }); // ['--build-arg', 'CACHYOS_IMAGE=…', '--build-arg', 'RUST_TOOLCHAIN=…', …]
+ await ideImageBuildArguments({ release: false }); // ['--build-arg', 'CACHYOS_IMAGE=…', '--build-arg', 'RUST_TOOLCHAIN=…', …]
  ```
  */
-export function ideImageBuildArguments({
+export async function ideImageBuildArguments({
   release,
   print = printBuildArguments,
 }: {
   readonly release: boolean;
   readonly print?: PrintBuildArguments;
-}): readonly string[] {
-  return [
-    ...(release
-      ? []
-      : [{ command: 'cachyos-image.ts', args: ['--image-name', 'ide', '--build-argument'] }]),
-    { command: 'locked-rust-toolchain.ts', args: ['--build-argument'] },
-    { command: 'locked-tool-build-arguments.ts', args: ['cargo-about'] },
-  ]
-    .flatMap(request => print(request).trim().split('\n'))
-    .flatMap(line => ['--build-arg', line]);
+}): Promise<readonly string[]> {
+  /**
+   The commands whose values the image's Containerfile declares.
+   */
+  const commands: readonly BuildArgumentCommand[] = [
+    ...(release ? [] : [{
+      command: 'cachyos-image.ts',
+      args: [
+        '--image-name',
+        'ide',
+        '--build-argument',
+      ],
+    }]),
+    {
+      command: 'locked-rust-toolchain.ts',
+      args: ['--build-argument'],
+    },
+    {
+      command: 'locked-tool-build-arguments.ts',
+      args: ['cargo-about'],
+    },
+  ];
+  /**
+   What each command printed, in that order.
+   */
+  const printed = await Promise.all(commands.map(async function printOne(command) {
+    return await print(command);
+  }));
+  return printed.flatMap(function optionsOf(text) {
+    return text
+      .trim()
+      .split('\n')
+      .flatMap(function optionOf(line) {
+        return [
+          '--build-arg',
+          line,
+        ];
+      });
+  });
 }

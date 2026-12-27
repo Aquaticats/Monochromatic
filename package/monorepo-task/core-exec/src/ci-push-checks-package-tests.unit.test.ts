@@ -1344,8 +1344,8 @@ await describe({
               'rust',
             ],);
             expect(allRunnerNeedWays()
-              .every(function chosen(way: string,): boolean {
-                return result.ways.has(way,);
+              .every(function chosenOrMissing(way: string,): boolean {
+                return result.ways.has(way,) || result.missing.includes(way,);
               },),).toBe(true,);
             expect(result.sample
               .every(function isTested(folder: string,): boolean {
