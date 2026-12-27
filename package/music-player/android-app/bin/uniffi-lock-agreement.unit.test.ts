@@ -44,6 +44,28 @@ const UNIFFI_PACKAGES = [
 ] as const;
 
 /**
+ The value between two markers on a line.
+
+ @param line - line text
+
+ @param before - marker before the value
+
+ @param after - marker after the value
+
+ @returns the text between the markers
+
+ @throws {@link Error} when either marker is absent
+ */
+function between(line: string, before: string, after: string,): string {
+  const start = line.indexOf(before,);
+  if (start === -1) throw new Error(`line has no ${before}: ${line}`,);
+  const valueStart = start + before.length;
+  const end = line.indexOf(after, valueStart,);
+  if (end === -1) throw new Error(`line has no ${after} after ${before}: ${line}`,);
+  return line.slice(valueStart, end,);
+}
+
+/**
  Every lock file Git tracks that names a UniFFI package, asked of Git and not listed by hand: a package that began to use
  UniFFI stayed at another commit because a list did not know it.
 
@@ -78,9 +100,14 @@ function catalogRevisions(): Map<string, string> {
   const catalog = readFileSync(join(REPOSITORY_ROOT, 'rust-catalog.toml',), 'utf8',);
   const revisions = new Map<string, string>();
   for (const packageName of UNIFFI_PACKAGES) {
-    const line = new RegExp(`^${packageName} = \\{ git = "[^"]+", rev = "([0-9a-f]+)"`, 'mu',).exec(catalog,);
-    assert.ok(line?.[1], `rust-catalog.toml must pin ${packageName} with a rev`,);
-    revisions.set(packageName, line[1],);
+    const line = catalog
+      .split('\n',)
+      .find(function names(candidate,) {
+        return candidate.startsWith(`${packageName} = {`,);
+      },);
+    assert.ok(line, `rust-catalog.toml must pin ${packageName} with a rev`,);
+    const rev = between(line, 'rev = "', '"',);
+    revisions.set(packageName, rev,);
   }
   const distinct = new Set(revisions.values(),);
   assert.equal(distinct.size, 1, 'rust-catalog.toml must pin all three UniFFI entries to one commit',);
@@ -92,14 +119,17 @@ function catalogRevisions(): Map<string, string> {
  */
 function lockRevisions(lockText: string,): Map<string, string> {
   const revisions = new Map<string, string>();
-  for (const match of lockText.matchAll(/^name = "([^"]+)"\nversion = "[^"]+"\nsource = "([^"]+)"/gmu,)) {
-    const [, packageName, source] = match;
-    if (!UNIFFI_PACKAGES.includes(packageName as typeof UNIFFI_PACKAGES[number],)) {
-      continue;
-    }
-    const rev = /[?&]rev=([0-9a-f]+)/u.exec(source,)?.[1];
-    assert.ok(rev, `${packageName} must come from a Git source with a rev; got ${source}`,);
-    revisions.set(packageName as string, rev,);
+  const lines = lockText.split('\n',);
+  for (let index = 0; index < lines.length; index += 1) {
+    const nameLine = lines[index] ?? '';
+    if (!nameLine.startsWith('name = "',)) continue;
+    const packageName = between(nameLine, 'name = "', '"',);
+    if (packageName === undefined) continue;
+    if (!UNIFFI_PACKAGES.includes(packageName as typeof UNIFFI_PACKAGES[number],)) continue;
+    const sourceLine = lines[index + 2] ?? '';
+    const source = between(sourceLine, 'source = "', '"',);
+    const rev = between(source, 'rev=', '#',);
+    revisions.set(packageName, rev,);
   }
   return revisions;
 }
