@@ -57,17 +57,25 @@ pub mod local_proxy;
 pub mod lookup;
 /// Puts back a running container's missing conmon pid file.
 pub mod lost_conmon_pid;
+/// Asks the account's user manager for the XDG folders it uses.
+pub mod manager_xdg_folders;
 /// Reads Linux mountinfo lines and compares mounts between two namespaces.
 pub mod mountinfo;
 /// The option table of Podman 6.2.1 this shadow reads.
 pub mod options;
+/// Decides whether a call of podman can leave something behind.
+pub mod podman_calls_that_leave_things;
 /// Reads the options of `run`,
 /// `create` and `build`.
 pub mod podman_option_scans;
 /// Reads the words of a podman call up to its command.
 pub mod podman_words;
+/// Remembers and reads the main checkouts in which podman was called.
+pub mod remembered_checkouts;
 /// The shadow mode that applies the quirks and starts podman.
 pub mod shim;
+/// Decides whether a call of podman works on the person's own storage.
+pub mod storage_of_the_person;
 /// Refuses account-wide system commands for an agent while a container runs.
 pub mod system_commands;
 /// This account's runtime folders and the agent variables.

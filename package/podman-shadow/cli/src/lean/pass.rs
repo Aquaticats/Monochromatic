@@ -18,6 +18,17 @@
 use std::fs::File;
 
 /// What:
+/// `use std::collections::HashSet;` imports the set of source words that keep named images and volumes.
+/// Why:
+/// Each checkout's words are added to one set before the judgement.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Set<string>
+/// ```
+use std::collections::HashSet;
+
+/// What:
 /// `use std::path::{Path, PathBuf};` imports the borrowed and the owned path types.
 /// Why:
 /// Folders are lent in and built here.
@@ -131,8 +142,9 @@ use crate::lean::pause_processes::{
 /// import { cleanPodman, summaryLines } from './podman_cleanup.ts';
 /// ```
 use crate::lean::podman_cleanup::{
+    KeepCause,
     PodmanOutcome,
-    clean_podman,
+    clean_podman_with,
     summary_lines,
 };
 
@@ -150,6 +162,21 @@ use crate::lean::podman_real::{
     RealPodman,
     repository_of,
     why_podman_cannot_be_used,
+};
+
+/// What:
+/// `use crate::remembered_checkouts::{...};` imports the records of checkouts in which podman was called.
+/// Why:
+/// A pass without `--repository` reads the names from all remembered checkouts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { forgetCheckout, parentIsThereAndReadable, readRememberedCheckouts } from './remembered_checkouts.ts';
+/// ```
+use crate::remembered_checkouts::{
+    forget_checkout,
+    parent_is_there_and_readable,
+    read_remembered_checkouts,
 };
 
 /// The exit status of a pass that judged everything it lists and failed at nothing.
@@ -180,8 +207,9 @@ pub struct Pass {
     pub dry_run: bool,
     /// How long the pass may take.
     pub limit: Duration,
-    /// A folder of the repository whose sources name what stays.
-    pub repository: PathBuf,
+    /// A folder of the repository whose sources name what stays,
+    /// in addition to every remembered checkout.
+    pub repository: Option<PathBuf>,
     /// Where the clock record and the lock are kept,
     /// if the account names such a place.
     pub state: Option<PathBuf>,
@@ -364,29 +392,87 @@ fn leftovers(
         ));
         return SOMETHING_FAILED;
     }
-    let root: PathBuf = match repository_of(&pass.repository) {
-        Ok(found) => found,
-        Err(reason) => {
-            say(&format!(
-                "podman: no repository was found at {}, so nothing was judged; give --repository a folder of the repository whose sources name the images and volumes to keep ({reason})",
-                pass.repository.display()
-            ));
-            return SOMETHING_FAILED;
+    let mut checkouts: Vec<PathBuf> = Vec::new();
+    let mut unreadable: Vec<String> = Vec::new();
+    if let Some(repository) = &pass.repository {
+        match repository_of(repository) {
+            Ok(found) => {
+                if !checkouts.contains(&found) {
+                    checkouts.push(found);
+                }
+            }
+            Err(reason) => {
+                say(&format!(
+                    "podman: no repository was found at {}, so nothing was judged; give --repository a folder of the repository whose sources name the images and volumes to keep ({reason})",
+                    repository.display()
+                ));
+                return SOMETHING_FAILED;
+            }
         }
-    };
-    let Some(references) = collect_references(&root, deadline) else {
-        say(
-            "podman: the deadline passed while reading the sources for named tags, so nothing was judged",
-        );
-        return PASS_RAN;
+    }
+    if let Some(state) = &pass.state {
+        match read_remembered_checkouts(state) {
+            Ok(records) => {
+                for recorded in records {
+                    match std::fs::symlink_metadata(&recorded.folder) {
+                        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                            if parent_is_there_and_readable(&recorded.folder) {
+                                let _ = forget_checkout(&recorded.record);
+                            } else {
+                                unreadable.push(format!("{}: {error}", recorded.folder.display()));
+                            }
+                        }
+                        Err(error) => {
+                            unreadable.push(format!("{}: {error}", recorded.folder.display()));
+                        }
+                        Ok(_) => {
+                            if !checkouts.contains(&recorded.folder) {
+                                checkouts.push(recorded.folder);
+                            }
+                        }
+                    }
+                }
+            }
+            Err(reason) => unreadable.push(reason),
+        }
+    }
+    let mut references: HashSet<String> = HashSet::new();
+    let mut checkouts_read: usize = 0;
+    for checkout in checkouts {
+        match collect_references(&checkout, deadline) {
+            Ok(Some(words)) => {
+                references.extend(words);
+                checkouts_read += 1;
+            }
+            Ok(None) => {
+                say(
+                    "podman: the deadline passed while reading the sources for named tags, so nothing was judged",
+                );
+                return PASS_RAN;
+            }
+            Err(reason) => unreadable.push(reason),
+        }
+    }
+    let keep_all_named: Option<KeepCause> = if !unreadable.is_empty() {
+        for reason in &unreadable {
+            say(&format!(
+                "podman: a remembered checkout could not be read, so nothing with a name goes in this pass: {reason}"
+            ));
+        }
+        Some(KeepCause::CheckoutUnreadable)
+    } else if checkouts_read == 0 {
+        Some(KeepCause::NoCheckoutRemembered)
+    } else {
+        None
     };
     let mut log: Vec<String> = Vec::new();
-    let outcome: PodmanOutcome = clean_podman(
+    let outcome: PodmanOutcome = clean_podman_with(
         // What: `running_with_proc_root` is the real Podman that asks whether a build runs of the process table under this
         // folder.
         // Why: it is the table the pause step reads, `/proc` outside a test.
         &RealPodman::running_with_proc_root(podman_program, proc_root),
         &references,
+        keep_all_named,
         GRACE_SECONDS,
         now,
         pass.dry_run,

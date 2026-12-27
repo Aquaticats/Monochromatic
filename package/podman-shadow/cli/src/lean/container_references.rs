@@ -110,22 +110,6 @@ fn flush_run(
 }
 
 /// What:
-/// `fn small_enough(entry: &fs::DirEntry) -> bool` says whether a file is within the size the scan reads.
-/// Why:
-/// Large generated files name nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const smallEnough = (entry: Dirent): boolean
-/// ```
-fn small_enough(entry: &fs::DirEntry) -> bool {
-    return match entry.metadata() {
-        Ok(metadata) => metadata.len() <= LARGEST_FILE_BYTES,
-        Err(_) => false,
-    };
-}
-
-/// What:
 /// `pub fn words_of(text: &str, words: &mut HashSet<String>)` adds every run of `[A-Za-z0-9._/:@-]` in the text to the set,
 /// and the parts of each run split at colons.
 /// Why:
@@ -152,47 +136,53 @@ pub fn words_of(
 }
 
 /// What:
-/// `pub fn collect_references(root: &Path, deadline: &Deadline) -> Option<HashSet<String>>` reads the words of every source file
-/// under the root.
+/// `pub fn collect_references(root: &Path, deadline: &Deadline) -> Result<Option<HashSet<String>>, String>`
+/// reads the words of every source file under the root.
 /// Why:
-/// `None` means the deadline passed before the whole checkout was read,
-/// and then nothing may be judged "not named".
+/// `Ok(None)` means the deadline passed before the whole checkout was read,
+/// and `Err` means a part of the checkout could not be read;
+/// in both cases nothing may be judged "not named".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function collectReferences(root: string, deadline: Deadline): Set<string> | undefined
+/// export function collectReferences(root: string, deadline: Deadline): Set<string> | undefined | Error
 /// ```
 pub fn collect_references(
     root: &Path,
     deadline: &Deadline,
-) -> Option<HashSet<String>> {
+) -> Result<Option<HashSet<String>>, String> {
     let mut words: HashSet<String> = HashSet::new();
     let mut stack: Vec<PathBuf> = vec![root.to_path_buf()];
     while let Some(directory) = stack.pop() {
         if deadline.passed() {
-            return None;
+            return Ok(None);
         }
-        let Ok(entries) = fs::read_dir(&directory) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            let Ok(kind) = entry.file_type() else {
-                continue;
-            };
+        let entries = fs::read_dir(&directory)
+            .map_err(|error| return format!("{}: {error}", directory.display()))?;
+        for found_entry in entries {
+            let entry =
+                found_entry.map_err(|error| return format!("{}: {error}", directory.display()))?;
             let path: PathBuf = entry.path();
+            let kind = entry
+                .file_type()
+                .map_err(|error| return format!("{}: {error}", path.display()))?;
             if kind.is_dir() {
                 let name: String = entry.file_name().to_string_lossy().to_string();
                 if !SKIPPED_DIRECTORIES.contains(&name.as_str()) {
                     stack.push(path);
                 }
-            } else if kind.is_file()
-                && reads(&path)
-                && small_enough(&entry)
-                && let Ok(text) = fs::read_to_string(&path)
-            {
+            } else if kind.is_file() && reads(&path) {
+                let metadata = entry
+                    .metadata()
+                    .map_err(|error| return format!("{}: {error}", path.display()))?;
+                if metadata.len() > LARGEST_FILE_BYTES {
+                    continue;
+                }
+                let text: String = fs::read_to_string(&path)
+                    .map_err(|error| return format!("{}: {error}", path.display()))?;
                 words_of(&text, &mut words);
             }
         }
     }
-    return Some(words);
+    return Ok(Some(words));
 }

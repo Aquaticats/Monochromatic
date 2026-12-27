@@ -72,12 +72,18 @@ use crate::lost_conmon_pid::{
     LostConmonCheck,
     repair,
 };
+/// Import the command classification for remembering a checkout.
+use crate::podman_calls_that_leave_things::leaves_something_behind;
 /// Import command reading.
 use crate::podman_words::{
     CommandKind,
     ScannedCommand,
     read_command,
 };
+/// Import the checkout remembering and state folder helpers.
+use crate::remembered_checkouts::remember_checkout;
+/// Import the question whether a call works on the person's own storage.
+use crate::storage_of_the_person::call_works_on_the_persons_own_storage;
 /// Import the agent refusal of account-wide system commands.
 use crate::system_commands::refusal_for_system_command;
 /// Import the runtime layout and account facts.
@@ -286,6 +292,14 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
                 final_arguments.insert(at + offset, word);
             }
         }
+    }
+    if let Some(words) = &text_refs
+        && leaves_something_behind(words)
+        && call_works_on_the_persons_own_storage(words)
+        && let Some(state) = crate::lean::pass::state_directory()
+        && let Ok(current) = env::current_dir()
+    {
+        let _ = remember_checkout(&state, &current);
     }
     print_notices(&notices);
     let resolved_real: PathBuf = match fs::canonicalize(&real) {
