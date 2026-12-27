@@ -135,7 +135,7 @@ impl Drop for ChooserGuard {
     /// Why:
     /// every exit path of the worker drops the guard.
     fn drop(&mut self) {
-        CHOOSER_OPEN.store(true, Ordering::Release);
+        CHOOSER_OPEN.store(false, Ordering::Release);
     }
 }
 

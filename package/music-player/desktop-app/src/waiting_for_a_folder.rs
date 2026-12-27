@@ -282,7 +282,7 @@ impl Waiting {
         // ```ts
         // if (isDeepStrictEqual(this.told, heard)) return undefined;
         // ```
-        if false && self.told.as_ref() == Some(&heard) {
+        if self.told.as_ref() == Some(&heard) {
             return None;
         }
         self.told = Some(heard.clone());
@@ -313,7 +313,6 @@ pub fn look_at_saved_folder(
     // ```ts
     // try { stats = statSync(root); } catch (error) { ... }
     // ```
-    return Looked::Away;
     let is_there: bool = match std::fs::metadata(root) {
         Ok(metadata) => metadata.is_dir(),
         Err(error) => {

@@ -34,7 +34,9 @@ impl Shared {
         // ```ts
         // return questions.over || how.abandoned || SweepGate.shared().isQuitting();
         // ```
-        return questions.over;
+        return questions.over
+            || self.how.abandoned.load(Ordering::Acquire)
+            || crate::sweep_gate::SweepGate::shared().is_quitting();
     }
 
     /// Whether another question may be asked now.
@@ -45,9 +47,6 @@ impl Shared {
         if questions.waiting.is_empty() {
             return false;
         }
-        if questions.in_flight.values().any(|asked| asked.elapsed() > self.how.silent_after) {
-            return false;
-        }
         // The folder the walk waits for is asked at once, whatever else is in flight.
         if wanted_is_waiting(questions) {
             return true;
@@ -55,12 +54,12 @@ impl Shared {
         // While a click waits for its sound, or what plays is being read, nothing is read ahead:
         // the walk goes on one folder at a time, as it would without this file.
         // It does not stop, because a file that never sounds would then leave the list unfinished.
-        if false && self.how.heard.is_raised() {
+        if self.how.heard.is_raised() {
             return false;
         }
         // A song file stays open on the drive until the whole file is in memory:
         // more than two folders asked meanwhile would make its next read wait behind all of them.
-        if false && questions.count.allowed() > 2 && crate::files_on_the_drive::a_file_is_open() {
+        if questions.count.allowed() > 2 && crate::files_on_the_drive::a_file_is_open() {
             return false;
         }
         // A silent question holds up its own folder and no other.

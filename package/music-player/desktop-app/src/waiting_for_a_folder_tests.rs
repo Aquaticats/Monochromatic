@@ -99,7 +99,7 @@ fn dropping_the_wait_ends_its_looking() {
             return Looked::Away;
         },
         Duration::from_millis(10),
-        Duration::from_secs(5),
+        crate::time_limits_for_tests::A_HANG,
         thread::current(),
     );
     asks.recv_timeout(crate::time_limits_for_tests::A_HANG)

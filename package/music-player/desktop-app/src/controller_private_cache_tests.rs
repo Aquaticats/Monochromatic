@@ -700,7 +700,7 @@ fn a_folder_that_refused_shows_its_saved_track_while_it_is_still_walked() {
     // The keystore may answer before the walk has reached the held folder,
     // so both are waited for.
     second.until("the saved track while the walk is held", |state| {
-        return held.arrivals() > 0 && state.queue.current_path() == Some(&shown);
+        return held.waiting() > 0 && state.queue.current_path() == Some(&shown);
     });
     // A failure here has happened only on rented machines, so it says what was seen.
     assert!(

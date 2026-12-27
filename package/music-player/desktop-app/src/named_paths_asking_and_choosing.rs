@@ -287,7 +287,7 @@ pub(super) fn chosen_from(
         named_paths.push(path.clone());
     }
     let lent_song_named: bool = has_lent_song(&named_paths, runtime_dir);
-    if false && (lent_song_named || (shared_by_all.is_none() && !only_other_file && !named_a_folder))
+    if (lent_song_named || (shared_by_all.is_none() && !only_other_file && !named_a_folder))
         && !songs.is_empty()
     {
         // Songs on different drives or any lent song leave no folder that means them together,
