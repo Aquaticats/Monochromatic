@@ -718,7 +718,7 @@ await describe({
             lockRoot,
             HOST_ALIAS,
             STAND_IN_PASSWORD,
-            String.raw`C:\Users\`,
+            'C:\\Users\\',
             '/home/',
           ])
             expect(pushed.includes(forbidden,),).toBe(false,);
@@ -766,8 +766,9 @@ await describe({
               return name.endsWith('.vhdx',);
             },),).toEqual([plainName,],);
             expect(entries.filter(function record(name,) {
-              return name.endsWith('.json',);
+              return name.endsWith('.vhdx.json',);
             },),).toEqual([`${plainName}.json`,],);
+            expect(entries).toContain('windows-credentials.json',);
             expect(entries.filter(function work(name,) {
               return name.startsWith('mvm-windows-tools-',);
             },),).toEqual([],);

@@ -461,6 +461,9 @@ async function readWorld({
       ...((typeof parsed.windowsStartFails) === 'string' ? { windowsStartFails: parsed.windowsStartFails, } : {}),
       ...(parsed.windowsCorruptTransfer === true ? { windowsCorruptTransfer: true, } : {}),
       ...((typeof parsed.buildFailAt) === 'string' ? { buildFailAt: parsed.buildFailAt, } : {}),
+      ...((typeof parsed.toolsBakeFailAt) === 'string' ? { toolsBakeFailAt: parsed.toolsBakeFailAt, } : {}),
+      ...((typeof parsed.toolsInstallDelayMs) === 'number' ? { toolsInstallDelayMs: parsed.toolsInstallDelayMs, } : {}),
+      ...(parsed.toolsInstallFail === true ? { toolsInstallFail: true, } : {}),
       ...((stringArrayOf(parsed.bakeFailLines,)
         .length
         > 0) ? { bakeFailLines: stringArrayOf(parsed.bakeFailLines,), } : {}),
@@ -1812,7 +1815,7 @@ async function runWindowsGuestInner({
      */
     const markerEntries: string[] = [];
     for (const line of recipeScript.split('\n',)) {
-      const match = /^  '([a-z0-9-]+=[^']*)',$/u.exec(line,);
+      const match = /^  '([a-z0-9-]+=[^']*)',?$/u.exec(line,);
       if (match !== null)
         markerEntries.push(match[1],);
     }
