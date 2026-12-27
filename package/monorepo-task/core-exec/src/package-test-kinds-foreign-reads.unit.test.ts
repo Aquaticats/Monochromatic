@@ -116,6 +116,70 @@ function plantedForeignRead({
   },);
 }
 
+/**
+ A crate `BUILD` file declaring one test target's workspace invalidation sources.
+
+ @param sources - the test target's sources
+
+ @returns the file's text
+
+ @example
+ ```ts
+ crateBuildWith(['../../c/d/src/foreign.txt']);
+ ```
+ */
+function crateBuildWith(sources: readonly string[],): string {
+  return `adhoc_tool(
+    name="test",
+    runnable="//:cargo",
+    workspace_invalidation_sources=[${sources.map(function quoted(source,) {
+      return JSON.stringify(source,);
+    },)
+      .join(', ',)}],
+)
+`;
+}
+
+/**
+ A planted checkout with one Rust test file of `package/a/b` naming tracked files of `package/c/d`.
+
+ @param rootBuild - the root `BUILD` file's text
+
+ @param packageBuild - the crate `BUILD` file's text, when the tree holds one
+
+ @param testText - the Rust test file's text
+
+ @returns the planted tree
+
+ @example
+ ```ts
+ plantedRustRead({ rootBuild: rootBuildWith([]), testText: 'const P: &str = "package/c/d/src/foreign.txt";' });
+ ```
+ */
+function plantedRustRead({
+  rootBuild,
+  packageBuild,
+  testText,
+}: {
+  readonly rootBuild: string;
+  readonly packageBuild?: string;
+  readonly testText: string;
+},) {
+  return plantedTreeOf({
+    files: {
+      'doc/a.md': '',
+      BUILD: rootBuild,
+      ...(packageBuild === undefined
+        ? {}
+        : { 'package/a/b/BUILD': packageBuild, }),
+      'package/a/b/src/probe_tests.rs': testText,
+      'package/c/d/src/foreign.txt': '',
+      'package/c/d/src/helper.rs': '',
+      'package/c/d/src/joined.txt': '',
+    },
+  },);
+}
+
 //endregion Fixtures
 
 await describe({
@@ -190,6 +254,120 @@ await describe({
                 },
               },),
             },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'names a Rust test that names a foreign file when no declaration covers it',
+          fn: async () => {
+            expect(await foreignReadFindingsOf({
+              tree: plantedRustRead({
+                rootBuild: rootBuildWith([],),
+                testText: 'const where: &str = "package/c/d/src/foreign.txt";\n',
+              },),
+            },),).toStrictEqual([
+              'package/a/b/src/probe_tests.rs reads package/c/d/src/foreign.txt outside package/a/b, which no declaration names; add "package/c/d/src/foreign.txt", to the sources of files(name="external_inputs_package_a_b", ...) in the root BUILD, creating that target when the package has none',
+            ],);
+          },
+        },),
+        it({
+          name: 'passes a Rust read a crate BUILD test target declares',
+          fn: async () => {
+            expect(await foreignReadFindingsOf({
+              tree: plantedRustRead({
+                rootBuild: rootBuildWith([],),
+                packageBuild: crateBuildWith(['../../c/d/src/foreign.txt',],),
+                testText: 'const where: &str = "package/c/d/src/foreign.txt";\n',
+              },),
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'passes a Rust read the root BUILD declares',
+          fn: async () => {
+            expect(await foreignReadFindingsOf({
+              tree: plantedRustRead({
+                rootBuild: rootBuildWith(['package/c/d/src/foreign.txt',],),
+                testText: 'const where: &str = "package/c/d/src/foreign.txt";\n',
+              },),
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'sees include_str!, #[path] and a join chain naming foreign files',
+          fn: async () => {
+            /**
+             Every finding on the planted tree.
+             */
+            const findings = await foreignReadFindingsOf({
+              tree: plantedRustRead({
+                rootBuild: rootBuildWith([],),
+                testText: [
+                  'const text: &str = include_str!("../../../c/d/src/foreign.txt");',
+                  '#[path = "../../../c/d/src/helper.rs"]',
+                  'mod helper;',
+                  'const other: PathBuf = root.join("package").join("c/d/src/joined.txt");',
+                  '',
+                ].join('\n',),
+              },),
+            },);
+            /**
+             Every path the findings name.
+             */
+            const paths = findings
+              .map(function readOf(finding,): string {
+                return finding.split(' reads ',)[1]
+                  ?.split(' outside ',)[0]
+                  ?? '';
+              },);
+            expect(paths,).toStrictEqual([
+              'package/c/d/src/foreign.txt',
+              'package/c/d/src/helper.rs',
+              'package/c/d/src/joined.txt',
+            ],);
+          },
+        },),
+        it({
+          name: 'passes a Rust read of a crate its Cargo.toml names by path',
+          fn: async () => {
+            expect(await foreignReadFindingsOf({
+              tree: plantedTreeOf({
+                files: {
+                  BUILD: rootBuildWith([],),
+                  'package/a/b/Cargo.toml': '[package]\nname = "a"\n[dependencies]\nmono-c = { path = "../../c/d" }\n',
+                  'package/a/b/src/probe_tests.rs': 'const where: &str = "package/c/d/src/foreign.txt";\n',
+                  'package/c/d/Cargo.toml': '[package]\nname = "mono-c"\n',
+                  'package/c/d/src/foreign.txt': '',
+                },
+              },),
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'excuses a Rust test that only names sample paths, and still refuses a literal it passes to a file-reading call',
+          fn: async () => {
+            /**
+             The exemption of one Rust test that only names sample paths.
+             */
+            const exemptions = [{
+              test: 'package/a/b/src/probe_tests.rs',
+              reason: 'hands made-up changes to a selection',
+            },];
+            expect(await foreignReadFindingsOf({
+              tree: plantedRustRead({
+                rootBuild: rootBuildWith([],),
+                testText: 'const samples = ["package/c/d/src/foreign.txt"];\n',
+              },),
+              exemptions,
+            },),).toStrictEqual([],);
+            expect(await foreignReadFindingsOf({
+              tree: plantedRustRead({
+                rootBuild: rootBuildWith([],),
+                testText: 'const text: String = fs::read_to_string(root.join("package/c/d/src/foreign.txt")).expect("read");\n',
+              },),
+              exemptions,
+            },),).toStrictEqual([
+              'package/a/b/src/probe_tests.rs reads package/c/d/src/foreign.txt outside package/a/b, which no declaration names; add "package/c/d/src/foreign.txt", to the sources of files(name="external_inputs_package_a_b", ...) in the root BUILD, creating that target when the package has none',
+            ],);
           },
         },),
         it({

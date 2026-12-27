@@ -300,6 +300,8 @@ adhoc_tool(
     cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
+        "../android-app/rust/Cargo.lock",
+        "../desktop-app/Cargo.lock",
         "Cargo.lock",
         "Cargo.toml",
         "LICENSES/**",
