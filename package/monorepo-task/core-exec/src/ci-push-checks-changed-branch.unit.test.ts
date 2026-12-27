@@ -352,7 +352,7 @@ await describe({
       children: [
         it({
           name: 'reads the one word changed and refuses it beside a package folder in a plain sentence',
-          fn: () => {
+          fn: async () => {
             expect(packagesInputOf({ text: 'changed', },),).toStrictEqual({
               changed: true,
               packages: [],
