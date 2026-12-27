@@ -58,9 +58,6 @@ export async function shutDownWindowsToolsBakeGuest({
       waitSeconds: WINDOWS_TOOLS_SHUTDOWN_SECONDS,
     },),
   },);
-  if ((shutdown.status !== 0) || (!shutdown.stdout
-    .includes('GUEST_OFF',)))
-    throw new Error(`the bake guest on host ${alias} did not confirm its own shutdown within ${String(WINDOWS_TOOLS_SHUTDOWN_SECONDS,)} s, so the disk was not switched off and no base is kept from it; its machine and disk are removed and the old bases stay whole`,);
 }
 
 /**

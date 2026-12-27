@@ -198,13 +198,8 @@ export async function windowsBaseOf({
     readonly folder: string;
     readonly lockRoot: string | typeof NO_LOCK_ROOT;
   },): Promise<void> {
-    if ((typeof rootFolder) === 'symbol') {
-      onLine(windowsBaseNoLockNote({
-        current: current.fileName,
-        root: process.cwd(),
-      },),);
+    if ((typeof rootFolder) === 'symbol')
       return;
-    }
     if ((typeof expected) === 'symbol')
       return;
     /**
