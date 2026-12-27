@@ -33,6 +33,7 @@
 //! export * from './settings_files_of_shells';
 //! export * from './installed_shells_and_their_offers';
 //! export * from './offering_to_every_shell';
+//! export * from './offering_to_a_tool_without_a_hooked_shell';
 //! ```
 
 /// Writes lines for the person or for the log of the system.
@@ -69,3 +70,6 @@ pub mod installed_shells_and_their_offers;
 
 /// The list of shells and the modes without a question.
 pub mod offering_to_every_shell;
+
+/// The shells without the line and the offer when none has it.
+pub mod offering_to_a_tool_without_a_hooked_shell;

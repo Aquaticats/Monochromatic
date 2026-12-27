@@ -308,38 +308,6 @@ pub fn every_shell(
 }
 
 /// What:
-/// The shells of this computer whose start file has no current line of the tool.
-/// Why:
-/// A tool's `doctor` names every such shell and the command that adds the line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function shellsWhoseFileHasNoLine(tool: Tool, home: string, variable: (name: string) => string | undefined): SettingsFile[]
-/// ```
-pub fn shells_whose_file_has_no_line(
-    tool: &Tool,
-    home: &Path,
-    variable: &impl Fn(&str) -> Option<OsString>,
-) -> Result<Vec<SettingsFile>, String> {
-    let mut missing: Vec<SettingsFile> = Vec::new();
-    for file in files_of_installed_shells(tool, home, variable) {
-        let has_it: bool = match file.has_the_line(tool) {
-            Ok(answer) => answer,
-            Err(problem) => {
-                return Err(format!(
-                    "{} cannot be read: {problem}",
-                    file.shown(home)
-                ));
-            }
-        };
-        if !has_it {
-            missing.push(file);
-        }
-    }
-    return Ok(missing);
-}
-
-/// What:
 /// Takes the line out of every start file of the tool's shells.
 /// Why:
 /// `--no-shell` and removing the tool leave no line behind.
@@ -453,71 +421,22 @@ pub fn take_the_lines_back(
 }
 
 /// What:
-/// The one sentence for an agent or script that uses a tool without a hooked shell.
+/// The shells without the line,
+/// the sentence for an agent,
+/// and the one offer when none has it,
+/// re-exported so every caller names this module.
 /// Why:
-/// It is not asked a question and gets the command that needs none.
+/// They share the tool and the start files of this file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function sentenceWhenNoShellHasIt(tool: Tool): string
+/// export { offerWhenNoShellHasIt, sentenceWhenNoShellHasIt, shellsWhoseFileHasNoLine } from './offering_to_a_tool_without_a_hooked_shell.ts';
 /// ```
-pub fn sentence_when_no_shell_has_it(tool: &Tool) -> String {
-    return format!(
-        "{}: no shell has its hook yet; add it to every shell with: {} init --every-shell",
-        tool.name, tool.name
-    );
-}
-
-/// What:
-/// Offers the list once when no shell has the tool's hook,
-/// or tells a script or agent the command that does it everywhere.
-/// Why:
-/// A person who uses the tool learns about the hook,
-/// and an agent is not asked a question.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function offerWhenNoShellHasIt(tool: Tool, home: string, variable: (name: string) => string | undefined): void
-/// ```
-pub fn offer_when_no_shell_has_it(
-    tool: &Tool,
-    home: &Path,
-    variable: &impl Fn(&str) -> Option<OsString>,
-) {
-    for shell in &tool.shells {
-        let file: SettingsFile = SettingsFile::of(*shell, home, variable);
-        if let Ok(true) = file.has_the_line(tool) {
-            return;
-        }
-    }
-    let record: PathBuf = record_of_offers(tool, home, variable);
-    let offered: String = fs::read_to_string(&record).unwrap_or_default();
-    if !offered.trim().is_empty() {
-        return;
-    }
-    if somebody_is_there() {
-        if let Err(problem) = offer_to_every_shell(tool, home, variable) {
-            remark(&format!("{}: {problem}", tool.name));
-        }
-        return;
-    }
-    let told: PathBuf = sentence_record(tool, home, variable);
-    if told.exists() {
-        return;
-    }
-    remark(&sentence_when_no_shell_has_it(tool));
-    if let Some(folder) = told.parent() {
-        let written: io::Result<()> =
-            fs::create_dir_all(folder).and_then(|()| return fs::write(&told, "told\n"));
-        if let Err(problem) = written {
-            remark(&format!(
-                "{}: {} cannot be written: {problem}",
-                tool.name,
-                told.display()
-            ));
-        }
-    }
-}
+pub use crate::offering_to_a_tool_without_a_hooked_shell::{
+    offer_when_no_shell_has_it,
+    sentence_when_no_shell_has_it,
+    shells_whose_file_has_no_line,
+};
 
 /// What:
 /// The tests of this file,
