@@ -2197,7 +2197,8 @@ no reviewer from another vendor has read it.
   (see "The browser tests check").
   The other jobs are the macOS and Windows jobs of the two host-evidence checks,
   the Android app check's job,
-  the desktop player tests check's two jobs and the Windows firewall tests job.
+  the desktop player tests check's two jobs,
+  the Windows firewall tests job and the Windows crate tests job.
 - each heavy Linux job installs only the tools its checks use:
   `heavy-linux` installs `cargo-shadow`,
   the Rust toolchain and the Rust trust cache,
@@ -2280,7 +2281,8 @@ no reviewer from another vendor has read it.
   with `gh variable set NO_ENFORCE_DOWNLOAD_SPEED --body true`.
   The jobs `plan`,
   `quick`,
-  `windows-firewall-tests` and `status` have no such limit:
+  `windows-firewall-tests`,
+  `windows-crate-tests` and `status` have no such limit:
   they ask for their files after the fetch,
   which the checkout action tries only once.
 - A run started by hand has a group of its own since 2026-12-25,
@@ -5207,7 +5209,7 @@ The Windows code of these crates compiles and runs in no other job.
   the job's own lines of `push-checks.yml` and the settings at its top that reach every job (comments aside),
   or the Rust toolchain or cargo-nextest version of `chromapm.lock.json`.
   A change to the rest of the workflow or of the lock selects nothing.
-  `src/ci-push-checks-windows-firewall-job-inputs.ts` holds the list.
+  `src/ci-push-checks-windows-crate-tests-job-inputs.ts` holds the list.
 - Every crate the record names red.
 
 The job runs on Windows and still starts on a push,
@@ -5257,6 +5259,55 @@ so that the Windows PowerShell a test starts can load its modules
 The tests of `firewall_windows::fast_removal_tests` print how long Windows needed also when they pass.
 A crate is green only when nextest ended with status 0 and its summary line says that tests ran.
 A red crate is named in an error annotation with the tests that did not pass.
+
+### The Windows crate tests check
+
+Status:
+unapproved and non-final,
+written by the Writer pool model (id `writer`,
+provider `rate-limit-fallback`) on 2026-12-27,
+no review by another vendor has read it.
+
+`windows-crate-tests` is one check in a job of its own,
+on `windows-latest`,
+which needs only `plan`.
+It runs `cargo nextest run` in each of its crates the plan selected,
+one crate after another.
+The crates are `package/async-prompt/cli` and `package/putting-a-hook-into-every-shell/core-rust`,
+listed in `src/ci-push-checks-windows-crate-tests-groups.data.ts`,
+where a third crate is one line.
+Their tests that exist on Windows alone run in no other job.
+
+The job shares its selection and test step with the Windows firewall tests check
+(`src/ci-push-checks-windows-crate-tests-selection.ts` and `src/ci-push-checks-windows-crate-tests-changed.ts`),
+and unlike that job it leaves the runner's firewall as it is.
+Its `SWITCH_FIREWALL_ON` variable is unset;
+the firewall job's step sets it to `true`.
+
+#### What a push selects
+
+It selects the same way the Windows firewall tests check does,
+over its own crate list:
+a crate whose own files changed,
+every crate that depends on a changed one through the `path` entries of the `Cargo.toml` files,
+every crate when the job itself changed,
+and every crate the record names red.
+Its sparse checkout holds each of its crates and every folder their `Cargo.toml` files reach;
+`src/ci-push-checks-windows-crate-tests-selection.unit.test.ts` fails when one is missing.
+The job's own lines of `push-checks.yml` and its shared inputs are in
+`src/ci-push-checks-windows-crate-tests-job-inputs.ts`.
+
+The daily run does not start it:
+every change that reaches a crate starts it on its own push.
+A manual dispatch tests every crate,
+and `checks: windows-crate-tests` starts it alone.
+The `packages` input of a manual run can name its crates,
+as it can name the firewall's.
+
+The record step's name carries `state=0` or `state=<count>:<folder>,...`,
+as the package tests check's does.
+The crates share one build folder under the runner's temporary folder,
+built without incremental caches and debugging data.
 
 ### The desktop player tests check
 
@@ -6584,6 +6635,10 @@ and the id in the step's name is what tells their records apart:
   `windows-firewall-tests`,
   the crates the plan selected,
   and the state token the record step carries.
+- `ci-push-checks-windows-crate-tests-v1`:
+  `windows-crate-tests`,
+  the crates the plan selected,
+  and the state token the record step carries.
 - `ci-push-checks-music-player-desktop-tests-v1`:
   `music-player-desktop-tests`.
 - `ci-push-checks-guard-inspections-v1`:
@@ -6773,11 +6828,13 @@ What it reads is the union of three things:
   (`sharedInputs`),
   which the two checks of the job `music-player-android-app`,
   `closure-rust`,
-  `rust-lint` and `windows-firewall-tests` do
+  `rust-lint`,
+  `windows-firewall-tests` and `windows-crate-tests` do
   (see "The Android app check",
   "The Kotlin linter's tests",
   "The closure rule check",
-  "The Rust lint check" and "The Windows firewall tests check").
+  "The Rust lint check",
+  "The Windows firewall tests check" and "The Windows crate tests check").
   The checks that look at packages one by one apply them in their own selection,
   because they never read `reads`:
   `oxlint-packages` looks at every package on such a change,
@@ -6852,9 +6909,9 @@ because the ledger it tests reads every tracked file.
 - The daily schedule starts the whole Linux profile over the whole tree and the full `catalog-specifiers` check,
   and starts a macOS or Windows job only when something it reads changed since the daily run before it
   (see "The daily run's comparison").
-  The Windows firewall tests job is the exception:
-  pushes start it and the daily run does not
-  (see "The Windows firewall tests check").
+  The Windows firewall tests and Windows crate tests jobs are the exceptions:
+  pushes start them and the daily run does not
+  (see "The Windows firewall tests check" and "The Windows crate tests check").
 - A manual dispatch starts every check over the whole tree,
   which is what makes it the qualification run the plan's step zero asks for.
   Its `checks` input may name the ids of the checks to start,
