@@ -804,15 +804,19 @@ await describe({
       name: 'leaves the old base whole and no machine, disk or folder behind when the bake fails',
       fn: async () => {
         for (const failAt of ['copy', 'machine', 'install', 'finish',]) {
+          // oxlint-disable-next-line no-await-in-loop -- one stand-in world per failing step, one after the other
           const { lockRoot, root, state, } = await worldOf({ toolsBakeFailAt: failAt, },);
           const folder = baseFolderOf(root,);
           const plainName = 'windows-server-2025-eval-20261227T000000Z.vhdx';
+          // oxlint-disable-next-line no-await-in-loop -- one stand-in world per failing step, one after the other
           const plain = await seedBase({
             fileName: plainName,
             folder,
             madeAt: new Date().toISOString(),
           },);
+          // oxlint-disable-next-line no-await-in-loop -- one stand-in world per failing step, one after the other
           await seedCredentials(folder,);
+          // oxlint-disable-next-line no-await-in-loop -- one stand-in world per failing step, one after the other
           await withEnv(envOf({ lockRoot, root, state, },), async () => {
             let caught: unknown;
             try {
@@ -1126,11 +1130,11 @@ await describe({
             },),);
             expect(
               names.includes(first.slice(
-              Math.max(
-                first.lastIndexOf('/'),
-                first.lastIndexOf('\\',),
-              ) + 1,
-            ),),
+                Math.max(
+                  first.lastIndexOf('/'),
+                  first.lastIndexOf('\\',),
+                ) + 1,
+              ),),
             ).toBe(false,);
             /**
              Plain base record and bytes, unchanged by the second bake.
@@ -1502,14 +1506,12 @@ await describe({
           /**
            Digest the lock names.
            */
-          const digest = await withEnv({ MVM_DEV_TOOLS_LOCK_ROOT: lockRoot, }, async () => 
-            await windowsBaseDevToolsDigestOf({
-              plain: {
-                fileName: plainName,
-                size: plain.size,
-              },
-            },)
-          ,);
+          const digest = await withEnv({ MVM_DEV_TOOLS_LOCK_ROOT: lockRoot, }, async () => windowsBaseDevToolsDigestOf({
+            plain: {
+              fileName: plainName,
+              size: plain.size,
+            },
+          },),);
           if ((typeof digest) === 'symbol')
             throw new Error('the checkout holds no lock digest',);
           const baked = await bakeWindowsBaseDevTools({
@@ -1536,14 +1538,12 @@ await describe({
         const { recipe, } = await (async function made(): Promise<{ recipe: Awaited<ReturnType<typeof windowsBaseDevToolsRecipeOf>>; }> {
           const lockRoot = await lockRootOf({ folder: join(SCRATCH, 'name-case',), },);
           return {
-            recipe: await withEnv({ MVM_DEV_TOOLS_LOCK_ROOT: lockRoot, }, async () => 
-              await windowsBaseDevToolsRecipeOf({
-                plain: {
-                  fileName: 'windows-server-2025-eval-20260102T030405Z.vhdx',
-                  size: 123,
-                },
-              },)
-            ,),
+            recipe: await withEnv({ MVM_DEV_TOOLS_LOCK_ROOT: lockRoot, }, async () => windowsBaseDevToolsRecipeOf({
+              plain: {
+                fileName: 'windows-server-2025-eval-20260102T030405Z.vhdx',
+                size: 123,
+              },
+            },),),
           };
         })();
         if ((typeof recipe) === 'symbol')

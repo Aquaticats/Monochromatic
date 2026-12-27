@@ -234,6 +234,7 @@ async function worldOf(options: {
   readonly buildFailAt?: string;
   readonly directMode?: string;
   readonly hashDelayMs?: number;
+  readonly windowsNativeStderr?: string;
   readonly windowsIsoSource?: string;
 } = {},): Promise<{
   readonly root: string;
@@ -676,6 +677,26 @@ await describe({
   name: 'windows base maker',
   concurrency: 1,
   children: [
+    ...['iso', 'rights', 'credentials', 'guest-host',].map(function nativeStderrCase(nativeStderr,) {
+      return it({
+        name: `mends native standard error in the ${nativeStderr} script and still makes the base`,
+        fn: async () => {
+          const source = await isoSource();
+          const { root, state, } = await worldOf({
+            windowsIsoSource: source,
+            windowsNativeStderr: nativeStderr,
+          },);
+          await withEnv(envOf({ root, state, },), async () => {
+            const made = await windowsBaseOf({
+              host: HOST_ENTRY,
+              onLine: function ignore() {},
+            },);
+            expect(made,).toContain('windows-server-2025-eval-',);
+          },);
+        },
+        timeout: 60_000,
+      },);
+    },),
     it({
       name: 'makes a base once, keeps the ISO and closes the credentials file, then answers without work',
       fn: async () => {

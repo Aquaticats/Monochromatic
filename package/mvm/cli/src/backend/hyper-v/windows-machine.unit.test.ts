@@ -1413,4 +1413,46 @@ second ü\nno final newline`;
   ],
 });
 
+await describe({
+  name: 'windows guest host native stderr',
+  concurrency: 1,
+  children: [
+    it({
+      name: 'runs the nested guest script with redirected streams and keeps its status',
+      fn: async () => {
+        const world = await worldOf({ windowsNativeStderr: 'guest-host', },);
+        /**
+         Credentials file the host wrapper reads.
+         */
+        const credentialsPath = join(
+          world.root,
+          'windows-credentials.json',
+        );
+        await writeFile(
+          credentialsPath,
+          JSON.stringify({ password: 'Stand-In-Password-1234', },),
+        );
+        await withEnv(envOf({ root: world.root, state: world.state, },), async () => {
+          const answer = await runHostPowerShell({
+            alias: 'x13-win',
+            script: windowsGuestHostScript({
+              credentialsPath,
+              innerScript: windowsMachineDirectScript({
+                machineId: '11111111-2222-3333-4444-555555555555',
+                name: 'win-1',
+                picturePath: '',
+                waitSeconds: 1,
+              },),
+            },),
+          },);
+          expect(answer.status,).toBe(3,);
+          expect(answer.stdout,).toContain('VM_GONE',);
+          expect(answer.stderr,).not.toContain('info: profile set to minimal',);
+        },);
+      },
+      timeout: 60_000,
+    },),
+  ],
+});
+
 //endregion Against the stand-in host

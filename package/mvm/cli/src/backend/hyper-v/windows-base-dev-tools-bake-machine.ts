@@ -63,6 +63,11 @@ export type WindowsToolsBakeMachine = {
  @param plain - plain base to copy
 
  @throws Error when the copy fails
+ 
+ @example
+ ```ts
+ await copyWindowsToolsBakeDisk({ alias, diskPath, onLine, plain });
+ ```
  */
 export async function copyWindowsToolsBakeDisk({
   alias,
@@ -117,6 +122,11 @@ export async function copyWindowsToolsBakeDisk({
  @param workFolder - work folder the machine and scripts live in
 
  @returns machine identifier and the name PowerShell Direct answered with
+ 
+ @example
+ ```ts
+ await startWindowsToolsBakeMachine({ alias, credentialsPath, diskPath, folder, machineFolder, now, onLine, workFolder });
+ ```
  */
 export async function startWindowsToolsBakeMachine({
   alias,

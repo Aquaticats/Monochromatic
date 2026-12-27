@@ -73,6 +73,44 @@ const l = tagged({ tag: 'mvm', },);
 //region Answering the base path
 
 /**
+ The dev-tools digest this checkout would bake over one plain base, or the
+ sentinel when no lock file stands.
+
+ @param candidates - whole bases, newest first
+
+ @param lockRoot - folder holding this checkout's lock, or its sentinel
+
+ @returns digest, or {@link NO_LOCK_ROOT}
+ */
+async function expectedDigestOf({
+  candidates,
+  lockRoot: rootFolder,
+}: {
+  readonly candidates: readonly FoundBase[];
+  readonly lockRoot: string | typeof NO_LOCK_ROOT;
+},): Promise<string | typeof NO_LOCK_ROOT> {
+  if ((typeof rootFolder) === 'symbol')
+    return NO_LOCK_ROOT;
+  /**
+   Newest whole plain base.
+   */
+  const plain = newestPlainOf(candidates,);
+  if ((typeof plain) === 'symbol')
+    return NO_LOCK_ROOT;
+  if (plain.record === undefined)
+    return NO_LOCK_ROOT;
+  return await windowsBaseDevToolsDigestOf({
+    plain: {
+      fileName: plain.fileName,
+      size: plain.record
+        .size,
+    },
+    root: rootFolder,
+  },);
+}
+
+
+/**
  Answers the path of the read-only Windows Hyper-V base disk on a host that is
  there and whole, making it when none stands, clearing what a maker that died
  left, waiting in one line while another maker holds the host, renewing it
@@ -132,43 +170,6 @@ export async function windowsBaseOf({
     alias,
     folder,
   },),);
-
-  /**
-   The dev-tools digest this checkout would bake over one plain base, or the
-   sentinel when no lock file stands.
-
-   @param candidates - whole bases, newest first
-
-   @param lockRoot - folder holding this checkout's lock, or its sentinel
-
-   @returns digest, or {@link NO_LOCK_ROOT}
-   */
-  async function expectedDigestOf({
-    candidates,
-    lockRoot: rootFolder,
-  }: {
-    readonly candidates: readonly FoundBase[];
-    readonly lockRoot: string | typeof NO_LOCK_ROOT;
-  },): Promise<string | typeof NO_LOCK_ROOT> {
-    if ((typeof rootFolder) === 'symbol')
-      return NO_LOCK_ROOT;
-    /**
-     Newest whole plain base.
-     */
-    const plain = newestPlainOf(candidates,);
-    if ((typeof plain) === 'symbol')
-      return NO_LOCK_ROOT;
-    if (plain.record === undefined)
-      return NO_LOCK_ROOT;
-    return await windowsBaseDevToolsDigestOf({
-      plain: {
-        fileName: plain.fileName,
-        size: plain.record
-          .size,
-      },
-      root: rootFolder,
-    },);
-  }
 
   /**
    Starts the background dev-tools bake when no fresh base of this checkout's

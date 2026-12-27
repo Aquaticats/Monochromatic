@@ -62,7 +62,7 @@ export async function windowsBaseDevToolsRecipeOf({
   /**
    Folder holding the lock file, from the caller or the environment.
    */
-  const lockRoot = (root === undefined) ? await devToolsLockRoot() : root;
+  const lockRoot = root ?? await devToolsLockRoot();
   if (lockRoot === NO_LOCK_ROOT)
     return NO_LOCK_ROOT;
   return await windowsDevToolsRecipeFor({

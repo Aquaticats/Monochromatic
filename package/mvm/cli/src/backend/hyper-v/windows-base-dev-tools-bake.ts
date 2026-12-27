@@ -78,6 +78,11 @@ import {
  @returns final base path on the host
 
  @throws Error when no lock file stands, the plain base cannot be made, or the bake fails
+ 
+ @example
+ ```ts
+ await bakeWindowsBaseDevToolsOnHost({ alias, folder, now, onLine, startedAt });
+ ```
  */
 export async function bakeWindowsBaseDevToolsOnHost({
   alias,
@@ -119,12 +124,11 @@ export async function bakeWindowsBaseDevToolsOnHost({
    Newest whole plain Windows base standing.
    */
   const newestPlain = whole
-    .filter(function plainOnly(candidate,) {
+    .find(function plainOnly(candidate,) {
       return candidate.record
         ?.digest
         === undefined;
-    },)
-    .at(0,);
+    },);
   /**
    Whether a fresh plain base must be made before the layer.
    */

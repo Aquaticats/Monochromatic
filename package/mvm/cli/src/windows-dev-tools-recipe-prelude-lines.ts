@@ -15,6 +15,7 @@ import {
   psQuoted,
   WINDOWS_DEV_TOOLS_DIGEST_PLACEHOLDER,
 } from './windows-dev-tools-recipe-helpers.ts';
+import { windowsNativeProgramFunctionLines, } from './windows-native-program-lines.ts';
 
 //region Constants
 
@@ -52,16 +53,7 @@ export function preludeLinesOf(): readonly string[] {
     '  exit 0',
     '}',
     'New-Item -ItemType Directory -Force -Path $Root, $Workspace, $Downloads | Out-Null',
-    'function Invoke-MvmNative {',
-    '  param([string]$Name, [string]$FilePath, [string[]]$Arguments)',
-    '  $mvmOldPreference = $ErrorActionPreference',
-    '  $ErrorActionPreference = \'Continue\'',
-    '  $global:LASTEXITCODE = 0',
-    '  & $FilePath @Arguments 2>&1 | ForEach-Object { Write-Output ([string]$_) }',
-    '  $mvmCode = $LASTEXITCODE',
-    '  $ErrorActionPreference = $mvmOldPreference',
-    '  if (($null -eq $mvmCode) -or ($mvmCode -ne 0)) { throw ("mvm dev tools: step " + $Name + " failed with exit code " + $mvmCode) }',
-    '}',
+    ...windowsNativeProgramFunctionLines(),
     'function Get-VerifiedDownload {',
     '  param([string]$Url, [string]$Destination, [string]$Sha256)',
     '  if (-not (Test-Path -LiteralPath $Destination)) {',
@@ -99,7 +91,7 @@ export function preludeLinesOf(): readonly string[] {
     '    $env:Path = "$Directory;$env:Path"',
     '  }',
     '}',
-    'Invoke-MvmNative -Name \'long-paths\' -FilePath \'reg.exe\' -Arguments @(\'add\', \'HKLM\\SYSTEM\\CurrentControlSet\\Control\\FileSystem\', \'/v\', \'LongPathsEnabled\', \'/t\', \'REG_DWORD\', \'/d\', \'1\', \'/f\')',
+    String.raw`Invoke-MvmNative -Name 'long-paths' -FilePath 'reg.exe' -Arguments @('add', 'HKLM\SYSTEM\CurrentControlSet\Control\FileSystem', '/v', 'LongPathsEnabled', '/t', 'REG_DWORD', '/d', '1', '/f')`,
   ];
 }
 

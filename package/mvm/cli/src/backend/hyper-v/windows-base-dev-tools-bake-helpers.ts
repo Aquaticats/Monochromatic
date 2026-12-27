@@ -26,6 +26,11 @@ export const NO_TOOLS_INSTALL_EXIT: unique symbol = Symbol('the install host scr
  @param stdout - host script output
 
  @returns exit status, or {@link NO_TOOLS_INSTALL_EXIT} when no line named it
+ 
+ @example
+ ```ts
+ parseToolsInstallExit('MVM_BAKE_INSTALL_EXIT 0\n');
+ ```
  */
 export function parseToolsInstallExit(stdout: string,): number | typeof NO_TOOLS_INSTALL_EXIT {
   for (const line of stdout.split('\n',)) {
@@ -51,6 +56,11 @@ export function parseToolsInstallExit(stdout: string,): number | typeof NO_TOOLS
  @param status - parsed status, or its absent sentinel
 
  @returns decimal status, or `missing`
+ 
+ @example
+ ```ts
+ toolsInstallExitText(0); // '0'
+ ```
  */
 export function toolsInstallExitText(status: number | typeof NO_TOOLS_INSTALL_EXIT,): string {
   return (typeof status) === 'number'

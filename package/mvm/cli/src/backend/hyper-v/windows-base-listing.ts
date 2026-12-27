@@ -41,6 +41,11 @@ export const NO_FOUND_BASE: unique symbol = Symbol('no whole Hyper-V Windows bas
  @param bases - bases found on the host
 
  @returns whole bases, newest first
+ 
+ @example
+ ```ts
+ newestWholeFirst(bases);
+ ```
  */
 export function newestWholeFirst(bases: readonly FoundBase[],): readonly FoundBase[] {
   return bases
@@ -73,18 +78,22 @@ export function newestWholeFirst(bases: readonly FoundBase[],): readonly FoundBa
  @param candidates - whole bases, newest first
 
  @returns newest plain base, or {@link NO_PLAIN_BASE}
+ 
+ @example
+ ```ts
+ newestPlainOf(bases);
+ ```
  */
 export function newestPlainOf(candidates: readonly FoundBase[],): FoundBase | typeof NO_PLAIN_BASE {
   /**
    Newest whole base carrying no recipe digest.
    */
   const plain = candidates
-    .filter(function plainOnly(candidate,) {
+    .find(function plainOnly(candidate,) {
       return candidate.record
         ?.digest
         === undefined;
-    },)
-    .at(0,);
+    },);
   return plain ?? NO_PLAIN_BASE;
 }
 
@@ -122,6 +131,11 @@ export async function listWindowsBaseCandidates({
  @param path - path to take the last part of
 
  @returns last path part
+ 
+ @example
+ ```ts
+ fileNameOf('C:\\b\\base.vhdx');
+ ```
  */
 export function fileNameOf(path: string,): string {
   return path.slice(
@@ -141,6 +155,11 @@ export function fileNameOf(path: string,): string {
  @param expected - digest this checkout bakes, or the sentinel
 
  @returns the base to use, when any stands
+ 
+ @example
+ ```ts
+ baseForUse({ candidates, expected });
+ ```
  */
 export function baseForUse({
   candidates,
@@ -191,6 +210,11 @@ function madeAtMilliseconds(record: HyperVBaseRecord,): number {
  @param record - base's record
 
  @returns whether the base is fresh
+ 
+ @example
+ ```ts
+ baseFresh({ now: Date.now(), record });
+ ```
  */
 export function baseFresh({
   now,
@@ -215,6 +239,11 @@ export function baseFresh({
  @param record - base's record
 
  @throws Error when the base has run out
+ 
+ @example
+ ```ts
+ refuseRanOutBase({ alias: 'win-host', now: Date.now(), record });
+ ```
  */
 export function refuseRanOutBase({
   alias,

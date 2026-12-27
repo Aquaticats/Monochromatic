@@ -59,8 +59,15 @@ export function windowsGuestHostScript({
     'if ($mvmPassword -eq \'\') { throw \'the Windows base credentials file holds no password\' }',
     '$mvmForwarded = [Console]::In.ReadToEnd()',
     `$mvmInner = ${powerShellSingleQuoted(inner,)}`,
-    '($mvmPassword + "`n" + $mvmForwarded) | & powershell.exe -NoProfile -NonInteractive -EncodedCommand $mvmInner',
-    'if ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }',
+    '$mvmInPath = [System.IO.Path]::GetTempFileName()',
+    '$mvmOutPath = [System.IO.Path]::GetTempFileName()',
+    '$mvmErrPath = [System.IO.Path]::GetTempFileName()',
+    'Set-Content -LiteralPath $mvmInPath -Value ($mvmPassword + "`n" + $mvmForwarded) -Encoding ASCII -NoNewline',
+    '$mvmProc = Start-Process -FilePath \'powershell.exe\' -ArgumentList @(\'-NoProfile\', \'-NonInteractive\', \'-EncodedCommand\', $mvmInner) -RedirectStandardInput $mvmInPath -RedirectStandardOutput $mvmOutPath -RedirectStandardError $mvmErrPath -Wait -PassThru -WindowStyle Hidden',
+    'if (Test-Path -LiteralPath $mvmOutPath) { $mvmOutText = [System.IO.File]::ReadAllText($mvmOutPath); if ($mvmOutText -ne \'\') { Write-Output $mvmOutText.TrimEnd() } }',
+    'if (Test-Path -LiteralPath $mvmErrPath) { $mvmErrText = [System.IO.File]::ReadAllText($mvmErrPath); if ($mvmErrText -ne \'\') { Write-Output $mvmErrText.TrimEnd() } }',
+    'Remove-Item -LiteralPath $mvmInPath, $mvmOutPath, $mvmErrPath -Force -ErrorAction SilentlyContinue',
+    'exit $mvmProc.ExitCode',
     '',
   ]
     .join('\n',);
