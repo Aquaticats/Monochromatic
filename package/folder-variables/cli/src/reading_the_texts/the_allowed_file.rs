@@ -119,7 +119,10 @@ pub fn read_allowed(
     home: &str,
 ) -> CheckedAllowed {
     let mut checked: CheckedAllowed = CheckedAllowed::default();
-    let PlacedKind::Record(top_entries) = &tree.kind else {
+    let PlacedKind::Record {
+        entries: top_entries,
+    } = &tree.kind
+    else {
         checked.mistakes.push(format!(
             "line {}: the allowed file must be an object with \"allowed\": {RIGHT_FORM}",
             tree.line
@@ -150,7 +153,10 @@ pub fn read_allowed(
         ));
         return checked;
     };
-    let PlacedKind::Array(items) = &found_allowed.kind else {
+    let PlacedKind::Array {
+        elements: items,
+    } = &found_allowed.kind
+    else {
         checked.mistakes.push(format!(
             "line {}: \"allowed\" must be a list of entries: {RIGHT_FORM}",
             found_allowed.line
@@ -185,7 +191,10 @@ fn read_entry(
     home: &str,
     checked: &mut CheckedAllowed,
 ) -> Option<AllowedEntry> {
-    let PlacedKind::Record(fields) = &item.kind else {
+    let PlacedKind::Record {
+        entries: fields,
+    } = &item.kind
+    else {
         checked.mistakes.push(format!(
             "entry {index} line {}: each entry must be an object: {RIGHT_FORM}",
             item.line
@@ -283,7 +292,10 @@ fn read_field(
         ));
         return None;
     };
-    let PlacedKind::Array(items) = &some_value.kind else {
+    let PlacedKind::Array {
+        elements: items,
+    } = &some_value.kind
+    else {
         checked.mistakes.push(format!(
             "entry {index} line {}: \"{field}\" must be a list of regexes, not one text; {RIGHT_FORM}",
             some_value.line
@@ -299,7 +311,10 @@ fn read_field(
     }
     let mut fields: Vec<FieldItem> = Vec::new();
     for (position, item) in items.iter().enumerate() {
-        let PlacedKind::Text(text) = &item.kind else {
+        let PlacedKind::Text {
+            text,
+        } = &item.kind
+        else {
             checked.mistakes.push(format!(
                 "entry {index} line {}: item {} of \"{field}\" must be text; {RIGHT_FORM}",
                 item.line,

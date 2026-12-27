@@ -25,6 +25,12 @@ use monochromatic_pattern_for_the_whole_text::patterns_for_the_whole_text::Patte
 /// Names that make a program run other code.
 pub mod names_that_run_code;
 
+/// Names that make a language runtime load or run code.
+pub mod names_that_run_code_in_languages;
+
+/// More names that make a tool run other code.
+pub mod names_that_run_code_by_tools;
+
 /// Names that lead a connection somewhere else.
 pub mod names_that_lead_connections;
 
@@ -93,6 +99,16 @@ pub enum Shape {
 /// ```
 pub fn what_it_is(name: &str) -> Option<(Door, &'static str)> {
     for listed in names_that_run_code::LISTED {
+        if fits(listed, name) {
+            return Some((Door::Code, listed.what));
+        }
+    }
+    for listed in names_that_run_code_in_languages::LISTED {
+        if fits(listed, name) {
+            return Some((Door::Code, listed.what));
+        }
+    }
+    for listed in names_that_run_code_by_tools::LISTED {
         if fits(listed, name) {
             return Some((Door::Code, listed.what));
         }

@@ -33,7 +33,10 @@ use crate::deciding::suggested_line::escape_regex_text;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum WorkProblem {
     /// The variable named inside `${...}` is not set.
-    MissingVariable(String),
+    MissingVariable {
+        /// The name written inside `${...}`.
+        name: String,
+    },
     /// A `${` has no closing brace.
     UnfinishedInsertion,
 }
@@ -120,7 +123,9 @@ pub fn work_out(
                 pattern_text.push_str(&escape_regex_text(folder));
             } else {
                 let Some(value) = lookup(name) else {
-                    return Err(WorkProblem::MissingVariable(name.to_owned()));
+                    return Err(WorkProblem::MissingVariable {
+                        name: name.to_owned(),
+                    });
                 };
                 finished.push_str(&value);
                 pattern_text.push_str(&format!("<what {name} may be>"));

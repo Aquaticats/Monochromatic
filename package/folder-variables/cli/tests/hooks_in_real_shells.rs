@@ -5,8 +5,7 @@
 //! `cd project && command`,
 //! leaving,
 //! manual changes,
-//! appending and plain text values
-//! can only be proven in the shells themselves.
+//! appending and plain text values can only be proven in the shells themselves.
 
 mod common;
 

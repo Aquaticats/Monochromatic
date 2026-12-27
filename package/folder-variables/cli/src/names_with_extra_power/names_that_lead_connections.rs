@@ -289,11 +289,6 @@ pub const LISTED: &[ListedName] = &[
         Door::Connection,
     ),
     exact(
-        "KUBECONFIG",
-        "kubectl reads configuration that names its cluster",
-        Door::Connection,
-    ),
-    exact(
         "DOCKER_HOST",
         "the Docker client connects to the address named by it",
         Door::Connection,

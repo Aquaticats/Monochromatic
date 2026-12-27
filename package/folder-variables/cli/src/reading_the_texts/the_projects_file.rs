@@ -102,7 +102,10 @@ pub struct ProjectReading {
 /// ```
 pub fn read_project(tree: &PlacedValue) -> ProjectReading {
     let mut reading: ProjectReading = ProjectReading::default();
-    let PlacedKind::Record(entries) = &tree.kind else {
+    let PlacedKind::Record {
+        entries,
+    } = &tree.kind
+    else {
         reading.mistakes.push(format!(
             "line {}: the project's file must be an object of names and text values",
             tree.line
@@ -150,11 +153,17 @@ fn read_value(
 ) -> Option<ProjectValue> {
     let value: &PlacedValue = &entry.value;
     return match &value.kind {
-        PlacedKind::Text(text) => Some(ProjectValue::Set {
+        PlacedKind::Text {
+            text,
+        } => Some(ProjectValue::Set {
             text: text.clone(),
         }),
-        PlacedKind::Record(fields) => read_append(entry, fields, mistakes),
-        PlacedKind::Other(what) => {
+        PlacedKind::Record {
+            entries: fields,
+        } => read_append(entry, fields, mistakes),
+        PlacedKind::Other {
+            what,
+        } => {
             mistakes.push(format!(
                 "line {}: \"{}\" must be a text or an append object, not {what}",
                 value.line, entry.key
@@ -168,7 +177,9 @@ fn read_value(
             ));
             None
         }
-        PlacedKind::Array(_) => {
+        PlacedKind::Array {
+            ..
+        } => {
             mistakes.push(format!(
                 "line {}: \"{}\" must be a text or an append object",
                 value.line, entry.key
@@ -230,7 +241,9 @@ fn read_append(
         }
     }
     let append_text: String = match append.map(|value| return &value.kind) {
-        Some(PlacedKind::Text(text)) => text.clone(),
+        Some(PlacedKind::Text {
+            text,
+        }) => text.clone(),
         _ => {
             mistakes.push(format!(
                 "line {}: \"{}\" needs an \"append\" text",
@@ -240,7 +253,9 @@ fn read_append(
         }
     };
     let separator_text: String = match separator.map(|value| return &value.kind) {
-        Some(PlacedKind::Text(text)) => text.clone(),
+        Some(PlacedKind::Text {
+            text,
+        }) => text.clone(),
         _ => {
             mistakes.push(format!(
                 "line {}: \"{}\" needs a \"separator\" text, one of space, colon, comma or semicolon",

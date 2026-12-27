@@ -137,14 +137,18 @@ pub fn load_allowed(home: Option<&str>) -> AllowedLoad {
             checked: CheckedAllowed::default(),
             home_real,
         },
-        ReadOutcome::Problem(problem) => AllowedLoad {
+        ReadOutcome::Problem {
+            problem,
+        } => AllowedLoad {
             path: Some(path),
             missing: false,
             problem: Some(problem.line),
             checked: CheckedAllowed::default(),
             home_real,
         },
-        ReadOutcome::Read(tree) => {
+        ReadOutcome::Read {
+            tree,
+        } => {
             let checked: CheckedAllowed = read_allowed(&tree, &home_real);
             AllowedLoad {
                 path: Some(path),
@@ -202,13 +206,17 @@ pub fn load_project(start: &Path) -> ProjectLoad {
             problem: None,
             reading: ProjectReading::default(),
         },
-        ReadOutcome::Problem(problem) => ProjectLoad {
+        ReadOutcome::Problem {
+            problem,
+        } => ProjectLoad {
             file: Some(file),
             real_folder,
             problem: Some(problem.line),
             reading: ProjectReading::default(),
         },
-        ReadOutcome::Read(tree) => {
+        ReadOutcome::Read {
+            tree,
+        } => {
             let reading: ProjectReading = read_project(&tree);
             ProjectLoad {
                 file: Some(file),

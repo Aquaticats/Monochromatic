@@ -35,37 +35,113 @@ use std::env;
 /// ```
 use std::env::current_dir;
 
-/// Import the decision helpers.
+/// Import the decision of one variable.
 /// What:
-/// `decide_one`,
-/// `suggested_line` and `work_out` decide and word each project variable.
+/// `decide_one` and `Decision` decide a variable and name the entry that allowed it.
 /// Why:
-/// Doctor uses the same decisions as the hook.
+/// Doctor uses the same decision as the hook.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { decide_one, Decision } from '../deciding/deciding_one_variable';
-/// import { suggested_line } from '../deciding/suggested_line';
-/// import { WorkProblem, work_out } from '../deciding/working_out_values';
 /// ```
 use crate::deciding::deciding_one_variable::{
     Decision,
     decide_one,
 };
+
+/// Import the home folder lookup.
+/// What:
+/// `home_folder` reads `HOME` as the person's home.
+/// Why:
+/// Doctor looks for the allowed file there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { home_folder } from '../deciding/places_on_disk';
+/// ```
 use crate::deciding::places_on_disk::home_folder;
+
+/// Import the suggested line builder.
+/// What:
+/// `suggested_line` writes the allowed entry for a refused variable.
+/// Why:
+/// Doctor shows the line that would allow this name and value here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { suggested_line } from '../deciding/suggested_line';
+/// ```
 use crate::deciding::suggested_line::suggested_line;
+
+/// Import the value work-out helpers.
+/// What:
+/// `work_out` inserts variables and `configDir` into a project value.
+/// Why:
+/// Doctor checks what the finished value would be without printing it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WorkProblem, looks_like_config_dir_in_another_spelling, work_out } from '../deciding/working_out_values';
+/// ```
 use crate::deciding::working_out_values::{
     WorkProblem,
     looks_like_config_dir_in_another_spelling,
     work_out,
 };
+
+/// Import the setup loader.
+/// What:
+/// `AllowedLoad`,
+/// `load_allowed` and `load_project` read the two JSONC files.
+/// Why:
+/// Doctor reports their mistakes and warnings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AllowedLoad, load_allowed, load_project } from './reading_the_setup';
+/// ```
 use crate::doing_what_is_asked::reading_the_setup::{
     AllowedLoad,
     load_allowed,
     load_project,
 };
+
+/// Import the door kind of a sensitive name.
+/// What:
+/// `Door::Code` and `Door::Connection` say why a name must be written letter by letter.
+/// Why:
+/// Doctor words the reason for a sensitive name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Door } from '../names_with_extra_power';
+/// ```
 use crate::names_with_extra_power::Door;
+
+/// Import the project value forms.
+/// What:
+/// `ProjectValue` tells a set from an append.
+/// Why:
+/// Doctor says which form the project uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProjectValue } from '../reading_the_texts/the_projects_file';
+/// ```
 use crate::reading_the_texts::the_projects_file::ProjectValue;
+
+/// Import the writer trait so doctor can write a line without panicking when the reader is gone.
+/// What:
+/// `Write::write_all` writes the whole line to standard output.
+/// Why:
+/// Doctor reports through one place that handles a broken pipe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: process.stdout.write(line)
+/// ```
+use std::io::Write;
 
 /// What:
 /// Writes one line of doctor's answer.
@@ -77,7 +153,6 @@ use crate::reading_the_texts::the_projects_file::ProjectValue;
 /// const say = (line: string) => { try { console.log(line); } catch { /* reader gone */ } };
 /// ```
 fn say(line: &str) {
-    use std::io::Write;
     let mut out = std::io::stdout().lock();
     let result = out.write_all(format!("{line}\n").as_bytes());
     if let Err(error) = result
@@ -200,7 +275,9 @@ pub fn doctor() -> Result<i32, String> {
         });
         let worked = match worked_result {
             Ok(done) => done,
-            Err(WorkProblem::MissingVariable(missing)) => {
+            Err(WorkProblem::MissingVariable {
+                name: missing,
+            }) => {
                 let hint: String = if looks_like_config_dir_in_another_spelling(&missing) {
                     String::from("; write ${configDir} for the folder of the project's file")
                 } else {

@@ -77,11 +77,17 @@ pub struct FileProblem {
 #[derive(Clone, Debug)]
 pub enum ReadOutcome {
     /// The file was read and parsed.
-    Read(PlacedValue),
+    Read {
+        /// The placed tree.
+        tree: PlacedValue,
+    },
     /// There is no file at that path.
     Missing,
     /// The file exists but cannot be read or parsed.
-    Problem(FileProblem),
+    Problem {
+        /// The sentence for the person.
+        problem: FileProblem,
+    },
 }
 
 /// What:
@@ -99,21 +105,27 @@ pub fn read_placed(path: &Path) -> ReadOutcome {
         Ok(source) => source,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return ReadOutcome::Missing,
         Err(error) => {
-            return ReadOutcome::Problem(FileProblem {
-                line: format!("cannot read {}: {error}", path.display()),
-            });
+            return ReadOutcome::Problem {
+                problem: FileProblem {
+                    line: format!("cannot read {}: {error}", path.display()),
+                },
+            };
         }
     };
     return match place(&source) {
-        Ok(tree) => ReadOutcome::Read(tree),
-        Err(problem) => ReadOutcome::Problem(FileProblem {
-            line: format!(
-                "{}: line {}: {}",
-                path.display(),
-                problem.line,
-                problem.message
-            ),
-        }),
+        Ok(tree) => ReadOutcome::Read {
+            tree,
+        },
+        Err(problem) => ReadOutcome::Problem {
+            problem: FileProblem {
+                line: format!(
+                    "{}: line {}: {}",
+                    path.display(),
+                    problem.line,
+                    problem.message
+                ),
+            },
+        },
     };
 }
 

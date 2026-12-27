@@ -76,15 +76,28 @@ pub struct PlacedValue {
 pub enum PlacedKind {
     /// A JSON text,
     /// decoded.
-    Text(String),
+    Text {
+        /// The decoded text.
+        text: String,
+    },
     /// A list of placed values.
-    Array(Vec<PlacedValue>),
+    Array {
+        /// The elements in order.
+        elements: Vec<PlacedValue>,
+    },
     /// A list of members with their keys.
-    Record(Vec<PlacedEntry>),
+    Record {
+        /// The members in order.
+        entries: Vec<PlacedEntry>,
+    },
     /// A number,
     /// a boolean or null,
     /// which neither file may use where it asks for text.
-    Other(&'static str),
+    Other {
+        /// What kind of value it is,
+        /// such as a number.
+        what: &'static str,
+    },
     /// A text that holds an escaped unpaired surrogate,
     /// so no Rust text can hold it.
     UnreadableText,
@@ -193,7 +206,9 @@ fn place_value(
         JsoncKind::Text {
             text,
         } => match text.decoded() {
-            Ok(decoded) => PlacedKind::Text(decoded.into_owned()),
+            Ok(decoded) => PlacedKind::Text {
+                text: decoded.into_owned(),
+            },
             Err(_) => PlacedKind::UnreadableText,
         },
         JsoncKind::Array {
@@ -203,7 +218,9 @@ fn place_value(
             for element in elements {
                 placed.push(place_value(element, spans, source, value_index, key_index));
             }
-            PlacedKind::Array(placed)
+            PlacedKind::Array {
+                elements: placed,
+            }
         }
         JsoncKind::Record {
             entries,
@@ -228,15 +245,23 @@ fn place_value(
                     value: member_value,
                 });
             }
-            PlacedKind::Record(placed)
+            PlacedKind::Record {
+                entries: placed,
+            }
         }
         JsoncKind::Number {
             ..
-        } => PlacedKind::Other("a number"),
+        } => PlacedKind::Other {
+            what: "a number",
+        },
         JsoncKind::Boolean {
             ..
-        } => PlacedKind::Other("a boolean"),
-        JsoncKind::Null => PlacedKind::Other("null"),
+        } => PlacedKind::Other {
+            what: "a boolean",
+        },
+        JsoncKind::Null => PlacedKind::Other {
+            what: "null",
+        },
     };
     return PlacedValue {
         line: span.start.line,

@@ -48,27 +48,74 @@ use std::path::{
     PathBuf,
 };
 
-/// Import the decision helpers.
+/// Import the decision of one variable.
 /// What:
-/// `decide_one` decides a variable and `work_out` inserts variables into a value.
+/// `decide_one` and `Decision` say whether a project variable is set and which entry allowed it.
 /// Why:
-/// Every project variable goes through the same two steps.
+/// Every project variable is decided before the shell code is written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { decide_one } from '../deciding/deciding_one_variable';
-/// import { WorkProblem, work_out } from '../deciding/working_out_values';
-/// import { suggested_line } from '../deciding/suggested_line';
+/// import { decide_one, Decision } from '../deciding/deciding_one_variable';
 /// ```
 use crate::deciding::deciding_one_variable::{
     Decision,
     decide_one,
 };
+
+/// Import the suggested line builder.
+/// What:
+/// `suggested_line` writes the allowed entry that would allow this name and value here.
+/// Why:
+/// A refused project variable is told how to allow it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { suggested_line } from '../deciding/suggested_line';
+/// ```
 use crate::deciding::suggested_line::suggested_line;
+
+/// Import the value work-out helpers.
+/// What:
+/// `work_out` inserts variables and `configDir` into a project value.
+/// Why:
+/// A project value may use `${NAME}` and `${configDir}`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WorkProblem, looks_like_config_dir_in_another_spelling, work_out } from '../deciding/working_out_values';
+/// ```
 use crate::deciding::working_out_values::{
     WorkProblem,
     looks_like_config_dir_in_another_spelling,
     work_out,
+};
+
+/// Import the home folder lookup.
+/// What:
+/// `home_folder` reads `HOME` as the person's home.
+/// Why:
+/// The allowed file path and documented home depend on it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { home_folder } from '../deciding/places_on_disk';
+/// ```
+use crate::deciding::places_on_disk::home_folder;
+
+/// Import the setup loader.
+/// What:
+/// `load_allowed` and `load_project` read the two JSONC files.
+/// Why:
+/// Apply and doctor share the same checks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { load_allowed, load_project } from './reading_the_setup';
+/// ```
+use crate::doing_what_is_asked::reading_the_setup::{
+    load_allowed,
+    load_project,
 };
 
 /// Import the shell output helpers.
@@ -86,24 +133,6 @@ use crate::shells::{
     Shell,
     append_line,
     put_line,
-};
-
-/// Import the setup loader.
-/// What:
-/// `load_allowed`,
-/// `load_project` and `home_folder` read the two files.
-/// Why:
-/// Apply and doctor share the same checks.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { home_folder } from '../deciding/places_on_disk';
-/// import { load_allowed, load_project } from './reading_the_setup';
-/// ```
-use crate::deciding::places_on_disk::home_folder;
-use crate::doing_what_is_asked::reading_the_setup::{
-    load_allowed,
-    load_project,
 };
 
 /// Import the project value forms.
@@ -188,7 +217,9 @@ pub fn apply(
                 work_out_variable(&variable.value, &project.real_folder);
             let outcome: ValueOutcome = match worked_out {
                 Ok(outcome) => outcome,
-                Err(WorkProblem::MissingVariable(missing)) => {
+                Err(WorkProblem::MissingVariable {
+                    name: missing,
+                }) => {
                     let hint: String = if looks_like_config_dir_in_another_spelling(&missing) {
                         String::from("; write ${configDir} for the folder of the project's file")
                     } else {
