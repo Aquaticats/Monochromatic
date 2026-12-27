@@ -321,7 +321,7 @@ pub(super) fn release_and_checkout_with_git(
 /// # Errors
 ///  The ignored files cannot be copied or the registration binding cannot be proved.
 pub(super) fn finish_the_ignored_state_and_repair(
-    steps: &Steps<'_>,
+    steps: &Steps<'_>
 ) -> Result<TheAddsRepair, StepRefusal> {
     let observation: WorktreeCopyObservation = WorktreeCopyObservation {
         common_dir: steps.route.common_dir.clone(),
@@ -355,7 +355,7 @@ pub(super) fn finish_the_ignored_state_and_repair(
         &CopyCeiling::unbounded(),
         &mut notice,
     )
-    .map_err(|error| StepRefusal::refused(error.0))?;
+    .map_err(|error| return StepRefusal::refused(error.0))?;
     if !notice.is_empty() {
         let mut error: std::io::Stderr = std::io::stderr();
         let _written = error.write_all(notice.as_slice());

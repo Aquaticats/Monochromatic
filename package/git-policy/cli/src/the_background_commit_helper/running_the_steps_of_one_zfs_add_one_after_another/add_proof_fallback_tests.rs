@@ -187,7 +187,10 @@ fn a_rerun_after_an_interrupted_checkout_ends_with_a_whole_worktree() {
     for (folder, wanted) in [
         (repo.join("node_modules").join("usable"), "root-usable"),
         (
-            repo.join("packages").join("one").join("node_modules").join("usable"),
+            repo.join("packages")
+                .join("one")
+                .join("node_modules")
+                .join("usable"),
             "package-usable",
         ),
     ] {
@@ -375,7 +378,10 @@ fn a_rerun_after_an_interrupted_checkout_ends_with_a_whole_worktree() {
     );
     for (relative, wanted) in [
         ("node_modules/usable/print.sh", "root-usable"),
-        ("packages/one/node_modules/usable/print.sh", "package-usable"),
+        (
+            "packages/one/node_modules/usable/print.sh",
+            "package-usable",
+        ),
     ] {
         let program: PathBuf = slot.join(relative);
         let output = std::process::Command::new(program.as_path())

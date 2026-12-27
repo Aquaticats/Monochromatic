@@ -128,7 +128,8 @@ pub(crate) fn finish_with_gits_own_checkout_leaving_the_clone(
         }
     }
     steps.stops.after("leaving-clone-set-aside");
-    let mut lines: Vec<String> = release_and_checkout_with_git(steps, record, TheClonesFate::SetAside)?;
+    let mut lines: Vec<String> =
+        release_and_checkout_with_git(steps, record, TheClonesFate::SetAside)?;
     steps.stops.after("leaving-clone-checked-out");
     remove_the_adds_records(steps)?;
     let repair: TheAddsRepair = finish_the_ignored_state_and_repair(steps)?;
@@ -196,8 +197,7 @@ pub(crate) fn finish_with_gits_own_checkout(
         );
         remove_the_adds_records(steps)?;
         let repair: TheAddsRepair = finish_the_ignored_state_and_repair(steps)?;
-        let after: String =
-            what_the_worktree_has_and_what_comes(&repair, left_for_service);
+        let after: String = what_the_worktree_has_and_what_comes(&repair, left_for_service);
         return Ok(FallbackEnd::FellBack(vec![fallback_route_line(
             steps.route.slot.as_str(),
             PROOF_ATTEMPT_BOUND,
@@ -345,10 +345,8 @@ pub(crate) fn finish_with_gits_own_checkout(
         steps.stops.after("fallback-checked-out");
         remove_the_adds_records(steps)?;
         let repair: TheAddsRepair = finish_the_ignored_state_and_repair(steps)?;
-        let after: String = what_the_worktree_has_and_what_comes(
-            &repair,
-            fate == TheClonesFate::SetAside,
-        );
+        let after: String =
+            what_the_worktree_has_and_what_comes(&repair, fate == TheClonesFate::SetAside);
         lines.push(fallback_route_line(
             steps.route.slot.as_str(),
             PROOF_ATTEMPT_BOUND,

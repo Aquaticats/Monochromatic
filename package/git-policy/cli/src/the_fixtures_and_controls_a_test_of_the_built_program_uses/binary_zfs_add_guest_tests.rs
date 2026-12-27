@@ -7305,8 +7305,13 @@ impl Drop for ControlNodeModules {
         };
         let _root_gone: std::io::Result<()> =
             std::fs::remove_dir_all(self.root.join("node_modules").as_path());
-        let _package_gone: std::io::Result<()> =
-            std::fs::remove_dir_all(self.root.join("packages").join("one").join("node_modules").as_path());
+        let _package_gone: std::io::Result<()> = std::fs::remove_dir_all(
+            self.root
+                .join("packages")
+                .join("one")
+                .join("node_modules")
+                .as_path(),
+        );
         let _one_gone: std::io::Result<()> =
             std::fs::remove_dir_all(self.root.join("packages").join("one").as_path());
         let _packages_gone: std::io::Result<()> =
@@ -7332,7 +7337,10 @@ pub(super) fn write_ignored_node_modules(fixture: &Fixture) -> ControlNodeModule
     for (folder, marker) in [
         (root.join("node_modules").join("usable"), "root-usable\n"),
         (
-            root.join("packages").join("one").join("node_modules").join("usable"),
+            root.join("packages")
+                .join("one")
+                .join("node_modules")
+                .join("usable"),
             "package-usable\n",
         ),
     ] {
@@ -7343,13 +7351,14 @@ pub(super) fn write_ignored_node_modules(fixture: &Fixture) -> ControlNodeModule
             format!("#!/bin/sh\necho {}", marker.trim_end()).as_bytes(),
         )
         .expect("the program in node_modules");
-        std::fs::set_permissions(
-            program.as_path(),
-            std::fs::Permissions::from_mode(0o755),
-        )
-        .expect("the program's mode");
+        std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o755))
+            .expect("the program's mode");
     }
-    return ControlNodeModules { root, exclude, before };
+    return ControlNodeModules {
+        root,
+        exclude,
+        before,
+    };
 }
 
 /// Run the programs in both copied `node_modules` folders and require their answers.
@@ -7360,7 +7369,10 @@ pub(super) fn assert_ignored_node_modules_usable(
     let slot: PathBuf = fixture.slot(name);
     for (relative, wanted) in [
         ("node_modules/usable/print.sh", "root-usable"),
-        ("packages/one/node_modules/usable/print.sh", "package-usable"),
+        (
+            "packages/one/node_modules/usable/print.sh",
+            "package-usable",
+        ),
     ] {
         let program: PathBuf = slot.join(relative);
         assert!(
