@@ -181,9 +181,9 @@ pub fn collect_changed(
         // What: `unsettled` is true for a data write or a newly created regular file.
         // Why: Those start a write that only its close after writing makes whole.
         let unsettled = match event.kind {
-            // PLANTED FAULT (red proof, do not keep): a data write settles at once.
-            EventKind::Modify(ModifyKind::Data(_)) => false,
-            EventKind::Modify(ModifyKind::Any) | EventKind::Modify(ModifyKind::Other) => true,
+            EventKind::Modify(ModifyKind::Data(_))
+            | EventKind::Modify(ModifyKind::Any)
+            | EventKind::Modify(ModifyKind::Other) => true,
             EventKind::Create(CreateKind::File) => is_regular_file(&path),
             _ => false,
         };

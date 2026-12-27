@@ -251,10 +251,6 @@ pub(super) fn mark_gap_changed_sources(
     announced: &mut BTreeSet<String>,
     now: Instant,
 ) {
-    // PLANTED FAULT (red proof, do not keep): sources changed before arming are not marked.
-    let _ = now;
-    return;
-    #[allow(unreachable_code)]
     let (dependencies, directories) = {
         let guard = match cache.lock() {
             Ok(guard) => guard,
