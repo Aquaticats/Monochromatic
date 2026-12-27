@@ -259,8 +259,8 @@ await describe({
               rustLintSampleOf({ folders: [], },),
               rustTestsSampleOf({ tested: new Map(), },),
             ]) {
-              expect(profile.costOf('package/demo/not-measured-yet',),)
-                .toBeGreaterThan(profile.costOf('package/ide/app',),);
+              const measured = profile.costOf?.('package/ide/app',) ?? Number.NaN;
+              expect(profile.costOf?.('package/demo/not-measured-yet',),).toBeGreaterThan(measured,);
             }
           },
         },),
