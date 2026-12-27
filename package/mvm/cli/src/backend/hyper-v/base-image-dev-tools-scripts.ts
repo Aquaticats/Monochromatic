@@ -23,6 +23,16 @@ export const BASE_BAKE_MEMORY_GIB = 4;
  */
 export const BASE_BAKE_VCPUS = 4;
 
+/**
+ Milliseconds one serial read waits before looking at the clock again.
+ */
+const SERIAL_POLL_MILLISECONDS = 2_000;
+
+/**
+ Characters of the log prefix before a line's text.
+ */
+const LOG_PREFIX_LENGTH = 4;
+
 //endregion Constants
 
 //region Scripts
@@ -171,7 +181,7 @@ export function bakeMachineWatchScript({
     `$mvmEnd = [DateTime]::UtcNow.AddMilliseconds(${String(timeoutMs,)})`,
     '$mvmResult = \'TIMEOUT\'',
     'while ([DateTime]::UtcNow -lt $mvmEnd) {',
-    '  if (-not $mvmTask.Wait(2000)) { continue }',
+    `  if (-not $mvmTask.Wait(${String(SERIAL_POLL_MILLISECONDS,)})) { continue }`,
     '  $mvmLine = $mvmTask.Result',
     '  if ($null -eq $mvmLine) { break }',
     '  if ($mvmLine -eq \'MVM_BAKE_OK\') { $mvmResult = \'OK\'; break }',
@@ -199,32 +209,36 @@ export function bakeMachineWatchScript({
  ```
  */
 export function parseBakeWatchAnswer(stdout: string,): {
-  readonly result: 'FAILED' | 'OK' | 'TIMEOUT';
   readonly lines: readonly string[];
+  readonly result: 'FAILED' | 'OK' | 'TIMEOUT';
 } {
+  /**
+   Trimmed lines the serial console printed.
+   */
+  const trimmed = stdout.split('\n',)
+    .map(function trim(line,) {
+      return line.trimEnd();
+    },);
   /**
    Log lines collected from the serial console.
    */
-  const lines: string[] = [];
+  const lines = trimmed
+    .filter(function logLine(line,) {
+      return line.startsWith('LOG ',);
+    },)
+    .map(function lineText(line,) {
+      return line.slice(LOG_PREFIX_LENGTH,);
+    },);
   /**
    Result word, timeout when none printed.
    */
-  let result: 'FAILED' | 'OK' | 'TIMEOUT' = 'TIMEOUT';
-  for (const raw of stdout.split('\n',)) {
-    /**
-     Trimmed line.
-     */
-    const line = raw.trimEnd();
-    if (line.startsWith('LOG ')) {
-      lines.push(line.slice(4,),);
-      continue;
-    }
-    if (line === 'RESULT OK')
-      result = 'OK';
-    else if (line === 'RESULT FAILED')
-      result = 'FAILED';
-  }
-  return { lines, result, };
+  const result: 'FAILED' | 'OK' | 'TIMEOUT' = trimmed.includes('RESULT OK',)
+    ? 'OK'
+    : (trimmed.includes('RESULT FAILED',) ? 'FAILED' : 'TIMEOUT');
+  return {
+    lines,
+    result,
+  };
 }
 
 //endregion Scripts

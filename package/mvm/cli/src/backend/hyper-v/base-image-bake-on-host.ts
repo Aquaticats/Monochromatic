@@ -40,7 +40,10 @@ import {
   removeHostText,
   removeOldBasesForBake,
 } from './base-image-bake-on-host-helpers.ts';
-import { cloudImageUrl, currentUbuntuCloudDigest, } from './base-image-conversion.ts';
+import {
+  cloudImageUrl,
+  currentUbuntuCloudDigest,
+} from './base-image-conversion.ts';
 import { makeBase, } from './base-image-making.ts';
 import {
   clearFailedBake,
@@ -123,7 +126,9 @@ export async function bakeHyperVDevToolsBase({
    */
   const plainSource = whole
     .filter(function plainOnly(candidate,) {
-      return candidate.record?.digest === undefined;
+      return candidate.record
+        ?.digest
+        === undefined;
     },)
     .toSorted(function newestFirst(
       left,
@@ -159,8 +164,18 @@ export async function bakeHyperVDevToolsBase({
   /**
    Whether the newest plain base matches the cloud image Canonical offers now.
    */
-  const plainCurrent = plainSource !== undefined
-    && plainSource.record?.sourceDigest === cloudDigest;
+  /**
+   Record of the newest plain base, when one stands.
+   */
+  const plainRecord = (plainSource === undefined) ? undefined : plainSource.record;
+  /**
+   Cloud image digest the newest plain base was made from.
+   */
+  const plainDigest = (plainRecord === undefined) ? '' : (plainRecord.sourceDigest ?? '');
+  /**
+   Whether the newest plain base matches the cloud image Canonical offers now.
+   */
+  const plainCurrent = (plainSource !== undefined) && (plainDigest === cloudDigest);
   /**
    Path of the plain base the bake copies.
    */
@@ -326,10 +341,12 @@ export async function bakeHyperVDevToolsBase({
      Parsed serial result and last log lines.
      */
     const outcome = parseBakeWatchAnswer(watched.stdout,);
-    if (watched.status !== 0 || outcome.result === 'TIMEOUT')
-      throw new Error(`the Hyper-V base bake machine on host ${alias} did not report a bake result: ${watched.stdout.trim()}`,);
+    if ((watched.status !== 0) || (outcome.result === 'TIMEOUT'))
+      throw new Error(`the Hyper-V base bake machine on host ${alias} did not report a bake result: ${watched.stdout
+        .trim()}`,);
     if (outcome.result === 'FAILED')
-      throw new Error(`the dev-tools recipe failed in the Hyper-V base bake on host ${alias}: ${outcome.lines.join(' | ')}`,);
+      throw new Error(`the dev-tools recipe failed in the Hyper-V base bake on host ${alias}: ${outcome.lines
+        .join(' | ')}`,);
     await finishBakedBase({
       alias,
       basePath,
@@ -352,7 +369,7 @@ export async function bakeHyperVDevToolsBase({
       folder,
     },))
       .filter(function otherBase(candidate,) {
-        return isWholeBase(candidate,) && candidate.fileName !== fileName;
+        return isWholeBase(candidate,) && (candidate.fileName !== fileName);
       },);
     await removeOldBasesForBake({
       alias,

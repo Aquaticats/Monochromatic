@@ -49,10 +49,21 @@ const LOCAL_VHDX_SOURCE_SUFFIX = '.source';
  ```
  */
 export async function currentUbuntuCloudDigest({ cloudImage, }: { readonly cloudImage: string; },): Promise<string> {
-  return (await renewImageIfChanged({
-    ...IMAGES.ubuntu,
+  /**
+   Ubuntu image specification from the registry.
+   */
+  const baseSpec = IMAGES.ubuntu;
+  if ((baseSpec === undefined) || (baseSpec.osFamily !== 'linux'))
+    throw new Error('the image registry has no Ubuntu Linux image entry',);
+  /**
+   Renewal answer naming the publisher's current digest.
+   */
+  const renewal = await renewImageIfChanged({
+    ...baseSpec,
     url: cloudImage,
-  },)).digest.hex;
+  },);
+  return renewal.digest
+    .hex;
 }
 
 /**
@@ -120,8 +131,14 @@ export async function convertedBaseHere({ cloudImage, }: { readonly cloudImage: 
   /**
    Ubuntu image spec naming the publisher's current bytes at this address.
    */
+  const baseSpec = IMAGES.ubuntu;
+  if ((baseSpec === undefined) || (baseSpec.osFamily !== 'linux'))
+    throw new Error('the image registry has no Ubuntu Linux image entry',);
+  /**
+   Ubuntu image specification naming this cloud image address.
+   */
   const spec = {
-    ...IMAGES.ubuntu,
+    ...baseSpec,
     url: cloudImage,
   };
   /**
@@ -143,12 +160,36 @@ export async function convertedBaseHere({ cloudImage, }: { readonly cloudImage: 
    Cloud image digest the converted file was made from, empty when absent.
    */
   const convertedFrom = localStands
-    ? await readFile(`${localPath}${LOCAL_VHDX_SOURCE_SUFFIX}`, 'utf8')
-      .catch(function missing(): string {
+    ? await (async function sourceText(): Promise<string> {
+      try {
+        return await readFile(
+          `${localPath}${LOCAL_VHDX_SOURCE_SUFFIX}`,
+          'utf8',
+        );
+      }
+      catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
         return '';
-      },)
+      }
+    })()
     : '';
-  if (renewal.downloaded || !localStands || convertedFrom.trim() !== renewal.digest.hex) {
+  /**
+   Whether the local conversion came from the publisher's current image.
+   */
+  /**
+   Digest the publisher offers now.
+   */
+  const { hex: currentHex, } = renewal.digest;
+  /**
+   Whether the local conversion came from the publisher's current image.
+   */
+  const sameSource = convertedFrom.trim() === currentHex;
+  /**
+   Whether the local VHDX must be converted again.
+   */
+  const needsConvert = renewal.downloaded || (!localStands) || (!sameSource);
+  if (needsConvert) {
     await writeCacheFileIntoPlace({
       destPath: localPath,
       write: async function convert(temporaryPath,) {
@@ -209,7 +250,8 @@ export async function convertedBaseHere({ cloudImage, }: { readonly cloudImage: 
   }
   await writeFile(
     `${localPath}${LOCAL_VHDX_SOURCE_SUFFIX}`,
-    `${renewal.digest.hex}
+    `${renewal.digest
+      .hex}
 `,
   );
   return {
@@ -218,7 +260,8 @@ export async function convertedBaseHere({ cloudImage, }: { readonly cloudImage: 
       algorithm: 'sha256',
       path: localPath,
     },),
-    sourceDigest: renewal.digest.hex,
+    sourceDigest: renewal.digest
+      .hex,
   };
 }
 

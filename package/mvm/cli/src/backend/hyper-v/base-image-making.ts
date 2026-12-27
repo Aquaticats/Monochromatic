@@ -379,13 +379,31 @@ export async function removeOldBases({
    */
   const newestPlain = older
     .filter(function plainOnly(old,) {
-      return old.record?.digest === undefined;
+      return old.record
+        ?.digest
+        === undefined;
     },)
     .toSorted(function newestFirst(
       left,
       right,
     ) {
-      return Date.parse(right.record?.madeAt ?? '',) - Date.parse(left.record?.madeAt ?? '',);
+      /**
+       Record of the right base, when one stands.
+       */
+      const rightRecord = right.record;
+      /**
+       Moment the right base was made, as text.
+       */
+      const rightSaved = (rightRecord === undefined) ? '' : rightRecord.madeAt;
+      /**
+       Record of the left base, when one stands.
+       */
+      const leftRecord = left.record;
+      /**
+       Moment the left base was made, as text.
+       */
+      const leftSaved = (leftRecord === undefined) ? '' : leftRecord.madeAt;
+      return Date.parse(rightSaved,) - Date.parse(leftSaved,);
     },)
     .at(0,);
   /**

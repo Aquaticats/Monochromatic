@@ -15,6 +15,7 @@ import {
 } from './base-image-host.ts';
 import { bakeMachineStateScript, } from './base-image-dev-tools-scripts.ts';
 import { powerShellSingleQuoted, } from './maker-identity.ts';
+import type { FoundBase, } from './base-image-facts.ts';
 
 /**
  Hours a base bake may run.
@@ -120,15 +121,7 @@ export async function removeOldBasesForBake({
 }: {
   readonly alias: string;
   readonly fresh: string;
-  readonly older: readonly {
-    readonly fileName: string;
-    readonly path: string;
-    readonly recordPath: string;
-    readonly record?: {
-      readonly digest?: string;
-      readonly madeAt: string;
-    };
-  }[];
+  readonly older: readonly FoundBase[];
   readonly onLine: (line: string,) => void;
   readonly root: string;
 },): Promise<void> {
@@ -139,13 +132,31 @@ export async function removeOldBasesForBake({
    */
   const newestPlain = older
     .filter(function plainOnly(old,) {
-      return old.record?.digest === undefined;
+      return old.record
+        ?.digest
+        === undefined;
     },)
     .toSorted(function newestFirst(
       left,
       right,
     ) {
-      return Date.parse(right.record?.madeAt ?? '',) - Date.parse(left.record?.madeAt ?? '',);
+      /**
+       Record of the right base, when one stands.
+       */
+      const rightRecord = right.record;
+      /**
+       Moment the right base was made, as text.
+       */
+      const rightSaved = (rightRecord === undefined) ? '' : rightRecord.madeAt;
+      /**
+       Record of the left base, when one stands.
+       */
+      const leftRecord = left.record;
+      /**
+       Moment the left base was made, as text.
+       */
+      const leftSaved = (leftRecord === undefined) ? '' : leftRecord.madeAt;
+      return Date.parse(rightSaved,) - Date.parse(leftSaved,);
     },)
     .at(0,);
   /**
