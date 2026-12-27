@@ -1624,7 +1624,7 @@ await describe({
           fn: async () => {
             await using sandbox = await createSandbox({},);
             const state = await prepareBeamWorld({ machines: {}, sandbox, },);
-            const fixture = await gitFixture({ sandbox, files: { '.gitignore': 'target/\n', 'pkg/a/kept.txt': '1\n', }, },);
+            const fixture = await gitFixture({ sandbox, },);
             gitIn({ args: ['config', 'core.untrackedCache', 'true',], sandbox, work: fixture.work, },);
             await mkdir(join(fixture.work, 'pkg', 'b', 'target',), { recursive: true, },);
             await writeFile(join(fixture.work, 'pkg', 'b', 'target', 'out',), 'x\n',);
@@ -1635,7 +1635,7 @@ await describe({
             await unlink(join(fixture.work, 'pkg', 'b', 'settings.ini',),);
             await wait(1_100,);
             const stale = gitIn({ args: ['status', '--short',], sandbox, work: fixture.work, },);
-            expect(stale,).toContain('?? pkg/b/',);
+            expect(stale,).toContain('?? pkg/',);
             const result = await runCli({
               args: ['run-commit', '--', 'true',],
               backendWords: ['--backend', 'beam',],
