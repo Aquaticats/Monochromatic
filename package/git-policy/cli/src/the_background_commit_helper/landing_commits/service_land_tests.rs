@@ -5458,7 +5458,10 @@ fn a_merge_conclusion_held_behind_earlier_same_file_written_after_keeps_both() {
     std::fs::remove_file(lock.as_path()).expect("lock goes");
     settle_all(&world);
     assert_eq!(
-        git_text(world.repo.as_path(), &["log", "--format=%s", "-3"]),
+        git_text(
+            world.repo.as_path(),
+            &["log", "--first-parent", "--format=%s", "-3"]
+        ),
         "conclusion after\nmessage of first\nbase"
     );
     assert_eq!(
