@@ -3219,7 +3219,6 @@ dependencies = [
 name = "monochromatic-audio-file-facts"
 version = "0.1.0"
 dependencies = [
- "monochromatic-speed-comparison-in-turns",
  "symphonia",
 ]
 
