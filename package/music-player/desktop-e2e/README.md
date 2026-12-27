@@ -153,7 +153,8 @@ read while the session still runs because the scratch directory and the unit go 
 `<group>--<name>.unit.log` (the unit's standard output and error,
 the compositor's lines and the app's),
 `<group>--<name>.cpu.stat` and `<group>--<name>.io.pressure` (the accounting of the unit's control group,
-which says whether the unit was throttled on its CPU quota and how long its tasks waited for the disk).
+whose `nr_throttled` and `throttled_usec` say whether the unit was throttled on its CPU quota,
+and whose `io.pressure` says how long its tasks waited for the disk).
 The failure file names each one with the path it came from,
 and says why a file was not kept when the unit had already stopped.
 The paths are printed on the `FAIL` line,

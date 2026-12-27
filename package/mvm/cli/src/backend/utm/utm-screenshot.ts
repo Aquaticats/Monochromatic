@@ -1,9 +1,10 @@
 /**
  Saves a picture of one UTM backend machine's screen on the Mac: a Windows for
  Arm machine's QEMU monitor writes a PPM picture without a window, the Mac's
- `sips` turns it into PNG beside it, and mvm brings the PNG over after checking
- its signature and end chunk; a macOS or Linux machine is refused with what the
- framework and UTM's bundle offer.
+ `sips` turns it into PNG beside it, a macOS machine's helper captures its own
+ virtual machine view into a PNG, and mvm brings the PNG over after checking
+ its signature and end chunk; a Linux machine is pictured from its guest
+ display or refused with the serial console named.
 
  @module
  */
@@ -20,10 +21,13 @@ import {
   macGuestKindOfNote,
   isMacStarterNote,
 } from './mac-guest-note-kind.ts';
+import { saveLinuxGuestScreenshot, } from './linux-guest-screenshot.ts';
+import { saveMacosGuestScreenshot, } from './macos-guest-screenshot.ts';
 import {
   utmAliasOf,
   notedMachine,
 } from './utm-host-lookup.ts';
+import { utmIpAddress, } from './utm-list.ts';
 import { posixQuote, } from './utmctl.ts';
 
 /**
@@ -39,50 +43,6 @@ const l = tagged({ tag: 'mvm', },);
 const REPLY_EXCERPT_CHARS = 600;
 
 //endregion Constants
-
-//region Refusals
-
-/**
- Refuses a picture of a macOS machine: mvm's helper opens no window and Apple's
- framework shows a screen in a VZVirtualMachineView.
-
- @param alias - SSH alias of the Mac
-
- @param name - machine name
- */
-function macosScreenshotRefusal({
-  alias,
-  name,
-}: {
-  readonly alias: string;
-  readonly name: string;
-},): never {
-  throw new Error(
-    `the utm backend does not take a picture of macOS machine ${name} on host ${alias} yet: mvm's helper opens no window, and Apple's Virtualization framework shows a screen only in a VZVirtualMachineView (Virtualization.framework header VZVirtualMachineView.h says it shows the virtual machine framebuffer), with no call that reads pixels a view did not show; the trial's guest screencapture also answered "could not create image from display", so no file was written`,
-  );
-}
-
-/**
- Refuses a picture of a Linux machine: its bundle has no display device and
- UTM's Apple backend has no monitor or screenshot command.
-
- @param alias - SSH alias of the Mac
-
- @param name - machine name
- */
-function linuxScreenshotRefusal({
-  alias,
-  name,
-}: {
-  readonly alias: string;
-  readonly name: string;
-},): never {
-  throw new Error(
-    `the utm backend does not take a picture of Linux machine ${name} on host ${alias}: its bundle's Display array is empty, so UTM's Apple backend gives it no display device (Virtualization.framework header VZMacGraphicsDeviceConfiguration.h says a display is attached to be shown in a VZVirtualMachineView), the bundle holds no QEMU monitor socket, and utmctl has no screenshot subcommand (utmctl --help lists none); no file was written`,
-  );
-}
-
-//endregion Refusals
 
 //region Windows for Arm picture
 
@@ -277,7 +237,7 @@ async function saveWindowsGuestScreenshot({
 
  @returns the picture's local absolute path
 
- @throws Error when the machine is unknown, not running, has no display output, sips fails, the PNG is not whole, or its kind cannot give a picture yet
+ @throws Error when the machine is unknown, not running, has no display output, its helper or guest fails, the PNG is not whole, or its guest has no display
 
  @example
  ```ts
@@ -309,11 +269,19 @@ export async function screenshot({
      Guest kind the note's folder names.
      */
     const kind = macGuestKindOfNote(note,);
-    if (kind === 'macos')
-      return macosScreenshotRefusal({
+    if (kind === 'macos') {
+      if (note.machineId === undefined) {
+        throw new Error(`machine ${name} has no UTM identifier in its note, so its screen cannot be pictured`,
+        );
+      }
+      return await saveMacosGuestScreenshot({
         alias,
+        folder: note.folder,
+        identifier: note.machineId,
         name,
+        target,
       },);
+    }
     return await saveWindowsGuestScreenshot({
       alias,
       folder: note.folder,
@@ -321,9 +289,24 @@ export async function screenshot({
       target,
     },);
   }
-  return linuxScreenshotRefusal({
+  if (note.machineId === undefined) {
+    throw new Error(`machine ${name} has no UTM identifier in its note, so its screen cannot be pictured`,);
+  }
+  /**
+   Address UTM answers for the Linux machine.
+   */
+  const address = await utmIpAddress({
     alias,
+    uuid: note.machineId,
+  },);
+  if (address === '')
+    throw new Error(`UTM reports no address for Linux machine ${name} (UTM ${note.machineId}) on host ${alias}, so its screen cannot be pictured`,);
+  return await saveLinuxGuestScreenshot({
+    address,
+    alias,
+    identifier: note.machineId,
     name,
+    target,
   },);
 }
 

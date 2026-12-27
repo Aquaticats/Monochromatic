@@ -26,7 +26,9 @@ const FETCHING_VERBS: &[&str] = &["install", "add", "update", "outdated"];
 /// `chromapm` verbs that read the lock,
 /// the file system and archives already on disk,
 /// and open no connection.
-const OFFLINE_VERBS: &[&str] = &["list", "bin", "setup", "prune", "store", "cache"];
+const OFFLINE_VERBS: &[&str] = &[
+    "list", "bin", "setup", "prune", "store", "cache", "allow", "forbid",
+];
 
 /// Root targets that must be found as fetching,
 /// proving the detection can see a target that runs `chromapm` and a target that delegates to one.

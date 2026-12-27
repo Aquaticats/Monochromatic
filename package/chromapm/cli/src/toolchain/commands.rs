@@ -18,7 +18,7 @@ use super::scope::{
 };
 /// Imports the folder list finder from `super::the_folders_a_checkout_adds_to_path`,
 /// which finds a downloaded checkout that has only a list and no plan.
-use super::the_folders_a_checkout_adds_to_path::find_checkout_holding_a_list;
+use super::the_folders_a_checkout_adds_to_path::reading_a_list_that_is_there::find_checkout_holding_a_list;
 
 /// Expose the parser alongside its handlers for callers that need help or parsing alone.
 pub use super::verb_grammar::build_command;

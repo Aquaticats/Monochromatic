@@ -38,7 +38,7 @@ const SORT_RULE = [
   '  "rules": [',
   '    {',
   String.raw`      "name": "sort-numeric", "when": "^sort(?:\\s|$)",`,
-  String.raw`      "rewrite": { "replace": "^sort(\\s)", "with": "sort --numeric-sort$1" },`,
+  '      "rewrite": { "replace": "^sort", "with": "${match[0]} --numeric-sort" },',
   '    },',
   '  ],',
   '}',
