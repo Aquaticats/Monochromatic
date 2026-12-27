@@ -26,6 +26,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// Import the record that says a fast-forward is about to happen,
 /// and the steps that write and remove it.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::mark_install_started;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::{
     MergeIntent,
     remove_merge_intent,
@@ -55,6 +56,10 @@ use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_p
     run_query_awaiting,
 };
 use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::one_push_attempt_and_its_failure::SingleFlightError;
+/// The worktree's install mark and the bounded wait for it before a fast-forward moves the branch.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard::InstallGuard;
+use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::waiting_for_the_install_mark_before_a_fast_forward::take_the_mark_awaiting_wait;
+use std::time::Duration;
 /// Import the Git context the settle is made with,
 /// and the owner a record names.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
@@ -129,6 +134,20 @@ pub(crate) async fn fast_forward_recorded(
     let mut recorded: Option<(PathBuf, MergeIntent)> = None;
     if let Some(dir) = git_dir.as_deref() {
         recorded = record_merge_intent(dir, git, branch_ref, local, merge_oid);
+    }
+    let mut marker_failed: Option<PathBuf> = None;
+    if let Some((record, _intent)) = recorded.as_ref()
+        && let Err(error) = mark_install_started(record.as_path())
+    {
+        debug(
+            TAG,
+            &format!("the install marker beside the merge record could not be written: {error}"),
+        );
+        marker_failed = Some(record.clone());
+    }
+    if let Some(failed_record) = marker_failed {
+        let _removed = remove_merge_intent(failed_record.as_path());
+        recorded = None;
     }
     let moved: Result<(), String> = move_branch
         .move_branch(git, branch_ref, local, merge_oid)
@@ -259,6 +278,39 @@ pub(crate) async fn advance_local_branch_moving(
     merge_oid: &str,
     move_branch: &dyn BranchMove,
 ) -> Result<Result<bool, String>, SingleFlightError> {
+    return advance_local_branch_moving_waiting_at_most(
+        git,
+        branch_ref,
+        local,
+        merge_oid,
+        move_branch,
+        None,
+    )
+    .await;
+}
+
+///  with an optional shorter wait ceiling for a control of the bound.
+pub(crate) async fn advance_local_branch_moving_waiting_at_most(
+    git: &PushGit,
+    branch_ref: &str,
+    local: &str,
+    merge_oid: &str,
+    move_branch: &dyn BranchMove,
+    ceiling: Option<Duration>,
+) -> Result<Result<bool, String>, SingleFlightError> {
+    let git_dir: PathBuf = match absolute_git_dir_of(git).await? {
+        Some(dir) => dir,
+        None => {
+            return Ok(Err(String::from(
+                "this worktree's Git directory could not be found",
+            )));
+        }
+    };
+    let _guard: InstallGuard = match take_the_mark_awaiting_wait(git_dir.as_path(), ceiling).await?
+    {
+        Ok(guard) => guard,
+        Err(reason) => return Ok(Err(reason)),
+    };
     let checked_out = run_query_awaiting(git, &argv(&["symbolic-ref", "--quiet", "HEAD"])).await?;
     if checked_out.code != Some(0) {
         return Ok(Err(String::from("HEAD is detached")));
@@ -313,9 +365,10 @@ pub(crate) async fn advance_local_branch_moving(
             )));
         }
     }
-    if let Err(reason) =
-        fast_forward_recorded(git, branch_ref, local, merge_oid, move_branch).await?
-    {
+    let outcome: Result<(), String> =
+        fast_forward_recorded(git, branch_ref, local, merge_oid, move_branch).await?;
+    drop(_guard);
+    if let Err(reason) = outcome {
         return Ok(Err(reason));
     }
     if kept {
@@ -355,4 +408,21 @@ pub(crate) fn record_merge_intent(
     };
     let record: PathBuf = write_merge_intent(dir, &intent).ok()?;
     return Some((record, intent));
+}
+
+/// The worktree's Git directory,
+/// by Git's own answer,
+/// as exact path bytes.
+async fn absolute_git_dir_of(git: &PushGit) -> Result<Option<PathBuf>, SingleFlightError> {
+    let named = run_query_awaiting(git, &argv(&["rev-parse", "--absolute-git-dir"])).await?;
+    if named.code != Some(0) {
+        return Ok(None);
+    }
+    let printed: &[u8] = named
+        .stdout
+        .strip_suffix(b"\n".as_slice())
+        .unwrap_or(named.stdout.as_slice());
+    return Ok(Some(PathBuf::from(
+        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(printed),
+    )));
 }

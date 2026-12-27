@@ -76,5 +76,17 @@
     "folder": "reading_a_typed_command_and_deciding_what_runs",
     "file": "worktree_copy_forward_linked_worktree_note_questions",
     "why": "It holds the Git questions the linked-worktree note asks in the typed worktree, so the note file stays under the 300-code-line limit."
+  },
+  "native/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/waiting_for_a_held_commit_to_land_before_a_saved_merge.rs": {
+    "crate": "cli",
+    "folder": "reading_a_typed_command_and_deciding_what_runs",
+    "file": "waiting_for_a_held_commit_to_land_before_a_saved_merge",
+    "why": "It waits for another program to land a held commit whose lock is gone before a saved merge is made again or installed, split out of the command preparation so first step and preparation do not use each other in a loop."
+  },
+  "native/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/a_held_commit_ahead_of_the_merge.rs": {
+    "crate": "cli",
+    "folder": "reading_a_typed_command_and_deciding_what_runs",
+    "file": "a_held_commit_ahead_of_the_merge",
+    "why": "It finds a held commit of this branch whose reference lock still stands, computed by the command preparation so the isolated merge does not use the background commit helper from its folder."
   }
 }

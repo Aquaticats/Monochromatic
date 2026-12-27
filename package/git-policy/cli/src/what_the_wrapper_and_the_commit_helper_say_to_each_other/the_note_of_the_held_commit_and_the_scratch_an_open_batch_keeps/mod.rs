@@ -18,11 +18,9 @@
 //!   the lines one intent is written as,
 //!   with each path's bytes beside its plain text.
 //! - `held_commit_record.rs`:
-//!   the record of a commit a reference lock keeps off its branch:
-//!   what the branch was,
-//!   what it goes to,
-//!   the locks that held the write off,
-//!   and when the commit was held.
+//!   the reading,
+//!   writing and listing of a held commit's record,
+//!   whose fields live in `the_fields_of_a_commit_kept_off_its_branch`.
 //! - `service_scratch_ref_names_and_values.rs`:
 //!   the names of a landing's side references,
 //!   how a reference's value is read,
@@ -63,11 +61,8 @@ pub mod unreachable_git_dir_proven_gone;
 /// and the line that says one was left where it is.
 pub mod service_scratch_ref_names_and_values;
 
-/// The record of a commit a reference lock keeps off its branch:
-/// what the branch was,
-/// what it goes to,
-/// the locks that held the write off,
-/// and when the commit was held.
+/// The reading,
+/// writing and listing of a held commit's record.
 pub mod held_commit_record;
 
 /// What the wrapper says about a commit that a reference lock keeps off its branch.

@@ -39,7 +39,7 @@ use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_
 };
 
 use crate::the_background_commit_helper::landing_commits::service_captures::CaptureMemory;
-use crate::the_background_commit_helper::landing_commits::service_land::land_batch_timed;
+use crate::the_background_commit_helper::landing_commits::service_land::land_batch_timed_with_held_ahead;
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::storage_failure;
 use crate::the_background_commit_helper::landing_commits::service_journal::{
@@ -160,6 +160,49 @@ pub(crate) fn land_group(
     let settling: Instant = Instant::now();
     let _settled = settle_open_batches(context, instance, own_git_dir);
     let settle: Duration = settling.elapsed();
+    // A request whose identity an open batch with a held record already names is answered with that record's held answer:
+    //  its commit is made and kept, and holding it a second time would land a second commit whose change the tip already holds.
+    let mut held_again: Vec<Queued> = Vec::new();
+    let mut held_details: Vec<(String, String)> = Vec::new();
+    let mut landable: Vec<Queued> = Vec::new();
+    for queued in fresh {
+        if let Some((held, commit)) = crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::service_commit_looking_for_what_landed::a_held_record_of(
+            context.journal.as_path(),
+            queued.0.git_dir.as_path(),
+            queued.0.id.as_str(),
+        ) {
+            let short: String = crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::landed_summary::short_name(
+                &context.git,
+                held.repository.as_path(),
+                &held.common_dir.join("objects"),
+                None,
+                commit.as_str(),
+            );
+            let words: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::answer(
+                &held,
+                short.as_str(),
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(held.git_dir.as_path()).0.len(),
+                crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::after_an_earlier(&held),
+                !crate::the_background_commit_helper::landing_commits::held_commit_replay_reads::cannot_be_carried(&context.git, &held),
+            );
+            held_details.push((commit, words)); held_again.push(queued);
+        } else {
+            landable.push(queued);
+        }
+    }
+    for (position, (queued, (commit, words))) in held_again.iter().zip(held_details).enumerate() {
+        let (request, stream, arrival) = queued;
+        stream.send(&ServiceMessage::Held {
+            id: request.id.clone(),
+            commit,
+            words,
+        });
+        log_answer(&unlanded, request, arrival, position + 1, "held-again");
+    }
+    fresh = landable;
+    if fresh.is_empty() {
+        return;
+    }
     // The number is taken from the journal, not from this service's count alone: another service of the same journal may count
     //  from the same clock reading, and two landings with one number would overwrite each other's records.
     let claim: BatchClaim = match claim_batch(context.journal.as_path(), *seq + 1) {
@@ -222,7 +265,17 @@ pub(crate) fn land_group(
     }
     let mut landing: LandTiming = LandTiming::default();
     let landing_began: Instant = Instant::now();
-    let result = land_batch_timed(context, *seq, &requests, &announce, &mut landing);
+    let held_ahead: Option<Vec<std::path::PathBuf>> = requests
+        .first()
+        .and_then(|first| return locks_of_a_held_commit_ahead(context, first));
+    let result = land_batch_timed_with_held_ahead(
+        context,
+        *seq,
+        &requests,
+        &announce,
+        &mut landing,
+        held_ahead,
+    );
     // What: The next commit in this worktree is handed a finished shadow the service renamed out of the pool before it asked.
     // Why:  The rename is the call that waited seconds on this volume, and doing it here — on a thread of its own, after this
     //       landing — takes it off every commit's wait while leaving every check the claim makes with the commit. It runs
@@ -321,3 +374,39 @@ pub(crate) fn land_group(
 #[cfg(test)]
 #[path = "service_server_land_group_tests.rs"]
 mod tests;
+
+/// What:
+///  The locks that keep an earlier held commit of this branch off it,
+///  after settling every held commit of this worktree in batch order.
+/// Why:
+///  A new commit of a branch may never pass an earlier held commit of that branch,
+///  and a held commit whose lock is gone lands now so the new batch reads the branch it left.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function locksOfAHeldCommitAhead(context, first): PathBuf[] | undefined {
+///   const settled = all(context.forTheRepository(first.gitDir, first.repository).git, first.gitDir, Clearing.Proved);
+///   for (const [earlier, outcome] of settled) if (outcome.kind === 'waitsForLocks' && earlier.reference === first.reference) return outcome.locks;
+/// }
+/// ```
+fn locks_of_a_held_commit_ahead(
+    context: &LandContext,
+    first: &CommitRequest,
+) -> Option<Vec<std::path::PathBuf>> {
+    let named: LandContext =
+        context.for_the_repository(first.git_dir.as_path(), first.repository.as_path());
+    let (settled, _damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
+        &named.git,
+        first.git_dir.as_path(),
+        crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing::Proved,
+    );
+    for (earlier, outcome) in settled {
+        if earlier.reference.bytes() != first.reference.bytes() {
+            continue;
+        }
+        if let crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::WaitsForLocks(locks) = outcome {
+            return Some(locks);
+        }
+    }
+    return None;
+}

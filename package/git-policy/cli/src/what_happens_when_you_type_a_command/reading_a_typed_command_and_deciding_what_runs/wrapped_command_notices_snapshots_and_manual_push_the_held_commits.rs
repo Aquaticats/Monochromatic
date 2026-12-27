@@ -102,7 +102,7 @@ pub(super) fn show_held_commits<F: RepositoryFacts>(
     let (settled, damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
         &context,
         git_dir.as_path(),
-        crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing::Never,
+        crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing::Never,
     );
     if settled.is_empty() && damaged.is_empty() {
         return;
@@ -114,14 +114,10 @@ pub(super) fn show_held_commits<F: RepositoryFacts>(
         match outcome {
             crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::Landed {
                 commit,
-            } => lines.push(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::landed(
-                held, commit, false,
-            )),
+            } => lines.extend(held_landed_notice_lines(&context, held, commit, false)),
             crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::LandedTheIndexWaits {
                 commit,
-            } => lines.push(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::landed(
-                held, commit, true,
-            )),
+            } => lines.extend(held_landed_notice_lines(&context, held, commit, true)),
             crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::AlreadyThere {
                 commit,
             } => lines.push(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::already_there(
@@ -134,6 +130,8 @@ pub(super) fn show_held_commits<F: RepositoryFacts>(
                     held,
                     commit_name_of(&context, held).as_str(),
                     standing.as_slice(),
+                    crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::after_an_earlier(held),
+                    !crate::the_background_commit_helper::landing_commits::held_commit_replay_reads::cannot_be_carried(&context, held),
                 ));
             }
             crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::Conflicts {
@@ -182,6 +180,65 @@ pub(super) fn show_held_commits<F: RepositoryFacts>(
 }
 
 /// What:
+///  The lines a command prints when one held commit lands,
+///  with the amend note when that commit was an amend that the moved branch made new.
+/// Why:
+///  "The amend a moved branch makes" promises the line naming the branch,
+///  the commit that landed and that the commits already there were left as they are.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function heldLandedNoticeLines(context, held, commit, waits): string[] { const lines = [landed(held, commit, waits)]; if (wasAmend(context, held)) lines.push(amendNote); return lines; }
+/// ```
+pub(crate) fn held_landed_notice_lines(
+    context: &GitContext,
+    held: &crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held,
+    commit: &str,
+    the_index_waits: bool,
+) -> Vec<String> {
+    let mut lines: Vec<String> = vec![crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::landed(
+        held,
+        commit,
+        the_index_waits,
+    )];
+    let new_commit =
+        crate::the_background_commit_helper::landing_commits::service_built_checks::read_commit(
+            context,
+            held.repository.as_path(),
+            held.common_dir.as_path(),
+            held.new.as_str(),
+        );
+    let old_commit =
+        crate::the_background_commit_helper::landing_commits::service_built_checks::read_commit(
+            context,
+            held.repository.as_path(),
+            held.common_dir.as_path(),
+            held.old.as_str(),
+        );
+    if let (Some(new), Some(old)) = (new_commit, old_commit)
+        && !new.parents.contains(&held.old)
+        && new.parents == old.parents
+    {
+        let short = crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::landed_summary::short_name(
+            context,
+            held.repository.as_path(),
+            held.common_dir.join("objects").as_path(),
+            None,
+            commit,
+        );
+        let note = crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::landed_summary::amend_lands_as_new_note(
+            held.reference.short().spoken().as_str(),
+            short.as_str(),
+        );
+        lines.push(
+            note.trim_start_matches("monochromatic-git-policy-cli: ")
+                .to_owned(),
+        );
+    }
+    return lines;
+}
+
+/// What:
 ///  Settles the worktree's held push records and answers the lines to show.
 /// Why:
 ///   Both kinds of command settle from one call,
@@ -213,7 +270,7 @@ pub(super) fn held_push_lines(
 /// The name Git gives the held commit in this repository as it is now.
 pub(super) fn commit_name_of(
     context: &GitContext,
-    held: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held,
+    held: &crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held,
 ) -> String {
     let objects: std::path::PathBuf = held.common_dir.join("objects");
     return short_name(

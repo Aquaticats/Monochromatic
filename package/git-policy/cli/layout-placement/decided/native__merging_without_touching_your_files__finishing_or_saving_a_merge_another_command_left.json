@@ -1,4 +1,10 @@
 {
+  "native/merging_without_touching_your_files/finishing_or_saving_a_merge_another_command_left/merge_isolation_recovery_put_back.rs": {
+    "crate": "cli",
+    "folder": "finishing_or_saving_a_merge_another_command_left",
+    "file": "merge_isolation_recovery_put_back",
+    "why": "It puts a merge's install back when a reference lock refuses the branch write, split out of the recovery decision by role."
+  },
   "native/merging_without_touching_your_files/finishing_or_saving_a_merge_another_command_left/merge_isolation_save_behind_an_installing_merge.rs": {
     "crate": "cli",
     "folder": "finishing_or_saving_a_merge_another_command_left",
@@ -52,5 +58,11 @@
     "folder": "finishing_or_saving_a_merge_another_command_left",
     "file": "merge_isolation_handing_over_finished_merges",
     "why": "It hands the branch of a merge that another command finished to the automatic push, beside the recovery that finishes such merges."
+  },
+  "native/merging_without_touching_your_files/finishing_or_saving_a_merge_another_command_left/checking_whether_a_merge_landed_in_the_branch.rs": {
+    "crate": "cli",
+    "folder": "finishing_or_saving_a_merge_another_command_left",
+    "file": "checking_whether_a_merge_landed_in_the_branch",
+    "why": "It checks whether a merge whose commit and carried work a record names is already in the branch, split out of the recovery reads by role."
   }
 }

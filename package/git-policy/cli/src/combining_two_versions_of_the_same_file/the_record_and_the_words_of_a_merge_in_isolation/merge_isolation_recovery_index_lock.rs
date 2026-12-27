@@ -148,6 +148,29 @@ fn clear_the_lock_a_gone_process_left<W: Write + ?Sized>(
 }
 
 /// What:
+///  Whether the index may be written again after `git update-index --index-info` failed on a lock,
+///  giving a live Git command or an unproven holder one bounded second look and clearing a dead owner's lock.
+/// Why:
+///  `git update-index` takes `index.lock` after the merge already looked at it,
+///  so a brief live Git lock that appeared in between must get the same second look a saved merge gives one before its
+///  look;
+///  a lock that stays leaves the saved merge whole for the next command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mayWriteAgain = (gitDir, stderr) => !theLockOfAMergeThatInstalledNothingStandsInTheWay(join(gitDir, 'index'), stderr);
+/// ```
+pub(crate) fn may_write_after_a_refused_update<W: Write + ?Sized>(
+    git_dir: &Path,
+    out: &mut W,
+) -> bool {
+    return !the_lock_of_a_merge_that_installed_nothing_stands_in_the_way(
+        git_dir.join("index").as_path(),
+        out,
+    );
+}
+
+/// What:
 ///  Whether the index lock stands in the way of a merge that has nothing of itself in the checkout,
 ///  clearing it when a process that no longer runs left it.
 /// Why:

@@ -579,4 +579,14 @@ pub(super) const ALLOWED: &[Allowed] = &[
               person's push runs; no task awaits it, the same six-try bound ends it, and the entry goes when the probe is a task, \
               where `tokio::time::sleep` ends the pause",
     },
+    Allowed {
+        file: "what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/waiting_for_a_held_commit_to_land_before_a_saved_merge.rs",
+        rule: "blocking-sleep",
+        why: "the fallback pause when no inotify watch can be set on the lock folder; where a watch exists the wait blocks on the lock's removal event with that watch, and the entry goes when the fallback can await a timer",
+    },
+    Allowed {
+        file: "merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/merge_isolation_apply_stops.rs",
+        rule: "blocking-sleep",
+        why: "the fallback pause when no inotify watch can be set on the lock folder; where a watch exists the wait blocks on the lock's removal event with that watch, and the entry goes when the fallback can await a timer",
+    },
 ];

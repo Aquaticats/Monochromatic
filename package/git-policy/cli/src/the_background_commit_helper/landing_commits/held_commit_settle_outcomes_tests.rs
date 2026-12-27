@@ -17,8 +17,8 @@ use super::{
     Settled,
     settled_words,
 };
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held;
 use std::path::PathBuf;
 
 /// The batch every control here writes a line about.
@@ -57,6 +57,10 @@ fn held() -> Held {
             "{}/.git/refs/heads/main.lock",
             REPOSITORY
         ))],
+        behind: Vec::new(),
+        behind_seqs: Vec::new(),
+        behind_captures: Vec::new(),
+        captures: Vec::new(),
         created: String::from("2026-11-12T00:00:00+00:00"),
     };
 }

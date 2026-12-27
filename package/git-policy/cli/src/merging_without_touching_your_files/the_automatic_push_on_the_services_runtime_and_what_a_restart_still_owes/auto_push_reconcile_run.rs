@@ -57,7 +57,9 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_plan::{
     Integrated,
     Reconcile,
+    ReconcileStep,
     Wording,
+    local_merge_is_already_in_remote,
     with_closing_keyword_warnings,
     wording_of,
 };
@@ -71,35 +73,6 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
 };
 /// The phrase a conflicted merge is reported with.
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_failure::CONFLICT_PHRASE;
-/// What a reconcile run answers with:
-/// its end,
-/// or the merge push it must have run before it can go on.
-/// Why:
-///   The push of an integrated race is a command the top level runs,
-///   never one this loop runs itself,
-///   so the loop stops where that push goes and is entered again with its answer
-///   (`doc/planning/cli-git-source-layout-target-tree.md`,
-///   "Run this next").
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ReconcileStep = { done: Integrated } | { pushMerge: { destination: Destination; mergeOid: string } };
-/// ```
-pub(crate) enum ReconcileStep {
-    /// The run is over:
-    /// the merge was published,
-    /// or the run says why it was not.
-    Done(Result<Integrated, SingleFlightError>),
-    /// Publish this merge to this destination,
-    /// then answer the run with the attempt that push ended in.
-    PushMerge {
-        /// Where the merge goes.
-        destination: Destination,
-        /// The merge commit the push publishes.
-        merge_oid: String,
-    },
-}
-
 /// The merge a handed-up push publishes,
 /// kept from the frame that made it until that push answers.
 ///
@@ -145,9 +118,9 @@ struct WaitingForTheMergePush {
 pub(crate) struct Reconciling {
     /// The coordinator's Git,
     /// which every query and every merge below starts.
-    git: PushGit,
+    pub(crate) git: PushGit,
     /// What the run integrates and how it words itself.
-    plan: Reconcile,
+    pub(crate) plan: Reconcile,
     /// The push that was rejected,
     /// which stands as it was when the run does not reconcile.
     rejected: PushAttempt,
@@ -196,34 +169,6 @@ impl Reconciling {
             refused_against: None,
             waiting: None,
         };
-    }
-
-    /// What:
-    ///  The Git context this run starts every query and every merge with.
-    /// Why:
-    ///  The command that publishes a merge repeats this run's Git and environment,
-    ///  so the part that builds that command reads them here rather than keeping a second copy.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// git(): PushGit
-    /// ```
-    pub(crate) fn git(&self) -> &PushGit {
-        return &self.git;
-    }
-
-    /// What:
-    ///  What this run integrates and how it words itself.
-    /// Why:
-    ///  The words of a stopped integration name the destination and the kept commit,
-    ///  which only the plan holds.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// plan(): Reconcile
-    /// ```
-    pub(crate) fn plan(&self) -> &Reconcile {
-        return &self.plan;
     }
 
     /// What:
@@ -280,6 +225,9 @@ impl Reconciling {
             );
             return Ok(ReconcileStep::Done(Ok(Integrated::Finished(refusal))));
         }
+        let local_merge_in_remote: bool = !self.plan.explicit
+            && local_merge_is_already_in_remote(&self.git, local.as_str(), remote_tip.as_str())
+                .await?;
         match (
             (is_ancestor_awaiting(&self.git, &remote_tip, &local)).await?,
             (is_ancestor_awaiting(&self.git, &local, &remote_tip)).await?,
@@ -308,6 +256,16 @@ impl Reconciling {
                     signal: None,
                     output: format!(
                         "{}{}/{short} already contains {local}; nothing to push.",
+                        wording.line_prefix, destination.remote
+                    ),
+                }))));
+            }
+            (Some(false), Some(false)) if local_merge_in_remote => {
+                return Ok(ReconcileStep::Done(Ok(Integrated::Finished(PushAttempt {
+                    exit_code: 0,
+                    signal: None,
+                    output: format!(
+                        "{}{}/{short} already contains the work of {local}; nothing to push.",
                         wording.line_prefix, destination.remote
                     ),
                 }))));

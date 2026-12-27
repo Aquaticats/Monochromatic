@@ -252,7 +252,9 @@ fn commit_paths(
 /// Why:
 ///  The record is what a settlement reads and what names the side reference,
 ///  so a control that asks about a held commit keeps the question to the state the wrapper left.
-pub(super) fn held_record_of(repo: &Path) -> git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held{
+pub(super) fn held_record_of(
+    repo: &Path
+) -> git_policy_cli::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held {
     let (records, damaged) =
         git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(repo.join(".git").as_path());
     assert_eq!(damaged, Vec::<PathBuf>::new(), "every held record reads");
@@ -642,7 +644,7 @@ fn a_held_commit_real_git_built_is_kept_on_the_side_reference_and_survives_a_pru
     );
     assert_eq!(code, Some(0), "the commit is made and held: {said}");
     assert!(said.contains("is held"), "the commit is held: {said}");
-    let record: git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held = held_record_of(repo.as_path());
+    let record: git_policy_cli::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held = held_record_of(repo.as_path());
     let held: String = record.new.clone();
     let side: String = git_policy_cli::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::kept_reference(record.seq);
     assert_eq!(
@@ -819,7 +821,8 @@ fn a_held_commit_returns_with_its_standard_error_full() {
         Some(0),
         "the commit is made and held, so the command succeeds"
     );
-    let held: git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held = held_record_of(repo.as_path());
+    let held: git_policy_cli::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held =
+        held_record_of(repo.as_path());
     assert_eq!(
         git_text(&fixture, &repo, &["rev-parse", "HEAD"]).trim(),
         held.old,

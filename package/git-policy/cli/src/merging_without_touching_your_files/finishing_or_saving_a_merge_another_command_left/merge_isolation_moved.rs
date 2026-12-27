@@ -36,6 +36,7 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
     standing_of_index,
 };
 /// The intent record.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::worktree_file_may_be_evidence;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::MergeIntent;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_install::install_entries_awaiting;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
@@ -57,6 +58,11 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_the_merges_paths_judged::{
     Judged,
     Standing,
+};
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_moved_head_entries::{
+    holds_the_merge,
+    moved_checkout_shows_begun_install,
+    only_the_record_goes,
 };
 /// The fail-closed recovery failure,
 /// and the refusal that says whether the merge began.
@@ -148,28 +154,9 @@ pub(crate) async fn settle_moved_branch_awaiting<W: std::io::Write + ?Sized>(
             });
         }
     };
-    // A path holding the merge is what writing began,
-    // because nothing but this merge puts the merge's own content in the checkout:
-    // Git writes one file at a time,
-    //  so a kill between two of them leaves the first one holding the merge and the rest holding the branch's,
-    // and requiring
-    //  every path was what let such a checkout be read as untouched,
-    // its record removed and its file left behind
-    //  (a cross-vendor review of the ninth round,
-    // its fourth finding).
-    let worktree_shows_the_merge: bool = worktree.iter().any(holds_the_merge);
-    // A merge that left nothing of itself in the index or the worktree has nothing to settle, so the moved head is not read.
-    if !index_began && !worktree_shows_the_merge {
-        owe_before_a_moved_branch_drops_the_record_awaiting(
-            place,
-            root,
-            intent,
-            keep_record,
-            false,
-        )
-        .await?;
-        return only_the_record_goes(record, false, keep_record);
-    }
+    let worktree_may_be_evidence: bool = worktree_file_may_be_evidence(record);
+    let worktree_shows_the_merge: bool =
+        worktree_may_be_evidence && worktree.iter().any(holds_the_merge);
     // What each path ends as: the moved head's entry, which is the merge's own entry where the moved head left the path alone.
     let request: GitRequest = GitRequest::new(
         root,
@@ -203,6 +190,36 @@ pub(crate) async fn settle_moved_branch_awaiting<W: std::io::Write + ?Sized>(
             });
         }
     };
+    let beyond_by_path: HashMap<&[u8], &Change> = entries_by_path(beyond.as_slice());
+    // A path holding the merge is what writing began,
+    // because nothing but this merge puts the merge's own content in the checkout:
+    // Git writes one file at a time,
+    //  so a kill between two of them leaves the first one holding the merge and the rest holding the branch's,
+    // and requiring
+    //  every path was what let such a checkout be read as untouched,
+    // its record removed and its file left behind
+    //  (a cross-vendor review of the ninth round,
+    // its fourth finding).
+    // An index entry the moved head already holds the merge's content for is no evidence of an install either.
+    let (index_shows_the_merge, wrote_a_file): (bool, bool) = moved_checkout_shows_begun_install(
+        index_began,
+        changes.as_slice(),
+        worktree.as_slice(),
+        &beyond_by_path,
+        record,
+    );
+    // A merge that left nothing of itself in the index or the worktree has nothing to settle, so the moved head is not read.
+    if !index_shows_the_merge && !worktree_shows_the_merge {
+        owe_before_a_moved_branch_drops_the_record_awaiting(
+            place,
+            root,
+            intent,
+            keep_record,
+            false,
+        )
+        .await?;
+        return only_the_record_goes(record, false, keep_record);
+    }
     // A file holding the merge is evidence of an install only where the moved head does not already hold that content:
     // an
     //  independent commit of the same content leaves the very file the merge would,
@@ -210,17 +227,7 @@ pub(crate) async fn settle_moved_branch_awaiting<W: std::io::Write + ?Sized>(
     //  person's own file for nothing.
     // One pass over the moved head's records answers every path asked about below, so neither list is walked per change
     //  (`AGENTS.md` `RG2`).
-    let beyond_by_path: HashMap<&[u8], &Change> = entries_by_path(beyond.as_slice());
-    let mut wrote_a_file: bool = false;
-    for (judged, change) in worktree.iter().zip(changes.iter()) {
-        if holds_the_merge(judged)
-            && moved_head_holds_its_own_entry(&beyond_by_path, change.path.as_slice())
-        {
-            wrote_a_file = true;
-            break;
-        }
-    }
-    let began: bool = index_began || wrote_a_file;
+    let began: bool = index_shows_the_merge || wrote_a_file;
     if !began {
         owe_before_a_moved_branch_drops_the_record_awaiting(
             place,
@@ -371,58 +378,4 @@ fn partly_installed(error: RecoveryError) -> MergeRefusal {
         error,
         began: true,
     };
-}
-
-/// Whether one judgement holds the merge's content,
-/// which is the evidence that Git wrote that path.
-fn holds_the_merge(judged: &Judged) -> bool {
-    return judged.standing == Standing::New;
-}
-
-/// What:
-///  Whether the moved head holds an entry of its own for one path,
-///  rather than the merge's own entry there.
-/// Why:
-///   Where the moved head left a path alone,
-/// it holds the merge's entry and so its content,
-/// and a file holding
-///  that content is explained by the head without an install;
-/// an entry of its own is what makes the file evidence that the merge wrote it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function movedHeadHoldsItsOwnEntry(beyond, path): boolean; // beyond.has(path)
-/// ```
-fn moved_head_holds_its_own_entry(
-    beyond: &HashMap<&[u8], &Change>,
-    path: &[u8],
-) -> bool {
-    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::note_looked_at(1);
-    return beyond.contains_key(path);
-}
-
-/// What:
-///  Drop the record of a merge that left nothing of itself in the checkout,
-///  and say the branch moved.
-/// Why:
-///   The record is the only thing of such a merge,
-/// so it goes and nothing else is written;
-/// a record that cannot be removed is reported with what the caller knows of the install.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function onlyTheRecordGoes(record, began): 'branch-moved'; // rm(record)
-/// ```
-fn only_the_record_goes(
-    record: &Path,
-    began: bool,
-    keep_record: bool,
-) -> Result<MergeRecoveryAction, MergeRefusal> {
-    if !keep_record && let Err(error) = remove_record(record) {
-        return Err(MergeRefusal {
-            error,
-            began,
-        });
-    }
-    return Ok(MergeRecoveryAction::BranchMoved);
 }

@@ -58,10 +58,8 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 /// The reconcile of an integrated push,
 /// the step it answers with,
 /// and the way into the runtime for one of its steps.
-use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_run::{
-    ReconcileStep,
-    Reconciling,
-};
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_plan::ReconcileStep;
+use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_run::Reconciling;
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::what_a_dry_run_push_would_send::{
     ProbedPush,
     probe_manual_push_and_destination,
@@ -389,7 +387,7 @@ fn continue_the_integration(
             merge_oid,
         } => {
             let command: NextCommand = gated_merge_push(
-                integrating.reconciling.git(),
+                &integrating.reconciling.git,
                 integrating.global_prefix.as_slice(),
                 integrating.tokens.as_slice(),
                 &destination,
@@ -458,7 +456,7 @@ fn the_words_of_a_stopped_integration(
     stderr: &mut dyn Write,
 ) -> i32 {
     debug(TAG, &format!("stacking the failed push stopped: {error}"));
-    let plan: &Reconcile = integrating.reconciling.plan();
+    let plan: &Reconcile = &integrating.reconciling.plan;
     let wording = wording_of(plan);
     let remote: &str = plan.destination.remote.as_str();
     let kept: &str = plan.local.as_str();

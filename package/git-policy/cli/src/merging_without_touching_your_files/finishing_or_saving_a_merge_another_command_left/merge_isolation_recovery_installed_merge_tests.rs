@@ -797,3 +797,58 @@ fn a_directory_left_empty_by_a_killed_recovery_is_removed_on_the_retry() {
     );
     remove(world.parent.as_path());
 }
+
+/// What:
+///  When the branch moves before the install's branch write is refused,
+///  the put-back does not write the old commit's content over the new head.
+/// Why:
+///  Doing so stages a revert of the commit just made.
+#[test]
+fn a_put_back_after_the_branch_moved_leaves_the_new_head_in_the_checkout() {
+    let world: World = world("merge-recovery-put-back-after-move");
+    let _record: PathBuf = deferred_record_of(
+        &world,
+        "37373737-0000-4000-8000-000000000037",
+        "refs/cli-git/kept/37",
+    );
+    let repo_for_hook: PathBuf = world.repo.clone();
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+        "before-the-branch-write",
+        std::rc::Rc::new(move || {
+            git(
+                repo_for_hook.as_path(),
+                &["commit", "--quiet", "--message=other", "--all"],
+            );
+        }),
+    );
+    let mut said: Vec<u8> = Vec::new();
+    let _attempted = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said);
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    let moved: String = git_text(world.repo.as_path(), &["rev-parse", "main"]);
+    assert_ne!(
+        moved.trim(),
+        world.old_oid,
+        "the other commit moved the branch"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["status", "--porcelain=v1"]),
+        "",
+        "the checkout matches the moved head: {}",
+        String::from_utf8_lossy(said.as_slice())
+    );
+    assert_eq!(
+        std::fs::read(world.repo.join("f.txt")).expect("f.txt"),
+        b"f.txt feature\n",
+        "the new head's file content stands, not the old commit's"
+    );
+    assert_eq!(
+        std::fs::read(world.repo.join("dir/new.txt")).expect("dir/new.txt"),
+        b"new\n",
+        "the new head's added file stands"
+    );
+    assert!(
+        !world.repo.join("gone.txt").exists(),
+        "the new head's deletion stands"
+    );
+    remove(world.parent.as_path());
+}

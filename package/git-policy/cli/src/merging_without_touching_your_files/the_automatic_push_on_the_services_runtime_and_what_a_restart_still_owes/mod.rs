@@ -5,6 +5,9 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `waiting_for_the_install_mark_before_a_fast_forward.rs`:
+//!   taking the worktree's install mark for a fast-forward,
+//!   waiting bounded off the runtime's workers for a live merge installing there.
 //! - `auto_push_reconcile_branch_advance.rs`:
 //!   when the local branch may move after the merge was pushed,
 //!   and the record that settles a move left half done.
@@ -46,6 +49,10 @@ pub mod auto_push_reconcile;
 /// awaited by a task of the runtime,
 /// which is the one body of those decisions.
 pub mod auto_push_reconcile_awaiting;
+
+/// Taking the worktree's install mark for a fast-forward,
+/// and waiting bounded off the runtime's workers for a live merge installing there.
+pub mod waiting_for_the_install_mark_before_a_fast_forward;
 
 /// When the local branch may move after the merge was pushed,
 /// and the record that settles a move left half done.

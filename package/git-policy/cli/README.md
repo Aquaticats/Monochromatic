@@ -316,6 +316,12 @@ run the real Git unchanged.
   "Retry after a moved branch").
   Concurrent commits from several worktrees or sessions therefore never overwrite each other,
    and none waits for another.
+  When two commits of one file are held behind a lock and one was written before the other,
+   both changes land when the later commit read the file after the earlier one,
+   and otherwise the earlier change is kept or Git names the file as a conflict;
+   on a detached HEAD a later held commit expects the commit the earlier batch landed.
+  The index update of a carried commit compares entries with the branch value it moved from,
+   so after two held commits of one file `git status` matches the second commit.
   The wrapper takes no lock of its own:
   a commit meets only Git's `index.lock`,
    which the service holds for the branch move and the index build only (a median of 5 ms in the measurement in `SPEC.md`).
@@ -479,6 +485,12 @@ run the real Git unchanged.
   The wrapper waits for the lock,
   lands the merge on a branch that moved meanwhile,
    and computes the merge from Git objects,
+  and a saved merge whose index write meets a brief live Git lock looks again once and finishes,
+  while a lock that stays leaves the merge whole on its side ref and the command goes on,
+  and a merge's install leaves a marker beside its record before its first write,
+  so a merged file over the branch's old entry counts as that install's work only while the marker stands;
+  the record keeps schema version 5 and says its writer leaves the marker in a field 0.6.1-alpha.148 ignores,
+  while a schema 5 record without that field was left by that release and is judged as that release judged it,
    commits it with the parents,
   message and signing native Git would use,
    and lets Git's own fast-forward update move the checkout to it.
@@ -8003,6 +8015,20 @@ While a live mark stands no saved merge is settled,
 so a command arriving beside the installing merge leaves it alone,
 never calls the merge at work interrupted,
 and the next command after the install ends lands what was saved.
+The service's fast-forward takes the same mark before it checks the branch and status and holds it until its record is removed or settled,
+so it and a command settling saved merges never work in one worktree at once:
+a command settling a dead owner's saved merge while the fast-forward stands between its record and its move goes on and leaves it to land afterwards.
+A fast-forward that meets a live mark waits for it,
+bounded by `MERGE_LOCK_CEILING`,
+off the runtime's workers,
+reads the branch and status again after the wait,
+and moves the branch;
+at the bound it refuses with a reason naming the holder.
+A wait that ends still held takes the mark once more,
+because its holder may have died while it waited;
+a live holder ends the wait at the bound.
+A record whose owner still runs and which nobody works on any more holds nothing back:
+a dead owner's saved merge is settled beside it and lands.
 A command that settles the records of merges whose process is gone holds the same mark,
 so of two commands started at once one finishes the merge and the other goes on without it.
 
@@ -8225,6 +8251,24 @@ through the steps of a first merge:
 built files,
 the word-level second pass,
 the version rises and the checks of the paths it writes.
+A merge saved behind an earlier held commit of its branch waits whole and the command goes on
+while nothing of the merge is installed and that held commit or a lock that can refuse the branch write stands;
+a held commit whose lock still stands holds the merge whole,
+while one that conflicts or whose lock is gone waits for no lock and holds nothing back.
+A saved merge held whole by such a lock says one line for that command naming the lock and that the next command after it goes finishes the merge.
+A branch that moved between recovery's reading of it and the look before the install wrote nothing,
+so the record stays and the command goes on,
+a record without a side ref too.
+A branch write a lock refuses puts back only paths still holding the merge's content,
+by mode and object,
+leaves and names any newer save,
+restores the person's captured work and waits;
+a merge with no side ref gets one before the first byte is put back,
+the line names the reference lock,
+and the put-back runs only while the branch still names the old commit.
+Its putting-back marker lets the next command finish a kill in the middle
+and restore captured edits before any reference lock wait.
+Which held commit waits is asked again at the start of every round of the merge.
 A merge saved behind another program's held index lock is made again from the commit that was typed,
 the second parent of the saved merge,
 even when the branch that was typed has moved on,
@@ -8699,6 +8743,16 @@ Nothing of the person's is lost:
 the captured change is the commit's,
 the worktree keeps its bytes,
 and the index catches up when the branch moves.
+A request a held batch left out is not told another request's commit is held:
+it is prepared again and ends as a commit of its own,
+held behind the earlier one or landed,
+and a settlement that lands a held commit releases its push the same way the service's own look does.
+An amend of a merge tip lands after the earlier commit as a new commit,
+a second commit of an unborn branch lands from the first,
+a merge conclusion with two parents lands on the moved branch with its other parent as the second parent,
+and one that cannot be carried says it stays kept and names `git merge` of its kept ref.
+A held request sent again is answered from its held record and lands once,
+and a push left held after the record went is released by the next look or command.
 
 While a commit is held,
 every command in that worktree says so on standard error:

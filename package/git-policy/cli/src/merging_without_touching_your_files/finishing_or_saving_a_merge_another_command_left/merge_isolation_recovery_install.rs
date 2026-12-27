@@ -22,6 +22,11 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     Change,
     worktree_path,
 };
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::{
+    clear_install_marker,
+    mark_install_started,
+};
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::intent_path;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::{
     Installed,
@@ -151,6 +156,16 @@ pub async fn install_entries_awaiting<W: std::io::Write + ?Sized>(
     ) {
         return Ok(Installed::IndexHeld);
     }
+    let record: PathBuf = intent_path(place.git_dir.as_path(), transaction_id);
+    if let Err(error) = mark_install_started(record.as_path()) {
+        return Err(MergeRefusal {
+            error: RecoveryError(format!(
+                "the install marker beside {} could not be written: {error}",
+                record.display()
+            )),
+            began: installed_before,
+        });
+    }
     // The take comes first: nothing of the merge is written while a file that was judged may already have changed.
     let mut taken_writes: Vec<TakenOnDisk> = Vec::new();
     let mut taken_deletions: Vec<TakenOnDisk> = Vec::new();
@@ -217,6 +232,9 @@ pub async fn install_entries_awaiting<W: std::io::Write + ?Sized>(
                 }
                 let began: bool =
                     installed_before || failure.stranded.is_some() || !left.is_empty();
+                if !installed_before && left.is_empty() && failure.stranded.is_none() {
+                    clear_install_marker(record.as_path());
+                }
                 return Err(MergeRefusal {
                     error: RecoveryError(refusal),
                     began,
@@ -229,6 +247,9 @@ pub async fn install_entries_awaiting<W: std::io::Write + ?Sized>(
             put_back_awaiting(&everything_taken(&taken_writes, &taken_deletions)).await;
         let mut refusal: String = changed_after_judging(root, changed.as_slice()).0;
         refusal.push_str(left.join(", ").as_str());
+        if !installed_before && left.is_empty() {
+            clear_install_marker(record.as_path());
+        }
         return Err(MergeRefusal {
             error: RecoveryError(refusal),
             began: installed_before || !left.is_empty(),
@@ -246,14 +267,29 @@ pub async fn install_entries_awaiting<W: std::io::Write + ?Sized>(
         index_input.extend_from_slice(change.path.as_slice());
         index_input.push(0);
     }
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("merge-recovery-before-index-write");
     let mut update: GitRequest = GitRequest::new(root, &["update-index", "-z", "--index-info"]);
     update.input = Some(index_input);
-    if let Err(error) = run_git_checked_awaiting(&place.git, &update).await {
+    let mut attempted = run_git_checked_awaiting(&place.git, &update).await;
+    if let Err(error) = &attempted
+        && error.to_string().contains("index.lock")
+        && crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_index_lock::may_write_after_a_refused_update(place.git_dir.as_path(), out)
+    {
+        attempted = run_git_checked_awaiting(&place.git, &update).await;
+    }
+    if let Err(error) = attempted {
         // The files are aside and the index is untouched: put them back rather than leave half a merge.
         let left: Vec<String> =
             put_back_awaiting(&everything_taken(&taken_writes, &taken_deletions)).await;
+        if !installed_before && left.is_empty() {
+            clear_install_marker(record.as_path());
+        }
+        let said: String = error.to_string();
+        if said.contains("index.lock") && !installed_before && left.is_empty() {
+            return Ok(Installed::IndexHeld);
+        }
         return Err(MergeRefusal {
-            error: RecoveryError(error.to_string()),
+            error: RecoveryError(said),
             began: installed_before || !left.is_empty(),
         });
     }
@@ -321,6 +357,7 @@ pub async fn install_entries_awaiting<W: std::io::Write + ?Sized>(
             began,
         });
     }
+    clear_install_marker(record.as_path());
     return Ok(Installed::Written);
 }
 

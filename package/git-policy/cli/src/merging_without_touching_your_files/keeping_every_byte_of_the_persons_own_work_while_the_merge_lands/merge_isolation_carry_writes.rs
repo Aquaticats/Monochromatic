@@ -58,7 +58,19 @@ use std::path::{
 /// The mode an `update-index --index-info` record gives a path it removes.
 const REMOVAL_MODE: &str = "0";
 
+/// What the index entry must still hold when a restore writes it.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) enum IndexExpectation {
+    /// No check.
+    Any,
+    /// The entry must still name this mode and object.
+    Entry(String, String),
+    /// The index must still hold no entry at the path.
+    Absent,
+}
+
 /// One path's writes and what the report says of it.
+#[derive(Clone)]
 pub(crate) struct Step {
     /// The path the step writes,
     /// from the top of the worktree.
@@ -73,6 +85,8 @@ pub(crate) struct Step {
     /// Whether the bytes this step would write stay beside the path instead,
     /// because nothing proves the file standing there is Git's own write.
     pub(crate) keep_the_planned_bytes: bool,
+    /// What the index entry must still hold before a restore writes it.
+    pub(crate) expected_index: IndexExpectation,
 }
 
 /// Which wait for the index lock a step makes.
@@ -238,8 +252,36 @@ pub(crate) async fn write_steps_awaiting<W: std::io::Write + ?Sized>(
     if batch.stops_when_a_path_moved() {
         every_path_is_the_one_judged(root, steps)?;
     }
-    let width: usize = steps.iter().find_map(entry_width).unwrap_or(40);
-    let records: Vec<u8> = index_records(steps, width);
+    let mut effective: Vec<Step> = steps.to_vec();
+    let mut index_left: Vec<Vec<u8>> = Vec::new();
+    if batch == Batch::Restore {
+        for step in &mut effective {
+            let matches: bool = match &step.expected_index {
+                IndexExpectation::Any => continue,
+                IndexExpectation::Entry(mode, oid) => {
+                    let current = crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_reads::index_entry_awaiting(context, root, step.path.as_slice())
+                        .await
+                        .map_err(CarryFailure::Failed)?;
+                    current.as_ref().is_some_and(|(found_mode, found_oid)| {
+                        return found_mode == mode && found_oid == oid;
+                    })
+                }
+                IndexExpectation::Absent => {
+                    let current = crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_reads::index_entry_awaiting(context, root, step.path.as_slice())
+                        .await
+                        .map_err(CarryFailure::Failed)?;
+                    current.is_none()
+                }
+            };
+            if !matches {
+                index_left.push(step.path.clone());
+                step.index = IndexWrite::Leave;
+                step.worktree = FileWrite::Leave;
+            }
+        }
+    }
+    let width: usize = effective.iter().find_map(entry_width).unwrap_or(40);
+    let records: Vec<u8> = index_records(effective.as_slice(), width);
     if !records.is_empty() {
         let arguments: Vec<OsString> = vec![
             OsString::from("update-index"),
@@ -261,10 +303,13 @@ pub(crate) async fn write_steps_awaiting<W: std::io::Write + ?Sized>(
     if let Some(marks) = batch.marks() {
         reach_mark(marks.index, None)?;
     }
+    if batch == Batch::Restore {
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("merge-put-back-index-written");
+    }
     let mut wrote_a_file: bool = false;
     let mut written: u64 = 0;
-    let mut changed: Vec<Vec<u8>> = Vec::new();
-    for step in steps {
+    let mut changed: Vec<Vec<u8>> = index_left;
+    for step in &effective {
         if !matches!(step.worktree, FileWrite::Leave) {
             wrote_a_file = true;
         }

@@ -27,6 +27,8 @@
 //!   what the start of an isolated merge's apply does when another live merge holds this worktree's install mark.
 //! - `merge_isolation_apply_finished_report.rs`:
 //!   the report an applied isolated merge ends with.
+//! - `merge_isolation_apply_finishes_the_record.rs`:
+//!   what an applied isolated merge writes down and drops once its carried work has ended.
 //! - `merge_isolation_apply.rs`:
 //!   the writing half of an isolated merge:
 //!   the clear of the person's paths,
@@ -51,11 +53,19 @@
 //! - `saved_merge_made_again_record.rs`:
 //!   what becomes of the record after an attempt,
 //!   and who is told.
+//! - `saved_merge_made_again_capture.rs`:
+//!   the captured work with every layer the branch already holds removed.
+//! - `saved_merge_made_again_reading.rs`:
+//!   the reading steps of one attempt to make a saved merge again.
 //! - `saved_merges_made_again_on_a_moved_target.rs`:
 //!   a saved merge whose target moved,
 //!   made again before recovery reads its record.
 //! - `merge_isolation_round_waiting_for_a_forwarded_command.rs`:
 //!   the wait for an open merge before a command this wrapper forwards to native Git.
+//! - `merge_isolation_round_what_stands_in_front_of_the_merge.rs`:
+//!   the merge shape,
+//!   the open merge and an earlier held commit,
+//!   all read before the round decides the merge.
 //! - `merge_isolation_round.rs`:
 //!   one round of an isolated merge:
 //!   the branch as it is now,
@@ -98,11 +108,20 @@ pub(crate) mod saved_merge_made_again_commit;
 /// What becomes of the record of a saved merge after an attempt.
 pub(crate) mod saved_merge_made_again_record;
 
+/// The captured work with every layer the branch already holds removed.
+pub(crate) mod saved_merge_made_again_capture;
+
+/// The reading steps of one attempt to make a saved merge again.
+pub(crate) mod saved_merge_made_again_reading;
+
 /// The checks that run on a merge tree after the version rises rewrite it.
 pub mod merge_isolation_round_tree_checks_after_the_rises;
 
 /// The wait for an open merge before a command this wrapper forwards to native Git.
 pub mod merge_isolation_round_waiting_for_a_forwarded_command;
+
+/// What stands in front of the merge before it reads the branch's settings and paths.
+pub mod merge_isolation_round_what_stands_in_front_of_the_merge;
 
 /// One round of an isolated merge:
 /// the branch as it is now,
@@ -119,6 +138,9 @@ pub mod merge_isolation_apply_before_writing;
 
 /// The report an applied isolated merge ends with.
 pub mod merge_isolation_apply_finished_report;
+
+/// What an applied isolated merge writes down and drops once its carried work has ended.
+pub mod merge_isolation_apply_finishes_the_record;
 
 /// The writing half of an isolated merge:
 /// the clear of the person's paths,

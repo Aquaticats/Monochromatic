@@ -22,7 +22,7 @@
 //! const replayed = carry(git, held, intent, current); // { intent, commit } | settled
 //! ```
 
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held;
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::the_background_commit_helper::landing_commits::held_commit_replay::{
     Replay,
     onto,
@@ -31,7 +31,6 @@ use crate::the_background_commit_helper::landing_commits::held_commit_settle_out
 use crate::the_background_commit_helper::landing_commits::service_journal::write_intent;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-
 /// What:
 ///  Carries the batch onto the branch as it is now,
 ///  and answers the intent that names the commit the branch will take with it.
@@ -53,16 +52,6 @@ pub(crate) fn carry(
     intent: &Intent,
     current: &str,
 ) -> Result<(Intent, String), Settled> {
-    if crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::is_zero_object(
-        intent.old.as_str(),
-    ) {
-        return Err(Settled::Cannot {
-            commit: held.new.clone(),
-            because: String::from(
-                "the branch was created while the lock stood, and the commit was made for a branch that did not exist",
-            ),
-        });
-    }
     return match onto(git, held, current, held.common_dir.as_path()) {
         Replay::Replayed {
             commits,
@@ -74,6 +63,9 @@ pub(crate) fn carry(
                 });
             };
             let mut written: Intent = intent.clone();
+            // The branch this move takes the commit from is the branch as it is now, so the index narrowing compares live
+            //  entries with the tree that really held them, and not with the tip before an earlier held commit.
+            written.old = current.to_string();
             written.new = last.clone();
             written.commits = commits;
             match write_intent(held.journal.as_path(), &written) {

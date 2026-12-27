@@ -21,6 +21,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of
     Holding,
     hold,
 };
+
 use crate::what_a_landed_commit_owes_the_index::owed_index_update;
 use crate::the_background_commit_helper::landing_commits::service_land_start::witness_of;
 use crate::the_background_commit_helper::landing_commits::service_journal::{
@@ -128,7 +129,7 @@ const HELD_FILE: &str = "held.txt";
 fn held_batch_in(
     journal: &Path,
     repo: &Path,
-) -> crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held{
+) -> crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held {
     let git_dir: PathBuf = repo.join(".git");
     let base: String = git_text(repo, &["rev-parse", "HEAD"]);
     std::fs::write(repo.join(HELD_FILE), b"the held edit\n").expect("the held edit");
@@ -166,6 +167,7 @@ fn held_batch_in(
         git_dir: git_dir.clone(),
         transports: Vec::new(),
         staging_index: None,
+        captures: Vec::new(),
         corrections: Vec::new(),
     };
     write_intent(journal, &intent).expect("the intent");
@@ -248,6 +250,7 @@ impl Setup {
             git_dir: git_dir.to_path_buf(),
             transports: Vec::new(),
             staging_index: None,
+        captures: Vec::new(),
         corrections: Vec::new(),
         };
     }
@@ -1050,7 +1053,7 @@ fn a_held_batch_the_command_finishes_is_named_in_its_output() {
         .join("service")
         .join(world.instance());
     std::fs::create_dir_all(journal.as_path()).expect("the earlier journal");
-    let held: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held =
+    let held: crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held =
         held_batch_in(journal.as_path(), repo.as_path());
     let ((code, stdout, stderr), _before) = run(&world.request());
     assert_eq!(

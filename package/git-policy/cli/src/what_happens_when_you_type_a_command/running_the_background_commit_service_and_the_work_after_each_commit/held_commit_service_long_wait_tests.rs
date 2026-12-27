@@ -9,7 +9,7 @@ use crate::what_happens_when_you_type_a_command::running_the_background_commit_s
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held;
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::path::{
     Path,
@@ -31,8 +31,7 @@ use tokio::sync::mpsc::{
     UnboundedSender,
 };
 
-/// Starts a sleeping program named `git` in `repo` and waits until it is older than a lock
-/// written now.
+/// Starts a sleeping program named `git` in `repo` and waits until it is older than a lock written now.
 fn start_git_sleeper(
     root: &Path,
     repo: &Path,

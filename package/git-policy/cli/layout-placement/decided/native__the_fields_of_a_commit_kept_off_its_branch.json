@@ -1,0 +1,8 @@
+{
+  "native/the_fields_of_a_commit_kept_off_its_branch/held_commit_fields.rs": {
+    "crate": "cli",
+    "folder": "the_fields_of_a_commit_kept_off_its_branch",
+    "file": "held_commit_fields",
+    "why": "It holds the Held type several folders name, in a folder of its own below every folder that uses it."
+  }
+}

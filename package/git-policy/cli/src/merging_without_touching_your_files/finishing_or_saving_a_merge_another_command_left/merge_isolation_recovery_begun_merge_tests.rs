@@ -46,6 +46,121 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use std::path::PathBuf;
 
 /// What:
+///  A worktree file holding the merge's content over the branch's own index entry is not evidence that the merge began
+///  when the record names no install marker,
+///  so a live index lock leaves the saved merge whole instead of calling it partly installed.
+/// Why:
+///  A held commit left its changed file in the worktree and is not on the branch yet;
+///  when a live Git lock kept that commit from settling,
+///  the worktree file equalled the saved merge's content while the index still held the branch's old entry.
+///  The lock is taken at the first index write so the merge's marker exists from its first write and is taken away when
+///  the files go back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// write('f.txt', mergeContent); deferredRecord(); hookBeforeIndexWrite(takeLiveLock); const outcomes = await recover(...); expect(outcomes[0].action).toMatchObject({ kind: 'index-held' });
+/// ```
+#[test]
+fn a_worktree_file_over_the_branchs_old_entry_is_not_an_install() {
+    let world: World = world("merge-recovery-worktree-over-old-entry");
+    let record: PathBuf = deferred_record_of(
+        &world,
+        "40404040-0000-4000-8000-000000000040",
+        "refs/cli-git/kept/40",
+    );
+    std::fs::write(world.repo.join("f.txt"), b"f.txt feature\n")
+        .expect("the held commit's uncommitted file");
+    let lock: PathBuf = world.git_dir.join("index.lock");
+    let lock_for_hook: PathBuf = lock.clone();
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+        "merge-recovery-before-index-write",
+        std::rc::Rc::new(move || {
+            std::fs::write(lock_for_hook.as_path(), b"").expect("the live lock stands");
+        }),
+    );
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("the command goes on with the saved merge whole");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    let _removed = std::fs::remove_file(lock.as_path());
+    let text: String = String::from_utf8_lossy(said.as_slice()).into_owned();
+    assert!(
+        matches!(outcomes[0].action, MergeRecoveryAction::IndexHeld(_)),
+        "the merge is not called partly installed: {outcomes:?} {text}"
+    );
+    assert!(record.exists(), "the record stays whole");
+    assert!(
+        !crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::install_marker_exists(record.as_path()),
+        "the marker goes with the files put back"
+    );
+    assert_eq!(
+        std::fs::read(world.repo.join("f.txt")).expect("the file"),
+        b"f.txt feature\n",
+        "the person's file is where it was"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", "main"]),
+        world.old_oid,
+        "the branch did not move"
+    );
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  An index entry that the new head holds still counts as the install's when the file at its path is the old one,
+///  so a half install committed from the index has its files written instead of being dropped as nothing installed.
+/// Why:
+///  A kill or a failed checkout between `update-index` and `checkout-index` leaves the index merged and the files old;
+///  another command can commit that index and move the branch,
+///  and recovery must still install the files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// git(['read-tree','-m',old,new]); git(['commit','-m','half install']); deferredRecord(); const outcomes = await recover(...); expect(read('f.txt')).toBe('f.txt feature\n'); expect(record.exists()).toBe(false);
+/// ```
+#[test]
+fn an_index_entry_the_new_head_holds_still_counts_when_its_file_is_old() {
+    let world: World = world("merge-recovery-committed-half-install");
+    git(
+        world.repo.as_path(),
+        &[
+            "read-tree",
+            "-m",
+            world.old_oid.as_str(),
+            world.new_oid.as_str(),
+        ],
+    );
+    git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--message=committed half install"],
+    );
+    let record: PathBuf = record_of(
+        &world,
+        dead_owner("45454545-0000-4000-8000-000000000045"),
+        Some("refs/heads/main"),
+    );
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("the moved head's old files are installed");
+    assert_eq!(outcomes[0].action, MergeRecoveryAction::BranchMoved);
+    assert_eq!(
+        std::fs::read(world.repo.join("f.txt")).expect("f.txt"),
+        b"f.txt feature\n",
+        "the merge's file is written"
+    );
+    assert_eq!(
+        std::fs::read(world.repo.join("dir/new.txt")).expect("dir/new.txt"),
+        b"new\n",
+        "the added file is written"
+    );
+    assert!(
+        !record.exists(),
+        "the record goes once the moved head is installed"
+    );
+    remove(world.parent.as_path());
+}
+
+/// What:
 ///  An independent commit of the same content does not make a saved merge look installed,
 ///  so the command goes on.
 /// Why:
@@ -576,6 +691,161 @@ fn a_mode_a_repository_ignores_does_not_stop_the_merge() {
         std::fs::read(world.repo.join("f.txt")).expect("the merge's file"),
         b"f.txt feature\n",
         "the merge's content is in place"
+    );
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  A commit another session lands between recovery's reading of the branch and the look before the install
+///  leaves a saved merge waiting and lets the person's command go on.
+/// Why:
+///  Nothing of the merge was written,
+///  so nothing may stop the person's command;
+///  the refusal used to call the merge partly installed and stop a `git commit` too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = deferredRecord(); hookAtInstallLook(() => commitOtherSession()); const outcomes = await recover(...); expect(outcomes[0].action).toMatchObject({ kind: 'index-held' }); expect(record.exists()).toBe(true);
+/// ```
+#[test]
+fn a_branch_that_moves_before_the_install_look_leaves_a_saved_merge_waiting_and_the_command_goes_on()
+ {
+    let world: World = world("merge-recovery-branch-moves-at-look-saved");
+    let record: PathBuf = deferred_record_of(
+        &world,
+        "47474747-0000-4000-8000-000000000047",
+        "refs/cli-git/kept/47",
+    );
+    let repo_for_hook: PathBuf = world.repo.clone();
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+        "merge-recovery-before-install-look",
+        std::rc::Rc::new(move || {
+            std::fs::write(repo_for_hook.join("h.txt"), b"another session's commit\n")
+                .expect("the other session's file");
+            let _added = git(repo_for_hook.as_path(), &["add", "--", "h.txt"]);
+            let _committed = git(
+                repo_for_hook.as_path(),
+                &[
+                    "commit",
+                    "--quiet",
+                    "--message=another session's commit",
+                    "--",
+                    "h.txt",
+                ],
+            );
+        }),
+    );
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("nothing was written, so the person's command goes on");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    let text: String = String::from_utf8_lossy(said.as_slice()).into_owned();
+    assert_eq!(
+        outcomes[0].action,
+        MergeRecoveryAction::DeferredRefused,
+        "the saved merge waits whole: {outcomes:?} {text}"
+    );
+    assert!(
+        !text.contains("partly installed"),
+        "nothing called the merge partly installed: {text}"
+    );
+    assert!(
+        text.contains("was not finished") && text.contains("this command goes on"),
+        "the line says the merge waits and the command goes on: {text}"
+    );
+    assert!(
+        record.exists(),
+        "the saved merge record stays whole: {text}"
+    );
+    assert_eq!(
+        std::fs::read(world.repo.join("f.txt")).expect("f.txt"),
+        b"f.txt base\n",
+        "nothing of the merge was written: {text}"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", "refs/cli-git/kept/47"]),
+        world.new_oid,
+        "the side ref still names the merge: {text}"
+    );
+    assert_ne!(
+        git_text(world.repo.as_path(), &["rev-parse", "main"]).trim(),
+        world.old_oid,
+        "the other session's commit moved the branch: {text}"
+    );
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  A record without a side ref whose branch moves before the install look does not stop the command either.
+/// Why:
+///  Its worktree file over the old index entry is not proof the install began;
+///  stopping a `git commit` for it made the person's command fail while recovery had written nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// write('f.txt', mergeContent); const record = recordOfNoSideRef(); hookAtInstallLook(() => commitOtherSession()); const outcomes = await recover(...); expect(outcomes[0].action).toBe('deferred-refused'); expect(record.exists()).toBe(true);
+/// ```
+#[test]
+fn a_branch_that_moves_before_the_install_look_leaves_a_record_without_a_side_ref_going_on() {
+    let world: World = world("merge-recovery-branch-moves-at-look-record");
+    let record: PathBuf = record_of(
+        &world,
+        dead_owner("48484848-0000-4000-8000-000000000048"),
+        Some("refs/heads/main"),
+    );
+    std::fs::write(world.repo.join("f.txt"), b"f.txt feature\n")
+        .expect("the held commit's uncommitted file");
+    let repo_for_hook: PathBuf = world.repo.clone();
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+        "merge-recovery-before-install-look",
+        std::rc::Rc::new(move || {
+            std::fs::write(repo_for_hook.join("h.txt"), b"another session's commit\n")
+                .expect("the other session's file");
+            let _added = git(repo_for_hook.as_path(), &["add", "--", "h.txt"]);
+            let _committed = git(
+                repo_for_hook.as_path(),
+                &[
+                    "commit",
+                    "--quiet",
+                    "--message=another session's commit",
+                    "--",
+                    "h.txt",
+                ],
+            );
+        }),
+    );
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("nothing was written, so the person's command goes on");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    let text: String = String::from_utf8_lossy(said.as_slice()).into_owned();
+    assert_eq!(
+        outcomes[0].action,
+        MergeRecoveryAction::DeferredRefused,
+        "the record waits and the command goes on: {text}"
+    );
+    assert!(
+        !text.contains("partly installed"),
+        "nothing called the merge partly installed: {text}"
+    );
+    assert!(
+        text.contains("the merge for refs/heads/main was not finished")
+            && text.contains("this command goes on"),
+        "the line says the merge waits and the command goes on: {text}"
+    );
+    assert!(
+        record.exists(),
+        "the record stays for the next command: {text}"
+    );
+    assert_eq!(
+        std::fs::read(world.repo.join("f.txt")).expect("f.txt"),
+        b"f.txt feature\n",
+        "the recovery wrote nothing: {text}"
+    );
+    assert_ne!(
+        git_text(world.repo.as_path(), &["rev-parse", "main"]).trim(),
+        world.old_oid,
+        "the other session's commit moved the branch: {text}"
     );
     remove(world.parent.as_path());
 }

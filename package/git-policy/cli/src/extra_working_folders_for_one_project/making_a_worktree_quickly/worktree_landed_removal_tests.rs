@@ -25,10 +25,11 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     Examined,
     examine_and_remove,
 };
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
-    Held,
     write,
 };
+
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a Git that never answers fails this control instead of holding the run.
@@ -399,6 +400,10 @@ fn hold_a_commit_in_the_worktree(
         index: admin.join("index"),
         reflog: b"commit: the held edit".to_vec(),
         locks: vec![landed.common.join("refs/heads/feature.lock")],
+        behind: Vec::new(),
+        behind_seqs: Vec::new(),
+        behind_captures: Vec::new(),
+        captures: Vec::new(),
         created: String::from("2026-01-01T00:00:00+00:00"),
     };
     write(admin.as_path(), &record).expect("the record of the hold");

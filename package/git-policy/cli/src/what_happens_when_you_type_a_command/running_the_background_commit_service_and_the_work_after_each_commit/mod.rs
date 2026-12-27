@@ -63,6 +63,7 @@
 //! - `held_commit_service_watch_and_push.rs`:
 //!   the fingerprint of a held commit's branch and locks,
 //!   the watch directories of its locks and branch,
+//!   the pauses between looks,
 //!   and the push each landed commit owes.
 //! - `held_commit_service_settling.rs`:
 //!   when the service settles its held commits,

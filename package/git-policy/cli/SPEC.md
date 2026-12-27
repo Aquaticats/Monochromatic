@@ -15700,6 +15700,26 @@ the next command beside the installing merge leaves every saved merge to the com
 so the installing merge's own files and index are never read as another merge's partial work
 and no line calls a merge at work interrupted
 (`binary_merge_at_once_endings_tests.rs`).
+The service's fast-forward takes the same mark before its checks of the branch and status and holds it until
+its record is removed or settled,
+so it and a command settling saved merges never work in one worktree at once:
+a command that settles a dead owner's saved merge while the fast-forward stands between its record and its move goes on
+and leaves the saved merge to land afterwards.
+A fast-forward that meets a live mark waits for it,
+bounded by `MERGE_LOCK_CEILING`,
+off the runtime's workers,
+then reads the branch and worktree status again and moves the branch;
+at the bound it refuses with a reason naming the process and mark that held it.
+A wait that ends still held takes the mark once more,
+because its holder may have died while it waited;
+a live holder ends the wait at the bound.
+One deadline covers the whole wait,
+not one ceiling per holder in turn,
+so a run of holders cannot keep a fast-forward waiting past its ceiling
+(`a_fast_forward_wait_for_the_install_mark_has_one_deadline_across_holders` in `auto_push_reconcile_tests.rs`).
+A record whose owner still runs and which nobody works on any more holds nothing back:
+a dead owner's saved merge is settled beside it and lands
+(`a_record_whose_owner_still_runs_does_not_keep_another_saved_merge_from_landing` in `binary_pull_behind_held_tests.rs`).
 A command that settles the records of merges whose owner is gone takes the same mark first,
 without waiting,
 and holds it until it has settled them.
@@ -17589,7 +17609,10 @@ on the commit path:
   never promised for a finish it may not reach.
   A branch that advances after the merge was saved makes that merge unable to land as it was saved,
   so it is made again (issue 7290).
-  The record of every saved merge keeps the ref that was typed.
+  The record of every saved merge keeps the ref that was typed when it was a name under `refs/`;
+  a pull saved behind a held commit or an installing merge keeps no branch name,
+  and its merge is made again from the commit that was typed,
+  the second parent of the saved merge.
   When the branch has only moved forward,
   the first command of that worktree that finds the index free and no merge open
   works the merge out again before recovery reads the records,
@@ -17602,15 +17625,37 @@ on the commit path:
   and recovery finishes it as any saved merge,
   so it is pushed once and landed worktrees are swept
   (`src/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merges_made_again_on_a_moved_target.rs`).
+  A command gives the commit service's own live hold on `index.lock` one bounded second look
+  when a held commit whose reference lock is gone waits behind it beside a saved merge,
+  and waits for no other lock.
+  At a command's start held commits whose locks are gone are settled by the recovery below,
+  and a saved merge made again is finished by the same recovery.
+  Before a merge reads the branch,
+  the held commits of that worktree are settled in their order by the settlement of held commits;
+  while an earlier held commit of the merged branch still waits for a lock,
+  the merge is saved on a side ref as a merge that meets a held index lock is,
+  and its line names that held commit.
+  A merge that meets a reference lock,
+  and the pull or killed merge recovery finishes under one,
+  keeps its commit on a side ref before its install is put back and lands when the lock goes.
+  The question which held commit of the branch waits is asked at the start of every round of that merge,
+  because another command can land the held commit between two rounds.
+  Recovery asks that same question after the command has settled the held commits:
+  a held commit whose lock still stands holds the merge whole,
+  while a conflict or a record whose lock is gone waits for no lock and holds nothing back.
+  A saved merge held whole by a reference lock that can refuse the branch write says one line for that command,
+  naming the lock and that a command run once it is free finishes the merge.
   A merge saved behind another program's held index lock is made again from the commit that was typed,
   the second parent of the saved merge,
   also when the typed branch has moved,
   was deleted or was made anew;
   the line names that commit and says when the branch has moved on since.
   A merge saved beside an open merge is made again from the typed ref as it then points.
-  The pass holds the worktree's install mark so one pass runs at a time,
-  lists and reads the records under that mark,
+  The pass holds one claim per record so one pass runs on one record at a time,
+  reads each record under its claim,
   and never writes back a record that is gone.
+  Recovery reads a record again under its claim,
+  and skips a record that is gone.
   A held index or an open merge leaves the record waiting,
   and so does a branch that moves again between that step and recovery.
   A conflict with what the target now holds,
@@ -20888,6 +20933,12 @@ so a kill between the move and its index install still leaves what the next comm
 The answer is `ServiceMessage::Held` with the words,
 the client prints them and exits `0`,
 and the commit is on the side reference.
+A request a landing left out of a held batch is not answered `Held`:
+it keeps the `retry-prepare` answer a batch that landed gives it,
+is prepared again,
+and ends as a commit of its own,
+held behind the first or landed.
+A commit held behind an earlier held commit of its branch is told that it is kept and lands after that one.
 The service's line about the hold says what the answer says:
 the commit is kept,
 the branch moves when the lock is gone,
@@ -20932,6 +20983,29 @@ Several held commits stay in batch order:
 while an earlier one of a branch waits for a lock,
 the later ones of that branch wait with it,
 also when the lock goes between the two looks.
+The walk over open batches settles every held record of a worktree through that batch-order settlement,
+so a lock that goes between two records of the walk lands neither ahead of the other.
+Before a new batch lands,
+the landing settles the held commits of its worktree in batch order,
+and a new commit of a branch whose earlier held commit still waits for a lock is held at once behind it,
+with the same locks named and without trying the branch write or spending `REFERENCE_LOCK_WAIT`;
+a held commit that conflicts or cannot be moved stands in nobody's way.
+An amend typed while an earlier commit of its branch is held waits behind it like any other commit
+and lands after it by the rule "The amend a moved branch makes",
+including an amend of a merge tip and one of the first commit of a repository.
+A second commit prepared on a branch with no commit yet lands on the commit the first held commit landed,
+with the empty tree as the base:
+a file only the first commit names stays on the branch
+(`git commit -- second.txt` records a tree with that one file).
+A commit that concludes a merge with two parents is carried onto the moved branch as a new commit whose parents are the moved tip and the merge's other parent,
+its tree the three-way merge of its first parent,
+the moved tip and the commit.
+A merge conclusion with more parents,
+one that conflicts,
+or a signed one is not carried:
+the held answer says it stays kept,
+names its kept reference,
+and gives `git merge` of that reference as the command that lands it and the record to remove after.
 The branch and the index move together:
 when another program takes the index lock after the look,
 the commit waits for that lock too.
@@ -20976,7 +21050,9 @@ The settlement reads the branch and moves it by one compare-and-swap,
 with the side reference removed in the same transaction.
 Every round reads the batch's record again after it reads the branch,
 because another settlement of the same record rewrites that record before it moves the branch:
-a decision taken from the value read before that rewrite would put one held change on the branch twice
+a decision taken from the value read before that rewrite would put one held change on the branch twice,
+and a replayed commit's id is written in that record before the branch moves,
+so a settlement that finds that id on the branch finishes it once instead of landing it again
 (`src/the_background_commit_helper/the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives/held_commit_settle.rs`).
 A record a kill leaves after its batch landed on a branch that moved names the commit the batch started with,
 while the branch names the commit made from it:
@@ -20991,7 +21067,8 @@ A commit made on a detached HEAD lands only while HEAD is still detached at the 
 its write uses no-deref,
 and when HEAD is attached or elsewhere the commit stays kept under its side reference with one line saying where it is and how to take it.
 A settlement that loses the branch write to another leaves the winner's owed index record and held push alone and answers that the commit is there already,
-and a carried commit whose merged tree equals the tip's tree counts as there already instead of landing as an empty commit.
+and a carried commit that is the very same commit as one on the tip counts as there already,
+while one whose change the tip already holds by another commit lands as an empty commit with its own message and author.
 A branch that moved while the lock stood takes the change merged onto the tip from the base the batch was prepared on
 (`git merge-tree --write-tree --merge-base`,
 the primitive "Retry after a moved branch" uses),
@@ -21000,20 +21077,52 @@ committer and message,
 each commit of a batch on the one before,
 its one parent the tip
 (`src/the_background_commit_helper/landing_commits/held_commit_replay.rs`).
+A held record names every earlier held commit of its branch,
+worktree and old tip that still has a record when it was held,
+whether its locks still stand or not.
+For the paths a commit of that batch names that no earlier commit of the same batch changed,
+the base is the latest earlier held commit read before this one whose tree differs from the old branch there;
+when this commit read its files no later than the earlier one,
+when that read time is missing,
+or when no earlier commit differs there,
+the old branch stays the base,
+because a pathspec commit records the worktree file as it stands and holds the earlier commit's change there only when it read after it
+(`src/the_background_commit_helper/landing_commits/held_commit_base_behind.rs`).
+A second commit whose file took the first commit's change back on purpose lands its own version of the file,
+and another session's commit on the same file combines with or conflicts against the second from that base.
+A file the earlier held commit deleted is removed from that base through the index-info record.
+On a detached HEAD a commit held behind an earlier one expects the commit the last earlier batch really landed,
+read from its finished record when one exists,
+and otherwise the commit that batch made;
+while HEAD is still at the old tip this commit was made on,
+a kept record left there does not refuse it.
+The carried intent names the branch value the move starts from,
+so the index entries are compared with the tree the branch really held and the index matches the second commit after both land.
 A path that conflicts is not landed:
 the record stays,
 the commit stays on its side reference and the paths are named.
-A commit that concludes a merge,
-one prepared for a branch that did not exist and that another session created,
-and a signed commit are kept and named the same way,
+A commit that concludes a merge with more than two parents,
+one that is signed,
+and one prepared for a branch that did not exist and that another session created are kept and named the same way,
+with the reason in the line a command prints,
 because a command that resumes a commit runs no policy,
 no hook and no signing program,
 and no command starts a wait for a key on its own.
 
-The service's settlement promotes the held push record of a landed commit and wakes the service's after-commit work,
+Every settlement that lands a held commit,
+the service's look,
+the landing thread before a batch,
+and a command as it starts,
+promotes the held push record of that commit,
+and the service's look wakes the service's after-commit work,
 so the push the commit owes goes out as after any landing.
+The settlement writes a passed verdict beside that held push record,
+so a kill between the held record going and the push release leaves a passed record that the next look of the service or the next command promotes and wakes.
 The command that made the commit had ended when it was held,
 so no post-commit gate ran for it.
+A request whose identity an open batch with a held record names is answered with that record's committed held answer before any landing,
+so a request sent again after a lost answer lands once;
+a request for an empty commit still lands as an empty commit of its own.
 
 Tests,
 red first:
@@ -21021,6 +21130,19 @@ red first:
 `a_held_commit_lands_once_the_lock_is_gone`,
 `a_held_commit_lands_on_the_branch_another_session_moved`,
 `a_held_commit_that_conflicts_keeps_its_record_and_names_the_paths`,
+`a_new_commit_never_passes_a_held_one_of_its_branch`,
+`a_held_second_commit_holding_the_first_change_lands_on_its_neighbouring_line`,
+`a_held_second_commit_that_takes_the_first_change_back_lands_its_own_version`,
+`a_held_second_commit_combines_with_another_commit_that_landed_between`,
+`a_held_second_commit_lands_on_a_detached_head`,
+`a_third_held_commit_lands_on_a_detached_head`,
+`a_second_held_commit_uses_an_earlier_held_commit_whose_lock_went_before_it_was_held`,
+`a_held_commit_read_before_an_earlier_one_keeps_both_changes`,
+`a_kept_record_on_an_older_tip_is_not_the_base_of_a_later_held_commit`,
+`a_kept_record_at_an_older_detached_position_does_not_block_a_later_held_commit`,
+`a_kept_record_at_the_same_detached_position_does_not_block_a_later_held_commit`,
+`a_second_commit_of_a_held_batch_uses_the_earlier_held_base`,
+`a_held_commit_writing_a_file_the_earlier_held_commit_deleted_lands`,
 `a_record_reads_back_as_it_was_written`,
 `holding_writes_the_record_the_intent_describes`,
 and the binary controls `a_commit_that_meets_a_lock_nothing_proves_gone_is_held_and_moves_the_branch_when_it_goes`,
@@ -29100,6 +29222,15 @@ cited beside `POLL_PAUSE`),
 because two commands that meet one saved merge together must finish it,
 and a lock that outlasts the bound still leaves it for the next command,
 so no command waits for a lock that stays.
+A lock that appears after that look and before `git update-index --index-info` writes the merge's entries
+gets the same one bounded second look,
+because `update-index` takes `index.lock` again;
+the write is tried once more when the lock goes,
+and a lock that stays puts back every file the merge took aside,
+so the saved merge stays whole on its record and side ref and the command goes on
+(`a_live_git_lock_at_the_index_write_gets_a_second_look_and_the_merge_finishes` and
+`a_live_git_lock_that_stays_at_the_index_write_leaves_the_saved_merge_whole` in
+`merge_isolation_recovery_lock_waiting_tests.rs`).
 A path that already holds the person's captured file and index entry is not written again
 (`merge_isolation_carry_apply_clear_and_restore_what_is_already_in_place.rs`),
 so putting back what never left asks for no lock,
@@ -29344,7 +29475,9 @@ such as an untracked file of the person's:
 it is refused before anything is written,
 because replacing it would leave the merge half installed and the file in the way.
 A record that is discarded,
-a record whose owner still runs and a branch that already names the merge change nothing of the branch and say nothing.
+a record whose owner still runs and a branch that already names the merge change nothing of the branch and say nothing;
+a record whose owner still runs settles nothing of itself,
+while another dead owner's saved merge is settled beside it if no live install mark stands.
 A merge saved on a side ref that cannot be finished now never stops a command while nothing of it has been installed:
 the line says where the merge is and what blocked it,
 and the command goes on.
@@ -29375,6 +29508,29 @@ so a refusal stops the command and says the merge is partly installed in that wo
 that is decided by what the index and the checkout hold when the refusal is made,
 not by which step refused,
 so a foreign file or a staged entry met after the install began stops the command too.
+A branch moved between recovery's reading of it and the look before the install wrote nothing:
+recovery keeps the record and lets the command go on,
+and a record without a side ref goes on the same way,
+while a begun merge's refusal still stops the command.
+While nothing of the merge is installed and a held commit of the worktree names its target or a lock that can refuse that target's write stands,
+recovery leaves the merge waiting whole and the command goes on.
+A saved merge held whole by a reference lock says one line for that command naming the lock and that a command run once it is free finishes the merge.
+A branch write that a reference lock refuses after the install puts back only the index entries and files
+still holding the merge's content,
+judging the index and the file of each path on its own,
+by mode and object,
+leaves every other path as it is and names it,
+restores the person's captured work,
+and answers a wait rather than a partly-installed stop.
+The put-back runs only while the branch still names the old commit;
+when the branch moved it settles the moved branch instead.
+A record without a side ref gets one before the first byte is put back,
+and the line names the reference lock and says nothing of the merge stands in the checkout and it lands later.
+Each index entry is judged after the lock look,
+under which another program may stage a new version.
+The record's putting-back marker stands before the first write of that putting back and goes after the last,
+so a kill or a held index lock in the middle is finished by the next command,
+and the captured edits come back before any reference lock wait.
 What Git's own update left at each path the merge writes is read once,
 after the checkout moved and before the carry,
 and written beside the record as `<transaction id>.landed`,
@@ -29444,6 +29600,27 @@ so the path stops being evidence,
 while an install leaves the branch as it was,
 whatever another command does to the checkout afterwards,
 and a merge that another command touched after the install still counts as installed.
+Git's own fast-forward and `read-tree -u` write worktree files before the index,
+so a worktree file holding the merge's content over the branch's own old index entry is evidence of an install only while
+the record's install marker stands:
+the marker is written beside the record before the first write of any install,
+in the commands,
+in recovery and in the service's push,
+and it is taken away when the install is whole or everything is put back.
+A held commit's uncommitted file has no marker beside its record and is not evidence
+(`a_worktree_file_over_the_branchs_old_entry_is_not_an_install` in `merge_isolation_recovery_begun_merge_tests.rs`,
+`a_marked_merged_file_over_the_old_index_refuses_while_the_index_is_held`,
+`a_marker_with_nothing_written_yet_leaves_the_saved_merge_whole` and
+`a_real_git_killed_between_its_files_and_its_index_leaves_a_refused_half_install` in
+`merge_isolation_recovery_lock_waiting_tests.rs`).
+A record of this release keeps schema version 5 and adds `installMarker: true`,
+a field 0.6.1-alpha.148 ignores,
+so both releases read one record;
+a schema 5 record without that field was left by 0.6.1-alpha.148 and is judged as that release judged it,
+with a merged file over the branch's old entry still evidence
+(`an_alpha_148_record_without_a_marker_is_still_read_as_that_release_read_it` in the same file).
+An index entry that the new head holds still counts as the install's when the file at its path is the old one
+(`an_index_entry_the_new_head_holds_still_counts_when_its_file_is_old` in `merge_isolation_recovery_begun_merge_tests.rs`).
 A record is kept for the next command when anything of the merge is present at all,
 so a half-installed merge is never only discarded.
 A begun merge's refusal still stops it,
