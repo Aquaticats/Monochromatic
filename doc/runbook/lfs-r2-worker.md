@@ -120,17 +120,19 @@ TODO
 ### Create or rebuild the presence index
 
 The Worker answers batches from the D1 database `monochromatic-lfs-index` (binding `INDEX`)
+instead of asking R2 about every object,
 because one R2 `head` per object exceeds the 10 ms CPU limit of a Workers Free request
 (`doc/troubleshooting/lfs-r2-worker-error-1102.md`).
 The database was created and filled on 2026-11-01.
 A full recreate needs these steps.
-The index also heals itself (downloads confirm and record their first 10 misses per batch,
-and every `PUT` records its oid),
-but a stale index is not harmless:
-uploads of unindexed objects are redundant but correct,
-while a download batch with more than 10 unindexed stored objects answers the rest with per-object 404s
+A stale index is not harmless:
+a download batch with more than 10 unindexed stored objects answers the rest with per-object 404s,
 and git-lfs fails that checkout until later batches record them.
 Rebuild a stale index promptly.
+[Presence index](../../package/config/lfs-r2-worker/README.md#presence-index)
+in the package README gives the full rules:
+how the index heals itself from later batches,
+and that an upload of an unindexed object is redundant but correct.
 
 1.  Create the database and note the printed `database_id`
     (update `wrangler.toml` if it changed).

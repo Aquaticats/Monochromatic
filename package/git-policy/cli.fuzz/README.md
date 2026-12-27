@@ -600,8 +600,9 @@ The two build steps,
 are `shell_command` targets,
 so their timeouts hold
 (see [Pants ignores `adhoc_tool` timeout](../../../doc/troubleshooting/pants-adhoc-tool-timeout-is-ignored.md)).
-`_build_step_1` has a 60-minute timeout because a clean checkout's `//:prepareAndBuild`
-built this package in 29m12.1s on 2026-12-19.
+`_build_step_1` has a 60-minute timeout,
+above a clean checkout's 29-minute `//:prepareAndBuild` of this package on 2026-12-19
+([the measured time](../../../doc/troubleshooting/pants-adhoc-tool-timeout-is-ignored.md#verified-workarounds)).
 The package `build` target itself stays an `adhoc_tool` with an ignored `timeout`
 and an empty command;
 it runs those steps.
@@ -685,9 +686,10 @@ the campaign goes on from the copy the host holds when there is one,
 saying the image and the deadline,
 and stops with the pull's failure when there is none.
 No image ID,
-version tag or digest is written anywhere,
-so no later sweep of the image store removes the image a campaign starts from,
-which is what had broken this task when the base was pinned by an ID (issue 6694).
+version tag or digest is written anywhere;
+[Why it matters](../../../doc/troubleshooting/podman-build-from-a-bare-image-id.md#why-it-matters)
+in the podman note explains how a sweep of the image store removes an image pinned by an ID,
+which had broken this task once (issue 6694).
 A host that is not x86-64 is refused with the resolver's own refusal,
 because these Containerfiles are pacman-based and have no Alpine variant.
 

@@ -300,8 +300,10 @@ and it only says what was changed:
 - The window follows the file within a second.
 - Anything left out is as it was at the first start.
   Taking a change back in the window takes it out of the file too.
-- To find the name of a graph,
-  change something about it in the window and look into the file.
+- "Copy name for the settings file" in the menu of a graph copies its name,
+  like `"processor"`.
+  With several graphs selected it copies all their names,
+  ready for a list like `order`.
 - What is said about a disk that is not plugged in stays,
   and holds again when it is.
 - A remark stays beside what it is about,
@@ -359,6 +361,7 @@ When far more other work went on,
 
 The program brings its fonts along:
 [Roboto Flex](font/roboto-flex-license.txt) for text and [Roboto Mono](font/roboto-mono-license.txt) for scales.
+The check marks in its menu come from [one of its own](font/how-the-check-mark-font-was-made.md).
 So it never has to look through the fonts of a computer before its first picture,
 and the page looks the same everywhere.
 Only a name with letters of another script,

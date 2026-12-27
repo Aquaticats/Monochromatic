@@ -40,43 +40,23 @@ __chromapm_read_file() {
 # Why:
 #   Leaving a checkout takes away exactly the folders this hook added,
 #   while a folder the person had or added stays where they left it.
-#   The loop splits PATH on colons itself so an empty PATH entry survives.
+#   `${text/"a"/b}` replaces the first `a` in a text,
+#   and the colons put around PATH let a folder at its beginning or end be found like any other.
+#   Looking at one part of PATH after the other took a fifth of a second
+#   for the hundred folders of a large checkout.
 #
 # In TS you'd write (pseudocode):
 # ```ts
 # function removeFromPath(target: string): void {
-#   const parts = process.env.PATH!.split(':');
-#   const index = parts.indexOf(target);
-#   if (index >= 0) parts.splice(index, 1);
-#   process.env.PATH = parts.join(':');
+#   const around = `:${process.env.PATH}:`.replace(`:${target}:`, () => ':');
+#   process.env.PATH = around.slice(1, -1);
 # }
 # ```
 __chromapm_remove_from_path() {
-  local target=$1
-  local rest=$PATH
-  local entry=''
-  local kept=''
-  local separator=''
-  local more=1
-  local removed=0
-  while [[ $more -eq 1 ]]; do
-    if [[ $rest == *:* ]]; then
-      entry=${rest%%:*}
-      rest=${rest#*:}
-      more=1
-    else
-      entry=$rest
-      rest=''
-      more=0
-    fi
-    if [[ $removed -eq 0 && $entry == "$target" ]]; then
-      removed=1
-    else
-      kept="${kept}${separator}${entry}"
-      separator=:
-    fi
-  done
-  PATH=$kept
+  local around=":$PATH:"
+  around=${around/":$1:"/:}
+  around=${around#:}
+  PATH=${around%:}
   export PATH
 }
 
@@ -251,6 +231,60 @@ __chromapm_is_agent_shell() {
 }
 
 # What:
+#   Answers whether a link stands somewhere on the way to a folder.
+#   `[[ -L path ]]` is true for a link, and `${at%/*}` cuts the last part of the path off.
+# Why:
+#   Only then the real path of the folder is another one.
+#   Finding that one starts a copy of the shell,
+#   which is most of what a `cd` into a checkout would cost.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# function passesALink(folder: string): boolean {
+#   for (let at = folder; at !== ''; at = at.slice(0, at.lastIndexOf('/'))) if (lstatSync(at).isSymbolicLink()) return true;
+#   return false;
+# }
+# ```
+__chromapm_passes_a_link() {
+  local at=$1
+  while [[ -n $at ]]; do
+    if [[ -L $at ]]; then
+      return 0
+    fi
+    at=${at%/*}
+  done
+  return 1
+}
+
+# What:
+#   Splits the text of a list into the array `__chromapm_lines`, one folder in each place.
+#   An unquoted `$text` is split at the characters in `IFS`, which is only the line break here,
+#   and `set -f` keeps a `*` in it from being replaced by names of files.
+# Why:
+#   A loop that reads the text line by line asks the system for every single character,
+#   thousands of them for a long list.
+#   The text itself has to be split, and not the file read again,
+#   because only this text was compared with the allowed copy.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# lines = text.split('\n').filter((line) => line !== '');
+# ```
+__chromapm_split_lines() {
+  local text=$1
+  local IFS=$'\n'
+  local names_of_files_were_off=0
+  case $- in
+    *f*) names_of_files_were_off=1 ;;
+    *) set -f ;;
+  esac
+  __chromapm_lines=($text)
+  if [[ $names_of_files_were_off -eq 0 ]]; then
+    set +f
+  fi
+}
+
+# What:
 #   Reads the current folder, its list, the allowed copy, and applies what holds.
 # Why:
 #   It runs at shell start, after each `cd`, `pushd` or `popd`, and before each prompt,
@@ -299,7 +333,9 @@ __chromapm_refresh() {
     if [[ $root == "$__chromapm_cached_root" && -n $__chromapm_cached_phys ]]; then
       root_phys=$__chromapm_cached_phys
     else
-      if ! root_phys=$( builtin cd -P -- "$root" 2>/dev/null && builtin pwd -P ); then
+      if ! __chromapm_passes_a_link "$root"; then
+        root_phys=$root
+      elif ! root_phys=$( builtin cd -P -- "$root" 2>/dev/null && builtin pwd -P ); then
         root_phys=$root
       fi
       if [[ -z $root_phys ]]; then
@@ -383,7 +419,10 @@ __chromapm_refresh() {
   local line=''
   # What: every list line is one folder, a line starting with `#` is a comment, and a relative path inside the checkout is added.
   # Why: The hook adds no folder outside the checkout and no folder a PATH cannot carry.
-  while IFS= read -r line || [[ -n $line ]]; do
+  __chromapm_split_lines "$list_text"
+  # What: `${array[@]+"${array[@]}"}` stands for nothing when the array is empty.
+  # Why: older versions of bash call an empty array unset, and stop under `set -u`.
+  for line in ${__chromapm_lines[@]+"${__chromapm_lines[@]}"}; do
     case $line in
       ''|'#'*) continue ;;
     esac
@@ -400,7 +439,7 @@ __chromapm_refresh() {
       PATH="${PATH:+$PATH:}$full"
       __chromapm_added+=("$full")
     fi
-  done <<< "$list_text"
+  done
   export PATH
   __chromapm_export_record
   return 0
