@@ -462,7 +462,8 @@ its helper opens an off-screen borderless `VZVirtualMachineView` window only whe
 captures that view (`cacheDisplay`) and closes the window afterwards,
 so no host Screen Recording permission or dialog is needed and no window of the helper appears inside the screen;
 mvm checks the PNG's signature and end chunk and removes the request files from the Mac afterwards.
-When no console session is signed in (`CGSessionCopyCurrentDictionary` has no console session),
+When no console session is signed in as the machine starts
+(`CGSessionCopyCurrentDictionary` has no console session),
 the helper runs without any AppKit window and the picture is refused with one sentence saying nobody is signed in there;
 `MVM_MACOS_HELPER_NO_SESSION=1` makes the helper play that state for tests.
 A helper that is not running,

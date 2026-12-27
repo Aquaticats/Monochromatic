@@ -121,7 +121,7 @@ async function answerScreenshotRequest(folder: string,): Promise<void> {
         folder,
         'screenshot.failed',
       ),
-      'NOSESSION\nno one is signed in at the Mac\'s screen, so a macOS machine cannot be pictured there until someone is signed in\n',
+      'NOSESSION\nno one was signed in at the Mac\'s screen when this macOS machine started, so it cannot be pictured; one made after someone signs in there can be\n',
     );
     return;
   }

@@ -32,7 +32,7 @@ export const MACOS_GUEST_HELPER_RUN_SWIFT_SOURCE: string = `func runBundle(bundl
             if !FileManager.default.fileExists(atPath: request.path) { return }
             try? FileManager.default.removeItem(at: request)
             if !sessionPresent {
-                let message = "NOSESSION\\nno one is signed in at the Mac's screen, so a macOS machine cannot be pictured there until someone is signed in\\n"
+                let message = "NOSESSION\\nno one was signed in at the Mac's screen when this macOS machine started, so it cannot be pictured; one made after someone signs in there can be\\n"
                 try? message.write(to: folder.appendingPathComponent("screenshot.failed"), atomically: true, encoding: .utf8)
                 print("SCREENSHOT_NOSESSION")
                 fflush(stdout)

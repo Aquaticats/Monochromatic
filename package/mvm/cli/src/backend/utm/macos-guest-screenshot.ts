@@ -229,7 +229,7 @@ rm -f -- ${posixQuote(request,)} ${posixQuote(done,)} ${posixQuote(failed,)} ${p
     return rest;
   if (kind === 'NOSESSION') {
     throw new Error((rest === '')
-      ? 'no one is signed in at the Mac\'s screen, so a macOS machine cannot be pictured there until someone is signed in'
+      ? 'no one was signed in at the Mac\'s screen when this macOS machine started, so it cannot be pictured; one made after someone signs in there can be'
       : rest,);
   }
   if (kind === 'FAILED') {
