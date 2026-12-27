@@ -38,6 +38,9 @@ FROM ${ALPINE} AS build
 #   dbus                   dbus-daemon: the notification tests start a private session bus of their own.
 #   font-dejavu            any font: with fontconfig present but no font installed, fontique panics with
 #                          NoMatch, which fails 227 UI tests (and the app itself at startup).
+#   tzdata                 the test of File details asks for a zone by its name. The app itself does without: it reads
+#                          /etc/localtime, which Alpine's setup-timezone leaves behind when it takes tzdata away again.
+#                          Without both it shows UTC, as Alpine's own date command does.
 RUN apk add --no-cache \
       rust cargo rust-clippy \
       build-base cmake samurai pkgconf linux-headers \
@@ -47,7 +50,8 @@ RUN apk add --no-cache \
       wayland-dev libxkbcommon-dev libdrm-dev mesa-dev \
       cargo-nextest nodejs \
       dbus \
-      font-dejavu
+      font-dejavu \
+      tzdata
 
 FROM ${ALPINE} AS runtime
 
