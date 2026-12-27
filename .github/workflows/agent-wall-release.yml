@@ -45,11 +45,13 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: package/agent-wall/cli
+      - name: Give docker the list of files the image leaves out
+        working-directory: package/agent-wall/cli
+        run: cp .containerignore .dockerignore
+      # Use the baseline x86_64 image for the distributed executable.
       - name: Install fresh clients and locked dependencies
         working-directory: package/agent-wall/cli
         run: |
-          # Use the baseline x86_64 image for the distributed executable.
-          cp .containerignore .dockerignore
           docker build --pull --file Containerfile --tag agent-wall-release \
             --memory="$BUILD_MEMORY" --cpu-period=100000 --cpu-quota="$BUILD_CPU_QUOTA" .
       - name: Test the release and extracted adapters with loopback providers
