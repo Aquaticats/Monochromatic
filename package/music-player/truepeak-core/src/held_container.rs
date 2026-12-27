@@ -13,14 +13,12 @@ use std::io::{
     Seek,
     SeekFrom,
 };
-/// Import the codec parameter enum and still-picture codec identifiers.
 /// Import the codec parameter type.
 use symphonia::core::codecs::CodecParameters;
 /// Import the video codec identifier type.
 use symphonia::core::codecs::video::VideoCodecId;
 /// Import the MJPEG codec identifier.
 use symphonia::core::codecs::video::well_known::CODEC_ID_MJPEG;
-/// Import the four-character code type.
 /// Import the four-character code type.
 use symphonia::core::common::FourCc;
 /// Import Symphonia's error type.
@@ -195,6 +193,21 @@ pub fn ticks_from_frames(
     let denom = i128::from(base.denom.get());
     let value = i128::from(frames) * denom / (numer * i128::from(sample_rate));
     return i64::try_from(value).unwrap_or(if value < 0 { i64::MIN } else { i64::MAX });
+}
+
+/// Gives a Matroska reader with no old frames before another seek try.
+/// Other containers keep their reader and their queue.
+pub fn reopen_matroska_for_another_try(
+    holder: &mut Option<Box<dyn FormatReader>>
+) -> Result<(), Error> {
+    let Some(reader) = holder.as_deref() else {
+        return Ok(());
+    };
+    if reader.format_info().short_name != "matroska" {
+        return Ok(());
+    }
+    reopen_after_the_end(holder)?;
+    return Ok(());
 }
 
 /// Reopens a reader that reached its end when its container cannot seek from there:

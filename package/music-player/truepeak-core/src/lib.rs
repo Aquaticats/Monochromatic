@@ -139,10 +139,16 @@ mod inputs;
 #[cfg(feature = "held-container")]
 pub mod held_container;
 
+#[cfg(all(test, feature = "held-container"))]
+#[path = "held_container_seek_tests.rs"]
+mod held_container_seek_tests;
 /// Tests of the shared held-container helpers.
 #[cfg(all(test, feature = "held-container"))]
 #[path = "held_container_tests.rs"]
 mod held_container_tests;
+#[cfg(all(test, feature = "held-container"))]
+#[path = "matroska_test_files.rs"]
+mod matroska_test_files;
 
 /// The gain decision types the resolver produces.
 mod decision;

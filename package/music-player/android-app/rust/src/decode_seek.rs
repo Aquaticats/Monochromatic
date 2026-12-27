@@ -23,6 +23,10 @@ use crate::error::PlayerError;
 /// ```ts
 /// // Built in: stream.seek(0)
 /// ```
+use std::io::{
+    Seek,
+    SeekFrom,
+};
 /// What:
 ///     `Hint` tells the prober what to expect.
 /// Why:
@@ -33,6 +37,7 @@ use crate::error::PlayerError;
 /// ```ts
 /// import { Hint } from "symphonia/formats/probe";
 /// ```
+use symphonia::core::formats::probe::Hint;
 /// What:
 ///     The demuxer types:
 ///     its options,
@@ -46,12 +51,11 @@ use crate::error::PlayerError;
 /// import { FormatOptions, FormatReader, SeekMode, SeekTo } from "symphonia/formats";
 /// ```
 use symphonia::core::formats::{
+    FormatOptions,
     FormatReader,
     SeekMode,
     SeekTo,
 };
-/// Import the packet type for the Matroska seek hand-off.
-use symphonia::core::packet::Packet;
 /// What:
 ///     The options for reading tags.
 /// Why:
@@ -62,6 +66,7 @@ use symphonia::core::packet::Packet;
 /// ```ts
 /// import { MetadataOptions } from "symphonia/meta";
 /// ```
+use symphonia::core::meta::MetadataOptions;
 /// What:
 ///     `Duration` is a span of frames and `Timestamp` a frame number,
 ///     each a wrapper around a plain number.
@@ -195,9 +200,9 @@ pub(crate) fn place_of(
 /// type ByFrame = { format: FormatReader; trackId: number };
 /// ```
 struct ByFrame<'reader> {
-    /// The demuxer,
+    /// The demuxer holder,
     /// lent changeably.
-    format: &'reader mut dyn FormatReader,
+    format: &'reader mut Option<Box<dyn FormatReader>>,
     /// The track that is played.
     track_id: u32,
     /// The track's sample rate.
@@ -222,7 +227,7 @@ struct ByFrame<'reader> {
 impl SeeksByFrame for ByFrame<'_> {
     /// The demuxer's own error,
     /// handed on unchanged.
-    type Failure = symphonia::core::errors::Error;
+    type Failure = PlayerError;
 
     /// Asks the demuxer for the packet at or before `frame` and answers where it landed.
     fn seek_to_frame(
@@ -231,7 +236,7 @@ impl SeeksByFrame for ByFrame<'_> {
     ) -> Result<i64, Self::Failure> {
         // The trailing `?` hands the demuxer's error on.
         let ticks = ticks_from_frames(self.time_base, self.rate, frame);
-        let landed = self.format.seek(
+        let landed = format_mut_of(self.format)?.seek(
             SeekMode::Accurate,
             SeekTo::Timestamp {
                 ts: Timestamp::new(ticks),
@@ -243,6 +248,13 @@ impl SeeksByFrame for ByFrame<'_> {
             self.rate,
             landed.actual_ts.get(),
         ));
+    }
+
+    /// Empties a Matroska reader before another try,
+    /// by opening it again.
+    fn prepare_retry(&mut self) -> Result<(), Self::Failure> {
+        truepeak_core::held_container::reopen_matroska_for_another_try(self.format)?;
+        return Ok(());
     }
 }
 
@@ -261,17 +273,31 @@ impl SeeksByFrame for ByFrame<'_> {
 /// ```ts
 /// function seekFormat(format: FormatReader, trackId: number, place: number): void
 /// ```
+/// What:
+///     `seek_format` moves a demuxer to a little before `place`,
+///     a frame number on the reader's time line.
+/// Why:
+///     A demuxer lands where a packet begins,
+///     before the place.
+///     The caller drops the frames before the place,
+///     so the first sound is the one at the place.
+///     Both decode paths use it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function seekFormat(format: FormatReader, trackId: number, place: number): void
+/// ```
 pub(crate) fn seek_format(
-    format: &mut dyn FormatReader,
+    holder: &mut Option<Box<dyn FormatReader>>,
     track_id: u32,
     place: i64,
-) -> Result<Option<Packet>, PlayerError> {
-    let (_, rate) = place_of(format, track_id, 0.0, None)?;
+) -> Result<(), PlayerError> {
+    let (_, rate) = place_of(format_of(holder)?, track_id, 0.0, None)?;
     // Where the track's frame numbers begin, how long it says it is, and its time base.
     let mut start: i64 = 0;
     let mut highest: Option<i64> = None;
     let mut time_base: Option<TimeBase> = None;
-    for track in format.tracks() {
+    for track in format_of(holder)?.tracks() {
         if track.id == track_id {
             time_base = track.time_base;
             // `.get()` takes the plain number out of a `Timestamp`.
@@ -286,26 +312,6 @@ pub(crate) fn seek_format(
             }
         }
     }
-    if format.format_info().short_name == "matroska" {
-        // Symphonia 0.6.1's Matroska cue seek sets the cluster timestamp from a cue time
-        // divided by nanoseconds per tick, which is zero for ordinary files, and a retry
-        // leaves stale packets in its queue. Read from the start to just before the place,
-        // and hand the last packet before it to the decoder.
-        let mut previous: Option<Packet> = None;
-        loop {
-            let Some(packet) = format.next_packet()? else {
-                return Ok(previous);
-            };
-            if packet.track_id != track_id {
-                continue;
-            }
-            let pts_frames = frames_from_ticks(time_base, rate, packet.pts.get());
-            if pts_frames >= place {
-                return Ok(previous.or(Some(packet)));
-            }
-            previous = Some(packet);
-        }
-    }
     // `&mut ByFrame { ... }` lends a freshly built record; `?` hands a refusal on.
     seek_to_before_the_place(
         place,
@@ -313,24 +319,52 @@ pub(crate) fn seek_format(
         start,
         highest,
         &mut ByFrame {
-            format,
+            format: holder,
             track_id,
             rate,
             time_base,
         },
     )?;
-    return Ok(None);
+    return Ok(());
 }
 
-/// Reopens an MP4 or Matroska reader that reached its end.
+/// What:
+///     `reopen_after_the_end` replaces an MP4 reader that reached the end by a new one on the same bytes.
+///     `&mut Option<Box<dyn FormatReader>>` is a changeable loan of the holder,
+///     so the old reader can be taken out.
+/// Why:
+///     symphonia 0.6.1 cannot read an MP4 packet again once it has answered that there are none left:
+///     every later read fails with "isomp4:
+///     no atom pending read".
+///     See `doc/troubleshooting/symphonia-mp4-cannot-read-again-after-its-end.md`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function reopenAfterTheEnd(holder: { format?: FormatReader }): void
+/// ```
 pub(crate) fn reopen_after_the_end(
     holder: &mut Option<Box<dyn FormatReader>>
 ) -> Result<(), PlayerError> {
-    let reopened = truepeak_core::held_container::reopen_after_the_end(holder)?;
-    #[cfg(test)]
-    if reopened {
-        REOPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    // Other containers can seek after their end.
+    let short = format_of(holder)?.format_info().short_name;
+    if !matches!(short, "isomp4" | "mp4" | "matroska") {
+        return Ok(());
     }
-    let _ = reopened;
+    #[cfg(test)]
+    REOPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    // `take()` moves the reader out and leaves nothing behind.
+    let Some(old) = holder.take() else {
+        return Ok(());
+    };
+    // `into_inner()` ends the reader and gives back the byte stream it read, which is rewound.
+    let mut stream = old.into_inner();
+    stream.seek(SeekFrom::Start(0))?;
+    // The same call that first opened the file. `Some(...)` puts the new reader in place.
+    *holder = Some(symphonia::default::get_probe().probe(
+        &Hint::new(),
+        stream,
+        FormatOptions::default(),
+        MetadataOptions::default(),
+    )?);
     return Ok(());
 }
