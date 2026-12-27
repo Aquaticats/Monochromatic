@@ -39,6 +39,10 @@ import {
   type TunnelState,
 } from './iap-tunnel-types.ts';
 import {
+  iapNotKnownBoundMs,
+  iapNotKnownPauseMs,
+} from './iap-tunnel-not-known.ts';
+import {
   IapWebSocketHandshakeError,
   openIapWebSocket,
   type IapWebSocket,
@@ -57,33 +61,6 @@ const ACK_DELAY_BYTES = 2 * IAP_TUNNEL_MAX_DATA_FRAME;
  */
 const CONNECT_TIMEOUT_MS = 30_000;
 
-/**
- Environment variable overriding how long all asks may last while IAP does
- not know the instance yet, in milliseconds, for a test or a caller with a
- shorter wait; invalid or non-positive values keep the default.
- */
-export const IAP_NOT_KNOWN_BOUND_ENV = 'MVM_GCLOUD_IAP_NOT_KNOWN_BOUND_MS';
-
-/**
- Environment variable overriding the pause before asking again when IAP does
- not know the instance yet, in milliseconds; invalid or non-positive values
- keep the default.
- */
-export const IAP_NOT_KNOWN_PAUSE_ENV = 'MVM_GCLOUD_IAP_NOT_KNOWN_PAUSE_MS';
-
-/**
- Default longest all asks may last while IAP does not know the instance yet.
-
- Measured on five real machines on 2026-12-26 and 2026-12-27: IAP answered
- close 4047 for 17.839 to 23.741 s after `gcloud compute instances create`
- returned, then stopped. 60 s is 2.5 times the longest measured wait.
- */
-const NOT_KNOWN_RETRY_BOUND_MS = 60_000;
-
-/**
- Default pause before asking again when IAP does not know the instance yet.
- */
-const NOT_KNOWN_RETRY_PAUSE_MS = 1_000;
 
 /**
  Default longest wait for queued bytes to drain on input end.
@@ -91,54 +68,6 @@ const NOT_KNOWN_RETRY_PAUSE_MS = 1_000;
 const INPUT_DRAIN_BOUND_MS = 10_000;
 
 //endregion Constants
-
-/**
- Reads the longest all asks may last while IAP does not know the instance yet.
-
- @returns milliseconds from {@link IAP_NOT_KNOWN_BOUND_ENV}, or the default
- when unset or unusable
-
- @example
- ```ts
- iapNotKnownBoundMs(); // 60_000 without the variable
- ```
- */
-export function iapNotKnownBoundMs(): number {
-  /**
-   Whole number of milliseconds the variable holds, or NaN when it holds anything else.
-   */
-  const configured = Math.trunc(Number(
-    process.env[IAP_NOT_KNOWN_BOUND_ENV]
-      ?? '',
-  ),);
-  return ((Number.isFinite(configured,)) && (configured > 0))
-    ? configured
-    : NOT_KNOWN_RETRY_BOUND_MS;
-}
-
-/**
- Reads the pause before asking again when IAP does not know the instance yet.
-
- @returns milliseconds from {@link IAP_NOT_KNOWN_PAUSE_ENV}, or the default
- when unset or unusable
-
- @example
- ```ts
- iapNotKnownPauseMs(); // 1_000 without the variable
- ```
- */
-export function iapNotKnownPauseMs(): number {
-  /**
-   Whole number of milliseconds the variable holds, or NaN when it holds anything else.
-   */
-  const configured = Math.trunc(Number(
-    process.env[IAP_NOT_KNOWN_PAUSE_ENV]
-      ?? '',
-  ),);
-  return ((Number.isFinite(configured,)) && (configured > 0))
-    ? configured
-    : NOT_KNOWN_RETRY_PAUSE_MS;
-}
 
 /**
  Makes one tunnel without connecting it.
@@ -310,11 +239,12 @@ export function createIapTunnel(options: IapTunnelOptions,): IapTunnel {
   /**
    Handles a socket that ended.
 
-   @param reason - why it ended
-
-   @param closeCode - WebSocket close code the server sent, or 0 when none came
+   @param ended - why it ended and the WebSocket close code the server sent
    */
-  function onSocketEnd(reason: string, closeCode: number,): void {
+  function onSocketEnd({ closeCode, reason, }: {
+    readonly closeCode: number;
+    readonly reason: string;
+  },): void {
     if (state.closed)
       return;
     if (!state.connected) {
@@ -388,12 +318,15 @@ export function createIapTunnel(options: IapTunnelOptions,): IapTunnel {
           Authorization: `Bearer ${token}`,
           Origin: 'bot:iap-tunneler',
         },
-        onClose: function closed(reason: string, closeCode: number,): void {
+        onClose: function closed({ closeCode, reason, }: {
+          readonly closeCode: number;
+          readonly reason: string;
+        },): void {
           if (state.generation === generation)
-            onSocketEnd(
-              reason,
+            onSocketEnd({
               closeCode,
-            );
+              reason,
+            },);
         },
         onMessage: function message(data: Uint8Array,): void {
           if (state.generation === generation)

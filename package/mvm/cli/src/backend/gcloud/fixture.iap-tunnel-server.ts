@@ -70,7 +70,7 @@ const COUNT_HEADER_BYTES = TAG_BYTES + COUNT_BYTES;
  WebSocket close code and reason IAP sends for an instance it does not know
  yet (Google Cloud IAP FAQ, error codes 4047; seen on 2026-12-26).
  */
-const UNKNOWN_INSTANCE_CLOSE_CODE = 4047;
+const UNKNOWN_INSTANCE_CLOSE_CODE = 4_047;
 
 /**
  Close reason IAP sends with code 4047.
@@ -341,8 +341,12 @@ export async function startIapTunnelServer(options: IapTunnelServerOptions = {},
       );
       if (options.neverAnswer === true)
         return;
-      if ((!url.pathname.endsWith('/reconnect',))
-        && (state.unknownCloses < (options.unknownInstanceTimes ?? 0))) {
+      /**
+       Whether this connection resumes a session.
+       */
+      const reconnecting = url.pathname
+        .endsWith('/reconnect',);
+      if ((!reconnecting) && (state.unknownCloses < (options.unknownInstanceTimes ?? 0))) {
         state.unknownCloses += 1;
         socket.close(
           UNKNOWN_INSTANCE_CLOSE_CODE,
@@ -350,8 +354,7 @@ export async function startIapTunnelServer(options: IapTunnelServerOptions = {},
         );
         return;
       }
-      if (url.pathname
-        .endsWith('/reconnect',)) {
+      if (reconnecting) {
         /**
          Session the reconnect names.
          */

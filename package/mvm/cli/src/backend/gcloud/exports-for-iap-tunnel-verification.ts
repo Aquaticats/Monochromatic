@@ -19,11 +19,13 @@ export {
 } from './iap-tunnel-protocol.ts';
 export {
   createIapTunnel,
+} from './iap-tunnel.ts';
+export {
   IAP_NOT_KNOWN_BOUND_ENV,
   IAP_NOT_KNOWN_PAUSE_ENV,
   iapNotKnownBoundMs,
   iapNotKnownPauseMs,
-} from './iap-tunnel.ts';
+} from './iap-tunnel-not-known.ts';
 export {
   type IapTunnel,
   type IapTunnelOptions,

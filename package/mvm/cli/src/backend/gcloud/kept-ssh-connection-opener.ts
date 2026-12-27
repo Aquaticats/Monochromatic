@@ -31,7 +31,10 @@ import {
   gcloudConnectionIdleSeconds,
   gcloudOpenSshCommand,
 } from './config.ts';
-import { IAP_NOT_KNOWN_BOUND_ENV, iapNotKnownBoundMs, } from './iap-tunnel.ts';
+import {
+  IAP_NOT_KNOWN_BOUND_ENV,
+  iapNotKnownBoundMs,
+} from './iap-tunnel-not-known.ts';
 import { isIapNotReadyFailure, } from './iap-not-ready-retry.ts';
 import { ownScopeWords, } from './kept-ssh-connection-scope.ts';
 import {
@@ -104,10 +107,13 @@ function endSession(child: ChildProcess,): void {
 
  @throws Error when the opener could not be started
  */
-async function endOfOpener(
-  child: ChildProcess,
-  timeoutMs: number = READY_PROBE_TIMEOUT_MS,
-): Promise<{
+async function endOfOpener({
+  child,
+  timeoutMs = READY_PROBE_TIMEOUT_MS,
+}: {
+  readonly child: ChildProcess;
+  readonly timeoutMs?: number;
+},): Promise<{
   readonly status?: number;
   readonly timedOut: boolean;
 }> {
@@ -207,10 +213,10 @@ async function endOfStartedOpener({
   readonly timeoutMs: number;
 },): ReturnType<typeof endOfOpener> {
   try {
-    return await endOfOpener(
+    return await endOfOpener({
       child,
       timeoutMs,
-    );
+    },);
   }
   catch (error: unknown) {
     if (!isMissingExecutable(error,))

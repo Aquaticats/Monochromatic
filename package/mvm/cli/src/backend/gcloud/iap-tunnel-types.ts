@@ -35,7 +35,7 @@ export type TunnelState = {
  (Google Cloud IAP troubleshooting FAQ, error codes 4047; seen on real machines
  on 2026-12-26).
  */
-export const IAP_LOOKUP_FAILED_CLOSE_CODE = 4047;
+export const IAP_LOOKUP_FAILED_CLOSE_CODE = 4_047;
 
 /**
  The tunnel server refused the token, or closed or failed the handshake.
@@ -62,7 +62,10 @@ export class IapTunnelRefusedError extends Error {
    */
   constructor(
     message: string,
-    options?: { readonly cause?: unknown; readonly closeCode?: number; },
+    options?: {
+      readonly cause?: unknown;
+      readonly closeCode?: number;
+    },
   ) {
     super(
       message,

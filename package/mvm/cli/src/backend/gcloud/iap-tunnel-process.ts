@@ -71,6 +71,11 @@ const COMMAND_NOT_FOUND = 127;
 const USAGE_STATUS = 2;
 
 /**
+ Exit status when the tunnel could not open for a reason that is not a fallback.
+ */
+const TUNNEL_FAILED_STATUS = 1;
+
+/**
  Loopback host names a local test tunnel may use.
  */
 const LOOPBACK_HOSTS: ReadonlySet<string> = new Set([
@@ -298,7 +303,7 @@ export async function runIapTunnelProcess(words: readonly string[],): Promise<nu
     // A lookup failure is waited out inside the tunnel; after its bound gcloud would fail on it at once too.
     if (isIapLookupFailedError(error,)) {
       sayNotKnownForLong(tokens.redact(said,),);
-      return 1;
+      return TUNNEL_FAILED_STATUS;
     }
     sayFallback(tokens.redact(said,),);
     return await runGcloudTunnel(request,);
