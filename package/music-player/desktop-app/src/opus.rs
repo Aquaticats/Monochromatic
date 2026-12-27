@@ -52,6 +52,7 @@ use symphonia::core::formats::{
     FormatReader,
     Track,
 };
+use symphonia::core::units::TimeBase;
 
 /// What:
 ///      `use crate::decode::{AudioSpec, Source, seek_format};` imports our spec record,
@@ -70,6 +71,7 @@ use crate::decode::{
     AudioSpec,
     Source,
     container_duration_secs,
+    frames_from_ticks,
     place_of,
     seek_format,
 };
@@ -267,6 +269,9 @@ pub struct OpusSource {
     /// ```ts
     /// origin?: number;
     /// ```
+    /// The track's time base,
+    /// for packet timestamps.
+    time_base: Option<TimeBase>,
     origin: Option<i64>,
     /// What:
     ///     `place: Option<i64>` is the frame still to be reached after a seek.
@@ -401,11 +406,9 @@ impl OpusSource {
             // ```ts
             // this.origin ??= packet.pts + this.preSkip;
             // ```
+            let pts_frames = frames_from_ticks(self.time_base, OPUS_RATE, packet.pts.get());
             self.origin.get_or_insert(
-                packet
-                    .pts
-                    .get()
-                    .saturating_add(i64::try_from(self.pre_skip).unwrap_or(0)),
+                pts_frames.saturating_add(i64::try_from(self.pre_skip).unwrap_or(0)),
             );
 
             // What:     `let frames = self.decoder.decode_float(&packet.data, &mut self.scratch, false)?;`.
@@ -462,9 +465,7 @@ impl OpusSource {
             // const startsAt = packet.pts + (frames - samples.length / channels);
             // ```
             let skipped = frames.saturating_sub(samples.len() / self.channels);
-            let starts_at = packet
-                .pts
-                .get()
+            let starts_at = frames_from_ticks(self.time_base, OPUS_RATE, packet.pts.get())
                 .saturating_add(i64::try_from(skipped).unwrap_or(0));
             // What:     `.to_vec()` copies the borrowed samples into an owned list, and `drop_before_the_place` cuts off
             //           the frames before the place a seek asked for (`&mut self.place` lends the place).
@@ -693,6 +694,7 @@ impl OpusSource {
         // ```ts
         // const source = new OpusSource(format, decoder, trackId, channels, spec, scratch, preSkip);
         // ```
+        let time_base = track.time_base;
         let mut source = OpusSource {
             format,
             decoder,
@@ -701,6 +703,7 @@ impl OpusSource {
             spec,
             scratch,
             pre_skip,
+            time_base,
             origin: None,
             place: None,
             pending: None,

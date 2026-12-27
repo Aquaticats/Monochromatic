@@ -129,12 +129,49 @@ fn after_id3(header: &[u8]) -> Option<u64> {
     return Some(ID3_HEADER_BYTES as u64 + tag_size + footer);
 }
 
+/// A prefix reader:
+/// bytes at an offset.
+trait Prefix {
+    fn read_prefix(
+        &mut self,
+        offset: u64,
+        into: &mut [u8],
+    ) -> io::Result<()>;
+}
+
+/// A random-access reader through the prefix interface.
+struct At<'a>(&'a dyn ReadAt);
+
+impl Prefix for At<'_> {
+    fn read_prefix(
+        &mut self,
+        offset: u64,
+        into: &mut [u8],
+    ) -> io::Result<()> {
+        return read_exact_at(self.0, offset, into);
+    }
+}
+
+/// A seekable stream through the prefix interface.
+struct InStream<'a, R: Read + Seek>(&'a mut R);
+
+impl<R: Read + Seek> Prefix for InStream<'_, R> {
+    fn read_prefix(
+        &mut self,
+        offset: u64,
+        into: &mut [u8],
+    ) -> io::Result<()> {
+        self.0.seek(SeekFrom::Start(offset))?;
+        self.0.read_exact(into)?;
+        return Ok(());
+    }
+}
+
 /// Whether a file of `length` bytes is FLAC,
 /// reading only its first bytes and the marker behind an ID3 tag.
-/// `read_at` fills the borrowed slice at an offset.
-fn sniff_flac_prefix(
+fn sniff_flac_prefix<P: Prefix>(
     length: u64,
-    mut read_at: impl FnMut(u64, &mut [u8]) -> io::Result<()>,
+    source: &mut P,
 ) -> io::Result<bool> {
     if length < FLAC_MARKER_BYTES as u64 {
         return Ok(false);
@@ -142,7 +179,7 @@ fn sniff_flac_prefix(
     let header_len = length.min(ID3_HEADER_BYTES as u64) as usize;
     let mut header = [0_u8; ID3_HEADER_BYTES];
     // `&mut header[..header_len]` lends only the bytes the file has.
-    read_at(0, &mut header[..header_len])?;
+    source.read_prefix(0, &mut header[..header_len])?;
     if &header[..FLAC_MARKER_BYTES] == b"fLaC" {
         return Ok(true);
     }
@@ -156,7 +193,7 @@ fn sniff_flac_prefix(
         return Ok(false);
     }
     let mut marker = [0_u8; FLAC_MARKER_BYTES];
-    read_at(offset, &mut marker)?;
+    source.read_prefix(offset, &mut marker)?;
     return Ok(&marker == b"fLaC");
 }
 
@@ -189,9 +226,8 @@ pub fn probe_inputs_from_read_at(
     policy: &Policy,
 ) -> (TrackProvenance, Option<Vec<usize>>) {
     let length = reader.size();
-    let sniffed = sniff_flac_prefix(length, |offset, into| {
-        return read_exact_at(reader, offset, into);
-    });
+    let mut source = At(reader);
+    let sniffed = sniff_flac_prefix(length, &mut source);
     let is_flac = match sniffed {
         Ok(answer) => answer,
         Err(error) => {
@@ -229,11 +265,8 @@ pub fn probe_inputs_from_stream<R: Read + Seek>(
     length: u64,
     policy: &Policy,
 ) -> io::Result<(TrackProvenance, Option<Vec<usize>>)> {
-    let sniffed = sniff_flac_prefix(length, |offset, into| {
-        reader.seek(SeekFrom::Start(offset))?;
-        reader.read_exact(into)?;
-        return Ok(());
-    })?;
+    let mut source = InStream(reader);
+    let sniffed = sniff_flac_prefix(length, &mut source)?;
     if !sniffed {
         return Ok((TrackProvenance::unknown(), None));
     }
@@ -257,10 +290,16 @@ pub fn probe_inputs_from_file(
     path: &Path,
     policy: &Policy,
 ) -> (TrackProvenance, Option<Vec<usize>>) {
-    let opened = File::open(path).and_then(|mut file| {
-        let length = file.metadata()?.len();
-        return probe_inputs_from_stream(&mut file, length, policy);
-    });
+    let opened = match File::open(path) {
+        Ok(mut file) => match file.metadata() {
+            Ok(metadata) => {
+                let length = metadata.len();
+                probe_inputs_from_stream(&mut file, length, policy)
+            }
+            Err(error) => Err(error),
+        },
+        Err(error) => Err(error),
+    };
     match opened {
         Ok(inputs) => return inputs,
         Err(error) => {

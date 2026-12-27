@@ -75,8 +75,10 @@ fn a_film_stops_at_its_stretch() {
         expected < held.full_room_bytes(),
         "the stretch is under the room"
     );
+    // A room of `room_pieces` pieces keeps `room_pieces - 1` pieces when the file does not fit,
+    // so the reader stops one piece short of the stretch.
     wait_until("the film fills its stretch", || {
-        return held.held_bytes().saturating_add(PIECE_BYTES) >= expected;
+        return held.held_bytes().saturating_add(2 * PIECE_BYTES) >= expected;
     });
     std::thread::sleep(Duration::from_millis(50));
     assert!(!held.is_whole(), "a film is not kept whole");

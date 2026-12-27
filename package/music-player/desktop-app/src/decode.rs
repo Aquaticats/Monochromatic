@@ -154,6 +154,7 @@ use symphonia::core::formats::{
     Track,
     TrackType,
 };
+use symphonia::core::units::TimeBase;
 
 /// What:
 ///      `use symphonia::core::io::MediaSourceStream;` imports the buffered stream wrapper symphonia reads bytes from.
@@ -283,6 +284,7 @@ mod seeking;
 /// export { placeOf, seekFormat } from "./decode_seek";
 /// ```
 pub(crate) use seeking::{
+    frames_from_ticks,
     place_of,
     seek_format,
 };
@@ -494,15 +496,21 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
 /// Length of `track` in seconds,
 /// from its frame count when that and its rate are known,
 /// else from the container.
+fn audio_sample_rate(track: &Track) -> Option<u32> {
+    let params = audio_params_of(track)?;
+    return params.sample_rate;
+}
+
 fn track_duration_secs(
     format: &dyn FormatReader,
     track: &Track,
 ) -> Option<f64> {
-    let rate = audio_params_of(track)
-        .and_then(|params| return params.sample_rate)
-        .filter(|&rate| return rate > 0);
-    if let (Some(frames), Some(rate)) = (track.num_frames, rate) {
-        return Some(frames as f64 / f64::from(rate));
+    let sample_rate = match audio_sample_rate(track) {
+        Some(rate) if rate > 0 => Some(rate),
+        _ => None,
+    };
+    if let (Some(frames), Some(used_rate)) = (track.num_frames, sample_rate) {
+        return Some(frames as f64 / f64::from(used_rate));
     }
     return container_duration_secs(format);
 }
@@ -535,20 +543,20 @@ fn limit_held_picture(
     format: &dyn FormatReader,
     track: &Track,
 ) {
-    let Some(held) = held else {
+    let Some(file) = held else {
         return;
     };
     let has_picture = format.tracks().iter().any(track_shows_moving_picture);
-    let full_room = held.full_room_bytes();
-    let duration_secs = track_duration_secs(format, track);
-    let stamp = held.stamp();
-    let room = match (has_picture, duration_secs, stamp) {
-        (true, Some(duration_secs), Some(stamp)) => {
-            monochromatic_file_read_ahead::picture_room(stamp.size, duration_secs, full_room)
+    let full_room = file.full_room_bytes();
+    let length_secs = track_duration_secs(format, track);
+    let stamp = file.stamp();
+    let room = match (has_picture, length_secs, stamp) {
+        (true, Some(length), Some(opened)) => {
+            monochromatic_file_read_ahead::picture_room(opened.size, length, full_room)
         }
         _ => full_room,
     };
-    held.allow(room, true);
+    file.allow(room, true);
 }
 
 /// Reads only the header of a held file,
@@ -775,6 +783,9 @@ struct SymphoniaSource {
     /// format: FormatReader;
     /// ```
     format: Option<Box<dyn FormatReader>>,
+    /// The track's time base,
+    /// for packet timestamps.
+    time_base: Option<TimeBase>,
     /// What:
     ///      `decoder: Box<dyn AudioDecoder>`.
     ///  Owning,
@@ -999,6 +1010,7 @@ impl SymphoniaSource {
         // const nFrames = track.numFrames;
         // ```
         let n_frames = track.num_frames;
+        let time_base = track.time_base;
 
         // What:     `let spec = AudioSpec { rate, channels: channels as u16, duration_secs: 0.0 };`.
         //           Struct literal; `channels as u16` narrows the `usize` count to our `u16`
@@ -1033,6 +1045,7 @@ impl SymphoniaSource {
             spec,
             pending: None,
             n_frames,
+            time_base,
             origin: None,
             place: None,
             ended: false,
@@ -1233,10 +1246,11 @@ impl SymphoniaSource {
             // ```ts
             // const startsAt = packet.pts + packet.trimStart;
             // ```
-            let starts_at = packet
+            let ticks = packet
                 .pts
                 .get()
                 .saturating_add(i64::try_from(packet.trim_start.get()).unwrap_or(0));
+            let starts_at = frames_from_ticks(self.time_base, self.spec.rate, ticks);
             // What:     `get_or_insert` stores the value only when there is none yet.
             // Why:      The first packet of the track marks second 0, also when it cannot be decoded.
             //

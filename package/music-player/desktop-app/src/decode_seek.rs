@@ -89,6 +89,7 @@ use symphonia::core::meta::MetadataOptions;
 /// ```
 use symphonia::core::units::{
     Duration,
+    TimeBase,
     Timestamp,
 };
 /// What:
@@ -169,6 +170,44 @@ pub(crate) fn place_of(
     return Ok((origin.unwrap_or(0).saturating_add(frames), known));
 }
 
+/// Frames at `sample_rate` covered by `ticks` of a track with `time_base`.
+/// Without a time base a tick is one frame.
+pub(crate) fn frames_from_ticks(
+    time_base: Option<TimeBase>,
+    sample_rate: u32,
+    ticks: i64,
+) -> i64 {
+    let Some(time_base) = time_base else {
+        return ticks;
+    };
+    if sample_rate == 0 {
+        return ticks;
+    }
+    let numer = i128::from(time_base.numer.get());
+    let denom = i128::from(time_base.denom.get());
+    let value = i128::from(ticks) * numer * i128::from(sample_rate) / denom;
+    return i64::try_from(value).unwrap_or(if value < 0 { i64::MIN } else { i64::MAX });
+}
+
+/// Ticks of a track with `time_base` at `frames` frames per `sample_rate`.
+/// Without a time base a tick is one frame.
+pub(crate) fn ticks_from_frames(
+    time_base: Option<TimeBase>,
+    sample_rate: u32,
+    frames: i64,
+) -> i64 {
+    let Some(time_base) = time_base else {
+        return frames;
+    };
+    if sample_rate == 0 {
+        return frames;
+    }
+    let numer = i128::from(time_base.numer.get());
+    let denom = i128::from(time_base.denom.get());
+    let value = i128::from(frames) * denom / (numer * i128::from(sample_rate));
+    return i64::try_from(value).unwrap_or(if value < 0 { i64::MIN } else { i64::MAX });
+}
+
 /// What:
 ///     `struct ByFrame` pairs the demuxer with the track to seek in.
 ///     `<'reader>` (a lifetime) says the loan of the demuxer must outlive the record.
@@ -186,6 +225,10 @@ struct ByFrame<'reader> {
     format: &'reader mut dyn FormatReader,
     /// The track that is played.
     track_id: u32,
+    /// The track's sample rate.
+    rate: u32,
+    /// The track's time base.
+    time_base: Option<TimeBase>,
 }
 
 /// What:
@@ -212,14 +255,19 @@ impl SeeksByFrame for ByFrame<'_> {
         frame: i64,
     ) -> Result<i64, Self::Failure> {
         // The trailing `?` hands the demuxer's error on.
+        let ticks = ticks_from_frames(self.time_base, self.rate, frame);
         let landed = self.format.seek(
             SeekMode::Accurate,
             SeekTo::Timestamp {
-                ts: Timestamp::new(frame),
+                ts: Timestamp::new(ticks),
                 track_id: self.track_id,
             },
         )?;
-        return Ok(landed.actual_ts.get());
+        return Ok(frames_from_ticks(
+            self.time_base,
+            self.rate,
+            landed.actual_ts.get(),
+        ));
     }
 }
 
@@ -243,21 +291,26 @@ pub(crate) fn seek_format(
     track_id: u32,
     place: i64,
 ) -> Result<(), PlayerError> {
-    // Where the track's frame numbers begin, how long it says it is, and its sample rate.
+    let (_, rate) = place_of(format, track_id, 0.0, None)?;
+    // Where the track's frame numbers begin, how long it says it is, and its time base.
     let mut start: i64 = 0;
     let mut highest: Option<i64> = None;
+    let mut time_base: Option<TimeBase> = None;
     for track in format.tracks() {
         if track.id == track_id {
+            time_base = track.time_base;
             // `.get()` takes the plain number out of a `Timestamp`.
-            start = track.start_ts.get();
-            // A reader refuses a frame after the end it declares. `Duration::new` wraps the count as a span.
-            if let Some(total) = track.num_frames {
+            start = frames_from_ticks(time_base, rate, track.start_ts.get());
+            // A reader refuses a frame after the end it declares.
+            if let Some(total) = track.duration {
+                let length = frames_from_ticks(time_base, rate, total.get() as i64);
+                highest = Some(start.saturating_add(length));
+            } else if let Some(total) = track.num_frames {
                 let end = Timestamp::new(start).saturating_add(Duration::new(total));
                 highest = Some(end.get());
             }
         }
     }
-    let (_, rate) = place_of(format, track_id, 0.0, None)?;
     // `&mut ByFrame { ... }` lends a freshly built record; `?` hands a refusal on.
     seek_to_before_the_place(
         place,
@@ -267,6 +320,8 @@ pub(crate) fn seek_format(
         &mut ByFrame {
             format,
             track_id,
+            rate,
+            time_base,
         },
     )?;
     return Ok(());
