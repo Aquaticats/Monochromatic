@@ -9,7 +9,11 @@
  @module
  */
 
-import { execFile, spawn, } from 'node:child_process';
+import {
+  type ChildProcessWithoutNullStreams,
+  execFile,
+  spawn,
+} from 'node:child_process';
 import { once, } from 'node:events';
 import {
   chmod,
@@ -453,7 +457,7 @@ function startWriter({
   readonly fixture: Fixture;
   readonly words: readonly string[];
 },): {
-  readonly child: ReturnType<typeof spawn>;
+  readonly child: ChildProcessWithoutNullStreams;
   readonly stdout: string[];
   readonly stderr: string[];
   readonly stop: () => Promise<void>
@@ -470,11 +474,6 @@ function startWriter({
     {
       cwd: fixture.path,
       env: environmentOf(fixture,),
-      stdio: [
-        'ignore',
-        'pipe',
-        'pipe',
-      ],
     },
   );
   /**

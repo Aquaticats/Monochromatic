@@ -46,27 +46,27 @@ const USAGE = `${COMMAND} --run=<id> --deadline-seconds=<n> [--file=<file>] [--p
 /**
  The status this command ends with when the run completed with success.
  */
-export const WAIT_RUN_SUCCEEDED_STATUS = 0;
+export const WAIT_RUN_SUCCEEDED_STATUS: number = 0;
 
 /**
  The status this command ends with when the run completed with another conclusion.
  */
-export const WAIT_RUN_OTHER_CONCLUSION_STATUS = 1;
+export const WAIT_RUN_OTHER_CONCLUSION_STATUS: number = 1;
 
 /**
  The status this command ends with when the list has stopped being renewed.
  */
-export const WAIT_RUN_STALE_LIST_STATUS = 2;
+export const WAIT_RUN_STALE_LIST_STATUS: number = 2;
 
 /**
  The status this command ends with when the deadline passes before the run is over.
  */
-export const WAIT_RUN_DEADLINE_STATUS = 3;
+export const WAIT_RUN_DEADLINE_STATUS: number = 3;
 
 /**
  Seconds between two looks at the list when the caller names another none.
  */
-const DEFAULT_PERIOD_SECONDS = 5;
+const DEFAULT_PERIOD_SECONDS: number = 5;
 
 /**
  A command line this command cannot use.

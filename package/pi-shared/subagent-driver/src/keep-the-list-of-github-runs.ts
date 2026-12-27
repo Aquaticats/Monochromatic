@@ -43,6 +43,11 @@ import { usageWasAsked, } from './usage-of-a-command.ts';
 const COMMAND = 'keep-the-list-of-github-runs';
 
 /**
+ How many characters of a failed ask's explanation a log line keeps.
+ */
+const LOG_FAILURE_CHARACTERS: number = 300;
+
+/**
  The command's command line, for the error message.
  */
 const USAGE = `${COMMAND} [--repository=<owner/name>] [--file=<file>] [--seconds-between-asks=<n>]`;
@@ -285,7 +290,7 @@ async function oneAsk(): Promise<void> {
         );
         console.error(`run ${String(id,)} could not be read: ${String(error,).slice(
           0,
-          300,
+          LOG_FAILURE_CHARACTERS,
         )}`,);
       }
     }
@@ -320,7 +325,7 @@ async function oneAsk(): Promise<void> {
     // A failed ask is logged and the next one goes on, so an outage delays the list rather than ending its writer.
     console.error(`asking GitHub for runs failed: ${String(error,).slice(
       0,
-      300,
+      LOG_FAILURE_CHARACTERS,
     )}`,);
   }
 }

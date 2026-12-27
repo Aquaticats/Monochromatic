@@ -26,17 +26,17 @@ import { runCommandWithChildProcess, } from './run-command.ts';
 /**
  The repository whose runs the list holds when the caller names another none.
  */
-export const DEFAULT_GITHUB_REPOSITORY = 'Aquaticats/Monochromatic';
+export const DEFAULT_GITHUB_REPOSITORY: string = 'Aquaticats/Monochromatic';
 
 /**
  How many seconds lie between two asks of GitHub when the caller names another none.
  */
-export const DEFAULT_SECONDS_BETWEEN_ASKS = 30;
+export const DEFAULT_SECONDS_BETWEEN_ASKS: number = 30;
 
 /**
  How many asks in a row may pass without the list being renewed before a reader calls the list stale.
  */
-export const STALE_ASKS_IN_A_ROW = 3;
+export const STALE_ASKS_IN_A_ROW: number = 3;
 
 /**
  The folder below the user's state folder that holds the shared list.
@@ -56,27 +56,32 @@ const MISSING_PATH_CODE = 'ENOENT';
 /**
  How many runs the list keeps, newest first.
  */
-export const MAX_KEPT_GITHUB_RUNS = 1_000;
+export const MAX_KEPT_GITHUB_RUNS: number = 1_000;
 
 /**
  How many runs pushed off GitHub's first page are followed in one ask.
  */
-export const MAX_FOLLOWED_GITHUB_RUNS = 10;
+export const MAX_FOLLOWED_GITHUB_RUNS: number = 10;
+
+/**
+ How many characters of a run's commit the list keeps.
+ */
+const COMMIT_PREFIX_CHARACTERS: number = 11;
 
 /**
  How long one ask of GitHub may take, in milliseconds.
  */
-const ASK_TIMEOUT_MILLISECONDS = 60_000;
+const ASK_TIMEOUT_MILLISECONDS: number = 60_000;
 
 /**
  How many characters of a failed ask's explanation a log line keeps.
  */
-const ASK_ERROR_CHARACTERS = 300;
+const ASK_ERROR_CHARACTERS: number = 300;
 
 /**
  The first line every list starts with, after its timestamp.
  */
-export const GITHUB_RUNS_LIST_HEADER_SUFFIX = '; id status conclusion | workflow | branch | commit | event | created | updated';
+export const GITHUB_RUNS_LIST_HEADER_SUFFIX: string = '; id status conclusion | workflow | branch | commit | event | created | updated';
 
 /**
  One GitHub workflow run, as GitHub's API answers it.
@@ -241,7 +246,7 @@ export function githubRunLineOf({ run, }: { readonly run: GithubRun },): string 
     run.head_branch,
     run.head_sha.slice(
       0,
-      11,
+      COMMIT_PREFIX_CHARACTERS,
     ),
     run.event,
     run.created_at,
