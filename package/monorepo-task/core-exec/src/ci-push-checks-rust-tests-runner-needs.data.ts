@@ -243,6 +243,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its tests hold its ripgrep flag lists against the installed ripgrep’s manual and a table measured on the version the lock names',
   },
   {
+    folder: 'package/secret-store/cli',
+    needs: ['apt:fish', 'apt:zsh', 'tool:pwsh',],
+    reason: 'its tests start fish, zsh and pwsh',
+  },
+  {
     folder: 'package/show-in-file-manager/core-rust',
     needs: ['apt:dbus',],
     reason: 'its tests start a private dbus-daemon',

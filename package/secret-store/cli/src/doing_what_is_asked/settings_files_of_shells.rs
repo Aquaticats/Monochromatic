@@ -182,6 +182,10 @@ impl SettingsFile {
                 .join("config.fish"),
             Shell::Bash => home.join(".bashrc"),
             Shell::Zsh => folder_in("ZDOTDIR", home.to_path_buf()).join(".zshrc"),
+            // PowerShell keeps its profile below the folder that XDG_CONFIG_HOME names on Linux.
+            Shell::Pwsh => folder_in("XDG_CONFIG_HOME", home.join(".config"))
+                .join("powershell")
+                .join("Microsoft.PowerShell_profile.ps1"),
         };
         return SettingsFile {
             shell,
@@ -229,6 +233,10 @@ impl SettingsFile {
             ),
             Shell::Zsh => format!(
                 "if [[ -o interactive && -x {COMMAND} ]]; then eval \"$({COMMAND} init {name})\"; fi"
+            ),
+            // PowerShell reads the script when the profile is loaded.
+            Shell::Pwsh => format!(
+                "if (Test-Path -LiteralPath '{COMMAND}' -PathType Leaf) {{ Invoke-Expression (& {COMMAND} init {name}) }}"
             ),
         };
     }
