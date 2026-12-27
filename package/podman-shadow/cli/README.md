@@ -244,8 +244,10 @@ with one warning line on an unreadable file.
   the real podman could not be started,
   or the loop guard reached its cap;
 - `127`:
-  `PATH` is not set,
-  or no real podman was found on `PATH`;
+  no real podman was found on `PATH`,
+  nor in `/usr/local/bin`,
+  `/usr/bin` and `/bin`,
+  where it is looked for last;
 - `78`:
   this shadow refused a command (`EX_CONFIG`,
   also used by the driver's own podman guard).

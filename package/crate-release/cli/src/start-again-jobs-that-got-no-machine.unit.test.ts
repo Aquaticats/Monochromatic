@@ -4,7 +4,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { noMachineAnnotation } from './constants.ts';
+import {
+  mergeJobName,
+  noMachineAnnotation,
+} from './constants.ts';
 import {
   recordedJobWithoutMachineAnnotations,
   recordedRunJobWithoutMachine,
@@ -88,6 +91,17 @@ const recordedJob = recorded.jobs
   .find(function isTheJob(job) {
     return job.databaseId === jobId;
   }) ?? {};
+
+/**
+ Stand-in for the merge job of a run in which another job was cancelled: it ran and ended red.
+ */
+const failedMergeJob = {
+  ...recordedJob,
+  databaseId: 1,
+  name: mergeJobName,
+  conclusion: 'failure',
+  steps: [{ name: 'Merge the version bump into the default branch', status: 'completed', conclusion: 'failure' }]
+};
 
 /**
  Stand-in for the recorded run with some fields replaced. No claim about GitHub rests on the replaced fields.
@@ -278,6 +292,20 @@ await describe({
               args: ['api', `repos/{owner}/{repo}/check-runs/${String(jobId)}/annotations`],
               cwd: '/repo',
             });
+          },
+        }),
+        it({
+          name: 'starts the failed jobs again also when the merge job ended red because of it',
+          fn: async () => {
+            const result = await follow({
+              views: [
+                view({ jobs: [recordedJob, failedMergeJob] }),
+                running,
+                passed
+              ]
+            });
+            expect(conclusionOf(result)).toBe('success');
+            expect(result.reruns).toHaveLength(1);
           },
         }),
         it({
@@ -514,6 +542,14 @@ await describe({
               expect(result.printed).toEqual([]);
             },
           });
+        }),
+        it({
+          name: 'because the merge job alone failed, which is no missing machine',
+          fn: async () => {
+            const result = await follow({ views: [view({ jobs: [failedMergeJob] })] });
+            expect(result.reruns).toHaveLength(0);
+            expect(result.printed).toEqual([]);
+          },
         }),
         it({
           name: 'because the run failed with no job that did not pass, so there is nothing to start',

@@ -72,12 +72,14 @@ pub const EXEC_FAILED_EXIT_CODE: i32 = 126;
 pub const NOT_FOUND_EXIT_CODE: i32 = 127;
 
 /// What:
-/// `FOLDERS_WITHOUT_A_PATH: &str` is where the real podman is looked for when nobody hands over a `PATH`.
+/// `FOLDERS_OF_THE_SYSTEM: &str` is where the real podman is looked for when no folder on `PATH` holds it.
 /// Why:
-/// Pants asks a program for its version with an empty environment,
-/// and the installed podman answers that.
-/// Shells use folders of the system in that case too.
-pub const FOLDERS_WITHOUT_A_PATH: &str = "/usr/local/bin:/usr/bin:/bin";
+/// A program may start this shadow by its whole path,
+/// with no `PATH` at all as Pants does to ask for the version,
+/// or with a `PATH` that names only the shadow's own folder as the driver of an agent does.
+/// The installed podman answers both,
+/// because it needs no search to find itself.
+pub const FOLDERS_OF_THE_SYSTEM: &str = "/usr/local/bin:/usr/bin:/bin";
 
 /// What:
 /// `PODMAN_GENERIC_ERROR_EXIT_CODE: i32 = 125` is the status Podman itself answers when it cannot make a pause

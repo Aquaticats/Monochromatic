@@ -824,6 +824,38 @@
       }
     },
     {
+      "id": "names-missing-package-download",
+      "operation": "describeProblem",
+      "input": {
+        "problem": {
+          "sidecar": "cli.fuzz",
+          "directory": "/repo/package/git-policy/cli.fuzz",
+          "refusal": "error: no matching package named `libfuzzer-sys` found",
+          "stale": []
+        },
+        "packageDirectory": "/repo/package/git-policy/cli"
+      },
+      "expected": {
+        "value": "cli.fuzz: its locked packages are not all on this computer\n  cargo refused the lock: error: no matching package named `libfuzzer-sys` found\nRun `cargo fetch --locked --manifest-path package/git-policy/cli.fuzz/Cargo.toml` to download its locked packages."
+      }
+    },
+    {
+      "id": "names-failed-download-outside-package",
+      "operation": "describeProblem",
+      "input": {
+        "problem": {
+          "sidecar": "cli.fuzz",
+          "directory": "/elsewhere/cli.fuzz",
+          "refusal": "error: failed to download `libfuzzer-sys v0.4.13`",
+          "stale": []
+        },
+        "packageDirectory": "/elsewhere/cli"
+      },
+      "expected": {
+        "value": "cli.fuzz: its locked packages are not all on this computer\n  cargo refused the lock: error: failed to download `libfuzzer-sys v0.4.13`\nRun `cargo fetch --locked --manifest-path /elsewhere/cli.fuzz/Cargo.toml` to download its locked packages."
+      }
+    },
+    {
       "id": "names-package-sidecar-does-not-lock",
       "operation": "describeProblem",
       "input": {
@@ -867,6 +899,22 @@
       },
       "expected": {
         "value": "cli.fuzz: its Cargo.lock no longer agrees with cli/Cargo.lock\n  libc: cli locks 0.2.191, where it locks 0.2.180, 0.2.190\nRun `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lock.members` to record these versions, then commit its Cargo.lock."
+      }
+    },
+    {
+      "id": "stale-lock-refusal-keeps-lock-task-advice",
+      "operation": "describeProblem",
+      "input": {
+        "problem": {
+          "sidecar": "cli.fuzz",
+          "directory": "/repo/package/git-policy/cli.fuzz",
+          "refusal": "error: cannot update the lock file /repo/package/git-policy/cli.fuzz/Cargo.lock because --locked was passed to prevent this",
+          "stale": []
+        },
+        "packageDirectory": "/repo/package/git-policy/cli"
+      },
+      "expected": {
+        "value": "cli.fuzz: its Cargo.lock no longer agrees with cli/Cargo.lock\n  cargo refused the lock: error: cannot update the lock file /repo/package/git-policy/cli.fuzz/Cargo.lock because --locked was passed to prevent this\nRun `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lock.members` to record these versions, then commit its Cargo.lock."
       }
     },
     {

@@ -208,6 +208,12 @@ export const unfinishedRunLimit = 20;
 export const requiredJobName = 'detect';
 
 /**
+ The last job of `cargo-publish.yml`, which merges the version bump. It ends red when a job of the run was cancelled and
+ none failed, so its failure can follow from another job.
+ */
+export const mergeJobName = 'merge-release';
+
+/**
  The jobs of `cargo-publish.yml` that publish a crate; a run in which none of them passed published nothing.
  */
 export const publishJobNames: readonly string[] = [

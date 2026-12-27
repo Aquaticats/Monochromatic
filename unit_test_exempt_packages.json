@@ -33,7 +33,7 @@
     "rust-windows-clippy": "its dependency psm assembles with Microsoft's assembler, which the Linux runner lacks, so Clippy for Windows takes a Windows runner; its own Windows code is a few lines, which the Windows release build compiles"
   },
   "package/music-player/desktop-app": {
-    "rust-macos-clippy": "another session is changing the music player; opusic-sys compiles C with Apple's compiler, so Clippy for macOS takes a macOS runner; nothing lints the macOS code until one does"
+    "rust-macos-clippy": "opusic-sys compiles C with Apple's compiler, so Clippy for macOS takes a macOS runner; the macOS leg of .github/workflows/music-player-tests-on-windows-and-mac.yml runs Clippy over it in its tests-only path"
   },
   "package/pnpm-shadow/cli": {
     "rust-windows-clippy": "Unix only by design: src/lib.rs stops a Windows build with compile_error!"

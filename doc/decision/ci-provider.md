@@ -72,6 +72,28 @@ What stays on GitHub's machines:
   the owner's choice that day);
   before,
   it asked only for people who never had a change accepted here.
+- The TypeScript and Oxlint checks of a push.
+  They can run on a Namespace machine since 2026-12-27
+  (all legs passed there in run 52137260163),
+  and a run started by hand sends them there with `--field machines=namespace`.
+  A push does not,
+  because a move cannot save the twelve minutes the owner named.
+  Replayed over the 20 last push runs of `main` before 2026-12-27T16:12Z,
+  with the length of each job and every other run of the repository at that moment,
+  sending the waiting legs to Namespace would have ended a run at most 6 minutes sooner,
+  and in 10 of the 20 not at all.
+  The forecast was more than 5 minutes off in 8 of them,
+  so the waits themselves count as well:
+  no leg waited longer than 11.8 minutes for a machine,
+  except in run 52107348207,
+  where the nightly run held the machines,
+  which it no longer can since 2026-12-27T09:31-05:00.
+  A plan that chooses by the length of GitHub's queue was built and not taken for that reason:
+  over four thousand lines that would never have moved a leg
+  (branch `feat/push-checks-checks-take-namespace-when-githubs-machines-are-taken`).
+  Legs that wait longer than twelve minutes on ordinary pushes would change the answer.
+  Decided here,
+  by the owner's rule.
 - The Android app checks.
   Each of their two legs took 8 minutes on a Namespace machine of 16 processors with an empty cache
   and 8 on one of 8 processors with a full one
