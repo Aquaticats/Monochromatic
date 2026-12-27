@@ -1086,7 +1086,7 @@ fn stdout_text(output: &Output) -> String {
 /// What:
 ///     Builds a passage of enough distinct words for a test file.
 /// Why:
-///     Tests must pass the twelve-word minimum through the public setting rather than a guessed count.
+///     Tests must pass the word minimum through the public setting rather than a guessed count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

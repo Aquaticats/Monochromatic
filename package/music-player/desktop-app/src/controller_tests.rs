@@ -320,7 +320,8 @@ fn background_sweep_skips_current_track() {
     // Why:      Assert it stays uncached by this sweep.
     // What:     the end of the wait is far away on purpose.
     // Why:      it only ends a sweep that hangs; how long a sweep takes on a busy machine is no fault of it.
-    let hang: std::time::Instant = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let hang: std::time::Instant =
+        std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while controller.peaks.get_path(&other).is_none() {
         assert!(
             std::time::Instant::now() < hang,
@@ -437,7 +438,8 @@ fn a_plain_open_measures_the_first_track_too() {
         "a plain open selects nothing"
     );
 
-    let hang: std::time::Instant = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let hang: std::time::Instant =
+        std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while controller.peaks.get_path(&first).is_none()
         || controller.peaks.get_path(&second).is_none()
     {

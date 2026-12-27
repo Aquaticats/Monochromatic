@@ -16,12 +16,15 @@ export const ACTIVE_PACKAGE_TEST_DIR = './package';
  Repository-root directories that hold inactive packages and never contribute
  to default Playwright runs.
  */
-export const INACTIVE_PACKAGE_TEST_ROOTS = ['package-paused', 'package-deprecated',] as const;
+export const INACTIVE_PACKAGE_TEST_ROOTS = [
+  'package-paused',
+  'package-deprecated',
+] as const;
 
 /**
  What the root Playwright configs share for one suite suffix.
 
- @param options - suite suffix such as `.browser.test.ts` or `.e2e.test.ts`
+ @param suffix - suite suffix such as `.browser.test.ts` or `.e2e.test.ts`
 
  @returns testDir, testMatch and testIgnore entries for active packages
 

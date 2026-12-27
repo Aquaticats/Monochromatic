@@ -5,6 +5,7 @@ use crate::command::{
     Command,
     Update,
 };
+use monochromatic_waiting_in_tests::A_HANG;
 use std::io::{
     ErrorKind,
     Read,
@@ -15,10 +16,7 @@ use std::sync::{
     Condvar,
     Mutex,
 };
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Duration;
 
 /// A drive whose first stamp answers at once and whose read waits until released.
 struct BlockingDrive {
@@ -42,6 +40,11 @@ impl BlockingState {
     fn release(&self) {
         *self.released.lock().unwrap_or_else(PoisonError::into_inner) = true;
         self.bell.notify_all();
+    }
+
+    /// Whether the drive still holds its reads closed.
+    fn is_closed(&self) -> bool {
+        return !*self.released.lock().unwrap_or_else(PoisonError::into_inner);
     }
 }
 
@@ -72,10 +75,12 @@ impl monochromatic_file_read_ahead::Drive for BlockingDrive {
             .released
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        let _waited =
-            self.state
-                .bell
-                .wait_timeout_while(released, Duration::from_secs(10), |done| return !*done);
+        // The drive lets go at half the hang limit, before a test's wait on it gives up,
+        // so a read that nobody woke answers and the test reports the answer it got.
+        let _waited = self
+            .state
+            .bell
+            .wait_timeout_while(released, A_HANG / 2, |done| return !*done);
         into.fill(1);
         return Ok(into.len());
     }
@@ -188,16 +193,14 @@ fn cancelling_an_opening_lets_go_of_the_held_file_and_wakes_its_reader() {
         let mut into = [0_u8; 1];
         let _ = answer_out.send(reader.read(&mut into));
     });
-    entered
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
-        .expect("the read began");
-    let began = Instant::now();
+    entered.recv_timeout(A_HANG).expect("the read began");
     assert!(wait.cancel());
-    let outcome = answer
-        .recv_timeout(Duration::from_secs(2))
-        .expect("the reader woke");
+    let outcome = answer.recv_timeout(A_HANG).expect("the reader woke");
     assert!(outcome.is_err(), "the given-up read answers an error");
-    assert!(began.elapsed() < Duration::from_secs(1));
+    assert!(
+        state.is_closed(),
+        "the read answered because the drive let it go"
+    );
     assert!(wait.finish(ticket));
     state.release();
 }
@@ -215,15 +218,17 @@ fn cancelling_a_seek_interrupts_the_reader_and_finish_lets_it_wait_again() {
         let mut into = [0_u8; 1];
         let _ = answer_out.send(reader.read(&mut into));
     });
-    entered
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
-        .expect("the read began");
+    entered.recv_timeout(A_HANG).expect("the read began");
     assert!(wait.cancel());
     let failure = answer
-        .recv_timeout(Duration::from_secs(2))
+        .recv_timeout(A_HANG)
         .expect("the reader woke")
         .expect_err("the seek wait ended");
     assert_eq!(failure.kind(), ErrorKind::WouldBlock);
+    assert!(
+        state.is_closed(),
+        "the read answered because the drive let it go"
+    );
     assert!(wait.finish(ticket));
     state.release();
     assert_eq!(
@@ -242,19 +247,18 @@ fn a_wait_that_lasts_is_told_once_and_a_finished_one_is_not_told() {
     }));
     callback(Update::Playing(true));
     assert!(matches!(
-        told.recv_timeout(Duration::from_secs(2)),
+        told.recv_timeout(A_HANG),
         Ok(Update::Playing(true))
     ));
     let wait = DriveWait::new(Some(delivery));
     let ticket = wait.begin_opening(std::path::Path::new("/m/SlowFolder/Slow Song.flac"));
-    let update = told
-        .recv_timeout(crate::waiting_for_a_folder::SILENCE_WORTH_TELLING + Duration::from_secs(2))
-        .expect("the silence is told");
+    let update = told.recv_timeout(A_HANG).expect("the silence is told");
     assert!(matches!(update, Update::DriveNotAnswering { ref name } if name == "SlowFolder"));
     assert!(!wait.finish(ticket));
     let second = wait.begin_opening(std::path::Path::new("/m/Quick.flac"));
     assert!(wait.cancel());
     assert!(wait.finish(second));
+    // A short check that nothing comes: a cancelled wait is not told.
     assert!(
         told.recv_timeout(Duration::from_millis(100)).is_err(),
         "a cancelled wait is not told"

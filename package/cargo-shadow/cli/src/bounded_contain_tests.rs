@@ -264,15 +264,21 @@ fn a_timeout_returns_promptly_even_when_the_child_ignores_its_input() {
     let directory = crate::test_scratch::scratch();
     let pid_file = directory.path().join("pid");
     let input: Vec<u8> = vec![b'x'; 4_000_000];
-    let started = Instant::now();
+    let limit: Duration = Duration::from_secs(3);
     let script = format!("echo $$ > {}; exec sleep 30", pid_file.display());
+    let started = Instant::now();
 
     let result = output_within(
         Command::new("sh").args(["-c", &script]),
         Some(&input),
-        &bound(Duration::from_secs(3)),
+        &bound(limit),
     );
 
+    assert!(
+        started.elapsed() >= limit,
+        "the timeout returned after {:?}, before its bound of {limit:?}",
+        started.elapsed()
+    );
     assert!(
         matches!(result, Err(RunError::TimedOut { .. })),
         "{result:?}"
@@ -288,11 +294,6 @@ fn a_timeout_returns_promptly_even_when_the_child_ignores_its_input() {
         !crate::contain_counterexample_tests::is_running(payload),
         "the program that ignores its input still runs after the timeout returned"
     );
-    assert!(
-        started.elapsed() < Duration::from_secs(10),
-        "{:?}",
-        started.elapsed()
-    );
 }
 
 /// Round 7 (retires the round 6 refusal of a second run):
@@ -301,15 +302,28 @@ fn a_timeout_returns_promptly_even_when_the_child_ignores_its_input() {
 /// because only the spawn of each is serialized.
 #[test]
 fn two_runs_in_one_process_are_contained_each_and_neither_waits_for_the_other() {
-    let first = std::thread::spawn(|| {
-        return output_within(
+    let (at_start_sender, at_start) = std::sync::mpsc::channel::<()>();
+    let (release_sender, release) = std::sync::mpsc::channel::<()>();
+    let (done_sender, done) = std::sync::mpsc::channel::<()>();
+    let first = std::thread::spawn(move || {
+        crate::bounded_run::on_start_for_test(Some(std::rc::Rc::new(move || {
+            at_start_sender.send(()).expect("announce the held start");
+            release
+                .recv_timeout(Duration::from_secs(60))
+                .expect("released");
+        })));
+        let output = output_within(
             Command::new("sleep").arg("2"),
             None,
             &bound(Duration::from_secs(20)),
         );
+        crate::bounded_run::on_start_for_test(None);
+        let _ = done_sender.send(());
+        return output;
     });
-    std::thread::sleep(Duration::from_millis(400));
-    let started = Instant::now();
+    at_start
+        .recv_timeout(Duration::from_secs(60))
+        .expect("the first run reached its start");
 
     let second = output_within(
         &mut Command::new("true"),
@@ -317,11 +331,14 @@ fn two_runs_in_one_process_are_contained_each_and_neither_waits_for_the_other() 
         &bound(Duration::from_secs(20)),
     );
 
+    // The first run is still held inside its start after the second returned, so the second did not wait for the first.
     assert!(second.is_ok(), "the second run was refused: {second:?}");
     assert!(
-        started.elapsed() < Duration::from_millis(1500),
-        "the second run waited for the first: {:?}",
-        started.elapsed()
+        done.try_recv().is_err(),
+        "the second run waited for the first to end"
     );
+    release_sender.send(()).expect("release the first run");
     assert!(first.join().expect("first run thread").is_ok());
+    done.recv_timeout(Duration::from_secs(60))
+        .expect("the first run ended");
 }

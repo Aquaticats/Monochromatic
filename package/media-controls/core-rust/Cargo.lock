@@ -230,6 +230,7 @@ dependencies = [
  "dispatch2",
  "futures-util",
  "monochromatic-desktop-notification",
+ "monochromatic-waiting-in-tests",
  "objc2",
  "objc2-media-player",
  "playwire",
@@ -238,6 +239,10 @@ dependencies = [
  "windows",
  "zbus",
 ]
+
+[[package]]
+name = "monochromatic-waiting-in-tests"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "nu-ansi-term"

@@ -78,12 +78,17 @@ use std::sync::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // 20_000 milliseconds
+/// // 600_000 milliseconds
 /// ```
 use std::time::Duration;
 
-/// Longest a hung read waits before it fails the test instead of hanging it.
-const LONGEST_HANG: Duration = Duration::from_secs(20);
+/// Longest a hung read waits,
+/// so that a test that ended without releasing it leaves no thread behind for ever.
+/// It is twice the limit the tests wait under:
+/// a call that wrongly waits for the read is still held when the test gives up,
+/// so the drive never lets go just in time for a broken player.
+const LONGEST_HANG: Duration =
+    Duration::from_secs(2 * monochromatic_waiting_in_tests::A_HANG.as_secs());
 
 /// What the test and the reading thread share about a hung file.
 #[derive(Default)]
@@ -94,6 +99,8 @@ pub(crate) struct State {
     bell: Condvar,
     /// How many reads reached the drive.
     arrivals: Mutex<usize>,
+    /// How many reads wait in the drive now.
+    waiting: Mutex<usize>,
     /// Offset from which reads hang.
     hang_from: u64,
 }
@@ -145,6 +152,11 @@ impl HungFileRead {
     pub(crate) fn arrivals(&self) -> usize {
         return *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.state.arrivals);
     }
+
+    /// How many reads the drive still holds closed.
+    pub(crate) fn waiting(&self) -> usize {
+        return *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.state.waiting);
+    }
 }
 
 /// A test that ends releases its reads.
@@ -170,11 +182,14 @@ pub(crate) fn state_of(path: &Path) -> Option<Arc<State>> {
 impl State {
     /// Count one arrival and wait until the test releases the file.
     fn wait_for_the_read(&self) {
+        *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.waiting) += 1;
         *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.arrivals) += 1;
         let released = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.released);
-        let _waited = self
+        let waited = self
             .bell
             .wait_timeout_while(released, LONGEST_HANG, |done| return !*done);
+        drop(waited);
+        *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.waiting) -= 1;
     }
 }
 

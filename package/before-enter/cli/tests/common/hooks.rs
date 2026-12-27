@@ -316,6 +316,19 @@ use portable_pty::native_pty_system;
 /// The prompt marker every test shell prints.
 const PROMPT: &str = "P> ";
 
+/// The mark a shell prints before a fresh prompt or after a finished command.
+const PROMPT_READY: &str = "\x1b]99;ready\x07";
+
+/// The last row of the question a rule asks about a held line.
+const QUESTION_ROW: &str = "Esc/Ctrl+C drop";
+
+/// How long a typed line that shows neither mark nor question stays quiet.
+/// Why:
+/// A line the hook drops,
+/// edits or leaves unfinished shows neither,
+/// and one second is enough for a slow shell to have answered.
+const TYPED_LINE_QUIET: Duration = Duration::from_secs(1);
+
 /// The terminal questions fish asks at startup and on each prompt.
 const QUERIES: [(&[u8], &[u8]); 7] = [
     (b"\x1b]11;?\x1b\\", b"\x1b]11;rgb:0000/0000/0000\x1b\\"),
@@ -589,10 +602,22 @@ impl Session {
                 home.join("config").join("fish").join("config.fish"),
             ),
         };
+        // The mark tells the test driver that the shell finished a command or drew a fresh prompt.
+        let mark_lines: &str = match shell {
+            Shell::Bash => {
+                "__test_mark_prompt() { printf '\\033]99;ready\\007'; }\nif [[ ${PROMPT_COMMAND[*]-} != *__test_mark_prompt* ]]; then\n  if [[ $(declare -p PROMPT_COMMAND 2> /dev/null) == 'declare -a'* ]]; then\n    PROMPT_COMMAND+=(__test_mark_prompt)\n  else\n    PROMPT_COMMAND=\"${PROMPT_COMMAND:+$PROMPT_COMMAND$'\\n'}__test_mark_prompt\"\n  fi\nfi\n"
+            }
+            Shell::Zsh => {
+                "__test_mark_prompt() { print -rn -- $'\\e]99;ready\\a'; }\nprecmd_functions+=(__test_mark_prompt)\n"
+            }
+            Shell::Fish => {
+                "function __test_mark_prompt --on-event fish_postexec\n  printf '\\e]99;ready\\a'\nend\n"
+            }
+        };
         // The hook comes last,
         // as the README tells a person to do it.
         let text: String = format!(
-            "{first_lines}{}\n{}\n",
+            "{first_lines}{}\n{}\n{mark_lines}",
             extra_lines.join("\n"),
             hook_line(shell)
         );
@@ -815,14 +840,40 @@ impl Session {
     }
 
     /// What:
-    /// Types one line and presses Enter.
+    /// Types one line and presses Enter,
+    /// and waits until the shell has finished the line.
+    /// Why:
+    /// The next prompt's mark or the question about a held line shows that the shell is done.
     pub fn type_line(
         &mut self,
         line: &str,
     ) {
+        let offset: usize = self.raw.len();
         // Enter sends this byte and not a line end.
         self.write_text(&format!("{line}\r"));
-        self.wait_quiet(Duration::from_millis(250));
+        self.wait_for_line_done(offset);
+    }
+
+    /// What:
+    /// Waits until a typed line's mark or question shows after an offset.
+    /// Why:
+    /// A dropped,
+    /// edited or unfinished line shows neither,
+    /// so a second of quiet must end the wait for it.
+    fn wait_for_line_done(
+        &mut self,
+        offset: usize,
+    ) {
+        loop {
+            let start: usize = offset.min(self.raw.len());
+            let text: String = String::from_utf8_lossy(&self.raw[start..]).to_string();
+            if text.contains(PROMPT_READY) || text.contains(QUESTION_ROW) {
+                return;
+            }
+            if !self.poll_once(TYPED_LINE_QUIET) {
+                return;
+            }
+        }
     }
 
     /// What:

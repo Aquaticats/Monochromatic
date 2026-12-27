@@ -14,7 +14,7 @@ use std::time::Duration;
 const PARKED_WATCH: Duration = Duration::from_millis(150);
 
 /// How long a worker that must wake is waited for.
-const WAKE_WITHIN: Duration = crate::time_limits_for_tests::A_HANG;
+const WAKE_WITHIN: Duration = monochromatic_waiting_in_tests::A_HANG;
 
 /// What:
 /// `park_worker` starts a thread that asks the gate for admission once and reports the answer.

@@ -185,8 +185,8 @@ fn notification_actions_follow_the_pause_state() {
 use std::sync::mpsc;
 use std::time::Duration;
 
-use crate::linux::dbus_step_bound::METHOD_TIMEOUT;
 use crate::linux::recording_server::PrivateBus;
+use monochromatic_waiting_in_tests::A_HANG;
 
 // What: the fallback notification opens, is replaced in place and is closed over a real private bus.
 // Why: these are the zbus 6 calls (`Proxy::new`, `call`, `DBusProxy`) the indicator makes, run through `block_on`;
@@ -195,7 +195,7 @@ use crate::linux::recording_server::PrivateBus;
 fn a_notification_opens_and_is_replaced_over_a_private_bus() {
     let bus = PrivateBus::start();
     let (service, calls) = bus.serve_notifications(Duration::ZERO);
-    let client = bus.connect(METHOD_TIMEOUT).expect("the client connects");
+    let client = bus.connect(A_HANG).expect("the client connects");
     let mut server = ServerAnswer::default();
     let mut open =
         FdoNotification::open(&client, &look(), &view(10, "1 of 10", false), &mut server)
@@ -222,7 +222,7 @@ fn a_notification_opens_and_is_replaced_over_a_private_bus() {
 fn a_listener_forwards_an_action_signal_from_a_private_bus() {
     let bus = PrivateBus::start();
     let (service, _calls) = bus.serve_notifications(Duration::ZERO);
-    let client = bus.connect(METHOD_TIMEOUT).expect("the client connects");
+    let client = bus.connect(A_HANG).expect("the client connects");
     let (sender, receiver) = mpsc::channel();
     let handle = spawn_listener(&client, Backend::Notification, move |signal| {
         return sender.send(signal).is_ok();
@@ -246,7 +246,7 @@ fn a_listener_forwards_an_action_signal_from_a_private_bus() {
     ))
     .expect("the signal is sent");
     let received = receiver
-        .recv_timeout(METHOD_TIMEOUT)
+        .recv_timeout(A_HANG)
         .expect("the listener forwards the signal");
     let owner = service
         .unique_name()
@@ -284,7 +284,7 @@ fn the_indicator_falls_back_to_a_notification_reads_its_own_button_and_closes() 
         Box::new(move || {
             return crate::linux::dbus_step_bound::connect(
                 zbus::connection::Builder::address(address.as_str()),
-                METHOD_TIMEOUT,
+                A_HANG,
             );
         }),
         move |signal| return sender.send(signal).is_ok(),
@@ -305,7 +305,7 @@ fn the_indicator_falls_back_to_a_notification_reads_its_own_button_and_closes() 
     ))
     .expect("the press is sent");
     let signal = receiver
-        .recv_timeout(METHOD_TIMEOUT)
+        .recv_timeout(A_HANG)
         .expect("the press is forwarded");
     assert_eq!(shown.read(&signal), Some(ProgressAction::PauseAsked));
     shown.close(&ProgressEnd::Finished).expect("it closes");
@@ -328,7 +328,7 @@ fn indicator_on(bus: &PrivateBus) -> (ProgressNotification, mpsc::Receiver<Progr
         Box::new(move || {
             return crate::linux::dbus_step_bound::connect(
                 zbus::connection::Builder::address(address.as_str()),
-                METHOD_TIMEOUT,
+                A_HANG,
             );
         }),
         move |signal| return sender.send(signal).is_ok(),
@@ -361,7 +361,7 @@ fn a_dismissal_an_update_overtook_is_read_and_the_new_notification_is_taken_away
     ))
     .expect("the dismissal is sent");
     let signal = receiver
-        .recv_timeout(METHOD_TIMEOUT)
+        .recv_timeout(A_HANG)
         .expect("the dismissal is forwarded");
     assert_eq!(shown.read(&signal), Some(ProgressAction::Dismissed));
     assert_eq!(
@@ -390,7 +390,7 @@ fn a_dismissal_takes_away_what_an_update_may_have_shown_again() {
     ))
     .expect("the dismissal is sent");
     let signal = receiver
-        .recv_timeout(METHOD_TIMEOUT)
+        .recv_timeout(A_HANG)
         .expect("the dismissal is forwarded");
     assert_eq!(shown.read(&signal), Some(ProgressAction::Dismissed));
     assert_eq!(*closed.lock().expect("not poisoned"), vec![1]);
@@ -405,7 +405,7 @@ fn a_bus_with_no_notification_service_fails_the_open_and_is_not_tried_again() {
         Box::new(move || {
             return crate::linux::dbus_step_bound::connect(
                 zbus::connection::Builder::address(address.as_str()),
-                METHOD_TIMEOUT,
+                A_HANG,
             );
         }),
         |_signal| return true,

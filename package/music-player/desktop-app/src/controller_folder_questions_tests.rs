@@ -11,22 +11,15 @@ use crate::command::Command;
 use crate::engine::Engine;
 use crate::folder_question::hung_drive::HungDrive;
 use crate::peakcache::CacheHandle;
-use crate::refresh_test_support::{
-    HANG_LIMIT,
-    TempTree,
-};
+use crate::refresh_test_support::TempTree;
 use monochromatic_debounced_folder_watch::DirtyPaths;
+use monochromatic_waiting_in_tests::A_HANG;
 use std::path::Path;
 use std::sync::Mutex;
 use std::time::{
     Duration,
     Instant,
 };
-
-/// Longest a command may take while the drive is silent;
-/// well below the stand-in's longest hang,
-/// so a command that waits for the drive fails here.
-const PROMPT: Duration = Duration::from_secs(5);
 
 /// The names the rig's folder starts with.
 const NAMES: [&str; 3] = ["a1.flac", "a2.flac", "a3.flac"];
@@ -109,23 +102,32 @@ impl Rig {
         return self.controller.queue.current_path().cloned();
     }
 
-    /// Send a command and require that it did not wait for the drive.
+    /// Send a command.
     fn send(
         &mut self,
         command: Command,
     ) {
-        let started = Instant::now();
         self.controller.handle_command(command);
-        assert!(started.elapsed() < PROMPT, "a command waited for the drive");
     }
 
-    /// Poll until `drive` has been asked `count` times.
+    /// Send a command and require that the drive still holds its question when the command returns.
+    /// A command that waited for the drive would come back after the stand-in had let the question go.
+    fn send_while_the_drive_waits(
+        &mut self,
+        command: Command,
+        drive: &HungDrive,
+    ) {
+        self.controller.handle_command(command);
+        self.wait_for_arrivals(drive, 1);
+    }
+
+    /// Poll until `drive` has been asked `count` times and still holds the question closed.
     fn wait_for_arrivals(
         &mut self,
         drive: &HungDrive,
         count: usize,
     ) {
-        let deadline = Instant::now() + PROMPT;
+        let deadline = Instant::now() + A_HANG;
         while drive.arrivals() < count {
             assert!(
                 Instant::now() < deadline,
@@ -133,11 +135,15 @@ impl Rig {
             );
             std::thread::sleep(Duration::from_millis(1));
         }
+        assert!(
+            drive.waiting() >= 1,
+            "the drive had already let the question go"
+        );
     }
 
     /// Apply answers until nothing is out or waiting.
     fn finish(&mut self) {
-        let deadline = Instant::now() + PROMPT;
+        let deadline = Instant::now() + A_HANG;
         while self.controller.folder_questions.in_flight.is_some() {
             assert!(Instant::now() < deadline, "the answer did not come");
             self.controller.poll_folder_answers();
@@ -160,7 +166,7 @@ impl Rig {
     fn finish_opening_measurements(&mut self) {
         // The test runs no sound loop, so the heard-first guard the opening raised would keep the sweep asleep.
         self.controller.heard_until_sound = None;
-        let deadline = Instant::now() + HANG_LIMIT;
+        let deadline = Instant::now() + A_HANG;
         loop {
             self.controller.poll_pending_peak();
             let measured: usize = self
@@ -199,19 +205,18 @@ fn transport_goes_on_while(
     let mut rig = Rig::new(tag);
     let drive = HungDrive::hang(&rig.tree.root);
     put(&rig.tree.path("a4.flac"));
-    rig.send(ask(&rig.tree.path("a4.flac")));
-    rig.wait_for_arrivals(&drive, 1);
-    rig.send(Command::Next);
+    rig.send_while_the_drive_waits(ask(&rig.tree.path("a4.flac")), &drive);
+    rig.send_while_the_drive_waits(Command::Next, &drive);
     assert_eq!(
         rig.selected(),
         Some(rig.tree.path("a2.flac")),
         "skipped while waiting"
     );
-    rig.send(Command::Pause);
+    rig.send_while_the_drive_waits(Command::Pause, &drive);
     assert!(!rig.controller.audio.is_playing());
-    rig.send(Command::Play);
+    rig.send_while_the_drive_waits(Command::Play, &drive);
     assert!(rig.controller.audio.is_playing());
-    rig.send(Command::SelectIndex(2));
+    rig.send_while_the_drive_waits(Command::SelectIndex(2), &drive);
     assert_eq!(
         rig.names(),
         NAMES,
@@ -281,13 +286,15 @@ fn another_folder_opens_while(
     put(&other.path("z.flac"));
     let drive = HungDrive::hang(&rig.tree.root);
     put(&rig.tree.path("a4.flac"));
-    rig.send(ask(&rig.tree.path("a4.flac")));
-    rig.wait_for_arrivals(&drive, 1);
-    rig.send(Command::OpenRoot {
-        root: other.root.clone(),
-        select: None,
-        play: true,
-    });
+    rig.send_while_the_drive_waits(ask(&rig.tree.path("a4.flac")), &drive);
+    rig.send_while_the_drive_waits(
+        Command::OpenRoot {
+            root: other.root.clone(),
+            select: None,
+            play: true,
+        },
+        &drive,
+    );
     assert_eq!(rig.names(), ["z.flac"]);
     drive.release();
     std::thread::sleep(Duration::from_millis(200));
@@ -314,14 +321,14 @@ fn another_folder_opens_while_a_refresh_waits_and_the_late_answer_changes_nothin
 fn a_hung_drive_holds_one_thread_however_often_the_watcher_reports() {
     let mut rig = Rig::new("hung-pile");
     let drive = HungDrive::hang(&rig.tree.root);
-    rig.send(named(rig.tree.path("a1.flac")));
-    rig.wait_for_arrivals(&drive, 1);
+    rig.send_while_the_drive_waits(named(rig.tree.path("a1.flac")), &drive);
     for index in 0..50 {
         let added = rig.tree.path(&format!("a9-{index:02}.flac"));
         put(&added);
-        rig.send(named(added));
-        rig.send(Command::Rescan);
+        rig.send_while_the_drive_waits(named(added), &drive);
+        rig.send_while_the_drive_waits(Command::Rescan, &drive);
     }
+    // A short check that nothing is asked again while the one question is out.
     std::thread::sleep(Duration::from_millis(200));
     assert_eq!(drive.arrivals(), 1, "one question is out");
     drive.release();
@@ -339,8 +346,7 @@ fn a_list_that_changed_while_paths_were_planned_is_planned_again() {
     let mut rig = Rig::new("hung-replan");
     let drive = HungDrive::hang(&rig.tree.root);
     put(&rig.tree.path("a4.flac"));
-    rig.send(named(rig.tree.path("a4.flac")));
-    rig.wait_for_arrivals(&drive, 1);
+    rig.send_while_the_drive_waits(named(rig.tree.path("a4.flac")), &drive);
     // Another source of the list, as a start's look is, takes a track out of it meanwhile.
     let shorter = vec![rig.tree.path("a1.flac"), rig.tree.path("a3.flac")];
     rig.controller.queue.set_tracks(shorter);
@@ -363,7 +369,7 @@ fn a_playing_track_removed_is_told_when_the_late_answer_comes() {
     let mut rig = Rig::new("hung-removed");
     let drive = HungDrive::hang(&rig.tree.root);
     std::fs::remove_file(rig.tree.path("a1.flac")).expect("removed");
-    rig.send(named(rig.tree.path("a1.flac")));
+    rig.send_while_the_drive_waits(named(rig.tree.path("a1.flac")), &drive);
     assert!(
         rig.controller.audio.is_playing(),
         "the loaded audio goes on until the drive answered"
@@ -381,15 +387,18 @@ fn a_plain_open_waits_for_the_drive_while_the_old_folder_plays() {
     let other = TempTree::new("hung-open-other");
     put(&other.path("z.flac"));
     let drive = HungDrive::hang(&other.root);
-    rig.send(Command::OpenRoot {
-        root: other.root.clone(),
-        select: None,
-        play: false,
-    });
-    rig.send(Command::Next);
+    rig.send_while_the_drive_waits(
+        Command::OpenRoot {
+            root: other.root.clone(),
+            select: None,
+            play: false,
+        },
+        &drive,
+    );
+    rig.send_while_the_drive_waits(Command::Next, &drive);
     assert_eq!(rig.selected(), Some(rig.tree.path("a2.flac")));
-    rig.send(Command::Pause);
-    rig.send(named(other.path("z.flac")));
+    rig.send_while_the_drive_waits(Command::Pause, &drive);
+    rig.send_while_the_drive_waits(named(other.path("z.flac")), &drive);
     drive.release();
     rig.finish();
     assert_eq!(rig.names(), ["z.flac"]);
@@ -402,18 +411,21 @@ fn a_row_chosen_among_a_plain_opens_batches_is_chosen_in_the_new_list() {
     put(&other.path("y.flac"));
     put(&other.path("z.flac"));
     let drive = HungDrive::hang(&other.root);
-    rig.send(Command::OpenRoot {
-        root: other.root.clone(),
-        select: None,
-        play: false,
-    });
+    rig.send_while_the_drive_waits(
+        Command::OpenRoot {
+            root: other.root.clone(),
+            select: None,
+            play: false,
+        },
+        &drive,
+    );
     rig.controller.apply_folder_answer(Answer::Batch {
         first_index: 0,
         names: vec!["y.flac".to_string(), "z.flac".to_string()],
         paths: vec![other.path("y.flac"), other.path("z.flac")],
         walk_waits: false,
     });
-    rig.send(Command::SelectIndex(1));
+    rig.send_while_the_drive_waits(Command::SelectIndex(1), &drive);
     assert_eq!(
         rig.selected(),
         Some(other.path("z.flac")),
@@ -468,7 +480,7 @@ fn the_engine_answers_and_quits_while_a_rescan_and_a_refresh_wait() {
             ));
         },
     );
-    let _drive = HungDrive::hang(&tree.root);
+    let drive = HungDrive::hang(&tree.root);
     engine.send(Command::OpenRoot {
         root: tree.root.clone(),
         select: None,
@@ -479,7 +491,7 @@ fn the_engine_answers_and_quits_while_a_rescan_and_a_refresh_wait() {
     engine.send(Command::SetPlaybackMode(
         crate::command::PlaybackMode::Repeat,
     ));
-    let deadline = Instant::now() + PROMPT;
+    let deadline = Instant::now() + A_HANG;
     loop {
         match updates.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
             Ok(Update::PlaybackMode(_)) => break,
@@ -487,23 +499,29 @@ fn the_engine_answers_and_quits_while_a_rescan_and_a_refresh_wait() {
             Err(error) => panic!("the engine did not answer while the drive hung: {error}"),
         }
     }
-    let started = Instant::now();
+    let asked_end = Instant::now() + A_HANG;
+    while drive.arrivals() == 0 {
+        assert!(Instant::now() < asked_end, "the drive was not asked");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert!(
+        drive.waiting() >= 1,
+        "the drive had already let the question go"
+    );
     drop(engine);
-    assert!(started.elapsed() < PROMPT, "quitting waited for the drive");
+    assert!(
+        drive.waiting() >= 1,
+        "quitting waited for the drive to answer"
+    );
 }
 
 #[test]
 fn a_refresh_sweep_reads_the_listings_off_the_controllers_thread() {
     let mut rig = Rig::new("hung-listings");
     let drive = HungDrive::hang(&rig.tree.root);
-    let started = Instant::now();
     rig.controller
         .request_refresh(crate::refresh_coalescer::Work::Everything);
-    assert!(
-        started.elapsed() < PROMPT,
-        "starting a sweep waited for the drive"
-    );
-    let deadline = Instant::now() + PROMPT;
+    let deadline = Instant::now() + A_HANG;
     while drive.listing_reads() == 0 {
         assert!(
             Instant::now() < deadline,
@@ -511,6 +529,10 @@ fn a_refresh_sweep_reads_the_listings_off_the_controllers_thread() {
         );
         std::thread::sleep(Duration::from_millis(1));
     }
+    assert!(
+        drive.waiting() >= 1,
+        "starting a sweep waited for the drive to answer"
+    );
     rig.send(Command::Pause);
     assert!(!rig.controller.audio.is_playing());
 }
@@ -555,7 +577,7 @@ fn a_file_replaced_while_it_was_measured_carries_no_version() {
         Arc::new(AtomicBool::new(false)),
         Some(replace),
     );
-    let deadline = Instant::now() + PROMPT;
+    let deadline = Instant::now() + A_HANG;
     loop {
         match pending.try_result() {
             crate::peak_swap::PendingPeakStatus::Ready(result) => {
@@ -579,14 +601,16 @@ fn a_restored_folder_drops_the_question_about_the_one_before() {
     let other = TempTree::new("hung-restore-switch-other");
     put(&other.path("z.flac"));
     let drive = HungDrive::hang(&rig.tree.root);
-    rig.send(Command::Rescan);
-    rig.wait_for_arrivals(&drive, 1);
-    rig.send(Command::Restore {
-        root: other.root.clone(),
-        selected: None,
-        position: 0.0,
-        playback_mode: crate::command::PlaybackMode::InOrder,
-    });
+    rig.send_while_the_drive_waits(Command::Rescan, &drive);
+    rig.send_while_the_drive_waits(
+        Command::Restore {
+            root: other.root.clone(),
+            selected: None,
+            position: 0.0,
+            playback_mode: crate::command::PlaybackMode::InOrder,
+        },
+        &drive,
+    );
     drive.release();
     std::thread::sleep(Duration::from_millis(200));
     assert!(
@@ -635,8 +659,7 @@ fn a_walk_is_used_although_the_list_changed_meanwhile() {
         .collect();
     for (round, gone) in NAMES.into_iter().enumerate() {
         let drive = HungDrive::hang(&rig.tree.root);
-        rig.send(Command::Rescan);
-        rig.wait_for_arrivals(&drive, 1);
+        rig.send_while_the_drive_waits(Command::Rescan, &drive);
         let seen_by_both = format!("b{round}.flac");
         let seen_by_the_walk = format!("c{round}.flac");
         put(&rig.tree.path(&seen_by_both));
@@ -683,25 +706,55 @@ fn many_unreadable_files_are_sorted_out_away_from_the_controller_and_told_once()
             })
             .collect::<Vec<usize>>();
     };
-    for _time in 0..2 {
-        let _ = crate::walked::taken();
-        rig.send(Command::SweepReport(
-            crate::sweep_report::SweepReport::Unreadable {
-                generation: rig.controller.analysis_generation,
-                versions: vec![None; files.len()],
-                files: files.clone(),
-            },
-        ));
-        assert_eq!(
-            crate::walked::taken(),
-            0,
-            "the controller went through the files"
-        );
-        std::thread::sleep(Duration::from_millis(500));
-        let back = std::mem::take(&mut *reports.lock().expect("reports"));
-        for report in back {
-            rig.send(Command::SweepReport(report));
+    let _ = crate::walked::taken();
+    rig.send(Command::SweepReport(
+        crate::sweep_report::SweepReport::Unreadable {
+            generation: rig.controller.analysis_generation,
+            versions: vec![None; files.len()],
+            files: files.clone(),
+        },
+    ));
+    assert_eq!(
+        crate::walked::taken(),
+        0,
+        "the controller went through the files"
+    );
+    // The report of the many files is sorted out on another thread and comes back through the sink.
+    let sort_end = Instant::now() + A_HANG;
+    let back = loop {
+        let taken = std::mem::take(&mut *reports.lock().expect("reports"));
+        if !taken.is_empty() {
+            break taken;
         }
+        assert!(
+            Instant::now() < sort_end,
+            "the sorted-out report did not come back"
+        );
+        std::thread::sleep(Duration::from_millis(1));
+    };
+    assert_eq!(back.len(), 1, "one report names every file");
+    for report in back {
+        rig.send(Command::SweepReport(report));
+    }
+    // The same files reported again are not told a second time.
+    rig.send(Command::SweepReport(
+        crate::sweep_report::SweepReport::Unreadable {
+            generation: rig.controller.analysis_generation,
+            versions: vec![None; files.len()],
+            files: files.clone(),
+        },
+    ));
+    assert_eq!(
+        crate::walked::taken(),
+        0,
+        "the controller went through the files again"
+    );
+    // A short wait for what must not come:
+    // whatever the second report brings back is applied, and it tells nobody anything.
+    std::thread::sleep(Duration::from_millis(500));
+    let back_again = std::mem::take(&mut *reports.lock().expect("reports"));
+    for report in back_again {
+        rig.send(Command::SweepReport(report));
     }
     assert_eq!(told(&rig), [files.len()]);
 }
@@ -849,7 +902,7 @@ fn unreadable_files_sorted_out_after_the_folder_went_away_are_forgotten_and_not_
             files: vec![file],
         },
     ));
-    let deadline = Instant::now() + PROMPT;
+    let deadline = Instant::now() + A_HANG;
     while !rig
         .controller
         .reported_unplayable

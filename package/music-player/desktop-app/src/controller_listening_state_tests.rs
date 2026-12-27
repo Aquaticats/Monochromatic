@@ -13,10 +13,8 @@ use crate::music_folder_library_service::{
     OpenRequest,
 };
 use crate::peakcache::CacheHandle;
-use crate::refresh_test_support::{
-    HANG_LIMIT,
-    TempTree,
-};
+use crate::refresh_test_support::TempTree;
+use monochromatic_waiting_in_tests::A_HANG;
 use std::path::{
     Path,
     PathBuf,
@@ -68,7 +66,7 @@ fn observe(
 }
 
 fn wait_event(library: &MusicFolderLibrary) -> MusicFolderEvent {
-    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     loop {
         // The answer a folder without a cache sends before it is ready is passed over.
         if let Some(event) = library
@@ -160,7 +158,7 @@ fn wait_until(
     mut condition: impl FnMut(&Controller) -> bool,
     what: &str,
 ) {
-    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     loop {
         controller.poll_music_folder_events();
         if condition(controller) {
@@ -185,7 +183,7 @@ fn wait_writes(
     expected: usize,
     what: &str,
 ) {
-    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while writes.load(Ordering::SeqCst) < expected {
         controller.poll_music_folder_events();
         assert!(
@@ -690,7 +688,7 @@ fn a_folder_that_cannot_be_written_keeps_the_sealed_state_in_the_session_and_mov
     );
     fail.store(false, Ordering::SeqCst);
     controller.handle_command(Command::WindowLostFront);
-    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     let mut moved = false;
     while Instant::now() < deadline {
         controller.poll_music_folder_events();
@@ -866,7 +864,7 @@ fn a_newer_format_or_damaged_start_is_left_alone_and_the_session_fallback_counts
         controller.listening_test_now_ns = Some(START_NS);
         controller.handle_command(Command::Play);
         controller.handle_command(Command::Pause);
-        let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+        let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
         let mut new_file = false;
         while Instant::now() < deadline {
             controller.poll_music_folder_events();
@@ -929,7 +927,7 @@ fn a_clock_set_back_still_ranks_the_newer_write_later() {
     let cache_folder = root.join(crate::music_folder_cache::CACHE_FOLDER_NAME);
     // The folder's library writes on a thread of its own, and a busy machine may take a while,
     // so the test looks until the newer write is there instead of waiting a fixed time.
-    let deadline = std::time::Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     let mut times: Vec<i128> = Vec::new();
     while times.len() < 2 || times.last().copied() <= Some(i128::from(1_000_000_000)) {
         assert!(
@@ -1092,7 +1090,7 @@ fn a_kill_right_after_a_track_change_keeps_the_last_state() {
     let cache_folder = marker
         .join("library")
         .join(crate::music_folder_cache::CACHE_FOLDER_NAME);
-    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     let mut saw = false;
     while Instant::now() < deadline {
         if std::fs::read_dir(&cache_folder)
@@ -1384,7 +1382,7 @@ fn a_hash_place_in_the_session_comes_back_without_a_keyring_or_folder_cache() {
 fn holding_hooks(held: &Arc<AtomicBool>) -> DesktopTestHooks {
     let (at_append, at_new_file) = (Arc::clone(held), Arc::clone(held));
     let wait = |holding: &AtomicBool, path: &Path| {
-        let deadline = Instant::now() + HANG_LIMIT;
+        let deadline = Instant::now() + A_HANG;
         while path.to_string_lossy().contains("listening")
             && holding.load(Ordering::SeqCst)
             && Instant::now() < deadline

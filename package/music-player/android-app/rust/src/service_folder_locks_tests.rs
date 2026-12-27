@@ -728,7 +728,7 @@ fn two_folders_of_the_same_name_queued_together_are_both_tried() {
     assert!(!service.report_folder_locks(folder.clone(), rows.clone()));
     assert!(!service.report_folder_locks(folder, stale));
     drop(release);
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    let deadline = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while !service.is_cache_open() && std::time::Instant::now() < deadline {
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
@@ -833,10 +833,22 @@ fn the_end_of_a_walk_waits_for_the_folders_it_reported() {
                 scope.spawn(|| {
                     return service.register_view(index_view(UNIT, &all_rows, false));
                 });
-                std::thread::sleep(std::time::Duration::from_millis(100));
             } else {
                 service.walk_ended(UNIT.to_owned());
             }
+            let deadline = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
+            while service.queued_reads_for_test() == 0 {
+                assert!(
+                    std::time::Instant::now() < deadline,
+                    "the walk end or registration reached the actor queue"
+                );
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+            assert_eq!(
+                service.queued_reads_for_test(),
+                1,
+                "one walk end or registration waits behind the reported folders"
+            );
             drop(release);
         });
         assert_eq!(

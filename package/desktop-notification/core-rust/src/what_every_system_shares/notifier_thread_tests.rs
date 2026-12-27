@@ -1,13 +1,11 @@
 //! Tests of `notifier_thread.rs`.
 
 use std::sync::mpsc;
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Instant;
 
 use super::*;
 use crate::what_every_system_shares::joining_no_longer_than::NOTIFIER_END_WAIT;
+use monochromatic_waiting_in_tests::A_HANG;
 
 #[test]
 fn a_shutdown_delivers_what_was_sent_and_the_stop_message() {
@@ -29,10 +27,21 @@ fn a_shutdown_delivers_what_was_sent_and_the_stop_message() {
 fn a_shutdown_leaves_a_stuck_thread_after_the_stated_time() {
     let (release, held) = mpsc::channel::<()>();
     let thread = NotifierThread::<u8>::spawn("test-stuck", move |_receiver| {
-        let _ = held.recv_timeout(Duration::from_secs(20));
+        let _ = held.recv();
     });
-    let started = Instant::now();
-    thread.shutdown(0);
-    assert!(started.elapsed() < NOTIFIER_END_WAIT + Duration::from_secs(5));
+    let (ended_sender, ended) = mpsc::channel();
+    let handle = std::thread::spawn(move || {
+        let started = Instant::now();
+        thread.shutdown(0);
+        let _ = ended_sender.send(started.elapsed());
+    });
+    let elapsed = ended
+        .recv_timeout(A_HANG)
+        .expect("shutdown ends while the stuck thread keeps waiting");
+    handle.join().expect("the shutdown's thread ends");
+    assert!(
+        elapsed >= NOTIFIER_END_WAIT,
+        "shutdown left the thread before the stated time"
+    );
     let _ = release.send(());
 }

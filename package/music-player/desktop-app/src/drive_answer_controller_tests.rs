@@ -191,7 +191,7 @@ fn an_opened_folder_that_is_gone_takes_nothing_off_and_is_taken_up_when_back() {
         rig.controller
             .wait_for_the_folder_again(rig.tree.path("library"));
     }
-    let deadline = std::time::Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while rig.controller.folder_wait.is_some() {
         assert!(
             std::time::Instant::now() < deadline,
@@ -311,7 +311,7 @@ fn a_report_of_a_file_whose_opening_never_returns_does_not_hold_the_controller()
         controller.report_unplayable_versions(vec![(pipe, Some(1))]);
         done.send(()).ok();
     });
-    let waited = finished.recv_timeout(std::time::Duration::from_secs(10));
+    let waited = finished.recv_timeout(monochromatic_waiting_in_tests::A_HANG);
     assert!(waited.is_ok(), "the report held the controller's thread");
 }
 
@@ -475,7 +475,7 @@ fn a_restore_lists_the_silent_saved_track_without_the_controller_preparing_the_l
         0.0,
         crate::command::PlaybackMode::InOrder,
     );
-    let deadline = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let deadline = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while rig.controller.restore_run.is_some() {
         assert!(
             std::time::Instant::now() < deadline,

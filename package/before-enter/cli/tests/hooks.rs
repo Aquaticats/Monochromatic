@@ -265,6 +265,37 @@ fn wait_for_lines(
     }
 }
 
+/// What:
+/// How long a shell function takes before it writes its file.
+/// Why:
+/// Longer than the 250 ms of quiet the driver once waited,
+/// so only the prompt's return shows that the line ran.
+const LATE_ANSWER: Duration = Duration::from_millis(500);
+
+/// A slow line is waited for until the shell has run it.
+#[test]
+fn a_line_that_answers_late_is_waited_for() {
+    for shell in installed_shells("a_line_that_answers_late_is_waited_for") {
+        let extra: Vec<String> = vec![function_line(
+            shell,
+            "late",
+            &format!(
+                "sleep {}; printf 'ran\\n' >> \"$HOME/late.log\"",
+                LATE_ANSWER.as_secs_f64()
+            ),
+        )];
+        let mut session = Session::start(shell, &[], &extra);
+        let log: PathBuf = session.home().join("late.log");
+        session.type_line("late");
+        assert_eq!(
+            file_text(&log),
+            "ran\n",
+            "shell {shell:?} did not wait for the late line: {}",
+            session.output()
+        );
+    }
+}
+
 /// The hook puts a step between Enter and the command,
 /// and that step must neither swallow a line nor run it again.
 #[test]

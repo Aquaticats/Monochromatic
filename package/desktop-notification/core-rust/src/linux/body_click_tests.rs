@@ -7,10 +7,7 @@
 use std::sync::mpsc;
 use std::time::Duration;
 
-use crate::linux::dbus_step_bound::{
-    METHOD_TIMEOUT,
-    step,
-};
+use crate::linux::dbus_step_bound::step;
 use crate::linux::freedesktop::{
     NOTIFICATIONS_INTERFACE,
     NOTIFICATIONS_PATH,
@@ -35,6 +32,7 @@ use crate::what_every_system_shares::progress_view::{
     ProgressLook,
     ProgressView,
 };
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// The app of these tests.
 fn identity() -> AppIdentity {
@@ -56,7 +54,7 @@ fn poster(bus: &PrivateBus) -> Poster {
         Box::new(move || {
             return crate::linux::dbus_step_bound::connect(
                 zbus::connection::Builder::address(address.as_str()),
-                METHOD_TIMEOUT,
+                A_HANG,
             );
         }),
     );
@@ -110,9 +108,7 @@ fn a_click_on_a_notification_without_buttons_is_heard() {
         vec!["default", "Open"]
     );
     invoke(&service, shown.id(), "default");
-    clicks
-        .recv_timeout(METHOD_TIMEOUT)
-        .expect("the click is heard");
+    clicks.recv_timeout(A_HANG).expect("the click is heard");
 }
 
 /// A click on the body presses no button,
@@ -139,9 +135,7 @@ fn a_click_on_the_body_presses_no_button() {
         )
         .expect("posted");
     invoke(&service, shown.id(), "default");
-    clicks
-        .recv_timeout(METHOD_TIMEOUT)
-        .expect("the click is heard");
+    clicks.recv_timeout(A_HANG).expect("the click is heard");
     assert!(presses.try_recv().is_err(), "the click pressed no button");
 }
 
@@ -172,7 +166,7 @@ fn indicator(
         Box::new(move || {
             return crate::linux::dbus_step_bound::connect(
                 zbus::connection::Builder::address(address.as_str()),
-                METHOD_TIMEOUT,
+                A_HANG,
             );
         }),
         move |signal| return sender.send(signal).is_ok(),
@@ -206,13 +200,9 @@ fn a_click_on_the_progress_notification_is_heard_and_pauses_nothing() {
         vec!["pause", "Pause", "default", "Open"]
     );
     invoke(&service, 1, "default");
-    let signal = signals
-        .recv_timeout(METHOD_TIMEOUT)
-        .expect("the signal arrives");
+    let signal = signals.recv_timeout(A_HANG).expect("the signal arrives");
     assert_eq!(shown.read(&signal), None);
-    clicks
-        .recv_timeout(METHOD_TIMEOUT)
-        .expect("the click is heard");
+    clicks.recv_timeout(A_HANG).expect("the click is heard");
 }
 
 /// A failed job is withdrawn and says why in a notification of its own;

@@ -76,19 +76,18 @@ use std::sync::mpsc;
 /// import { Worker } from "node:worker_threads";
 /// ```
 use std::thread;
-/// Import duration and system-time types for timeouts and unique fixture names.
+/// Import system-time types for unique fixture names.
 /// What:
-///     `Duration` is a span of time and `SystemTime`/`UNIX_EPOCH` form wall-clock timestamps.
-///     Siblings are `Instant` for monotonic spans.
+///     `SystemTime`/`UNIX_EPOCH` form wall-clock timestamps;
+///     the waits use `monochromatic_waiting_in_tests::A_HANG`.
 /// Why:
-///     the test bounds channel waits with `Duration` and builds a unique fixture name from wall time.
+///     the test builds a unique fixture name from wall time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Date.now() and setTimeout numbers are the JS analogues.
 /// ```
 use std::time::{
-    Duration,
     SystemTime,
     UNIX_EPOCH,
 };
@@ -670,7 +669,7 @@ fn a_lookup_returns_without_measures_while_the_quiet_keystore_call_is_still_out(
     // startedRx.receiveWithTimeout(2000);
     // ```
     started_rx
-        .recv_timeout(Duration::from_secs(2))
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the lookup reached the held quiet keystore call");
 
     // What:     Wait a short bounded time for the lookup result while the call is still held.
@@ -680,7 +679,7 @@ fn a_lookup_returns_without_measures_while_the_quiet_keystore_call_is_still_out(
     // ```ts
     // const lookupResult = lookupRx.receiveWithTimeout(500);
     // ```
-    let lookup_result = lookup_rx.recv_timeout(Duration::from_millis(500));
+    let lookup_result = lookup_rx.recv_timeout(monochromatic_waiting_in_tests::A_HANG);
     // What:     Read whether the held call is still waiting before releasing it.
     // Why:      The answer must have arrived while the platform call was still out.
     //

@@ -17,8 +17,17 @@ use crate::peakcache::CacheHandle;
 use crate::session::Session;
 /// Import what a look finds.
 use crate::waiting_for_a_folder::Looked;
+/// Import the hang limit a wait for another thread gives up after.
+use monochromatic_waiting_in_tests::A_HANG;
 /// Import the owned path type.
 use std::path::PathBuf;
+/// Import the lock around the gate the default folder's finder waits at.
+use std::sync::Mutex;
+/// Import the flag that says the finder was let go.
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
 /// Import the channel that collects updates.
 use std::sync::mpsc::{
     self,
@@ -118,7 +127,7 @@ fn wait_for(
     updates: &Receiver<Update>,
     wanted: impl Fn(&Update) -> bool,
 ) -> Update {
-    let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     let mut others: Vec<String> = Vec::new();
     loop {
         let left = deadline.saturating_duration_since(Instant::now());
@@ -395,29 +404,52 @@ fn a_named_drive_that_is_gone_is_waited_for_under_its_own_name() {
 fn a_folder_that_does_not_answer_is_said_to_be_not_answering() {
     crate::session::disposable_session_path();
     let (engine, updates) = engine();
+    let (let_go, waited) = mpsc::channel::<()>();
+    *DEFAULT_FOLDER_FINDS_UPON.lock().expect("the gate") = Some(waited);
+    DEFAULT_FOLDER_FIND_RETURNED.store(false, Ordering::Release);
     engine.send(Command::RestoreDefault {
-        find: || {
-            std::thread::sleep(Duration::from_secs(60));
-            return None;
-        },
+        find: a_default_folder_found_never_answers_until_let_go,
         playback_mode: PlaybackMode::InOrder,
     });
     let update = wait_for(&updates, |update| {
         return matches!(update, Update::FolderAway { .. });
     });
-    assert!(matches!(
-        update,
-        Update::FolderAway {
-            answering: false,
-            ..
-        }
-    ));
-    let started = Instant::now();
+    assert!(
+        matches!(
+            update,
+            Update::FolderAway {
+                answering: false,
+                ..
+            }
+        ),
+        "the folder that does not answer was told as answering"
+    );
     engine.quit();
     assert!(
-        started.elapsed() < Duration::from_secs(5),
+        !DEFAULT_FOLDER_FIND_RETURNED.load(Ordering::Acquire),
         "the quit does not wait for the look"
     );
+    drop(let_go);
+    drop(engine);
+}
+
+/// The gate the finder of the system's default folder waits at,
+/// put there by the test of a folder that does not answer.
+static DEFAULT_FOLDER_FINDS_UPON: Mutex<Option<Receiver<()>>> = Mutex::new(None);
+
+/// Whether the finder of the system's default folder has returned,
+/// set once the test lets it go.
+static DEFAULT_FOLDER_FIND_RETURNED: AtomicBool = AtomicBool::new(false);
+
+/// Give the drive's answer only once the test lets it go,
+/// as a drive that does not answer does.
+fn a_default_folder_found_never_answers_until_let_go() -> Option<std::path::PathBuf> {
+    if let Some(waited) = DEFAULT_FOLDER_FINDS_UPON.lock().expect("the gate").take() {
+        // A quit that waits for this look ends at A_HANG instead of hanging the test for ever.
+        let _ = waited.recv_timeout(A_HANG);
+    }
+    DEFAULT_FOLDER_FIND_RETURNED.store(true, Ordering::Release);
+    return None;
 }
 
 #[test]
@@ -597,7 +629,7 @@ fn the_session_takes_the_new_path_before_the_restore_reads_it() {
         CacheHandle::open_degraded(),
     );
     controller.restore_when_there(before_path, 1.0);
-    let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     // The wait is over once the folder was found and its restore began.
     while controller.folder_wait.is_some() {
         assert!(Instant::now() < deadline, "the folder was not found");

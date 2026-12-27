@@ -906,11 +906,13 @@ fn an_equal_text_is_printed_once() {
     let output: Output = fixture.run_report(&[]);
     expect_success(&output);
     let text: String = stdout_text(&output);
-    assert_eq!(
-        text.matches(shared.as_str()).count(),
-        1,
-        "printed again:\n{text}"
-    );
+    // The report cuts a long text,
+    // so the words it surely starts with are looked for.
+    let start: &str = shared
+        .split_once(" sharednote3")
+        .expect("the text holds a fourth word")
+        .0;
+    assert_eq!(text.matches(start).count(), 1, "printed again:\n{text}");
     assert!(
         text.contains("  b.md:1: the same text as a.md:1\n"),
         "{text}"

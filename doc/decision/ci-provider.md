@@ -106,6 +106,21 @@ the plan's first day in use,
 11,476 by push checks that sessions started for their branches,
 and 14,804 by trials and by the music player's runs of a branch.
 A minute of a Mac counts ten times.
+From 20:25 UTC to 02:40 UTC the next day it was 7,392 more,
+without three Windows jobs:
+2,812 by `main`,
+1,586 by branches,
+2,073 by the releases and tests of the source navigator and the music player,
+and 921 by trials.
+Without the trials and the player's branch runs of the first count that is about 21,800 in a day,
+at which the month's units last between eleven and twelve days.
+A unit beyond the plan costs $0.0015
+([Namespace's prices](https://namespace.so/pricing)),
+so a month of such days would cost about $610 more.
+It was a day of many landings,
+and most Rust jobs of its last hours found an empty cache,
+which makes one take 300 units in place of 50;
+the count of 2026-12-28 says what a usual day needs.
 So a trial nobody waits for runs on GitHub's machines,
 and trials on Namespace are few and planned together
 (decided here,

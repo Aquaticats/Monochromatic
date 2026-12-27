@@ -238,7 +238,7 @@ pub fn watch_connection(
             announced.clear();
             prune_missing_pending(&root, &mut pending);
             let blocked = blocked_open_writes(&pending, config_relative.as_deref(), &paths);
-            if !announce_open_writes(&mut sink, &blocked, &mut announced) {
+            if !announce_open_writes(&root, &mut sink, &blocked, &mut announced) {
                 cycle(
                     shared,
                     &mut sink,
@@ -268,7 +268,7 @@ pub fn watch_connection(
             #[cfg(test)]
             crate::test_support::delay_watch_step("after-arming-new");
             let blocked = blocked_open_writes(&pending, config_relative.as_deref(), &paths);
-            if !announce_open_writes(&mut sink, &blocked, &mut announced) {
+            if !announce_open_writes(&root, &mut sink, &blocked, &mut announced) {
                 cycle(
                     shared,
                     &mut sink,
@@ -338,7 +338,7 @@ pub fn watch_connection(
                     }
                     announced.clear();
                     let blocked = blocked_open_writes(&pending, config_relative.as_deref(), &paths);
-                    if !announce_open_writes(&mut sink, &blocked, &mut announced) {
+                    if !announce_open_writes(&root, &mut sink, &blocked, &mut announced) {
                         cycle(
                             shared,
                             &mut sink,
@@ -354,7 +354,7 @@ pub fn watch_connection(
                     // Why: A control closes an open source before the next sync re-registers the dropped directory.
                     #[cfg(test)]
                     {
-                        crate::test_support::reach_watch_gap(&root);
+                        crate::test_support::reach_watch_gap(&root, "after-rescan");
                     }
                     last_wall = SystemTime::now()
                         .duration_since(UNIX_EPOCH)
@@ -369,7 +369,7 @@ pub fn watch_connection(
         let blocked = blocked_open_writes(&pending, config_relative.as_deref(), &paths);
         // A write still open is half a file; wait for its close instead of reading it,
         // and say which path holds the wait.
-        if announce_open_writes(&mut sink, &blocked, &mut announced) {
+        if announce_open_writes(&root, &mut sink, &blocked, &mut announced) {
             continue;
         }
         if changed.is_empty() {
