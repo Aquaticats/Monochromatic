@@ -370,8 +370,7 @@ A ready held next song is checked for a replacement through `drive_call`,
 so a replaced next song is read anew and a hanging drive does not hold the thread.
 Opening a song on a thread of its own would move the whole open,
 install,
-queue cursor and playback state
-off the engine thread,
+queue cursor and playback state off the engine thread,
 with asynchronous answers for every failure and cancellation,
 ordering against later commands,
 and tests for every path that opens a track;
@@ -545,8 +544,7 @@ and `music-player` takes any number of songs and folders there.
   and no folder is invented where the path has none.
 - A path that is not there and a file that is no song are passed over when something else opens.
   When the answered songs make a list,
-  a song whose drive has not answered after a second and a half
-  stays in the list at its named place,
+  a song whose drive has not answered after a second and a half stays in the list at its named place,
   and the first song that answered is selected and sounds meanwhile.
   A path that is not a song is passed over.
 - On Linux every start goes to the player already running on the session bus
@@ -605,8 +603,7 @@ and `music-player` takes any number of songs and folders there.
   listed under "macOS" in the [plan](../design/plan-songs-opened-from-a-file-manager.md#macos).
   After Slint makes its event loop and before the app runs,
   `songs_from_a_later_start::listen_for_files_opened_in_finder` (Written by Claude)
-  adds the method to winit's delegate class through
-  [`opened-files`](../../opened-files/core-rust/README.md#on-macos);
+  adds the method to winit's delegate class through [`opened-files`](../../opened-files/core-rust/README.md#on-macos);
   the method hands the file addresses' path bytes to the same delivery state as on Linux,
   so a song,
   a folder,
@@ -616,8 +613,7 @@ and `music-player` takes any number of songs and folders there.
   the player starts as today and logs one line.
   A trial on a GitHub `macos-15` runner (macOS 15.8.3,
   2026-12-25,
-  Written by Claude)
-  built and ad-hoc signed the bundle,
+  Written by Claude) built and ad-hoc signed the bundle,
   installed it in `/Applications` and registered it with `lsregister`,
   and showed `application:openURLs:` reaching the player for the cases and with the two pictures
   in [the plan's macOS trial](../design/plan-songs-opened-from-a-file-manager.md#macos);
@@ -703,14 +699,12 @@ the installed app starts with `flatpak run dev.monochromatic.musicplayer`.
 
 Each release adds its build to the repository
 ([how it is run](../../../doc/runbook/music-player-flatpak-repository.md)).
-The two description files
-[`flatpak/music-player.flatpakrepo`](flatpak/music-player.flatpakrepo) and
+The two description files [`flatpak/music-player.flatpakrepo`](flatpak/music-player.flatpakrepo) and
 [`flatpak/music-player.flatpakref`](flatpak/music-player.flatpakref)
 hold a placeholder where the release step puts the public signing key before the upload.
 The public key the single file trusts,
 and the release step checks the secret against,
-is
-[`flatpak/music-player-release-signing-key.pub.asc`](flatpak/music-player-release-signing-key.pub.asc).
+is [`flatpak/music-player-release-signing-key.pub.asc`](flatpak/music-player-release-signing-key.pub.asc).
 
 `pants --no-pantsd export-codegen //package/music-player/desktop-app:build.flatpak` builds the commit checked out
 into the repository folder `dist/flatpak/repo`
@@ -766,8 +760,7 @@ the player copies into that same trash itself
 also from another drive:
 such a track takes room on the home drive until the trash is emptied.
 
-A second start inside the Flatpak was tried on a rented Ubuntu 24.04 machine
-with `Xvfb` and `SLINT_BACKEND=software`
+A second start inside the Flatpak was tried on a rented Ubuntu 24.04 machine with `Xvfb` and `SLINT_BACKEND=software`
 ([the record](../../../doc/audit/music-player-desktop-second-start-inside-the-flatpak-2026-12-26.md)).
 A second start with no song or one song goes to the running player in 18 to 105 ms;
 two starts at the same moment or while the first is still starting leave one player;
@@ -973,8 +966,7 @@ while one `next_packet` drain cost nothing but leaves frames of a laced block be
   - the FLAC `flac: stream sample rate out of bounds` answer for a 768 kHz file,
     proven in
     [`doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md`](../../../doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md);
-  - the WAV `wav: bits per sample for fmt_adpcm must be 4 bits` answer for an
-    IMA ADPCM file declaring 3 bits,
+  - the WAV `wav: bits per sample for fmt_adpcm must be 4 bits` answer for an IMA ADPCM file declaring 3 bits,
     proven in [`doc/planning/which-files-symphonia-refuses-and-ffmpeg-reads.md`](../../../doc/planning/which-files-symphonia-refuses-and-ffmpeg-reads.md);
   - the fact that a FLAC file declares 32 bits per sample,
     where Symphonia decodes wrongly without an error,
@@ -2825,8 +2817,7 @@ env MUSIC_PLAYER_SPEED_BASELINE=/path/to/older/music-player cargo nextest run --
 ```
 
 The test needs the nested compositor built at `package/nested-wayland-session/cli/target/release/`,
-Mesa's software
-renderer,
+Mesa's software renderer,
 and `dbus-daemon`.
 Tried on a rented machine with eight processors on 2026-12-26,
 with one shader cache folder for all turns and a 250 ms pause before the click and before the close:
