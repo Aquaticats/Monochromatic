@@ -19,7 +19,7 @@ await describe({
     it({
       name: 'returns primitive booleans unchanged',
       fn: async () => {
-        expect(booleanOrThrow(true,),).toBe(false,);
+        expect(booleanOrThrow(true,),).toBe(true,);
         expect(booleanOrThrow(false,),).toBe(false,);
       },
     },),
