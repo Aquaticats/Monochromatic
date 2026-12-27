@@ -167,14 +167,21 @@ class VolumeSettingWiringTest {
         assertEquals(gainOfAppVolume(40), engine.lastVolume, 0f)
     }
 
-    /** The near-left finger width counts as zero rather than one or two percent. */
+    /** A tap in the first 12 dp of the slider sets zero percent and shows it is silent. */
     @Test(timeout = CASE_LIMIT_MS)
-    fun theNearLeftZoneCountsAsZero() {
+    fun theFirstTwelveDpCountsAsZero() {
         showHost()
         composeTestRule.openSettings()
-        setPercent(2f)
+        val bounds = slider().getUnclippedBoundsInRoot()
+        val widthPx = (bounds.right.value - bounds.left.value) * PIXELS_PER_DP
+        slider().performTouchInput {
+            down(Offset(6f * PIXELS_PER_DP, center.y))
+            up()
+        }
+        composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("0%, silent").assertExists()
         assertEquals(0, SessionStore.loadAppVolumePercent(context))
+        assertTrue("slider width $widthPx", widthPx > 0f)
     }
 
     /** In the unfolded two-pane Settings the slider leaves the selected template and its editor in place. */

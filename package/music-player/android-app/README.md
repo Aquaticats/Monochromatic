@@ -1275,8 +1275,9 @@ and a slider over the width of the text column.
 At **0%** the text reads **0%,
 silent** and the speaker is crossed out.
 The slider moves in whole percentages from 0 to 100 and starts at 100;
-the left end counts as zero from a finger's width before it,
-so dragging to the left end gives 0% rather than 1% or 2%.
+the first quarter of a 48 dp touch target (12 dp) is 0%,
+and from there to the right end the percentages are even,
+so dragging to the left end gives 0% and every percentage is reachable.
 The change is heard while the slider moves through a ramp only long enough not to click,
 and the percentage is written to the session preferences under `app_volume_percent` when the drag ends.
 A kept value that is missing or unreadable counts as 100%,

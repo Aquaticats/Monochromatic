@@ -206,23 +206,30 @@ fn song_level_crossing_and_measurement_stay_same_at_every_percentage() {
     }
 }
 
-/// A change after the first sample starts from the old volume and reaches its target within the short ramp.
+/// Zero percent silences a loud tone in 64-frame blocks within a hundredth of a second.
 #[test]
-fn a_volume_change_after_start_ramps_without_a_click() {
+fn zero_app_volume_silences_a_loud_tone_after_a_hundredth_of_a_second() {
     let (mut state, speaker, control) = idle_worker();
     control.playing.store(true, Ordering::Release);
-    handle_load(&mut state, &control, wav_track(&vec![HALF; 64]), 1.0);
+    handle_load(&mut state, &control, wav_track(&vec![HALF; 256]), 1.0);
     fill(&mut state, &control);
-    let first = pull(&speaker, 4);
-    assert_eq!(first[0], HALF_VALUE);
-    set_app_volume(&control, 40);
+    let before = pull(&speaker, 64);
+    assert!(before.iter().any(|sample| return *sample != 0.0));
+    set_app_volume(&control, 0);
     fill(&mut state, &control);
-    let next = pull(&speaker, 4);
-    assert_eq!(next[0], HALF_VALUE, "the change does not jump on its first frame");
-    let ramp_frames: usize =
-        (TRACK_RATE * crate::engine_worker_volume_ramp::VOLUME_RAMP_MILLIS / 1_000) as usize;
+    let first = pull(&speaker, 64);
+    assert!(
+        first.iter().any(|sample| return *sample != 0.0),
+        "the stage moves instead of jumping to zero"
+    );
     fill(&mut state, &control);
-    let block = pull(&speaker, ramp_frames);
-    let last = *block.last().expect("the ramp has frames");
-    assert_eq!(last, HALF_VALUE * gain_of_app_volume(40));
+    let second = pull(&speaker, 64);
+    let after_hundredth: usize = (TRACK_RATE as usize / 100) - 64;
+    for sample in &second[after_hundredth..] {
+        assert_eq!(*sample, 0.0);
+        assert_eq!(sample.to_bits(), 0, "silence is positive zero");
+    }
+    fill(&mut state, &control);
+    let third = pull(&speaker, 64);
+    assert!(third.iter().all(|sample| return sample.to_bits() == 0));
 }

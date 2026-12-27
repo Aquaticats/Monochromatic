@@ -114,7 +114,9 @@ import androidx.compose.material3.rememberSliderState
 // import type { Composable } from "compose/runtime";
 // ```
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 
 // What:     `import androidx.compose.runtime.mutableFloatStateOf` holds the measured track width in dp.
 // Why:      the near-left zero zone depends on the track's width.
@@ -189,9 +191,13 @@ import androidx.compose.ui.platform.testTag
 // ```ts
 // // aria-label and aria-valuetext
 // ```
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import kotlin.math.roundToInt
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -203,6 +209,7 @@ import dev.monochromatic.musicplayer.core.SETTINGS_ROW_INNER_PADDING_DP
 import dev.monochromatic.musicplayer.core.SettingsRowRadii
 import dev.monochromatic.musicplayer.core.appVolumePercentForSlider
 import dev.monochromatic.musicplayer.core.appVolumePercentText
+import dev.monochromatic.musicplayer.core.appVolumeSliderPositionForPercent
 
 // What:     `internal const val APP_VOLUME_ROW_TAG: String = "app-volume-row"` names the row for layout tests.
 // Why:      tests read the row's bounds and text placement by this tag.
@@ -244,25 +251,25 @@ internal const val APP_VOLUME_ICON_TAG: String = "app-volume-icon"
 /** Test tag of the crossed-out speaker icon at zero percent. */
 internal const val APP_VOLUME_MUTED_ICON_TAG: String = "app-volume-muted-icon"
 
-// What:     `private const val VOLUME_SLIDER_STEPS: Int = 99` makes the slider stop only on whole percentages.
-// Why:      D194 asks for whole percentages, so 99 steps between 0 and 100 give 101 stops.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const VOLUME_SLIDER_STEPS = 99;
-// ```
-/** Number of intermediate stops between 0 and 100, one per whole percentage. */
-private const val VOLUME_SLIDER_STEPS: Int = 99
-
 // What:     `private val VOLUME_TOUCH_TARGET: Dp = 48.dp` is the minimum size of the slider target.
 // Why:      every target is at least 48 by 48 dp.
 //
-// In TS you'd write (pseudocode):
+// In TS you would write (pseudocode):
 // ```ts
 // const VOLUME_TOUCH_TARGET = 48;
 // ```
 /** Minimum width and height in dp of the slider's layout target. */
 private val VOLUME_TOUCH_TARGET: Dp = 48.dp
+
+// What:     `private val VOLUME_ROW_BOTTOM_GAP: Dp = 8.dp` is the space under the slider to the row end.
+// Why:      the row ends 8 dp below the slider while its top keeps the standard 12 dp inset.
+//
+// In TS you would write (pseudocode):
+// ```ts
+// const VOLUME_ROW_BOTTOM_GAP = 8;
+// ```
+/** Space in dp between the slider and the bottom of the Volume row. */
+private val VOLUME_ROW_BOTTOM_GAP: Dp = 8.dp
 
 // What:     `@Composable internal fun appVolumeSettingRow(...)` draws the Volume row of the Playback group.
 // Why:      the row shows the icon, title, percentage words and a whole-percent slider that reports changes while
@@ -301,15 +308,26 @@ internal fun appVolumeSettingRow(
     )
     /** Physical pixels per dp, for converting the slider's measured width to dp. */
     val density: Float = LocalDensity.current.density
-    /** Measured width of the slider's target in dp, used by the near-left zero zone. */
+    /** Measured width of the slider's target in dp, used by the zero end and even percentages. */
     var trackWidthDp: Float by remember { mutableFloatStateOf(0f) }
-    /** Slider state whose thumb follows the whole percentage and snaps to integer steps. */
+    /** Raw 0..100 slider position, kept at the finger while dragging. */
+    var rawSliderPosition: Float by remember { mutableFloatStateOf(0f) }
+    /** Last whole percentage the row reported, to tell its own echo from a value set elsewhere. */
+    var lastReportedPercent: Int by remember { mutableIntStateOf(percent) }
+    /** Raw slider state with no steps; the row rounds to whole percentages itself. */
     val sliderState = rememberSliderState(
-        percent.toFloat(),
-        VOLUME_SLIDER_STEPS,
+        appVolumeSliderPositionForPercent(percent, trackWidthDp),
+        0,
         0f..FULL_APP_VOLUME_PERCENT.toFloat(),
     )
-    sliderState.value = percent.toFloat()
+    LaunchedEffect(percent) {
+        if (percent != lastReportedPercent) {
+            lastReportedPercent = percent
+            rawSliderPosition = appVolumeSliderPositionForPercent(percent, trackWidthDp)
+            sliderState.value = rawSliderPosition
+        }
+    }
+    sliderState.value = rawSliderPosition
     /** Source the slider and its thumb share, so the thumb shows the focus ring (D117). */
     val sliderSource: MutableInteractionSource = remember { MutableInteractionSource() }
     Row(
@@ -320,8 +338,8 @@ internal fun appVolumeSettingRow(
             .padding(
                 start = SETTINGS_ROW_INNER_PADDING_DP.dp,
                 end = SETTINGS_ROW_INNER_PADDING_DP.dp + textEndExtra,
-                top = 12.dp,
-                bottom = 12.dp,
+                top = SETTINGS_ROW_VERTICAL_INSET,
+                bottom = VOLUME_ROW_BOTTOM_GAP,
             ),
         verticalAlignment = Alignment.Top,
     ) {
@@ -349,7 +367,12 @@ internal fun appVolumeSettingRow(
             Slider(
                 state = sliderState,
                 onValueChange = { rawPercent ->
-                    onVolumeChange(appVolumePercentForSlider(rawPercent = rawPercent, trackWidthDp = trackWidthDp))
+                    var clampedRaw: Float = rawPercent.coerceIn(0f, FULL_APP_VOLUME_PERCENT.toFloat())
+                    rawSliderPosition = clampedRaw
+                    sliderState.value = clampedRaw
+                    var whole: Int = appVolumePercentForSlider(rawPercent = clampedRaw, trackWidthDp = trackWidthDp)
+                    lastReportedPercent = whole
+                    onVolumeChange(whole)
                 },
                 onValueChangeFinished = onVolumeCommit,
                 modifier = Modifier
@@ -357,11 +380,30 @@ internal fun appVolumeSettingRow(
                     .defaultMinSize(minWidth = VOLUME_TOUCH_TARGET, minHeight = VOLUME_TOUCH_TARGET)
                     .testTag(APP_VOLUME_SLIDER_TAG)
                     .onSizeChanged { size ->
-                        trackWidthDp = size.width / density
+                        var nextWidth: Float = size.width / density
+                        if (nextWidth != trackWidthDp) {
+                            trackWidthDp = nextWidth
+                            rawSliderPosition = appVolumeSliderPositionForPercent(percent, nextWidth)
+                            sliderState.value = rawSliderPosition
+                        }
                     }
                     .semantics {
                         contentDescription = APP_VOLUME_TITLE
                         stateDescription = appVolumePercentText(percent)
+                        progressBarRangeInfo = ProgressBarRangeInfo(
+                            percent.toFloat(),
+                            0f..FULL_APP_VOLUME_PERCENT.toFloat(),
+                            0,
+                        )
+                        setProgress { requested ->
+                            var whole: Int = requested.roundToInt().coerceIn(0, FULL_APP_VOLUME_PERCENT)
+                            rawSliderPosition = appVolumeSliderPositionForPercent(whole, trackWidthDp)
+                            sliderState.value = rawSliderPosition
+                            lastReportedPercent = whole
+                            onVolumeChange(whole)
+                            onVolumeCommit()
+                            true
+                        }
                     },
                 interactionSource = sliderSource,
                 thumb = {

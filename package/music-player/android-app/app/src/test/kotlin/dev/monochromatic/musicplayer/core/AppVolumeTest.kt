@@ -13,24 +13,37 @@ class AppVolumeTest {
         assertEquals("0%, silent", appVolumePercentText(0))
     }
 
-    /** A position on the track maps to whole percentages, with the last piece of the way counting as zero. */
+    /** A position on the track maps to whole percentages, with the first 12 dp counting as zero. */
     @Test
-    fun theSliderMapsToWholePercentagesAndTheLeftEndCountsAsZero() {
+    fun theSliderMapsToWholePercentagesWithTwelveDpAtZero() {
         assertEquals(0, appVolumePercentForSlider(rawPercent = 0f, trackWidthDp = 300f))
-        assertEquals(0, appVolumePercentForSlider(rawPercent = 1f, trackWidthDp = 300f))
         assertEquals(0, appVolumePercentForSlider(rawPercent = 2f, trackWidthDp = 300f))
-        assertEquals(40, appVolumePercentForSlider(rawPercent = 40f, trackWidthDp = 300f))
-        assertEquals(41, appVolumePercentForSlider(rawPercent = 40.6f, trackWidthDp = 300f))
+        assertEquals(0, appVolumePercentForSlider(rawPercent = 4f, trackWidthDp = 300f))
+        assertEquals(6, appVolumePercentForSlider(rawPercent = 10f, trackWidthDp = 300f))
+        assertEquals(38, appVolumePercentForSlider(rawPercent = 40f, trackWidthDp = 300f))
         assertEquals(100, appVolumePercentForSlider(rawPercent = 100f, trackWidthDp = 300f))
         assertEquals(0, appVolumePercentForSlider(rawPercent = -5f, trackWidthDp = 300f))
         assertEquals(100, appVolumePercentForSlider(rawPercent = 120f, trackWidthDp = 300f))
     }
 
-    /** On a narrow list pane the finger-width zero zone is capped so low percentages stay settable. */
+    /** Every whole percentage maps back to itself through the slider position. */
     @Test
-    fun aNarrowTrackKeepsItsLowPercentagesUsable() {
+    fun everyPercentageIsReachableAndRoundTripsThroughTheSliderPosition() {
+        for (percent in 1..100) {
+            val raw = appVolumeSliderPositionForPercent(percent, trackWidthDp = 300f)
+            assertEquals(percent, appVolumePercentForSlider(rawPercent = raw, trackWidthDp = 300f))
+        }
+        assertEquals(0f, appVolumeSliderPositionForPercent(0, trackWidthDp = 300f), 0f)
+    }
+
+    /** On a narrow track the same 12 dp zero end keeps every low percentage reachable. */
+    @Test
+    fun aNarrowTrackKeepsItsLowPercentagesReachable() {
         assertEquals(0, appVolumePercentForSlider(rawPercent = 5f, trackWidthDp = 102f))
-        assertEquals(10, appVolumePercentForSlider(rawPercent = 10f, trackWidthDp = 102f))
-        assertEquals(40, appVolumePercentForSlider(rawPercent = 40f, trackWidthDp = 102f))
+        assertEquals(9, appVolumePercentForSlider(rawPercent = 20f, trackWidthDp = 102f))
+        for (percent in 1..100) {
+            val raw = appVolumeSliderPositionForPercent(percent, trackWidthDp = 102f)
+            assertEquals(percent, appVolumePercentForSlider(rawPercent = raw, trackWidthDp = 102f))
+        }
     }
 }

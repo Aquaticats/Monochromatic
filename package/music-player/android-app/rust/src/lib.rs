@@ -223,18 +223,6 @@ mod engine_worker_gain_order;
 #[cfg(any(target_os = "android", test))]
 mod engine_worker_late_gain;
 /// What:
-///      `mod engine_worker_volume_ramp;` declares the callback's short app-volume ramp.
-/// Why:
-///      the realtime callback moves a slider change over a few milliseconds without a click,
-///      and the host tests check that movement and the snap at a new output without AAudio.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as engineWorkerVolumeRamp from "./engine_worker_volume_ramp";
-/// ```
-#[cfg(any(target_os = "android", test))]
-mod engine_worker_volume_ramp;
-/// What:
 ///      `mod error;` declares the `error` child module (`error.rs`),
 ///  home of the shared `PlayerError` type that all fallible calls funnel into.
 /// Why:

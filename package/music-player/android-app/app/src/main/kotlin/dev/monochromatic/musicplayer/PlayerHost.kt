@@ -648,17 +648,6 @@ fun playerHost(
     var autoPlayOnSelect: Boolean by remember { mutableStateOf(SessionStore.loadAutoPlayOnSelect(context)) }
     /** App volume (D194): the kept whole percentage, loaded from the store on first compose. */
     var appVolumePercent: Int by remember { mutableStateOf(SessionStore.loadAppVolumePercent(context)) }
-    // What:     `LaunchedEffect(Unit)` applies the kept volume once when the host first composes.
-    // Why:      an engine that did not read the preference (a test double) and a real engine agree from the first
-    //           frame, while later moves go through the slider's own callback.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // useEffect(() => { controller.setVolume(gainOfAppVolume(appVolumePercent)); }, []);
-    // ```
-    LaunchedEffect(Unit) {
-        controller.setVolume(gainOfAppVolume(appVolumePercent))
-    }
     /** Device memory in whole megabytes read from the system, remembered for this host composition. */
     val detectedDeviceMemoryMb: Int = remember { deviceMemoryMegabytes(context) }
     /** Device memory in whole megabytes that bounds the memory limit setting. */

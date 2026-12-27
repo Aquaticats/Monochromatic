@@ -1050,15 +1050,7 @@ fn open_output<O: AudioOutput>(
     // ```ts
     // let callbackGain = control.norm.callbackForOutput(rate, channels);
     // ```
-    let mut callback_gain = control.norm.callback_for_output(rate, channels);
-    // What:     `callback_gain.seed_volume(control.volume());` starts the rebuilt output at the kept app volume.
-    // Why:      the first sample after a load or seek already carries the slider's value.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // callbackGain.seedVolume(control.volume());
-    // ```
-    callback_gain.seed_volume(control.volume());
+    let mut callback_gain = control.norm.callback_for_output(rate, channels, control.volume());
     // What:     `let callback_control = Arc::clone(control);`. `Arc::clone(control)` makes
     //           ANOTHER refcounted handle to the SAME shared `Control` block (bumps the
     //           atomic reference count; does not copy the block). `control` is already a
