@@ -530,10 +530,10 @@ await describe({
             expect(one.reason,).toContain('; the sample adds ',);
             expect(one.reason,).toContain('crate(s)',);
             expect(one.packages,).toContain('package/ide/app',);
-            for (const found of [
+            await Promise.all([
               'package/monorepo-task/core-exec/src/cargo-nextest-wrapper.ts',
               'package/monorepo-task/core-exec/src/cargo-nextest-wrapper-ends-a-hanging-test.toml',
-            ]) {
+            ].map(async function startsTheSample(found: string,): Promise<void> {
               /**
                The decision for a changed file the job finds on its search path and no program of it imports.
                */
@@ -556,7 +556,7 @@ await describe({
               expect(foundDecision.run,).toBe(true,);
               expect(foundDecision.reason,).toContain(found,);
               expect(foundDecision.reason,).toContain('; the sample adds ',);
-            }
+            },),);
             /**
              The decision for a changed composite action.
              */
