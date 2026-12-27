@@ -2,9 +2,9 @@
 //!     Library behind the `duplicate-prose` command:
 //!     it reads the repository settings,
 //!     lists tracked Markdown files,
-//!     extracts passages,
+//!     splits them into places,
 //!     prints them as JSON Lines,
-//!     embeds them with Voyage into one SQLite file,
+//!     embeds their texts with Voyage into one SQLite file,
 //!     and scores their nearest pairs with Voyage's rerankers.
 //! Why:
 //!     Keeping the scan and embedding in a library lets integration tests and speed tests call the same code
@@ -12,7 +12,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // export { embedPassages, listPassages, passagesOfMarkdown, MINIMUM_PASSAGE_WORDS } from './scan.ts';
+//! // export { embedPlaces, listPlaces, passagesOfMarkdown, MINIMUM_PASSAGE_WORDS } from './scan.ts';
 //! ```
 
 /// Declare the module that takes mail addresses out of passages.
@@ -27,7 +27,7 @@ mod addresses;
 /// Why:
 ///     The binary calls its entry point for the `check` subcommand.
 mod check;
-/// Declare the module that finds touched passages against a base revision.
+/// Declare the module that finds touched places against a base revision.
 /// What:
 ///     `mod check_change;` links `src/check_change.rs` into this crate as a private module.
 /// Why:
@@ -70,11 +70,11 @@ mod command_output;
 /// Why:
 ///     The embed command sends its request through this module and tests validate its answer parser.
 mod embedding_api;
-/// Declare the module that embeds missing passage texts with Voyage.
+/// Declare the module that embeds missing place texts with Voyage.
 /// What:
 ///     `mod embeddings;` links `src/embeddings.rs` into this crate as a private module.
 /// Why:
-///     The binary calls its entry point for the `embed` subcommand and tests time its per-passage work.
+///     The binary calls its entry point for the `embed` subcommand and tests time its per-place work.
 mod embeddings;
 /// Declare the module that asks `file-enforcer outputs` for generated whole-file paths.
 /// What:
@@ -82,13 +82,13 @@ mod embeddings;
 /// Why:
 ///     The output-line parser is needed by the listing and tested through its own sidecar.
 mod generated_paths;
-/// Declare the module that runs the passage scan.
+/// Declare the module that runs the place scan.
 /// What:
 ///     `mod listing;` links `src/listing.rs` as a private module.
 /// Why:
 ///     The scan needs settings,
 /// generated paths,
-/// tracked files and passage extraction together.
+/// tracked files and place extraction together.
 mod listing;
 /// Declare the module that extracts passages from one Markdown document.
 /// What:
@@ -143,7 +143,7 @@ mod report_group_identity;
 /// What:
 ///     `mod report_grouping;` links `src/report_grouping.rs` as a private module.
 /// Why:
-///     Pairs sharing a passage become one ordered group there.
+///     Pairs sharing a place become one ordered group there.
 mod report_grouping;
 /// Declare the module that reads dismissed group identifiers.
 /// What:
@@ -157,18 +157,18 @@ mod report_ignore;
 /// Why:
 ///     The report steps share these records without importing one another's work.
 mod report_model;
-/// Declare the module that scans current passages and checks vectors.
-/// What:
-///     `mod report_passages;` links `src/report_passages.rs` as a private module.
-/// Why:
-///     The report covers the passages as they are now.
-mod report_passages;
 /// Declare the module that filters report groups by file or folder paths.
 /// What:
 ///     `mod report_paths;` links `src/report_paths.rs` as a private module.
 /// Why:
-///     A person working on one package wants only groups with a passage in its paths.
+///     A person working on one package wants only groups with a place in its paths.
 mod report_paths;
+/// Declare the module that scans current places and checks vectors.
+/// What:
+///     `mod report_places;` links `src/report_places.rs` as a private module.
+/// Why:
+///     The report covers the places as they are now.
+mod report_places;
 /// Declare the module that finds scored report pairs.
 /// What:
 ///     `mod report_scores;` links `src/report_scores.rs` as a private module.
@@ -193,13 +193,13 @@ mod rerank_api;
 /// Why:
 ///     The binary calls its entry point for the `score` subcommand.
 mod scoring;
-/// Declare the module that searches candidate passage pairs.
+/// Declare the module that searches candidate place pairs.
 /// What:
 ///     `mod scoring_candidates;` links `src/scoring_candidates.rs` into this crate as a private module.
 /// Why:
 ///     The score and check commands search vectors for pairs through it.
 mod scoring_candidates;
-/// Declare the module that builds the passage index and candidate pairs.
+/// Declare the module that builds the place index and candidate pairs.
 /// What:
 ///     `mod scoring_index;` links `src/scoring_index.rs` into this crate as a private module.
 /// Why:
@@ -303,10 +303,10 @@ mod voyage_refusals;
 
 /// Re-export the check command entry point.
 /// What:
-///     `pub use` exposes `check_passages` from the private check module at the crate root.
+///     `pub use` exposes `check_places` from the private check module at the crate root.
 /// Why:
 ///     The binary and integration tests can run the check without process startup.
-pub use check::check_passages;
+pub use check::check_places;
 /// Re-export the named check settings.
 /// What:
 ///     The default base revision and both check thresholds are public constants.
@@ -322,13 +322,13 @@ pub use check_settings::{
 ///     `pub use` exposes the function from the private embeddings module at the crate root.
 /// Why:
 ///     The binary and integration tests can run the command without process startup.
-pub use embeddings::embed_passages;
-/// Re-export the passage record for tests and library callers.
+pub use embeddings::embed_places;
+/// Re-export the place record for tests and library callers.
 /// What:
 ///     `pub use` exposes an item from a private module at the crate root.
 /// Why:
-///     The speed test and unit tests build expected passages by name.
-pub use listing::list_passages;
+///     The binary and integration tests print the listed places by name.
+pub use listing::list_places;
 /// Re-export the named minimum word count.
 /// What:
 ///     `pub use` makes the threshold constant part of the public API.
@@ -346,12 +346,12 @@ pub use passages::{
 };
 /// Re-export the report command entry point.
 /// What:
-///     `pub use` exposes `report_passages` from the private report module at the crate root.
+///     `pub use` exposes `report_places` from the private report module at the crate root.
 /// Why:
 ///     The binary and integration tests can run the report without process startup.
 pub use report::{
     DEFAULT_REPORT_FROM,
-    report_passages,
+    report_places,
 };
 /// Re-export the named report settings.
 /// What:
@@ -389,10 +389,10 @@ pub use rerank_api::{
 };
 /// Re-export the scoring command entry point.
 /// What:
-///     `pub use` exposes `score_passages` from the private scoring module at the crate root.
+///     `pub use` exposes `score_places` from the private scoring module at the crate root.
 /// Why:
 ///     The binary and integration tests can run the command without process startup.
-pub use scoring::score_passages;
+pub use scoring::score_places;
 /// Re-export the score command's named settings.
 /// What:
 ///     The neighbour count,
@@ -406,7 +406,8 @@ pub use scoring_settings::{
     DEFAULT_REQUESTS_AT_ONCE,
     DEFAULT_SEARCH_THREADS,
     IDENTICAL_TEXT_SCORE,
-    NEAREST_NEIGHBOURS_PER_PASSAGE,
+    MINIMUM_CANDIDATE_SIMILARITY,
+    NEAREST_NEIGHBOURS_PER_PLACE,
     SCORE_COMMIT_BATCH_WAIT,
     SECOND_MODEL_THRESHOLD,
 };
@@ -461,7 +462,7 @@ pub use voyage_api::{
 #[cfg(all(test, unix))]
 mod report_speed_tests;
 
-/// Declare the speed test of the per-passage embedding preparation.
+/// Declare the speed test of the per-place embedding preparation.
 /// What:
 ///     `mod embeddings_speed_tests;` compiles `src/embeddings_speed_tests.rs` only in tests on Unix,
 ///     where the helper's processor clock exists.

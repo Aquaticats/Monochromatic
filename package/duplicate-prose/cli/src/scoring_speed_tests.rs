@@ -22,8 +22,8 @@ use crate::rerank_api::RERANK_LITE_MODEL;
 /// import { buildPhaseTasks } from './scoring_requests.ts';
 /// ```
 use crate::scoring_index::{
-    PassageIndex,
-    PassagePosition,
+    PlaceIndex,
+    PlacePosition,
 };
 use crate::scoring_requests::build_phase_tasks;
 /// Import the model width for the empty vector collection.
@@ -41,7 +41,7 @@ use crate::voyage_api::VOYAGE_VECTOR_WIDTH;
 /// What:
 ///     `Vectors::with_capacity(width, 0)` makes an empty collection of the model width.
 /// Why:
-///     Task building reads only passage positions and token estimates.
+///     Task building reads only place positions and token estimates.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,48 +87,50 @@ use std::hint::black_box;
 const FIRST_DIRECTION_COUNT: usize = 200;
 
 /// What:
-///     The fixed estimated token count of one generated passage.
+///     The fixed estimated token count of one generated place.
 /// Why:
-///     Realistic passage sizes keep the split checks in the same shape as real runs.
+///     Realistic place sizes keep the split checks in the same shape as real runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const PASSAGE_ESTIMATED_TOKENS = 60;
+/// const PLACE_ESTIMATED_TOKENS = 60;
 /// ```
-const PASSAGE_ESTIMATED_TOKENS: usize = 60;
+const PLACE_ESTIMATED_TOKENS: usize = 60;
 
 /// What:
-///     Builds an index and one direction per passage for the timed grouping.
+///     Builds an index and one direction per place for the timed grouping.
 /// Why:
 ///     Rebuilding the input inside the builder keeps memory growth out of the timed work.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function input(count: number): [PassageIndex, [number, number][]] { ... }
+/// function input(count: number): [PlaceIndex, [number, number][]] { ... }
 /// ```
-fn input(count: usize) -> (PassageIndex, Vec<(usize, usize)>) {
-    // `Vec::with_capacity` reserves one path and one position per generated passage.
+fn input(count: usize) -> (PlaceIndex, Vec<(usize, usize)>) {
+    // `Vec::with_capacity` reserves one path and one position per generated place.
     let mut paths: Vec<String> = Vec::with_capacity(count);
-    let mut positions: Vec<PassagePosition> = Vec::with_capacity(count);
+    let mut positions: Vec<PlacePosition> = Vec::with_capacity(count);
     let mut directions: Vec<(usize, usize)> = Vec::with_capacity(count);
     for index in 0..count {
         paths.push(format!("file{index}.md"));
-        positions.push(PassagePosition {
+        positions.push(PlacePosition {
             path_id: index,
             start_line: 1,
+            titles: String::new(),
+            paragraph_first_lines: vec![1],
             text: String::new(),
             text_sha256: [0u8; 32],
-            estimated_tokens: PASSAGE_ESTIMATED_TOKENS,
+            estimated_tokens: PLACE_ESTIMATED_TOKENS,
         });
         directions.push((index, (index + 1) % count));
     }
-    let index = PassageIndex {
+    let index = PlaceIndex {
         never_compared_pairs: Vec::new(),
         paths,
         positions,
         vectors: Vectors::with_capacity(VOYAGE_VECTOR_WIDTH, 0)
             .expect("the model width is nonzero"),
-        vector_to_passage: Vec::new(),
+        vector_to_place: Vec::new(),
     };
     return (index, directions);
 }
@@ -154,7 +156,7 @@ fn direction_grouping_time_grows_linearly() {
         "directions to group into rerank requests",
         FIRST_DIRECTION_COUNT,
         |count: usize| return input(count),
-        |value: &mut (PassageIndex, Vec<(usize, usize)>)| {
+        |value: &mut (PlaceIndex, Vec<(usize, usize)>)| {
             // `black_box` forces the task list to be built before the closure returns.
             black_box(build_phase_tasks(
                 &value.0,

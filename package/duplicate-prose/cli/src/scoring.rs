@@ -1,8 +1,8 @@
 //! What:
 //!     The `score` command:
-//!     it lists passages,
+//!     it lists places,
 //!     embeds the texts that have no vector yet,
-//!     takes each passage's nearest neighbours as candidate pairs,
+//!     takes each place's nearest neighbours as candidate pairs,
 //!     asks `rerank-3-lite` for missing directional scores in both directions,
 //!     averages them,
 //!     asks `rerank-2.5` with the plan's instruction for pairs from 0.65 up,
@@ -16,7 +16,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // scoring.ts
-//! // scorePassages(output: Writable, estimateOnly: boolean, threads: number, requestsAtOnce: number): void
+//! // scorePlaces(output: Writable, estimateOnly: boolean, threads: number, requestsAtOnce: number): void
 //! ```
 
 /// Import the hash set that deduplicates equal-text hashes.
@@ -112,16 +112,16 @@ use crate::rerank_api::{
 /// import { VectorStore, databasePath } from './vector_store.ts';
 /// ```
 use crate::rerank_store::StoredScore;
-/// Import the steps from the list of passages to the pairs worth comparing.
+/// Import the steps from the list of places to the pairs worth comparing.
 /// What:
-///     `list_passages` scans the repository once into a `ListedPassages`,
+///     `list_places` scans the repository once into a `ListedPlaces`,
 ///     `texts_without_vector` finds the texts to embed,
 ///     `leave_out` takes them out for an estimate,
-///     `build_passage_index` loads the stored vectors;
+///     `build_place_index` loads the stored vectors;
 ///     its sibling `compute_candidate_pairs` runs the nearest vector search.
 /// Why:
 ///     The run embeds and compares the same list,
-///     so an edit made meanwhile cannot leave a passage without a vector.
+///     so an edit made meanwhile cannot leave a place without a vector.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -130,23 +130,23 @@ use crate::rerank_store::StoredScore;
 use crate::scoring_candidates::compute_candidate_pairs;
 /// Import the scoring index steps.
 /// What:
-///     `ListedPassages` holds the one passage list,
-///     `list_passages` scans it,
+///     `ListedPlaces` holds the one place list,
+///     `list_places` scans it,
 ///     `texts_without_vector` finds missing vectors,
-///     `leave_out` shortens it for an estimate and `build_passage_index` loads vectors;
+///     `leave_out` shortens it for an estimate and `build_place_index` loads vectors;
 ///     their siblings are the search and request planners.
 /// Why:
 ///     The run embeds and compares the same list without re-reading files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { buildPassageIndex, leaveOut, listPassages, textsWithoutVector, type ListedPassages } from './scoring_index.ts';
+/// import { buildPlaceIndex, leaveOut, listPlaces, textsWithoutVector, type ListedPlaces } from './scoring_index.ts';
 /// ```
 use crate::scoring_index::{
-    ListedPassages,
-    build_passage_index,
+    ListedPlaces,
+    build_place_index,
     leave_out,
-    list_passages,
+    list_places,
     texts_without_vector,
 };
 /// Import the direction plans and task builders.
@@ -269,9 +269,9 @@ use crate::voyage_connection::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function scorePassages(output: Writable, estimateOnly: boolean, threads: number, requestsAtOnce: number): void
+/// function scorePlaces(output: Writable, estimateOnly: boolean, threads: number, requestsAtOnce: number): void
 /// ```
-pub fn score_passages<W: Write>(
+pub fn score_places<W: Write>(
     output: &mut W,
     estimate_only: bool,
     threads: usize,
@@ -293,13 +293,13 @@ pub fn score_passages<W: Write>(
     let instructed_price = price_for(RERANK_INSTRUCTED_MODEL, "score")?;
     let database_file = database_path()?;
     // Everything that follows uses this one list, whatever other sessions do to the files meanwhile.
-    let listed: ListedPassages = list_passages()?;
+    let listed: ListedPlaces = list_places()?;
     let missing: Vec<MissingText> =
         texts_without_vector(&listed, database_file.as_path(), "score")?;
     if !missing.is_empty() {
         write_missing_estimate(output, missing.as_slice(), "score")?;
     }
-    let comparable: ListedPassages = if estimate_only && !missing.is_empty() {
+    let comparable: ListedPlaces = if estimate_only && !missing.is_empty() {
         write_summary_line(
             output,
             "score",
@@ -321,7 +321,7 @@ pub fn score_passages<W: Write>(
     }
     // `drop` frees the missing texts, which the list holds too.
     drop(missing);
-    let index = build_passage_index(comparable, "score")?;
+    let index = build_place_index(comparable, "score")?;
     let pairs = compute_candidate_pairs(&index, threads)?;
     // `HashSet::new()` collects the distinct hashes of equal-text pairs.
     let mut identical_hashes: HashSet<[u8; 32]> = HashSet::new();

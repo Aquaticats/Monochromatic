@@ -37,19 +37,19 @@ use crate::rerank_api::{
     MAX_RERANK_DOCUMENTS_PER_REQUEST,
     MAX_RERANK_TOKENS_PER_REQUEST,
 };
-/// Import the passage index types for the task-building check.
+/// Import the place index types for the task-building check.
 /// What:
-///     `PassageIndex` and `PassagePosition` carry the facts the planner reads.
+///     `PlaceIndex` and `PlacePosition` carry the facts the planner reads.
 /// Why:
 ///     One small in-memory index checks query grouping without files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { PassageIndex, PassagePosition } from './scoring_index.ts';
+/// import type { PlaceIndex, PlacePosition } from './scoring_index.ts';
 /// ```
 use crate::scoring_index::{
-    PassageIndex,
-    PassagePosition,
+    PlaceIndex,
+    PlacePosition,
 };
 /// Import the request shaping helpers from the planning module.
 /// What:
@@ -94,8 +94,8 @@ use monochromatic_nearest_vectors::Vectors;
 /// What:
 ///     Checks the score command's named settings hold the plan's values.
 /// Why:
-///     The plan fixes five neighbours,
-///     0.65 for the second model,
+///     The method for places fixes ten neighbours and 0.5 similarity,
+///     and the plan fixes 0.65 for the second model,
 ///     four search threads and twelve requests at once.
 ///
 /// In TS you'd write (pseudocode):
@@ -104,7 +104,8 @@ use monochromatic_nearest_vectors::Vectors;
 /// ```
 #[test]
 fn the_score_settings_match_the_accepted_plan() {
-    assert_eq!(crate::scoring_settings::NEAREST_NEIGHBOURS_PER_PASSAGE, 5);
+    assert_eq!(crate::scoring_settings::NEAREST_NEIGHBOURS_PER_PLACE, 10);
+    assert_eq!(crate::scoring_settings::MINIMUM_CANDIDATE_SIMILARITY, 0.5);
     assert_eq!(crate::scoring_settings::DEFAULT_SEARCH_THREADS, 4);
     assert_eq!(crate::scoring_settings::SECOND_MODEL_THRESHOLD, 0.65);
     assert_eq!(crate::scoring_settings::DEFAULT_REQUESTS_AT_ONCE, 12);
@@ -190,7 +191,7 @@ fn equal_texts_produce_a_score_one_row_for_both_models() {
 /// What:
 ///     Checks directions for one query group into one request list with the model and instruction.
 /// Why:
-///     ONE passage is the query and the passages it is compared with are documents in one request.
+///     ONE place is the query and the places it is compared with are documents in one request.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -198,23 +199,25 @@ fn equal_texts_produce_a_score_one_row_for_both_models() {
 /// ```
 #[test]
 fn directions_group_by_query_with_model_and_instruction() {
-    let mut positions: Vec<PassagePosition> = Vec::new();
+    let mut positions: Vec<PlacePosition> = Vec::new();
     for index in 0..3usize {
-        positions.push(PassagePosition {
+        positions.push(PlacePosition {
             path_id: index,
             start_line: 1,
+            titles: String::new(),
+            paragraph_first_lines: vec![1],
             text: String::new(),
             text_sha256: [index as u8; 32],
             estimated_tokens: 10,
         });
     }
-    let index = PassageIndex {
+    let index = PlaceIndex {
         never_compared_pairs: Vec::new(),
         paths: vec!["a.md".to_string(), "b.md".to_string(), "c.md".to_string()],
         positions,
         vectors: Vectors::with_capacity(VOYAGE_VECTOR_WIDTH, 0)
             .expect("the model width is nonzero"),
-        vector_to_passage: Vec::new(),
+        vector_to_place: Vec::new(),
     };
     let tasks = build_phase_tasks(
         &index,
@@ -223,10 +226,10 @@ fn directions_group_by_query_with_model_and_instruction() {
         RERANK_INSTRUCTION,
     );
     assert_eq!(tasks.len(), 2);
-    assert_eq!(tasks[0].query_passage, 0);
-    assert_eq!(tasks[0].document_passages, vec![1, 2]);
+    assert_eq!(tasks[0].query_place, 0);
+    assert_eq!(tasks[0].document_places, vec![1, 2]);
     assert_eq!(tasks[0].model, RERANK_INSTRUCTED_MODEL);
     assert_eq!(tasks[0].instruction, RERANK_INSTRUCTION);
-    assert_eq!(tasks[1].query_passage, 2);
-    assert_eq!(tasks[1].document_passages, vec![0]);
+    assert_eq!(tasks[1].query_place, 2);
+    assert_eq!(tasks[1].document_places, vec![0]);
 }

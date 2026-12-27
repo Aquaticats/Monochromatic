@@ -58,7 +58,7 @@ use std::sync::{
 ///     `thread::spawn` starts the writer thread and `thread::scope` runs workers that borrow the index;
 ///     `JoinHandle::join` waits for a thread and collects its result.
 /// Why:
-///     Workers borrow the passage index and root without cloning the vectors,
+///     Workers borrow the place index and root without cloning the vectors,
 ///     and the writer owns the database connection for its whole life.
 ///
 /// In TS you'd write (pseudocode):
@@ -111,20 +111,20 @@ use crate::rerank_api::RerankClient;
 /// ```
 use crate::rerank_store::StoredScore;
 /// What:
-///     `PassageIndex` holds every listed passage with its text,
+///     `PlaceIndex` holds every listed place with its text,
 ///     hash and token estimate.
 /// Why:
 ///     Workers borrow the texts of their request from it and take the hashes as keys of the scores.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { PassageIndex } from './scoring_index.ts';
+/// import type { PlaceIndex } from './scoring_index.ts';
 /// ```
-use crate::scoring_index::PassageIndex;
+use crate::scoring_index::PlaceIndex;
 /// Import the request task and the named commit batch wait.
 /// What:
 ///     `RerankTask` names the model,
-///     instruction and passage indexes of one request,
+///     instruction and place indexes of one request,
 ///     and `SCORE_COMMIT_BATCH_WAIT` is one second.
 /// Why:
 ///     Workers execute tasks and the writer flushes at most one wait after the first answer.
@@ -284,12 +284,12 @@ impl RerankRunner {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// runPhase(tasks: RerankTask[], index: PassageIndex): void
+    /// runPhase(tasks: RerankTask[], index: PlaceIndex): void
     /// ```
     pub(crate) fn run_phase(
         &self,
         tasks: Vec<RerankTask>,
-        index: &PassageIndex,
+        index: &PlaceIndex,
     ) -> Result<(), String> {
         if tasks.is_empty() {
             return Ok(());

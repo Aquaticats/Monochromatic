@@ -1,17 +1,17 @@
 //! What:
-//!     Finds the pairs of current passages that say the same thing in the stored scores,
+//!     Finds the pairs of current places that say the same thing in the stored scores,
 //!     and counts what `score` has not compared yet.
 //! Why:
 //!     Every score is stored by the hashes of its two texts,
 //!     so the report needs no search of its own and answers in seconds.
 //!     Other sessions edit documents all the time,
-//!     so there is nearly always a passage without a score:
+//!     so there is nearly always a place without a score:
 //!     the report says how many there are and shows the rest.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // reportScores.ts
-//! // storedPairs(current: CurrentPassages, from: number): StoredPairs
+//! // storedPairs(current: CurrentPlaces, from: number): StoredPairs
 //! ```
 
 /// Import the named score settings.
@@ -31,7 +31,7 @@
 use crate::check_settings::CHECK_SHOW_THRESHOLD;
 /// Import the group identifier builder.
 /// What:
-///     `group_identifier` hashes two passages' paths and texts into the same identifier the report prints.
+///     `group_identifier` hashes two places' paths and texts into the same identifier the report prints.
 /// Why:
 ///     A pair identifier printed by `check` uses the report's group identifier rule.
 ///
@@ -42,8 +42,8 @@ use crate::check_settings::CHECK_SHOW_THRESHOLD;
 use crate::report_group_identity::group_identifier;
 /// Import the shared records.
 /// What:
-///     `ScoredPair` is two passages with their score;
-///     its sibling `ReportPassage` is one passage.
+///     `ScoredPair` is two places with their score;
+///     its sibling `ReportPlace` is one place.
 /// Why:
 ///     Grouping takes the pairs in this form.
 ///
@@ -54,15 +54,15 @@ use crate::report_group_identity::group_identifier;
 use crate::report_model::ScoredPair;
 /// Import the scan's result.
 /// What:
-///     `CurrentPassages` holds the passages as they are now and the pairs of files that are never compared.
+///     `CurrentPlaces` holds the places as they are now and the pairs of files that are never compared.
 /// Why:
 ///     A stored score counts only for texts that still stand in two files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { CurrentPassages } from './report_passages.ts';
+/// import type { CurrentPlaces } from './report_places.ts';
 /// ```
-use crate::report_passages::CurrentPassages;
+use crate::report_places::CurrentPlaces;
 /// Import the names under which the scores are stored.
 /// What:
 ///     `RERANK_LITE_MODEL` and `RERANK_INSTRUCTED_MODEL` name the two models,
@@ -111,7 +111,7 @@ use crate::vector_store::{
     VectorStore,
     database_path,
 };
-/// Import the map from a text to its passages and the sets for quick questions.
+/// Import the map from a text to its places and the sets for quick questions.
 /// What:
 ///     `HashMap` finds a value by its key and `HashSet` answers whether it holds a value;
 ///     their siblings `BTreeMap` and `BTreeSet` keep an order too.
@@ -136,13 +136,13 @@ use std::collections::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type StoredPairs = { pairs: ScoredPair[]; passagesNotScored: number; pairsNotScored: number };
+/// type StoredPairs = { pairs: ScoredPair[]; placesNotScored: number; pairsNotScored: number };
 /// ```
 pub(crate) struct StoredPairs {
-    /// Every pair of passages in two files whose score reaches the cut-off.
+    /// Every pair of places in two files whose score reaches the cut-off.
     pub(crate) pairs: Vec<ScoredPair>,
-    /// The passages whose text `score` has not compared with anything.
-    pub(crate) passages_not_scored: usize,
+    /// The places whose text `score` has not compared with anything.
+    pub(crate) places_not_scored: usize,
     /// The pairs of texts that still wait for the second model.
     pub(crate) pairs_not_scored: usize,
     /// The identifiers of pairs `check` would show,
@@ -160,13 +160,13 @@ pub(crate) struct StoredPairs {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Places = { current: CurrentPassages; byText: Map<string, number[]>; forbidden: Set<string> };
+/// type Places = { current: CurrentPlaces; byText: Map<string, number[]>; forbidden: Set<string> };
 /// ```
 struct Places<'current> {
-    /// The passages,
+    /// The places,
     /// borrowed from the caller for as long as this value lives.
-    current: &'current CurrentPassages,
-    /// The passages that hold each text.
+    current: &'current CurrentPlaces,
+    /// The places that hold each text.
     by_text: HashMap<[u8; 32], Vec<usize>>,
     /// The pairs of files that are never compared,
     /// each in alphabetical order.
@@ -180,15 +180,15 @@ struct Places<'current> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class Places { static of(current: CurrentPassages): Places; pairsOf(first: Uint8Array, second: Uint8Array): [number, number][] }
+/// class Places { static of(current: CurrentPlaces): Places; pairsOf(first: Uint8Array, second: Uint8Array): [number, number][] }
 /// ```
 impl<'current> Places<'current> {
-    /// Sorts the passages by their text and the forbidden pairs by name.
-    fn of(current: &'current CurrentPassages) -> Places<'current> {
+    /// Sorts the places by their text and the forbidden pairs by name.
+    fn of(current: &'current CurrentPlaces) -> Places<'current> {
         let mut by_text: HashMap<[u8; 32], Vec<usize>> = HashMap::new();
-        for (index, passage) in current.passages.iter().enumerate() {
+        for (index, place) in current.places.iter().enumerate() {
             // `or_default` makes an empty list the first time a text appears.
-            by_text.entry(passage.text_sha256).or_default().push(index);
+            by_text.entry(place.text_sha256).or_default().push(index);
         }
         let mut forbidden: HashSet<(&str, &str)> = HashSet::new();
         for pair in current.never_compared_pairs.iter() {
@@ -201,8 +201,8 @@ impl<'current> Places<'current> {
         };
     }
 
-    /// Lists every two passages with these texts that stand in different files which may be compared,
-    /// each pair once and the earlier passage first.
+    /// Lists every two places with these texts that stand in different files which may be compared,
+    /// each pair once and the earlier place first.
     fn pairs_of(
         &self,
         first_text: &[u8; 32],
@@ -221,8 +221,8 @@ impl<'current> Places<'current> {
                 if first_text == second_text && first >= second {
                     continue;
                 }
-                let first_path: &str = self.current.passages[*first].path.as_str();
-                let second_path: &str = self.current.passages[*second].path.as_str();
+                let first_path: &str = self.current.places[*first].path.as_str();
+                let second_path: &str = self.current.places[*second].path.as_str();
                 if first_path == second_path
                     || self.forbidden.contains(&in_order(first_path, second_path))
                 {
@@ -255,10 +255,10 @@ fn in_order<'text>(
 }
 
 /// What:
-///     Reads the stored scores and keeps the pairs of current passages from `from` up,
-///     together with every two passages of equal text.
+///     Reads the stored scores and keeps the pairs of current places from `from` up,
+///     together with every two places of equal text.
 /// Why:
-///     This is all the report knows about its passages,
+///     This is all the report knows about its places,
 ///     and it costs neither a request nor a search.
 ///
 /// # Errors
@@ -267,10 +267,10 @@ fn in_order<'text>(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function storedPairs(current: CurrentPassages, from: number): StoredPairs
+/// function storedPairs(current: CurrentPlaces, from: number): StoredPairs
 /// ```
 pub(crate) fn stored_pairs(
-    current: &CurrentPassages,
+    current: &CurrentPlaces,
     from: f64,
 ) -> Result<StoredPairs, String> {
     let places: Places<'_> = Places::of(current);
@@ -280,7 +280,7 @@ pub(crate) fn stored_pairs(
     for text in places.by_text.keys() {
         for (first, second) in places.pairs_of(text, text) {
             check_pair_ids.insert(group_identifier(
-                current.passages.as_slice(),
+                current.places.as_slice(),
                 &[first, second],
             ));
             pairs.push(ScoredPair {
@@ -294,10 +294,10 @@ pub(crate) fn stored_pairs(
     let store: Option<VectorStore> =
         VectorStore::open_existing_read_only(database_file.as_path(), "report")?;
     let Some(open) = store else {
-        // Without a database only equal texts are known, and every passage waits for its first score.
+        // Without a database only equal texts are known, and every place waits for its first score.
         return Ok(StoredPairs {
             pairs,
-            passages_not_scored: current.passages.len(),
+            places_not_scored: current.places.len(),
             pairs_not_scored: 0,
             check_pair_ids,
         });
@@ -313,7 +313,7 @@ pub(crate) fn stored_pairs(
             if average >= CHECK_SHOW_THRESHOLD {
                 for (first, second) in current_pairs.iter() {
                     check_pair_ids.insert(group_identifier(
-                        current.passages.as_slice(),
+                        current.places.as_slice(),
                         &[*first, *second],
                     ));
                 }
@@ -340,15 +340,15 @@ pub(crate) fn stored_pairs(
         }
     })?;
     let compared: HashSet<[u8; 32]> = open.queries_of(RERANK_LITE_MODEL, "")?;
-    let mut passages_not_scored: usize = 0;
-    for passage in current.passages.iter() {
-        if !compared.contains(&passage.text_sha256) {
-            passages_not_scored += 1;
+    let mut places_not_scored: usize = 0;
+    for place in current.places.iter() {
+        if !compared.contains(&place.text_sha256) {
+            places_not_scored += 1;
         }
     }
     return Ok(StoredPairs {
         pairs,
-        passages_not_scored,
+        places_not_scored,
         pairs_not_scored,
         check_pair_ids,
     });

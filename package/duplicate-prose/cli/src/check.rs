@@ -1,20 +1,20 @@
 //! What:
 //!     The `check` command:
-//!     it reads the current passages once,
-//!     finds the passages a change touches,
+//!     it reads the current places once,
+//!     finds the places a change touches,
 //!     embeds texts without a vector,
-//!     searches the nearest neighbours of touched passages only,
+//!     searches the ten nearest neighbours of touched places only,
 //!     scores those pairs with both rerankers,
 //!     and prints the pairs whose deciding score is high enough.
 //! Why:
-//!     A check shows which passages of a change say what another file already says,
+//!     A check shows which places of a change say what another file already says,
 //!     reports them without ever blocking a commit,
 //!     and reuses the stored answers of `embed` and `score`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // check.ts
-//! // checkPassages(output, base, json, estimateOnly, threads, requestsAtOnce): void
+//! // checkPlaces(output, base, json, estimateOnly, threads, requestsAtOnce): void
 //! ```
 
 /// Import the set of equal-text hashes.
@@ -42,18 +42,18 @@ use std::collections::HashSet;
 /// ```
 use std::io::Write;
 
-/// Import the touched-passage finder.
+/// Import the touched-place finder.
 /// What:
-///     `touched_passages` compares changed files with the merge base;
-///     its sibling is the passage scan.
+///     `touched_places` compares changed files with the merge base;
+///     its sibling is the place scan.
 /// Why:
-///     The whole check works on the one listed passage list and marks its touched positions.
+///     The whole check works on the one listed place list and marks its touched positions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { touchedPassages } from './checkChange.ts';
+/// import { touchedPlaces } from './checkChange.ts';
 /// ```
-use crate::check_change::touched_passages;
+use crate::check_change::touched_places;
 /// Import the estimate writer.
 /// What:
 ///     `write_check_estimate` prints the touched count,
@@ -84,20 +84,20 @@ use crate::check_output::{
     write_no_touched,
     write_shown_pairs,
 };
-/// Import the shown-pair filter and passage conversion.
+/// Import the shown-pair filter and place conversion.
 /// What:
 ///     `shown_pairs` applies the showing cut-off and dismissals,
-///     and `passages_of_index` builds the report passages for identifiers;
+///     and `places_of_index` builds the report places for identifiers;
 ///     their siblings are the check settings.
 /// Why:
 ///     The command prints only pairs the filter keeps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { passagesOfIndex, shownPairs } from './checkPairs.ts';
+/// import { placesOfIndex, shownPairs } from './checkPairs.ts';
 /// ```
 use crate::check_pairs::{
-    passages_of_index,
+    places_of_index,
     shown_pairs,
 };
 /// Import the named check threshold used by the real run.
@@ -148,19 +148,19 @@ use crate::embeddings::store_missing_vectors;
 /// import { readDismissals } from './reportIgnore.ts';
 /// ```
 use crate::report_ignore::read_dismissals;
-/// Import the current passage scan record.
+/// Import the current place scan record.
 /// What:
-///     `CurrentPassages` holds the checkout root,
-///     the never-compared pairs and the report passages;
+///     `CurrentPlaces` holds the checkout root,
+///     the never-compared pairs and the report places;
 ///     its sibling is the report command.
 /// Why:
 ///     Pair identifiers and dismissed report groups use the report's scan shape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { CurrentPassages } from './reportPassages.ts';
+/// import type { CurrentPlaces } from './reportPlaces.ts';
 /// ```
-use crate::report_passages::CurrentPassages;
+use crate::report_places::CurrentPlaces;
 /// Import the reranker contract names.
 /// What:
 ///     `RERANK_LITE_MODEL`,
@@ -182,35 +182,35 @@ use crate::rerank_api::{
     VOYAGE_RERANK_ENDPOINT_ENV,
     VOYAGE_RERANK_URL,
 };
-/// Import the steps from the listed passages to candidate pairs.
+/// Import the steps from the listed places to candidate pairs.
 /// What:
-///     `list_passages` scans once into a `ListedPassages`,
+///     `list_places` scans once into a `ListedPlaces`,
 ///     `texts_without_vector` finds missing texts,
-///     `build_passage_index` loads stored vectors;
-///     its sibling `compute_candidate_pairs_for_passages` searches only touched passages.
+///     `build_place_index` loads stored vectors;
+///     its sibling `compute_candidate_pairs_for_places` searches only touched places.
 /// Why:
-///     The run embeds and compares the same one list of passages.
+///     The run embeds and compares the same one list of places.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { computeCandidatePairsForPassages } from './scoring_candidates.ts';
+/// import { computeCandidatePairsForPlaces } from './scoring_candidates.ts';
 /// ```
-use crate::scoring_candidates::compute_candidate_pairs_for_passages;
+use crate::scoring_candidates::compute_candidate_pairs_for_places;
 /// Import the scoring index steps.
 /// What:
-///     `build_passage_index` loads stored vectors,
-///     `list_passages` scans once and `texts_without_vector` finds missing texts;
+///     `build_place_index` loads stored vectors,
+///     `list_places` scans once and `texts_without_vector` finds missing texts;
 ///     their siblings are the request planners.
 /// Why:
-///     The run embeds and compares the same one list of passages.
+///     The run embeds and compares the same one list of places.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { buildPassageIndex, listPassages, textsWithoutVector } from './scoring_index.ts';
+/// import { buildPlaceIndex, listPlaces, textsWithoutVector } from './scoring_index.ts';
 /// ```
 use crate::scoring_index::{
-    build_passage_index,
-    list_passages,
+    build_place_index,
+    list_places,
     texts_without_vector,
 };
 /// Import the request planners for both model phases.
@@ -322,9 +322,9 @@ use crate::voyage_connection::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function checkPassages(output, base, json, estimateOnly, threads, requestsAtOnce): void
+/// function checkPlaces(output, base, json, estimateOnly, threads, requestsAtOnce): void
 /// ```
-pub fn check_passages<W: Write>(
+pub fn check_places<W: Write>(
     output: &mut W,
     base: &str,
     json: bool,
@@ -346,12 +346,12 @@ pub fn check_passages<W: Write>(
     }
     // `repository_root` finds the checkout root for Git, dismissals and the database path.
     let root = repository_root()?;
-    // `list_passages` reads every tracked Markdown file once and keeps that one passage list.
-    let listed = list_passages()?;
-    // `touched_passages` marks the positions whose text the change brings to their file.
-    let touched: Vec<usize> = touched_passages(&listed, root.as_path(), base)?;
+    // `list_places` reads every tracked Markdown file once and keeps that one place list.
+    let listed = list_places()?;
+    // `touched_places` marks the positions whose paragraphs the change brings to their file.
+    let touched: Vec<usize> = touched_places(&listed, root.as_path(), base)?;
     if touched.is_empty() {
-        // `write_no_touched` prints the one line that says the change touched no passage.
+        // `write_no_touched` prints the one line that says the change touched no place.
         write_no_touched(output, json)?;
         flush_summary(output, "check")?;
         return Ok(());
@@ -378,8 +378,8 @@ pub fn check_passages<W: Write>(
             store_missing_vectors(missing.as_slice(), database_file.as_path(), "check")?.us_dollars;
     }
     drop(missing);
-    let index = build_passage_index(listed, "check")?;
-    let pairs = compute_candidate_pairs_for_passages(&index, touched.as_slice(), threads)?;
+    let index = build_place_index(listed, "check")?;
+    let pairs = compute_candidate_pairs_for_places(&index, touched.as_slice(), threads)?;
     // `HashSet::new()` collects the distinct hashes of equal-text pairs.
     let mut identical_hashes: HashSet<[u8; 32]> = HashSet::new();
     for pair in pairs.iter() {
@@ -488,12 +488,12 @@ pub fn check_passages<W: Write>(
         }
         spent += totals_result?.us_dollars;
     }
-    // `passages_of_index` builds the report passages with the same indexes as the index positions.
-    let passages = passages_of_index(&index);
-    let current = CurrentPassages {
+    // `places_of_index` builds the report places with the same indexes as the index positions.
+    let places = places_of_index(&index);
+    let current = CurrentPlaces {
         root,
         never_compared_pairs: index.never_compared_pairs.clone(),
-        passages,
+        places,
     };
     let shown = shown_pairs(
         &index,
@@ -504,7 +504,7 @@ pub fn check_passages<W: Write>(
         database_file.as_path(),
     )?;
     write_checked(output, touched.len(), shown.len(), spent, json)?;
-    write_shown_pairs(output, current.passages.as_slice(), shown.as_slice(), json)?;
+    write_shown_pairs(output, current.places.as_slice(), shown.as_slice(), json)?;
     flush_summary(output, "check")?;
     return Ok(());
 }
