@@ -2042,17 +2042,17 @@ fn pwsh_key_bindings_go_on_working_with_the_hook_loaded_before_and_after() {
             "the hook works beside the key binding",
             mark,
             b"@@TOOL:project",
-            std::time::Duration::from_secs(10),
+            shell_hooks::pwsh_terminal::MOST_WAIT,
         );
         let prompt_end: usize = session.wait_for_bytes_after(
             "the prompt after the hook command",
             mark,
             b"@@PWSH_READY@@",
-            std::time::Duration::from_secs(10),
+            shell_hooks::pwsh_terminal::MOST_WAIT,
         );
-        session.wait_for_query_after_position(prompt_end, std::time::Duration::from_secs(2));
+        session.wait_for_query_after_position(prompt_end, shell_hooks::pwsh_terminal::MOST_WAIT);
         session.send("\u{7}");
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        let deadline = std::time::Instant::now() + shell_hooks::pwsh_terminal::MOST_WAIT;
         while !log.exists() {
             assert!(
                 std::time::Instant::now() < deadline,
@@ -2072,9 +2072,9 @@ fn pwsh_key_bindings_go_on_working_with_the_hook_loaded_before_and_after() {
             "the prompt after Ctrl+C",
             cancel_mark,
             b"@@PWSH_READY@@",
-            std::time::Duration::from_secs(10),
+            shell_hooks::pwsh_terminal::MOST_WAIT,
         );
-        session.wait_for_query_after_position(cancel_end, std::time::Duration::from_secs(2));
+        session.wait_for_query_after_position(cancel_end, shell_hooks::pwsh_terminal::MOST_WAIT);
         let _output: Vec<u8> = session.finish();
     }
 }

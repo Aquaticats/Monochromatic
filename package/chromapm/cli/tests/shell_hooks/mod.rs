@@ -80,17 +80,6 @@ use std::process::{
     Stdio,
 };
 /// What:
-/// `Duration` is a span of time used for bounded waits.
-/// Why:
-/// Every wait for a pwsh prompt has a deadline.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: setTimeout takes milliseconds.
-/// ```
-use std::time::Duration;
-
-/// What:
 /// A disposable checkout with a home,
 /// a state folder,
 /// a person's bin folder and a folder outside any checkout.
@@ -678,9 +667,9 @@ pub fn start_pwsh_session(
     let prompt_end: usize = session.wait_for_bytes(
         "initial pwsh prompt",
         b"@@PWSH_READY@@",
-        Duration::from_secs(20),
+        pwsh_terminal::MOST_WAIT,
     );
-    session.wait_for_query_after_position(prompt_end, Duration::from_secs(2));
+    session.wait_for_query_after_position(prompt_end, pwsh_terminal::MOST_WAIT);
     return session;
 }
 
@@ -752,9 +741,9 @@ fn run_shell_arm_from(
                 "pwsh prompt after a typed line",
                 start,
                 b"@@PWSH_READY@@",
-                Duration::from_secs(20),
+                pwsh_terminal::MOST_WAIT,
             );
-            session.wait_for_query_after_position(prompt_end, Duration::from_secs(2));
+            session.wait_for_query_after_position(prompt_end, pwsh_terminal::MOST_WAIT);
         }
         let output: Vec<u8> = session.finish();
         return String::from_utf8_lossy(&output).into_owned();

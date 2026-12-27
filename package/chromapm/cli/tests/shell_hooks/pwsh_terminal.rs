@@ -186,6 +186,22 @@ use rustix::termios::{
 /// ```
 const POLL: Duration = Duration::from_millis(10);
 
+/// What:
+/// The most a test waits for one answer of PowerShell.
+/// Why:
+/// A test goes on as soon as the answer is there,
+/// so only one that never comes costs all of it.
+/// On 2026-12-27 two seconds were too few for the question about the cursor
+/// on a computer whose programs waited for the disk almost half of the time:
+/// the test then typed too early,
+/// and PowerShell lost the Enter key.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const MOST_WAIT_MS = 120_000;
+/// ```
+pub const MOST_WAIT: Duration = Duration::from_secs(120);
+
 /// One running interactive PowerShell session whose terminal bytes can be read.
 pub struct PwshSession {
     child: Child,
@@ -434,9 +450,13 @@ impl PwshSession {
         let deadline: Instant = Instant::now() + limit;
         let position_number: u64 = position as u64;
         while self.last_query_offset.load(Ordering::Relaxed) <= position_number {
-            if Instant::now() >= deadline {
-                break;
-            }
+            // Typing without that question is what loses keys,
+            // so the test ends here with the reason.
+            assert!(
+                Instant::now() < deadline,
+                "PowerShell did not ask for the cursor after its prompt; collected: {}",
+                String::from_utf8_lossy(&self.collected)
+            );
             match self.receiver.recv_timeout(Duration::from_millis(2)) {
                 Ok(chunk) => self.collected.extend_from_slice(&chunk),
                 Err(RecvTimeoutError::Timeout) => continue,
