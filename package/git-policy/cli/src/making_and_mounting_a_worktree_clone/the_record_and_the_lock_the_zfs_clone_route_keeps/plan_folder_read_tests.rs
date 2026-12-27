@@ -16,6 +16,10 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     plant,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::add_state_commands::PlanHeadWord;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_file_read::{
+    PLAN_READ_MAXIMUM_BYTES,
+    in_a_control_before_the_plans_bytes_are_read,
+};
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_folder_read::{
     APlanThatNamesTheClone,
     PlanUnreadable,
@@ -510,14 +514,14 @@ fn a_plan_file_that_grows_past_the_limit_is_refused() {
         HeadWord::Present,
         A_PLANS_FIRST_WRITE,
     );
-    let _guard = super::in_a_control_before_the_plans_bytes_are_read(|plan: &Path| {
+    let _guard = in_a_control_before_the_plans_bytes_are_read(|plan: &Path| {
         let mut file: std::fs::File = std::fs::OpenOptions::new()
             .append(true)
             .open(plan)
             .expect("the plan opens for the growth");
         let filler: Vec<u8> = vec![
             b'\n';
-            usize::try_from(super::PLAN_READ_MAXIMUM_BYTES)
+            usize::try_from(PLAN_READ_MAXIMUM_BYTES)
                 .expect("the limit fits in memory")
         ];
         std::io::Write::write_all(&mut file, filler.as_slice())
