@@ -11108,22 +11108,10 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   A tmpfs answers all four the way the kernel overlay of the earlier btrfs host did.
   The size is a ceiling under the container's memory bound,
   because tmpfs pages count against that bound:
-  the integration pass of 2026-11-19 ran a whole suite there,
-  and its kernel `memory.peak` was 1123.8 MiB of the 2048 MiB bound,
-  while the highest charge any sample read,
-  with 3 s between iterations,
-  was 953.1 MiB,
-  170.7 MiB below that peak,
-  which is why its figures are the samples' and not the run's.
-  The bound beside the kernel's peak leaves 924.2 MiB for fixtures,
-  so the 768 MiB ceiling sits 156.2 MiB below that,
-  and a run whose other pages hold to that peak meets the ceiling before the memory bound
-  (`perf/gate-resource-peaks-2026-11-19-integration-pass.jsonl`,
-  with the reasoning behind the 768 MiB value in `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`);
-  a gate review's run on the same code apart from the repaired location controls,
-  whose sampler record is not kept here,
-  read 916.4 MiB of `memory.peak` and a 221.4 MiB sampled fixture peak,
-  of which the ceiling is 3.47 times.
+  a run whose fixtures pass the ceiling meets `ENOSPC` before the memory bound.
+  The measurements behind the 768 MiB value,
+  and what a gate review's run read,
+  are in [the gate's fixture root][gate-fixture-root-measurement].
 - The controls that need a btrfs filesystem cannot run in the workstation gate container,
   whose fixture root is that tmpfs and never a btrfs filesystem:
   each one prints `BTRFS CONTROL NOT RUN: <control> (<what its fixture root is on>)` and passes there.
@@ -11399,12 +11387,10 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
     `gpc-gate-<run id>-<suite|clippy>` and `dev.monochromatic.git-policy.gate-run=<run id>`
     (`package/git-policy/cli.container-tests/src/gate_manifest_run_containers.rs`),
     the run id being the random name of the run's evidence directory.
-    The gate prints the run id before it builds anything,
-    each container's name and label before that container starts,
-    and each container's ID as podman writes it to the run's ID file,
-    which is before the container's own output,
-    and records all of it in `target/verification/<run id>/manifest.json` as each ID is read,
-    so a gate killed without unwinding still leaves them.
+    How the gate prints the run id and each container's name,
+    label and ID before that container's output,
+    and what its manifest records,
+    is in [the troubleshooting note's "How to tell"][gate-run-lines].
     Several sessions gate this machine at once,
     so stop your own gate and nothing else.
     `systemctl --user stop gpc-gate-<label>-<stamp>.service` ends a gate `native.gate` started.
@@ -12052,11 +12038,9 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   `NS_GET_ID` on a namespace's own entry,
   a procfs of a PID namespace's own,
   and `statmount(2)`'s source of a mount.
-  Measured on 2026-12-02,
-  the catalogue's `Ubuntu 24.04` booted `6.8.0-136-generic`,
-  which answered `ENOTTY` to `NS_GET_ID` and no source to `statmount(2)`,
-  and the catalogue's `Ubuntu 26.04` booted `7.0.0-28-generic`,
-  which answered both.
+  The measurements behind that choice,
+  image by image,
+  are in [the image the gate machine boots][rented-gate-image-measurement].
   The four everyday rented actions keep the recipe's own image,
   whose controls read none of the three calls.
   Beam and libvirt boot their own default Ubuntu 24.04 image rather than a catalogue name;
@@ -12082,7 +12066,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   The container bounds are the gate's own measured ones,
   with the processor count read from the rented machine at run time,
   the suite's memory bound one assumed gibibyte per test thread above the measured four,
-  8 GiB each for the build and Clippy,
+  the build's 14 GiB and Clippy's 8 GiB,
   and 256 processes per test thread
   (`package/git-policy/cli.container-tests/src/container_image_gate_limits.rs`,
   `package/git-policy/cli.container-tests/src/remote_verdict_program_bounds.rs`,
@@ -13163,25 +13147,17 @@ because a release waits on that gate and its suite is what the CPUs shorten
   the gates and the arithmetic.
   Eight GiB is 1.55 times that highest reading and 2,913 MiB above it.
 - The image build has a bound of its own,
-  8 GiB from `package/git-policy/cli.container-tests/src/container_image_gate_limits.rs` (`GATE_BUILD_MEMORY`),
-  because it compiles the crate's three layers at four jobs rather than running the suite.
-  The build's compile of the wrapper's own sources peaked at 5,363.4 MiB under a 10 GiB cap no step of it met,
-  and the shared 2 GiB held that step at its cap in reclaim:
-  `memory.peak` 2,048 MiB,
-  `memory.events` `max` 149,888,
-  its own `memory.pressure` some avg10 22.33,
-  29.8 s of stall over 196 s,
-  and 197.1 s against 87.2 s without the cap.
-  That reclaim is the stall the issue measured at 2026-11-24T19:20-05:00
-  (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`),
-  and `doc/planning/git-policy-cli-cachyos-test-containers.md`
-  ("The image build's own memory bound,
-  measured 2026-11-24") holds the arms,
-  the ratios and the bound's arithmetic.
-  Eight GiB is 1.53 times the measured peak and inside the 20 GiB the gate's own systemd unit allows.
+  14 GiB from `package/git-policy/cli.container-tests/src/container_image_gate_limits.rs` (`GATE_BUILD_MEMORY`),
+  because the wrapper's own test program took 12.28 GiB to build on 2026-12-25,
+  and with 8 GiB the compiler was killed that day and the gate had no image to test,
+  while the rented gate machine has 32 GiB for it and the process-namespace controls beside it.
+  It is inside the 20 GiB the gate's own systemd unit allows.
+  The earlier 8 GiB bound came from the 2026-11-24 measurement,
+  whose arms,
+  reclaim and arithmetic are in [the capped build's measurement][capped-build-measurement].
   The base image's own build keeps the 2 GiB default,
   because it compiles nothing and no measurement of it exists.
-  A host with less than 8 GiB to spare runs the build from `--memory`,
+  A host with less than 14 GiB to spare runs the build from `--memory`,
   which bounds the build and the suite together,
   and a gate given more than four CPUs compiles more jobs at once and wants its `--memory` raised the same way,
   while the suite's own memory bound follows its test threads.
@@ -13192,7 +13168,7 @@ the process bound is a floor that follows the test count,
 so a `--pids-limit` below it is raised and the gate prints the line that says so.
 A `--memory` bounds the image build,
 Clippy and the suite's container together,
-so a host with less memory than the build's own 8 GiB,
+so a host with less memory than the build's own 14 GiB,
 or Clippy's,
 is served by lowering that one value;
 the gate prints which bound each container got before it builds.
@@ -14935,3 +14911,12 @@ Ranking:
 leave > age-out > stop once,
 because everything past the first interrupts a commit somebody asked for,
 and 8 leftovers are a small price for never failing one.
+
+[gate-run-lines]:
+  ../../../doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md#how-to-tell
+[gate-fixture-root-measurement]:
+  ../../../doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md#the-gates-fixture-root-is-a-tmpfs-the-container-makes
+[rented-gate-image-measurement]:
+  ../../../doc/troubleshooting/a-rented-gates-kernel-cannot-answer-six-of-its-controls.md#the-image-the-gate-machine-boots
+[capped-build-measurement]:
+  ../../../doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md#the-capped-builds-stall-measured-and-given-its-own-bound-2026-11-24t1951-0500
