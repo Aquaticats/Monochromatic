@@ -23,9 +23,11 @@ export {
 } from './ci-push-checks-android-app-junit.ts';
 export {
   ANDROID_APP_ABIS,
+  cachedRustPartEvidenceOf,
   clippyEvidenceOf,
   detektEvidenceOf,
   nativeTestEvidenceOf,
+  RUST_PART_CACHED_LEAD,
   typeScriptTestEvidenceOf,
 } from './ci-push-checks-android-app-output-evidence.ts';
 export {
@@ -44,6 +46,9 @@ export {
   switchedOffLineOf,
 } from './ci-push-checks-android-app-refusal.ts';
 export {
+  ANDROID_APP_BUILD_NATIVE_TASK,
+  ANDROID_APP_RUST_BUILD_DEPENDENT_TASK,
+  ANDROID_APP_RUST_CLIPPY_TASK,
   ANDROID_APP_TASKS,
   clearBefore,
   type AndroidAppTask,

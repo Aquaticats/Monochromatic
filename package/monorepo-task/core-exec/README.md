@@ -4837,6 +4837,32 @@ A task passes when it exits 0 and also shows that it did its work
 The app's suite has to report at least one test class for each `*Test.kt` file under `app/src/test`,
 so a `--tests` filter or a moved folder turns the check red instead of passing on a handful of classes.
 
+The app's Rust build and Clippy are kept by GitHub's own `hashFiles` over the job's `ANDROID_APP_RUST_INPUTS`
+(`.github/workflows/push-checks.yml`).
+The patterns cover every crate folder the app's native manifest reaches through `path` entries,
+the one file outside them named by `#[path]` in `search-core`,
+the root `.cargo/config.toml` and `clippy.toml`,
+`chromapm.lock.json` and the app's `BUILD`,
+and exclude `**/target/**` and the app's build outputs.
+`src/ci-push-checks-android-app-rust-inputs.unit.test.ts` follows each crate's `Cargo.toml` and reads every
+`#[path]`,
+`include!`,
+`include_str!` and `include_bytes!`,
+so a new crate or file turns it red by name.
+
+The `build` entry holds `app/src/main/jniLibs` and a mark;
+the `clippy` entry holds one mark line.
+A task that finds its mark restored prints `RUST PART CACHED: <task>` and exits 0,
+and `clippyEvidenceOf` accepts that line while `nativeTestEvidenceOf` never does.
+`test.native` is never skipped,
+because its tests read files outside the crates.
+`src/ci-push-checks-android-app-checks.ts` writes `rust-build` and `rust-clippy` for the leg's tasks,
+and the workflow saves each entry only on `main`,
+on the leg that ran its task,
+and only after a restore miss,
+under the key the restore step asked for.
+`src/cache-prune-rules.ts` groups the two roles under the runner and role families.
+
 A task that ended because a repository did not serve a download is printed as `DOWNLOAD REFUSED`,
 with the address,
 the status and

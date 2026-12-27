@@ -36,6 +36,10 @@ import {
   type WatchedRun,
 } from './ci-push-checks-android-app-run.ts';
 import { androidAppShardTasksOf, } from './ci-push-checks-android-app-shards.ts';
+import {
+  ANDROID_APP_RUST_BUILD_DEPENDENT_TASK,
+  ANDROID_APP_RUST_CLIPPY_TASK,
+} from './ci-push-checks-android-app-tasks.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import {
   appendToRunnerFile,
@@ -222,6 +226,14 @@ await runStep(async function androidAppChecks(): Promise<void> {
     return task;
   },)
     .join(', ',)}`,);
+  await appendToRunnerFile({
+    variable: 'GITHUB_OUTPUT',
+    text: `rust-build=${String(tasks.some(function runsRustBuild({ task, },): boolean {
+      return task === ANDROID_APP_RUST_BUILD_DEPENDENT_TASK;
+    },),)}\nrust-clippy=${String(tasks.some(function runsRustClippy({ task, },): boolean {
+      return task === ANDROID_APP_RUST_CLIPPY_TASK;
+    },),)}\n`,
+  },);
   /**
    Every task's result.
    */
