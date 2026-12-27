@@ -14,6 +14,6 @@
 [0.252,"o","d"]
 [0.372,"o","\u001b[0m\r\n"]
 [0.932,"o","  Restarted   ·   checking journal bookmark\r\n"]
-[1.492,"o","  \u001b[36m#73\u001b[0m   00:30   Santa reports a broken runner\r\n"]
+[1.492,"o","  \u001b[36m#73\u001b[0m   00:30   journal   sleigh.service   err\r\n"]
 [2.052,"o","  If bookmark \u001b[33mexpired\u001b[0m   ·   warn about gap\r\n"]
 [3.202,"o","\u001b[0m"]

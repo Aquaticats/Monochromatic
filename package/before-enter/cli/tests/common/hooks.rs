@@ -862,10 +862,17 @@ impl Session {
         &mut self,
         text: &str,
     ) {
-        if let Some(writer) = self.writer.as_mut() {
-            writer.write_all(text.as_bytes()).expect("write pty input");
-            writer.flush().expect("flush pty input");
-        }
+        self.write_input(text).expect("write pty input");
+    }
+
+    /// Let foreground waits report write failures alongside the shell and reader states.
+    fn write_input(
+        &mut self,
+        text: &str,
+    ) -> std::io::Result<()> {
+        let writer = self.writer.as_mut().expect("live test terminal");
+        writer.write_all(text.as_bytes())?;
+        return writer.flush();
     }
 
     /// What:
@@ -1099,19 +1106,21 @@ impl Session {
         needle: &str,
         timeout: Duration,
     ) -> bool {
-        let deadline: Instant = Instant::now() + timeout;
+        let deadline = Instant::now() + timeout;
+        let mut scan_from = offset.min(self.raw.len());
         loop {
             // Only what came after that point counts,
             // because the same text may have been shown before.
-            let start: usize = offset.min(self.raw.len());
-            let text: String = String::from_utf8_lossy(&self.raw[start..]).to_string();
-            if text.contains(needle) {
+            if needle.is_empty() || find_bytes(&self.raw[scan_from..], needle.as_bytes()).is_some()
+            {
                 return true;
             }
-            if Instant::now() >= deadline {
+            // A later chunk can finish a marker split between two reads.
+            scan_from = scan_from.max(self.raw.len().saturating_sub(needle.len() - 1));
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            if remaining.is_zero() || !self.poll_once(remaining) {
                 return false;
             }
-            self.poll_once(Duration::from_millis(20));
         }
     }
 
@@ -1119,26 +1128,26 @@ impl Session {
     /// Waits for the question about a held line.
     /// Why:
     /// A key that comes before the question was meant for something else and is thrown away.
-    fn wait_for_question(&mut self) {
+    pub fn wait_for_question(&mut self) {
         let asked: bool =
             self.wait_for_output_after(self.answered_until, QUESTION_ROW, SHELL_RESPONSE_LIMIT);
         assert!(
             asked,
-            "shell {:?} did not ask: {}",
+            "shell {:?} did not show the question. Terminal reader: {}",
             self.shell,
-            self.output()
+            self.reader_stopped.as_deref().unwrap_or("connected")
         );
-        self.answered_until = self.raw.len();
     }
 
-    /// For answers that can redraw the question or leave a line at the editor.
-    pub fn answer(
+    /// An arrow or an unknown choice redraws the question.
+    /// The next key waits for that redraw.
+    pub fn answer_and_redraw(
         &mut self,
         key: &str,
     ) {
         self.wait_for_question();
+        self.answered_until = self.raw.len();
         self.write_text(key);
-        self.wait_quiet(Duration::from_millis(250));
     }
 
     /// What:

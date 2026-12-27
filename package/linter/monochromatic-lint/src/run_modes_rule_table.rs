@@ -176,8 +176,8 @@ pub const RULES: &[RuleInfo] = &[
     },
     RuleInfo {
         id: "markdown/no-emphasis-as-heading",
-        fixable: false,
-        fix_class: None,
+        fixable: true,
+        fix_class: Some(FixClass::Content),
         options: &[],
         suppressible: true,
     },

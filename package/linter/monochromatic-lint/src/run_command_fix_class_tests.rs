@@ -39,8 +39,13 @@ struct ContentCase {
 }
 
 /// Every Markdown rule other than the line-break rule that attaches a fix,
-///  measured against the installed 0.5.2-alpha.3 executable.
-const CONTENT_CASES: [ContentCase; 6] = [
+///  including labels promoted only when content fixes were requested.
+const CONTENT_CASES: [ContentCase; 7] = [
+    ContentCase {
+        rule: "no-emphasis-as-heading",
+        source: "# Tools\n\n**Install**\n\nUse the installer.\n",
+        fixed: "# Tools\n\n## Install\n\nUse the installer.\n",
+    },
     ContentCase {
         rule: "commands-show-output",
         source: "```sh\n$ ls\n```\n",
