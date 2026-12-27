@@ -266,6 +266,74 @@ so these two names stand outside the pnpm-named verbs.
 This does not protect against a program that already runs as the person,
 which can change the list or the allowed copy itself.
 
+## Hooks in fish, bash and zsh
+
+`chromapm hook bash`,
+`chromapm hook zsh` and `chromapm hook fish` print the shell text that
+puts a checkout's folders on `PATH` while the shell is inside that checkout.
+Load it in the shell's start file:
+
+```bash
+# ~/.bashrc
+eval "$(chromapm hook bash)"
+```
+
+```zsh
+# ~/.zshrc
+eval "$(chromapm hook zsh)"
+```
+
+```fish
+# ~/.config/fish/config.fish
+chromapm hook fish | source
+```
+
+The hook walks up from the current folder to the nearest folder that holds
+`.chromapm/environment.list`,
+and stops at a folder holding `.git`.
+So a worktree inside a checkout uses its own list,
+and the outer checkout's list does not apply inside it.
+It compares the checkout's list with the allowed copy byte for byte,
+using the shell's own builtins and no hash,
+no regular expression,
+no `jq` and no other program.
+An allowed list's folders come behind the person's own folders.
+A folder the person adds or removes meanwhile stays as they left it,
+and a folder that was already on `PATH` before the hook came is never duplicated or taken away.
+Leaving a checkout takes away exactly the folders the hook added.
+`cd project && command`,
+`pushd` and `popd` work in all three shells,
+and the next command after `chromapm allow`,
+`chromapm forbid` or `chromapm install` sees the change
+without another `cd`.
+The hook works with `set -e`,
+`set -u` and `pipefail` in bash,
+keeps a person's own `PROMPT_COMMAND` and `fish_prompt`,
+and leaves the exit status of the last command unchanged.
+
+A list that is not allowed adds no folder,
+and the hook says once,
+not at every prompt,
+what to type:
+`chromapm allow`.
+
+The hook recognizes an agent shell by the same variables `.cache/path.bash` names:
+`CLAUDECODE`,
+`CLAUDE_CODE_ENTRYPOINT`,
+`MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING`,
+`PI_CODING_AGENT`
+and `CODEX_THREAD_ID`.
+In an agent shell the folders `.cache/search-shadow-bin`,
+`.cache/pnpm-shadow-bin` and `.cache/cargo-shadow-bin` of an allowed checkout stand first on `PATH`,
+in that order,
+instead of behind the person's folders.
+A bash agent that runs `bash -c 'cd project && command'` without a prompt or terminal
+loads the hook through `BASH_ENV`,
+or receives its functions through `export -f` from a shell that loaded the hook.
+
+The hook runs no program on an ordinary prompt or `cd`,
+and the package's speed test compares a shell with the hook against one without it in alternating turns.
+
 ## The C library the Linux archive needs
 
 The two GNU Linux archives of this tool (`linux-x64` and `linux-arm64`)

@@ -303,6 +303,15 @@ pub mod scope;
 pub mod status_cmd;
 
 /// What:
+/// The three shell texts `chromapm hook` prints,
+/// one for bash,
+/// one for fish and one for zsh.
+/// Why:
+/// The shell hooks read the folder list and the allowed copy without a program,
+/// and their text lives in files with each shell's own extension.
+pub mod the_shell_hooks_of_a_checkouts_folder_list;
+
+/// What:
 /// The one list of folders a checkout adds to `PATH`,
 /// its checked read,
 /// and the finder `allow` and `forbid` use from the current folder upward.

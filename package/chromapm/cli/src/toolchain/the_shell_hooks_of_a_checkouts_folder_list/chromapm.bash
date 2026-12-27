@@ -1,0 +1,390 @@
+# What `chromapm hook bash` prints.
+# It puts the folders a checkout's list names on PATH while the shell is inside that checkout,
+# behind the person's own folders,
+# and takes exactly those folders away on leaving.
+# It reads the checkout list and the copy this computer allowed with builtins alone,
+# so a prompt or a `cd` starts no program and no regular expression engine.
+
+# What:
+#   Reads one file's exact bytes into `__chromapm_read_result`.
+# Why:
+#   A checkout's list counts only when the allowed copy equals it byte for byte,
+#   and bash can compare two variables without starting a program.
+#   `read -d ''` with an empty delimiter reads the whole file and keeps its line ends,
+#   but it stops at a NUL byte, so a read that ends with status 0 met a NUL and is refused.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# function readFile(file: string): { ok: boolean; text: string } {
+#   try { const text = readFileSync(file, 'utf8'); if (text.includes('\0')) return { ok: false, text: '' }; return { ok: true, text }; }
+#   catch { return { ok: false, text: '' }; }
+# }
+# ```
+__chromapm_read_file() {
+  local file=$1
+  local value=''
+  local read_status=0
+  IFS= read -r -d '' value < "$file" || read_status=$?
+  # What: status 1 is the end of the file without a NUL delimiter; any other status is a refusal.
+  # Why: A file bash cannot hold whole must not compare equal to another file.
+  if [[ $read_status -ne 1 ]]; then
+    __chromapm_read_result=''
+    return 1
+  fi
+  __chromapm_read_result=$value
+  return 0
+}
+
+# What:
+#   Removes one occurrence of one folder from PATH.
+# Why:
+#   Leaving a checkout takes away exactly the folders this hook added,
+#   while a folder the person had or added stays where they left it.
+#   The loop splits PATH on colons itself so an empty PATH entry survives.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# function removeFromPath(target: string): void {
+#   const parts = process.env.PATH!.split(':');
+#   const index = parts.indexOf(target);
+#   if (index >= 0) parts.splice(index, 1);
+#   process.env.PATH = parts.join(':');
+# }
+# ```
+__chromapm_remove_from_path() {
+  local target=$1
+  local rest=$PATH
+  local entry=''
+  local kept=''
+  local separator=''
+  local more=1
+  local removed=0
+  while [[ $more -eq 1 ]]; do
+    if [[ $rest == *:* ]]; then
+      entry=${rest%%:*}
+      rest=${rest#*:}
+      more=1
+    else
+      entry=$rest
+      rest=''
+      more=0
+    fi
+    if [[ $removed -eq 0 && $entry == "$target" ]]; then
+      removed=1
+    else
+      kept="${kept}${separator}${entry}"
+      separator=:
+    fi
+  done
+  PATH=$kept
+  export PATH
+}
+
+# What:
+#   Takes away the folders this hook added last time.
+# Why:
+#   A new folder, a changed list or a revoked allowance must replace what was applied before,
+#   and only the recorded folders may go.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# function restore(): void {
+#   for (const folder of added) removeFromPath(folder);
+#   added = [];
+# }
+# ```
+__chromapm_restore() {
+  local folder
+  if [[ ${#__chromapm_added[@]} -gt 0 ]]; then
+    for folder in "${__chromapm_added[@]}"; do
+      __chromapm_remove_from_path "$folder"
+    done
+  fi
+  __chromapm_added=()
+}
+
+# What:
+#   Makes the state variables exist after the shell starts or after exported functions arrive.
+# Why:
+#   A non-interactive bash that inherited exported functions inherits no shell variables,
+#   so the first refresh in it must create the state it reads.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# function initState(): void {
+#   if (initialized) return;
+#   added = []; appliedRoot = ''; appliedText = ''; appliedAllowed = false; hintedRoot = ''; cachedRoot = ''; cachedPhys = ''; initialized = true;
+# }
+# ```
+__chromapm_init_state() {
+  if [[ -z ${__chromapm_initialized-} ]]; then
+    __chromapm_added=()
+    __chromapm_applied_root=''
+    __chromapm_applied_text=''
+    __chromapm_applied_allowed=0
+    __chromapm_hinted_root=''
+    __chromapm_cached_root=''
+    __chromapm_cached_phys=''
+    __chromapm_initialized=1
+  fi
+}
+
+# What:
+#   Checks whether this shell carries one of the variables that mark an agent shell.
+# Why:
+#   `.cache/path.bash` puts the three shadow folders first in an agent shell,
+#   and the hook must do the same for the same five variables.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# function isAgentShell(): boolean {
+#   return ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING', 'PI_CODING_AGENT', 'CODEX_THREAD_ID']
+#     .some((name) => name in process.env);
+# }
+# ```
+__chromapm_is_agent_shell() {
+  if [[ -n ${CLAUDECODE+x} || -n ${CLAUDE_CODE_ENTRYPOINT+x} || -n ${MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING+x} || -n ${PI_CODING_AGENT+x} || -n ${CODEX_THREAD_ID+x} ]]; then
+    return 0
+  fi
+  return 1
+}
+
+# What:
+#   Reads the current folder, its list, the allowed copy, and applies what holds.
+# Why:
+#   It runs at shell start, after each `cd`, `pushd` or `popd`, and before each prompt,
+#   so a change made in this terminal by `chromapm allow`, `forbid` or `install` counts at the next command.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# function refresh(): void {
+#   const root = findCheckoutRoot(process.cwd());
+#   const physical = root ? canonical(root) : '';
+#   const list = physical ? readFile(`${physical}/.chromapm/environment.list`) : '';
+#   const allowed = physical && list.ok && sameBytes(list.text, allowedCopy(physical));
+#   if (stateUnchanged(physical, allowed, list.text)) { warnOnceIfNeeded(); return; }
+#   restore();
+#   state = { physical, allowed, list };
+#   if (!physical || !allowed) { warnOnceIfNeeded(); return; }
+#   apply(physical, list.text);
+# }
+# ```
+__chromapm_refresh() {
+  __chromapm_init_state
+  local dir=$PWD
+  local root=''
+  # What: the loop walks from the current folder up until it meets a list or a checkout edge.
+  # Why: The nearest list is the worktree's own list, and `.git` stops a worktree from using an outer checkout's list.
+  while :; do
+    if [[ -f $dir/.chromapm/environment.list ]]; then
+      root=$dir
+      break
+    fi
+    if [[ -e $dir/.git ]]; then
+      break
+    fi
+    if [[ $dir == / ]]; then
+      break
+    fi
+    dir=${dir%/*}
+    if [[ -z $dir ]]; then
+      dir=/
+    fi
+  done
+  local root_phys=''
+  if [[ -n $root ]]; then
+    # What: the physical path is reused while the logical root stays the same.
+    # Why: Canonicalizing starts a subshell, and an ordinary prompt in one folder should not pay for it.
+    if [[ $root == "$__chromapm_cached_root" && -n $__chromapm_cached_phys ]]; then
+      root_phys=$__chromapm_cached_phys
+    else
+      if ! root_phys=$( builtin cd -P -- "$root" 2>/dev/null && builtin pwd -P ); then
+        root_phys=$root
+      fi
+      if [[ -z $root_phys ]]; then
+        root_phys=$root
+      fi
+      __chromapm_cached_root=$root
+      __chromapm_cached_phys=$root_phys
+    fi
+  else
+    __chromapm_cached_root=''
+    __chromapm_cached_phys=''
+  fi
+  local list_text=''
+  local allowed=0
+  local list_file=''
+  local has_list=0
+  if [[ -n $root_phys ]]; then
+    list_file="$root_phys/.chromapm/environment.list"
+    if [[ -f $list_file ]]; then
+      has_list=1
+      if __chromapm_read_file "$list_file"; then
+        list_text=$__chromapm_read_result
+        local state_home=${XDG_STATE_HOME:-$HOME/.local/state}
+        local relative=${root_phys#/}
+        local allowed_file="$state_home/monochromatic-dev/allowed-lists/$relative/list"
+        # What: the allowed copy is the copy of this checkout's list under the state folder, named by the checkout's real path.
+        # Why: A list counts only when the two files hold the same bytes, so a changed list asks again.
+        if [[ -f $allowed_file ]] && __chromapm_read_file "$allowed_file" && [[ $list_text == "$__chromapm_read_result" ]]; then
+          allowed=1
+        fi
+      fi
+    fi
+  fi
+  if [[ $root_phys == "$__chromapm_applied_root" && $allowed == "$__chromapm_applied_allowed" && $list_text == "$__chromapm_applied_text" ]]; then
+    if [[ -n $root_phys && $allowed == 1 ]]; then
+      __chromapm_hinted_root=''
+    elif [[ -n $root_phys && $has_list == 1 && $__chromapm_hinted_root != "$root_phys" ]]; then
+      printf 'chromapm: %s has a folders list that is not allowed on this computer. Type: chromapm allow\n' "$root_phys" >&2
+      __chromapm_hinted_root=$root_phys
+    fi
+    return 0
+  fi
+  __chromapm_restore
+  __chromapm_applied_root=$root_phys
+  __chromapm_applied_text=$list_text
+  __chromapm_applied_allowed=$allowed
+  if [[ -z $root_phys ]]; then
+    return 0
+  fi
+  if [[ $allowed == 0 ]]; then
+    # What: an unallowed list adds nothing and is named once for this checkout.
+    # Why: The person needs the one thing to type without a warning before every prompt.
+    if [[ $has_list == 1 && $__chromapm_hinted_root != "$root_phys" ]]; then
+      printf 'chromapm: %s has a folders list that is not allowed on this computer. Type: chromapm allow\n' "$root_phys" >&2
+      __chromapm_hinted_root=$root_phys
+    fi
+    return 0
+  fi
+  __chromapm_hinted_root=''
+  local is_agent=0
+  if __chromapm_is_agent_shell; then
+    is_agent=1
+  fi
+  local rel=''
+  local full=''
+  if [[ $is_agent -eq 1 ]]; then
+    # What: the three shadow folders are put first in the order search, pnpm, cargo.
+    # Why: `.cache/path.bash` put them ahead of the real tools in an agent shell,
+    #  and the loop prepends in reverse so the first named folder ends first on PATH.
+    for rel in .cache/cargo-shadow-bin .cache/pnpm-shadow-bin .cache/search-shadow-bin; do
+      full="$root_phys/$rel"
+      if [[ -d $full && ":$PATH:" != *":$full:"* ]]; then
+        PATH="$full${PATH:+:$PATH}"
+        __chromapm_added+=("$full")
+      fi
+    done
+    export PATH
+  fi
+  local line=''
+  # What: every list line is one folder, a line starting with `#` is a comment, and a relative path inside the checkout is added.
+  # Why: The hook adds no folder outside the checkout and no folder a PATH cannot carry.
+  while IFS= read -r line || [[ -n $line ]]; do
+    case $line in
+      ''|'#'*) continue ;;
+    esac
+    case $line in
+      /*|..|../*|*/..|*/../*|.|./*|*/.|*/./*|*:*) continue ;;
+    esac
+    if [[ $is_agent -eq 1 ]]; then
+      case $line in
+        .cache/search-shadow-bin|.cache/pnpm-shadow-bin|.cache/cargo-shadow-bin) continue ;;
+      esac
+    fi
+    full="$root_phys/$line"
+    if [[ ":$PATH:" != *":$full:"* ]]; then
+      PATH="${PATH:+$PATH:}$full"
+      __chromapm_added+=("$full")
+    fi
+  done <<< "$list_text"
+  export PATH
+  return 0
+}
+
+# What:
+#   Runs before each prompt.
+# Why:
+#   bash has no pre-command hook, so a change on disk is seen here, before the next typed command runs.
+#   It returns 0 so `set -e` does not end the shell after a failed command;
+#   bash keeps the last command's status for the next command apart from this return.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# function promptHook(): number {
+#   refresh();
+#   return 0;
+# }
+# ```
+__chromapm_prompt_hook() {
+  __chromapm_refresh
+  return 0
+}
+
+# What:
+#   Wraps a directory-changing builtin so the refresh runs before the following command of `cd dir && command`.
+# Why: bash reports no folder change event, and pressing Enter once more would be needed without this.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# function wrappedCd(args: string[]): number {
+#   const status = builtinCd(args);
+#   if (status === 0) refresh();
+#   return status;
+# }
+# ```
+if [[ $(type -t cd) != function ]]; then
+  cd() {
+    local status=0
+    builtin cd -- "$@" || status=$?
+    if [[ $status -eq 0 ]]; then
+      __chromapm_refresh
+    fi
+    return $status
+  }
+  pushd() {
+    local status=0
+    builtin pushd -- "$@" || status=$?
+    if [[ $status -eq 0 ]]; then
+      __chromapm_refresh
+    fi
+    return $status
+  }
+  popd() {
+    local status=0
+    builtin popd -- "$@" || status=$?
+    if [[ $status -eq 0 ]]; then
+      __chromapm_refresh
+    fi
+    return $status
+  }
+fi
+
+# What: adds the prompt hook to a string or an array PROMPT_COMMAND without replacing the person's own command.
+# Why: A prompt with its own PROMPT_COMMAND must go on working.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# if (!String(promptCommand).includes('__chromapm_prompt_hook')) {
+#   promptCommand = Array.isArray(promptCommand) ? [...promptCommand, '__chromapm_prompt_hook'] : `${promptCommand};__chromapm_prompt_hook`;
+# }
+# ```
+case " ${PROMPT_COMMAND[*]-} " in
+  *' __chromapm_prompt_hook '*) ;;
+  '  ') PROMPT_COMMAND=__chromapm_prompt_hook ;;
+  *)
+    if [[ $(declare -p PROMPT_COMMAND 2>/dev/null) == 'declare -a'* ]]; then
+      PROMPT_COMMAND+=(__chromapm_prompt_hook)
+    else
+      if [[ -n ${PROMPT_COMMAND-} ]]; then
+        PROMPT_COMMAND="${PROMPT_COMMAND};__chromapm_prompt_hook"
+      else
+        PROMPT_COMMAND=__chromapm_prompt_hook
+      fi
+    fi
+    ;;
+esac
+
+# What: applies the list of the folder the shell starts in.
+# Why: A shell opened inside a checkout has the folders before its first command, with no prompt needed.
+__chromapm_refresh

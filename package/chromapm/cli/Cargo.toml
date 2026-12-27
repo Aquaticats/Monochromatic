@@ -6,6 +6,10 @@ edition = "2024"
 homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/chromapm/cli"
 include = [
   "src/**/*.rs",
+  # The shell hook texts `src/toolchain/the_shell_hooks_of_a_checkouts_folder_list.rs` loads with `include_str!`.
+  "src/**/*.bash",
+  "src/**/*.fish",
+  "src/**/*.zsh",
   # The rustup target-tuple parts the library reads: `src/toolchain/manager_installs/what_a_rustup_name_names.rs`
   # `include_str!`s it at compile time, so the published crate cannot build without it (`cargo package` verifies by
   # compiling the unpacked tarball, which fails with `couldn't read ...rustup_target_tuple_parts.txt` without this
