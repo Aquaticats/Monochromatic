@@ -111,8 +111,6 @@ import {
 
  @param jobFilesReaders - for each check that took all of the task folder as a shared input, by its id
 
- @param machines - the machine choice a hand-started run asked for
-
  @returns the planner, or nothing
 
  @example
@@ -143,7 +141,6 @@ export function packagePlannerOf({
   jobFilesReaders,
   buildTextOf,
   oxlintSample,
-  machines = 'github',
 }: {
   readonly id: string;
   readonly record: RecordState;
@@ -167,7 +164,6 @@ export function packagePlannerOf({
   readonly jobFilesReaders?: ReadonlyMap<string, JobFilesReader>;
   readonly buildTextOf?: (folder: string,) => string;
   readonly oxlintSample?: SampleProfile;
-  readonly machines?: string;
 },): Absence<PackagePlanner> {
   /**
    The guard inspections planner, when this is that check.
@@ -239,13 +235,7 @@ export function packagePlannerOf({
             }),
         },);
       },
-      matrixOf: function oxlintMatrix(request,): string {
-        return oxlintShardMatrixOf({
-          ...request,
-          machines,
-          ...(lintedFolders === undefined ? {} : { lintedFolders, }),
-        },);
-      },
+      matrixOf: oxlintShardMatrixOf,
     },);
   }
   if (id === CLOSURE_RUST_CHECK_ID) {
@@ -276,9 +266,7 @@ export function packagePlannerOf({
           ...(textsAt === undefined ? {} : { textsAt, }),
         },);
       },
-      matrixOf: function packageTestsMatrix(request,): string {
-        return packageTestsShardMatrixOf({ ...request, machines, },);
-      },
+      matrixOf: packageTestsShardMatrixOf,
     },);
   }
   if (id === BROWSER_TESTS_CHECK_ID) {

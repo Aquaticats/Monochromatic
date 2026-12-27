@@ -101,15 +101,7 @@ export {
   runKindOf,
   type PlanInput,
 } from './ci-push-checks-plan.ts';
-export {
-  MACHINES_INPUT_GITHUB,
-  MACHINES_INPUT_NAMESPACE,
-  machinesInputOf,
-  namespaceCanMeetNeedsOf,
-  namespaceUnmetNeedsOf,
-  takesNamespaceMachineForTheTypeScriptJobs,
-  type UnmetNamespaceNeed,
-} from './ci-push-checks-where-the-typescript-jobs-run.ts';
+export * from './ci-push-checks-where-the-typescript-jobs-run.ts';
 export { outputLinesOf, } from './ci-push-checks-plan-lines.ts';
 export { answerOf, } from './ci-push-checks-api-answer.ts';
 export { RUN_LIST_PAGE_SIZE, } from './ci-push-checks-records-runs.ts';

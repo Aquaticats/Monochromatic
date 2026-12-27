@@ -2097,9 +2097,7 @@ await describe({
             /**
              The input's own lines, from its key to the next input or the end of the block.
              */
-            const inputAt = LINES.findIndex(function isMachinesInput(line: string,): boolean {
-              return line === '      machines:';
-            },);
+            const inputAt = LINES.indexOf('      machines:',);
             expect(inputAt,).toBeGreaterThanOrEqual(0,);
             /**
              The input's block, ending at the next key of the same depth.

@@ -418,7 +418,6 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       ...(input.jobFilesReaders === undefined ? {} : { jobFilesReaders: input.jobFilesReaders, }),
       ...(input.buildTextOf === undefined ? {} : { buildTextOf: input.buildTextOf, }),
       ...(input.oxlintSample === undefined ? {} : { oxlintSample: input.oxlintSample, }),
-      ...(input.machines === undefined ? {} : { machines: input.machines, }),
     },);
     if (planner.present) {
       /**
