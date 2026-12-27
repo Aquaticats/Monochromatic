@@ -4422,4 +4422,101 @@ fn a_kill_in_the_middle_of_putting_an_install_back_is_finished_by_the_next_comma
     remove_settled(&fixture);
 }
 
+/// What:
+///  A typed `merge --no-ff` that meets only a branch lock puts its install back,
+///  is saved on a side ref with a truthful line,
+///  and lands on the first command after the lock goes.
+/// Why:
+///  A merge reported as exit 0 must not be dropped by the next command.
+#[test]
+fn a_typed_merge_meets_a_branch_lock_and_lands_after_the_lock_goes() {
+    let fixture: Fixture = fixture("typed-merge-branch-lock");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("f.txt"), b"base\n").expect("base file");
+    git(&fixture, repo.as_path(), &["add", "--", "f.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base", "--", "f.txt"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "feature"],
+    );
+    std::fs::write(repo.join("g.txt"), b"feature file\n").expect("feature file");
+    git(&fixture, repo.as_path(), &["add", "--", "g.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=feature", "--", "g.txt"],
+    );
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    let before: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
+        .trim()
+        .to_owned();
+    let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
+    std::fs::create_dir_all(lock.parent().expect("lock folder")).expect("lock folder");
+    let lock_file: std::fs::File = std::fs::File::create(lock.as_path()).expect("the lock");
+    lock_file
+        .set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(120))
+        .expect("the lock's age");
+    let merge = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--no-ff", "--no-edit", "feature"],
+    );
+    let merge_said: String = String::from_utf8_lossy(merge.stderr.as_slice()).into_owned();
+    assert_eq!(merge.code, Some(0), "the merge goes on saved: {merge_said}");
+    assert!(
+        !merge_said.contains("partly installed"),
+        "the put-back is not called partly installed: {merge_said}"
+    );
+    assert!(
+        merge_said.contains("nothing of it is in the checkout"),
+        "the line says nothing of the merge is in the checkout: {merge_said}"
+    );
+    assert!(
+        merge_said.contains("refs/cli-git/kept/"),
+        "the line names the side ref the merge is saved on: {merge_said}"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", "main"]).trim(),
+        before,
+        "the branch has not moved: {merge_said}"
+    );
+    assert!(
+        !repo.join("g.txt").exists(),
+        "nothing of the merge is in the checkout"
+    );
+    assert_eq!(
+        records_in(
+            repo.join(".git/monochromatic-git-policy-cli-merges")
+                .as_path()
+        )
+        .len(),
+        1,
+        "the saved merge record stands"
+    );
+    std::fs::remove_file(lock.as_path()).expect("the lock goes");
+    let status = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let status_said: String = String::from_utf8_lossy(status.stderr.as_slice()).into_owned();
+    assert_eq!(
+        status.code,
+        Some(0),
+        "the next command lands it: {status_said}"
+    );
+    let subjects: String = git_text(&fixture, repo.as_path(), &["log", "--format=%s", "-3"]);
+    assert!(
+        subjects.contains("Merge branch 'feature'"),
+        "the merge is in the history once the lock goes: {subjects} ({status_said})"
+    );
+    assert_eq!(
+        std::fs::read_to_string(repo.join("g.txt")).expect("g.txt"),
+        "feature file\n",
+        "the merged file is in the checkout"
+    );
+    remove_settled(&fixture);
+}
+
 //endregion
