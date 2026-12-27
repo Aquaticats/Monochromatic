@@ -97,11 +97,66 @@ pub fn record_file_of(
 }
 
 /// What:
+/// `fn checkout_of_git_file(folder: &Path, dot_git: &Path) -> Option<PathBuf>` reads a `.git` file and answers
+/// the checkout whose sources a pass reads.
+/// Why:
+/// A worktree's common folder is a main checkout's `.git` folder only when it is named `.git`;
+/// a worktree of a bare repository has the repository itself as its common folder,
+/// so its own folder is the checkout with the sources,
+/// and a submodule has no `commondir` file at all,
+/// so the folder holding its `.git` file is its checkout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkoutOfGitFile(folder: string, dotGit: string): string | undefined {
+///   const gitdir = resolve(folder, readFileSync(dotGit, 'utf8').trim().slice('gitdir:'.length).trim());
+///   let common; try { common = resolve(realpathSync(gitdir), readFileSync(join(gitdir, 'commondir'), 'utf8').trim()); } catch (e) { return e.code === 'ENOENT' ? folder : undefined; }
+///   return basename(common) === '.git' ? dirname(common) : folder;
+/// }
+/// ```
+fn checkout_of_git_file(
+    folder: &Path,
+    dot_git: &Path,
+) -> Option<PathBuf> {
+    let text: String = fs::read_to_string(dot_git).ok()?;
+    let first: &str = text.lines().next()?;
+    let rest: &str = first.strip_prefix("gitdir:")?.trim();
+    let raw_gitdir: PathBuf = PathBuf::from(rest);
+    let joined_gitdir: PathBuf = if raw_gitdir.is_absolute() {
+        raw_gitdir
+    } else {
+        folder.join(raw_gitdir)
+    };
+    let gitdir: PathBuf = fs::canonicalize(&joined_gitdir).unwrap_or(joined_gitdir);
+    let common_text: String = match fs::read_to_string(gitdir.join("commondir")) {
+        Ok(found) => found,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return Some(folder.to_path_buf());
+        }
+        Err(_) => return None,
+    };
+    let common_line: &str = common_text.lines().next()?.trim();
+    let raw_common: PathBuf = PathBuf::from(common_line);
+    let joined_common: PathBuf = if raw_common.is_absolute() {
+        raw_common
+    } else {
+        gitdir.join(raw_common)
+    };
+    let common: PathBuf = fs::canonicalize(&joined_common).unwrap_or(joined_common);
+    if common.file_name().is_some_and(|name| return name == ".git") {
+        let main: &Path = common.parent()?;
+        return Some(main.to_path_buf());
+    }
+    return Some(folder.to_path_buf());
+}
+
+/// What:
 /// `pub fn main_checkout_of(start: &Path) -> Option<PathBuf>` walks upward to `.git` and follows a worktree's
-/// common folder to the main checkout.
+/// common folder to the main checkout when that folder is a checkout's `.git` folder.
 /// Why:
 /// Worktrees come and go by the hour,
-/// while the main checkout's sources are what a pass reads.
+/// while the main checkout's sources are what a pass reads;
+/// a bare repository and a submodule have no main checkout above their worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -110,11 +165,7 @@ pub fn record_file_of(
 ///   for (;;) {
 ///     const dotGit = join(current, '.git');
 ///     if (statSync(dotGit).isDirectory()) return current;
-///     if (statSync(dotGit).isFile()) {
-///       const gitdir = resolve(current, readFileSync(dotGit, 'utf8').trim().slice('gitdir:'.length).trim());
-///       const common = resolve(realpathSync(gitdir), readFileSync(join(gitdir, 'commondir'), 'utf8').trim());
-///       return dirname(common);
-///     }
+///     if (statSync(dotGit).isFile()) return checkoutOfGitFile(current, dotGit);
 ///     const parent = dirname(current); if (parent === current) return undefined; current = parent;
 ///   }
 /// }
@@ -126,30 +177,10 @@ pub fn main_checkout_of(start: &Path) -> Option<PathBuf> {
         let dot_git: PathBuf = current.join(".git");
         if let Ok(metadata) = fs::metadata(&dot_git) {
             if metadata.is_dir() {
-                return Some(fs::canonicalize(&current).unwrap_or(current));
+                return Some(current);
             }
             if metadata.is_file() {
-                let text: String = fs::read_to_string(&dot_git).ok()?;
-                let first: &str = text.lines().next()?;
-                let rest: &str = first.strip_prefix("gitdir:")?.trim();
-                let raw_gitdir: PathBuf = PathBuf::from(rest);
-                let joined_gitdir: PathBuf = if raw_gitdir.is_absolute() {
-                    raw_gitdir
-                } else {
-                    current.join(raw_gitdir)
-                };
-                let gitdir: PathBuf = fs::canonicalize(&joined_gitdir).unwrap_or(joined_gitdir);
-                let common_text: String = fs::read_to_string(gitdir.join("commondir")).ok()?;
-                let common_line: &str = common_text.lines().next()?.trim();
-                let raw_common: PathBuf = PathBuf::from(common_line);
-                let joined_common: PathBuf = if raw_common.is_absolute() {
-                    raw_common
-                } else {
-                    gitdir.join(raw_common)
-                };
-                let common: PathBuf = fs::canonicalize(&joined_common).unwrap_or(joined_common);
-                let main: &Path = common.parent()?;
-                return Some(main.to_path_buf());
+                return checkout_of_git_file(&current, &dot_git);
             }
         }
         let parent: &Path = current.parent()?;
@@ -329,3 +360,8 @@ pub fn forget_checkout(record: &Path) -> Result<(), String> {
 #[cfg(test)]
 #[path = "remembered_checkouts_tests.rs"]
 mod remembered_checkouts_tests;
+
+/// The tests of finding the main checkout of each Git repository layout.
+#[cfg(test)]
+#[path = "remembered_checkouts_git_layout_tests.rs"]
+mod remembered_checkouts_git_layout_tests;
