@@ -482,8 +482,63 @@ the lengths and the share of common words.
 
 So the two limits are nearly reached on the clear cases and not on the doubtful ones.
 [The rule and its cut-off](finding-prose-that-says-the-same-thing-twice-evidence/rule-frozen-before-the-fourth-sample.json)
-are frozen for a fourth sample,
-which decides whether that holds.
+were frozen for a fourth sample of 1000 new candidates,
+320 of them judged.
+It missed none of the 49 places that both judges call mostly the same,
+and 7.6 percent of what it showed was wrong.
+
+"Mostly the same" means that about half of the shorter place is repeated,
+but the rule averaged over all its statements.
+With the best matching half of the statements instead,
+every variant tried stays within both limits on the clear cases,
+always tested on files it had not seen:
+887 judged pairs of the samples two to four,
+161 clear repeats and 188 clear others.
+That idea came after the samples were read,
+so the first real report has to confirm it.
+
+### The method for places
+
+1.  A place is the text below one heading,
+    made of its paragraphs of at least 12 words,
+    cut before it passes 400 words,
+    and left out under 40 words.
+2.  `voyage-4-large` gives each place a vector.
+    Its ten nearest places in other files with a similarity of 0.5 or more are candidates.
+3.  `rerank-3-lite` is asked in both directions whether the other place says it again:
+    the instruction `once`.
+    Pairs whose higher score is 0.62 or more go on.
+4.  `rerank-2.5` is asked the same.
+    Pairs from 0.54 up go on.
+5.  Each statement of the shorter place is put to `rerank-3-lite` with the whole longer place,
+    and each statement of the longer one with the whole shorter place:
+    the instruction `says`.
+    The signal is the word-weighted average of the best matching half of the shorter place,
+    and of as many words of the longer one.
+6.  [The rule](finding-prose-that-says-the-same-thing-twice-evidence/rule-for-places.json)
+    weighs these with the ratio of the lengths,
+    the logarithm of the shorter length and the share of common words.
+    Pairs from -0.2 up are shown.
+    [Worked examples](finding-prose-that-says-the-same-thing-twice-evidence/rule-for-places-worked-examples.json)
+    hold every number of 40 pairs.
+
+On the clear cases of samples two to four this is 4.3 percent wrong and 96.7 percent found.
+By Sonnet's answers alone,
+doubtful pairs included,
+it is 9.4 percent wrong and 93.4 percent found.
+Any cut-off from -0.1 to -0.3 stays within both limits on the clear cases.
+
+What these numbers leave out:
+
+- Two places that share one point only count as neither wrong nor missed.
+- Repeats beyond the ten nearest places are not measured.
+- The first run over the repository costs about 17 US dollars at list price:
+  5.0 for the first pass,
+  4.2 for the second,
+  7.3 for the statements and 0.8 for the vectors.
+  Asking `rerank-3` for the statements as well would make it about 45,
+  for 3.0 instead of 4.0 percent wrong at 95 percent found.
+
 Nothing of this is in the tool yet;
 only the minimum of 40 words is.
 
