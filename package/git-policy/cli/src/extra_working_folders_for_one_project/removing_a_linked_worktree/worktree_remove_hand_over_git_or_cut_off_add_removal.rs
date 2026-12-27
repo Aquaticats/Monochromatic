@@ -272,7 +272,7 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
     // The record of the folder is written before Git can end the registration, so a kill leaves something to finish.
     let handed: Option<HandedToGit> = before_git_removes(item.git_dir.as_path(), target);
     let removal: GitRequest = GitRequest::new(item.repository.as_path(), arguments.as_slice());
-    let mut ran: Result<GitOutput, _> = run_git(context, &removal);
+    let ran: Result<GitOutput, _> = run_git(context, &removal);
     // A test ends the service here.
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach(
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::WORKTREE_REMOVAL_GIT_ENDED,

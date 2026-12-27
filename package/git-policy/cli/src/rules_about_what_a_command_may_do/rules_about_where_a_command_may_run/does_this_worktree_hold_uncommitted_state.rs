@@ -564,7 +564,7 @@ where
             && entry.last() == Some(&b'/')
             && stale
                 .iter()
-                .any(|folder| entry[3..entry.len() - 1] == folder.as_slice());
+                .any(|folder| &entry[3..entry.len() - 1] == folder.as_slice());
         if !entry.is_empty() && !is_stale {
             kept.push(entry);
         }
