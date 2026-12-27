@@ -175,7 +175,7 @@ await describe({
   children: [
     it({
       name: 'puts the link folder first on PATH and CARGO_HOME/bin after it',
-      fn: function pathOrder() {
+      fn: async function pathOrder() {
         const path = cargoNextestSearchPathOf({
           cwd: '/repo',
           pathValue: '/usr/bin',
