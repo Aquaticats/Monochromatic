@@ -354,11 +354,18 @@ run the real Git unchanged.
   `git add` and the rest) ask the same removal once,
   before they wait or start Git;
   a merge that finds the lock already gone goes on whoever removed it.
+  The removed lock is set aside in the common Git directory's
+  `monochromatic-git-policy-cli/discarded/<stamp>` folder.
+  A process in another user namespace,
+  or one the scan may not read,
+  cannot be seen,
+  so in a sandbox or a container a forwarded command leaves the lock.
+  The service's removal for a commit does not ask this,
+  so a service inside a container can remove the empty lock of a Git outside it that wrote no PID file naming a living process.
+  A command that is already waiting does not ask again,
+  because the proof reads every process's open files.
   The specification's [empty-lock bullet](SPEC.md#windows-that-need-another-process)
-  and [its wait section](SPEC.md#every-wait-has-a-bound) state the scan's proof,
-  which descriptors and processes it counts,
-  its namespace limits,
-  and where the removed lock and its journal line go.
+  and [its wait section](SPEC.md#every-wait-has-a-bound) have the exact proof.
   A lock with content is left,
   because a native `git commit --all`,
   `--only` or with paths keeps `index.lock` with the index written into it through its editor,
