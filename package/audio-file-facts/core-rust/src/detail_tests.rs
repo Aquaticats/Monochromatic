@@ -301,3 +301,45 @@ fn tempo_and_key_raw_names_stand_under_release() {
     assert_eq!(find_row(&groups, "Other tags", "TEMPO").map(row_text), None);
     assert_eq!(find_row(&groups, "Other tags", "KEY").map(row_text), None);
 }
+
+/// The same cue sheet with no whole-number duration still drops its lead-out.
+#[test]
+fn lead_out_at_a_fractional_end_is_left_out() {
+    use symphonia::core::meta::{
+        Chapter,
+        ChapterGroup,
+        ChapterGroupItem,
+    };
+    use symphonia::core::units::Time;
+    // 8,160,001 samples at 44,100 Hz is the end; Symphonia time for it is just before that end.
+    let end_nanos: u64 = 8_160_001 * 1_000_000_000 / 44_100;
+    let secs = (end_nanos / 1_000_000_000) as i64;
+    let nanos = (end_nanos % 1_000_000_000) as u32;
+    let mut items: Vec<ChapterGroupItem> = Vec::new();
+    for start_secs in [0, 60, 150] {
+        items.push(ChapterGroupItem::Chapter(Chapter {
+            start_time: Time::try_new(start_secs, 0).expect("whole seconds"),
+            end_time: None,
+            start_byte: None,
+            end_byte: None,
+            tags: Vec::new(),
+            visuals: Vec::new(),
+        }));
+    }
+    items.push(ChapterGroupItem::Chapter(Chapter {
+        start_time: Time::try_new(secs, nanos).expect("the fractional end"),
+        end_time: None,
+        start_byte: None,
+        end_byte: None,
+        tags: Vec::new(),
+        visuals: Vec::new(),
+    }));
+    let group = ChapterGroup {
+        items,
+        tags: Vec::new(),
+        visuals: Vec::new(),
+    };
+    let mut chapters: Vec<crate::chapter_facts::ChapterFacts> = Vec::new();
+    crate::chapter_facts::collect_chapters(&group, Some(8_160_001.0 / 44_100.0), &mut chapters);
+    assert_eq!(chapters.len(), 3);
+}
