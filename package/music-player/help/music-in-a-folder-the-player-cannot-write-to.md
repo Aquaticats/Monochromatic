@@ -117,7 +117,7 @@ In the app,
 on this device only:
 
 - your settings,
-  such as volume and text size;
+  such as the app volume slider in Settings and the text size;
 - for folders the player cannot write to,
   the levels and your place.
   The levels are encrypted,

@@ -238,16 +238,11 @@ pub const FILL_FRAMES_FLOOR: usize = 2_048;
 /// ```ts
 /// function defaultOutputName(): string | undefined
 /// ```
-#[cfg(not(target_os = "windows"))]
-fn default_output_name() -> Option<String> {
-    return Some(
-        cpal::default_host()
-            .default_output_device()?
-            .id()
-            .ok()?
-            .to_string(),
-    );
-}
+/// The default output's lasting name on systems without a Windows route name.
+#[path = "output_cpal_default_name.rs"]
+mod default_name;
+/// The name helper used when the stream opens.
+use default_name::default_output_name;
 
 /// What:
 ///      `pub struct Output { ... }`.
@@ -351,6 +346,8 @@ pub struct Output {
     /// worker: WorkerRef;
     /// ```
     worker: Thread,
+    /// The shared gain target of the app's own volume.
+    app_volume: crate::app_volume::AppVolumeTarget,
 }
 
 /// What:
@@ -381,7 +378,10 @@ impl Output {
     /// ```ts
     /// static create(worker: WorkerRef): Output { ... } // throws on failure
     /// ```
-    pub fn new(worker: Thread) -> Result<Output, PlayerError> {
+    pub fn new(
+        worker: Thread,
+        app_volume: crate::app_volume::AppVolumeTarget,
+    ) -> Result<Output, PlayerError> {
         // What:     `let host = cpal::default_host();`. The "host" is the audio API
         //           backend; cpal exposes one default per OS (CoreAudio on macOS, WASAPI
         //           on Windows).
@@ -471,6 +471,7 @@ impl Output {
             lost: Arc::new(AtomicBool::new(false)),
             playing,
             worker,
+            app_volume,
         });
     }
 
@@ -575,6 +576,9 @@ impl Output {
         // const worker = this.worker;
         // ```
         let worker = self.worker.clone();
+        let app_volume = self.app_volume.clone();
+        let mut app_stage =
+            monochromatic_sound_engine::AppVolumeStage::new(rate, app_volume.gain());
 
         // What:     `let mut sound_thread_task = SoundThreadTask::not_asked();` creates the per-stream
         //           state that asks Windows for MMCSS scheduling on the callback thread's first call.
@@ -712,6 +716,7 @@ impl Output {
                     for s in data[got..].iter_mut() {
                         *s = 0.0;
                     }
+                    app_stage.apply(data, channels, app_volume.gain());
                 },
                 // What:     `move |err| { tracing::error!(error = %err, "cpal stream error"); }`.
                 //           The error callback. `move` owns nothing it needs to keep;

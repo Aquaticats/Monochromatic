@@ -883,7 +883,11 @@ The tables of keys are in [`desktop-app/README.md`](desktop-app/README.md#keyboa
   The preview favours tracks inside folders.
   If all files sit at the library root,
   the Folder field reads **None for this track**.
-- **Playback** controls [whether choosing a track starts it](#playback).
+- **Playback** controls [whether choosing a track starts it](#playback),
+  and on desktop holds the **Volume** slider for the volume of the app itself,
+  from 0% (silent) to 100%.
+  The slider is heard while it moves at 100% for the player as it was,
+  and the setting is kept on this device and survives a restart (D194).
 - **Appearance** holds **Invert theme** on both platforms.
   On desktop,
   open **Text size** to change pane titles,
@@ -1616,6 +1620,8 @@ from `symbols/web/<name>/materialsymbolsoutlined/<name>_24px.svg` at commit `49d
   for the Auto-play on select row,
   and `check` and `close`,
   for the marks in the switch thumb.
+- `volume_up` and `volume_off`,
+  for the Volume row's speaker and crossed-out speaker.
 - `memory`,
   for the Memory for track levels row of both apps.
 - `license`,

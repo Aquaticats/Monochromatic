@@ -66,6 +66,11 @@ mod ui_keys_window_tests;
 #[path = "ui_auto_play_window_tests.rs"]
 mod ui_auto_play_window_tests;
 
+/// Window tests of the Volume slider row in Settings (D194).
+#[cfg(test)]
+#[path = "ui_app_volume_window_tests.rs"]
+mod ui_app_volume_window_tests;
+
 /// Window tests of the Text size setting:
 /// the steppers,
 /// the reset row,

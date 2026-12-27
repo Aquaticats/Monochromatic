@@ -268,6 +268,15 @@ mod audio_spec;
 /// ```
 pub use self::audio_spec::AudioSpec;
 
+// The volume of the app itself.
+mod app_volume_stage;
+pub use self::app_volume_stage::AppVolumeStage;
+
+/// Unit tests of the app-volume output stage.
+#[cfg(test)]
+#[path = "app_volume_stage_tests.rs"]
+mod app_volume_stage_tests;
+
 /// The write end of the sample ring with its format,
 /// carryover,
 /// play gate,
