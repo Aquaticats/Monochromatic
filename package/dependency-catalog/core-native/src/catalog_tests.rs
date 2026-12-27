@@ -83,6 +83,7 @@ fn reads_default_entries_in_source_order() {
         Some(&Entry::Git {
             git: "https://github.com/helix-editor/helix".to_string(),
             rev: "ba40e547426b0f9896c8bdc699a4ab11f2b37dbc".to_string(),
+            branch: None,
             package: None,
         })
     );
@@ -226,9 +227,35 @@ fn rejects_malformed_git_entries() {
             "a = { git = \"https://example.com/a\" }",
             "b = { git = \"https://example.com/b\", rev = \"abc\", version = \">=1\" }",
             "c = { rev = \"abc\", version = \">=1\" }",
-            "d = { git = \"https://example.com/d\", branch = \"main\", rev = \"abc\" }",
+            "d = { git = \"https://example.com/d\", branch = \"main\" }",
+            "e = { git = \"https://example.com/e\", rev = \"abc\", tag = \"v1\" }",
         ]),
-        vec!["catalog.a", "catalog.b", "catalog.c", "catalog.d"]
+        vec![
+            "catalog.a",
+            "catalog.b",
+            "catalog.c",
+            "catalog.d",
+            "catalog.e"
+        ]
+    );
+}
+
+/// A branch beside a rev is accepted and kept beside the rev.
+#[test]
+fn reads_branch_beside_rev() {
+    let document: CatalogDocument = parse_lines(&[
+        "[catalog]",
+        "uniffi = { git = \"https://example.com/uniffi\", rev = \"abc\", branch = \"main\" }",
+    ])
+    .expect("valid catalog");
+    assert_eq!(
+        document.catalog.get("uniffi"),
+        Some(&Entry::Git {
+            git: "https://example.com/uniffi".to_string(),
+            rev: "abc".to_string(),
+            branch: Some("main".to_string()),
+            package: None,
+        })
     );
 }
 

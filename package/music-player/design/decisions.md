@@ -6811,6 +6811,7 @@ right?"
   (Java refuses to load one file into two of them).
 - "Track":
   the daily update moves UniFFI like every other dependency,
-  and a commit that breaks the app's tests stops there
+  and a commit that breaks the app's tests is found by the checks after the push,
+  so it already reached `main` and the checks stop further work there
   (how that is built is **Written by Claude**).
 - It goes back to released versions once a release has the setting `loader_function`.

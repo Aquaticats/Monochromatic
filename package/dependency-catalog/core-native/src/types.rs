@@ -10,7 +10,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // types.ts
-//! export type RustCatalogEntry = { kind: 'registry'; version: string; package?: string } | { kind: 'git'; git: string; rev: string; package?: string };
+//! export type RustCatalogEntry = { kind: 'registry'; version: string; package?: string } | { kind: 'git'; git: string; rev: string; branch?: string; package?: string };
 //! export type RustCatalogDocument = { catalog: Map<string, RustCatalogEntry>; catalogs: Map<string, Map<string, RustCatalogEntry>>; settings: RustCatalogSettings };
 //! ```
 
@@ -27,7 +27,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Entry = { kind: 'registry'; version: string; package?: string } | { kind: 'git'; git: string; rev: string; package?: string };
+/// type Entry = { kind: 'registry'; version: string; package?: string } | { kind: 'git'; git: string; rev: string; branch?: string; package?: string };
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Entry {
@@ -46,6 +46,8 @@ pub enum Entry {
         git: String,
         /// Pinned commit.
         rev: String,
+        /// Branch the daily update takes the next `rev` from.
+        branch: Option<String>,
         /// Cargo `package` rename target.
         package: Option<String>,
     },

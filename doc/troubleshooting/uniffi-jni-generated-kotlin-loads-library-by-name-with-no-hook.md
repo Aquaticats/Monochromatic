@@ -37,22 +37,19 @@ at the newest main revision recorded in `rust-catalog.toml`.
 because the setting has the same name upstream.
 No release contains the setting yet,
 so the three catalog entries stay on one git revision until 0.34 or a later release has it.
-How that revision is kept current was checked on 2026-12-27:
-`branch = "main"` is refused by the catalog parser (`package/dependency-catalog/core-native/src/catalog_entry.rs`
-has a `branch` remedy and accepts only `git`,
-`package`,
-`rev` and `version`),
-so the catalog carries a revision.
-Cargo itself accepts `branch` and `cargo update` moves a branch lock entry to the new head,
-and `cargo-shadow update` runs `cargo generate-lockfile`,
-which resolves a branch entry to the newest head;
-the release-age and trust checks read only `registry+` lock entries,
-so a Git source is not judged by them.
-Moving the revision therefore needs a small daily-update step that reads the newest `mozilla/uniffi-rs` main commit
-and rewrites the three catalog revisions before the update runs.
-The daily update commits and pushes before any build or test runs,
-so GitHub push checks fail after a breaking commit already reached main;
-nothing gates the Android tests before the push or reverts the commit.
+Each entry carries `rev`,
+the commit Cargo manifests and lock files build,
+and `branch = "main"` beside it.
+The catalog parser accepts `branch` only beside `rev` and still refuses `tag`.
+Before `cargo-shadow update`,
+the daily update runs `update-catalog-branch-revisions.ts`:
+for each repository and branch it asks `git ls-remote`,
+writes the newest commit as `rev`,
+and lets `file-enforcer` and `cargo-shadow` move the manifests and locks after it.
+When the server gives no answer,
+the entry stays and one line says so.
+A commit that breaks the app is found by the checks after the push,
+as with every other dependency.
 `package/music-player/android-app/bin/uniffi-lock-agreement.unit.test.ts` fails when a lock file names a UniFFI crate
 at a commit other than the one `rust-catalog.toml` pins.
 On a phone `System.loadLibrary` loads the packaged library once,
@@ -60,15 +57,12 @@ so the app itself was never affected by the host test's multiple copies.
 The Robolectric-only `loadPlayerLibrary()` now loads one copy per class loader too,
 because the JVM links each native method into whichever loaded copy comes first by path,
 and from 2026-12-23 each copy holds its own `UNIFFI_SCAFFOLDING` state set by `initialize()`.
-On 2026-12-27 a rented machine ran `:app:testDebugUnitTest` at the revision `rust-catalog.toml` pins
-with the one-copy loader:
-2734 tests (including the new `PlayerLibraryLoadsOneCopyTest` and a temporary proof case) completed with 14 skipped,
-and the only failure was the temporary proof case's own reflection helper;
-every app test,
-including the permanent copy guard,
-passed.
-A direct old-loader run that prints `Scaffolding not initialized` was not captured before the time limit;
-the proof helper's reflection on the Robolectric class loader failed to find the native library map.
+The same UniFFI commit `3c41e07ccb2e` had six search tests red with the old loader
+and all green with one copy per class loader,
+nothing else changed.
+On 2026-12-27 a rented machine ran the full `:app:testDebugUnitTest` at that revision with the one-copy loader:
+2733 committed app tests completed with 14 skipped and 0 failures,
+including `PlayerLibraryLoadsOneCopyTest`.
 The history below records the fork and the checks made on 2026-12-20 and 2026-12-21.
 
 ## Symptom

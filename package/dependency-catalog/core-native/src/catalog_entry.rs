@@ -34,7 +34,7 @@ use crate::types::{
 
 /// Entry keys that belong at a crate's use site,
 /// each with the fix to tell the contributor.
-const USE_SITE_KEYS: [(&str, &str); 7] = [
+const USE_SITE_KEYS: [(&str, &str); 6] = [
     (
         "features",
         "move `features` to each crate that needs them; Cargo adds use-site features on top of the inherited entry",
@@ -52,10 +52,6 @@ const USE_SITE_KEYS: [(&str, &str); 7] = [
         "depend on internal crates by `path` in the crate manifest; internal crates stay out of the catalog",
     ),
     (
-        "branch",
-        "pin git entries with `rev = \"<commit>\"` instead of `branch`",
-    ),
-    (
         "tag",
         "pin git entries with `rev = \"<commit>\"` instead of `tag`",
     ),
@@ -66,7 +62,7 @@ const USE_SITE_KEYS: [(&str, &str); 7] = [
 ];
 
 /// The only keys a table-form entry may declare besides the use-site keys above.
-const ENTRY_KEYS: [&str; 4] = ["git", "package", "rev", "version"];
+const ENTRY_KEYS: [&str; 5] = ["branch", "git", "package", "rev", "version"];
 
 /// Fix text for a `>=` floor rule violation in the default catalog.
 const FLOOR_REMEDY: &str =
@@ -153,7 +149,7 @@ fn report_foreign_keys(
             issues.push(CatalogIssue {
                 location: location.to_string(),
                 problem: format!("declares unknown key `{key}`"),
-                remedy: "use only `version`, `package`, `git`, and `rev`".to_string(),
+                remedy: "use only `version`, `package`, `git`, `rev`, and `branch`".to_string(),
             });
         }
     }
@@ -184,10 +180,12 @@ fn parse_table_entry(
     }
     let git: Option<&Item> = table.get("git");
     let rev: Option<&Item> = table.get("rev");
+    let branch: Option<&Item> = table.get("branch");
     let version: Option<&Item> = table.get("version");
     if git.is_some() {
         let git_text: Option<&str> = non_empty_string(git);
         let rev_text: Option<&str> = non_empty_string(rev);
+        let branch_text: Option<&str> = non_empty_string(branch);
         if git_text.is_none() {
             issues.push(CatalogIssue {
                 location: location.to_string(),
@@ -200,6 +198,13 @@ fn parse_table_entry(
                 location: location.to_string(),
                 problem: "git entry has no `rev`".to_string(),
                 remedy: "pin the entry with `rev = \"<full commit hash>\"`".to_string(),
+            });
+        }
+        if branch.is_some() && branch_text.is_none() {
+            issues.push(CatalogIssue {
+                location: location.to_string(),
+                problem: "`branch` is not a non-empty string".to_string(),
+                remedy: "set `branch` to a branch name".to_string(),
             });
         }
         if version.is_some() {
@@ -216,6 +221,7 @@ fn parse_table_entry(
             (Some(git_value), Some(rev_value)) => Some(Entry::Git {
                 git: git_value.to_string(),
                 rev: rev_value.to_string(),
+                branch: branch_text.map(str::to_string),
                 package,
             }),
             _ => None,
@@ -226,6 +232,13 @@ fn parse_table_entry(
             location: location.to_string(),
             problem: "declares `rev` without `git`".to_string(),
             remedy: "add `git` or remove `rev`".to_string(),
+        });
+    }
+    if branch.is_some() {
+        issues.push(CatalogIssue {
+            location: location.to_string(),
+            problem: "declares `branch` without `git`".to_string(),
+            remedy: "add `git` or remove `branch`".to_string(),
         });
     }
     let version_text: Option<&str> = version.and_then(Item::as_str);

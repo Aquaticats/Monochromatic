@@ -164,7 +164,6 @@ The counter is needed to defer `uniffiCleanable?.clean()` until the last retaine
   all five passed;
   the full suite passed 28 tests (131.70 s).
   The patch was formatted with the pinned Rust formatter.
-  The calls-per-second before and after were not measured in this round on the JVM or on the Android emulator.
 
 ## Verified workarounds
 

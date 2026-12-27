@@ -39,7 +39,10 @@ the Rust catalog follows what pnpm offers.
    with `[catalog]` (default) and `[catalogs.<name>]` (named) tables.
 - Registry entries are `>=` floors;
    named-catalog entries are caret or exact;
-   git entries carry `git` and `rev`.
+   git entries carry `git` and `rev`;
+   an optional `branch` beside `rev` names the branch the daily update takes the next `rev` from,
+   while generated manifests carry `rev` only,
+   and `tag` stays refused.
 - Supply-chain keys use pnpm's names:
    `minimumReleaseAge` (1440),
    `minimumReleaseAgeExclude`,

@@ -334,6 +334,8 @@ const EVERY_COMMAND: readonly string[] = [
   'pants --no-pantsd run //:chromapm.install.global',
   'launcher exec -- node package/monorepo-task/core-exec/src/write-gradle-checksums-on-a-rented-machine.ts',
   'pants --no-pantsd export-codegen //:deps.update',
+  'launcher exec -- node package/monorepo-task/core-exec/src/update-catalog-branch-revisions.ts',
+  'pants --no-pantsd export-codegen //:sync.files',
   'launcher exec -- cargo-shadow update',
   'pants --no-pantsd run //:catalog.tighten',
   'pants --no-pantsd export-codegen //:sync.files',

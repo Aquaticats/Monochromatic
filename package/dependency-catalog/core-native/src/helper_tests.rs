@@ -69,6 +69,7 @@ fn git(package: Option<&str>) -> Entry {
     return Entry::Git {
         git: "https://example.com/g".to_string(),
         rev: "abc".to_string(),
+        branch: None,
         package: package.map(str::to_string),
     };
 }
@@ -151,6 +152,23 @@ fn rendering_generated_values() {
     );
     assert_eq!(
         render_entry_value(&git(None)),
+        "{ git = \"https://example.com/g\", rev = \"abc\" }"
+    );
+    let branched = Entry::Git {
+        git: "https://example.com/g".to_string(),
+        rev: "abc".to_string(),
+        branch: Some("main".to_string()),
+        package: None,
+    };
+    assert_eq!(
+        render_entry_value(&branched),
+        "{ git = \"https://example.com/g\", rev = \"abc\", branch = \"main\" }"
+    );
+    assert_eq!(
+        render_generated_value(&GeneratedEntry {
+            entry: branched,
+            default_features: true,
+        }),
         "{ git = \"https://example.com/g\", rev = \"abc\" }"
     );
 }
