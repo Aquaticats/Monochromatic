@@ -344,22 +344,12 @@ fn try_one(
     if a_command_asks(home.join(give_way_name(slot)).as_path()) {
         return;
     }
-    // A live command that holds the slot is already working on it, so this look waits one look interval
-    // and asks again: a competing try ends in seconds, and a killed add must not stay without its try
-    // because the first look met that try's claim.
+    // A live command that holds the slot is already working on it, so a try waits for it to end.
     if matches!(
         live_owner_of(home.as_path(), claim_prefix(slot).as_os_str()),
         Ok(Some(_))
     ) {
-        std::thread::sleep(
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER,
-        );
-        if matches!(
-            live_owner_of(home.as_path(), claim_prefix(slot).as_os_str()),
-            Ok(Some(_))
-        ) {
-            return;
-        }
+        return;
     }
     if let Some(attempt) = read_attempt(home.as_path(), slot, Some(nonce)) {
         if attempt.state == AttemptState::Running && a_process_runs(attempt.pid) {
