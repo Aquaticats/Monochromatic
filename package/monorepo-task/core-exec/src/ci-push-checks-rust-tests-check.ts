@@ -69,6 +69,15 @@ export const RUST_TESTS_SHARED_INPUT_PATTERNS: readonly string[] = [
 ];
 
 /**
+ What the job runs without a program of its own importing it: the `cargo-nextest` its search path finds first, and the
+ configuration that one hands on. A change tests the sample, as a change to an imported program does.
+ */
+const JOB_FILES_FOUND_ON_THE_SEARCH_PATH: readonly string[] = [
+  'package/monorepo-task/core-exec/src/cargo-nextest-wrapper.ts',
+  'package/monorepo-task/core-exec/src/cargo-nextest-wrapper-ends-a-hanging-test.toml',
+];
+
+/**
  The tool lock's rows every crate's tests run with: the compiler, the test runner and the program that starts them.
  */
 const TOOLS_EVERY_CRATE_RUNS_WITH: readonly string[] = [
@@ -387,7 +396,10 @@ export async function selectTestedCrates({
    */
   const changedJobFiles = changedJobFilesOf({
     paths,
-    ...(jobFiles === undefined ? {} : { jobFiles, }),
+    ...(jobFiles === undefined ? {} : { jobFiles: [
+      ...jobFiles,
+      ...JOB_FILES_FOUND_ON_THE_SEARCH_PATH,
+    ], }),
     ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
   },)
     .filter(function isNoList(path: string,): boolean {

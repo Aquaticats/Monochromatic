@@ -99,11 +99,11 @@ async function deleteGcloudDisk({
     confirmGone: {
       kind: 'disks',
       name: fullName,
+      zone,
     },
     deadlineMs: DELETE_TIMEOUT_MS,
     project,
     what: `deleting Google Cloud disk ${fullName} in ${zone}`,
-    zone,
   },);
 }
 

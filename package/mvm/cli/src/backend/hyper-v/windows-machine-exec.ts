@@ -63,25 +63,35 @@ export class WindowsMachineCommandLostError extends Error {
   readonly machineName: string;
 
   /**
+   Whether the guest script had started before the connection was lost.
+   */
+  readonly started: boolean;
+
+  /**
    @param alias - SSH alias of the host
 
    @param machineName - machine name
 
    @param reason - what was observed, in plain words
+
+   @param started - whether the guest script had started
    */
   constructor({
     alias,
     machineName,
     reason,
+    started,
   }: {
     readonly alias: string;
     readonly machineName: string;
     readonly reason: string;
+    readonly started: boolean;
   },) {
     super(`the command in Windows machine ${machineName} on host ${alias} was lost before it answered; the command may still be running in the machine, and its result is unknown: ${reason}`,);
     this.name = 'WindowsMachineCommandLostError';
     this.alias = alias;
     this.machineName = machineName;
+    this.started = started;
   }
 }
 
@@ -227,6 +237,7 @@ async function windowsExecWithOneRetry({
       alias: request.alias,
       machineName: request.name,
       reason: `PowerShell Direct did not open the session and start the command within ${String(windowsMachineExecStartTimeoutMs(),)} ms${attempt.detail === '' ? '' : `: ${attempt.detail}`}`,
+      started: false,
     },);
   }
   if (attempt.aborted) {
@@ -260,6 +271,7 @@ async function windowsExecWithOneRetry({
     alias: request.alias,
     machineName: request.name,
     reason: attempt.detail,
+    started: attempt.started,
   },);
 }
 

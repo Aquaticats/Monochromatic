@@ -117,6 +117,7 @@ export {
 } from './create.ts';
 export {
   createHyperVRunCommitPort,
+  createHyperVRunCommitWindowsPort,
   HYPER_V_RUN_COMMIT_DELETE_AFTER,
 } from './run-commit-port.ts';
 export { hyperVRunCommit, } from './run-commit.ts';

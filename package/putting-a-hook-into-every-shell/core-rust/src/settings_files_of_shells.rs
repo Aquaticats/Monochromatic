@@ -1,20 +1,18 @@
 //! What:
-//! The files that shells read when a terminal opens,
-//! and the one line in them that is about stand-ins.
+//! The start file of one shell and the line of one tool in it.
 //! Why:
-//! These files belong to the person and hold a lot of other things.
-//! Only our own lines are added or removed.
+//! A person's start file holds years of work,
+//! and only our own comment and line are added or removed.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! class SettingsFile { hasTheLine(): boolean; addTheLine(): void; removeTheLine(): void }
+//! class SettingsFile { hasTheLine(tool: Tool): boolean; addTheLine(tool: Tool): void; removeTheLine(tool: Tool): void }
 //! ```
 
 /// What:
-/// Text of the system.
+/// Text of the system that can hold bytes that are no text.
 /// Why:
-/// Some people keep these files elsewhere,
-/// and a variable says where.
+/// A variable names another folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -56,9 +54,10 @@ use std::io;
 use std::os::unix::fs::PermissionsExt;
 
 /// What:
-/// The types for paths.
+/// The type for a borrowed path.
+/// Its sibling `PathBuf` owns its text.
 /// Why:
-/// Each file has one.
+/// The caller's home folder and the file's path are looked at.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -70,15 +69,53 @@ use std::path::{
 };
 
 /// What:
-/// The shells.
+/// The shells and where their start files live.
 /// Why:
-/// Each has a file and a line of its own.
+/// The file and the shell always go together.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Shell } from './settling_into_a_terminal.ts';
+/// import type { Shell } from './the_shells.ts';
 /// ```
-use crate::doing_what_is_asked::settling_into_a_terminal::Shell;
+use crate::the_shells::Shell;
+
+/// What:
+/// The tool whose line is added or removed.
+/// Why:
+/// Its comment and line are written,
+/// and its command is recognized.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Tool } from './a_tool_with_a_hook.ts';
+/// ```
+use crate::a_tool_with_a_hook::Tool;
+
+/// What:
+/// The text changes themselves.
+/// Why:
+/// They keep every other byte exactly as it was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { addTheLine, isTheLineThere, removeTheLine } from './changing_a_start_file.ts';
+/// ```
+use crate::changing_a_start_file::{
+    add_the_line as add_to_text,
+    is_the_line_there,
+    remove_the_line as remove_from_text,
+};
+
+/// What:
+/// The line that the shell reads.
+/// Why:
+/// `line` reports the same line that a change would write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { lineFor } from './the_line_of_a_shell.ts';
+/// ```
+use crate::the_line_of_a_shell::line_for;
 
 /// What:
 /// Replacing a file at once.
@@ -87,35 +124,12 @@ use crate::doing_what_is_asked::settling_into_a_terminal::Shell;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { writeInOneStep } from '../keeping_secrets_in_files/writing_a_file_in_one_step.ts';
+/// import { writeInOneStep } from './writing_a_file_in_one_step.ts';
 /// ```
-use crate::keeping_secrets_in_files::writing_a_file_in_one_step::{
+use crate::writing_a_file_in_one_step::{
     Access,
     write_in_one_step,
 };
-
-/// What:
-/// Where the installed command is.
-/// Why:
-/// The line starts it by its full path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { COMMAND } from '../places_on_this_computer/where_everything_is.ts';
-/// ```
-use crate::places_on_this_computer::where_everything_is::COMMAND;
-
-/// What:
-/// The comment above the line.
-/// Why:
-/// Whoever finds it later learns what it does and how to change that.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const COMMENT = '# Gives every new terminal stand-ins /* ... */';
-/// ```
-const COMMENT: &str =
-    "# Gives every new terminal stand-ins for your secrets. To change that, type: secret init";
 
 /// What:
 /// Who may use a file that is made here.
@@ -129,7 +143,7 @@ const COMMENT: &str =
 const USUAL: u32 = 0o644;
 
 /// What:
-/// The settings file of one shell.
+/// The start file of one shell.
 /// Why:
 /// The file and the shell always go together.
 ///
@@ -146,9 +160,9 @@ pub struct SettingsFile {
 }
 
 /// What:
-/// Finding the file and changing the one line.
+/// Finding the file and changing the line of one tool.
 /// Why:
-/// This is all that is ever done with it.
+/// This is all that is ever done with a start file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -156,10 +170,11 @@ pub struct SettingsFile {
 /// ```
 impl SettingsFile {
     /// What:
-    /// Where a shell looks for its settings.
+    /// Where a shell looks for its start file.
     /// `variable` gives the value of a variable.
     /// Why:
-    /// fish and zsh each have one that names another folder.
+    /// Fish,
+    /// zsh and PowerShell move their folders through variables.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -168,24 +183,11 @@ impl SettingsFile {
     pub fn of(
         shell: Shell,
         home: &Path,
-        variable: fn(&str) -> Option<OsString>,
+        variable: impl Fn(&str) -> Option<OsString>,
     ) -> SettingsFile {
-        let folder_in = |name: &str, usual: PathBuf| -> PathBuf {
-            return match variable(name) {
-                Some(folder) if !folder.is_empty() => PathBuf::from(folder),
-                _ => usual,
-            };
-        };
-        let path: PathBuf = match shell {
-            Shell::Fish => folder_in("XDG_CONFIG_HOME", home.join(".config"))
-                .join("fish")
-                .join("config.fish"),
-            Shell::Bash => home.join(".bashrc"),
-            Shell::Zsh => folder_in("ZDOTDIR", home.to_path_buf()).join(".zshrc"),
-        };
         return SettingsFile {
             shell,
-            path,
+            path: shell.start_file(home, variable),
         };
     }
 
@@ -209,28 +211,20 @@ impl SettingsFile {
     }
 
     /// What:
-    /// The line for this shell.
+    /// The line for this shell and tool.
     /// Why:
     /// After an uninstallation it does nothing,
-    /// and scripts do not need it.
+    /// and the message about a failure names it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// line(): string
+    /// line(tool: Tool): string
     /// ```
-    pub fn line(&self) -> String {
-        let name: &str = self.shell.name();
-        return match self.shell {
-            Shell::Fish => format!(
-                "test -x {COMMAND}; and status is-interactive; and {COMMAND} init {name} | source"
-            ),
-            Shell::Bash => format!(
-                "if [[ $- == *i* && -x {COMMAND} ]]; then eval \"$({COMMAND} init {name})\"; fi"
-            ),
-            Shell::Zsh => format!(
-                "if [[ -o interactive && -x {COMMAND} ]]; then eval \"$({COMMAND} init {name})\"; fi"
-            ),
-        };
+    pub fn line(
+        &self,
+        tool: &Tool,
+    ) -> String {
+        return line_for(tool, self.shell);
     }
 
     /// What:
@@ -241,84 +235,67 @@ impl SettingsFile {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// hasTheLine(): boolean
+    /// hasTheLine(tool: Tool): boolean
     /// ```
-    pub fn has_the_line(&self) -> io::Result<bool> {
+    pub fn has_the_line(
+        &self,
+        tool: &Tool,
+    ) -> io::Result<bool> {
         let text: String = self.read()?;
-        return Ok(text.lines().any(|line| return self.is_ours(line)));
+        return Ok(is_the_line_there(tool, self.shell, &text));
     }
 
     /// What:
-    /// Adds the line at the end.
+    /// Adds the comment and line to the file.
+    /// It does nothing when the line is already there.
     /// Why:
     /// What is set further up,
     /// such as `PATH`,
-    /// is right by then.
+    /// is right by the time it is read.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// addTheLine(): void
+    /// addTheLine(tool: Tool): void
     /// ```
-    pub fn add_the_line(&self) -> io::Result<()> {
-        let mut text: String = self.read()?;
-        if !text.is_empty() {
-            if !text.ends_with('\n') {
-                text.push('\n');
-            }
-            text.push('\n');
-        }
-        text.push_str(&format!("{COMMENT}\n{}\n", self.line()));
-        return self.write(&text);
-    }
-
-    /// What:
-    /// Removes the line with its comment and the empty line above.
-    /// Why:
-    /// The file is then as it was before.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// removeTheLine(): void
-    /// ```
-    pub fn remove_the_line(&self) -> io::Result<()> {
-        let text: String = self.read()?;
-        let mut kept: Vec<&str> = Vec::new();
-        for line in text.split_inclusive('\n') {
-            if !self.is_ours(line) {
-                kept.push(line);
-                continue;
-            }
-            if kept
-                .last()
-                .is_some_and(|above| return above.trim_end() == COMMENT)
-            {
-                kept.pop();
-                if kept
-                    .last()
-                    .is_some_and(|above| return above.trim().is_empty())
-                {
-                    kept.pop();
-                }
-            }
-        }
-        return self.write(&kept.concat());
-    }
-
-    /// What:
-    /// Whether a line starts our script for this shell.
-    /// Why:
-    /// A comment about it does not count.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// #isOurs(line: string): boolean
-    /// ```
-    fn is_ours(
+    pub fn add_the_line(
         &self,
-        line: &str,
-    ) -> bool {
-        let start: String = format!("{COMMAND} init {}", self.shell.name());
-        return !line.trim_start().starts_with('#') && line.contains(&start);
+        tool: &Tool,
+    ) -> io::Result<()> {
+        let text: String = self.read()?;
+        let changed: String = add_to_text(tool, self.shell, &text);
+        if changed == text {
+            return Ok(());
+        }
+        return self.write(&changed);
+    }
+
+    /// What:
+    /// Removes the line with its comment and the empty line above it.
+    /// A line that somebody put into a block of their own stays,
+    /// and the answer is then an error that says so.
+    /// Why:
+    /// The file is then as it was before,
+    /// and a person who hears that the line is gone can rely on it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// removeTheLine(tool: Tool): void
+    /// ```
+    pub fn remove_the_line(
+        &self,
+        tool: &Tool,
+    ) -> io::Result<()> {
+        let text: String = self.read()?;
+        let changed: String = remove_from_text(tool, self.shell, &text);
+        if changed != text {
+            self.write(&changed)?;
+        }
+        if is_the_line_there(tool, self.shell, &changed) {
+            return Err(io::Error::other(
+                "it stands inside of a block that somebody wrote, which could be empty without it, so please take it out by hand",
+            ));
+        }
+        return Ok(());
     }
 
     /// What:
@@ -363,7 +340,7 @@ impl SettingsFile {
             Ok(details) => details.permissions().mode() & 0o7777,
             Err(_) => USUAL,
         };
-        let temporary: PathBuf = real.with_extension(format!("{}.secret-new", std::process::id()));
+        let temporary: PathBuf = real.with_extension(format!("{}.hook-new", std::process::id()));
         let access: Access = Access {
             mode,
             group: None,

@@ -15,6 +15,7 @@ import {
 } from './open-host-connection.ts';
 import {
   hostCommandTimeoutMs,
+  hostDirectOptions,
   hostKeptOnlyOptions,
   hostSshCommand,
 } from './ssh-command.ts';
@@ -49,6 +50,12 @@ const NO_OPEN_NEEDED: unique symbol = Symbol('a socket already stands, so no ssh
  Returned when the call may go on over the kept connection.
  */
 const CALL_GOES_ON: unique symbol = Symbol('a kept connection carries this command',);
+
+/**
+ Sockets whose successful opener left no socket behind, so this process stops
+ asking them to open a kept connection and runs directly.
+ */
+const NO_KEPT_CONNECTION_SOCKETS = new Set<string>();
 
 /**
  Runs one long-lived command on a host with no deadline, handing each line its
@@ -129,6 +136,42 @@ export async function runOnHostLines({
    */
   const [program, ...leading] = hostSshCommand();
   /**
+   Runs this call directly, when no kept connection can be made.
+
+   @param retried - whether this call followed a kept connection that was gone
+
+   @returns what the call answered
+   */
+  async function sendDirectly(retried: boolean,): Promise<Awaited<ReturnType<typeof runOnHostLines>>> {
+    /**
+     What the direct call answered.
+     */
+    const direct = await runHostSshStream({
+      args: [
+        ...hostDirectOptions(),
+        '-T',
+        alias,
+        ...words,
+      ],
+      folder: folderPath,
+      leading,
+      ...(input === undefined ? {} : { input, }),
+      onStdoutLine,
+      program,
+      ...(signal === undefined ? {} : { signal, }),
+    },);
+    if ((!direct.aborted) && ((direct.status === undefined) || hostConnectionBroke(direct.messages,))) {
+      throw new HostConnectionBrokeError({ alias, },);
+    }
+    return {
+      ...(direct.status === undefined ? {} : { status: direct.status, }),
+      aborted: direct.aborted,
+      messages: direct.messages,
+      retried,
+      stderr: direct.stderr,
+    };
+  }
+  /**
    Runs the streaming ssh call once.
 
    @returns what the call answered
@@ -205,6 +248,8 @@ export async function runOnHostLines({
     }
     return CALL_GOES_ON;
   }
+  if (NO_KEPT_CONNECTION_SOCKETS.has(socket,))
+    return await sendDirectly(false,);
   /**
    Answer of the first opener, when one ran.
    */
@@ -214,6 +259,10 @@ export async function runOnHostLines({
   },);
   if (firstOpened !== CALL_GOES_ON)
     return firstOpened;
+  if (!await hostConnectionStands(socket,)) {
+    NO_KEPT_CONNECTION_SOCKETS.add(socket,);
+    return await sendDirectly(false,);
+  }
   /**
    What the call over the kept connection answered.
    */
@@ -243,6 +292,10 @@ export async function runOnHostLines({
     },);
     if (reopenedAnswer !== CALL_GOES_ON)
       return reopenedAnswer;
+    if (!await hostConnectionStands(socket,)) {
+      NO_KEPT_CONNECTION_SOCKETS.add(socket,);
+      return await sendDirectly(true,);
+    }
     /**
      What the call on the connection made again answered.
      */
