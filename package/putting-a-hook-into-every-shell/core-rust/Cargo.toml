@@ -55,6 +55,10 @@ windows = { workspace = true, features = [
 # Folders of one test each, deleted when the test ends.
 tempfile = { workspace = true }
 
+[target.'cfg(unix)'.dev-dependencies]
+# Fails a test when time grows much faster than the input. It measures on Linux and macOS alone.
+monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-input-size/core-rust", version = "=0.1.0" }
+
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 # Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
 [workspace]
