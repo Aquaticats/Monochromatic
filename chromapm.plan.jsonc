@@ -920,5 +920,18 @@
         "debProgram": "usr/local/sessionmanagerplugin/bin/session-manager-plugin"
       }
     }
+  },
+  // The folders this checkout adds to PATH after cd, in PATH order; chromapm adds its own
+  // .cache/chromapm-bin before them when the plan declares tools.
+  "environment": {
+    "folders": [
+      ".cache/search-shadow-bin",
+      ".cache/pnpm-shadow-bin",
+      ".cache/cargo-shadow-bin",
+      "package/monorepo-task/core-exec/src/on-search-path-before-the-locked-pants",
+      ".cache/monochromatic-git-policy-cli-bin",
+      "node_modules/.bin",
+      "package/*/*/node_modules/.bin"
+    ]
   }
 }
