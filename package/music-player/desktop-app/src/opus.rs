@@ -69,6 +69,7 @@ use symphonia::core::formats::{
 use crate::decode::{
     AudioSpec,
     Source,
+    container_duration_secs,
     place_of,
     seek_format,
 };
@@ -636,6 +637,7 @@ impl OpusSource {
         // ```ts
         // const durationSecs = track.numFrames != null ? track.numFrames / 48000 : 0;
         // ```
+        let container_duration = container_duration_secs(format.as_ref());
         let duration_secs = match track.num_frames {
             // What:     `Some(n) => n as f64 / OPUS_RATE as f64`. Cast both to f64 before
             //           dividing (integer division would truncate).
@@ -646,14 +648,15 @@ impl OpusSource {
             // return n / 48000;
             // ```
             Some(n) => n as f64 / OPUS_RATE as f64,
-            // What:     `None => 0.0`. Unknown frame count -> unknown duration.
-            // Why:      Avoid guessing.
+            // What:     `None => container_duration.unwrap_or(0.0)`. Container media duration
+            //           answers for Matroska and WebM tracks with no frame count.
+            // Why:      Without it a long film has an unknown length.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // return 0;
+            // return containerDuration ?? 0;
             // ```
-            None => 0.0,
+            None => container_duration.unwrap_or(0.0),
         };
 
         // What:     `let spec = AudioSpec { rate: OPUS_RATE, channels: channels as u16, duration_secs };`.

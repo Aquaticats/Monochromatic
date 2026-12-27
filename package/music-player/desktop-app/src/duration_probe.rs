@@ -150,8 +150,8 @@ pub fn probe_audio_header(path: &Path) -> Option<AudioHeader> {
     let duration_secs = match (track.num_frames, sample_rate) {
         // The number of frames covers all channels together.
         (Some(frames), Some(rate)) => frames_to_secs(frames, rate),
-        // An absent length does not invalidate the other fields.
-        _ => None,
+        // Matroska and WebM state their length in the container rather than a frame count.
+        _ => crate::decode::container_duration_secs(format.as_ref()),
     };
     // Borrow the layout while counting channels so the reader can keep owning it.
     let channels = params.channels.as_ref().map(Channels::count);

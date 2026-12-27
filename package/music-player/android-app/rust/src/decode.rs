@@ -457,6 +457,24 @@ pub trait Source: Send {
     ) -> Result<(), PlayerError>;
 }
 
+/// Nanoseconds in one second,
+/// as the float used to turn container time into seconds.
+const NANOS_PER_SECOND: f64 = 1_000_000_000.0;
+
+/// Length in seconds from the container's media info,
+/// for containers such as Matroska whose track carries no frame count.
+pub(crate) fn container_duration_secs(format: &dyn FormatReader) -> Option<f64> {
+    let info = format.media_info();
+    let duration = info.duration?;
+    let time_base = info.time_base?;
+    let time = time_base.calc_duration(duration)?;
+    let seconds = time.as_nanos() as f64 / NANOS_PER_SECOND;
+    if !seconds.is_finite() || seconds <= 0.0 {
+        return None;
+    }
+    return Some(seconds);
+}
+
 /// What:
 ///      `pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError>`.
 ///  `Box<dyn Source>` is an owning pointer to a heap value whose concrete type is erased to
@@ -1198,6 +1216,7 @@ impl SymphoniaSource {
         // ```ts
         // const source = new SymphoniaSource(format, decoder, trackId, spec, null, nFrames);
         // ```
+        let container_duration = container_duration_secs(format.as_ref());
         let mut source = SymphoniaSource {
             format: Some(format),
             decoder,
@@ -1256,14 +1275,8 @@ impl SymphoniaSource {
             // return n / r;
             // ```
             (Some(n), r) if r > 0 => n as f64 / r as f64,
-            // What:     `_ => 0.0`. Otherwise unknown duration.
-            // Why:      Avoid divide-by-zero / unknown.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return 0;
-            // ```
-            _ => 0.0,
+            // Matroska and WebM state their length in the container rather than a frame count.
+            _ => container_duration.unwrap_or(0.0),
         };
 
         // What:     `source.spec.duration_secs = duration_secs;`. Store the computed length on
