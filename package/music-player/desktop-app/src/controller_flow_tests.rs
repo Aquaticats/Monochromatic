@@ -50,8 +50,6 @@ impl Library {
                 .expect("the folder is created");
             if file.ends_with(".flac") {
                 std::fs::copy("fixture/tone.flac", &path).expect("the fixture is copied");
-            } else if file.ends_with(".mkv") {
-                std::fs::copy("fixture/picture-only.mkv", &path).expect("the film is copied");
             } else {
                 std::fs::write(&path, b"not audio").expect("the broken file is written");
             }
@@ -74,8 +72,6 @@ impl Library {
                     Update::Playing(on) => format!("playing {on}"),
                     Update::Unplayable(paths) => format!("unplayable {}", paths.len()),
                     Update::TapUnplayable(_) => "tapped unplayable".to_string(),
-                    Update::NoSound(paths) => format!("no sound {}", paths.len()),
-                    Update::TapNoSound(_) => "tapped no sound".to_string(),
                     Update::PlayUnheard => "play unheard".to_string(),
                     Update::Measures(measures) => {
                         format!(
@@ -147,24 +143,6 @@ fn tapped_unplayable(library: &Library) -> usize {
         .updates()
         .iter()
         .filter(|text| return text.as_str() == "tapped unplayable")
-        .count();
-}
-
-/// How many chosen files were answered as having no sound.
-fn tapped_no_sound(library: &Library) -> usize {
-    return library
-        .updates()
-        .iter()
-        .filter(|text| return text.as_str() == "tapped no sound")
-        .count();
-}
-
-/// How many reports of files without sound the window received.
-fn no_sound_reports(library: &Library) -> usize {
-    return library
-        .updates()
-        .iter()
-        .filter(|text| return text.starts_with("no sound "))
         .count();
 }
 
@@ -757,39 +735,6 @@ fn the_play_button_on_an_unreadable_selected_row_tries_that_row_and_not_the_next
         2,
         "the choice and the Play are each answered"
     );
-    assert_eq!(unplayable_reports(&library), 0);
-}
-
-/// A tapped film without sound is answered as having no sound,
-/// not as an unreadable file.
-#[test]
-fn selecting_a_film_without_sound_answers_that_it_has_no_sound() {
-    let library = Library::new("select-no-sound", &["A/1.flac", "A/2.mkv", "A/3.flac"]);
-    let mut controller = library.controller();
-    open(&mut controller, &library);
-    controller.handle_command(Command::SelectIndex(1));
-    assert_eq!(controller.queue.current_index(), Some(1));
-    assert_eq!(tapped_no_sound(&library), 1, "{:?}", library.updates());
-    assert_eq!(tapped_unplayable(&library), 0);
-    assert_eq!(no_sound_reports(&library), 0);
-}
-
-/// A film without sound that Next walks past is reported to the desktop as having no sound.
-#[test]
-fn next_skips_a_film_without_sound_and_reports_that_it_has_no_sound() {
-    let library = Library::new(
-        "next-no-sound",
-        &["A/1.flac", "A/2.mkv", "A/3.flac"],
-    );
-    let mut controller = library.controller();
-    open(&mut controller, &library);
-    controller.handle_command(Command::SetPlaybackMode(PlaybackMode::InOrder));
-    controller.handle_command(Command::SelectIndex(0));
-    controller.handle_command(Command::Play);
-    controller.handle_command(Command::Next);
-    assert_eq!(controller.queue.current_index(), Some(2));
-    assert!(controller.audio.is_playing());
-    assert_eq!(no_sound_reports(&library), 1, "{:?}", library.updates());
     assert_eq!(unplayable_reports(&library), 0);
 }
 

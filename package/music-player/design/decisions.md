@@ -6820,16 +6820,3 @@ right?"
   so it already reached `main` and the checks stop further work there
   (how that is built is **Written by Claude**).
 - It goes back to released versions once a release has the setting `loader_function`.
-
-### D193. The phone's own library lists no films (2026-12-27T04:41:42-05:00)
-
-**Written by Claude:**
-
-- The library Android itself keeps (MediaStore) lists no WebM or Matroska films,
-  and that stays.
-- A chosen folder lists them.
-- Reading the MediaStore video collection would need the permission to see videos,
-  which the app does not ask for (D151).
-- The same collection holds every camera video,
-  so listing films from it would also put every camera video among the songs.
-- A film with a picture therefore appears in the app's library only from a chosen folder.

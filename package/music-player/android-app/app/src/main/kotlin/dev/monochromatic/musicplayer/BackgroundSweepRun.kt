@@ -586,7 +586,7 @@ internal class BackgroundSweepRun(
         /** Ledger with this run's results and the failures that are new. */
         // While the folder may not be read, nothing is held against a file of it.
         val record = storedLedger.record(
-            done = marks.swept(),
+            done = marks.done(),
             failures = if (accessTaken(context)) emptyList() else marks.failures(),
             noteSwept = !inFile,
         )
@@ -625,7 +625,7 @@ internal class BackgroundSweepRun(
             BACKGROUND_TAG,
             "PeakSweepWorker swept ${tally.processed}/${tally.total} tracks " +
                 "(measured=${tally.measured} cached=${tally.cached} skipped=${tally.unfingerprintable} " +
-                "noSound=${tally.noSound} failed=${tally.failed})",
+                "failed=${tally.failed})",
         )
         return BackgroundSweepResult.SWEPT_COMPLETE
     }

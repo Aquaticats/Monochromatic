@@ -171,8 +171,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 /// -1 when no whole held track waits for that token,
 /// -2 when the held track cannot start,
 /// -3 for no engine,
-/// -4 when the worker is gone,
-/// -5 when the held track has no sound.
+/// -4 when the worker is gone.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineLoadNext<
     'local,
@@ -196,7 +195,6 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
         NextLoad::NotHeld => -1,
         NextLoad::Unplayable => -2,
         NextLoad::WorkerGone => -4,
-        NextLoad::NoSound => -5,
     };
 }
 

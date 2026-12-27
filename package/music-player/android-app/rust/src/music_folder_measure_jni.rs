@@ -51,8 +51,6 @@ use crate::{
     decode,
     truepeak,
 };
-/// Import the cause classification of open errors.
-use crate::error::PlayerErrorCause;
 /// Import the calling convention types.
 /// What:
 ///     `Env` is the handle for calling into Java,
@@ -105,9 +103,6 @@ const IDENTITY_PARTS: u32 = 4;
 /// length,
 /// then the content identity from its highest part.
 const MEASURE_REPLY_VALUES: usize = 4 + IDENTITY_PARTS as usize;
-/// Code of the one-value reply that says the file has no sound;
-/// Kotlin's MusicFolderMeasuring holds the same number.
-const MEASURE_NO_SOUND_CODE: f64 = 1.0;
 
 /// The content identity as the doubles of a reply,
 /// highest part first;
@@ -127,22 +122,9 @@ fn identity_parts(content: Option<u128>) -> [f64; IDENTITY_PARTS as usize] {
     return parts;
 }
 
-/// What one measuring call found.
-enum MeasureResult {
-    /// The file measured to this decision.
-    Measured(Decision),
-    /// The file has no sound,
-    /// so it is neither a broken file nor measurable.
-    NoSound,
-    /// Any other failure.
-    Failed,
-}
-
 /// Measure an open file and keep nothing.
 /// What:
-///     `MeasureResult` names a decision,
-/// a file without sound,
-/// or another failure;
+///     `Option<Decision>` is TS's `Decision | undefined`;
 ///     `full` asks for the whole file instead of an estimate.
 /// Why:
 ///     the caller decides where the level is written.
@@ -151,16 +133,13 @@ fn measure(
     name: &str,
     size: u64,
     full: bool,
-) -> MeasureResult {
+) -> Option<Decision> {
     // What:     `match` unpacks success (`Ok`) or failure (`Err`), like try and catch.
     let source = match decode::open_borrowed_fd_for_measuring(fd) {
         Ok(source) => source,
         Err(error) => {
             tracing::warn!(fd, cause = %error, "could not open a file to measure it");
-            if error.cause() == PlayerErrorCause::NoSound {
-                return MeasureResult::NoSound;
-            }
-            return MeasureResult::Failed;
+            return None;
         }
     };
     let resolved = if full {
@@ -171,16 +150,10 @@ fn measure(
         let (provenance, bones) = probe_inputs_from_fd(fd, size);
         truepeak::resolve_current_with_probe_inputs(source, provenance, bones.as_deref())
     };
-    return match resolved {
-        Ok(decision) => MeasureResult::Measured(decision),
-        Err(error) => {
-            tracing::warn!(cause = %error, "could not measure a file");
-            if truepeak::error_is_no_sound(&error) {
-                return MeasureResult::NoSound;
-            }
-            return MeasureResult::Failed;
-        }
-    };
+    // What:     `.ok()` turns a failure into "nothing".
+    return resolved
+        .inspect_err(|error| tracing::warn!(cause = %error, "could not measure a file"))
+        .ok();
 }
 
 /// The values of one `nativeMeasureTrack` call.
@@ -206,15 +179,9 @@ impl<'local> JniBody<'local, JDoubleArray<'local>> for MeasureBody<'_, 'local> {
         // What:     `?` returns early with the error.
         let name: String = self.name.try_to_string(env)?;
         let size: u64 = u64::try_from(self.size).unwrap_or(0);
-        // What:     `match` handles the decision, a file without sound, and any other failure.
-        let decision = match measure(self.fd, &name, size, self.full) {
-            MeasureResult::Measured(decision) => decision,
-            MeasureResult::NoSound => {
-                let reply = env.new_double_array(1)?;
-                reply.set_region(env, 0, &[MEASURE_NO_SOUND_CODE])?;
-                return Ok(reply);
-            }
-            MeasureResult::Failed => return Ok(JDoubleArray::default()),
+        // What:     `let ... else` leaves early when there is no decision.
+        let Some(decision) = measure(self.fd, &name, size, self.full) else {
+            return Ok(JDoubleArray::default());
         };
         let mut values: [f64; MEASURE_REPLY_VALUES] = [f64::NAN; MEASURE_REPLY_VALUES];
         values[..4].copy_from_slice(&[

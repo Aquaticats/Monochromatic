@@ -38,8 +38,6 @@ use crate::decode::{
     AudioSpec,
     Source,
 };
-/// Import the failure cause the worker publishes for Kotlin.
-use crate::error::PlayerErrorCause;
 
 /// What:
 ///      `use crate::engine::{Control, MILLIS_PER_SEC};`.
@@ -204,7 +202,7 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
     /// ```ts
     /// // Failure = void
     /// ```
-    type Failure = PlayerErrorCause;
+    type Failure = ();
 
     /// What:
     ///      `fn close_old_output(&mut self)` drops the old output stream,
@@ -318,7 +316,7 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
             // ```ts
             // if (file === null) throw undefined;
             // ```
-            None => return Err(PlayerErrorCause::Other),
+            None => return Err(()),
         };
         // What:     `let source = match decode::open_media_source(file, Hint::new()) { ... };` moves the
         //           file into a heap box and asks the decoder stack to probe it with an empty hint.
@@ -347,7 +345,7 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
             // ```ts
             // catch { return; }
             // ```
-            Err(error) => return Err(error.cause()),
+            Err(_) => return Err(()),
         };
         // What:     `let spec = source.spec();` copies the decoder's sample rate, channel count and duration.
         // Why:      The output builder needs rate and channels, and Kotlin reads the duration.
@@ -366,7 +364,7 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
         // if (spec.rate === 0 || spec.channels === 0) throw undefined;
         // ```
         if spec.rate == 0 || spec.channels == 0 {
-            return Err(PlayerErrorCause::Other);
+            return Err(());
         }
         // What:     `return Ok(PreparedNativeSource { source, spec });` wraps the decoder and spec in the success
         //           case for `start_new_output`.
@@ -516,7 +514,7 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
             new_ring(self.state, spec.rate, spec.channels);
             ask_for_output(self.state, self.control, Instant::now());
         } else if reconfigure_output(self.state, self.control, spec.rate, spec.channels).is_err() {
-            return Err(PlayerErrorCause::Other);
+            return Err(());
         }
         // What:     `return Ok(());` reports that the new output started.
         // Why:      Complete the successful load.
@@ -539,7 +537,7 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
     /// ```
     fn abandon_load(
         &mut self,
-        failure: PlayerErrorCause,
+        _failure: (),
     ) {
         // What:     `fail_load(self.state, self.control);` resets playing, ended, rate, channels, position,
         //           duration and decode flags, then publishes this load's failure number.
@@ -549,7 +547,7 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
         // ```ts
         // failLoad(this.state, this.control);
         // ```
-        fail_load(self.state, self.control, failure);
+        fail_load(self.state, self.control);
         // What:     `self.state.source = None;` drops any decoder installed before the output start failed.
         // Why:      No source remains when no output consumes it.
         //

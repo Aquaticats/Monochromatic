@@ -25,8 +25,6 @@ use symphonia::core::formats::probe::Hint;
 use crate::decode;
 /// What an opened file reads as.
 use crate::decode::Source;
-/// The cause a refusal carries to Kotlin.
-use crate::error::PlayerErrorCause;
 
 /// A rate and at least one channel,
 /// without which the worker starts no output.
@@ -41,50 +39,36 @@ fn has_sound(source: &dyn Source) -> bool {
 /// A file that cannot be sought (a pipe) is not looked into,
 /// as reading it would take its bytes from the load,
 /// and counts as one that can start.
-#[cfg(test)]
-pub(crate) fn can_start(file: File) -> bool {
-    return start_failure(file).is_none();
-}
-
-/// Answers why `file` cannot start,
-/// or `None` when it can.
-pub(crate) fn start_failure(mut file: File) -> Option<PlayerErrorCause> {
+pub(crate) fn can_start(mut file: File) -> bool {
     // The song about to be heard is read here, so measuring reads of either job wait until this returns.
     let _heard = crate::measuring_reads_take_turns::ReadingTurns::shared().raise();
     let Ok(position) = file.stream_position() else {
-        return None;
+        return true;
     };
     let Ok(looked_at) = file.try_clone() else {
-        return None;
+        return true;
     };
-    let refusal = match decode::open_media_source(Box::new(looked_at), Hint::new()) {
-        Ok(source) if has_sound(source.as_ref()) => None,
-        Ok(_) => Some(PlayerErrorCause::Other),
-        Err(error) => Some(error.cause()),
-    };
+    let starts = decode::open_media_source(Box::new(looked_at), Hint::new())
+        .as_deref()
+        .map(has_sound)
+        .unwrap_or(false);
     // Without the rewind the load would begin in the middle of the file, so report it as one that cannot start.
-    if file.seek(SeekFrom::Start(position)).is_err() {
-        return Some(PlayerErrorCause::Other);
-    }
-    return refusal;
+    return file.seek(SeekFrom::Start(position)).is_ok() && starts;
 }
 
-/// Answers why a whole held file cannot start,
-/// or `None` when it can.
+/// Reports whether a whole held file reads as audio with a rate and channels,
+/// asking memory and no drive.
 /// The next track is checked this way before the playing track gives way to it,
 /// so the drive is not read again as it begins.
-pub(crate) fn held_start_failure(held: &HeldFile) -> Option<PlayerErrorCause> {
+pub(crate) fn can_start_held(held: &HeldFile) -> bool {
     let length = held.stamp().map(|stamp| return stamp.size);
     let source = crate::read_ahead::reader_source(held, length);
-    return match decode::open_media_source_with_held(
-        Box::new(source),
-        Hint::new(),
-        Some(held.clone()),
-    ) {
-        Ok(source) if has_sound(source.as_ref()) => None,
-        Ok(_) => Some(PlayerErrorCause::Other),
-        Err(error) => Some(error.cause()),
-    };
+    let starts =
+        decode::open_media_source_with_held(Box::new(source), Hint::new(), Some(held.clone()))
+            .as_deref()
+            .map(has_sound)
+            .unwrap_or(false);
+    return starts;
 }
 
 /// The look on the host,

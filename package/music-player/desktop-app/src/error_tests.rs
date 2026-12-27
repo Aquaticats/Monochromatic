@@ -62,22 +62,6 @@ fn the_message_variants_have_no_source() {
     );
 }
 
-/// A file without an audio track,
-/// and one whose track gives no sound,
-/// have the no-sound cause of their own.
-#[test]
-fn no_sound_errors_have_their_own_cause() {
-    for message in [
-        "no audio track",
-        "no packet of the track could be decoded",
-    ] {
-        let error = PlayerError::Unsupported(message.to_string());
-        assert_eq!(error.cause(), PlayerErrorCause::NoSound, "{message}");
-    }
-    let other = PlayerError::Unsupported("track has no audio codec parameters".to_string());
-    assert_eq!(other.cause(), PlayerErrorCause::Other);
-}
-
 /// An `anyhow` report of a wrapped error lists the wrapped error as its cause.
 #[test]
 fn an_anyhow_report_lists_the_wrapped_error_in_its_cause_chain() {

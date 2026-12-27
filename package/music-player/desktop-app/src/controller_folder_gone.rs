@@ -85,15 +85,11 @@ const LOOK_WITHOUT_A_HINT_AFTER: Duration = Duration::from_secs(60);
 pub(crate) struct WaitingFailures {
     /// The file of a row the person chose.
     pub(crate) chosen: Option<PathBuf>,
-    /// Whether [chosen] has no sound.
-    pub(crate) chosen_no_sound: bool,
     /// The file Next,
     /// Previous or the end of a track came to.
     pub(crate) walked: Option<PathBuf>,
     /// Files walked past on the way to one that opened.
     pub(crate) skipped: Vec<PathBuf>,
-    /// Files walked past that have no sound.
-    pub(crate) skipped_no_sound: Vec<PathBuf>,
     /// Files a measuring sweep could not decode,
     /// with their versions.
     pub(crate) unreadable: Vec<(PathBuf, Option<u64>)>,
@@ -119,9 +115,7 @@ pub(crate) struct WaitingFailures {
 impl Drop for WaitingFailures {
     /// Count the failures that are freed here.
     fn drop(&mut self) {
-        crate::walked::note(
-            self.unreadable.len() + self.skipped.len() + self.skipped_no_sound.len(),
-        );
+        crate::walked::note(self.unreadable.len() + self.skipped.len());
     }
 }
 
@@ -280,18 +274,15 @@ impl Controller {
     pub(crate) fn report_after_a_look(
         &mut self,
         files: Vec<PathBuf>,
-        no_sound_files: Vec<PathBuf>,
     ) {
-        if files.is_empty() && no_sound_files.is_empty() {
+        if files.is_empty() {
             return;
         }
         if !self.waiting_failures.walk_follows_a_look && self.look_at_the_folder() {
             self.waiting_failures.skipped.extend(files);
-            self.waiting_failures.skipped_no_sound.extend(no_sound_files);
             return;
         }
         self.report_unplayable(files);
-        self.report_no_sound(no_sound_files);
     }
 
     /// The folder is there,
@@ -315,20 +306,12 @@ impl Controller {
         }
         let skipped: Vec<PathBuf> = std::mem::take(&mut self.waiting_failures.skipped);
         self.report_unplayable(skipped);
-        let skipped_no_sound: Vec<PathBuf> =
-            std::mem::take(&mut self.waiting_failures.skipped_no_sound);
-        self.report_no_sound(skipped_no_sound);
         // A row that is no longer the selected one was left behind by a later press.
         if let Some(path) = self.waiting_failures.chosen.take()
             && self.queue.current_path() == Some(&path)
         {
-            let no_sound = std::mem::take(&mut self.waiting_failures.chosen_no_sound);
             self.unload_track();
-            if no_sound {
-                self.answer_no_sound_choice(&path);
-            } else {
-                self.answer_unplayable_choice(&path);
-            }
+            self.answer_unplayable_choice(&path);
             self.emit_now_playing(&path, 0.0);
             self.set_playing(false);
         }

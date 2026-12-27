@@ -64,8 +64,6 @@ use std::io::{
 /// import * as decode from "./decode";
 /// ```
 use crate::decode;
-/// Names the cause that says a file has no sound.
-use crate::error::PlayerErrorCause;
 
 /// What:
 ///      `use truepeak_core::{AudioSpec, Decision, TruePeakError, TruePeakSource,
@@ -293,52 +291,33 @@ impl TruePeakSource for DesktopSource {
 /// ```ts
 /// function openAdapter(path) { return new DesktopSource(decode.open(path)); }
 /// ```
-/// One failed resolution and whether its cause is that the file has no sound.
-pub(crate) struct ResolveFailure {
-    /// The resolution error as the caller logs and matches it.
-    pub(crate) error: TruePeakError,
-    /// Whether the file opened and holds no sound.
-    pub(crate) no_sound: bool,
-}
-
-/// Whether a resolution error says the file has no sound.
-fn resolution_says_no_sound(error: &TruePeakError) -> bool {
-    return match error {
-        TruePeakError::Decode {
-            message,
-        } => matches!(
-            message.as_str(),
-            "unsupported: no audio track" | "unsupported: no packet of the track could be decoded"
-        ),
-        TruePeakError::Seek {
-            ..
-        } => false,
-    };
-}
-
-/// Opens the decoder and keeps whether an open failure means the file has no sound.
-fn open_adapter_with_cause(path: &Path) -> Result<DesktopSource, ResolveFailure> {
+fn open_adapter(path: &Path) -> Result<DesktopSource, TruePeakError> {
+    // What:     `let inner = match decode::open(path) { Ok(inner) => inner, Err(error) => return Err(...) };` opens
+    //           the file, or returns the decode error with the failure's text.
+    // Why:      The adapter needs an open decoder to drive.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inner = decode.open(path);
+    // ```
     let inner = match decode::open(path) {
         Ok(inner) => inner,
         Err(error) => {
-            let no_sound = error.cause() == PlayerErrorCause::NoSound;
-            return Err(ResolveFailure {
-                error: TruePeakError::Decode {
-                    message: error.to_string(),
-                },
-                no_sound,
+            return Err(TruePeakError::Decode {
+                message: error.to_string(),
             });
         }
     };
+    // What:     `Ok(DesktopSource { inner })`. Wrap it. Tail -> return.
+    // Why:      Hand back the adapter the resolver drives.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return new DesktopSource(inner);
+    // ```
     return Ok(DesktopSource {
         inner,
     });
-}
-
-/// Opens the decoder,
-/// dropping the failure's cause class for callers that need only the error.
-fn open_adapter(path: &Path) -> Result<DesktopSource, TruePeakError> {
-    return open_adapter_with_cause(path).map_err(|failure| failure.error);
 }
 
 /// Measure the selected track on a worker.
@@ -479,16 +458,23 @@ fn measure_selected(
 /// function resolveFull(path: string): Decision { return resolveFullScan(defaultPolicy(), openAdapter(path)); }
 /// ```
 pub(crate) fn resolve_full(path: &Path) -> Result<Decision, TruePeakError> {
-    return resolve_full_with_cause(path).map_err(|failure| failure.error);
-}
-
-/// Resolves the whole track exactly and keeps whether a failure means it has no sound.
-pub(crate) fn resolve_full_with_cause(path: &Path) -> Result<Decision, ResolveFailure> {
-    let mut source = open_adapter_with_cause(path)?;
-    return resolve_full_scan(&default_policy(), &mut source).map_err(|error| ResolveFailure {
-        no_sound: resolution_says_no_sound(&error),
-        error,
-    });
+    // What:     `let mut source = open_adapter(path)?;`. Open and wrap the decoder.
+    // Why:      The resolver needs a `&mut dyn TruePeakSource`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const source = openAdapter(path);
+    // ```
+    let mut source = open_adapter(path)?;
+    // What:     `resolve_full_scan(&default_policy(), &mut source)`. Always exact. Tail ->
+    //           return.
+    // Why:      The shared warming-upgrade measurement.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return resolveFullScan(defaultPolicy(), source);
+    // ```
+    return resolve_full_scan(&default_policy(), &mut source);
 }
 
 /// What:

@@ -203,24 +203,6 @@ fn a_tapped_file_that_cannot_be_opened_is_answered_in_the_window_once_and_marked
 }
 
 #[test]
-fn a_tapped_film_without_sound_is_answered_with_its_own_words_in_the_window() {
-    let app = window();
-    let reports = super::record();
-    let update = Update::TapNoSound(PathBuf::from("/music/album/Silent Reel.mkv"));
-    crate::ui_screen::apply_update(&app, &update);
-    assert_eq!(
-        texts(&app),
-        vec!["Silent Reel.mkv can't be played. It has no sound.".to_string()]
-    );
-    assert!(
-        crate::ui_screen::read_screen()
-            .unplayable
-            .contains(&PathBuf::from("/music/album/Silent Reel.mkv"))
-    );
-    assert!(reports.borrow().is_empty());
-}
-
-#[test]
 fn a_tapped_file_the_system_denies_is_answered_in_the_window_and_not_marked() {
     let app = window();
     let reports = super::record();

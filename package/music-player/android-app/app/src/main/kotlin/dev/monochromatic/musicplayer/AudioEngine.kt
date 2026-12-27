@@ -490,9 +490,6 @@ enum class LoadFailure {
     /** The file could not be opened or decoded. */
     UNREADABLE,
 
-    /** The file opened and holds no sound; nothing is broken. */
-    NO_SOUND,
-
     /** The media provider did not answer within the time limit. */
     TIMED_OUT,
 

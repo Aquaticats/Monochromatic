@@ -106,11 +106,3 @@ fn a_chosen_file_with_a_short_name_is_reported_in_the_notification_words() {
         "02.wav can't be played."
     );
 }
-
-#[test]
-fn a_chosen_file_without_sound_says_it_has_no_sound() {
-    assert_eq!(
-        chosen_file_no_sound_message(Path::new("/lib/Silent Reel.mkv")),
-        "Silent Reel.mkv can't be played. It has no sound."
-    );
-}

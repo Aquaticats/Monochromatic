@@ -61,12 +61,7 @@ impl Controller {
                 self.queue.clear_selection();
                 self.unload_track();
                 if let Some(path) = refused {
-                    let no_sound = std::mem::take(&mut self.waiting_failures.chosen_no_sound);
-                    if no_sound {
-                        self.answer_no_sound_choice(&path);
-                    } else {
-                        self.answer_unplayable_choice(&path);
-                    }
+                    self.answer_unplayable_choice(&path);
                     self.emit_now_playing(&path, 0.0);
                     self.set_playing(false);
                 }

@@ -55,8 +55,6 @@ use crate::jni_call::{
     ReadJavaString,
     run_with_env,
 };
-/// Import the cause classification of open errors.
-use crate::error::PlayerErrorCause;
 /// Import the service actor handle.
 use crate::service::TruePeakService;
 /// Import the Android decoder opener and shared true-peak resolvers.
@@ -351,9 +349,6 @@ pub(crate) fn resolve_and_cache(
         Ok(source) => source,
         Err(error) => {
             tracing::warn!(fd, cause = %error, "could not open fd for decode; using ceiling gain");
-            if full && error.cause() == PlayerErrorCause::NoSound {
-                return truepeak::NO_SOUND_GAIN;
-            }
             return CEILING;
         }
     };
@@ -367,9 +362,6 @@ pub(crate) fn resolve_and_cache(
         Ok(decision) => decision,
         Err(error) => {
             tracing::warn!(cause = %error, "resolve failed; using ceiling gain");
-            if full && truepeak::error_is_no_sound(&error) {
-                return truepeak::NO_SOUND_GAIN;
-            }
             return CEILING;
         }
     };

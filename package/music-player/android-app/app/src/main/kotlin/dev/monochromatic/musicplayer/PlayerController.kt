@@ -3470,23 +3470,13 @@ class PlayerController(
         }
         /** Whether the walk may still try another track. */
         val mayTryAnother: Boolean =
-            unplayableWalk.record(
-                uri = uri,
-                limit = queue.len(),
-                whilePlaying = whilePlaying,
-                noSound = reason == LoadFailure.NO_SOUND,
-            )
+            unplayableWalk.record(uri = uri, limit = queue.len(), whilePlaying = whilePlaying)
         /** Whether this failure says the music library was slow rather than the file broken. */
         val timedOut: Boolean = reason == LoadFailure.TIMED_OUT
         /** Bare names of every file this walk has passed so far, in the order met. */
         val fileNames: List<String> = unplayableWalk.failedUris().map { failed -> bareNameOf(failed) }
         onUnplayableFiles?.invoke(
-            UnplayableReport(
-                fileNames = fileNames,
-                timedOut = timedOut,
-                readFailed = unplayableWalk.metFailedRead,
-                noSound = unplayableWalk.allNoSound(),
-            ),
+            UnplayableReport(fileNames = fileNames, timedOut = timedOut, readFailed = unplayableWalk.metFailedRead),
         )
         if (!mayTryAnother || timedOut) {
             if (behind) {

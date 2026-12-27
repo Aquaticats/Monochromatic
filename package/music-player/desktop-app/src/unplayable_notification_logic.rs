@@ -76,26 +76,6 @@ pub fn unplayable_message(paths: &[PathBuf]) -> String {
     };
 }
 
-/// What:
-/// `no_sound_message` words the report of files that opened and have no sound.
-/// Why:
-/// their second sentence says they have no sound,
-/// not that their file is broken.
-pub fn no_sound_message(paths: &[PathBuf]) -> String {
-    return match paths {
-        [] => String::new(),
-        [only] => format!(
-            "{} can't be played. It has no sound.",
-            file_name_text(only)
-        ),
-        [first, rest @ ..] => format!(
-            "{} files can't be played, including {}. They have no sound.",
-            rest.len() + 1,
-            file_name_text(first)
-        ),
-    };
-}
-
 /// Identify a library entry independently of changes to its contents.
 /// Keyed by the OS-keystore peak-cache secret whenever available so offline readers
 /// cannot test guessed paths against persisted notice hashes.
@@ -174,39 +154,11 @@ impl Ledger {
         return Some(batch.notice);
     }
 
-    /// In-memory notification formatting for files that have no sound.
-    pub fn admit_no_sound(
-        &mut self,
-        paths: &[PathBuf],
-    ) -> Option<Notice> {
-        let batch = self.prepare_no_sound(paths)?;
-        self.delivered.extend(batch.versions);
-        return Some(batch.notice);
-    }
-
     /// A repeated entry in a batch,
     /// a reopened folder or a restarted app must not repeat a warning.
     pub(crate) fn prepare(
         &mut self,
         paths: &[PathBuf],
-    ) -> Option<Batch> {
-        return self.prepare_with(paths, false);
-    }
-
-    /// Prepares the notice of files that have no sound,
-    /// with the same once-per-file rule.
-    pub(crate) fn prepare_no_sound(
-        &mut self,
-        paths: &[PathBuf],
-    ) -> Option<Batch> {
-        return self.prepare_with(paths, true);
-    }
-
-    /// Prepares the notice of paths with the chosen wording.
-    fn prepare_with(
-        &mut self,
-        paths: &[PathBuf],
-        no_sound: bool,
     ) -> Option<Batch> {
         let mut fresh = Vec::new();
         let mut versions = Vec::new();
@@ -239,11 +191,7 @@ impl Ledger {
         );
         let notice = Notice {
             summary: SUMMARY,
-            body: if no_sound {
-                no_sound_message(&fresh)
-            } else {
-                unplayable_message(&fresh)
-            },
+            body: unplayable_message(&fresh),
         };
         return Some(Batch {
             notice,

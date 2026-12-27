@@ -449,35 +449,6 @@ impl From<opus::Error> for PlayerError {
     }
 }
 
-/// The distinct causes the apps word differently.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PlayerErrorCause {
-    /// The file holds no sound track,
-    /// or its track gave no sound;
-    /// nothing is broken,
-    /// so its words say that it has no sound.
-    NoSound,
-    /// Every other failure.
-    Other,
-}
-
-/// Methods that tell one cause of a failure from another.
-impl PlayerError {
-    /// Returns the cause the apps word differently,
-    /// if any.
-    pub(crate) fn cause(&self) -> PlayerErrorCause {
-        return match self {
-            PlayerError::Unsupported(message)
-                if message == "no audio track"
-                    || message == "no packet of the track could be decoded" =>
-            {
-                PlayerErrorCause::NoSound
-            }
-            _ => PlayerErrorCause::Other,
-        };
-    }
-}
-
 /// Cause-chain tests for `PlayerError`.
 #[cfg(test)]
 #[path = "error_tests.rs"]

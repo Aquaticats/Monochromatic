@@ -49,8 +49,6 @@ data class UnplayableReport(
     val timedOut: Boolean,
     /** Whether one of the files stopped being readable while it played, so not all of them failed to open. */
     val readFailed: Boolean = false,
-    /** Whether every file of the walk has no sound. */
-    val noSound: Boolean = false,
 )
 
 // What:     `class UnplayableWalk` remembers which files one run of failed loads has met.
@@ -78,9 +76,6 @@ class UnplayableWalk {
     // ```
     /** URIs of the files that failed in this walk, in the order met. */
     private val failed: LinkedHashSet<String> = LinkedHashSet()
-
-    /** URIs of the files of this walk whose failure was that they have no sound. */
-    private val noSoundUris: LinkedHashSet<String> = LinkedHashSet()
 
     // What:     `private var attempts: Int` counts every failed load of this walk.
     // Why:      The cap counts attempts, not distinct files, so a shuffle that keeps drawing one bad file ends too.
@@ -113,7 +108,6 @@ class UnplayableWalk {
     /** Starts a new walk. */
     fun reset() {
         failed.clear()
-        noSoundUris.clear()
         attempts = 0
         metFailedRead = false
     }
@@ -133,21 +127,14 @@ class UnplayableWalk {
      * @param uri the track whose load failed
      * @param limit number of failed loads after which the walk gives up, normally the length of the queue
      * @param whilePlaying whether it was a read that failed while the track played, not its opening
-     * @param noSound whether the file opened and has no sound
      * @return true while the walk may try another track
      */
-    fun record(uri: String, limit: Int, whilePlaying: Boolean = false, noSound: Boolean = false): Boolean {
+    fun record(uri: String, limit: Int, whilePlaying: Boolean = false): Boolean {
         metFailedRead = metFailedRead || whilePlaying
         failed += uri
-        if (noSound) {
-            noSoundUris += uri
-        }
         attempts += 1
         return attempts < limit
     }
-
-    /** Whether every file of the walk so far failed only because it has no sound. */
-    fun allNoSound(): Boolean = failed.isNotEmpty() && failed.all { uri -> uri in noSoundUris }
 
     // What:     `fun failedUris(): List<String>` copies the URIs met so far.
     // Why:      The controller turns them into file names for the report; a copy cannot change under it.

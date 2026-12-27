@@ -131,14 +131,12 @@ fun notificationPostVerdict(
  * @param fileNames bare file names in the order met, at least one
  * @param timedOut whether the music library did not answer in time, which replaces the reason in the text
  * @param readFailed whether one of the files failed while it played, which "could not be opened" would not be true of
- * @param noSound whether every file named has no sound
  * @return the title and the text of the notification
  */
 fun unplayableFilesNotice(
     fileNames: List<String>,
     timedOut: Boolean,
     readFailed: Boolean = false,
-    noSound: Boolean = false,
 ): AnalysisFailureNotice {
     require(fileNames.isNotEmpty()) { "an unplayable-files report names at least one file" }
     /** The first file named in the notice. */
@@ -151,8 +149,6 @@ fun unplayableFilesNotice(
         },
         text = when {
             timedOut -> MUSIC_LIBRARY_DID_NOT_ANSWER
-            noSound && fileNames.size == 1 -> "It has no sound."
-            noSound -> "They have no sound."
             // Proposed words. A file that stopped being readable while it played had been opened.
             readFailed && fileNames.size == 1 -> "Its file could not be read."
             readFailed -> "They could not be read."

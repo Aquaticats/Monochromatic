@@ -643,47 +643,4 @@ impl PlayerError {
     pub(crate) fn engine_worker_gone<SendFailure>(_failure: SendFailure) -> PlayerError {
         return PlayerError::Unsupported("engine worker gone".to_string());
     }
-
-    /// Returns the cause the apps word differently,
-    /// if any.
-    pub(crate) fn cause(&self) -> PlayerErrorCause {
-        return match self {
-            PlayerError::Unsupported(message)
-                if message == "no audio track"
-                    || message == "no packet of the track could be decoded" =>
-            {
-                PlayerErrorCause::NoSound
-            }
-            _ => PlayerErrorCause::Other,
-        };
-    }
 }
-
-/// The distinct causes the apps word differently.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum PlayerErrorCause {
-    /// The file holds no sound track,
-    /// or its track gave no sound;
-    /// nothing is broken,
-    /// so its words say that it has no sound.
-    NoSound,
-    /// Every other failure.
-    Other,
-}
-
-/// The code a failure cause crosses JNI with;
-/// Kotlin's RustEngine holds the same number.
-impl PlayerErrorCause {
-    /// Returns the number the Kotlin side reads for this cause.
-    pub(crate) fn code(self) -> u32 {
-        return match self {
-            PlayerErrorCause::NoSound => 1,
-            PlayerErrorCause::Other => 0,
-        };
-    }
-}
-
-/// Cause tests for `PlayerError`.
-#[cfg(test)]
-#[path = "error_tests.rs"]
-mod tests;

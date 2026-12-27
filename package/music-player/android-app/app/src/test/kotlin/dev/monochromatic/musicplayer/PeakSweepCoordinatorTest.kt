@@ -80,7 +80,6 @@ class PeakSweepCoordinatorTest {
             SweepOutcome.CACHED,
             SweepOutcome.UNFINGERPRINTABLE,
             SweepOutcome.FAILED,
-            SweepOutcome.NO_SOUND,
         )
         val tally = sweepTracksInParallel(
             items = (0 until OUTCOME_ITEMS).toList(),
@@ -97,7 +96,6 @@ class PeakSweepCoordinatorTest {
         assertEquals(perKind, tally.cached)
         assertEquals(perKind, tally.unfingerprintable)
         assertEquals(perKind, tally.failed)
-        assertEquals(perKind, tally.noSound)
         assertEquals(OUTCOME_ITEMS, tally.processed)
     }
 

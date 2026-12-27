@@ -345,17 +345,6 @@ pub(crate) fn apply_update(
             }
             project(app);
         }
-        Update::NoSound(paths) => {
-            tracing::info!(
-                files = paths.len(),
-                "files that have no sound are marked on their rows"
-            );
-            {
-                let mut state = write_screen();
-                state.unplayable.extend(paths.iter().cloned());
-            }
-            project(app);
-        }
         // The lasting state goes to the desktop as a system notification (D148); the line under the track title and the
         // controls' description say it for as long as it lasts (D150).
         Update::AudioUnavailable {
@@ -390,17 +379,6 @@ pub(crate) fn apply_update(
             crate::ui_overlays::show_notice(
                 app,
                 &crate::ui_notices::chosen_file_unplayable_message(path),
-            );
-        }
-        Update::TapNoSound(path) => {
-            {
-                let mut state = write_screen();
-                state.unplayable.insert(path.clone());
-            }
-            project(app);
-            crate::ui_overlays::show_notice(
-                app,
-                &crate::ui_notices::chosen_file_no_sound_message(path),
             );
         }
         // A chosen file the system denies: the window says so (D148), and no notification is posted.

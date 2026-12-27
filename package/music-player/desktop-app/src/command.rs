@@ -1087,13 +1087,6 @@ pub enum Update {
         /// shared by the window and the desktop notification.
         std::sync::Arc<Vec<PathBuf>>,
     ),
-    /// Files skipped because they opened and have no sound;
-    /// the window marks them and the desktop is told.
-    NoSound(
-        /// The files that have no sound,
-        /// in the order they were tried.
-        std::sync::Arc<Vec<PathBuf>>,
-    ),
     /// What:
     ///      `AudioUnavailable { reason }` says the engine could not open any audio output,
     /// so no audio is decoded and the transport does not advance.
@@ -1161,11 +1154,6 @@ pub enum Update {
     /// ```
     TapUnplayable(
         /// The file that failed to open.
-        PathBuf,
-    ),
-    /// The file the person just chose opened and has no sound.
-    TapNoSound(
-        /// The file that has no sound.
         PathBuf,
     ),
     /// What:

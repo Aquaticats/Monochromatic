@@ -16,13 +16,8 @@ use crate::sweep_report::FileStamp;
 use crate::what_is_heard_goes_first::HeardFirst;
 /// Import borrowed paths.
 use std::path::Path;
-/// Import the path map of files known to have no sound.
-use std::collections::HashMap;
 /// Import shared ownership.
-use std::sync::{
-    Arc,
-    Mutex,
-};
+use std::sync::Arc;
 /// The measured level of a file.
 use truepeak_core::Decision;
 
@@ -33,9 +28,6 @@ pub(crate) struct Unmeasured {
     pub(crate) cause: String,
     /// Whether the system does not let the player read the file.
     pub(crate) denied: bool,
-    /// Whether the file opened and has no sound,
-    /// so nothing is told and it is not retried unchanged.
-    pub(crate) no_sound: bool,
 }
 
 /// The questions a sweep asks of the storage,
@@ -82,12 +74,11 @@ impl Drive for FileSystem {
         // What:     `match` on success or failure, turning the error into its text and whether the system refused.
         // Why:      The text is for the log; a refusal is not reported. The measuring's error keeps no kind, so the
         //           file is asked once more here, on the thread that tried to read it.
-        return match crate::truepeak::resolve_full_with_cause(path) {
+        return match crate::truepeak::resolve_full(path) {
             Ok(decision) => Ok(decision),
-            Err(failure) => Err(Unmeasured {
-                cause: failure.error.to_string(),
+            Err(error) => Err(Unmeasured {
+                cause: error.to_string(),
                 denied: monochromatic_drive_answer::system_denies_reading(path),
-                no_sound: failure.no_sound,
             }),
         };
     }
@@ -109,9 +100,6 @@ pub(crate) struct SharedBySweeps {
     pub(crate) turns: Arc<ReadingTurns>,
     /// The storage asked.
     pub(crate) drive: Arc<dyn Drive>,
-    /// Files already measured as having no sound,
-    /// with the size and time they had then.
-    silent_files: Mutex<HashMap<std::path::PathBuf, (u64, i128)>>,
 }
 
 /// Building the shared state.
@@ -129,37 +117,7 @@ impl SharedBySweeps {
             taken: TracksTaken::default(),
             turns: Arc::new(ReadingTurns::new(most_readers, heard, stalled_after, now)),
             drive,
-            silent_files: Mutex::new(HashMap::new()),
         };
-    }
-
-    /// Whether this unchanged file is already known to have no sound.
-    pub(crate) fn known_silent(
-        &self,
-        path: &Path,
-        size: u64,
-        time_nanos: i128,
-    ) -> bool {
-        let known = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.silent_files);
-        return known.get(path).is_some_and(|record| *record == (size, time_nanos));
-    }
-
-    /// Remembers a file as having no sound at this size and time.
-    pub(crate) fn note_silent(
-        &self,
-        path: &Path,
-        size: u64,
-        time_nanos: i128,
-    ) {
-        let mut known = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.silent_files);
-        known.insert(path.to_path_buf(), (size, time_nanos));
-    }
-
-    /// Forgets a file that opened and measured,
-    /// so a later version can be tried.
-    pub(crate) fn forget_silent(&self, path: &Path) {
-        let mut known = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.silent_files);
-        known.remove(path);
     }
 }
 

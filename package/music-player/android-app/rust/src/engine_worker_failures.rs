@@ -45,8 +45,6 @@ use std::sync::Arc;
 /// import { Control } from "./engine";
 /// ```
 use crate::engine::Control;
-/// Import the cause the failure carries to Kotlin.
-use crate::error::PlayerErrorCause;
 
 /// What:
 ///  `use super::AudioOutput;`.
@@ -98,7 +96,6 @@ use super::WorkerState;
 pub(super) fn fail_load<O: AudioOutput>(
     state: &WorkerState<O>,
     control: &Arc<Control>,
-    cause: PlayerErrorCause,
 ) {
     control.ended.store(false, Ordering::Release);
     control.decode_done.store(false, Ordering::Release);
@@ -108,9 +105,6 @@ pub(super) fn fail_load<O: AudioOutput>(
     control.start_frame.store(0, Ordering::Release);
     control.frames_played.store(0, Ordering::Release);
     control.duration_ms.store(0, Ordering::Release);
-    control
-        .failed_cause
-        .store(cause.code(), Ordering::Release);
     control
         .failed_load
         .store(state.loads_handled, Ordering::Release);

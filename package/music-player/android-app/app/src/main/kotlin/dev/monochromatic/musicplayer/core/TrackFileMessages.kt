@@ -285,7 +285,6 @@ fun trackLoadFailureMessage(
             } else {
                 "The folder “$folderNotThere” couldn't be read."
             }
-        LoadFailure.NO_SOUND -> "Could not play ${shortName(fileName)}.\nIt has no sound."
         LoadFailure.TIMED_OUT ->
             // Proposed words, short enough for two lines at the ordinary font.
             "Could not play ${shortName(fileName)}.\n$MUSIC_LIBRARY_DID_NOT_ANSWER"

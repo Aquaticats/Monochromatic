@@ -101,12 +101,6 @@ enum Input {
         /// shared with the update the engine sent.
         std::sync::Arc<Vec<PathBuf>>,
     ),
-    /// Tell the user about these files that have no sound.
-    NoSound(
-        /// The files that opened and have no sound,
-        /// shared with the update the engine sent.
-        std::sync::Arc<Vec<PathBuf>>,
-    ),
     /// Successful measurements clear saved as well as in-memory failures.
     Recovered(
         /// The files whose successful measurement clears their saved failure.
@@ -191,16 +185,6 @@ impl UnplayableNotifier {
         self.thread.send(Input::Report(paths));
     }
 
-    /// Report files that opened and have no sound.
-    pub fn report_no_sound(
-        &self,
-        paths: &[PathBuf],
-    ) {
-        crate::walked::note(paths.len());
-        self.thread
-            .send(Input::NoSound(std::sync::Arc::new(paths.to_vec())));
-    }
-
     /// What:
     /// `hear` takes one update from the engine and keeps what concerns this notification:
     /// files that could not be played,
@@ -225,10 +209,6 @@ impl UnplayableNotifier {
         match update {
             crate::command::Update::Unplayable(paths) => {
                 self.report_shared(std::sync::Arc::clone(paths))
-            }
-            crate::command::Update::NoSound(paths) => {
-                crate::walked::note(paths.len());
-                self.thread.send(Input::NoSound(std::sync::Arc::clone(paths)));
             }
             crate::command::Update::Measures(measures) => self.measured(measures),
             // `_` is every other kind, which says nothing about a file that cannot be played.
@@ -284,7 +264,6 @@ impl Worker {
         loop {
             match receiver.recv() {
                 Ok(Input::Report(paths)) => self.handle(paths.as_slice()),
-                Ok(Input::NoSound(paths)) => self.handle_no_sound(paths.as_slice()),
                 Ok(Input::Recovered(paths)) => {
                     if self.ledger.is_none() {
                         self.ledger = Ledger::restore_if_present();
@@ -309,36 +288,18 @@ impl Worker {
         &mut self,
         paths: &[PathBuf],
     ) {
-        self.handle_with(paths, false);
-    }
-
-    /// Handles one report of files that have no sound.
-    fn handle_no_sound(
-        &mut self,
-        paths: &[PathBuf],
-    ) {
-        self.handle_with(paths, true);
-    }
-
-    /// Turns one report into a notification with the chosen wording.
-    fn handle_with(
-        &mut self,
-        paths: &[PathBuf],
-        no_sound: bool,
-    ) {
         if paths.is_empty() {
             return;
         }
         if self.ledger.is_none() {
             self.ledger = Some(Ledger::restore());
         }
-        let ledger = self.ledger.as_mut().expect("the ledger was just restored");
-        let prepared = if no_sound {
-            ledger.prepare_no_sound(paths)
-        } else {
-            ledger.prepare(paths)
-        };
-        let Some(batch) = prepared else {
+        let Some(batch) = self
+            .ledger
+            .as_mut()
+            .expect("the ledger was just restored")
+            .prepare(paths)
+        else {
             return;
         };
         match self.deliver(&batch.notice) {
