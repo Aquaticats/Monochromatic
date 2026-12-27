@@ -27,6 +27,8 @@ use crate::decode::{
 
 /// EBML Void element ID.
 const EBML_VOID_ID: u64 = 0xEC;
+/// Length in seconds of the invented tone inside the Matroska fixture.
+const INVENTED_DURATION_SECS: f64 = 1.0;
 /// EBML master element IDs descended into while looking for a target.
 const MASTER_ELEMENT_IDS: &[u64] = &[
     0x1A45_DFA3,
@@ -459,11 +461,10 @@ fn each_proven_refusal_plays_seeks_and_measures_the_same_peak() {
             case.answer
         );
         assert!(
-            spec.duration_secs > 0.0 && (spec.duration_secs - base_spec.duration_secs).abs() < 0.05,
-            "`{}` reports its duration from FFmpeg: {} against {}",
+            (spec.duration_secs - INVENTED_DURATION_SECS).abs() < 0.05,
+            "`{}` reports its duration from FFmpeg: {} against {INVENTED_DURATION_SECS}",
             case.answer,
-            spec.duration_secs,
-            base_spec.duration_secs
+            spec.duration_secs
         );
         let peak = decode_peak(source.as_mut());
         assert!(
@@ -471,7 +472,7 @@ fn each_proven_refusal_plays_seeks_and_measures_the_same_peak() {
             "`{}` has peak {peak} instead of {base_peak}",
             case.answer
         );
-        let half = base_spec.duration_secs / 2.0;
+        let half = spec.duration_secs / 2.0;
         source
             .seek(half)
             .unwrap_or_else(|error| panic!("`{}` seeks: {error}", case.answer));
@@ -524,8 +525,8 @@ fn a_damaged_file_stays_refused() {
     );
     let path = written_file("missing-track-number.mka", &missing_track_number);
     let opened = open(&path);
-    let error = opened.err().expect("a needed element must not open");
-    match error {
+    let open_error = opened.err().expect("a needed element must not open");
+    match open_error {
         PlayerError::Decode(Error::DecodeError(reported)) => {
             assert_eq!(reported, "mkv: missing track number");
         }
