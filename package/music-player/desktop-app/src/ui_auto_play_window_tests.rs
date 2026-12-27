@@ -732,7 +732,7 @@ fn a_narrow_list_pane_puts_the_switch_under_the_text_and_a_wide_one_after_it() {
 /// What:
 /// `settings_window` builds a software-rendered window of the given width with Settings open.
 fn settings_window(width: usize) -> Rendered {
-    let rendered = Rendered::new(width, 900);
+    let rendered = Rendered::new(width, 1100);
     press(&rendered.app, ShortcutAction::Settings);
     rendered.wait(300);
     assert_eq!(

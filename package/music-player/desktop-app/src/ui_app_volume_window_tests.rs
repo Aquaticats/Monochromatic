@@ -382,7 +382,7 @@ fn the_keyboard_steps_the_ringed_row_and_up_down_still_move_between_rows() {
 
 #[test]
 fn a_wheel_over_the_slider_scrolls_the_page_and_leaves_the_volume_alone() {
-    let app = open_settings_at(NARROW_WIDTH, 400.0);
+    let app = open_settings_at(NARROW_WIDTH, 600.0);
     let (x, y, _width, height) = slider_track(&app);
     let before = y;
     app.window().dispatch_event(WindowEvent::PointerMoved {
@@ -414,7 +414,7 @@ fn the_accessibility_actions_set_increment_and_decrement_the_percentage() {
     slider_touch(&app).invoke_accessible_increment_action();
     settle();
     assert_eq!(app.get_app_volume_percent(), 100);
-    slider_touch(&app).set_accessible_value("40".into());
+    slider_touch(&app).set_accessible_value("40");
     settle();
     assert_eq!(app.get_app_volume_percent(), 40);
     assert_eq!(slider_touch(&app).accessible_value().as_deref(), Some("40"));

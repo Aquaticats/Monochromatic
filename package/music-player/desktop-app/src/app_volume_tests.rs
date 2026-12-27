@@ -40,15 +40,15 @@ fn whole_percentages_load_and_above_full_counts_as_full() {
 /// negatives and fractions are unreadable and count as full.
 #[test]
 fn unreadable_values_count_as_full_volume() {
+    let mut object = serde_json::Map::new();
+    object.insert("percent".to_owned(), serde_json::Value::from(40));
     for value in [
-        serde_json::json!("40"),
-        serde_json::json!(true),
-        serde_json::json!(-1),
-        serde_json::json!(12.5),
-        serde_json::json!([40]),
-        serde_json::json!({
-            "percent": 40,
-        }),
+        serde_json::Value::String("40".to_owned()),
+        serde_json::Value::Bool(true),
+        serde_json::Value::from(-1),
+        serde_json::Value::from(12.5),
+        serde_json::Value::Array(vec![serde_json::Value::from(40)]),
+        serde_json::Value::Object(object),
     ] {
         assert_eq!(stored_or_full(Some(&value)), FULL_APP_VOLUME, "{value}");
     }
