@@ -110,7 +110,7 @@ fn the_next_library_opens_without_making_the_caller_wait_for_the_old_one() {
     );
     let closed_on = previous.closing_thread_in_a_test();
     let escape = release_tx.clone();
-    let (next, opened, still_held, dropped_by) = crate::time_limits_for_tests::returns_while_held(
+    let (_next, opened, still_held, dropped_by) = crate::time_limits_for_tests::returns_while_held(
         "opening the next library waited for the old worker's write",
         move || {
             let _ = escape.send(());
