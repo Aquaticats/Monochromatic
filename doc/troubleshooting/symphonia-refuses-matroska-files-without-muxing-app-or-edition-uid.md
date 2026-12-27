@@ -828,11 +828,26 @@ with no text to paste:
   etc.) are omitted."
   ([link][rfc9559-attrs]);
   section 5.1.7.1.1 gives `EditionUID` `maxOccurs: 1` and no `minOccurs`
+  ([link][rfc9559-editionuid]),
+  with definition "A UID that identifies the edition.
+   It's useful for tagging an edition."
   ([link][rfc9559-editionuid]).
+- One-line cause for `MuxingApp` and `WritingApp`:
+  `InfoElement::read` returns `mkv: missing info muxing app` or
+  `mkv: missing info writing app` at [`segment.rs:1031-1036` on main][main-info].
+- RFC 9559,
+  sections 5.1.2.13 and 5.1.2.14:
+  `MuxingApp` and `WritingApp` each state `minOccurs / maxOccurs: 1 / 1`
+  ([MuxingApp][rfc9559-muxing],
+  [WritingApp][rfc9559-writing]),
+  so both are mandatory.
 - FFmpeg 6.1.1-3ubuntu5:
-  `ffprobe` exits 0 with no error and lists the same streams for the missing-EditionUID file;
-  `ffmpeg` remux exits 0 but still writes no `EditionUID`,
-  so Symphonia still refuses the remux.
+  `ffprobe` exits 0 with no error and lists the same streams for the missing-EditionUID file
+  and for the missing-MuxingApp and missing-WritingApp WebM files;
+  `ffmpeg` remux exits 0,
+  writes its own `MuxingApp` and `WritingApp`,
+  but still writes no `EditionUID`,
+  so Symphonia still refuses the Matroska remux.
 - Reproduction repository for chapters without `EditionUID`:
   [Aquaticat/symphonia-mkv-chapters-without-edition-uid-reproduction][chapters-repro],
   private until the coordinating session opens it.
