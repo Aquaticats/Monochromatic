@@ -195,6 +195,27 @@ class VolumeSettingWiringTest {
         assertEquals(0, SessionStore.loadAppVolumePercent(context))
     }
 
+    /** A slow drag let go at the right end is the whole volume, though the handle stays behind the finger. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aDragLetGoAtTheRightEndIsTheWholeVolume() {
+        showHost()
+        composeTestRule.openSettings()
+        setPercent(40f)
+        slider().performTouchInput {
+            val start = center
+            val end = right
+            down(start)
+            for (step in 1..40) {
+                advanceEventTime(16L)
+                moveTo(Offset(start.x + (end - start.x) * step / 40f, start.y))
+            }
+            up()
+        }
+        composeTestRule.waitForIdle()
+        assertEquals(100, SessionStore.loadAppVolumePercent(context))
+        assertEquals(1.0f, engine.lastVolume, 0f)
+    }
+
     /** A tap at the left end of the slider sets zero percent and shows it is silent. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aTapAtTheLeftEndIsZero() {

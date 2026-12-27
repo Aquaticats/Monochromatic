@@ -319,15 +319,15 @@ internal fun appVolumeSettingRow(
     val density: Float = LocalDensity.current.density
     /** Measured width of the slider's target in dp, used by the zero end and even percentages. */
     var trackWidthDp: Float by remember { mutableFloatStateOf(0f) }
-    /** Width in dp of the left end that means 0%: a finger's part, and the way a drag starts late on this device. */
-    val zeroZoneDp: Float = APP_VOLUME_FINGER_ZONE_DP + LocalViewConfiguration.current.touchSlop / density
+    /** Width in dp of each end that means 0% or 100%: a finger's part, and the way a drag starts late on this device. */
+    val endZoneDp: Float = APP_VOLUME_FINGER_ZONE_DP + LocalViewConfiguration.current.touchSlop / density
     /** Raw slider state with no steps; the row rounds to whole percentages itself. */
     val sliderState = rememberSliderState(
-        appVolumeSliderPositionForPercent(percent, trackWidthDp, zeroZoneDp),
+        appVolumeSliderPositionForPercent(percent, trackWidthDp, endZoneDp),
         0,
         0f..FULL_APP_VOLUME_PERCENT.toFloat(),
     )
-    sliderState.value = appVolumeSliderPositionForPercent(percent, trackWidthDp, zeroZoneDp)
+    sliderState.value = appVolumeSliderPositionForPercent(percent, trackWidthDp, endZoneDp)
     /** Source the slider and its thumb share, so the thumb shows the focus ring (D117). */
     val sliderSource: MutableInteractionSource = remember { MutableInteractionSource() }
     Row(
@@ -372,7 +372,7 @@ internal fun appVolumeSettingRow(
             Slider(
                 state = sliderState,
                 onValueChange = { raw ->
-                    onVolumeChange(appVolumePercentForSlider(raw, trackWidthDp, zeroZoneDp))
+                    onVolumeChange(appVolumePercentForSlider(raw, trackWidthDp, endZoneDp))
                 },
                 onValueChangeFinished = onVolumeCommit,
                 modifier = Modifier

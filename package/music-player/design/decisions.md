@@ -6927,7 +6927,9 @@ and the volume keys stay with the system.
   not 1% or 2%:
   the last piece of the way counts as the end.
   It is longer on Android,
-  where the handle stays a little behind the finger.
+  where the handle stays a little behind the finger,
+  and there the right end counts the same way as 100%:
+  only then does the player sound as it did without the slider.
 - It is kept on the device where it was set,
   never in the music folder,
   so the phone does not make the computer quiet.
