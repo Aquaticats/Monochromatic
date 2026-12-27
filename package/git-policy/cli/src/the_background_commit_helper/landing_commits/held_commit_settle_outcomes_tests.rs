@@ -59,6 +59,8 @@ fn held() -> Held {
         ))],
         behind: Vec::new(),
         behind_seqs: Vec::new(),
+        behind_captures: Vec::new(),
+        captures: Vec::new(),
         created: String::from("2026-11-12T00:00:00+00:00"),
     };
 }

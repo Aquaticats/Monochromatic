@@ -63,6 +63,10 @@ pub struct Intent {
     /// The commit each request became,
     /// in the same order as the identities.
     pub commits: Vec<String>,
+    /// The read time of each commit's request,
+    /// in the same order;
+    /// 0 when unknown.
+    pub captures: Vec<u64>,
     /// The command each request says will decide its commit's post-commit checks,
     /// in the same order as the commits,
     /// and empty for a request that named none.
@@ -418,6 +422,15 @@ pub fn parse_intent(text: &str) -> Option<Intent> {
         new: intent_value(text, "new")?.to_string(),
         ids: intent_list(text, "ids")?,
         commits: intent_list(text, "commits")?,
+        captures: {
+            let mut read: Vec<u64> = Vec::new();
+            for item in intent_list(text, "captures").unwrap_or_default() {
+                if let Ok(capture) = item.parse::<u64>() {
+                    read.push(capture);
+                }
+            }
+            read
+        },
         // Intents written before this field existed name no command.
         holders: holders_of(text).unwrap_or_default(),
         // An intent written before this field existed was made by a release whose pushes could not carry a transport at all, so

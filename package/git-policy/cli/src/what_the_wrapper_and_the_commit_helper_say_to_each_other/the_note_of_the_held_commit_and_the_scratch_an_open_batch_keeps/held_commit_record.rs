@@ -124,21 +124,25 @@ pub struct Holding<'a> {
 ///
 /// The operating system's answer when the record cannot be published.
 pub fn hold(holding: Holding<'_>) -> std::io::Result<Held> {
-    // Every earlier held commit of the same branch and worktree that still has a record is the base a later commit of the
-    //  worktree was typed on top of, whether its locks still stand or not, so its commit is kept in this record.
+    // Every earlier held commit of the same branch, worktree and old tip that still has a record is the base a later commit
+    //  of the worktree may have been typed on top of, whether its locks still stand or not, so its commit is kept in this
+    //  record with its read time.
     let (records, _damaged) = list(holding.git_dir);
     let mut behind: Vec<String> = Vec::new();
     let mut behind_seqs: Vec<u64> = Vec::new();
+    let mut behind_captures: Vec<u64> = Vec::new();
     for earlier in records {
         if earlier.seq >= holding.seq
             || earlier.reference.bytes() != holding.reference.bytes()
             || earlier.git_dir != holding.git_dir
+            || earlier.old != holding.intent.old
         {
             continue;
         }
-        if !behind_seqs.contains(&earlier.seq) {
-            behind.push(earlier.new.clone());
+        for (position, commit) in earlier.commits.iter().enumerate() {
+            behind.push(commit.clone());
             behind_seqs.push(earlier.seq);
+            behind_captures.push(earlier.captures.get(position).copied().unwrap_or(0));
         }
     }
     let held: Held = Held {
@@ -156,6 +160,8 @@ pub fn hold(holding: Holding<'_>) -> std::io::Result<Held> {
         locks: holding.locks,
         behind,
         behind_seqs,
+        behind_captures,
+        captures: holding.intent.captures.clone(),
         created: crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
     };
     write(holding.git_dir, &held)?;
@@ -221,6 +227,22 @@ fn text(held: &Held) -> String {
         format!(
             "behindSeqs={}",
             held.behind_seqs
+                .iter()
+                .map(u64::to_string)
+                .collect::<Vec<String>>()
+                .join(ITEM)
+        ),
+        format!(
+            "behindCaptures={}",
+            held.behind_captures
+                .iter()
+                .map(u64::to_string)
+                .collect::<Vec<String>>()
+                .join(ITEM)
+        ),
+        format!(
+            "captures={}",
+            held.captures
                 .iter()
                 .map(u64::to_string)
                 .collect::<Vec<String>>()
@@ -314,6 +336,20 @@ fn parse(text: &str) -> Option<Held> {
         };
         behind_seqs.push(sequence);
     }
+    let mut behind_captures: Vec<u64> = Vec::new();
+    for item in items(text, "behindCaptures") {
+        let Ok(capture) = item.parse::<u64>() else {
+            continue;
+        };
+        behind_captures.push(capture);
+    }
+    let mut captures: Vec<u64> = Vec::new();
+    for item in items(text, "captures") {
+        let Ok(capture) = item.parse::<u64>() else {
+            continue;
+        };
+        captures.push(capture);
+    }
     return Some(Held {
         seq: value_of(text, "seq")?.parse::<u64>().ok()?,
         reference: read_ref(text)?,
@@ -324,6 +360,8 @@ fn parse(text: &str) -> Option<Held> {
         locks: paths(text, "locksHex")?,
         behind: items(text, "behind"),
         behind_seqs,
+        behind_captures,
+        captures,
         created: value_of(text, "created")?.to_string(),
         journal: path_of_hex(value_of(text, "journalHex")?)?,
         repository: path_of_hex(value_of(text, "repositoryHex")?)?,

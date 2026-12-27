@@ -46,6 +46,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitOutput,
     GitRequest,
 };
+use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::path::Path;
 
@@ -323,7 +324,8 @@ pub fn onto(
     let mut head: String = current.to_string();
     let mut base: String = held.old.clone();
     let mut written: Vec<String> = Vec::new();
-    for prepared in &held.commits {
+    let mut member_paths: BTreeSet<Vec<u8>> = BTreeSet::new();
+    for (position, prepared) in held.commits.iter().enumerate() {
         // The very same commit lying on the branch already: nothing to carry.
         if is_ancestor(git, held, prepared.as_str(), head.as_str()) {
             base = prepared.clone();
@@ -351,7 +353,8 @@ pub fn onto(
                 };
             }
         }
-        let merge_base = match crate::the_background_commit_helper::landing_commits::held_commit_base_behind::merge_base_for(git, held, base.as_str(), prepared.as_str(), message_folder.path()) {
+        let capture: u64 = held.captures.get(position).copied().unwrap_or(0);
+        let merge_base = match crate::the_background_commit_helper::landing_commits::held_commit_base_behind::merge_base_for(git, held, base.as_str(), prepared.as_str(), &mut member_paths, capture, message_folder.path()) {
             Ok(tree) => tree,
             Err(because) => return Replay::Cannot { because },
         };

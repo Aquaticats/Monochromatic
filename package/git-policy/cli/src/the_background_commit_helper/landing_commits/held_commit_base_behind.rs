@@ -2,14 +2,14 @@
 //!  The merge base a held commit uses for the paths it names when it was held behind earlier held commits of its branch.
 //! Why:
 //!  A pathspec commit records the worktree files as they stand,
-//!  so a second held commit already holds the changes of the held commits before it on every path it names.
+//!  so a second held commit read after the earlier one already holds its change on every path it names.
 //!  Carrying it from the branch tip before both makes both sides change those lines and conflicts for ever.
-//!  For each path it names,
-//!  the latest earlier held commit whose tree differs from the old branch there is the base.
+//!  For each path it names that no earlier commit of the same batch changed,
+//!  the latest earlier held commit read before this one and whose tree differs from the old branch there is the base.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const base = baseTreeBehind(held, prepared, scratch); // tree id, or undefined when nothing moved
+//! const base = mergeBaseFor(held, base, prepared, memberPaths, capture, scratch); // tree id
 //! ```
 
 use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
@@ -22,53 +22,64 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 use crate::what_a_landed_commit_owes_the_index::owed_index_entries::{
     Entry,
     names_in,
-    specs_of,
     tree_entries,
 };
 use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_paths::derived_names;
-use std::collections::BTreeMap;
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 use std::ffi::OsString;
 use std::path::Path;
 
 /// What:
 ///  The tree to merge a held commit from on the paths it names,
-///  or nothing when its old tip is the base.
+///  or `base` when its own tree is the base.
 /// Why:
-///  Selecting the earlier held commit per path keeps the second commit's own change from looking like a change to the lines the first commit made,
-///  while paths no earlier held commit touched keep the old tip as their base.
+///  Selecting the earlier held commit per path keeps the later commit's own change from looking like a change to the lines
+///  an earlier commit made,
+///  and reading only earlier commits whose capture time is older than this one keeps a commit that
+///  was read before the earlier one from taking that earlier change back in silence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const tree = await baseTreeBehind(git, held, prepared, scratch) // string | undefined | throw
+/// const tree = await mergeBaseFor(git, held, base, prepared, memberPaths, capture, scratch)
 /// ```
 pub(crate) fn merge_base_for(
     git: &GitContext,
     held: &Held,
     base: &str,
     prepared: &str,
+    member_paths: &mut BTreeSet<Vec<u8>>,
+    capture: u64,
     scratch: &Path,
 ) -> Result<String, String> {
-    if base != held.old || held.behind.is_empty() {
-        return Ok(base.to_string());
+    let names: Vec<u8> = match derived_names(git, held.repository.as_path(), base, prepared) {
+        Ok(found) => found,
+        Err(code) => {
+            return Err(format!(
+                "the paths the held commit {prepared} changes cannot be read ({code:?})"
+            ));
+        }
+    };
+    let all_changed: Vec<Vec<u8>> = names_in(names.as_slice());
+    let mut target: Vec<Vec<u8>> = Vec::new();
+    for path in &all_changed {
+        if !member_paths.contains(path) {
+            target.push(path.clone());
+        }
     }
-    let names: Vec<u8> =
-        match derived_names(git, held.repository.as_path(), held.old.as_str(), prepared) {
-            Ok(found) => found,
-            Err(code) => {
-                return Err(format!(
-                    "the paths the held commit {prepared} changes cannot be read ({code:?})"
-                ));
-            }
-        };
-    let changed: Vec<Vec<u8>> = names_in(names.as_slice());
-    if changed.is_empty() {
+    for path in all_changed {
+        member_paths.insert(path);
+    }
+    if target.is_empty() || held.behind.is_empty() || capture == 0 {
         return Ok(base.to_string());
     }
     let old_entries: BTreeMap<Vec<u8>, Entry> = match tree_entries(
         git,
         held.repository.as_path(),
         held.old.as_str(),
-        changed.as_slice(),
+        target.as_slice(),
     ) {
         Ok(found) => found,
         Err(code) => {
@@ -78,15 +89,19 @@ pub(crate) fn merge_base_for(
         }
     };
     let mut chosen: BTreeMap<Vec<u8>, Option<Entry>> = BTreeMap::new();
-    for path in &changed {
+    for path in &target {
         chosen.insert(path.clone(), old_entries.get(path).cloned());
     }
-    for earlier in &held.behind {
+    for (position, earlier) in held.behind.iter().enumerate() {
+        let earlier_capture: u64 = held.behind_captures.get(position).copied().unwrap_or(0);
+        if earlier_capture == 0 || capture <= earlier_capture {
+            continue;
+        }
         let entries: BTreeMap<Vec<u8>, Entry> = match tree_entries(
             git,
             held.repository.as_path(),
             earlier.as_str(),
-            changed.as_slice(),
+            target.as_slice(),
         ) {
             Ok(found) => found,
             Err(code) => {
@@ -95,39 +110,44 @@ pub(crate) fn merge_base_for(
                 ));
             }
         };
-        for path in &changed {
+        for path in &target {
             if entries.get(path) != old_entries.get(path) {
                 chosen.insert(path.clone(), entries.get(path).cloned());
             }
         }
     }
+    let width: usize = if base.len() == 64 || held.old.len() == 64 {
+        64
+    } else {
+        40
+    };
+    let zero: String = "0".repeat(width);
     let mut records: Vec<u8> = Vec::new();
-    let mut removals: Vec<Vec<u8>> = Vec::new();
-    for path in &changed {
+    for path in &target {
         let old: Option<&Entry> = old_entries.get(path);
         let picked: Option<&Entry> = chosen.get(path).and_then(Option::as_ref);
         if picked == old {
             continue;
         }
-        if let Some((mode, object)) = picked {
-            records.extend_from_slice(format!("{mode} {object}\t").as_bytes());
-            records.extend_from_slice(path.as_slice());
-            records.push(0);
-        } else {
-            removals.push(path.clone());
+        match picked {
+            Some((mode, object)) => {
+                records.extend_from_slice(format!("{mode} {object}\t").as_bytes());
+            }
+            None => {
+                records.extend_from_slice(format!("0 {zero}\t").as_bytes());
+            }
         }
+        records.extend_from_slice(path.as_slice());
+        records.push(0);
     }
-    if records.is_empty() && removals.is_empty() {
+    if records.is_empty() {
         return Ok(base.to_string());
     }
     let index: std::path::PathBuf = scratch.join("behind-base-index");
-    let read_words: Vec<OsString> = if is_zero_object(held.old.as_str()) {
+    let read_words: Vec<OsString> = if is_zero_object(base) {
         vec![OsString::from("read-tree"), OsString::from("--empty")]
     } else {
-        vec![
-            OsString::from("read-tree"),
-            OsString::from(held.old.as_str()),
-        ]
+        vec![OsString::from("read-tree"), OsString::from(base)]
     };
     let mut read: GitRequest = GitRequest::new(held.repository.as_path(), read_words.as_slice());
     read.index = Some(index.clone());
@@ -137,50 +157,25 @@ pub(crate) fn merge_base_for(
     };
     if !read_output.succeeded() {
         return Err(format!(
-            "the old tree of the held commit {prepared} cannot be read: {}",
+            "the base tree of the held commit {prepared} cannot be read: {}",
             String::from_utf8_lossy(read_output.stderr.as_slice()).trim()
         ));
     }
-    if !records.is_empty() {
-        let mut update: GitRequest = GitRequest::new(
-            held.repository.as_path(),
-            &["update-index", "--add", "-z", "--index-info"],
-        );
-        update.index = Some(index.clone());
-        update.input = Some(records);
-        let output = match run_git(git, &update) {
-            Ok(answer) => answer,
-            Err(error) => return Err(git_did_not_start(error)),
-        };
-        if !output.succeeded() {
-            return Err(format!(
-                "the base of the held commit {prepared} cannot be written: {}",
-                String::from_utf8_lossy(output.stderr.as_slice()).trim()
-            ));
-        }
-    }
-    if !removals.is_empty() {
-        let specs: Vec<OsString> = specs_of(removals.as_slice());
-        let mut words: Vec<&std::ffi::OsStr> = vec![
-            std::ffi::OsStr::new("update-index"),
-            std::ffi::OsStr::new("--force-remove"),
-            std::ffi::OsStr::new("-z"),
-            std::ffi::OsStr::new("--"),
-        ];
-        words.extend(specs.iter().map(OsString::as_os_str));
-        let mut remove: GitRequest =
-            GitRequest::new(held.repository.as_path(), words.as_slice()).own_pathspecs();
-        remove.index = Some(index.clone());
-        let output = match run_git(git, &remove) {
-            Ok(answer) => answer,
-            Err(error) => return Err(git_did_not_start(error)),
-        };
-        if !output.succeeded() {
-            return Err(format!(
-                "the base of the held commit {prepared} cannot be written: {}",
-                String::from_utf8_lossy(output.stderr.as_slice()).trim()
-            ));
-        }
+    let mut update: GitRequest = GitRequest::new(
+        held.repository.as_path(),
+        &["update-index", "--add", "-z", "--index-info"],
+    );
+    update.index = Some(index.clone());
+    update.input = Some(records);
+    let output = match run_git(git, &update) {
+        Ok(answer) => answer,
+        Err(error) => return Err(git_did_not_start(error)),
+    };
+    if !output.succeeded() {
+        return Err(format!(
+            "the base of the held commit {prepared} cannot be written: {}",
+            String::from_utf8_lossy(output.stderr.as_slice()).trim()
+        ));
     }
     let mut write: GitRequest = GitRequest::new(held.repository.as_path(), &["write-tree"]);
     write.index = Some(index);

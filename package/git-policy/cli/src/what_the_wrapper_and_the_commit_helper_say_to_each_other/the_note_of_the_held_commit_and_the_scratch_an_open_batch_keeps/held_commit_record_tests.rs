@@ -65,6 +65,7 @@ fn intent_of(
         git_dir: PathBuf::from("/repo/.git"),
         transports: Vec::new(),
         staging_index: None,
+        captures: Vec::new(),
         corrections: Vec::new(),
     };
 }
@@ -97,6 +98,8 @@ fn held_of(
         locks: vec![git_dir.join("refs/heads/main.lock")],
         behind: Vec::new(),
         behind_seqs: Vec::new(),
+        behind_captures: Vec::new(),
+        captures: Vec::new(),
         created: String::from("2026-11-09T18:30:54-05:00"),
     };
 }
@@ -167,6 +170,39 @@ fn a_record_that_cannot_be_read_is_kept_and_named() {
         path.exists(),
         "a record that cannot be read is left where it is"
     );
+    remove(root.as_path());
+}
+
+/// What:
+///  A record of an earlier release without read times still parses,
+///  and its missing read time is zero.
+/// Why:
+///  Records of 0.6.1-alpha.148 and of this branch's earlier state must stay readable,
+///  and a missing read time means the old
+///  tip is the base.
+#[test]
+fn a_record_without_read_times_still_parses_and_has_zero_captures() {
+    let (root, git_dir) = fixture("held-record-old-captures");
+    let held: Held = held_of(git_dir.as_path(), 7);
+    write(git_dir.as_path(), &held).expect("the record is published");
+    let path: PathBuf = path_of(git_dir.as_path(), 7);
+    let text: String = std::fs::read_to_string(path.as_path()).expect("the record text");
+    let mut older: Vec<String> = Vec::new();
+    for line in text.lines() {
+        if line.starts_with("behindSeqs=")
+            || line.starts_with("behindCaptures=")
+            || line.starts_with("captures=")
+        {
+            continue;
+        }
+        older.push(line.to_string());
+    }
+    std::fs::write(path.as_path(), format!("{}\n", older.join("\n"))).expect("the older text");
+    let (found, damaged) = list(git_dir.as_path());
+    assert!(damaged.is_empty(), "{damaged:?}");
+    assert_eq!(found.len(), 1);
+    assert!(found[0].behind_captures.is_empty());
+    assert!(found[0].captures.is_empty());
     remove(root.as_path());
 }
 
