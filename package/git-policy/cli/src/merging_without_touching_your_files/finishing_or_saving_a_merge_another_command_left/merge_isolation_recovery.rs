@@ -312,7 +312,7 @@ pub async fn settle_failed_merge_awaiting<W: std::io::Write + ?Sized>(
     // A lock that outlasts the wait leaves everything as it was; the record stays for the next command, which finishes the
     //  same merge (the recovery is idempotent). A merge with nothing of itself in the checkout did not wait at all, so the
     //  command has to say where that merge is.
-    if complete_awaiting(
+    match complete_awaiting(
         place,
         root,
         record,
@@ -323,21 +323,39 @@ pub async fn settle_failed_merge_awaiting<W: std::io::Write + ?Sized>(
         out,
     )
     .await?
-        == Installed::IndexHeld
     {
-        if intent.side_ref.is_some() {
-            let line: String = saved_merge_waits_for_the_index_lock(
+        Installed::IndexHeld => {
+            if intent.side_ref.is_some() {
+                let line: String = saved_merge_waits_for_the_index_lock(
+                    target,
+                    intent.side_ref.as_deref().unwrap_or("its side ref"),
+                    place.git_dir.join("index.lock").as_path(),
+                );
+                let _noted = out.write_all(line.as_bytes());
+            }
+            return Ok(MergeRecoveryAction::IndexHeld(IndexHeldAt {
+                the_merges_entries_in_the_checkout: any_in_index || any_in_worktree,
+                landed: false,
+                branch_moved: false,
+            }));
+        }
+        Installed::PutBack {
+            side_ref,
+            lock,
+        } => {
+            let line: String = crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_put_back::put_back_saved_line(
                 target,
-                intent.side_ref.as_deref().unwrap_or("its side ref"),
-                place.git_dir.join("index.lock").as_path(),
+                side_ref.as_str(),
+                lock.as_path(),
             );
             let _noted = out.write_all(line.as_bytes());
+            return Ok(MergeRecoveryAction::IndexHeld(IndexHeldAt {
+                the_merges_entries_in_the_checkout: false,
+                landed: false,
+                branch_moved: false,
+            }));
         }
-        return Ok(MergeRecoveryAction::IndexHeld(IndexHeldAt {
-            the_merges_entries_in_the_checkout: any_in_index || any_in_worktree,
-            landed: false,
-            branch_moved: false,
-        }));
+        Installed::Written => {}
     }
     // The checkout holds the merge, so the person's own work in its paths is merged with it before the record goes. The
     //  checkout was written by this command, so no earlier reading describes it: the reading of what it left is taken now, and a

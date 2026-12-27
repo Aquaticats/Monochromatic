@@ -364,18 +364,37 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     // ```ts
     // if (installed === 'index-held') { out.write(savedMergeWaitsForTheIndexLock(...)); return { kind: 'index-held', at: { ... } }; }
     // ```
-    if installed == Installed::IndexHeld {
-        let line: String = saved_merge_waits_for_the_index_lock(
-            intent.target_ref.as_deref().unwrap_or("HEAD"),
-            intent.side_ref.as_deref().unwrap_or("its side ref"),
-            place.git_dir.join("index.lock").as_path(),
-        );
-        let _noted = out.write_all(line.as_bytes());
-        return Ok(Some(MergeRecoveryAction::IndexHeld(IndexHeldAt {
-            the_merges_entries_in_the_checkout: false,
-            landed: false,
-            branch_moved: true,
-        })));
+    match installed {
+        Installed::IndexHeld => {
+            let line: String = saved_merge_waits_for_the_index_lock(
+                intent.target_ref.as_deref().unwrap_or("HEAD"),
+                intent.side_ref.as_deref().unwrap_or("its side ref"),
+                place.git_dir.join("index.lock").as_path(),
+            );
+            let _noted = out.write_all(line.as_bytes());
+            return Ok(Some(MergeRecoveryAction::IndexHeld(IndexHeldAt {
+                the_merges_entries_in_the_checkout: false,
+                landed: false,
+                branch_moved: true,
+            })));
+        }
+        Installed::PutBack {
+            side_ref,
+            lock,
+        } => {
+            let line: String = crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_put_back::put_back_saved_line(
+                intent.target_ref.as_deref().unwrap_or("HEAD"),
+                side_ref.as_str(),
+                lock.as_path(),
+            );
+            let _noted = out.write_all(line.as_bytes());
+            return Ok(Some(MergeRecoveryAction::IndexHeld(IndexHeldAt {
+                the_merges_entries_in_the_checkout: false,
+                landed: false,
+                branch_moved: true,
+            })));
+        }
+        Installed::Written => {}
     }
     // What: the record and both refs it keeps, dropped now that the second merge is in the branch.
     // Why:  the commit saved first is named by nothing after this,

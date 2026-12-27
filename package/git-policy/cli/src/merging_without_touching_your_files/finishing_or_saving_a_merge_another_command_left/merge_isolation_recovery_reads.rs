@@ -363,10 +363,10 @@ pub(crate) async fn is_ancestor_awaiting(
 /// ```ts
 /// const lockStands = (place, target) => locksThatCanRefuseAWrite(rootsOf(place), target, []).some((candidate) => exists(candidate.lock));
 /// ```
-pub(crate) fn a_reference_lock_can_refuse_write(
+pub(crate) fn reference_lock_that_can_refuse_write(
     place: &RecoveryPlace,
     target: &str,
-) -> bool {
+) -> Option<PathBuf> {
     let mut roots: Vec<PathBuf> = vec![place.common_dir.clone()];
     if place.git_dir != place.common_dir {
         roots.push(place.git_dir.clone());
@@ -378,8 +378,15 @@ pub(crate) fn a_reference_lock_can_refuse_write(
     );
     for candidate in candidates {
         if candidate.lock.symlink_metadata().is_ok() {
-            return true;
+            return Some(candidate.lock);
         }
     }
-    return false;
+    return None;
+}
+
+pub(crate) fn a_reference_lock_can_refuse_write(
+    place: &RecoveryPlace,
+    target: &str,
+) -> bool {
+    return reference_lock_that_can_refuse_write(place, target).is_some();
 }

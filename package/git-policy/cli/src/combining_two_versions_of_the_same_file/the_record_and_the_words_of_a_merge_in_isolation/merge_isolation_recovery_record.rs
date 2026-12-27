@@ -173,7 +173,7 @@ pub struct MergeRefusal {
 /// ```ts
 /// type Installed = 'written' | 'index-held';
 /// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Installed {
     /// Every entry and every file of the merge is in place.
     Written,
@@ -181,6 +181,14 @@ pub enum Installed {
     /// so nothing was written;
     /// the merge is finished by the next command.
     IndexHeld,
+    /// The branch write met a reference lock after the install,
+    /// so everything was put back and the merge is saved on a side ref.
+    PutBack {
+        /// The side ref that keeps the merge commit.
+        side_ref: String,
+        /// The reference lock that refused the branch write.
+        lock: std::path::PathBuf,
+    },
 }
 
 /// One record recovery visited.

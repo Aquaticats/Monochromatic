@@ -242,9 +242,15 @@ pub async fn complete_awaiting<W: std::io::Write + ?Sized>(
             return Ok(Installed::Written);
         }
         // A reference lock that refused the branch write is a wait with the install put back, never a stop that leaves the
-        //  merge partly installed; put back the branch's own content and then the person's captured work.
-        if put_the_install_back_awaiting(place, root, record, intent, changes, out).await? {
-            return Ok(Installed::IndexHeld);
+        //  merge partly installed; keep a record without a side ref on one before anything is put back, then put back the
+        //  branch's own content and the person's captured work.
+        let saved: crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_put_back::SavedForPutBack =
+            crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_put_back::save_merge_before_put_back(place, root, intent)?;
+        if put_the_install_back_awaiting(place, root, record, &saved.intent, changes, out).await? {
+            return Ok(Installed::PutBack {
+                side_ref: saved.side_ref,
+                lock: saved.lock,
+            });
         }
         // The index and every file of the merge are in place and the branch did not move.
         return Err(MergeRefusal {
