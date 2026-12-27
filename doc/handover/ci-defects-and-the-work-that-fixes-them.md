@@ -114,12 +114,7 @@ Being worked on:
   the daily update of 2026-12-27 moved that library over a major version,
   and `package/upstream-fork/deepmerge-ts.fuzz` still describes version 8;
   `fix/upstream-fork-deepmerge-ts-fuzz-follows-version-9` follows it.
-- **A few tests turn `main` red now and then**:
-  - the tests of `rss/app` and `done/app` find a free port,
-    let it go and start their server on it,
-    and a test beside them can take it in between;
-    the server then logs `listening on undefined` (run 52071599303);
-    `fix/test-servers-listen-on-a-port-the-system-chooses` lets the system choose the port;
+- **No test is known to turn `main` red now and then** since 2026-12-27.
 
 ## Main is red and does not say why
 
