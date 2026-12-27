@@ -1,20 +1,25 @@
 //! What:
 //!     Prints the pairs a check of a change shows as plain text or JSON lines.
 //! Why:
-//!     Plain text addresses both places as `path:line` with the report's text cut,
-//!     while JSON lines carry their whole texts.
+//!     Plain text gives each place as `path:line` with its innermost heading
+//!     and an indented quoted statement,
+//!     while JSON lines give each place its path,
+//!     paragraph line,
+//!     titles,
+//!     statement and whole text.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // checkOutput.ts
 //! // writeNoTouched(output, json): void
-//! // writeShownPairs(output, places, pairs, json): void
+//! // writeShownPairs(output, index, pairs, json): void
 //! ```
 
 /// Import the shown pair record.
 /// What:
 ///     `ShownPair` holds the pair identifier,
-///     score and the two place indexes;
+///     score,
+///     two place indexes and both shown statements;
 ///     its sibling is the report group record.
 /// Why:
 ///     The formatter reads the pair record the dismissal filter returned.
@@ -36,33 +41,34 @@ use crate::check_pairs::ShownPair;
 /// import { writeSummaryLine } from './commandOutput.ts';
 /// ```
 use crate::command_output::write_summary_line;
-/// Import the report text cut helper.
+/// Import the place index record.
 /// What:
-///     `shorten_place_text` cuts a place text without splitting a character;
-///     its sibling `REPORT_PASSAGE_TEXT_CHARS` is the cut length.
-/// Why:
-///     The brief says a check cuts text the same way `report` cuts it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { shortenPlaceText } from './reportFormat.ts';
-/// ```
-use crate::report_format::shorten_place_text;
-/// Import the report place record.
-/// What:
-///     `ReportPlace` holds one place's path,
-///     line,
-///     text and hash;
-///     its sibling is the report group.
+///     `PlaceIndex` holds each place's path id,
+///     heading titles and whole text;
+///     its sibling `PlacePosition` holds one place's facts.
 /// Why:
 ///     Both output forms read path,
-///     line and text from the same record.
+///     titles and whole text from the same index the check scored.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ReportPlace } from './reportModel.ts';
+/// import type { PlaceIndex } from './scoring_index.ts';
 /// ```
-use crate::report_model::ReportPlace;
+use crate::scoring_index::PlaceIndex;
+/// Import the two-line place formatter.
+/// What:
+///     `ShownPlace` holds the path,
+///     paragraph line,
+///     heading titles and statement a place prints as;
+///     its sibling is the JSON place record.
+/// Why:
+///     Check and report share these two plain-text lines through this one formatter.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ShownPlace } from './shownPlace.ts';
+/// ```
+use crate::shown_place::ShownPlace;
 /// Import the JSON serializer derive.
 /// What:
 ///     `Serialize` is the trait behind the derive that writes struct fields as JSON;
@@ -91,18 +97,23 @@ use std::io::Write;
 /// What:
 ///     One place inside a JSON pair line with its whole text.
 /// Why:
-///     A program reading JSON lines gets the full text instead of the readable cut.
+///     A program reading JSON lines gets the full place text,
+///     its full heading titles and the whole repeated statement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type JsonPlace = { path: string; line: number; text: string };
+/// type JsonPlace = { path: string; line: number; titles: string; statement: string; text: string };
 /// ```
 #[derive(Serialize)]
 struct JsonPlace<'a> {
     /// Repository-relative path of the Markdown file.
     path: &'a str,
-    /// Inclusive 1-based first source line of the place's first paragraph.
+    /// Inclusive 1-based source line of the paragraph the statement stands in.
     line: usize,
+    /// Heading titles from the outermost heading down to the place's own heading.
+    titles: &'a str,
+    /// The whole statement the other place repeats most clearly.
+    statement: &'a str,
     /// The whole place text with its paragraphs joined by line breaks.
     text: &'a str,
 }
@@ -122,7 +133,7 @@ struct JsonPlace<'a> {
 struct PairRecord<'a> {
     /// Twelve lowercase hexadecimal digits of the pair identifier.
     id: &'a str,
-    /// The averaged `rerank-2.5` score or the equal-text score.
+    /// The shared rule's people-facing score or the equal-text score.
     score: f64,
     /// The touched place first and the other place second.
     places: Vec<JsonPlace<'a>>,
@@ -223,33 +234,39 @@ pub(crate) fn write_checked<W: Write>(
 /// What:
 ///     Prints every shown pair in score order as plain text or JSON lines.
 /// Why:
-///     Both forms list the touched place first and print a pair that has two touched places once.
+///     Both forms list the touched place first,
+///     print a pair that has two touched places once,
+///     and use the same paragraph line and statement in either output.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function writeShownPairs(output, places, pairs, json): void
+/// function writeShownPairs(output, index, pairs, json): void
 /// ```
 pub(crate) fn write_shown_pairs<W: Write>(
     output: &mut W,
-    places: &[ReportPlace],
+    index: &PlaceIndex,
     pairs: &[ShownPair],
     json: bool,
 ) -> Result<(), String> {
     if json {
         for pair in pairs.iter() {
-            let touched: &ReportPlace = &places[pair.touched];
-            let other: &ReportPlace = &places[pair.other];
+            let touched_place = &index.positions[pair.touched];
+            let other_place = &index.positions[pair.other];
             // `vec![...]` keeps the touched place first in the JSON array.
             let json_places: Vec<JsonPlace<'_>> = vec![
                 JsonPlace {
-                    path: touched.path.as_str(),
-                    line: touched.start_line,
-                    text: touched.text.as_str(),
+                    path: index.paths[touched_place.path_id].as_str(),
+                    line: pair.touched_statement_line,
+                    titles: touched_place.titles.as_str(),
+                    statement: pair.touched_statement.as_str(),
+                    text: touched_place.text.as_str(),
                 },
                 JsonPlace {
-                    path: other.path.as_str(),
-                    line: other.start_line,
-                    text: other.text.as_str(),
+                    path: index.paths[other_place.path_id].as_str(),
+                    line: pair.other_statement_line,
+                    titles: other_place.titles.as_str(),
+                    statement: pair.other_statement.as_str(),
+                    text: other_place.text.as_str(),
                 },
             ];
             let record: PairRecord<'_> = PairRecord {
@@ -271,12 +288,32 @@ pub(crate) fn write_shown_pairs<W: Write>(
     for pair in pairs.iter() {
         let heading: String = format!("pair {} score {:.4}", pair.id, pair.score);
         write_summary_line(output, "check", heading.as_str())?;
-        // `[pair.touched, pair.other]` keeps the touched place first in the plain output.
-        for place_index in [pair.touched, pair.other] {
-            let place: &ReportPlace = &places[place_index];
-            let shown: String = shorten_place_text(place.text.as_str());
-            let line: String = format!("  {}:{}: {shown}", place.path, place.start_line);
-            write_summary_line(output, "check", line.as_str())?;
+        // The paired values keep the touched place first and carry its shown statement and line.
+        let sides: [(usize, &str, usize); 2] = [
+            (
+                pair.touched,
+                pair.touched_statement.as_str(),
+                pair.touched_statement_line,
+            ),
+            (
+                pair.other,
+                pair.other_statement.as_str(),
+                pair.other_statement_line,
+            ),
+        ];
+        for (place_index, statement, line) in sides {
+            let position = &index.positions[place_index];
+            let path: &str = index.paths[position.path_id].as_str();
+            // `ShownPlace` borrows the place's path, titles and statement to build its two lines.
+            let place = ShownPlace {
+                path,
+                line,
+                titles: position.titles.as_str(),
+                statement,
+            };
+            for text in place.plain_lines() {
+                write_summary_line(output, "check", text.as_str())?;
+            }
         }
     }
     return Ok(());

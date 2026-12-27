@@ -51,11 +51,11 @@ mod check_output;
 /// Why:
 ///     The check command applies the showing cut-off and dismissals through it.
 mod check_pairs;
-/// Declare the module that holds the check command's named settings.
+/// Declare the module that holds the check command's named setting.
 /// What:
 ///     `mod check_settings;` links `src/check_settings.rs` into this crate as a private module.
 /// Why:
-///     Every check number and the default base revision live in one named place.
+///     The default base revision lives in one named place.
 mod check_settings;
 /// Declare the module that writes command summary lines.
 /// What:
@@ -108,6 +108,12 @@ mod passages;
 /// export * from './places.ts';
 /// ```
 pub mod places;
+/// Declare the module that formats one place of a repeat list.
+/// What:
+///     `mod shown_place;` links `src/shown_place.rs` into this crate as a private module.
+/// Why:
+///     Check and report will share the two plain-text lines of a place through it.
+mod shown_place;
 
 /// Declare the module that evaluates one place pair from stored scores.
 /// What:
@@ -343,16 +349,12 @@ mod voyage_refusals;
 /// Why:
 ///     The binary and integration tests can run the check without process startup.
 pub use check::check_places;
-/// Re-export the named check settings.
+/// Re-export the named check setting.
 /// What:
-///     The default base revision and both check thresholds are public constants.
+///     The default base revision is a public constant.
 /// Why:
-///     Tests and callers use the named settings instead of repeating the plan's numbers.
-pub use check_settings::{
-    CHECK_DEFAULT_BASE,
-    CHECK_SECOND_MODEL_THRESHOLD,
-    CHECK_SHOW_THRESHOLD,
-};
+///     Tests and callers use the named setting instead of repeating `main`.
+pub use check_settings::CHECK_DEFAULT_BASE;
 /// Re-export the embedding command entry point.
 /// What:
 ///     `pub use` exposes the function from the private embeddings module at the crate root.
