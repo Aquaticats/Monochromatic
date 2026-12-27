@@ -35,8 +35,11 @@ on:
         default: ''
       packages:
         description: >-
-          Package folders, separated by spaces, that the checks named in "checks" look at instead of every package. At
-          least one of those checks must be package-tests, browser-tests, oxlint-packages, closure-rust, rust-tests,
+          Either the one word "changed", or package folders separated by spaces, that the checks named in "checks"
+          look at instead of every package. "changed" selects for each named check, or for every check that such a
+          push would start when "checks" is empty, exactly the packages a push of this branch to main from its merge
+          base would select; it cannot be combined with a package folder and reuses no recorded pass. Package folders
+          need at least one of the checks package-tests, browser-tests, oxlint-packages, closure-rust, rust-tests,
           rust-lint, container-tests or fuzz, the last two of which also take a task's address, as
           //package/a/b:test.container or //package/a/b.fuzz:fuzz; a named check that cannot be narrowed to packages
           runs whole.

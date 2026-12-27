@@ -101,6 +101,12 @@ export {
   runKindOf,
   type PlanInput,
 } from './ci-push-checks-plan.ts';
+export {
+  CHANGED_PACKAGES_WORD,
+  changedRangeFromMainOf,
+  mergeBaseWithMainOf,
+  packagesInputOf,
+} from './ci-push-checks-changed-branch.ts';
 export { outputLinesOf, } from './ci-push-checks-plan-lines.ts';
 export * from './ci-push-checks-nightly-machines.ts';
 export { answerOf, } from './ci-push-checks-api-answer.ts';

@@ -17,6 +17,11 @@ import {
   CHECK_CATALOGUE,
   recordStepNameOf,
 } from './ci-push-checks-catalogue.ts';
+import {
+  CHANGED_PACKAGES_WORD,
+  mergeBaseWithMainOf,
+  packagesInputOf,
+} from './ci-push-checks-changed-branch.ts';
 import { SelectionError, } from './ci-push-checks-error.ts';
 import {
   changedPathsOf,
@@ -393,6 +398,33 @@ export async function decideRun({
    The commit this run validates, as this checkout names it.
    */
   const head = held.value;
+  /**
+   What the manual run's packages input names: the word `changed` or package folders.
+   */
+  const packagesInput = packagesInputOf({ text: environmentOf('CI_PUSH_CHECKS_PACKAGES',), },);
+  /**
+   Whether this manual run selects what a push of its branch from `main` would select.
+   */
+  const branchChanged = packagesInput.changed && (kind === 'dispatch');
+  /**
+   The merge base of this branch with `main`, which the branch's changed paths start at.
+   */
+  const changedFrom = branchChanged
+    ? await mergeBaseWithMainOf({
+      runner,
+      headCommit: head,
+    },)
+    : '';
+  /**
+   The paths the branch changed from its merge base, named in each check's line of the run's log.
+   */
+  const branchPaths = branchChanged
+    ? await changedPathsOf({
+      runner,
+      from: changedFrom,
+      to: head,
+    },)
+    : [];
 
   /**
    The repository the Actions API reads are addressed to.
@@ -474,7 +506,7 @@ export async function decideRun({
     runner,
     namedChecks: environmentOf('CI_PUSH_CHECKS_ONLY',),
     manifests,
-    namedPackages: environmentOf('CI_PUSH_CHECKS_PACKAGES',),
+    namedPackages: packagesInput.changed ? '' : environmentOf('CI_PUSH_CHECKS_PACKAGES',),
   },);
   /**
    Every check's answer for this run.
@@ -483,6 +515,7 @@ export async function decideRun({
     kind,
     headCommit: head,
     baseCommit: kind === 'request' ? compared.commit : '',
+    changedFrom,
     dayStart: kind === 'schedule' ? compared.commit : '',
     checks: CHECK_CATALOGUE,
     runnerName: environmentOf('RUNNER_NAME',),
@@ -503,7 +536,7 @@ export async function decideRun({
   const bounded = boundedRunOf({
     kind,
     namedChecks: packageInputs.namedChecks,
-    namedPackages: packageInputs.namedPackages,
+    namedPackages: branchChanged ? [CHANGED_PACKAGES_WORD,] : packageInputs.namedPackages,
     namedCases,
   },);
   /**
@@ -529,16 +562,35 @@ export async function decideRun({
     readonly id: string;
     readonly run: boolean;
     readonly fail: boolean;
-    readonly reason: string
+    readonly reason: string;
+    readonly packages?: string
   },): string {
     /**
      What this check is about to do, in words a reader of the run's log acts on.
      */
     const action = decision.fail ? 'fails without starting' : decision.run ? 'starts' : 'does not start';
-    return `check ${decision.id}: ${action}: ${decision.reason}`;
+    /**
+     The packages the check chose, when its decision carries any.
+     */
+    const packages = (decision.packages ?? '') === ''
+      ? ''
+      : `; packages: ${decision.packages ?? ''}`;
+    /**
+     The branch's changed files, which chose the packages of a changed-paths manual run.
+     */
+    const changedFiles = branchChanged
+      ? `; branch changed: ${branchPaths.length === 0 ? 'none' : branchPaths.join(' ',)}`
+      : '';
+    return `check ${decision.id}: ${action}: ${decision.reason}${packages}${changedFiles}`;
   },);
+  /**
+   What the run's first log line says about a changed-paths branch selection.
+   */
+  const changedDetail = branchChanged
+    ? `; ${CHANGED_PACKAGES_WORD} selects what a push from merge base ${changedFrom.slice(0, 7,)} to ${head} selects`
+    : '';
   return [
-    `planned ${String(decisions.length,)} checks for a ${event} run at ${head}; ${records.detail}`,
+    `planned ${String(decisions.length,)} checks for a ${event} run at ${head}${changedDetail}; ${records.detail}`,
     ...checkLines,
   ].join('\n',);
 }
