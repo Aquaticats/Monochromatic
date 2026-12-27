@@ -8,6 +8,7 @@
  @module
  */
 
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
@@ -48,25 +49,9 @@ const GCLOUD_ANSWER_WAIT_MS = 120_000;
  */
 const GCLOUD_ANSWER_PAUSE_MS = 2_000;
 
-/**
- Longest pause between two tries of one unanswered `gcloud` call, in
- milliseconds.
-
- Four doublings from two seconds reach fifteen seconds, which leaves about ten
- tries inside the 120-second bound while still noticing a recovered API within
- fifteen seconds instead of spending the whole bound in one pause.
- */
-const GCLOUD_ANSWER_MAX_PAUSE_MS = 15_000;
-
 //endregion Constants
 
 //region Shapes
-
-/**
- Sentinel a write answer callback returns when the call answered rather than
- staying unanswered.
- */
-export const GCLOUD_CALL_ANSWERED: unique symbol = Symbol('GCLOUD_CALL_ANSWERED: the call answered',);
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -187,76 +172,11 @@ export function isGcloudCallThatGotNoAnswer(error: unknown,): boolean {
 }
 
 /**
- Resolves after a delay, or at once when an abort signal fires, clearing its
- timer so an interrupted wait holds no handle.
-
- @param delayMs - longest the wait may last in milliseconds
-
- @param signal - abort signal that ends the wait at once, when any
-
- @example
- ```ts
- await pauseForAnAnswer({ delayMs: 1_000 });
- ```
- */
-async function pauseForAnAnswer({
-  delayMs,
-  signal,
-}: {
-  readonly delayMs: number;
-  readonly signal?: AbortSignal;
-},): Promise<void> {
-  if ((delayMs <= 0) || (signal?.aborted === true))
-    return;
-  /**
-   Promise and resolver that end this wait once.
-   */
-  const {
-    promise,
-    resolve,
-  } = Promise.withResolvers<void>();
-  /**
-   Timer that ends the delay, kept so abort can clear it.
-   */
-  const timer: { handle?: ReturnType<typeof setTimeout>; } = {};
-  /**
-   Ends this wait once, clearing the timer and removing the abort listener.
-   */
-  function finish(): void {
-    if (timer.handle !== undefined)
-      clearTimeout(timer.handle,);
-    signal?.removeEventListener(
-      'abort',
-      finish,
-    );
-    resolve();
-  }
-  timer.handle = setTimeout(
-    finish,
-    delayMs,
-  );
-  signal?.addEventListener(
-    'abort',
-    finish,
-    { once: true, },
-  );
-  await promise;
-}
-
-/**
  Asks one `gcloud` call until it answers or the bounded wait passes, pausing
- between two tries with pauses that double up to a named limit, and throws
- {@link GcloudNoAnswerError} when every try stayed without an answer. A try that
- throws an error asking again cannot mend ends the call at once.
+ between two tries, and throws {@link GcloudNoAnswerError} when every try stayed
+ without an answer.
 
- @param ask - one try of the call, given the zero-based try number
-
- @param signal - abort signal that ends the wait at once, returning the last
- answer when one was seen, when any
-
- @param unanswered - why a returned answer is one that got no answer, or
- {@link GCLOUD_CALL_ANSWERED} when it answered, for a write that answers
- instead of throwing
+ @param ask - one try of the call
 
  @param what - operation named in the failure and in the debug line
 
@@ -276,13 +196,9 @@ async function pauseForAnAnswer({
  */
 export async function askGcloudUntilItAnswers<Answer,>({
   ask,
-  signal,
-  unanswered,
   what,
 }: {
-  readonly ask: (attempt: number,) => Promise<Answer>;
-  readonly signal?: AbortSignal;
-  readonly unanswered?: (answer: Answer,) => string | typeof GCLOUD_CALL_ANSWERED;
+  readonly ask: () => Promise<Answer>;
   readonly what: string;
 },): Promise<Answer> {
   /**
@@ -294,41 +210,19 @@ export async function askGcloudUntilItAnswers<Answer,>({
    */
   const deadline = Date.now() + waitMs;
   /**
-   Pause between two tries, doubled after each one up to the named limit.
+   Pause between two tries.
    */
-  const pause = { ms: gcloudAnswerPauseMs(), };
+  const pauseMs = gcloudAnswerPauseMs();
   /**
    Failures that kept the call from answering, oldest first.
    */
   const failures: unknown[] = [];
-  /**
-   Last answer seen, when the call returns answers rather than throwing.
-   */
-  const last: { answer?: Answer; } = {};
   for (let attempt = 0; ; attempt += 1) {
-    if ((attempt > 0) && ((signal?.aborted === true) || (Date.now() >= deadline)))
+    if ((attempt > 0) && (Date.now() >= deadline))
       break;
     try {
-      /**
-       What this try answered.
-       */
       // oxlint-disable-next-line no-await-in-loop -- one try of the call at a time, so a late answer is awaited before the next
-      const answer = await ask(attempt,);
-      last.answer = answer;
-      /**
-       Why this answer got no answer, or the answered sentinel when it answered.
-       */
-      const noAnswer = unanswered?.(answer,) ?? GCLOUD_CALL_ANSWERED;
-      if (noAnswer === GCLOUD_CALL_ANSWERED)
-        return answer;
-      if (signal?.aborted === true)
-        return answer;
-      /**
-       Failure this unanswered answer stands for.
-       */
-      const failure = new GcloudAnswerNotWholeError(noAnswer,);
-      failures.push(failure,);
-      l.debug(`the gcloud call for ${what} got no answer (${noAnswer}); asking again`,);
+      return await ask();
     }
     catch (error: unknown) {
       if (!isGcloudCallThatGotNoAnswer(error,))
@@ -336,31 +230,11 @@ export async function askGcloudUntilItAnswers<Answer,>({
       failures.push(error,);
       l.debug(`the gcloud call for ${what} got no answer (${caughtValueText(error,)}); asking again`,);
     }
-    if ((signal?.aborted === true) || (Date.now() >= deadline))
+    if (Date.now() >= deadline)
       break;
-    /**
-     Milliseconds left before the bound, for the pause about to begin.
-     */
-    const remainingMs = deadline - Date.now();
-    /**
-     Pause this wait takes, never longer than what the bound leaves.
-     */
-    const delayMs = Math.min(
-      pause.ms,
-      remainingMs,
-    );
     // oxlint-disable-next-line no-await-in-loop -- pause between two tries of the same call
-    await pauseForAnAnswer({
-      delayMs,
-      ...((signal === undefined) ? {} : { signal, }),
-    },);
-    pause.ms = Math.min(
-      pause.ms * 2,
-      GCLOUD_ANSWER_MAX_PAUSE_MS,
-    );
+    await wait(pauseMs,);
   }
-  if ((signal?.aborted === true) && (last.answer !== undefined))
-    return last.answer;
   throw new GcloudNoAnswerError({
     cause: failures.at(-1,),
     waitMs,

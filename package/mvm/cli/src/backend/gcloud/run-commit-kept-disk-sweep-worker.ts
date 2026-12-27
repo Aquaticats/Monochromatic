@@ -14,13 +14,9 @@ import {
   writeBackgroundMessage,
 } from '../background-process.ts';
 import { providerRecordsDir, } from '../provider-records.ts';
-import {
-  maskGcloudText,
-  shortProjectForm,
-} from './masking.ts';
+import { maskGcloudText, } from './masking.ts';
 import { isRecord, } from './record-fields.ts';
-import { sendGcloudWriteUntilItAnswers, } from './gcloud-write-until-it-answers.ts';
-import type { GcloudProject, } from './runner.ts';
+import { runGcloud, } from './runner.ts';
 
 //region Constants
 
@@ -140,14 +136,6 @@ export async function runGcloudKeptDiskSweepWorker({
     return (typeof word) === 'string';
   },);
   /**
-   Project record this detached worker names from its task.
-   */
-  const project: GcloudProject = {
-    id: projectId,
-    projectArgs: projectWords,
-    shortForm: shortProjectForm(projectId,),
-  };
-  /**
    Reason the removal failed, empty when it removed the disk.
    */
   const reason = await (async function removalFailureReason(): Promise<string> {
@@ -155,7 +143,7 @@ export async function runGcloudKeptDiskSweepWorker({
       /**
        What the provider answered.
        */
-      const answer = await sendGcloudWriteUntilItAnswers({
+      const answer = await runGcloud({
         args: [
           'compute',
           'disks',
@@ -165,15 +153,8 @@ export async function runGcloudKeptDiskSweepWorker({
           '--quiet',
           ...projectWords,
         ],
-        confirmGone: {
-          kind: 'disks',
-          name: diskName,
-        },
-        project,
-        what: `deleting Google Cloud disk ${diskName} in ${zone}`,
-        zone,
       },);
-      if ((!answer.timedOut) && (answer.status === 0))
+      if (answer.status === 0)
         return '';
       /**
        Provider text with the project id masked.
@@ -189,17 +170,7 @@ export async function runGcloudKeptDiskSweepWorker({
       /**
        Status words of the failed command.
        */
-      const how = answer.timedOut
-        ? 'did not finish before its deadline'
-        : ((answer.apiUnanswered === true)
-          ? 'got no answer'
-          : ((answer.status === undefined)
-            ? 'ended by a signal'
-            : `exited ${String(answer.status,)}`));
-      /**
-       Sentence naming the command and how it ended.
-       */
-      const exited = `gcloud compute disks delete ${how}`;
+      const exited = `gcloud compute disks delete exited ${String(answer.status ?? 'without a status',)}`;
       return providerText === '' ? exited : `${exited}: ${providerText}`;
     }
     catch (error: unknown) {

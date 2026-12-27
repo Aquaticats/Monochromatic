@@ -15,8 +15,10 @@ import {
 import { deleteGcloudInstance, } from './destroy-and-list.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import { maskGcloudText, } from './masking.ts';
-import { sendGcloudWriteUntilItAnswers, } from './gcloud-write-until-it-answers.ts';
-import type { GcloudProject, } from './runner.ts';
+import {
+  runGcloud,
+  type GcloudProject,
+} from './runner.ts';
 import { deleteGcloudStoredImage, } from './stored-image-store.ts';
 
 //region Boot disk
@@ -54,7 +56,7 @@ export async function deleteBakeDisk({
   /**
    What `gcloud compute disks delete` answered.
    */
-  const answer = await sendGcloudWriteUntilItAnswers({
+  const answer = await runGcloud({
     args: [
       'compute',
       'disks',
@@ -64,14 +66,7 @@ export async function deleteBakeDisk({
       '--quiet',
       ...project.projectArgs,
     ],
-    confirmGone: {
-      kind: 'disks',
-      name: diskName,
-    },
     deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
-    project,
-    what: `deleting Google Cloud disk ${diskName} in ${zone}`,
-    zone,
   },);
   if ((!answer.timedOut) && (answer.status === 0))
     return;
