@@ -206,7 +206,7 @@ function isReleaseVersion(version: string,): boolean {
     text: version,
     start: fourthStart,
   },);
-  return fourthEnd > fourthStart;
+  return (fourthEnd > fourthStart) && (fourthEnd === version.length);
 }
 
 /**
