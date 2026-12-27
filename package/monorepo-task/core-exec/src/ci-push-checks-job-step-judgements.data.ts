@@ -99,6 +99,11 @@ export const JOB_STEP_JUDGEMENTS: readonly JobStepJudgement[] = [
   },
   {
     job: 'oxlint-packages',
+    step: 'Prepare a Namespace machine and the caches it keeps',
+    counts: true,
+  },
+  {
+    job: 'oxlint-packages',
     step: 'Set up node, pnpm and the task CLI',
     counts: true,
   },
@@ -133,6 +138,11 @@ export const JOB_STEP_JUDGEMENTS: readonly JobStepJudgement[] = [
   {
     job: 'package-tests',
     step: 'Check out this commit',
+    counts: true,
+  },
+  {
+    job: 'package-tests',
+    step: 'Prepare a Namespace machine and the caches it keeps',
     counts: true,
   },
   {

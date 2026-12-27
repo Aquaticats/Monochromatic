@@ -502,5 +502,17 @@
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
     "file": "the_wait_and_lines_of_a_command_above_an_unmounted_clone",
     "why": "It holds the wait loop, refusal lines and mounted-folder entry of a command above an unmounted clone, keeping the decision file under the size limit."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_fallback_finish.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_fallback_finish",
+    "why": "It copies the ignored files, runs the package manager's repair and removes the add's records after Git's own checkout filled the slot, which are the last steps of an add that could not use its clone."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_settle_attempt_records.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_settle_attempt_records",
+    "why": "It clears the records of one proof attempt after its clone is gone, the tail that a running retry and a later add that resumes it share, and stands with the steps of that add."
   }
 }

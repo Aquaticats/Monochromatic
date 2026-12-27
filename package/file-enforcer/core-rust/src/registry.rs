@@ -23,8 +23,6 @@ use crate::config_types::{
 use crate::diagnostic::Diagnostic;
 /// Imports `ConcatRule` from `crate::kind_concat`.
 use crate::kind_concat::ConcatRule;
-/// Imports `DirectoryPathListRule` from `crate::kind_directory_path_list`.
-use crate::kind_directory_path_list::DirectoryPathListRule;
 /// Imports `JsonKeysRule` from `crate::kind_json_keys`.
 use crate::kind_json_keys::JsonKeysRule;
 /// Imports `MirrorRule` from `crate::kind_mirror`.
@@ -35,8 +33,6 @@ use crate::kind_mode_only::ModeOnlyRule;
 use crate::kind_package_licenses::PackageLicensesRule;
 /// Imports `PublishExportsRule` from `crate::kind_publish_exports`.
 use crate::kind_publish_exports::PublishExportsRule;
-/// Imports `ShellPathRule` from `crate::kind_shell_path`.
-use crate::kind_shell_path::ShellPathRule;
 /// Imports `SplitLinesRule` from `crate::kind_split_lines`.
 use crate::kind_split_lines::SplitLinesRule;
 /// Imports `TomlKeysRule` from `crate::kind_toml_keys`.
@@ -57,7 +53,7 @@ use std::collections::BTreeMap;
 /// What:
 ///  Builds the rule kinds this crate implements itself.
 /// Why:
-///  One builder covers the nine built-in kinds by matching the decoded variant.
+///  One builder covers the seven built-in kinds by matching the decoded variant.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -69,7 +65,7 @@ pub struct BuiltinBuilder;
 ///   How the built-in kinds are built:
 /// one match over the config variants.
 /// Why:
-///   The nine kinds this crate implements need no external crate,
+///   The seven kinds this crate implements need no external crate,
 /// so one builder serves them all.
 ///
 /// In TS you'd write (pseudocode):
@@ -177,32 +173,6 @@ impl RuleBuilder for BuiltinBuilder {
                     only_dirs: only_dirs.clone(),
                     edits: edits.clone(),
                     blocks: blocks.clone(),
-                }));
-            }
-            RuleConfig::DirectoryPathList {
-                id,
-                output,
-                directories,
-            } => {
-                return Ok(Box::new(DirectoryPathListRule {
-                    id: id.clone(),
-                    output: output.clone(),
-                    directories: directories.clone(),
-                }));
-            }
-            RuleConfig::ShellPath {
-                id,
-                declaration,
-                directories,
-                bash_output,
-                fish_output,
-            } => {
-                return Ok(Box::new(ShellPathRule {
-                    id: id.clone(),
-                    declaration: declaration.clone(),
-                    directories: directories.clone(),
-                    bash_output: bash_output.clone(),
-                    fish_output: fish_output.clone(),
                 }));
             }
             RuleConfig::SplitLines {
@@ -376,7 +346,7 @@ pub struct RuleRegistry {
 /// ```
 impl RuleRegistry {
     /// What:
-    ///  The registry with the nine built-in kinds and placeholders for `rust-catalog`,
+    ///  The registry with the seven built-in kinds and placeholders for `rust-catalog`,
     /// `browserslist` and `jetbrains-harper`.
     /// Why:
     ///  This is what the command line uses until the other libraries are linked.
@@ -397,8 +367,6 @@ impl RuleRegistry {
             "toml-keys",
             "json-keys",
             "publish-exports",
-            "directory-path-list",
-            "shell-path",
             "split-lines",
         ] {
             registry.register(kind, Box::new(BuiltinBuilder));

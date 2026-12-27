@@ -111,14 +111,21 @@ Being worked on:
 - `main` passed every push check last at 04:27 on 2026-12-27 (run 52086901771).
   Run 52116756598 (13:37 UTC) took 17.5 minutes,
   run 52107348207 before it 57.
-  Red after the mends of that day,
-  each with a session that has it:
-  the Hyper-V tests of `mvm`,
-  which take several times as long since the merges between 05:18 and 06:41 of that day
-  (`perf/mvm-cli-the-hyper-v-commands-are-as-quick-as-before`),
+  Red in run 52135117913 (16:07 UTC of that day),
+  each with someone who has it:
   `automatic_cleaning_in_a_real_manager` of `podman-shadow`,
-  the speed test of `putting-a-hook-into-every-shell/core-rust`,
-  and the owner's new lint rules.
+  whose systemd may not make a control group on a Namespace machine
+  (`feat/namespace-machine-setup-the-tests-get-a-control-group-of-their-own`);
+  `cargo-shadow`,
+  which takes a process group that vanishes while it is opened for one that lives,
+  seen once
+  (`fix/cargo-shadow-a-group-that-goes-while-it-is-opened-counts-as-gone`);
+  the lock check of the Git wrapper,
+  which calls a lock stale when a package was never downloaded on that machine
+  (`fix/git-policy-the-lock-check-tells-a-missing-download-from-a-stale-lock`);
+  the placement list of the Git wrapper's newly split files,
+  with the session that split them;
+  and the owner's new lint rule on the website's pages.
 - The Rust tests and Clippy take two Namespace machines above ten expected minutes since 2026-12-27T08:26-05:00.
   What is open:
   the time of the first long run of `main` against the 813 and 408 seconds measured in run 52087038391.
@@ -139,13 +146,6 @@ Being worked on:
   the peak and the length of its first run,
   on 2026-12-28 at about 11:07 UTC.
   The simulation says 12 machines and 200 minutes.
-- `package/agent-wall/cli` lacks a speed test.
-  Its type check,
-  Clippy,
-  format and the bounds of its containers and release jobs are on `main` since 2026-12-27T09:49-05:00.
-  The speed test waits for three writers of another session that split its files.
-  A Codex session of the owner writes the package,
-  and messages do not reach it.
 ## Main is red and does not say why
 
 - Two container tests have no measured time:

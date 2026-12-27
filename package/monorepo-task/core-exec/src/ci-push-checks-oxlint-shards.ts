@@ -17,6 +17,7 @@ import {
   shardCountOfWork,
   shardMatrixOf,
 } from './ci-push-checks-per-package-shards.ts';
+import { takesNamespaceMachineForTheTypeScriptJobs, } from './ci-push-checks-where-the-typescript-jobs-run.ts';
 
 export {
   parsePackageShard as parseOxlintShard,
@@ -104,7 +105,14 @@ export function shardCountOf({ packages, }: { readonly packages: string; },): nu
 /**
  The matrix a workflow's `fromJSON` reads for the Oxlint shards.
 
+ Oxlint reads source and runs no package test, so a Namespace machine can lint every package; a leg stays on GitHub only
+ when the plan did not ask for a Namespace machine.
+
  @param packages - the plan's package list, `*` for every package, or empty when nothing is selected
+
+ @param machines - the machine choice the hand-started run asked for
+
+ @param runnerName - the name of the runner the plan runs on
 
  @returns one JSON line holding the matrix's legs as an array
 
@@ -114,8 +122,32 @@ export function shardCountOf({ packages, }: { readonly packages: string; },): nu
  // '[{"shard":1,"shards":1}]'
  ```
  */
-export function oxlintShardMatrixOf({ packages, }: { readonly packages: string; },): string {
-  return shardMatrixOf({ shards: shardCountOf({ packages, },), },);
+export function oxlintShardMatrixOf({
+  packages,
+  machines = 'github',
+  runnerName = '',
+}: {
+  readonly packages: string;
+  readonly machines?: string;
+  readonly runnerName?: string;
+},): string {
+  /**
+   How many shards the selection needs.
+   */
+  const shards = shardCountOf({ packages, },);
+  /**
+   Whether this run asks the TypeScript jobs for Namespace machines.
+   */
+  const asksForNamespace = takesNamespaceMachineForTheTypeScriptJobs({
+    runnerName,
+    machines,
+  },);
+  return shardMatrixOf({
+    shards,
+    namespaceOf: function legTakesNamespace(): boolean {
+      return asksForNamespace;
+    },
+  },);
 }
 
 //endregion Sizing the shards

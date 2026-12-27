@@ -67,6 +67,7 @@ import {
   EXCUSE_LIST,
   ownTestsExcuseOf,
 } from './package-test-kinds-excuses.ts';
+import { QUICK_CHECK_TEST_FILE_SET, } from './package-test-kinds-quick-checks.ts';
 import {
   availableProcessors,
 } from './processor-allowance.ts';
@@ -657,13 +658,22 @@ async function discoverFiles({
      */
     const relativeFile = file.split(sep,)
       .join('/',);
-    if (isInactiveTest(relativeFile,)) {
-      continue;
-    }
     /**
      Value used by this step.
      */
     const absolute = resolve(searchRoot, file,);
+    /**
+     The file's path from the repository root, matching the quick check's list.
+     */
+    const fromRoot = relative(
+      root,
+      absolute,
+    )
+      .split(sep,)
+      .join('/');
+    if (isInactiveTest(relativeFile,) || QUICK_CHECK_TEST_FILE_SET.has(fromRoot,)) {
+      continue;
+    }
     if (!rootScope) {
       discovered += 1;
       if (all || !relativeFile.includes('.expensive.',)) {

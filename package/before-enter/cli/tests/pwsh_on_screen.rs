@@ -817,19 +817,12 @@ fn a_rule_mistake_stands_on_its_own_rows() {
             screen.text()
         )
     });
-    let mistake_row: usize = screen
-        .rows
-        .iter()
-        .position(|row| return row.contains("broken.jsonc"))
-        .unwrap_or_else(|| panic!("the mistake has its own row:\n{}", screen.text()));
+    // The mistake begins right below the typed line. Its path is longer than a row, and where the
+    // window cuts it depends on the folder the tests run in, so no single row is searched for a name.
+    let mistake_row: usize = typed_row + 1;
     assert!(
-        screen.rows[typed_row + 1].trim_end().starts_with('/'),
+        screen.rows[mistake_row].starts_with('/'),
         "the mistake block starts at the left edge below the typed line: {:?}",
-        screen.rows[typed_row + 1]
-    );
-    assert!(
-        !screen.rows[mistake_row].contains("ps> touch ran"),
-        "the typed line does not stand in front of the mistake: {:?}",
         screen.rows[mistake_row]
     );
     let redrawn_row: usize = screen
@@ -844,8 +837,8 @@ fn a_rule_mistake_stands_on_its_own_rows() {
             )
         });
     assert!(
-        redrawn_row > mistake_row,
-        "the line to run stands below the mistake:\n{}",
+        !screen.rows_that_continue[redrawn_row - 1],
+        "the prompt begins a row of its own below the mistake:\n{}",
         screen.text()
     );
     let _output: Vec<u8> = session.finish();

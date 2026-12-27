@@ -489,13 +489,14 @@ dependencies = [
 
 [[package]]
 name = "monochromatic-async-prompt"
-version = "0.1.0-alpha.13"
+version = "0.1.0-alpha.14"
 dependencies = [
  "alacritty_terminal",
  "clap",
  "jiff",
  "monochromatic-jsonc-edit",
  "monochromatic-putting-a-hook-into-every-shell",
+ "monochromatic-reading-a-shells-screen",
  "monochromatic-rewrite-template",
  "monochromatic-speed-comparison-in-turns",
  "portable-pty",
@@ -528,6 +529,14 @@ dependencies = [
  "rustix",
  "windows",
  "zeroize",
+]
+
+[[package]]
+name = "monochromatic-reading-a-shells-screen"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "alacritty_terminal",
+ "rustix",
 ]
 
 [[package]]

@@ -38,8 +38,7 @@ Prerequisites:
 - An npm account that owns the `@monochromatic-dev` scope,
    with two-factor authentication enabled and the authenticator app at hand.
 - A [bootstrapped checkout](../../README.md#initial-setup).
-   From its root run `eval "$(./node_modules/.bin/launcher shell --shell bash)"` in Bash,
-   so `npm --version` prints `11.19.0` or newer (`npm trust` needs 11.15.0 or newer)
+   From its root `npm --version` prints `11.19.0` or newer (`npm trust` needs 11.15.0 or newer)
    and `pnpm --version` prints `11.21.0` or newer.
 - `gh` signed in to GitHub with access to the repository:
    `gh auth status` prints `Logged in to github.com`.
