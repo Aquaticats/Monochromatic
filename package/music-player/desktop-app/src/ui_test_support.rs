@@ -28,7 +28,8 @@ use slint::platform::{
     Key,
     WindowEvent,
 };
-/// Imports the component handle and the shared string that build events.
+/// Imports the component handle,
+/// model trait and shared string that build and read events.
 use slint::{
     ComponentHandle,
     SharedString,
@@ -45,9 +46,17 @@ use crate::ui_screen::{
 };
 /// Imports the screen state that tests fill.
 use crate::ui_screen_view::ScreenState;
+/// File details model helpers (`src/ui_test_file_details.rs`).
+#[path = "ui_test_file_details.rs"]
+mod file_details;
 /// Log capture for tests that read the window's own log lines.
 #[path = "ui_test_logging.rs"]
 mod logging;
+/// Re-exports the File details model helpers.
+pub(crate) use file_details::{
+    file_details_rows,
+    file_details_value,
+};
 /// Import the log-capturing helper for the tests that call it.
 pub(crate) use logging::logged_by;
 
@@ -99,6 +108,8 @@ impl RecordingHost {
                 row,
                 ..
             } => format!("select {row}"),
+            Command::WatchFileDetails(Some(path)) => format!("watch-details {}", path.display()),
+            Command::WatchFileDetails(None) => "watch-details none".to_owned(),
             _ => "other".to_owned(),
         };
     }

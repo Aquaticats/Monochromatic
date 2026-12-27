@@ -50,6 +50,8 @@ anyhow = { workspace = true }
 # `--help` / `--version` for free. 4.x is the current major line.
 clap = { workspace = true, features = ["derive"] }
 directories = { workspace = true }
+# Formats file dates in the person's own time zone (src/ui_file_details.rs). The catalog already holds jiff.
+jiff = { workspace = true, default-features = false, features = ["std", "tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo"] }
 # Same Slint release family as slint: the Shuffle label is split and balanced through the
 # parley font context Slint lays it out in, so measured widths match drawn widths (issue 6942).
 # Exact pinned in the catalog because the public sharedparley API moves with Slint releases.
@@ -128,6 +130,8 @@ monochromatic-debounced-folder-watch = { path = "../../debounced-folder-watch/co
 monochromatic-drive-answer = { path = "../../drive-answer/core-rust", version = "=0.1.0" }
 # Notice that the drive of the opened folder is about to be ejected.
 monochromatic-drive-unmount-notice = { path = "../../drive-unmount-notice/core-rust", version = "=0.1.0" }
+# Reads every tag, picture description, chapter and header fact of a sound file in D188's order.
+monochromatic-audio-file-facts = { path = "../../audio-file-facts/core-rust", version = "=0.1.0" }
 # Shared Search core: the in-memory index, matcher, ranking, results and the shared
 # folder, collation and title helpers (package/music-player/search-core). A path dependency
 # like truepeak-core because it is an unpublished in-repo crate with its own empty
@@ -349,6 +353,7 @@ i-slint-backend-winit = ">=1.19.1"
 i-slint-core = "=1.19.1"
 icu_provider = ">=2.4.0"
 icu_segmenter = ">=2.4.0"
+jiff = { version = ">=1.1.1", default-features = false }
 libc = ">=0.2.192"
 objc2-app-kit = { version = ">=0.3.2", default-features = false }
 objc2-foundation = { version = ">=0.3.2", default-features = false }
