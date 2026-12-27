@@ -1,12 +1,10 @@
 //! What:
-//!  Decode the nine rule kinds this crate implements itself whose fields fit beside one reader each:
+//!  Decode the seven rule kinds this crate implements itself whose fields fit beside one reader each:
 //! `concat`,
 //! `mode-only`,
 //! `mirror`,
 //! `toml-keys`,
 //! `json-keys`,
-//! `directory-path-list`,
-//! `shell-path`,
 //! `split-lines`
 //! and `publish-exports`.
 //! Why:
@@ -25,7 +23,6 @@
 //! function decodeMirror(...): RuleConfig
 //! function decodeTomlKeys(...): RuleConfig
 //! function decodeJsonKeys(...): RuleConfig
-//! function decodeDirectoryPathList(...): RuleConfig
 //! ```
 
 /// Imports `is_octal_mode` from `crate::config_decode`.
@@ -201,63 +198,6 @@ pub(crate) fn decode_publish_exports(
     return RuleConfig::PublishExports {
         id,
         manifests,
-    };
-}
-
-/// Decodes the fields of a `directory-path-list` rule into a `RuleConfig`,
-/// recording every problem in the reader.
-pub(crate) fn decode_directory_path_list(
-    reader: &mut Reader,
-    object: &Map<String, Value>,
-    pointer: &str,
-    id: String,
-) -> RuleConfig {
-    reader.reject_unknown(object, pointer, &["kind", "id", "output", "directories"]);
-    let output = repo_path(reader, object, "output", pointer);
-    let directories = reader.text_list(object, "directories", pointer);
-    return RuleConfig::DirectoryPathList {
-        id,
-        output,
-        directories,
-    };
-}
-
-/// Decodes the fields of a `shell-path` rule into a `RuleConfig`,
-/// recording every problem in the reader.
-pub(crate) fn decode_shell_path(
-    reader: &mut Reader,
-    object: &Map<String, Value>,
-    pointer: &str,
-    id: String,
-) -> RuleConfig {
-    reader.reject_unknown(
-        object,
-        pointer,
-        &[
-            "kind",
-            "id",
-            "declaration",
-            "directories",
-            "bashOutput",
-            "fishOutput",
-        ],
-    );
-    let declaration = repo_path(reader, object, "declaration", pointer);
-    let directories = reader.text_list(object, "directories", pointer);
-    let bash_output = repo_path(reader, object, "bashOutput", pointer);
-    let fish_output = repo_path(reader, object, "fishOutput", pointer);
-    if !bash_output.is_empty() && bash_output == fish_output {
-        let message = format!(
-            "{bash_output:?} is also bashOutput; the two shell files must have different paths"
-        );
-        reader.error(&format!("{pointer}/fishOutput"), &message);
-    }
-    return RuleConfig::ShellPath {
-        id,
-        declaration,
-        directories,
-        bash_output,
-        fish_output,
     };
 }
 

@@ -883,7 +883,7 @@
     },
     "chromapm": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.3.0-alpha.16",
+      "version": "0.3.0-alpha.18",
       "route": "archive",
       "bins": [
         "chromapm"
@@ -898,24 +898,24 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.16/monochromatic-chromapm-0.3.0-alpha.16-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "256c5045ed81788bf5e23a0470b2d47502f4d0bcd21b0b2e217c9c1ae61b246e"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.18/monochromatic-chromapm-0.3.0-alpha.18-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "e50ac18698bb149f4f775d5b2947d8fc188ae9d5cf3f5a6c70aac24e35b8fdef"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.16/monochromatic-chromapm-0.3.0-alpha.16-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "33cc86d59d8c832b924a460a331b55807a0f251d93de7a63d5ed75ed196c0346"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.18/monochromatic-chromapm-0.3.0-alpha.18-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "444d8abe48972eac7127748f7021beca3082a4cae18f8d2b7a23a13a26573f45"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.16/monochromatic-chromapm-0.3.0-alpha.16-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "81c1e8d17091dedca53e04696132166588487dd7924eec42f2475006e9e28ede"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.18/monochromatic-chromapm-0.3.0-alpha.18-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "d058b2bf40f79eab55153d29c87694adfc91962c31819fc2b1cc01800cdb4404"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.16/monochromatic-chromapm-0.3.0-alpha.16-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "e0a5c8c3dd2dba4838d377f7c2897dff21e20aefb26f1aae87abcbdb539d5cfd"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.18/monochromatic-chromapm-0.3.0-alpha.18-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "0d9e045acef9f173b41db75ca8e7d6a8c565f57d1ff40e8520cc64eb5572eddb"
         },
         "macos-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.16/monochromatic-chromapm-0.3.0-alpha.16-aarch64-apple-darwin.tar.gz",
-          "sha256": "8f655880071d642251c4cfc2a3e5ed1ee54efe62dddaf4ce9405c8b9612f6d15"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.18/monochromatic-chromapm-0.3.0-alpha.18-aarch64-apple-darwin.tar.gz",
+          "sha256": "d0a8eed752719a6d24a0cc13575a74415be7f821e3a9619bbbe3f4d2d3694e93"
         }
       }
     },
@@ -1810,5 +1810,5 @@
       }
     }
   },
-  "digest": "sha256:8210b4d741ed484c9834a6a3d3a98ebe5fc4ba6fdf3437f158637a6a04f2cb11"
+  "digest": "sha256:fe9596ea41a5be1c6f49614ce410758662ed1417760fdb8b9c12e6eee25e6e6e"
 }

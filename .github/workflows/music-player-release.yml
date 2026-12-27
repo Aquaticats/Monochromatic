@@ -673,7 +673,7 @@ jobs:
       run: chromapm install --frozen-lockfile --compile-on-this-computer
 
     # `chromapm install` links every locked tool (cargo-about for the APK's notices, cargo-ndk for build:native)
-    # into the repository's exposure directory. The local environment launcher puts that directory
+    # into the repository's exposure directory. Locally chromapm's shell hook puts that directory
     # first on PATH and CI has to do so itself. Without this
     # step both tools sit in the workspace unreachable by name and their steps fail.
     - name: Put the provisioned toolchain on PATH
@@ -681,7 +681,7 @@ jobs:
 
     # `chromapm install` installs the lock's `androidPackages` into the toolchain's own SDK
     # and writes `.cache/chromapm.env.json` from the
-    # lock's `env` blocks with each relative value made absolute. Locally the environment launcher reads that file;
+    # lock's `env` blocks with each relative value made absolute. Locally the account's settings name the same SDK;
     # nothing in CI does, so without this step Gradle and cargo-ndk find the runner image's preinstalled SDK at its own
     # ANDROID_HOME instead: another SDK, and an NDK that is not the locked one. The JDK and Rust steps of this job set
     # JAVA_HOME and RUSTUP_TOOLCHAIN from the same lock, so only the two Android names are exported here.
