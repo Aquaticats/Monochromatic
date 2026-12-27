@@ -12,6 +12,18 @@
 
 export * from './music-player-release-platforms.ts';
 export * from './music-player-release-selection.ts';
+export {
+  archiveNameOf,
+  type CompositorLockRow,
+  compositorRowOf,
+  programPathOf,
+} from './music-player-desktop-e2e-job-lock.ts';
+export {
+  failedCheckLines,
+  type RunVerdict,
+  summaryLineOf,
+  verdictOf,
+} from './music-player-desktop-e2e-job-verdict.ts';
 export * from './music-player-android-job-apk-checks.ts';
 export {
   androidComponentsDigest,

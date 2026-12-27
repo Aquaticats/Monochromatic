@@ -427,7 +427,7 @@ await describe({
         }
         expect(jobsOf(LINES,).map(function jobName(job,) {
           return job.id;
-        },),).toEqual(['detect', 'tests', 'speed', 'android-checks', 'build-desktop', 'build-flatpak', 'build-android', 'android-fresh-runner', 'checksums', 'release', 'publish-flatpak', 'verify-published',],);
+        },),).toEqual(['detect', 'tests', 'speed', 'android-checks', 'build-linux-x64', 'build-desktop', 'desktop-e2e', 'build-flatpak', 'build-android', 'android-fresh-runner', 'checksums', 'release', 'publish-flatpak', 'verify-published',],);
       },
     },),
 
@@ -556,8 +556,9 @@ await describe({
           fn: async function checksumsWired() {
             const checksums = flattened('checksums',);
             expect(checksums,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts',);
-            expect(checksums,).toContain('needs: [detect, tests, android-checks, build-desktop, build-flatpak, build-android, android-fresh-runner]',);
+            expect(checksums,).toContain('needs: [detect, tests, android-checks, desktop-e2e, build-linux-x64, build-desktop, build-flatpak, build-android, android-fresh-runner]',);
             expect(checksums,).toContain("needs.tests.result == 'success'",);
+            expect(checksums,).toContain("needs.desktop-e2e.result == 'success'",);
             expect(checksums,).toContain('!cancelled()',);
             expect(checksums,).toContain(`PLATFORMS: \${{ needs.detect.outputs.platforms }}`,);
           },
@@ -604,11 +605,12 @@ await describe({
           name: 'requires the desktop and Flatpak jobs to pass before publishing even with complete assets',
           fn: async function platformTestsGatePublication() {
             const release = flattened('release',);
-            expect(release,).toContain('needs: [detect, tests, android-checks, checksums, build-desktop, build-flatpak, speed]',);
+            expect(release,).toContain('needs: [detect, tests, android-checks, desktop-e2e, checksums, build-linux-x64, build-desktop, build-flatpak, speed]',);
             expect(release,).toContain('!cancelled() && !failure()',);
+            expect(release,).toContain("needs.desktop-e2e.result == 'success'",);
             expect(release,).toContain(
               "needs.detect.outputs.dry_run == 'true' || " +
-                "(needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success')",
+                "(needs.build-linux-x64.result == 'success' && needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success')",
             );
           },
         },),
@@ -619,8 +621,23 @@ await describe({
             expect(speed,).toContain("needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true'",);
             expect(speed,).toContain('uses: ./.github/workflows/music-player-speed.yml',);
             expect(flattened('release',),).toContain(
-              'needs: [detect, tests, android-checks, checksums, build-desktop, build-flatpak, speed]',
+              'needs: [detect, tests, android-checks, desktop-e2e, checksums, build-linux-x64, build-desktop, build-flatpak, speed]',
             );
+          },
+        },),
+        it({
+          name: 'runs the desktop end-to-end checks on the packed Linux x64 file, out of the desktop matrix, before publishing',
+          fn: async function desktopEndToEndWired() {
+            const desktop = flattened('desktop-e2e',);
+            expect(desktop,).toContain('needs: [detect, build-linux-x64]',);
+            expect(desktop,).toContain("needs.detect.outputs.alpha != 'true'");
+            expect(desktop,).toContain("needs.detect.outputs.build_linux_x64 == 'true'");
+            expect(desktop,).toContain('name: asset-linux-x64');
+            expect(desktop,).toContain('run: node package/monorepo-task/core-exec/src/music-player-desktop-e2e-job.ts',);
+            expect(desktop,).toContain(`if: \${{ failure() }}`,);
+            expect(desktop,).toContain(`path: \${{ runner.temp }}/desktop-e2e-out`,);
+            expect(flattened('build-linux-x64',),).toContain(`platform: \${{ needs.detect.outputs.linux_x64_leg }}`,);
+            expect(flattened('build-linux-x64',),).toContain("needs.detect.outputs.build_linux_x64 == 'true'");
           },
         },),
         it({
@@ -679,13 +696,13 @@ await describe({
         it({
           name: 'leaves out the tests, the Android checks and the speed checks, and the jobs that need them tolerate the skipped results',
           fn: async function testsLeftOut() {
-            for (const id of ['tests', 'android-checks', 'speed',]) {
+            for (const id of ['tests', 'android-checks', 'desktop-e2e', 'speed',]) {
               expect(flattened(id,),).toContain("needs.detect.outputs.alpha != 'true'",);
               expect(flattened(id,),).toContain("needs.detect.outputs.should_build == 'true'",);
             }
             // Skipped is accepted for an alpha alone: a release whose tests did not run has to stop.
             for (const id of ['build-android', 'checksums', 'release',]) {
-              for (const needed of ['tests', 'android-checks',]) {
+              for (const needed of ['tests', 'android-checks', 'desktop-e2e',]) {
                 expect(flattened(id,),)
                   .toContain(`(needs.${needed}.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.${needed}.result == 'skipped'))`,);
               }
