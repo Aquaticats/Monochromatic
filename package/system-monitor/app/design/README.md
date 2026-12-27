@@ -190,13 +190,31 @@ Middle values of all lines:
   2,300 ns for a dashed line and 1,370 ns for a solid one.
   This is the larger part of the cost now.
 
-What the additional points and the light cost the renderer is not measured.
+- One redraw of a full screen with 48 graphs,
+  processor time of the prototype,
+  four rounds in turns:
+  7.7 ms with solid lines,
+  8.9 ms with ordinary dashes,
+  8.9 ms with this layout
+  and 9.3 ms with this layout and every graph lit.
+  The same solid lines measured twice differed by up to 9% from their mean.
+  The program redraws once a second,
+  so the most expensive case adds 0.16% of one processor thread.
+  The time of the graphics card is not measured.
 
 ### Limits
 
 Where several lines jump up and down every two dots,
 no pattern tells them apart without colour.
 The line under the pointer still gets thicker.
+
+## Page to look at
+
+[Dashes and the glowing limit](2026-12-26-dashes-and-the-glowing-limit.html) plays the real readings with both kinds of dashes,
+marks each hidden peak,
+and has a slider for the limit line.
+The browser draws it,
+not the program's renderer.
 
 ## Pictures
 
