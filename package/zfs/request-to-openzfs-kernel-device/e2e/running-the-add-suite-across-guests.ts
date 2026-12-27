@@ -169,10 +169,7 @@ async function namesOf(archiveAndNames: Promise<{
    The awaited archive outcome and names.
    */
   const answer = await archiveAndNames;
-  // A narrowed suite for the pool measurement; reverted after its run.
-  return answer.names.filter(function onlyThePoolMeasurement(name: string,): boolean {
-    return name.includes('a_real_pool_measure_asks_fact_times_under_a_writer',);
-  },);
+  return answer.names;
 }
 
 //endregion Archive and names
@@ -318,7 +315,7 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     parts: results.map(function logOf(result: GuestShareResult,): AddSuitePartLog {
       return result.log;
     },),
-    expectedNames: (await namesPromise),
+    expectedNames: archiveAndNames.names,
     splitArmNames: splitArms.map(function armName(arm: { readonly name: string },): string {
       return arm.name;
     },),

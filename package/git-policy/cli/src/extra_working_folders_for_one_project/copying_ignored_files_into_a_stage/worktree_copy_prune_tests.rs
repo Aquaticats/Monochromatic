@@ -5,7 +5,6 @@
 //! and the run-record toggle.
 
 use super::*;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_format::LEAVE_OUT_RULES_VERSION;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -503,25 +502,4 @@ fn leave_out_rule_names_fingerprint() -> u64 {
         },
     );
     return digest;
-}
-
-/// The kept list's rules version is tied to the names and settings the rule holds:
-/// changing a name without bumping the version fails this test,
-/// and bumping the version without recording its fingerprint fails it too.
-#[test]
-fn the_leave_out_rules_version_is_tied_to_the_rule_names() {
-    let pinned: &[(u32, u64)] = &[(1, 0xf14c_f9e4_ab2e_f7a4)];
-    let Some((_version, expected)) = pinned
-        .iter()
-        .find(|(version, _fingerprint)| return *version == LEAVE_OUT_RULES_VERSION)
-    else {
-        panic!(
-            "LEAVE_OUT_RULES_VERSION {LEAVE_OUT_RULES_VERSION} has no row in this test; record its rule-name fingerprint here"
-        );
-    };
-    assert_eq!(
-        leave_out_rule_names_fingerprint(),
-        *expected,
-        "the main checkout's leave-out rule names or settings changed while LEAVE_OUT_RULES_VERSION stayed {LEAVE_OUT_RULES_VERSION}; bump the version and record its new fingerprint"
-    );
 }

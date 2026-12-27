@@ -117,8 +117,6 @@
 //!   how a required permission was met,
 //!   and the `zfs allow` and `zfs unallow` commands that move a grant.
 //!
-//! - `diff_permission_hint.rs`:
-//!   the doctor's hint about the optional diff permission and the command that grants it.
 //!
 //! - `delegation_checks_narrowing.rs`:
 //!   the wider grants a person narrows,
@@ -375,9 +373,6 @@ pub mod delegation_checks_forbidden_grants;
 
 /// The effective delegation and the lineage-changing grants' absence.
 pub mod delegation_checks;
-
-/// The hint about the optional diff permission a kept-list add asks for.
-pub mod diff_permission_hint;
 
 /// What one look at a path answered,
 /// and the paths,

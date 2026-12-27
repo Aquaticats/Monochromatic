@@ -52,7 +52,6 @@ use super::check_outcome::CheckOutcome;
 use super::check_outcome::CheckReport;
 
 use super::delegation_checks::check_delegation;
-use super::diff_permission_hint::check_diff_permission;
 
 use super::identity_checks::RecordsLeft;
 
@@ -203,8 +202,6 @@ pub(crate) fn route_checks_with_inventory(
     //           needs no permission hint, and the delegation finding already says what is missing.
     if matches!(facts.device.state, DeviceState::Opens) && delegation_passed {
         reports.push(CheckReport::new(
-            Check::DiffPermission,
-            check_diff_permission(&facts.delegation),
         ));
     }
     reports.push(CheckReport::new(

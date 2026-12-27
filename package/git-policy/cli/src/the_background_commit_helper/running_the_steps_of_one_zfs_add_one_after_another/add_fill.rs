@@ -218,7 +218,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     } else {
         let left_out: Option<TrashManifest> = end_step_with(
             begin_step("zfsLeaveOuts"),
-            leave_out_the_clone(input, proved),
+            leave_out_the_clone(input),
         )?;
         if fresh_proof {
             publish_left_out_changes(

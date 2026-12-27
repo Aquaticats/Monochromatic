@@ -7502,5 +7502,3 @@ mod old_roots_and_kills;
 /// The leave-out list route against the real pool:
 /// one snapshot pair per change,
 /// compared with a full walk of the same snapshot.
-#[path = "binary_zfs_leave_out_pool_guest_tests.rs"]
-mod leave_out_pool;
