@@ -139,14 +139,11 @@ fn is_target(
 }
 
 /// What:
-///     `fn rounded_byte(weight: &f64) -> u64` rounds one slot's spread weight to
-///     the nearest whole byte.
-///     The borrow (`&f64`) lets the caller keep ownership
-///     of its profile.
+///     `fn rounded_byte(weight: &f64) -> u64` rounds one slot's spread weight to the nearest whole byte.
+///     The borrow (`&f64`) lets the caller keep ownership of its profile.
 /// Why:
 ///     `whole_bytes` maps each profile weight through one named step,
-///     and a named
-///     function replaces the closure the closure rule reports.
+///     and a named function replaces the closure the closure rule reports.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -167,13 +164,11 @@ fn rounded_byte(weight: &f64) -> u64 {
 }
 
 /// What:
-///     `fn whole_bytes(profile: &[f64]) -> Vec<u64>` rounds every slot's spread
-///     weight to whole bytes,
+///     `fn whole_bytes(profile: &[f64]) -> Vec<u64>` rounds every slot's spread weight to whole bytes,
 ///     preserving slot order.
 /// Why:
 ///     The `--bones` output joins profile slots by index,
-///     so the rounding loop
-///     must keep one output entry per input entry in order.
+///     so the rounding loop must keep one output entry per input entry in order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
