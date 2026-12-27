@@ -30,6 +30,64 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
+## How should the bold labels on the website look
+
+Written down on 2026-12-27T12:58:38-05:00,
+asked twice with the question tool that day,
+and both times the window closed before an answer.
+38 linter errors wait for it,
+all of them on these pages.
+
+The rule of 2026-12-27 on bold labels also reports the pages "About",
+"Portfolio" and "Contact" of the website,
+in English and Catalan.
+Everywhere else the labels are cleaned up.
+A visitor sees,
+for example:
+"**UI/UX Design**:
+user research,
+personas,
+wireframing" and "**Email**:
+the address".
+
+- Keep them bold (recommended).
+  The linter settings get one exception:
+  this one rule is off for the folder with the page texts,
+  `package/ssg/aquati.cat/src/content`,
+  and for nothing else.
+  Pro:
+  visitors see no change,
+  and the lists stay easy to skim.
+  Con:
+  a topic that hides in bold on these pages is no longer reported.
+- Plain labels:
+  "UI/UX Design:
+  user research,
+  personas,
+  wireframing".
+  Pro:
+  no exception to the rule.
+  Con:
+  the lists are harder to skim,
+  and visitors see the change.
+- Headings,
+  each with its text below it.
+  Pro:
+  every topic is in the outline of the page,
+  which helps people who use a screen reader.
+  Con:
+  the pages get much longer,
+  and "Email" becomes a heading over a single link.
+
+Ranking:
+bold > plain > headings.
+Bold beats plain because visitors skim these lists,
+and the rule is about the outline of our documents,
+not about the look of a page.
+Plain beats headings because these lists are short entries and not chapters.
+
+Answer:
+
 ## Should async-prompt replace the prompts of fish and zsh
 
 Written down on 2026-12-27T11:34:00-05:00,
