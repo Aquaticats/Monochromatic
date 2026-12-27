@@ -1,6 +1,6 @@
 //! What:
 //!     Asks `file-enforcer outputs` for every whole-file path it generates,
-//!     so the passage scan leaves those paths out.
+//!     so the place scan leaves those paths out.
 //! Why:
 //!     A generated copy such as `CLAUDE.md` repeats its source and must not be compared with it,
 //!     and the scan may never go on without the list.

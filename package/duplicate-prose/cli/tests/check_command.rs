@@ -1222,7 +1222,7 @@ fn pair_lines(output: &Output) -> Vec<Value> {
     // `remove` takes the first line out, so only the pairs stay.
     let summary: Value = lines.remove(0);
     assert_eq!(summary["pairs"], lines.len(), "summary: {summary}");
-    assert_ne!(summary["touchedPassages"], 0, "summary: {summary}");
+    assert_ne!(summary["touchedPlaces"], 0, "summary: {summary}");
     assert!(summary["usDollars"].is_number(), "summary: {summary}");
     return lines;
 }
@@ -1322,7 +1322,10 @@ fn a_new_passage_repeating_another_file_is_embedded_and_shown() {
         ],
     );
     fixture.start_change_branch();
-    fixture.write("a.md", format!("{alpha}\n\n{shared}\n").as_str());
+    fixture.write(
+        "a.md",
+        format!("# Alpha\n\n{alpha}\n\n# Shared\n\n{shared}\n").as_str(),
+    );
     fixture.commit_all("add shared copy", &["a.md"]);
     let server: TestServer = TestServer::start(|request, _index| {
         if request.path == "/v1/embeddings" {
@@ -1355,11 +1358,11 @@ fn a_new_passage_repeating_another_file_is_embedded_and_shown() {
     let pair: &Value = &lines[0];
     assert_pair_id(pair["id"].as_str().expect("pair has an id"));
     assert_eq!(pair["score"], 1.0);
-    let passages: &Vec<Value> = pair["passages"].as_array().expect("pair has passages");
-    assert_eq!(passages.len(), 2);
-    assert_eq!(passages[0]["path"], "a.md");
-    assert_eq!(passages[0]["text"], shared);
-    assert_eq!(passages[1]["path"], "other.md");
+    let places: &Vec<Value> = pair["places"].as_array().expect("pair has places");
+    assert_eq!(places.len(), 2);
+    assert_eq!(places[0]["path"], "a.md");
+    assert_eq!(places[0]["text"], shared);
+    assert_eq!(places[1]["path"], "other.md");
     let database: Connection = fixture.open_database();
     let vector_count: i64 = database
         .query_row("SELECT COUNT(*) FROM vectors", [], |row| {
@@ -1386,10 +1389,64 @@ fn a_new_passage_repeating_another_file_is_embedded_and_shown() {
 }
 
 /// What:
-///     Checks a moved or renamed passage is untouched,
+///     Checks editing one paragraph of a place touches the whole place.
+/// Why:
+///     A place holds several paragraphs and counts as changed when the change touches any of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('editing one paragraph touches the whole place', () => { ... });
+/// ```
+#[test]
+fn editing_one_paragraph_touches_the_whole_place() {
+    let first: String = passage_text("placefirst");
+    let old_second: String = passage_text("placeoldsecond");
+    let new_second: String = passage_text("placenewsecond");
+    let target: String = format!("{first}\n{new_second}");
+    let fixture: Fixture = fixture_on_main(
+        "place-paragraphs",
+        &[
+            (
+                "other.md",
+                format!("# Shared\n\n{first}\n\n{new_second}\n").as_str(),
+            ),
+            (
+                "a.md",
+                format!("# Section\n\n{first}\n\n{old_second}\n").as_str(),
+            ),
+        ],
+    );
+    fixture.start_change_branch();
+    fixture.write(
+        "a.md",
+        format!("# Section\n\n{first}\n\n{new_second}\n").as_str(),
+    );
+    fixture.commit_all("edit the second paragraph", &["a.md"]);
+    let server: TestServer = TestServer::start(|request, _index| {
+        if request.path == "/v1/embeddings" {
+            return uniform_embedding_answer(request);
+        }
+        return uniform_rerank_answer(request, 0.1);
+    });
+    let output: Output = fixture.run_check(
+        &["--json", "--requests-at-once", "1"],
+        Some(STAND_IN_KEY),
+        Some(server.rerank_endpoint().as_str()),
+    );
+    expect_success(&output);
+    let lines: Vec<Value> = pair_lines(&output);
+    assert_eq!(lines.len(), 1, "one equal place pair is shown");
+    let places: &Vec<Value> = lines[0]["places"].as_array().expect("pair has places");
+    assert_eq!(places[0]["path"], "a.md");
+    assert_eq!(places[0]["text"], target);
+    assert_eq!(places[1]["path"], "other.md");
+}
+
+/// What:
+///     Checks a moved or renamed place is untouched,
 ///     so a change of only those ends without a key.
 /// Why:
-///     A passage that only moved within its file
+///     A place whose paragraphs only moved within its file
 ///     and a file rename alone must touch nothing.
 #[test]
 fn moved_and_renamed_passages_are_not_touched() {
@@ -1411,7 +1468,7 @@ fn moved_and_renamed_passages_are_not_touched() {
     expect_success(&output);
     let stdout: String = stdout_text(&output);
     assert!(
-        stdout.contains("no passage touched by this change"),
+        stdout.contains("no place touched by this change"),
         "stdout: {stdout}"
     );
     assert!(
@@ -1467,10 +1524,10 @@ fn edited_copied_committed_and_uncommitted_passages_are_touched() {
     let mut saw_beta_new: bool = false;
     let mut copied_pair: Option<&Value> = None;
     for pair in lines.iter() {
-        let passages: &Vec<Value> = pair["passages"].as_array().expect("pair has passages");
-        let texts: Vec<&str> = passages
+        let places: &Vec<Value> = pair["places"].as_array().expect("pair has places");
+        let texts: Vec<&str> = places
             .iter()
-            .map(|passage| return passage["text"].as_str().unwrap_or_default())
+            .map(|place| return place["text"].as_str().unwrap_or_default())
             .collect();
         if texts.contains(&alpha_new.as_str()) {
             saw_alpha_new = true;
@@ -1494,9 +1551,9 @@ fn edited_copied_committed_and_uncommitted_passages_are_touched() {
     );
     let copied: &Value = copied_pair.expect("copied equal pair must be shown");
     assert_eq!(copied["score"], 1.0);
-    let passages: &Vec<Value> = copied["passages"].as_array().expect("pair has passages");
-    assert_eq!(passages[0]["path"], "copied.md");
-    assert_eq!(passages[1]["path"], "source.md");
+    let places: &Vec<Value> = copied["places"].as_array().expect("pair has places");
+    assert_eq!(places[0]["path"], "copied.md");
+    assert_eq!(places[1]["path"], "source.md");
 }
 
 /// What:
@@ -1513,7 +1570,10 @@ fn check_thresholds_decide_the_second_model_and_shown_pairs() {
     let fixture: Fixture = fixture_on_main(
         "thresholds",
         &[
-            ("other.md", format!("{one}\n\n{two}\n\n{three}\n").as_str()),
+            (
+                "other.md",
+                format!("# One\n\n{one}\n\n# Two\n\n{two}\n\n# Three\n\n{three}\n").as_str(),
+            ),
             ("t.md", format!("{}\n", passage_text("oldtouch")).as_str()),
         ],
     );
@@ -1626,10 +1686,10 @@ fn check_thresholds_decide_the_second_model_and_shown_pairs() {
     let lines: Vec<Value> = pair_lines(&output);
     assert_eq!(lines.len(), 1, "only the pair at 0.62 is shown");
     assert_eq!(lines[0]["score"], show_at);
-    let passages: &Vec<Value> = lines[0]["passages"].as_array().expect("pair has passages");
-    assert_eq!(passages[0]["path"], "t.md");
-    assert_eq!(passages[1]["path"], "other.md");
-    assert_eq!(passages[1]["text"], one);
+    let places: &Vec<Value> = lines[0]["places"].as_array().expect("pair has places");
+    assert_eq!(places[0]["path"], "t.md");
+    assert_eq!(places[1]["path"], "other.md");
+    assert_eq!(places[1]["text"], one);
 }
 
 /// What:
@@ -1723,7 +1783,7 @@ fn a_second_run_asks_nothing_and_costs_are_stored() {
     expect_success(&plain);
     let text: String = stdout_text(&plain);
     assert!(
-        text.starts_with("touched passages: 1, pairs: 1, US dollars spent: 0.00000000\n"),
+        text.starts_with("touched places: 1, pairs: 1, US dollars spent: 0.00000000\n"),
         "first line differs:\n{text}"
     );
 }
@@ -1856,13 +1916,13 @@ fn a_change_without_passages_ends_without_a_key_or_database() {
     );
     fixture.start_change_branch();
     fixture.write("doc.md", format!("# Heading\n\n{kept_text}\n").as_str());
-    fixture.write("notes.md", "# Notes\n\nToo short to be a passage.\n");
+    fixture.write("notes.md", "# Notes\n\nToo short to be a place.\n");
     fixture.commit_all("add heading and short note", &["doc.md", "notes.md"]);
     let output: Output = fixture.run_check(&[], None, None);
     expect_success(&output);
     let stdout: String = stdout_text(&output);
     assert!(
-        stdout.contains("no passage touched by this change"),
+        stdout.contains("no place touched by this change"),
         "stdout: {stdout}"
     );
     assert!(
@@ -1872,7 +1932,7 @@ fn a_change_without_passages_ends_without_a_key_or_database() {
 }
 
 /// What:
-///     Checks `--estimate` prints touched passages,
+///     Checks `--estimate` prints touched places,
 ///     missing texts and missing pairs with their costs,
 ///     without a key and without writing.
 /// Why:
@@ -1897,7 +1957,7 @@ fn estimate_prints_counts_without_a_key_or_writing() {
     let no_database: Output = fixture.run_check(&["--estimate"], None, None);
     expect_success(&no_database);
     let text: String = stdout_text(&no_database);
-    assert!(text.contains("touched passages: 1"), "stdout: {text}");
+    assert!(text.contains("touched places: 1"), "stdout: {text}");
     assert!(text.contains("texts without a vector: 2"), "stdout: {text}");
     assert!(text.contains("estimated tokens:"), "stdout: {text}");
     assert!(text.contains("estimated US dollars:"), "stdout: {text}");
@@ -1913,7 +1973,7 @@ fn estimate_prints_counts_without_a_key_or_writing() {
     expect_success(&with_database);
     let second_text: String = stdout_text(&with_database);
     assert!(
-        second_text.contains("touched passages: 1"),
+        second_text.contains("touched places: 1"),
         "stdout: {second_text}"
     );
     assert!(

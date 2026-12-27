@@ -1,6 +1,6 @@
 //! What:
 //!     The `report` command:
-//!     it scans the passages as they are now,
+//!     it scans the places as they are now,
 //!     finds the pairs above the threshold in the stored scores,
 //!     groups them,
 //!     leaves out dismissed groups and prints the rest.
@@ -11,7 +11,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // report.ts
-//! // reportPassages(output: Writable, from: number, json: boolean): void
+//! // reportPlaces(output: Writable, from: number, json: boolean): void
 //! ```
 
 /// Import the set that looks up dismissed identifiers.
@@ -89,21 +89,10 @@ use crate::report_ignore::read_dismissals;
 /// import type { ReportNotes } from './reportModel.ts';
 /// ```
 use crate::report_model::ReportNotes;
-/// Import the current-passage scan.
-/// What:
-///     `scan_current_passages` reads the listed passages.
-/// Why:
-///     The report covers every listed passage as it is now.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { scanCurrentPassages } from './reportPassages.ts';
-/// ```
-use crate::report_passages::scan_current_passages;
 /// Import the optional path filter and its group check.
 /// What:
 ///     `build_path_selector` turns file or folder arguments into a filter,
-///     and `group_matches_selector` says whether a group has a passage in it;
+///     and `group_matches_selector` says whether a group has a place in it;
 ///     their siblings are the scan and scoring steps.
 /// Why:
 ///     A person working on one package wants only groups touching its files or folders.
@@ -116,6 +105,17 @@ use crate::report_paths::{
     build_path_selector,
     group_matches_selector,
 };
+/// Import the current-place scan.
+/// What:
+///     `scan_current_places` reads the listed places.
+/// Why:
+///     The report covers every listed place as it is now.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { scanCurrentPlaces } from './reportPlaces.ts';
+/// ```
+use crate::report_places::scan_current_places;
 /// Import the step that finds the pairs in the stored scores.
 /// What:
 ///     `stored_pairs` answers with a `StoredPairs`:
@@ -150,20 +150,20 @@ use crate::report_settings::REPORT_THRESHOLD;
 /// Why:
 ///     This is the one library entry point behind the command;
 ///     it never writes any file and succeeds however many groups it finds.
-///     Passages without a score are counted in the output,
+///     Places without a score are counted in the output,
 ///     because other sessions edit documents all the time and the rest is still worth reading.
 ///
 /// # Errors
 ///
 /// Returns a message naming the file,
-/// command or passage and what to do when the settings or the dismissals are wrong
+/// command or place and what to do when the settings or the dismissals are wrong
 /// or the database cannot be read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function reportPassages(output: Writable, from: number, json: boolean): void
+/// function reportPlaces(output: Writable, from: number, json: boolean): void
 /// ```
-pub fn report_passages<W: Write>(
+pub fn report_places<W: Write>(
     output: &mut W,
     from: f64,
     json: bool,
@@ -179,15 +179,15 @@ pub fn report_passages<W: Write>(
                 .to_string(),
         );
     }
-    // `scan_current_passages` scans exactly the passages the other commands see.
-    let current = scan_current_passages()?;
+    // `scan_current_places` scans exactly the places the other commands see.
+    let current = scan_current_places()?;
     // `build_path_selector` resolves optional file or folder arguments before the scores are read.
     let path_selector = build_path_selector(current.root.as_path(), paths)?;
     // `read_dismissals` checks the dismissal file before the scores are read.
     let dismissals: Vec<String> = read_dismissals(current.root.as_path())?;
     let found: StoredPairs = stored_pairs(&current, from)?;
     // `build_groups` joins qualifying pairs and orders the groups.
-    let all_groups = build_groups(current.passages.as_slice(), found.pairs.as_slice());
+    let all_groups = build_groups(current.places.as_slice(), found.pairs.as_slice());
     // `HashSet::new()` collects every found group identifier for the unmatched check.
     let mut found_ids: HashSet<String> = HashSet::new();
     for group in all_groups.iter() {
@@ -201,7 +201,7 @@ pub fn report_passages<W: Write>(
     let mut dismissed_count: usize = 0;
     for group in all_groups {
         if let Some(selector) = path_selector.as_ref()
-            && !group_matches_selector(selector, &group, current.passages.as_slice())
+            && !group_matches_selector(selector, &group, current.places.as_slice())
         {
             continue;
         }
@@ -230,12 +230,12 @@ pub fn report_passages<W: Write>(
     };
     write_report(
         output,
-        current.passages.as_slice(),
+        current.places.as_slice(),
         visible.as_slice(),
         &ReportNotes {
             dismissed: dismissed_count,
             unmatched,
-            passages_not_scored: found.passages_not_scored,
+            places_not_scored: found.places_not_scored,
             pairs_not_scored: found.pairs_not_scored,
         },
         json,

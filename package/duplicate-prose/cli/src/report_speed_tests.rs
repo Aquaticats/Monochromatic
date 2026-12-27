@@ -22,16 +22,16 @@
 use crate::report_grouping::build_groups;
 /// Import the records the grouping takes.
 /// What:
-///     `ReportPassage` is one passage and `ScoredPair` is two of them with a score.
+///     `ReportPlace` is one place and `ScoredPair` is two of them with a score.
 /// Why:
-///     The test makes its own passages and pairs.
+///     The test makes its own places and pairs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ReportPassage, ScoredPair } from './reportModel.ts';
+/// import type { ReportPlace, ScoredPair } from './reportModel.ts';
 /// ```
 use crate::report_model::{
-    ReportPassage,
+    ReportPlace,
     ScoredPair,
 };
 /// Import the repository's own check of growing time.
@@ -60,34 +60,34 @@ use monochromatic_time_growth_with_input_size::assert_time_grows_linearly;
 use std::hint::black_box;
 
 /// What:
-///     How many passages the smaller run groups.
+///     How many places the smaller run groups.
 /// Why:
 ///     It is large enough to measure and small enough for every test run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const FIRST_PASSAGE_COUNT = 400;
+/// const FIRST_PLACE_COUNT = 400;
 /// ```
-const FIRST_PASSAGE_COUNT: usize = 400;
+const FIRST_PLACE_COUNT: usize = 400;
 
 /// What:
-///     Makes one long chain of passages where only neighbours match.
+///     Makes one long chain of places where only neighbours match.
 /// Why:
 ///     A chain is the hard case:
 ///     it leaves pairs over for another round.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function chain(count: number): [ReportPassage[], ScoredPair[]]
+/// function chain(count: number): [ReportPlace[], ScoredPair[]]
 /// ```
-fn chain(count: usize) -> (Vec<ReportPassage>, Vec<ScoredPair>) {
-    let mut passages: Vec<ReportPassage> = Vec::with_capacity(count);
+fn chain(count: usize) -> (Vec<ReportPlace>, Vec<ScoredPair>) {
+    let mut places: Vec<ReportPlace> = Vec::with_capacity(count);
     let mut pairs: Vec<ScoredPair> = Vec::with_capacity(count);
     for index in 0..count {
-        passages.push(ReportPassage {
+        places.push(ReportPlace {
             path: format!("folder{index}/file.md"),
             start_line: 1,
-            text: format!("passage {index}"),
+            text: format!("place {index}"),
             text_sha256: [0u8; 32],
         });
         if index > 0 {
@@ -98,7 +98,7 @@ fn chain(count: usize) -> (Vec<ReportPassage>, Vec<ScoredPair>) {
             });
         }
     }
-    return (passages, pairs);
+    return (places, pairs);
 }
 
 /// What:
@@ -115,9 +115,9 @@ fn chain(count: usize) -> (Vec<ReportPassage>, Vec<ScoredPair>) {
 fn grouping_time_grows_linearly() {
     assert_time_grows_linearly(
         "scored pairs to group for the report",
-        FIRST_PASSAGE_COUNT,
+        FIRST_PLACE_COUNT,
         |count: usize| return chain(count),
-        |value: &mut (Vec<ReportPassage>, Vec<ScoredPair>)| {
+        |value: &mut (Vec<ReportPlace>, Vec<ScoredPair>)| {
             black_box(build_groups(value.0.as_slice(), value.1.as_slice()));
         },
     );

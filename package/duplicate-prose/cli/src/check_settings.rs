@@ -30,7 +30,7 @@ pub const CHECK_DEFAULT_BASE: &str = "main";
 ///     The averaged `rerank-3-lite` score from which a check asks `rerank-2.5`.
 /// Why:
 ///     The accepted plan's "Which pairs the second model reads" section says the first value was 0.55
-///     and that the check looks at few passages,
+///     and that the check looks at few places,
 ///     so it can use the lower value.
 ///
 /// In TS you'd write (pseudocode):

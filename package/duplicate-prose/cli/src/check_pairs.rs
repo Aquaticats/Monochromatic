@@ -1,7 +1,7 @@
 //! What:
 //!     Turns candidate pairs into shown check pairs:
 //!     keeps pairs whose averaged `rerank-2.5` score reaches the check cut-off or whose texts are equal,
-//!     orders the touched passage first,
+//!     orders the touched place first,
 //!     and hides dismissed pairs and pairs inside a dismissed report group.
 //! Why:
 //!     The check output shows only the deciding score,
@@ -11,7 +11,7 @@
 //! ```ts
 //! // checkPairs.ts
 //! export type ShownPair = { id: string; score: number; touched: number; other: number };
-//! export function passagesOfIndex(index: PassageIndex): ReportPassage[]
+//! export function placesOfIndex(index: PlaceIndex): ReportPlace[]
 //! export function shownPairs(index, pairs, touched, current, dismissals, databaseFile): ShownPair[]
 //! ```
 
@@ -32,7 +32,7 @@ use crate::check_settings::CHECK_SHOW_THRESHOLD;
 ///     `group_identifier` hashes a group's paths and texts into the report's identifier;
 ///     its sibling `group_folder_distance` measures file distance.
 /// Why:
-///     A pair's identifier is made by the same rule as a report group holding those two passages.
+///     A pair's identifier is made by the same rule as a report group holding those two places.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -44,7 +44,7 @@ use crate::report_group_identity::group_identifier;
 ///     `build_groups` joins report scored pairs into groups and orders them;
 ///     its sibling `stored_pairs` finds the report's pairs.
 /// Why:
-///     A dismissed report group hides a check pair whose two passages both stand in that group.
+///     A dismissed report group hides a check pair whose two places both stand in that group.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -53,29 +53,29 @@ use crate::report_group_identity::group_identifier;
 use crate::report_grouping::build_groups;
 /// Import the shared report records.
 /// What:
-///     `ReportPassage` holds one passage and `CurrentPassages` holds the current scan;
+///     `ReportPlace` holds one place and `CurrentPlaces` holds the current scan;
 ///     their siblings are the score and group records.
 /// Why:
 ///     The pair identifier and dismissed group lookup use the report's own records.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ReportPassage } from './reportModel.ts';
-/// import type { CurrentPassages } from './reportPassages.ts';
+/// import type { ReportPlace } from './reportModel.ts';
+/// import type { CurrentPlaces } from './reportPlaces.ts';
 /// ```
-use crate::report_model::ReportPassage;
-/// Import the current passage scan record.
+use crate::report_model::ReportPlace;
+/// Import the current place scan record.
 /// What:
-///     `CurrentPassages` holds the passages as they are now;
-///     its sibling is `ReportPassage`.
+///     `CurrentPlaces` holds the places as they are now;
+///     its sibling is `ReportPlace`.
 /// Why:
-///     The dismissed group lookup uses the same current passage list the report reads.
+///     The dismissed group lookup uses the same current place list the report reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { CurrentPassages } from './reportPassages.ts';
+/// import type { CurrentPlaces } from './reportPlaces.ts';
 /// ```
-use crate::report_passages::CurrentPassages;
+use crate::report_places::CurrentPlaces;
 /// Import the stored report pairs and report cut-off.
 /// What:
 ///     `stored_pairs` reads report groups from stored scores and `REPORT_THRESHOLD` is 0.72;
@@ -117,23 +117,23 @@ use crate::rerank_api::{
     RERANK_INSTRUCTION,
 };
 /// Import the candidate pair,
-/// passage index and equal-text score types.
+/// place index and equal-text score types.
 /// What:
-///     `CandidatePair` names two passage indexes,
-///     `PassageIndex` holds their hashes and paths;
+///     `CandidatePair` names two place indexes,
+///     `PlaceIndex` holds their hashes and paths;
 ///     their sibling is `IDENTICAL_TEXT_SCORE`.
-///     their siblings are the passage positions.
+///     their siblings are the place positions.
 /// Why:
 ///     The removal reads hashes from the index and gives equal texts their score of 1 without a request.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { CandidatePair, PassageIndex } from './scoringIndex.ts';
+/// import type { CandidatePair, PlaceIndex } from './scoringIndex.ts';
 /// import { IDENTICAL_TEXT_SCORE } from './scoringSettings.ts';
 /// ```
 use crate::scoring_index::{
     CandidatePair,
-    PassageIndex,
+    PlaceIndex,
 };
 /// Import the equal-text score.
 /// What:
@@ -190,9 +190,9 @@ use std::path::Path;
 /// What:
 ///     One pair the check shows,
 ///     with its identifier,
-///     score and two passage indexes.
+///     score and two place indexes.
 /// Why:
-///     The formatter needs to print the touched passage first and the other one second.
+///     The formatter needs to print the touched place first and the other one second.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -203,28 +203,28 @@ pub(crate) struct ShownPair {
     pub(crate) id: String,
     /// The averaged `rerank-2.5` score or the equal-text score of 1.
     pub(crate) score: f64,
-    /// Index into the current passage list of the touched passage.
+    /// Index into the current place list of the touched place.
     pub(crate) touched: usize,
-    /// Index into the current passage list of the other passage.
+    /// Index into the current place list of the other place.
     pub(crate) other: usize,
 }
 
 /// What:
-///     Builds report passages from the one passage index a check works on.
+///     Builds report places from the one place index a check works on.
 /// Why:
-///     Pair identifiers and dismissed report groups use the report's passage record and unchanged indices.
+///     Pair identifiers and dismissed report groups use the report's place record and unchanged indices.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function passagesOfIndex(index: PassageIndex): ReportPassage[] {
+/// function placesOfIndex(index: PlaceIndex): ReportPlace[] {
 ///   return index.positions.map((position) => ({ path: index.paths[position.pathId], ... }));
 /// }
 /// ```
-pub(crate) fn passages_of_index(index: &PassageIndex) -> Vec<ReportPassage> {
-    // `Vec::with_capacity` reserves one report passage per listed passage in the same order.
-    let mut passages: Vec<ReportPassage> = Vec::with_capacity(index.positions.len());
+pub(crate) fn places_of_index(index: &PlaceIndex) -> Vec<ReportPlace> {
+    // `Vec::with_capacity` reserves one report place per listed place in the same order.
+    let mut places: Vec<ReportPlace> = Vec::with_capacity(index.positions.len());
     for position in index.positions.iter() {
-        passages.push(ReportPassage {
+        places.push(ReportPlace {
             // `.clone()` copies the path, because the index keeps its own list.
             path: index.paths[position.path_id].clone(),
             start_line: position.start_line,
@@ -233,32 +233,32 @@ pub(crate) fn passages_of_index(index: &PassageIndex) -> Vec<ReportPassage> {
             text_sha256: position.text_sha256,
         });
     }
-    return passages;
+    return places;
 }
 
 /// What:
 ///     Finds the check pairs worth showing and removes dismissed ones.
 /// Why:
-///     Only pairs with a touched passage can reach the list,
+///     Only pairs with a touched place can reach the list,
 ///     equal texts show without a score,
-///     and either a dismissed pair identifier or a dismissed report group holding both passages hides it.
+///     and either a dismissed pair identifier or a dismissed report group holding both places hides it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function shownPairs(index, pairs, touched, current, dismissals, databaseFile): ShownPair[]
 /// ```
 pub(crate) fn shown_pairs(
-    index: &PassageIndex,
+    index: &PlaceIndex,
     pairs: &[CandidatePair],
     touched: &[usize],
-    current: &CurrentPassages,
+    current: &CurrentPlaces,
     dismissals: &[String],
     database_file: &Path,
 ) -> Result<Vec<ShownPair>, String> {
-    // `vec![false; ...]` marks every touched passage position for quick lookup.
+    // `vec![false; ...]` marks every touched place position for quick lookup.
     let mut touched_flags: Vec<bool> = vec![false; index.positions.len()];
-    for passage_index in touched.iter() {
-        touched_flags[*passage_index] = true;
+    for place_index in touched.iter() {
+        touched_flags[*place_index] = true;
     }
     // `open_existing_read_only` reads the scores the run stored without writing.
     let store: Option<VectorStore> = VectorStore::open_existing_read_only(database_file, "check")?;
@@ -276,11 +276,11 @@ pub(crate) fn shown_pairs(
     let mut dismissed_group_members: Vec<HashSet<usize>> = Vec::new();
     if !dismissals.is_empty() {
         let report_found = stored_pairs(current, REPORT_THRESHOLD)?;
-        let groups = build_groups(current.passages.as_slice(), report_found.pairs.as_slice());
+        let groups = build_groups(current.places.as_slice(), report_found.pairs.as_slice());
         for group in groups {
             if dismissed_ids.contains(group.id.as_str()) {
-                // `collect` turns the group's passage list into a membership set.
-                let members: HashSet<usize> = group.passages.into_iter().collect();
+                // `collect` turns the group's place list into a membership set.
+                let members: HashSet<usize> = group.places.into_iter().collect();
                 dismissed_group_members.push(members);
             }
         }
@@ -320,7 +320,7 @@ pub(crate) fn shown_pairs(
         };
         let touched_flag: bool = touched_flags[pair.first];
         let other_flag: bool = touched_flags[pair.second];
-        // A pair with no touched passage must never be shown, though the chosen search prevents it.
+        // A pair with no touched place must never be shown, though the chosen search prevents it.
         if !touched_flag && !other_flag {
             continue;
         }
@@ -330,11 +330,11 @@ pub(crate) fn shown_pairs(
             (pair.second, pair.first)
         };
         let identifier: String =
-            group_identifier(current.passages.as_slice(), &[touched_index, other_index]);
+            group_identifier(current.places.as_slice(), &[touched_index, other_index]);
         if dismissed_ids.contains(identifier.as_str()) {
             continue;
         }
-        // This flag records whether a dismissed report group holds both passages.
+        // This flag records whether a dismissed report group holds both places.
         let mut hidden_by_group: bool = false;
         for members in dismissed_group_members.iter() {
             if members.contains(&touched_index) && members.contains(&other_index) {

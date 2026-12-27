@@ -1,20 +1,20 @@
 //! What:
 //!     Prints the pairs a check of a change shows as plain text or JSON lines.
 //! Why:
-//!     Plain text addresses both passages as `path:line` with the report's text cut,
+//!     Plain text addresses both places as `path:line` with the report's text cut,
 //!     while JSON lines carry their whole texts.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // checkOutput.ts
 //! // writeNoTouched(output, json): void
-//! // writeShownPairs(output, passages, pairs, json): void
+//! // writeShownPairs(output, places, pairs, json): void
 //! ```
 
 /// Import the shown pair record.
 /// What:
 ///     `ShownPair` holds the pair identifier,
-///     score and the two passage indexes;
+///     score and the two place indexes;
 ///     its sibling is the report group record.
 /// Why:
 ///     The formatter reads the pair record the dismissal filter returned.
@@ -38,19 +38,19 @@ use crate::check_pairs::ShownPair;
 use crate::command_output::write_summary_line;
 /// Import the report text cut helper.
 /// What:
-///     `shorten_passage_text` cuts a passage without splitting a character;
+///     `shorten_place_text` cuts a place text without splitting a character;
 ///     its sibling `REPORT_PASSAGE_TEXT_CHARS` is the cut length.
 /// Why:
 ///     The brief says a check cuts text the same way `report` cuts it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { shortenPassageText } from './reportFormat.ts';
+/// import { shortenPlaceText } from './reportFormat.ts';
 /// ```
-use crate::report_format::shorten_passage_text;
-/// Import the passage record.
+use crate::report_format::shorten_place_text;
+/// Import the report place record.
 /// What:
-///     `ReportPassage` holds one passage's path,
+///     `ReportPlace` holds one place's path,
 ///     line,
 ///     text and hash;
 ///     its sibling is the report group.
@@ -60,15 +60,15 @@ use crate::report_format::shorten_passage_text;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ReportPassage } from './reportModel.ts';
+/// import type { ReportPlace } from './reportModel.ts';
 /// ```
-use crate::report_model::ReportPassage;
+use crate::report_model::ReportPlace;
 /// Import the JSON serializer derive.
 /// What:
 ///     `Serialize` is the trait behind the derive that writes struct fields as JSON;
 ///     its sibling `Deserialize` reads JSON back.
 /// Why:
-///     Each JSON line is one compact pair record with its whole passage texts.
+///     Each JSON line is one compact pair record with its whole place texts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -89,34 +89,34 @@ use serde::Serialize;
 use std::io::Write;
 
 /// What:
-///     One passage inside a JSON pair line with its whole text.
+///     One place inside a JSON pair line with its whole text.
 /// Why:
 ///     A program reading JSON lines gets the full text instead of the readable cut.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type JsonPassage = { path: string; line: number; text: string };
+/// type JsonPlace = { path: string; line: number; text: string };
 /// ```
 #[derive(Serialize)]
-struct JsonPassage<'a> {
+struct JsonPlace<'a> {
     /// Repository-relative path of the Markdown file.
     path: &'a str,
-    /// Inclusive 1-based first source line of the passage.
+    /// Inclusive 1-based first source line of the place's first paragraph.
     line: usize,
-    /// The whole passage text with line breaks joined by single spaces.
+    /// The whole place text with its paragraphs joined by line breaks.
     text: &'a str,
 }
 
 /// What:
 ///     One JSON pair line with its identifier,
-///     score and two passages.
+///     score and two places.
 /// Why:
 ///     The pair identifier is what a person copies into the dismissal file,
-///     and the passages stand touched one first.
+///     and the places stand touched one first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PairRecord = { id: string; score: number; passages: JsonPassage[] };
+/// type PairRecord = { id: string; score: number; places: JsonPlace[] };
 /// ```
 #[derive(Serialize)]
 struct PairRecord<'a> {
@@ -124,20 +124,20 @@ struct PairRecord<'a> {
     id: &'a str,
     /// The averaged `rerank-2.5` score or the equal-text score.
     score: f64,
-    /// The touched passage first and the other passage second.
-    passages: Vec<JsonPassage<'a>>,
+    /// The touched place first and the other place second.
+    places: Vec<JsonPlace<'a>>,
 }
 
 /// What:
-///     Prints the one line that says the change touches no passage.
+///     Prints the one line that says the change touches no place.
 /// Why:
 ///     A check with nothing touched ends at once without a key and without reading vectors.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function writeNoTouched(output, json): void {
-///   if (json) output.write('{"touchedPassages":0,"message":"no passage touched by this change; nothing to check"}\n');
-///   else output.write('no passage touched by this change; nothing to check\n');
+///   if (json) output.write('{"touchedPlaces":0,"message":"no place touched by this change; nothing to check"}\n');
+///   else output.write('no place touched by this change; nothing to check\n');
 /// }
 /// ```
 pub(crate) fn write_no_touched<W: Write>(
@@ -148,13 +148,13 @@ pub(crate) fn write_no_touched<W: Write>(
         return write_summary_line(
             output,
             "check",
-            "{\"touchedPassages\":0,\"message\":\"no passage touched by this change; nothing to check\"}",
+            "{\"touchedPlaces\":0,\"message\":\"no place touched by this change; nothing to check\"}",
         );
     }
     return write_summary_line(
         output,
         "check",
-        "no passage touched by this change; nothing to check",
+        "no place touched by this change; nothing to check",
     );
 }
 
@@ -166,13 +166,13 @@ pub(crate) fn write_no_touched<W: Write>(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CheckedRecord = { touchedPassages: number; pairs: number; usDollars: number };
+/// type CheckedRecord = { touchedPlaces: number; pairs: number; usDollars: number };
 /// ```
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct CheckedRecord {
-    /// How many passages the change touches.
-    touched_passages: usize,
+    /// How many places the change touches.
+    touched_places: usize,
     /// How many pairs follow.
     pairs: usize,
     /// The list price of this run's requests.
@@ -180,7 +180,7 @@ struct CheckedRecord {
 }
 
 /// What:
-///     Prints how many passages were checked,
+///     Prints how many places were checked,
 ///     how many pairs were found and what the run cost.
 /// Why:
 ///     Without this line a check that finds nothing would print nothing,
@@ -192,14 +192,14 @@ struct CheckedRecord {
 /// ```
 pub(crate) fn write_checked<W: Write>(
     output: &mut W,
-    touched_passages: usize,
+    touched_places: usize,
     pairs: usize,
     us_dollars: f64,
     json: bool,
 ) -> Result<(), String> {
     if json {
         let record: CheckedRecord = CheckedRecord {
-            touched_passages,
+            touched_places,
             pairs,
             us_dollars,
         };
@@ -214,7 +214,7 @@ pub(crate) fn write_checked<W: Write>(
         output,
         "check",
         format!(
-            "touched passages: {touched_passages}, pairs: {pairs}, US dollars spent: {us_dollars:.8}"
+            "touched places: {touched_places}, pairs: {pairs}, US dollars spent: {us_dollars:.8}"
         )
         .as_str(),
     );
@@ -223,30 +223,30 @@ pub(crate) fn write_checked<W: Write>(
 /// What:
 ///     Prints every shown pair in score order as plain text or JSON lines.
 /// Why:
-///     Both forms list the touched passage first and print a pair that has two touched passages once.
+///     Both forms list the touched place first and print a pair that has two touched places once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function writeShownPairs(output, passages, pairs, json): void
+/// function writeShownPairs(output, places, pairs, json): void
 /// ```
 pub(crate) fn write_shown_pairs<W: Write>(
     output: &mut W,
-    passages: &[ReportPassage],
+    places: &[ReportPlace],
     pairs: &[ShownPair],
     json: bool,
 ) -> Result<(), String> {
     if json {
         for pair in pairs.iter() {
-            let touched: &ReportPassage = &passages[pair.touched];
-            let other: &ReportPassage = &passages[pair.other];
-            // `vec![...]` keeps the touched passage first in the JSON array.
-            let json_passages: Vec<JsonPassage<'_>> = vec![
-                JsonPassage {
+            let touched: &ReportPlace = &places[pair.touched];
+            let other: &ReportPlace = &places[pair.other];
+            // `vec![...]` keeps the touched place first in the JSON array.
+            let json_places: Vec<JsonPlace<'_>> = vec![
+                JsonPlace {
                     path: touched.path.as_str(),
                     line: touched.start_line,
                     text: touched.text.as_str(),
                 },
-                JsonPassage {
+                JsonPlace {
                     path: other.path.as_str(),
                     line: other.start_line,
                     text: other.text.as_str(),
@@ -255,7 +255,7 @@ pub(crate) fn write_shown_pairs<W: Write>(
             let record: PairRecord<'_> = PairRecord {
                 id: pair.id.as_str(),
                 score: pair.score,
-                passages: json_passages,
+                places: json_places,
             };
             // `serde_json::to_string` writes one compact JSON object with no line break.
             let line: String = serde_json::to_string(&record).map_err(|error| {
@@ -271,11 +271,11 @@ pub(crate) fn write_shown_pairs<W: Write>(
     for pair in pairs.iter() {
         let heading: String = format!("pair {} score {:.4}", pair.id, pair.score);
         write_summary_line(output, "check", heading.as_str())?;
-        // `[pair.touched, pair.other]` keeps the touched passage first in the plain output.
-        for passage_index in [pair.touched, pair.other] {
-            let passage: &ReportPassage = &passages[passage_index];
-            let shown: String = shorten_passage_text(passage.text.as_str());
-            let line: String = format!("  {}:{}: {shown}", passage.path, passage.start_line);
+        // `[pair.touched, pair.other]` keeps the touched place first in the plain output.
+        for place_index in [pair.touched, pair.other] {
+            let place: &ReportPlace = &places[place_index];
+            let shown: String = shorten_place_text(place.text.as_str());
+            let line: String = format!("  {}:{}: {shown}", place.path, place.start_line);
             write_summary_line(output, "check", line.as_str())?;
         }
     }

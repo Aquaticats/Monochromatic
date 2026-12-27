@@ -1456,7 +1456,7 @@ fn the_same_file_and_a_forbidden_pair_are_left_out() {
     let fixture: Fixture = fixture_with(
         "forbidden-pairs",
         &[
-            ("a.md", &format!("{a1}\n\n{a2}\n")),
+            ("a.md", &format!("# One\n\n{a1}\n\n# Two\n\n{a2}\n")),
             ("b.md", &format!("{b1}\n")),
             ("c.md", &format!("{c1}\n")),
         ],
@@ -1488,8 +1488,8 @@ fn the_same_file_and_a_forbidden_pair_are_left_out() {
         ("c", c1.as_str(), "c.md"),
     ];
     let file_of = |text: &str| -> &str {
-        for (_, passage, file) in labels.iter() {
-            if *passage == text {
+        for (_, place, file) in labels.iter() {
+            if *place == text {
                 return file;
             }
         }

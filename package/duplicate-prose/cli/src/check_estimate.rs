@@ -1,6 +1,6 @@
 //! What:
 //!     Prints what a check of a change would embed and score,
-//!     with the touched passage count,
+//!     with the touched place count,
 //!     the missing texts and the pairs still without answers,
 //!     without reading a key or writing anything.
 //! Why:
@@ -74,9 +74,9 @@ use crate::rerank_api::{
     RERANK_INSTRUCTION,
     RERANK_LITE_MODEL,
 };
-/// Import the steps from the listed passages to candidate pairs.
+/// Import the steps from the listed places to candidate pairs.
 /// What:
-///     `build_passage_index` loads the stored vectors
+///     `build_place_index` loads the stored vectors
 ///     and `leave_out_tracking` shortens the list while keeping the touched indexes;
 ///     their siblings are the search and real scoring steps.
 /// Why:
@@ -84,13 +84,13 @@ use crate::rerank_api::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { computeCandidatePairsForPassages } from './scoring_candidates.ts';
+/// import { computeCandidatePairsForPlaces } from './scoring_candidates.ts';
 /// ```
-use crate::scoring_candidates::compute_candidate_pairs_for_passages;
+use crate::scoring_candidates::compute_candidate_pairs_for_places;
 /// Import the scoring index steps.
 /// What:
-///     `ListedPassages` holds the one passage list,
-///     `build_passage_index` loads stored vectors,
+///     `ListedPlaces` holds the one place list,
+///     `build_place_index` loads stored vectors,
 ///     and `leave_out_tracking` shortens the list while keeping touched indexes;
 ///     their siblings are the request planners.
 /// Why:
@@ -98,11 +98,11 @@ use crate::scoring_candidates::compute_candidate_pairs_for_passages;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { buildPassageIndex, leaveOutTracking, type ListedPassages } from './scoring_index.ts';
+/// import { buildPlaceIndex, leaveOutTracking, type ListedPlaces } from './scoring_index.ts';
 /// ```
 use crate::scoring_index::{
-    ListedPassages,
-    build_passage_index,
+    ListedPlaces,
+    build_place_index,
     leave_out_tracking,
 };
 /// Import the request planners and token sum.
@@ -192,7 +192,7 @@ use std::io::Write;
 use std::path::Path;
 
 /// What:
-///     Prints the touched passage count,
+///     Prints the touched place count,
 ///     the missing texts and their cost,
 ///     and the candidate pair count with both models' upper costs.
 /// Why:
@@ -205,7 +205,7 @@ use std::path::Path;
 /// ```
 pub(crate) fn write_check_estimate<W: Write>(
     output: &mut W,
-    listed: ListedPassages,
+    listed: ListedPlaces,
     touched: &[usize],
     missing: &[MissingText],
     database_file: &Path,
@@ -216,12 +216,12 @@ pub(crate) fn write_check_estimate<W: Write>(
     write_summary_line(
         output,
         "check",
-        format!("touched passages: {}", touched.len()).as_str(),
+        format!("touched places: {}", touched.len()).as_str(),
     )?;
     // `write_missing_estimate` prints the count, tokens and dollars of texts without a vector.
     write_missing_estimate(output, missing, "check")?;
-    // The paired values keep the shorter passage list and the map from old indexes to new ones.
-    let comparable: ListedPassages;
+    // The paired values keep the shorter place list and the map from old indexes to new ones.
+    let comparable: ListedPlaces;
     let touched_kept: Vec<usize>;
     if missing.is_empty() {
         comparable = listed;
@@ -233,9 +233,9 @@ pub(crate) fn write_check_estimate<W: Write>(
             "check",
             "pairs of texts without a vector are not counted, because their neighbours are unknown",
         )?;
-        let shortened: (ListedPassages, Vec<usize>) = leave_out_tracking(listed, missing);
+        let shortened: (ListedPlaces, Vec<usize>) = leave_out_tracking(listed, missing);
         comparable = shortened.0;
-        // `Vec::new()` collects the touched passages that still have a vector.
+        // `Vec::new()` collects the touched places that still have a vector.
         let mut kept_touched: Vec<usize> = Vec::new();
         let mapping: &Vec<usize> = &shortened.1;
         for old_index in touched.iter() {
@@ -246,8 +246,8 @@ pub(crate) fn write_check_estimate<W: Write>(
         }
         touched_kept = kept_touched;
     }
-    let index = build_passage_index(comparable, "check")?;
-    let pairs = compute_candidate_pairs_for_passages(&index, touched_kept.as_slice(), threads)?;
+    let index = build_place_index(comparable, "check")?;
+    let pairs = compute_candidate_pairs_for_places(&index, touched_kept.as_slice(), threads)?;
     // `usize` counts equal-text pairs, which need no request.
     let mut identical_pairs: usize = 0;
     for pair in pairs.iter() {

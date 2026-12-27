@@ -35,21 +35,21 @@ use crate::rerank_api::{
 /// import { StoredScore } from './rerank_store.ts';
 /// ```
 use crate::rerank_store::StoredScore;
-/// Import the passage index and candidate pair types.
+/// Import the place index and candidate pair types.
 /// What:
-///     `CandidatePair` names two passage indexes,
-///     and `PassageIndex` supplies hashes and positions;
-///     their sibling `PassagePosition` holds one passage's facts.
+///     `CandidatePair` names two place indexes,
+///     and `PlaceIndex` supplies hashes and positions;
+///     their sibling `PlacePosition` holds one place's facts.
 /// Why:
 ///     Planning instructed directions reads candidate pairs from the index.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { CandidatePair, PassageIndex } from './scoring_index.ts';
+/// import type { CandidatePair, PlaceIndex } from './scoring_index.ts';
 /// ```
 use crate::scoring_index::{
     CandidatePair,
-    PassageIndex,
+    PlaceIndex,
 };
 /// Import the instructed direction planner.
 /// What:
@@ -133,7 +133,7 @@ pub(crate) fn price_description(price: &ModelPrice) -> String {
 /// What:
 ///     Builds the free score rows of every equal-text pair's hash.
 /// Why:
-///     Two passages with the same text in different files get score 1 without a request,
+///     Two places with the same text in different files get score 1 without a request,
 ///     and both model averages are kept in the file.
 ///
 /// In TS you'd write (pseudocode):
@@ -176,7 +176,7 @@ pub(crate) fn identical_text_scores(hashes: &HashSet<[u8; 32]>) -> Vec<StoredSco
 /// ```
 pub(crate) fn plan_instructed_reading(
     database_file: &std::path::Path,
-    index: &PassageIndex,
+    index: &PlaceIndex,
     pairs: &[CandidatePair],
     threshold: f64,
     command: &'static str,

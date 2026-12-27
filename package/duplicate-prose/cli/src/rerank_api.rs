@@ -109,8 +109,8 @@ pub const VOYAGE_RERANK_ENDPOINT_ENV: &str = "DUPLICATE_PROSE_VOYAGE_RERANK_ENDP
 /// What:
 ///     The instruction the accepted plan puts in front of the query for `rerank-2.5`.
 /// Why:
-///     The plan fixes this exact text so the second model prefers two passages that say the same idea
-///     and refuses passages that only share a topic;
+///     The plan fixes this exact text so the second model prefers two places that say the same idea
+///     and refuses places that only share a topic;
 ///     the stored score keys include it.
 ///
 /// In TS you'd write (pseudocode):
@@ -176,9 +176,9 @@ pub const MAX_RERANK_QUERY_TOKENS: usize = 8_000;
 struct RerankRequest<'a> {
     /// The reranker model name.
     model: &'static str,
-    /// The one passage (with any instruction in front) every document is scored against.
+    /// The one place (with any instruction in front) every document is scored against.
     query: &'a str,
-    /// The passages compared with the query,
+    /// The places compared with the query,
     /// in the order the answer's indexes refer to.
     documents: &'a [&'a str],
     /// False asks Voyage to refuse an over-long input rather than silently cut it.

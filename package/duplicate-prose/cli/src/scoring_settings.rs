@@ -1,6 +1,7 @@
 //! What:
 //!     The named settings of the `score` command:
-//!     how many neighbours each passage takes,
+//!     how many neighbours each place takes,
+//!     the lowest similarity a candidate pair needs,
 //!     how many search threads and request workers run,
 //!     the threshold for the second reranker,
 //!     the equal-text score,
@@ -12,7 +13,8 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // scoringSettings.ts
-//! export const NEAREST_NEIGHBOURS_PER_PASSAGE = 5;
+//! export const NEAREST_NEIGHBOURS_PER_PLACE = 10;
+//! export const MINIMUM_CANDIDATE_SIMILARITY = 0.5;
 //! export const DEFAULT_SEARCH_THREADS = 4;
 //! export const SECOND_MODEL_THRESHOLD = 0.65;
 //! ```
@@ -31,16 +33,30 @@
 use std::time::Duration;
 
 /// What:
-///     How many nearest neighbours each passage compares with.
+///     How many nearest neighbours each place compares with.
 /// Why:
-///     The accepted plan's "Proposed first version" step 3 takes each passage's five nearest neighbours,
-///     and the plan's "Voyage's rerankers" section measured the searches with ten then five neighbours.
+///     Step 2 of "The method for places",
+///     in `doc/planning/finding-prose-that-says-the-same-thing-twice.md`,
+///     takes each place's ten nearest places in other files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const NEAREST_NEIGHBOURS_PER_PASSAGE = 5;
+/// const NEAREST_NEIGHBOURS_PER_PLACE = 10;
 /// ```
-pub const NEAREST_NEIGHBOURS_PER_PASSAGE: usize = 5;
+pub const NEAREST_NEIGHBOURS_PER_PLACE: usize = 10;
+
+/// What:
+///     The lowest cosine similarity a neighbour needs to become a candidate pair.
+/// Why:
+///     Step 2 of "The method for places",
+///     in `doc/planning/finding-prose-that-says-the-same-thing-twice.md`,
+///     keeps the ten nearest places in other files only with a similarity of 0.5 or more.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MINIMUM_CANDIDATE_SIMILARITY = 0.5;
+/// ```
+pub const MINIMUM_CANDIDATE_SIMILARITY: f32 = 0.5;
 
 /// What:
 ///     How many worker threads the neighbour search uses unless `--threads` is given.
@@ -72,7 +88,7 @@ pub const DEFAULT_SEARCH_THREADS: usize = 4;
 pub const SECOND_MODEL_THRESHOLD: f64 = 0.65;
 
 /// What:
-///     The score of two passages with the same text in different files.
+///     The score of two places with the same text in different files.
 /// Why:
 ///     The brief fixes a score of 1 for equal texts without asking Voyage.
 ///

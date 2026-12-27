@@ -30,7 +30,7 @@ use rusqlite::params;
 ///     `HashSet` keeps unique values with no order;
 ///     its siblings `BTreeSet` keeps sorted order and `Vec` keeps duplicates.
 /// Why:
-///     The embedding scan asks whether a passage's hash already has a stored vector and needs no order.
+///     The embedding scan asks whether a place's hash already has a stored vector and needs no order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -80,7 +80,7 @@ impl VectorStore {
     /// What:
     ///     Reads every text hash stored for one model.
     /// Why:
-    ///     The scan checks each passage's hash against this set so a stored text is never sent again.
+    ///     The scan checks each place's hash against this set so a stored text is never sent again.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

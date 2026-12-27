@@ -1,18 +1,18 @@
 //! What:
-//!     Scans the passages as they are now.
+//!     Scans the places as they are now.
 //! Why:
-//!     The report covers the current passages,
+//!     The report covers the current places,
 //!     and one scan gives every step of it the same list.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // reportPassages.ts
-//! // scanCurrentPassages(): CurrentPassages
+//! // reportPlaces.ts
+//! // scanCurrentPlaces(): CurrentPlaces
 //! ```
 
 /// Import the hash helper.
 /// What:
-///     `hash_of_text` computes the 32-byte SHA-256 of a passage text;
+///     `hash_of_text` computes the 32-byte SHA-256 of a place text;
 ///     its sibling `hash_and_estimate` is test-only.
 /// Why:
 ///     The report keys vectors and scores by the same hash the earlier steps stored.
@@ -22,22 +22,22 @@
 /// import { hashOfText } from './embeddings.ts';
 /// ```
 use crate::embeddings::hash_of_text;
-/// Import the listing scan and passage record.
+/// Import the listing scan and place record.
 /// What:
-///     `scan_passages` visits every listed passage and returns the root and checked never-compared pairs;
-///     `Passage` carries text and line numbers.
+///     `scan_places` visits every listed place and returns the root and checked never-compared pairs;
+///     `Place` carries text and line numbers.
 /// Why:
-///     The report must cover exactly the passages that `passages`,
+///     The report must cover exactly the places that `places`,
 ///     `embed` and `score` see.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { scanPassages, type Passage } from './listing.ts';
+/// import { scanPlaces, type Place } from './listing.ts';
 /// ```
-use crate::listing::scan_passages;
-/// Import the shared passage record.
+use crate::listing::scan_places;
+/// Import the shared report place record.
 /// What:
-///     `ReportPassage` holds one current passage's path,
+///     `ReportPlace` holds one current place's path,
 ///     line,
 ///     text and text hash;
 ///     its sibling `ScoredPair` holds a scored pair.
@@ -46,9 +46,9 @@ use crate::listing::scan_passages;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ReportPassage } from './report_model.ts';
+/// import type { ReportPlace } from './reportModel.ts';
 /// ```
-use crate::report_model::ReportPassage;
+use crate::report_model::ReportPlace;
 /// Import the checkout-root lookup.
 /// What:
 ///     `repository_root` finds the checkout root from the folder the command runs in;
@@ -75,27 +75,27 @@ use crate::tracked_files::repository_root;
 use std::path::PathBuf;
 
 /// What:
-///     Everything one report run needs from the passage scan.
+///     Everything one report run needs from the place scan.
 /// Why:
-///     Later steps need the passages,
+///     Later steps need the places,
 ///     the root for the dismissal file
 ///     and the checked never-compared pairs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CurrentPassages = { root: string; neverComparedPairs: [string,string][]; passages: ReportPassage[] };
+/// type CurrentPlaces = { root: string; neverComparedPairs: [string,string][]; places: ReportPlace[] };
 /// ```
-pub(crate) struct CurrentPassages {
-    /// The checkout root the passages were read from.
+pub(crate) struct CurrentPlaces {
+    /// The checkout root the places were read from.
     pub(crate) root: PathBuf,
     /// The checked pairs of files that are never compared with each other.
     pub(crate) never_compared_pairs: Vec<[String; 2]>,
-    /// One entry per listed passage in listing order.
-    pub(crate) passages: Vec<ReportPassage>,
+    /// One entry per listed place in listing order.
+    pub(crate) places: Vec<ReportPlace>,
 }
 
 /// What:
-///     Scans every listed passage and keeps its path,
+///     Scans every listed place and keeps its path,
 ///     first line,
 ///     text and text hash.
 /// Why:
@@ -104,28 +104,32 @@ pub(crate) struct CurrentPassages {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function scanCurrentPassages(): CurrentPassages // throws with the scan's message
+/// function scanCurrentPlaces(): CurrentPlaces // throws with the scan's message
 /// ```
-pub(crate) fn scan_current_passages() -> Result<CurrentPassages, String> {
-    // `Vec::new()` collects one report passage per listed passage in scanning order.
-    let mut passages: Vec<ReportPassage> = Vec::new();
+pub(crate) fn scan_current_places() -> Result<CurrentPlaces, String> {
+    // `Vec::new()` collects one report place per listed place in scanning order.
+    let mut places: Vec<ReportPlace> = Vec::new();
     // `repository_root` finds the checkout root for the dismissal file and database path.
     let root: PathBuf = repository_root()?;
-    // The scan checks settings and hands each current passage to the visitor.
-    let environment = scan_passages(
-        |path: &str, passage: &crate::passages::Passage| -> Result<(), String> {
-            passages.push(ReportPassage {
+    // The scan checks settings and hands each current place to the visitor.
+    let environment = scan_places(
+        |path: &str, place: &crate::places::Place| -> Result<(), String> {
+            places.push(ReportPlace {
                 path: path.to_string(),
-                start_line: passage.start_line,
-                text: passage.text.clone(),
-                text_sha256: hash_of_text(passage.text.as_str()),
+                start_line: place
+                    .paragraph_first_lines
+                    .first()
+                    .copied()
+                    .unwrap_or(place.heading_line),
+                text: place.text.clone(),
+                text_sha256: hash_of_text(place.text.as_str()),
             });
             return Ok(());
         },
     )?;
-    return Ok(CurrentPassages {
+    return Ok(CurrentPlaces {
         root,
         never_compared_pairs: environment.never_compared_pairs,
-        passages,
+        places,
     });
 }

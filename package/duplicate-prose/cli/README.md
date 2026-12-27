@@ -7,7 +7,7 @@ It compares meaning,
 not letters:
 [Voyage AI](https://www.voyageai.com/),
 a paid service,
-turns each paragraph into numbers and scores the paragraphs that come close to each other.
+turns each place into numbers and scores the places that come close to each other.
 It only reports.
 It never changes a document and never blocks a commit.
 
@@ -17,7 +17,7 @@ in no registry.
 
 ## What it does
 
-`duplicate-prose score` compares every paragraph with the rest of the repository and keeps the answers,
+`duplicate-prose score` compares every place with the rest of the repository and keeps the answers,
 and `duplicate-prose report` shows what is said twice:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/duplicate-prose/cli/asset/readme/find-repeats.cast">
@@ -91,7 +91,7 @@ In the last two recordings `duplicate-prose score` ran before the first prompt.
   with glibc 2.39 or newer.
 
 **Your prose leaves the computer.**
-Every paragraph of at least 40 words is sent to Voyage,
+Every place of at least 40 words is sent to Voyage,
 with `<address>` in place of each mail address.
 Nothing else is taken out,
 so leave out files with secrets through `excludedPatterns`.
@@ -138,7 +138,7 @@ start the program with `secret run -- duplicate-prose score`.
 
 Measured on this repository on 2026-12-26:
 
-- The first full run read about 95000 paragraphs,
+- The first full run read about 95000 places,
   took 19 minutes,
   used 219 MB of memory and cost about 6 US dollars at Voyage's list price.
 - A `check` of a morning's 233 commits took 11 seconds and cost less than 2 cents.
@@ -152,54 +152,59 @@ How the models and cut-offs were chosen is in
 
 ## Its commands
 
-- `duplicate-prose passages` prints every paragraph of at least 40 words as one JSON line.
-- `duplicate-prose embed` stores a Voyage vector for each paragraph in one SQLite file.
+- `duplicate-prose places` prints every place as one JSON line.
+- `duplicate-prose embed` stores a Voyage vector for each place text in one SQLite file.
 - `duplicate-prose score` does that too,
-  then scores the five nearest neighbours of each paragraph with `rerank-3-lite`,
+  then scores the ten nearest places in other files with similarity 0.5 or more with `rerank-3-lite`,
   and pairs from 0.65 up again with `rerank-2.5` and an instruction.
-- `duplicate-prose check` does the same for the paragraphs a change touches and shows them.
+- `duplicate-prose check` does the same for the places a change touches and shows them.
 - `duplicate-prose report` prints the groups whose stored `rerank-2.5` average says they state the same idea.
 
 `--estimate` works with `embed`,
 `score` and `check`.
 It prints how many texts or pairs have no answer yet,
 an estimated token count (one token per four Unicode characters,
-at least one per text)
-and the price from the model's table.
+at least one per text) and the price from the model's table.
 For `rerank-2.5` it is the upper bound,
 as if every pair reached the threshold.
 The end of a real run prints the tokens and US dollars that run spent.
 
-## Passages
+## Places
 
-Each `passages` output line is one JSON object:
+Each `places` output line is one JSON object:
 
 ```json
-{"path":"AGENTS.md","startLine":1,"endLine":2,"text":"..."}
+{"path":"AGENTS.md","headingLine":1,"titles":"Outer > Inner","number":0,"words":44,"paragraphFirstLines":[3,5],"text":"..."}
 ```
 
 - `path` is the tracked file's path relative to the repository root.
-- `startLine` and `endLine` are inclusive 1-based source line numbers.
-- `text` joins the passage's source line breaks with single spaces and collapses every whitespace run to one space.
+- `headingLine` is the 1-based line of the place's heading,
+  or 0 for text above the first heading.
+- `titles` is the heading titles from the outermost down to the place's heading,
+  joined by ` > `,
+  or `(top)` above the first heading.
+- `number` is the zero-based number of the place below its heading.
+- `words` is the place's word count.
+- `paragraphFirstLines` are the 1-based first source lines of the paragraphs that make up the place.
+- `text` joins the place's paragraphs with line breaks;
+  each paragraph's source line breaks are joined with single spaces and whitespace runs collapse to one space.
   `<address>` stands where the source has a mail address,
   so no address is sent to Voyage.
 
-A passage is one paragraph,
-inside a list item or not.
-In an item without blank lines (a tight list) each stretch of text between blocks is one passage,
-so text before a code block and text after it are two.
-A nested list item is a passage of its own.
+A place is the text below one heading,
+made of paragraphs of at least 12 words,
+cut before it passes 400 words,
+and left out under 40 words
+(`MINIMUM_PLACE_PARAGRAPH_WORDS` and `PLACE_CUTOFF_WORDS` in `src/places.rs`,
+and `MINIMUM_PASSAGE_WORDS` in `src/passages.rs`).
 Headings,
 fenced and indented code,
 HTML comments,
-front matter and link definitions are not passages.
-Passages under 40 words are dropped,
-because short ones are mostly labels and standard answers;
-the count is the named setting `MINIMUM_PASSAGE_WORDS` in `src/passages.rs`.
+front matter and link definitions are not places.
 
 Only Git-tracked `.md` and `.mdx` files are read,
 and tracked symbolic links are left out.
-Files are read one at a time and each passage prints as soon as it is found.
+Files are read one at a time and each place prints as soon as it is found.
 A tracked file deleted from the working tree is skipped with one line on standard error;
 a file that exists but cannot be read or is not UTF-8 stops the command.
 A file counts as generated when `file-enforcer outputs` prints a line with `"type":"outputs"`,
@@ -235,7 +240,7 @@ It holds two arrays and each entry carries a comment with its reason:
 The commands read and check this file:
 a malformed settings file,
 an invalid pattern or a pair naming a path that is not a tracked Markdown file
-stops the run before any passage is printed,
+stops the run before any place is printed,
 embedded or scored.
 
 ## Vector database
@@ -260,7 +265,7 @@ The schema carries `PRAGMA user_version = 3` and has these tables:
 - `vectors(id, model, text_sha256, vector)` with `UNIQUE (model, text_sha256)`,
   an ordinary rowid table:
   one row per embedded text,
-  where `text_sha256` is the 32-byte SHA-256 of the passage text and `vector` is a 1024-byte blob.
+  where `text_sha256` is the 32-byte SHA-256 of the place text and `vector` is a 1024-byte blob.
   Each number is divided by the vector's largest absolute number,
   multiplied by 127 and rounded half away from zero by
   `monochromatic-nearest-vectors`'s `Vectors::add_f32` and `bytes_of`,
@@ -322,12 +327,12 @@ worth a fraction of a cent.
 `embed` still commits each answer before sending the next request.
 
 A text is sent for embedding only when its model and SHA-256 have no stored vector,
-and two passages with the same text send one text.
-Passages are read one at a time and only one answer's vectors are held in memory.
+and two places with the same text send one text.
+Places are read one at a time and only one answer's vectors are held in memory.
 
 ## Score
 
-`duplicate-prose score` reads every listed passage and rebuilds
+`duplicate-prose score` reads every listed place and rebuilds
 `monochromatic-nearest-vectors`'s byte collection from the stored `voyage-4-large` vectors.
 Vectors are held as bytes,
 and the texts stay in memory from the moment they are listed,
@@ -341,18 +346,18 @@ The command reads the files once,
 at its start,
 and embeds and compares that one list.
 
-Each passage takes its five nearest neighbours
-(`NEAREST_NEIGHBOURS_PER_PASSAGE` in `src/scoring_settings.rs`,
-from the accepted plan).
+Each place takes its ten nearest places in other files with a similarity of 0.5 or more
+(`NEAREST_NEIGHBOURS_PER_PLACE` and `MINIMUM_CANDIDATE_SIMILARITY` in `src/scoring_settings.rs`,
+from "The method for places").
 The search uses four threads by default
 (`DEFAULT_SEARCH_THREADS`,
 from the plan);
 `--threads` changes it.
-A passage is never compared with another passage of the same file,
-nor with a passage of a file that `neverComparedPairs` pairs with its own.
+A place is never compared with another place of the same file,
+nor with a place of a file that `neverComparedPairs` pairs with its own.
 Both directions of a neighbour answer are deduplicated into one unordered pair.
 
-Two passages with the same text in different files are a pair without asking Voyage:
+Two places with the same text in different files are a pair without asking Voyage:
 their score is 1 (`IDENTICAL_TEXT_SCORE`),
 stored for both model rows with no request and no cost row.
 
@@ -360,17 +365,16 @@ Every other pair is sent to `rerank-3-lite` in both directions and averaged:
 
 - Endpoint:
   `https://api.voyageai.com/v1/rerank`.
-- One passage is `query` and the passages compared with it are `documents`.
+- One place is `query` and the places compared with it are `documents`.
 - `truncation` is `false`,
-  except for a passage longer than the 8000 tokens Voyage's rerankers read of a query:
+  except for a place longer than the 8000 tokens Voyage's rerankers read of a query:
   that one is asked with `true`,
   and its first part decides.
 - Each passed direction is a stored score under `rerank-3-lite` and the empty instruction.
 
 A pair whose average is 0.65 or more
 (`SECOND_MODEL_THRESHOLD`,
-from the plan)
-is scored again by `rerank-2.5` in both directions and averaged,
+from the plan) is scored again by `rerank-2.5` in both directions and averaged,
 with this text in front of the query:
 
 ```text
@@ -396,31 +400,30 @@ so one lost connection does not end a run with thousands of requests.
 
 ## Check
 
-`duplicate-prose check` shows which passages a change touches say what another file already says.
-The change runs from the merge base of `HEAD` and a base revision
-to the files as they are now,
+`duplicate-prose check` shows which places a change touches say what another file already says.
+The change runs from the merge base of `HEAD` and a base revision to the files as they are now,
 uncommitted edits included.
 `--base <revision>` names the base and `main` is the default
 (`CHECK_DEFAULT_BASE` in `src/check_settings.rs`).
 The check only reports and exits with success however many pairs it shows,
 so no hook blocks a commit.
 
-A passage is touched when the same file at the merge base holds no passage with the same text.
+A place is touched when any paragraph in it has no paragraph with the same text in the same file at the merge base.
 A renamed file is compared with its old path,
 so a rename alone touches nothing.
-A passage that only moved within its file is not touched,
-while a passage copied from another file is touched.
+A place whose paragraphs only moved within its file is not touched,
+while a place copied from another file is touched.
 The files are read once at the start and the whole run works on that one list.
-A change that touches no passage ends at once with one line saying so,
+A change that touches no place ends at once with one line saying so,
 without a key and without reading vectors.
 
 One command does everything a check needs.
 It embeds the texts without a vector through the same store as `embed`,
-takes the five nearest neighbours of the touched passages only
-(`NEAREST_NEIGHBOURS_PER_PASSAGE` in `src/scoring_settings.rs`),
+takes the ten nearest neighbours of the touched places only
+(`NEAREST_NEIGHBOURS_PER_PLACE` and `MINIMUM_CANDIDATE_SIMILARITY` in `src/scoring_settings.rs`),
 and scores those pairs with both models through the same store as `score`,
 with each request's cost row.
-It never scores a pair without a touched passage,
+It never scores a pair without a touched place,
 and a stored vector or score is never asked again.
 
 `rerank-2.5` reads the pairs `rerank-3-lite` gives 0.55 or more
@@ -431,26 +434,26 @@ A pair is shown when the averaged `rerank-2.5` score is 0.62 or more
 (`CHECK_SHOW_THRESHOLD` in `src/check_settings.rs`,
 from the plan's "Which score decides" section),
 or when both texts are equal.
-The first line says how many passages the change touches,
+The first line says how many places the change touches,
 how many pairs were found and what the run cost,
 so a check that finds nothing still says so.
 Pairs follow,
 highest score first.
-Each pair carries a short identifier made as the identifier of a report group with those two passages,
+Each pair carries a short identifier made as the identifier of a report group with those two places,
 the score,
-and both passages as `path:line` with the text cut as `report` cuts it,
-the touched passage first.
-A pair whose two passages are both touched stands there once.
+and both places as `path:line` with the text cut as `report` cuts it,
+the touched place first.
+A pair whose two places are both touched stands there once.
 `--json` prints the first line and each pair as one JSON line,
-the pairs with the whole passage texts.
+the pairs with the whole place texts.
 
 Dismissals live in the same `duplicate-prose.ignore.txt` as the report's.
 A pair is hidden when its identifier is dismissed,
-and also when a dismissed report group holds both of its passages.
+and also when a dismissed report group holds both of its places.
 `report` does not name a dismissal as unmatched when the identifier belongs to a pair `check` would show,
 even when the report's own cut-off does not show that pair.
 
-With `--estimate` the command prints how many passages are touched,
+With `--estimate` the command prints how many places are touched,
 how many texts have no vector and what they would cost at most,
 and how many pairs have no answer yet and what they would cost at most,
 without a key and without writing anything.
@@ -458,8 +461,8 @@ without a key and without writing anything.
 
 ## Report
 
-`duplicate-prose report` prints groups of passages that say the same thing.
-It lists the passages as they are now and looks their texts up in the stored scores,
+`duplicate-prose report` prints groups of places that say the same thing.
+It lists the places as they are now and looks their texts up in the stored scores,
 so it needs no key,
 asks Voyage nothing and searches nothing again.
 What `duplicate-prose score` has not compared yet is counted in the second line,
@@ -472,11 +475,11 @@ A pair is reported from `0.72` up
 (`REPORT_THRESHOLD` in `src/report_settings.rs`,
 from the plan's "Which score decides" section);
 `--from` changes it for one run.
-Two passages with the same text in different files are reported with score `1` without asking Voyage.
-A passage joins a group only when its pairs with at least half of the passages already in the group are reported ones,
-so a chain of neighbouring pairs cannot chain unrelated passages into one group.
-A pair whose passages do not come into one group this way gets a group of its own,
-so a passage can stand in several groups and no pair is lost.
+Two places with the same text in different files are reported with score `1` without asking Voyage.
+A place joins a group only when its pairs with at least half of the places already in the group are reported ones,
+so a chain of neighbouring pairs cannot chain unrelated places into one group.
+A pair whose places do not come into one group this way gets a group of its own,
+so a place can stand in several groups and no pair is lost.
 A group keeps its highest pair score.
 Groups are ordered by their highest score plus a small bonus per folder step
 (`FOLDER_DISTANCE_BONUS` in `src/report_settings.rs`),
@@ -504,28 +507,28 @@ A dismissal without a reason is an error,
 because a bare identifier tells the next reader nothing.
 The identifier is twelve hexadecimal digits hashed from the group's paths and texts
 (`GROUP_ID_HEX_DIGITS` in `src/report_settings.rs`);
-moving a passage within its file keeps it dismissed,
+moving a place within its file keeps it dismissed,
 while changing its text or path brings the group back.
 Dismissed identifiers that match no group any more are named so the file can be cleaned.
 
 Optional path arguments,
 a file or a folder or several of either,
-limit the report to groups with a passage in one of those paths.
+limit the report to groups with a place in one of those paths.
 A path outside the checkout or missing stops the run with an error naming it.
 
 For people the report prints a first line with the group,
-passage and file counts and the dismissed group count,
+place and file counts and the dismissed group count,
 then each visible group's identifier and score,
-and each passage as `path:line` with at most 300 characters of text
+and each place as `path:line` with at most 300 characters of text
 (`REPORT_PASSAGE_TEXT_CHARS` in `src/report_settings.rs`).
 By default it prints the twenty highest groups
 (`DEFAULT_REPORT_LIMIT` in `src/report_settings.rs`)
 and then one line saying how many groups remain and how to see them with `--all` or `--limit <n>`.
-`--json` prints the same summary and groups as JSON lines with the whole passage texts;
+`--json` prints the same summary and groups as JSON lines with the whole place texts;
 when groups remain,
 its last line gives the remaining count and options.
 The summary counts the visible groups in the report scope,
-passages and distinct files,
+places and distinct files,
 and the dismissed count says how many selected groups were left out by the dismissal file.
 
 ## Limits, prices and retries
@@ -617,7 +620,7 @@ The embedding tests cover:
   model,
   text count,
   tokens and dollars;
-- two passages with the same text are sent once;
+- two places with the same text are sent once;
 - the process ended between two answers keeps the first answer and resumes with the rest;
 - an answer with a wrong count or width is refused and stores nothing;
 - a 401 prints the status without the key or the answer text;
@@ -629,7 +632,7 @@ The embedding tests cover:
 - a too-large refusal is split into halves;
 - `--estimate` prints the missing count and cost without a key or database;
 - a database made by a newer schema version is refused and left unchanged;
-- the per-passage hash and token estimate grow linearly with the text count.
+- the per-place hash and token estimate grow linearly with the text count.
 
 The scoring tests cover:
 
@@ -653,43 +656,43 @@ The scoring tests cover:
 - `--estimate` prints both models' estimates without a key or a schema change;
 - a linked worktree finds the database of its main checkout;
 - a file edited or deleted during the run does not stop it;
-- a passage longer than Voyage reads of a query is shortened and stops nothing;
+- a place longer than Voyage reads of a query is shortened and stops nothing;
 - a stored vector takes fewer than twice its width in database bytes;
 - grouping directions into requests grows linearly with the direction count.
 
 The check tests cover:
 
-- a new passage repeating another file is embedded and shown with score 1;
+- a new place repeating another file is embedded and shown with score 1;
 - an edited,
   a copied,
   a moved,
-  an untouched and a renamed passage,
+  an untouched and a renamed place,
   with committed and uncommitted edits;
 - both check thresholds and the second model's candidate filter;
 - a second run that asks nothing and the stored cost rows;
 - a dismissed pair,
   a pair inside a dismissed report group,
   and `report` keeping quiet about a dismissal only `check` uses;
-- a change without passages;
+- a change without places;
 - `--estimate` without a key or database write;
 - a check waiting for another process writing the database.
 
 The report tests cover:
 
-- three passages joined through one middle passage form one group;
+- three places joined through one middle place form one group;
 - a chain of neighbouring pairs does not become one group of four,
   and its last pair still gets a group;
-- paths limit the report to groups with a passage in them;
+- paths limit the report to groups with a place in them;
 - the default twenty-group limit,
   the more line,
   `--all` and `--limit`;
 - two groups with nearly the same score put the far-apart files first;
 - a dismissed group stays hidden,
-  stays hidden after lines are added in front of its passage,
+  stays hidden after lines are added in front of its place,
   and returns after its text or a path changes;
 - a dismissal without a reason fails,
   and a dismissal matching no group is named;
-- passages and pairs without a score are counted and the rest is shown;
+- places and pairs without a score are counted and the rest is shown;
 - grouping time grows linearly with the number of pairs;
 - a text that stands in several files is printed once,
   and its other places name the first one;

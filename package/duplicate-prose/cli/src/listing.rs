@@ -1,27 +1,30 @@
 //! What:
-//!     Runs the `passages` command:
+//!     Runs the `places` command:
 //!     checks the settings and the generated-path list,
 //!     reads one tracked Markdown file at a time,
-//!     and either prints each passage as one JSON line or hands it to a visitor.
+//!     and either prints each place as one JSON line or hands it to a visitor.
 //! Why:
 //!     Reading one file and printing each line as it is found keeps memory small
 //!     and starts output before the scan finishes;
-//!     the visitor lets `embed` read the same passages in the same order without a second scan.
+//!     the visitor lets `embed` read the same places in the same order without a second scan.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // listPassages(output: Writer): void
-//! // visitPassages(visit: (path: string, passage: Passage) => void): void
+//! // listPlaces(output: Writer): void
+//! // visitPlaces(visit: (path: string, place: Place) => void): void
 //! ```
 
-/// Import the derive that turns a passage record into JSON.
+/// Import the derive that turns a place record into JSON.
 /// What:
 ///     `Serialize` is the trait behind the derive that writes struct fields as JSON members;
 ///     its sibling `Deserialize` reads JSON into a Rust type.
 /// Why:
 ///     Each printed line is one JSON object with exactly path,
-/// startLine,
-/// endLine and text.
+/// headingLine,
+/// titles,
+/// number,
+/// words,
+/// paragraphFirstLines and text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -93,20 +96,23 @@ use std::path::PathBuf;
 /// import { wholeFileGeneratedPaths } from './generated_paths.ts';
 /// ```
 use crate::generated_paths::whole_file_generated_paths;
-/// Import the passage extractor and its record.
+/// Import the place extractor and its record.
 /// What:
-///     `passages_of_markdown` turns one source text into its passages,
-///     and `Passage` carries the two line numbers and normalized text.
+///     `places_of_markdown` turns one source text into its places,
+///     and `Place` carries the heading,
+///     numbered cut,
+///     text,
+///     word count and paragraph lines.
 /// Why:
 ///     This module loops files and prints what the extractor returns.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { passagesOfMarkdown, type Passage } from './passages.ts';
+/// import { placesOfMarkdown, type Place } from './places.ts';
 /// ```
-use crate::passages::{
-    Passage,
-    passages_of_markdown,
+use crate::places::{
+    Place,
+    places_of_markdown,
 };
 /// Import the settings loader,
 /// pair checker and exclusion matcher.
@@ -137,7 +143,7 @@ use crate::settings::{
 ///     and `is_markdown_path` says which are Markdown.
 /// Why:
 ///     Root-relative paths and root settings let the scan start from any folder,
-///     and only tracked Markdown files are candidates for passages.
+///     and only tracked Markdown files are candidates for places.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -156,20 +162,25 @@ use crate::tracked_files::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PassageRecord = { path: string; startLine: number; endLine: number; text: string };
+/// type PlaceRecord = { path: string; headingLine: number; titles: string; number: number; words: number; paragraphFirstLines: number[]; text: string };
 /// ```
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct PassageRecord<'a> {
+struct PlaceRecord<'a> {
     /// Repository-relative path of the Markdown file.
     path: &'a str,
-    /// First line of the passage,
-    /// counted from 1.
-    start_line: usize,
-    /// Last text line of the passage,
-    /// counted from 1.
-    end_line: usize,
-    /// Passage text with line breaks joined by single spaces.
+    /// 1-based line of the place heading,
+    /// or 0 for text before the first heading.
+    heading_line: usize,
+    /// Heading titles from the outermost heading down to this place's heading.
+    titles: &'a str,
+    /// Zero-based number of this place below its heading.
+    number: usize,
+    /// How many words the place text holds.
+    words: usize,
+    /// 1-based first source line of each paragraph in the place.
+    paragraph_first_lines: &'a [usize],
+    /// Place text with its paragraphs joined by line breaks.
     text: &'a str,
 }
 
@@ -186,7 +197,7 @@ struct PassageRecord<'a> {
 /// }
 /// ```
 fn report_deleted_tracked_file(path: &str) {
-    // `io::stderr()` gives the diagnostic stream, kept separate from the JSON passage lines.
+    // `io::stderr()` gives the diagnostic stream, kept separate from the JSON place lines.
     let stderr = io::stderr();
     // `lock()` borrows the diagnostic stream for the one line.
     let mut errors = stderr.lock();
@@ -198,52 +209,55 @@ fn report_deleted_tracked_file(path: &str) {
 }
 
 /// What:
-///     Scans every tracked Markdown file and writes one JSON line per passage to `output`.
+///     Scans every tracked Markdown file and writes one JSON line per place to `output`.
 /// Why:
-///     This is the single library entry point behind `duplicate-prose passages`,
-///     and it never collects more than one file's passages at a time.
+///     This is the single library entry point behind `duplicate-prose places`,
+///     and it never collects more than one file's places at a time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function listPassages(output: Writable): void // throws a message naming the file and the fix
+/// function listPlaces(output: Writable): void // throws a message naming the file and the fix
 /// ```
-pub fn list_passages<W: Write>(output: &mut W) -> Result<(), String> {
-    // What:     `|path: &str, passage: &Passage| -> Result<(), String> { ... }` is a closure:
+pub fn list_places<W: Write>(output: &mut W) -> Result<(), String> {
+    // What:     `|path: &str, place: &Place| -> Result<(), String> { ... }` is a closure:
     //           an inline function with its parameters between vertical bars.
-    //           `visit_passages` calls it once per passage, and `?` returns its error unchanged.
+    //           `visit_places` calls it once per place, and `?` returns its error unchanged.
     // Why:      The JSON-line printing borrows `output` and needs no separate named function,
-    //           while `visit_passages` stays shared with the embedding command.
+    //           while `visit_places` stays shared with the embedding command.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // visitPassages((path, passage) => {
-    //   const line = JSON.stringify({ path, startLine: passage.startLine, endLine: passage.endLine, text: passage.text });
+    // visitPlaces((path, place) => {
+    //   const line = JSON.stringify({ path, headingLine: place.headingLine, titles: place.titles, number: place.number, words: place.wordCount, paragraphFirstLines: place.paragraphFirstLines, text: place.text });
     //   output.write(line + '\n');
     // });
     // ```
-    visit_passages(|path: &str, passage: &Passage| -> Result<(), String> {
-        let record: PassageRecord<'_> = PassageRecord {
+    visit_places(|path: &str, place: &Place| -> Result<(), String> {
+        let record: PlaceRecord<'_> = PlaceRecord {
             path,
-            start_line: passage.start_line,
-            end_line: passage.end_line,
-            text: passage.text.as_str(),
+            heading_line: place.heading_line,
+            titles: place.titles.as_str(),
+            number: place.number,
+            words: place.word_count,
+            paragraph_first_lines: place.paragraph_first_lines.as_slice(),
+            text: place.text.as_str(),
         };
         // `serde_json::to_string` writes one compact JSON object with no line breaks.
         let line: String = serde_json::to_string(&record).map_err(|error| {
             return format!(
-                "{path}: cannot encode a passage as JSON: {error}; report this defect with the file, then run duplicate-prose again"
+                "{path}: cannot encode a place as JSON: {error}; report this defect with the file, then run duplicate-prose again"
             );
         })?;
         // `writeln!` adds the line break that makes the output JSON Lines.
         writeln!(output, "{line}").map_err(|error| {
             return format!(
-                "standard output: cannot write a passage line: {error}; check that standard output is open and writable, then run duplicate-prose again"
+                "standard output: cannot write a place line: {error}; check that standard output is open and writable, then run duplicate-prose again"
             );
         })?;
         // What:     `Ok(())` is the success variant of `Result` with the unit value`()`,
         //           Rust's empty tuple that carries no data.
-        //           This is the closure's tail expression, so it is the value returned to `visit_passages`.
-        // Why:      The passage line was written and the scan may continue with the next passage.
+        //           This is the closure's tail expression, so it is the value returned to `visit_places`.
+        // Why:      The place line was written and the scan may continue with the next place.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -254,14 +268,14 @@ pub fn list_passages<W: Write>(output: &mut W) -> Result<(), String> {
     // Flush so a closed pipe or full disk reports its failure before the command ends.
     output.flush().map_err(|error| {
         return format!(
-            "standard output: cannot flush the passage lines: {error}; check that standard output is open and writable, then run duplicate-prose again"
+            "standard output: cannot flush the place lines: {error}; check that standard output is open and writable, then run duplicate-prose again"
         );
     })?;
     return Ok(());
 }
 
 /// What:
-///     The setting the score command needs beside the visited passages.
+///     The setting the score command needs beside the visited places.
 /// Why:
 ///     The score command skips the configured pairs of files,
 ///     which the scan already loaded and checked.
@@ -276,21 +290,21 @@ pub(crate) struct ScanEnvironment {
 }
 
 /// What:
-///     Scans every tracked Markdown file and hands each passage to `visit` with its path.
+///     Scans every tracked Markdown file and hands each place to `visit` with its path.
 /// Why:
 ///     The embedding command needs the same tracked,
-///     generated and excluded filtering as `passages`,
-///     one passage at a time,
+///     generated and excluded filtering as `places`,
+///     one place at a time,
 ///     without printing JSON lines to standard output.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function visitPassages<F extends (path: string, passage: Passage) => Result<(), string>>(visit: F): Result<void, string>
+/// function visitPlaces<F extends (path: string, place: Place) => Result<(), string>>(visit: F): Result<void, string>
 /// ```
-pub(crate) fn visit_passages<F>(visit: F) -> Result<(), String>
+pub(crate) fn visit_places<F>(visit: F) -> Result<(), String>
 where
-    // What:     `F: FnMut(&str, &Passage) -> Result<(), String>` is a generic bound:
-    //           the caller passes any callable that borrows a path and a passage and returns `Ok` or an error,
+    // What:     `F: FnMut(&str, &Place) -> Result<(), String>` is a generic bound:
+    //           the caller passes any callable that borrows a path and a place and returns `Ok` or an error,
     //           and `FnMut` lets that callable keep mutable state (such as the embedding command's seen-text map).
     // Why:      One scan serves both commands, and the bound keeps the caller's closure inline with no boxed callback.
     //
@@ -298,27 +312,27 @@ where
     // ```ts
     // // TS has no compile-time checked closure type parameter here; a function parameter covers it.
     // ```
-    F: FnMut(&str, &Passage) -> Result<(), String>,
+    F: FnMut(&str, &Place) -> Result<(), String>,
 {
     // The scan's returned environment is unneeded by embed, so `_environment` discards it.
-    let _environment: ScanEnvironment = scan_passages(visit)?;
+    let _environment: ScanEnvironment = scan_places(visit)?;
     return Ok(());
 }
 
 /// What:
-///     Scans every listed passage and returns the checkout facts the score command needs later.
+///     Scans every listed place and returns the checkout facts the score command needs later.
 /// Why:
 ///     The score command must read texts on demand and skip never-compared pairs,
 ///     so it needs the root path and the checked pair list from the same scan.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function scanPassages<F>(visit: F): ScanEnvironment
+/// function scanPlaces<F>(visit: F): ScanEnvironment
 /// ```
-pub(crate) fn scan_passages<F>(mut visit: F) -> Result<ScanEnvironment, String>
+pub(crate) fn scan_places<F>(mut visit: F) -> Result<ScanEnvironment, String>
 where
-    // The same visitor bound as `visit_passages`; this inner function receives it directly.
-    F: FnMut(&str, &Passage) -> Result<(), String>,
+    // The same visitor bound as `visit_places`; this inner function receives it directly.
+    F: FnMut(&str, &Place) -> Result<(), String>,
 {
     // `repository_root` finds the checkout root from whatever folder the command starts in.
     let repository_root: PathBuf = repository_root()?;
@@ -329,7 +343,7 @@ where
     let tracked: Vec<String> = tracked_paths(repository_root.as_path())?;
     // `BTreeSet<&str>` borrows each tracked path so lookups allocate nothing.
     let tracked_set: BTreeSet<&str> = tracked.iter().map(String::as_str).collect();
-    // Check every never-compared pair before scanning, so a bad pair prints no partial passage list.
+    // Check every never-compared pair before scanning, so a bad pair prints no partial place list.
     validate_pairs(settings.never_compared_pairs.as_slice(), &tracked_set)?;
     // Folders in the pairs become the files below them, which is what the comparison looks up.
     let never_compared_pairs: Vec<[String; 2]> =
@@ -362,7 +376,7 @@ where
                 ));
             }
         };
-        // A tracked symbolic link is left out so it does not repeat its target's passages.
+        // A tracked symbolic link is left out so it does not repeat its target's places.
         if metadata.file_type().is_symlink() {
             continue;
         }
@@ -382,10 +396,10 @@ where
                 ));
             }
         };
-        let passages: Vec<Passage> = passages_of_markdown(source.as_str());
-        for passage in passages {
-            // Call the caller's visitor with a borrowed path and passage; its error stops the scan.
-            visit(path.as_str(), &passage)?;
+        let places: Vec<Place> = places_of_markdown(source.as_str());
+        for place in places {
+            // Call the caller's visitor with a borrowed path and place; its error stops the scan.
+            visit(path.as_str(), &place)?;
         }
     }
     return Ok(ScanEnvironment {
@@ -396,7 +410,7 @@ where
 /// What:
 ///     The unit controls of listing that need no Git fixture.
 /// Why:
-///     They check output write failures through a writer that refuses.
+///     They check the JSON shape and output write failures through a writer that refuses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

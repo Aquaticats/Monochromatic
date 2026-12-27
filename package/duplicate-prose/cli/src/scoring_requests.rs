@@ -23,7 +23,7 @@
 ///     `HashSet` keeps unique values,
 ///     and its `insert` answers whether a value is new.
 /// Why:
-///     Grouping missing directions by query gives one request list per query passage.
+///     Grouping missing directions by query gives one request list per query place.
 ///     A text that stands in several files would otherwise be asked,
 ///     and paid for,
 ///     once for each of them.
@@ -65,27 +65,27 @@ use crate::rerank_api::{
 /// import type { ScoreLookup } from './rerank_store.ts';
 /// ```
 use crate::rerank_store::ScoreLookup;
-/// Import the passage index and candidate pair types.
+/// Import the place index and candidate pair types.
 /// What:
-///     `PassageIndex` supplies positions,
+///     `PlaceIndex` supplies positions,
 ///     hashes and token estimates;
-///     `CandidatePair` names the two passage indexes of one pair.
+///     `CandidatePair` names the two place indexes of one pair.
 /// Why:
 ///     Every plan reads the same indexed facts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { CandidatePair, PassageIndex } from './scoring_index.ts';
+/// import type { CandidatePair, PlaceIndex } from './scoring_index.ts';
 /// ```
 use crate::scoring_index::{
     CandidatePair,
-    PassageIndex,
+    PlaceIndex,
 };
 /// Import the shared token estimator.
 /// What:
 ///     `estimated_tokens_for_text` estimates one text's Voyage tokens from its character count.
 /// Why:
-///     An instructed query adds the instruction's estimated tokens to the passage estimate.
+///     An instructed query adds the instruction's estimated tokens to the place estimate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -104,7 +104,7 @@ use crate::voyage_api::estimated_tokens_for_text;
 /// type LitePlan = { directions: [number, number][]; pairsMissingLite: number };
 /// ```
 pub(crate) struct LitePlan {
-    /// Missing directions as query passage index and document passage index.
+    /// Missing directions as query place index and document place index.
     pub directions: Vec<(usize, usize)>,
     /// How many non-equal pairs lack at least one first-model direction.
     pub pairs_missing_lite: usize,
@@ -119,15 +119,15 @@ pub(crate) struct LitePlan {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function planLiteDirections(index: PassageIndex, pairs: CandidatePair[], lookup?: ScoreLookup): LitePlan
+/// function planLiteDirections(index: PlaceIndex, pairs: CandidatePair[], lookup?: ScoreLookup): LitePlan
 /// ```
 pub(crate) fn plan_lite_directions(
-    index: &PassageIndex,
+    index: &PlaceIndex,
     pairs: &[CandidatePair],
     mut lookup: Option<&mut ScoreLookup<'_>>,
     lite_model: &str,
 ) -> Result<LitePlan, String> {
-    // `Vec::new()` collects each missing (query, document) passage pair.
+    // `Vec::new()` collects each missing (query, document) place pair.
     let mut directions: Vec<(usize, usize)> = Vec::new();
     // `HashSet` keeps each question once: which text is asked about which other one.
     let mut planned: HashSet<([u8; 32], [u8; 32])> = HashSet::new();
@@ -176,7 +176,7 @@ pub(crate) fn plan_lite_directions(
 /// function planInstructedDirections(index, pairs, liteLookup, instructedLookup, liteModel, instructedModel, instruction, threshold, includeUnknown): [number, number][]
 /// ```
 pub(crate) fn plan_instructed_directions(
-    index: &PassageIndex,
+    index: &PlaceIndex,
     pairs: &[CandidatePair],
     mut lite_lookup: Option<&mut ScoreLookup<'_>>,
     mut instructed_lookup: Option<&mut ScoreLookup<'_>>,
@@ -240,13 +240,13 @@ pub(crate) fn plan_instructed_directions(
 /// What:
 ///     One rerank request's model,
 ///     instruction,
-///     query passage and document passages.
+///     query place and document places.
 /// Why:
-///     Workers need the passage indexes to load the texts and build the cost row.
+///     Workers need the place indexes to load the texts and build the cost row.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RerankTask = { model: string; instruction: string; queryPassage: number; documentPassages: number[]; shorten: boolean };
+/// type RerankTask = { model: string; instruction: string; queryPlace: number; documentPlaces: number[]; shorten: boolean };
 /// ```
 pub(crate) struct RerankTask {
     /// The reranker model name for this request.
@@ -254,10 +254,10 @@ pub(crate) struct RerankTask {
     /// The instruction in front of the query,
     /// empty for the first model.
     pub instruction: &'static str,
-    /// Passage index of the one query.
-    pub query_passage: usize,
-    /// Passage indexes of the documents compared with the query.
-    pub document_passages: Vec<usize>,
+    /// Place index of the one query.
+    pub query_place: usize,
+    /// Place indexes of the documents compared with the query.
+    pub document_places: Vec<usize>,
     /// Whether Voyage may read only the first part of the query,
     /// because the whole of it is longer than its rerankers take.
     pub shorten: bool,
@@ -270,16 +270,16 @@ pub(crate) struct RerankTask {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function queryEstimatedTokens(index, queryPassage, instruction): number {
-///   return index.positions[queryPassage].estimatedTokens + (instruction ? estimatedTokensForText(instruction) : 0);
+/// function queryEstimatedTokens(index, queryPlace, instruction): number {
+///   return index.positions[queryPlace].estimatedTokens + (instruction ? estimatedTokensForText(instruction) : 0);
 /// }
 /// ```
 pub(crate) fn query_estimated_tokens(
-    index: &PassageIndex,
-    query_passage: usize,
+    index: &PlaceIndex,
+    query_place: usize,
     instruction: &str,
 ) -> usize {
-    let base: usize = index.positions[query_passage].estimated_tokens;
+    let base: usize = index.positions[query_place].estimated_tokens;
     if instruction.is_empty() {
         return base;
     }
@@ -352,7 +352,7 @@ pub(crate) fn split_document_ranges(
 /// What:
 ///     Groups missing directions by query and splits each query into request tasks.
 /// Why:
-///     One passage queries all passages it is compared with as documents,
+///     One place queries all places it is compared with as documents,
 ///     under the provider's limits,
 ///     and equal-text pairs produce no direction so cost nothing.
 ///
@@ -361,12 +361,12 @@ pub(crate) fn split_document_ranges(
 /// function buildPhaseTasks(index, directions, model, instruction): RerankTask[]
 /// ```
 pub(crate) fn build_phase_tasks(
-    index: &PassageIndex,
+    index: &PlaceIndex,
     directions: &[(usize, usize)],
     model: &'static str,
     instruction: &'static str,
 ) -> Vec<RerankTask> {
-    // `HashMap::new()` groups document passage indexes under each query passage.
+    // `HashMap::new()` groups document place indexes under each query place.
     let mut by_query: HashMap<usize, Vec<usize>> = HashMap::new();
     // `Vec::new()` keeps the order queries first appear so task order is deterministic.
     let mut query_order: Vec<usize> = Vec::new();
@@ -385,14 +385,14 @@ pub(crate) fn build_phase_tasks(
         let query_tokens: usize = query_estimated_tokens(index, query, instruction);
         let document_tokens: Vec<usize> = documents
             .iter()
-            .map(|passage| return index.positions[*passage].estimated_tokens)
+            .map(|place| return index.positions[*place].estimated_tokens)
             .collect();
         for (start, end) in split_document_ranges(query_tokens, document_tokens.as_slice()) {
             tasks.push(RerankTask {
                 model,
                 instruction,
-                query_passage: query,
-                document_passages: documents[start..end].to_vec(),
+                query_place: query,
+                document_places: documents[start..end].to_vec(),
                 shorten: query_tokens > MAX_RERANK_QUERY_TOKENS,
             });
         }
@@ -410,18 +410,17 @@ pub(crate) fn build_phase_tasks(
 /// function tasksEstimatedTokens(index, tasks): number
 /// ```
 pub(crate) fn tasks_estimated_tokens(
-    index: &PassageIndex,
+    index: &PlaceIndex,
     tasks: &[RerankTask],
 ) -> usize {
     // `sum` adds each task's query-times-documents plus document tokens.
     let mut total: usize = 0;
     for task in tasks {
-        let query_tokens: usize =
-            query_estimated_tokens(index, task.query_passage, task.instruction);
+        let query_tokens: usize = query_estimated_tokens(index, task.query_place, task.instruction);
         let document_tokens: Vec<usize> = task
-            .document_passages
+            .document_places
             .iter()
-            .map(|passage| return index.positions[*passage].estimated_tokens)
+            .map(|place| return index.positions[*place].estimated_tokens)
             .collect();
         total = total.saturating_add(request_estimated_tokens(
             query_tokens,
