@@ -5042,7 +5042,7 @@ fn write_kept_merge_record(
         behind: Vec::new(),
         behind_seqs: Vec::new(),
         behind_captures: Vec::new(),
-        captures: vec![0],
+        captures: vec![10],
         created: String::from("2026-01-01T00:00:00+00:00"),
     };
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::write(
