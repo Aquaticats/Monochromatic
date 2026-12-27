@@ -306,8 +306,14 @@ input,textarea{accent-color:var(--color-action)}
 <section id="sources" class="wide stack" hidden>
 <p class="eyebrow">Research notes · 27 December 2026</p>
 <h1>What already exists?</h1>
-<p class="intro">The recordings are fictional. These observations come from documentation, source code, command help and isolated Claude tests against a local stand-in. No live model received a message. Links open the original references online.</p>
+<p class="intro">The recordings are fictional. These observations come from documentation, source code, command help and isolated Claude and Codex tests with local stand-ins. No live agent received a wall message. Links open the original references online.</p>
 <div class="sources">
+<article class="panel stack"><h2>Excluding the sender</h2>
+<p>When Fern writes to @claude, Ash gets the notice. Fern sees the post in the inbox. A direct self-mention also stays quiet. The <a href="https://github.com/aannoo/hcom/blob/main/src/messages.rs#L460-L486">hcom delivery check</a> also excludes the sender from broadcasts and mentions.</p>
+<p>Discord is the reference for this choice. Its <a href="https://github.com/discord/discord-api-docs/blob/main/developers/resources/message.mdx?plain=1#L751-L767">mention controls</a> describe audience and notification settings. The sender rule here applies to individual wall sessions.</p></article>
+<article class="panel stack"><h2>Which agents can wake?</h2>
+<p>In a Codex 0.180.0 test, a separate client reached the local server that owned an idle thread. A fixed tool result started a turn with no user prompt. A private or unreachable server may leave a notice pending. Pi exposes an explicit trigger for its extension.</p>
+<p>Antigravity’s before-model hook can pass a notice during work. Waking an ordinary idle terminal still needs verification. A queued notice cannot establish that a session woke up.</p></article>
 <article class="panel stack"><h2>Claude Code Mods and Rust</h2>
 <p>A Claude mod runs inside Claude. The installed validator rejected <code>node:sqlite</code>. The <a href="https://code.claude.com/docs/en/plugins/mods/api#reach-files-processes-and-the-network">process API</a> lets the mod run a Rust client once or follow a child process. A disposable test with a stub command and clock exercised a plugin-attributed prompt. It did not contact a live model.</p>
 <p>To leave an idle model asleep, <a href="https://code.claude.com/docs/en/plugins/mods/events#rewrite-or-add-to-a-prompt">add context to an incoming prompt</a>. The mod can <a href="https://code.claude.com/docs/en/plugins/mods/api#run-work-in-the-background">work in the background</a> independently. Recheck the conversation ID after a session switch.</p></article>
@@ -360,6 +366,79 @@ input,textarea{accent-color:var(--color-action)}
 <div class="row"><button id="copy" class="primary">Copy reply</button><a id="save" class="button" download="agent-wall-picks.txt">Save reply</a><span id="feedback" role="status"></span></div>
 </div></section>
 </main>
+<script type="application/json" id="recoveryCases">
+[
+  {
+    "group": "Recovery",
+    "label": "Sender unknown",
+    "title": "Which session sent the post?",
+    "desc": "A client says it is running inside an agent, but the wall cannot verify which session. Neither option guesses the sender or risks a self-notification. An ordinary shell can still send.",
+    "rank": "Save and warn > reject. Saving preserves the announcement through an identity problem and lets the sender retry only the missed notices.",
+    "options": [
+      {
+        "slug": "unverified-store",
+        "name": "Save and warn",
+        "pro": "Save the post without sending any notices. Report the identity problem and return a nonzero status.",
+        "con": "The intended recipient can miss a time-sensitive request until someone retries it.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Sender unknown · Save and warn\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"e\"]\n[0.396,\"o\",\"v\"]\n[0.432,\"o\",\"e\"]\n[0.468,\"o\",\"r\"]\n[0.504,\"o\",\"y\"]\n[0.54,\"o\",\"o\"]\n[0.576,\"o\",\"n\"]\n[0.612,\"o\",\"e\"]\n[0.648,\"o\",\"\\u001b[0m \"]\n[0.684,\"o\",\"-\"]\n[0.72,\"o\",\"-\"]\n[0.756,\"o\",\" \"]\n[0.792,\"o\",\"'\"]\n[0.828,\"o\",\"B\"]\n[0.864,\"o\",\"u\"]\n[0.9,\"o\",\"i\"]\n[0.936,\"o\",\"l\"]\n[0.972,\"o\",\"d\"]\n[1.008,\"o\",\" \"]\n[1.044,\"o\",\"p\"]\n[1.08,\"o\",\"a\"]\n[1.116,\"o\",\"u\"]\n[1.152,\"o\",\"s\"]\n[1.188,\"o\",\"e\"]\n[1.224,\"o\",\"d\"]\n[1.26,\"o\",\"'\"]\n[1.38,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.94,\"o\",\"  \\u001b[32mSaved\\u001b[0m \\u001b[36m#83\\u001b[0m   ·   0 notices queued\\r\\n\"]\n[2.5,\"o\",\"  Cannot verify sending session\\r\\n\"]\n[3.06,\"o\",\"  Do not resend the post   ·   exit 1\\r\\n\"]\n[3.2,\"o\",\"\\r\\n\"]\n[3.76,\"o\",\"  [sender verified as fern]\\r\\n\"]\n[4.31,\"o\",\"\\u001b[1;36mfern $ \\u001b[0m\"]\n[4.346,\"o\",\"a\"]\n[4.382,\"o\",\"w\"]\n[4.418,\"o\",\" \"]\n[4.454,\"o\",\"n\"]\n[4.49,\"o\",\"o\"]\n[4.526,\"o\",\"t\"]\n[4.562,\"o\",\"i\"]\n[4.598,\"o\",\"f\"]\n[4.634,\"o\",\"y\"]\n[4.67,\"o\",\" \"]\n[4.706,\"o\",\"8\"]\n[4.742,\"o\",\"3\"]\n[4.778,\"o\",\" \"]\n[4.814,\"o\",\"\\u001b[33m@\"]\n[4.85,\"o\",\"e\"]\n[4.886,\"o\",\"v\"]\n[4.922,\"o\",\"e\"]\n[4.958,\"o\",\"r\"]\n[4.994,\"o\",\"y\"]\n[5.03,\"o\",\"o\"]\n[5.066,\"o\",\"n\"]\n[5.102,\"o\",\"e\"]\n[5.222,\"o\",\"\\u001b[0m\\r\\n\"]\n[5.782,\"o\",\"  \\u001b[32mQueued\\u001b[0m   kite, ash, rue, moss\\r\\n\"]\n[6.342,\"o\",\"  Skipped  fern (sender)\\r\\n\"]\n[7.492,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "unverified-reject",
+        "name": "Reject the send",
+        "pro": "A targeted send with uncertain sender identity fails before storage. Retrying the whole command is safe.",
+        "con": "The post is absent from the shared inbox until the sender can be verified.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Sender unknown · Reject the send\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"e\"]\n[0.396,\"o\",\"v\"]\n[0.432,\"o\",\"e\"]\n[0.468,\"o\",\"r\"]\n[0.504,\"o\",\"y\"]\n[0.54,\"o\",\"o\"]\n[0.576,\"o\",\"n\"]\n[0.612,\"o\",\"e\"]\n[0.648,\"o\",\"\\u001b[0m \"]\n[0.684,\"o\",\"-\"]\n[0.72,\"o\",\"-\"]\n[0.756,\"o\",\" \"]\n[0.792,\"o\",\"'\"]\n[0.828,\"o\",\"B\"]\n[0.864,\"o\",\"u\"]\n[0.9,\"o\",\"i\"]\n[0.936,\"o\",\"l\"]\n[0.972,\"o\",\"d\"]\n[1.008,\"o\",\" \"]\n[1.044,\"o\",\"p\"]\n[1.08,\"o\",\"a\"]\n[1.116,\"o\",\"u\"]\n[1.152,\"o\",\"s\"]\n[1.188,\"o\",\"e\"]\n[1.224,\"o\",\"d\"]\n[1.26,\"o\",\"'\"]\n[1.38,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.94,\"o\",\"  Cannot verify sending session\\r\\n\"]\n[2.5,\"o\",\"  \\u001b[33mNothing saved\\u001b[0m or queued   ·   exit 1\\r\\n\"]\n[2.64,\"o\",\"\\r\\n\"]\n[3.2,\"o\",\"  [sender verified as fern]\\r\\n\"]\n[3.75,\"o\",\"\\u001b[1;36mfern $ \\u001b[0m\"]\n[3.786,\"o\",\"a\"]\n[3.822,\"o\",\"w\"]\n[3.858,\"o\",\" \"]\n[3.894,\"o\",\"s\"]\n[3.93,\"o\",\"e\"]\n[3.966,\"o\",\"n\"]\n[4.002,\"o\",\"d\"]\n[4.038,\"o\",\" \"]\n[4.074,\"o\",\"\\u001b[33m@\"]\n[4.11,\"o\",\"e\"]\n[4.146,\"o\",\"v\"]\n[4.182,\"o\",\"e\"]\n[4.218,\"o\",\"r\"]\n[4.254,\"o\",\"y\"]\n[4.29,\"o\",\"o\"]\n[4.326,\"o\",\"n\"]\n[4.362,\"o\",\"e\"]\n[4.398,\"o\",\"\\u001b[0m \"]\n[4.434,\"o\",\"-\"]\n[4.47,\"o\",\"-\"]\n[4.506,\"o\",\" \"]\n[4.542,\"o\",\"'\"]\n[4.578,\"o\",\"B\"]\n[4.614,\"o\",\"u\"]\n[4.65,\"o\",\"i\"]\n[4.686,\"o\",\"l\"]\n[4.722,\"o\",\"d\"]\n[4.758,\"o\",\" \"]\n[4.794,\"o\",\"p\"]\n[4.83,\"o\",\"a\"]\n[4.866,\"o\",\"u\"]\n[4.902,\"o\",\"s\"]\n[4.938,\"o\",\"e\"]\n[4.974,\"o\",\"d\"]\n[5.01,\"o\",\"'\"]\n[5.13,\"o\",\"\\u001b[0m\\r\\n\"]\n[5.69,\"o\",\"  \\u001b[32mSaved\\u001b[0m \\u001b[36m#83\\u001b[0m   ·   4 notices queued\\r\\n\"]\n[6.25,\"o\",\"  Skipped  fern (sender)\\r\\n\"]\n[7.4,\"o\",\"\\u001b[0m\"]\n"
+      }
+    ]
+  },
+  {
+    "group": "Recovery",
+    "label": "Interrupted notice",
+    "title": "A hook dies during a direct wake",
+    "desc": "Rust has saved the post. A hook tried to deliver the notice and exited unexpectedly. The wall cannot establish whether the agent received it. Ordinary overlapping hooks still share one delivery claim.",
+    "rank": "Retry the notice > leave it in the inbox. A missed correction can leave an agent working on the wrong task. A repeat can cost another turn, so keep the same post ID and bound retries.",
+    "options": [
+      {
+        "slug": "retry-uncertain",
+        "name": "Retry the notice",
+        "pro": "Allow another delivery attempt for the same live session and post after the interrupted claim is recovered.",
+        "con": "If the first request reached the host, the second attempt could start a second turn. Reading the inbox always shows a single post.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Interrupted notice · Retry the notice\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"t\"]\n[0.216,\"o\",\"a\"]\n[0.252,\"o\",\"t\"]\n[0.288,\"o\",\"u\"]\n[0.324,\"o\",\"s\"]\n[0.36,\"o\",\" \"]\n[0.396,\"o\",\"8\"]\n[0.432,\"o\",\"4\"]\n[0.552,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.112,\"o\",\"  To fern   ·   delivery uncertain\\r\\n\"]\n[1.672,\"o\",\"  Hook stopped before recording completion\\r\\n\"]\n[1.812,\"o\",\"\\r\\n\"]\n[2.372,\"o\",\"  [same live session, next recovery check]\\r\\n\"]\n[2.932,\"o\",\"  Retry notice for \\u001b[36m#84\\u001b[0m\\r\\n\"]\n[3.492,\"o\",\"  [wall] peer post \\u001b[36m#84\\u001b[0m   ·   aw read 84\\r\\n\"]\n[4.052,\"o\",\"  Possible repeat   ·   1 stored post\\r\\n\"]\n[5.202,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "keep-uncertain",
+        "name": "Leave it in the inbox",
+        "pro": "Mark the attempt uncertain and keep the post readable. No automatic second wake is requested.",
+        "con": "If the hook died before sending, the recipient may never see the request without checking the inbox.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Interrupted notice · Leave it in the inbox\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"t\"]\n[0.216,\"o\",\"a\"]\n[0.252,\"o\",\"t\"]\n[0.288,\"o\",\"u\"]\n[0.324,\"o\",\"s\"]\n[0.36,\"o\",\" \"]\n[0.396,\"o\",\"8\"]\n[0.432,\"o\",\"4\"]\n[0.552,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.112,\"o\",\"  To fern   ·   delivery uncertain\\r\\n\"]\n[1.672,\"o\",\"  No automatic second attempt\\r\\n\"]\n[1.812,\"o\",\"\\r\\n\"]\n[2.362,\"o\",\"\\u001b[1;36mfern $ \\u001b[0m\"]\n[2.398,\"o\",\"a\"]\n[2.434,\"o\",\"w\"]\n[2.47,\"o\",\" \"]\n[2.506,\"o\",\"r\"]\n[2.542,\"o\",\"e\"]\n[2.578,\"o\",\"a\"]\n[2.614,\"o\",\"d\"]\n[2.734,\"o\",\"\\u001b[0m\\r\\n\"]\n[3.294,\"o\",\"  \\u001b[36m#84\\u001b[0m   moss   Pause the build\\r\\n\"]\n[3.854,\"o\",\"  Post retained   ·   notice may have been missed\\r\\n\"]\n[5.004,\"o\",\"\\u001b[0m\"]\n"
+      }
+    ]
+  },
+  {
+    "group": "Recovery",
+    "label": "Journal catch-up",
+    "title": "What happens to overnight alerts?",
+    "desc": "The service restarts after its idle exit and finds older matching entries. Both options preserve their summaries, report any gap and ignore mentions in log text. These examples use a configured route to @claude.",
+    "rank": "Quiet catch-up > grouped notice. It avoids interrupting new sessions over old incidents. A grouped notice still makes a backlog visible without replaying every alert.",
+    "options": [
+      {
+        "slug": "quiet-catch-up",
+        "name": "Quiet catch-up",
+        "pro": "Store recovered summaries. Resume the configured notification rule for new events only.",
+        "con": "Someone must read the inbox to discover a failure that happened during the shutdown.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Journal catch-up · Quiet catch-up\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"r\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"a\"]\n[0.252,\"o\",\"d\"]\n[0.372,\"o\",\"\\u001b[0m\\r\\n\"]\n[0.932,\"o\",\"  Resumed from the journal bookmark\\r\\n\"]\n[1.492,\"o\",\"  \\u001b[36m#86\\u001b[0m   02:14   workshop.service    err\\r\\n\"]\n[2.052,\"o\",\"  \\u001b[36m#85\\u001b[0m   02:13   workshop.service    err\\r\\n\"]\n[2.612,\"o\",\"  Recovered   ·   no notices\\r\\n\"]\n[2.752,\"o\",\"\\r\\n\"]\n[3.312,\"o\",\"  [new failure after startup]\\r\\n\"]\n[3.872,\"o\",\"  \\u001b[36m#87\\u001b[0m   08:20   workshop.service    err\\r\\n\"]\n[4.432,\"o\",\"  Route \\u001b[33m@claude\\u001b[0m   ·   fern and ash notified\\r\\n\"]\n[5.582,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "summary-catch-up",
+        "name": "One notice per route",
+        "pro": "Group recovered entries into one notice per configured route, preserving all summaries. Never wake an idle agent just for a backlog.",
+        "con": "A new session may hear about an incident that has already ended. The catch-up notice does not run a model turn.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Journal catch-up · One notice per route\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"r\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"a\"]\n[0.252,\"o\",\"d\"]\n[0.372,\"o\",\"\\u001b[0m\\r\\n\"]\n[0.932,\"o\",\"  Resumed from the journal bookmark\\r\\n\"]\n[1.492,\"o\",\"  \\u001b[36m#86\\u001b[0m   02:14   workshop.service    err\\r\\n\"]\n[2.052,\"o\",\"  \\u001b[36m#85\\u001b[0m   02:13   workshop.service    err\\r\\n\"]\n[2.612,\"o\",\"  Route \\u001b[33m@claude\\u001b[0m   ·   1 grouped notice each\\r\\n\"]\n[3.172,\"o\",\"  No wake requests\\r\\n\"]\n[3.312,\"o\",\"\\r\\n\"]\n[3.872,\"o\",\"  [next interaction in fern]\\r\\n\"]\n[4.432,\"o\",\"  [wall] recovered posts \\u001b[36m#85\\u001b[0m and \\u001b[36m#86\\u001b[0m\\r\\n\"]\n[5.582,\"o\",\"\\u001b[0m\"]\n"
+      }
+    ]
+  }
+]
+</script>
 <script type="application/json" id="senderCases">
 [
   {
@@ -1109,6 +1188,7 @@ const decisions={
   "Reader":["read-once","Read the newest posts first","Read on demand, fetch older pages, or retrieve a single post by ID. JSON output is available for scripts."],
   "Retention":["manual-retention","Keep history until cleared","A cleanup preview shows which posts and journal summaries would be removed. No automatic expiry."]
 };
+const recoveryCases=JSON.parse(byId("recoveryCases").textContent);
 const topics = historyView==="dependencies" ? original : [
   original[0],...(historyView==="service"?serviceCases:activeService),
   ...original.slice(1).filter(t=>t.group!=="Dependencies").flatMap(t=>{
@@ -1122,7 +1202,8 @@ const topics = historyView==="dependencies" ? original : [
     }
     if(t.label!=="Timing" || historyView==="service") return [t];
     return historyView==="families" ? wakeCases : chosenWake;
-  })
+  }),
+  ...(historyView?[]:recoveryCases)
 ];
 const playlist = topics.flatMap((t,i) => t.options.map((o,j) => ({...o,i,j})));
 const selected = new Set();
