@@ -65,6 +65,17 @@ and after leaving it is what it was before.
   A pair counts for one of them only when it names it letter by letter.
   So `.*` does not open that door by accident,
   and a person who wants it can still say so.
+- **Some names lead a connection somewhere else,**
+  such as `HTTPS_PROXY`,
+  `NPM_CONFIG_REGISTRY`,
+  `SSL_CERT_FILE` and `AWS_ENDPOINT_URL`.
+  With one of them a downloaded project could have a key sent to itself.
+  They count only when a pair names them letter by letter,
+  as those that run code.
+- **A pattern that allows more than it seems is pointed out.**
+  `folder-variables check` names a value that fits any text,
+  and a dot in the name of a site that is not written `[.]`.
+  The pair counts all the same.
 - `PATH` is not set,
   and the message says that chromapm adds folders.
 - The nearest file from the current folder upwards counts,
@@ -81,3 +92,30 @@ and after leaving it is what it was before.
 - A prompt without a change starts no program.
 - A program that already runs as the person can change the file of the person.
   That is not something this protects against.
+
+## What others do
+
+Read on 2026-12-27.
+No program was found that decides about the variables of a folder by pairs of patterns.
+
+- **sudo** has the same pair for variables,
+  in another place:
+  "if the pattern includes an equal sign (=),
+  both the variables name and value must match"
+  (`env_keep` in the manual of `sudoers`).
+  Its patterns know only `*`.
+- **Emacs** has the same idea for the settings that a folder brings along
+  ([Safety of File Variables](https://www.gnu.org/software/emacs/manual/html_node/emacs/Safe-File-Variables.html)):
+  a list of pairs of a name and a value that count without a question,
+  and a class of "risky" names that such a question never adds to the list.
+  It asks about everything else,
+  and it can trust a whole folder.
+- **sshd** lets a person allow names with patterns (`AcceptEnv`),
+  and not values.
+  Its manual warns of `LD_PRELOAD`.
+- **direnv**,
+  **mise**,
+  **shadowenv** and [cascade](https://github.com/unrss/cascade) ask about a file or a folder as a whole.
+  What is allowed then can do anything.
+- [envy](https://github.com/mre/envy) keeps the values themselves in the file of the person,
+  so a project brings nothing.
