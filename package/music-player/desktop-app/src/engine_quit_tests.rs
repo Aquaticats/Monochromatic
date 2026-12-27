@@ -110,9 +110,11 @@ fn a_quit_waits_for_the_setting_the_window_saved_last() {
         done.recv_timeout(Duration::from_millis(100)).is_err(),
         "the quit returned before the save was let go"
     );
-    // The disk answers after the quit has begun.
+    // The disk answers after the quit has begun,
+    // and the pipe is closed so the reader sees the end of the file.
     std::io::Write::write_all(&mut pipe, br#"{"playback_mode":"in_order"}"#)
         .expect("the reader gets the text");
+    drop(pipe);
     done.recv_timeout(A_HANG).expect("the quit returns");
     quitting.join().expect("the quit thread ran");
     // Looked at without waiting: what the quit leaves is what a process that ends now leaves.
