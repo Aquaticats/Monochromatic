@@ -1496,8 +1496,7 @@ fn a_missing_child_test_name_is_refused() {
     let missing: &str = "the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::tests::no_such_test";
     let root: PathBuf = fixture("pdeath-missing-child-test");
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let mut child: Child = start_the_test_binary_arm(root.as_path(), "missing-test", missing);
-        let _status: std::io::Result<std::process::ExitStatus> = child.wait();
+        let _child: Child = start_the_test_binary_arm(root.as_path(), "missing-test", missing);
     }));
     let payload = outcome.expect_err("a missing child test name is refused");
     let message: String = what_a_panic_said(payload);
