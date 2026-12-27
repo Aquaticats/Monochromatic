@@ -25,14 +25,14 @@ use std::time::Duration;
 /// Why:
 /// The state names the container,
 /// its bundle and its annotations;
-/// Podman's state is a few kilobytes,
-/// and 64 KiB holds any realistic one while a broken input cannot fill memory.
+/// Kubernetes allows 256 KiB of annotations and Podman passes them on,
+/// so 1 MiB leaves room for them while a broken input cannot fill memory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const LONGEST_STATE = 64 * 1024;
+/// const LONGEST_STATE = 1024 * 1024;
 /// ```
-pub(super) const LONGEST_STATE: usize = 64 * 1024;
+pub(super) const LONGEST_STATE: usize = 1024 * 1024;
 
 /// What:
 /// How much of a request the door reads before it answers,
