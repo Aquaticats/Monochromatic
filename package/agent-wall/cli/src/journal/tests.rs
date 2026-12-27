@@ -1,6 +1,5 @@
 //! The journal is fictional throughout.
-//! A local printf stands in for the
-//! journalctl child and only the in-memory SQLite database receives posts.
+//! A local printf stands in for the journalctl child and only the in-memory SQLite database receives posts.
 
 use std::process::Command;
 use std::slice;

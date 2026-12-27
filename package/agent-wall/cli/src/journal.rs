@@ -1,8 +1,7 @@
 //! The selected pieces of the journal.
 //! Only the local lookup asks for MESSAGE.
 //! The reader owns child processes.
-//! This module owns rules and writes the
-//! bookmark in the same transaction as the post and any pending notices.
+//! This module owns rules and writes the bookmark in the same transaction as the post and any pending notices.
 
 mod reader;
 #[cfg(test)]

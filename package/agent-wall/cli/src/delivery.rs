@@ -36,8 +36,7 @@ pub fn lookup(db: &Connection, agent: &str, id: &str) -> Result<Session> {
 }
 
 /// One conditional update claims the entire pending batch,
-/// even if both a tool hook and a file
-/// hook see the same signal.
+/// even if both a tool hook and a file hook see the same signal.
 /// A passive group notice cannot make a FileChanged event wake Claude.
 pub fn claim(db: &Connection, run: i64, pid: u32, direct_only: bool) -> Result<Vec<Notice>> {
     let birth = sessions::birth(pid)?;
@@ -70,8 +69,7 @@ pub fn ack(db: &Connection, run: i64, ids: &[i64]) -> Result<()> {
 }
 
 /// A child can outlive the caller but must not hold up other sessions.
-/// Never ask an unrelated
-/// app server to open a cold thread.
+/// Never ask an unrelated app server to open a cold thread.
 /// The helper checks the loaded thread before submitting.
 struct InFlight {
     child: Child,

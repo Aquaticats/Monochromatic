@@ -1,6 +1,5 @@
 //! Journal queries.
-//! Follow and bookmark verification never wait for a line
-//! on the service thread.
+//! Follow and bookmark verification never wait for a line on the service thread.
 //! The explicit local reads ask for one page at most.
 
 use std::io::{BufRead, BufReader, ErrorKind};
@@ -149,8 +148,7 @@ impl Follower {
     }
 
     /// Take at most one bufferful per tick,
-    /// so a busy journal cannot starve
-    /// commands or the other followers.
+    /// so a busy journal cannot starve commands or the other followers.
     /// Preserve unfinished JSON across ticks.
     pub(super) fn poll(&mut self) -> Result<Option<Vec<Value>>> {
         if self.checking && self.started.elapsed() >= LOOKUP_LIMIT {

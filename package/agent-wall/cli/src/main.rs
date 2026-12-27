@@ -1,8 +1,7 @@
 //! Agent wall.
 //! Session identity feeds routing,
 //! routing creates deliveries,
-//! and host adapters
-//! claim them.
+//! and host adapters claim them.
 //! The service serializes changes and owns the journal follower.
 mod command;
 mod delivery;
