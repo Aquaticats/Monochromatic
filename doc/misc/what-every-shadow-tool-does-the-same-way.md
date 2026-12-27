@@ -3,17 +3,11 @@
 **Written by Claude**,
 2026-12-27.
 Status:
-unapproved and non-final.
+unapproved and non-final;
+the owner has not accepted it.
 This document holds the text the READMEs of `cargo-shadow`,
-`pnpm-shadow` and `search-shadow` shared,
+`pnpm-shadow` and `search-shadow` share,
 so each README keeps what is particular to its tool and links here.
-It is open to review by the owner,
-and `podman-shadow` can link here when it is written.
-Checked:
-against each crate's source and the three READMEs before the text moved.
-Not checked:
-no new run was made for this text;
-each measurement below is copied from the README that recorded it.
 
 ## The C library the Linux archive needs
 

@@ -79,9 +79,9 @@ a lone `pnpm --version` ends with the wrapper's own line on standard error:
 
 ## The C library the Linux archive needs
 
-The common text,
-including the glibc floor and why the GNU archives need it,
-is in [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-c-library-the-linux-archive-needs).
+The GNU Linux archives of `pnpm-shadow` (`linux-x64` and `linux-arm64`) need glibc 2.39 or newer,
+and Alpine and other musl systems use its static `musl` archives (`linux-x64-musl` and `linux-arm64-musl`).
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-c-library-the-linux-archive-needs) for the container and checks behind them.
 
 The first release with both static archives is `0.1.3-alpha.10`.
 If your lock selects an older version,
@@ -234,10 +234,12 @@ the way to silence it is to fix the manifests it names.
 
 ## The name the started program shows
 
-The name a started program shows,
-the route and what it gives up,
-and the source files that make it
-are in [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-name-a-started-program-shows).
+The started program is named `pnpm`,
+so `pgrep`,
+`pkill` and a process list find it by that name.
+`argv[0]` is the tool's own name,
+not the path the search found the program at.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-name-a-started-program-shows) for how the name is made and what the route gives up.
 
 ## How it hands over
 
@@ -312,9 +314,12 @@ one field per line:
   and the eight-hop limit is in "Launchers and the loop guard".
 
 `MONOCHROMATIC_SHADOW_STARTED_BY` is written at every start by `mark_start`
-(`src/shadow_identity/arrival_marker.rs`),
-and the fields it carries are in
-[the shared text](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-marker-and-its-stops).
+(`src/shadow_identity/arrival_marker.rs`).
+It carries the starter's mode,
+its process number and birth identity,
+the shadow's identity text,
+the number of shadow starts in the chain and the tool it looked up.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-marker-and-its-stops) for the field names and the stops.
 A shadow that finds the marker decides on those fields,
 and [Never starts a shadow](#never-starts-a-shadow) says what each state stops.
 
@@ -329,8 +334,9 @@ and its environment held exactly the names of the direct control plus these two,
 with none removed.
 
 For a compiled `pnpm`,
-the shared text gives the `argv[0]` rule
-([the name the started program shows](#the-name-the-started-program-shows)).
+`argv[0]` is `pnpm`,
+the tool's own name,
+and never the path the search found the program at.
 `Vetted::command` sets that name on every start it builds
 (`src/shadow_identity/vetted_program.rs`),
 whether the kernel is given the start's link named `pnpm`,
@@ -374,9 +380,14 @@ the same path the direct control read.
   the kernel's own `Exec format error` (`ENOEXEC`) is kept rather than handed to `/bin/sh`,
   so `pnpm list` and `pnpm --version` print the same three parts and end `126`
   (issue 6759).
-  Every refused start prints three parts on standard error
-  (see the [shared text](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-refused-start)
-  and "The three parts of a refused start").
+  Every refused start prints three parts on standard error:
+  what could not be started and what refused it,
+  what to do,
+  and what exit status `126` means.
+  The command ends `126`,
+  and nothing of `pnpm` ran.
+  See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-refused-start)
+  and "The three parts of a refused start" for the shared parts and this crate's exact lines.
   The loop guard's cap ends a run with the same status,
   and prints the same `pnpm-shadow: exit status: ...` part after its own line
   (see "Launchers and the loop guard").
@@ -394,12 +405,15 @@ and that no earlier shadow instance in the same chain already picked (see "Launc
 
 ## The three parts of a refused start
 
-The shared text describes the three parts,
-`126`,
-and what the kernel answers
-([what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-refused-start)).
-A refused start prints the parts below on standard error,
-in the order the shared text gives:
+A refused start prints three parts on standard error,
+one per line:
+what could not be started and what refused it,
+what to do,
+and what exit status `126` means.
+The command ends with status `126`,
+and nothing of the tool ran.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-refused-start) for the shared parts and what the kernel answers for a missing program,
+interpreter or loader.
 
 - `pnpm-shadow: could not start <the program>: <what happened>`;
 - `pnpm-shadow: what to do: <the repair>`;
@@ -516,10 +530,13 @@ Unit tests in `src/refused_start_tests.rs` also cover three states that the comm
 
 ## The list of folders the search reads
 
-The shared rules for `PATH` as operating-system text,
-the variable unset,
-and an empty entry
-are in [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-list-the-search-reads).
+`pnpm-shadow` reads `PATH` as operating-system text,
+so an entry whose bytes are not valid UTF-8 is searched like any other.
+An empty entry is skipped,
+and with `PATH` not set the shadow prints one line saying the variable is not set,
+keeps no default path of its own,
+and ends `127`.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-list-the-search-reads) for how the list is read.
 
 Measured on 2026-12-01 in a folder of the round's own with a `HOME` and a `PATH` of its own,
 against the release binary built from this branch:
@@ -554,11 +571,11 @@ with `PATH=:<stand-in folder>` and a script named `pnpm` in the folder the comma
 
 ### A candidate this account may not execute
 
-The shared text describes this rule,
-the modes it reads,
-the filesystem limits,
-and the staleness of the answer
-([what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-candidate-this-account-may-not-execute)).
+`pnpm-shadow` passes over a file this account may not execute,
+and goes on to the next `pnpm` on `PATH`.
+A start the system then refuses is reported with status `126`.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-candidate-this-account-may-not-execute) for the modes,
+the filesystem limits and the staleness of the answer.
 This crate's check is `euidaccess` with `X_OK` in `src/lookup_skip.rs`,
 which asks about the file only,
 never by starting it.
@@ -663,9 +680,10 @@ with a stand-in `pnpm` behind a dangling link,
 `pnpm run task` printed the stand-in's own output and its own status,
 and nothing on standard error.
 
-The rule that escapes every path in the block,
-and why it applies,
-are in [the shared text](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-stop-line).
+`pnpm-shadow` escapes every path in the block naming passed-over entries,
+including a newline,
+a quote or a control character.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-stop-line) for that rule and why it applies.
 A control over the built binary holds it,
 in `tests/the_line_when_no_real_pnpm_is_found.rs`,
 under the name `an_entry_whose_name_holds_a_newline_is_shown_escaped_on_one_line`:
@@ -677,11 +695,13 @@ and the newline arrives as `\n` inside the quoted path.
 
 A shadow never starts a shadow of any version as its real tool,
 whatever the path or the version of the candidate.
-The shared rule,
-the identity text,
-the marker and its stops,
-the stop line and the copies
-are in [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#never-starts-a-shadow).
+`pnpm-shadow` skips a candidate that carries the shadow identity,
+or leads to a shadow through a launcher record,
+and it checks the open file again before starting it.
+A start that finds another shadow's marker stops before doing anything,
+prints one line on standard error and exits with status 2,
+and that line escapes the paths and names it prints.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#never-starts-a-shadow) for the shared rule and its copies.
 
 The state where a marker names another tool ran no `pnpm` in `0.1.3-alpha.2` and runs it here.
 
@@ -728,9 +748,13 @@ and the incident in `doc/troubleshooting/search-shadow-copies-start-each-other-w
 
 ### A candidate whose identity cannot be read
 
-The shared rules,
-including the unreadable-file sentence and the decision behind it,
-are in [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-candidate-whose-identity-cannot-be-read).
+`pnpm-shadow` treats a candidate it cannot open as no verdict,
+not as a shadow,
+so it chooses that file and starts it.
+The started copy then stops before doing anything,
+prints one line on standard error and exits with status 2 instead of running the real `pnpm`,
+and a readable candidate that carries no identity is a real tool and is started.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-candidate-whose-identity-cannot-be-read) for the unreadable-file sentence and the decision behind it.
 
 Measured 2026-12-01T08:49:32-05:00 against the binary built from this branch,
 in a folder of the round's own with a `HOME` and a `PATH` of its own:
@@ -766,7 +790,9 @@ A person has three ways out of that stop:
 A marker that names no tool is the one stop this release cannot classify.
 An older `pnpm-shadow` wrote that shape for every start,
 so it may be a loop under this shadow's own name or a chain from an older shadow of another tool.
-The stop line is described in the shared text.
+The line names the shadow that started this one and gives the repair for a loop under this shadow's own name.
+Updating a shadow that looked up no tool to one that names the tool lets the chain run.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-marker-and-its-stops) for the stop states.
 
 The loop guard below is older and stays:
 the marker decides the stops above,
@@ -919,11 +945,12 @@ which prints every file it would rewrite and changes nothing.
 As of 25f292e3c8 the crate's Rust is laid out by it:
 that commit holds the formatter's output for 12 files and 73 hunks.
 The check above exits 0 on it.
-The shared text describes the check and the reformat
-([what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-rust-format-check)).
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-rust-format-check) for the shared formatter rule and the reformat.
 
 ### No test reads or writes a folder of the account's own
 
-The rule,
-and the calls tests use for a start's folder,
-are in [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#no-test-reads-or-writes-a-folder-of-the-accounts-own).
+Tests of `pnpm-shadow` never let a folder path resolve from the test process's environment,
+because that environment names the account's own folders.
+A test hands in its own folder for a start's name,
+or asks for a machine that gives none.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#no-test-reads-or-writes-a-folder-of-the-accounts-own) for the rule and the calls tests use.

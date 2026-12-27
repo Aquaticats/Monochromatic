@@ -31,9 +31,9 @@ the shadow says so (see "Version and help" below).
 
 ## The C library the Linux archive needs
 
-The common text,
-including the glibc floor and why the GNU archives need it,
-is in [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-c-library-the-linux-archive-needs).
+The GNU Linux archives of `search-shadow` (`linux-x64` and `linux-arm64`) need glibc 2.39 or newer,
+and Alpine and other musl systems use its static `musl` archives (`linux-x64-musl` and `linux-arm64-musl`).
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-c-library-the-linux-archive-needs) for the container and checks behind them.
 
 The first release with both static archives is `0.2.3-alpha.12`.
 If your lock selects an older version,
@@ -380,10 +380,11 @@ real path is not searched through the link either.
 
 ## Which program runs
 
-The shared text describes the lookup's walk,
-the execute check it asks the system for,
-and how the list is read
-([what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-list-the-search-reads)).
+`search-shadow` walks `PATH` in order and chooses the first regular file this account may execute.
+It searches an entry whose bytes are not valid text like any other,
+skips an empty entry,
+and without `PATH` prints one line saying so and ends `127`.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-list-the-search-reads) for how the list is read and what the execute check asks the system.
 This crate's lookup is in `src/real_binary.rs`.
 
 Measured 2026-11-30T21:20:39-05:00 with `env --ignore-environment`:
@@ -397,9 +398,15 @@ Measured the same minute:
 with `PATH=:/usr/bin` in a folder holding a script named `rg`,
 `env` ran the script and the shadow ran `/usr/bin/rg`.
 
-The identity check wins over that answer,
-and a candidate whose bytes cannot be read reaches the stop described in
-[a candidate whose identity cannot be read](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-candidate-whose-identity-cannot-be-read).
+A candidate that carries the shadow identity,
+or leads to a shadow through a launcher record,
+is passed over without being started.
+A candidate whose bytes cannot be read is chosen,
+and the start checks it again while open;
+when that copy cannot read its own file,
+the stop says so in a sentence of its own that names the repairs,
+and it never says a search chose the copy.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-candidate-whose-identity-cannot-be-read) for that stop and the decision behind it.
 
 When every candidate is passed over,
 the search ends with exit code 127 and the line naming the missing tool.
@@ -432,14 +439,15 @@ therefore showed the descriptor's number where the tool's name belongs:
 and `top` and `ps` showed a digit (finding M1 of `doc/second-pass-read-of-0.2.3-alpha.3-of-2026-11-30.md`).
 
 The start now goes through a symbolic link whose own name is the name the tool was called by,
-pointing at `/proc/self/fd/<n>` (for `rg` or `grep`,
-`comm` says `rg` or `grep`,
+pointing at `/proc/self/fd/<n>`.
+The process is named `rg` or `grep`,
+`comm` says that name,
 and `pgrep`,
-`pkill` and `killall` by that name find it).
-The route,
-the folder the link lives in,
-and the source files that make it
-are in [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-name-a-started-program-shows).
+`pkill` and `killall` by that name find it.
+A script,
+an unreadable program or a launcher is started by its own path,
+and `argv[0]` is the name the tool was called by.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-name-a-started-program-shows) for how the link and its folder are made.
 
 For example,
 `grep needle no-such-file` prints `grep: no-such-file: No such file or directory`
@@ -448,9 +456,9 @@ rather than the real tool's path (issue 6779).
 
 ### What the name gives up
 
-The measurement of the instant,
-and what the route gives up against the release before it,
-are in [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#what-the-name-gives-up).
+`search-shadow` starts a compiled program through a link in a folder this account owns,
+and falls back to `/proc/self/fd/<n>` when no such folder is available.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#what-the-name-gives-up) for what the route gives up against the release before it and the measurement.
 
 ### When the name cannot be right
 
@@ -501,9 +509,14 @@ and replace themselves with each other without end:
 measured 2026-11-07 at about 105 starts per second under `strace`,
 at a quarter of one CPU
 (`doc/troubleshooting/search-shadow-copies-start-each-other-without-end.md`).
-The shared rule,
-its three parts and the copies,
-is in [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#never-starts-a-shadow).
+`search-shadow` skips a candidate that carries the shadow identity,
+or leads to a shadow through a launcher record,
+and it checks the open file again before starting it.
+A start that finds another shadow's marker stops before doing anything,
+prints one line on standard error and exits with status 2,
+and that line escapes the paths and names it prints.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#never-starts-a-shadow) for the shared rule,
+its marker and its copies.
 
 Every release from `0.2.3-alpha.1` on carries that section;
 `0.2.2` and the releases before it carry no section at all,
@@ -572,10 +585,10 @@ and 2.1 ms against 2.4 ms in the repeat,
 so the added work is about 0.2 ms.
 The program file of every shadow is read in a few small reads whatever its size.
 
-The stop line's escaping,
-its measurement,
-and the byte-identical copies
-are in [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-stop-line).
+`search-shadow` escapes the stopped program's path,
+every program of that name on `PATH`,
+the tool's name and the marker's identity text on the stop line.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-stop-line) for that rule and its measurement.
 
 ### `egrep` and `fgrep` are scripts that run `grep`
 
@@ -1111,11 +1124,14 @@ in place of this crate's parts.
 so the kernel's own answer reaches the parts below
 (issue 6773).
 
-The shared text describes the three parts and `126`
-([what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-refused-start)).
-A start this crate cannot make prints them on standard error
-and ends with status 126,
-in the order the shared text gives:
+A start `search-shadow` cannot make prints three parts on standard error,
+one per line:
+what could not be started and what refused it,
+what to do,
+and what exit status `126` means.
+The command ends with status `126`,
+and nothing of the tool ran.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-refused-start) for the shared parts and what the kernel answers.
 
 ```text
 search-shadow: could not start `rg` at /usr/bin/rg: <the system's own words>
@@ -1199,8 +1215,11 @@ as it stood when this crate's was written,
 with this shadow's name in its label and the typed tool's name in the sentence
 (`package/pnpm-shadow/cli/README.md`,
 section "The three parts of a refused start").
-It is the status part described in
-[the shared text](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-refused-start).
+The third part says that the command reports `126`,
+the shell convention for a program that was found and could not be started,
+rather than an exit status of the tool's own,
+and that nothing of the tool ran.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-refused-start) for that status part.
 A fault no sentence knows keeps the system's own words and claims no cause,
 so it prints two parts,
 the cause and the status,
@@ -1529,14 +1548,15 @@ which prints every file it would rewrite and changes nothing.
 As of d7575e6a7c the crate's Rust is laid out by it:
 that commit holds the formatter's output for 40 files and 231 hunks.
 The check above exits 0 on it.
-The shared text describes the check and the reformat
-([what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-rust-format-check)).
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-rust-format-check) for the shared formatter rule and the reformat.
 
 ### No test reads or writes a folder of the account's own
 
-The rule,
-and the calls tests use for a start's folder,
-are in [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#no-test-reads-or-writes-a-folder-of-the-accounts-own).
+Tests of `search-shadow` never let a folder path resolve from the test process's environment,
+because that environment names the account's own folders.
+A test hands in its own folder for a start's name,
+or asks for a machine that gives none.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#no-test-reads-or-writes-a-folder-of-the-accounts-own) for the rule and the calls tests use.
 
 ## Owner answers of 2026-11-10
 

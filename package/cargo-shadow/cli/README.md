@@ -16,9 +16,9 @@ Design and decisions:
 
 ## The C library the Linux archive needs
 
-The common text,
-including the glibc floor and why the GNU archives need it,
-is in [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-c-library-the-linux-archive-needs).
+The GNU Linux archives of `cargo-shadow` (`linux-x64` and `linux-arm64`) need glibc 2.39 or newer,
+and Alpine and other musl systems use its static `musl` archives (`linux-x64-musl` and `linux-arm64-musl`).
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-c-library-the-linux-archive-needs) for the container and checks behind them.
 
 The first release with both static archives is `0.1.5-alpha.48`.
 If your lock selects an older version,
@@ -63,10 +63,12 @@ which finds the binary.
 
 ## The name the started program shows
 
-The name a started program shows,
-the route and what it gives up,
-and the source files that make it
-are in [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-name-a-started-program-shows).
+The started program is named `cargo`,
+so `pgrep`,
+`pkill` and a process list find it by that name.
+`argv[0]` is the name the caller used,
+not the path the search found the program at.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-name-a-started-program-shows) for how the name is made and what the route gives up.
 
 ## What the shadow does before cargo
 
@@ -1075,11 +1077,13 @@ A shadow of any other version (or of another crate:
 `pnpm-shadow`,
 `search-shadow`) is skipped the same way,
 by what the file is and not by its path.
-The shared rule,
-the identity text,
-the marker and its stops,
-the stop line and the copies
-are in [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#never-starts-a-shadow).
+`cargo-shadow` skips a candidate that carries the shadow identity,
+or leads to a shadow through a launcher record,
+and it checks the open file again before starting it.
+A start that finds another shadow's marker stops before doing anything,
+prints one line on standard error and exits with status 2,
+and that line escapes the paths and names it prints.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#never-starts-a-shadow) for the shared rule and its copies.
 
 Every release from `0.1.5-alpha.28` on writes a marker that ends with two keyed fields,
 ` hop=<n> tool=<name>`,
@@ -1095,7 +1099,10 @@ A marker that names no tool is the one stop this release cannot classify.
 Every cargo-shadow from `0.1.5-alpha.3` to `0.1.5-alpha.27` wrote that shape for every start
 (`0.1.5-alpha.1` and `0.1.5-alpha.2` wrote no marker at all),
 so it may be a loop under this shadow's own name or a chain from an older shadow of another tool.
-The line and the repair are in [the shared text](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-marker-and-its-stops).
+The line names the shadow that started this one,
+says that updating a shadow which looked up no tool lets the chain run,
+and gives the `PATH` advice for a loop under this shadow's own name.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-marker-and-its-stops) for the stop states and repairs.
 
 Measured 2026-11-30T21:12:58-05:00 against the built shadow,
 in a scope with a process limit so a ring the rule does not end is cut short:
@@ -1122,10 +1129,13 @@ that the count rides in `MONOCHROMATIC_SHADOW_STARTED_BY`,
 and what a chain a person meant to run does about it
 (`package/pnpm-shadow/cli/doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`).
 
-The vetting of the chosen program,
-the start through the open file
-and the running image
-are in [the shared text](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-start).
+`cargo-shadow` opens the chosen program once,
+checks it while open,
+and starts a compiled program through that open file.
+A script,
+an unreadable program or a launcher is started by its path,
+and a running copy of this shadow is refused like any other shadow.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-start) for how the open file and running image are checked.
 The install step is this crate's own exception:
 its contained runner (`src/cargo_run.rs`) starts the real cargo by the path it was chosen under
 (`Vetted::spelled`),
@@ -1172,9 +1182,12 @@ and an HTTP 429 is retried after its `Retry-After`.
 
 ### A candidate whose identity cannot be read
 
-The shared rules,
-including the unreadable-file sentence and the decision behind it,
-are in [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-candidate-whose-identity-cannot-be-read).
+`cargo-shadow` treats a candidate it cannot open as no verdict,
+not as a shadow,
+so it chooses that file and starts it.
+The started copy then stops before doing anything and exits with status 2 instead of running the real `cargo`,
+and a readable candidate that carries no identity is a real tool and is started.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-candidate-whose-identity-cannot-be-read) for the unreadable-file sentence and the decision behind it.
 
 That program is a `cargo` again,
 and it is stopped by whichever of this crate's two messages the start it inherited asks for.
@@ -1222,10 +1235,13 @@ A person has four ways out of that stop:
 
 ## The list the shadow searches, and the entry that is not text
 
-The shared rules for `PATH` as operating-system text,
-the variable unset,
-and an empty entry
-are in [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-list-the-search-reads).
+`cargo-shadow` reads `PATH` as operating-system text,
+so an entry whose bytes are not valid UTF-8 is searched like any other.
+An empty entry is skipped,
+and with `PATH` not set the shadow prints one line saying the variable is not set,
+keeps no default path of its own,
+and ends `127`.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-list-the-search-reads) for how the list is read.
 
 Measured 2026-12-01T09:01:30-05:00 against the build of this branch,
 started under its shadowed name by its full path,
@@ -1284,8 +1300,13 @@ a folder on the way to it,
 a `noexec` mount,
 or a file another process holds open for writing.
 
-A refused start prints these parts on standard error
-(see [the shared text](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-refused-start)):
+A refused start prints three parts on standard error,
+one per line:
+what could not be started and what refused it,
+what to do,
+and what exit status `126` means.
+The command ends with status `126` and nothing of `cargo` ran.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-refused-start) for the shared parts and what the kernel answers.
 
 - `cargo-shadow: <what the check found>`,
   `cargo-shadow: the check could not open <the program it was given>: <what the system answered>`,
@@ -4385,8 +4406,7 @@ Words after `--` do not reach these two tasks.
 As of 7a3f027ca7 the crate's Rust was laid out by the formatter:
 that commit holds the formatter's output for 118 files and 646 hunks.
 The check exited 0 on it.
-The shared text describes the check and the reformat
-([what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-rust-format-check)).
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-rust-format-check) for the shared formatter rule and the reformat.
 
 Unit tests sit beside the modules as `*_tests.rs`,
 declared by the module they test:
