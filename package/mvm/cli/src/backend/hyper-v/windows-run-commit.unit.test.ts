@@ -732,7 +732,7 @@ await describe({
               memoryGiB: 1,
               vcpus: 1,
               pull: ['out.txt',],
-              quietReport: true,
+              quietReport: false,
               words: ['Write-Output', 'hi there',],
             },
             attemptsFor: () => [{

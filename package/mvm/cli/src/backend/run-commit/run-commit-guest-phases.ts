@@ -418,7 +418,7 @@ export async function runChosenPortCommand({
   /**
    Measured scripts for a two-phase provider, spanning both guest phases.
    */
-  const measured = (quietReport)
+  const measured = (quietReport || (port.writesGuestMetrics === false))
     ? {
       commandScript,
       setupScript,
