@@ -163,8 +163,7 @@ export async function openHostConnection({
     '-T',
     alias,
     '--',
-    // A no-op that exists on every host shell, including Windows cmd.exe, which has no `true`.
-    'echo',
+    'true',
   ];
   /**
    The opener, leader of its own session.

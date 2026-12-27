@@ -298,7 +298,7 @@ export async function readHostNoteFiles({
     },),
   },);
   if (answer.status !== 0) {
-    throw new Error(`reading the notes on host ${alias} failed with status ${String(answer.status,)}${hostCommandFailureDetail(answer,)}`,);
+    throw new Error(`reading the notes on host ${alias} failed with status ${String(answer.status,)}`,);
   }
   /**
    Standard output of the host read.
