@@ -17,6 +17,10 @@ import {
   powerShellQuote,
   scriptWords,
 } from './host-files.ts';
+import {
+  hostCommandFailureDetail,
+  hostFileReadFailureDetail,
+} from './host-command-failure-detail.ts';
 import { runOnHost, } from './ssh-command-run.ts';
 
 //region Paths
@@ -139,7 +143,7 @@ export async function writeHostFileWhole({
     },),
   },);
   if (answer.status !== 0) {
-    throw new Error(`writing ${path} on host ${alias} failed with status ${String(answer.status,)}`,);
+    throw new Error(`writing ${path} on host ${alias} failed with status ${String(answer.status,)}${hostCommandFailureDetail(answer,)}`,);
   }
 }
 
@@ -297,7 +301,7 @@ export async function readHostNoteFiles({
     },),
   },);
   if (answer.status !== 0) {
-    throw new Error(`reading the notes on host ${alias} failed with status ${String(answer.status,)}`,);
+    throw new Error(`reading the notes on host ${alias} failed with status ${String(answer.status,)}${hostFileReadFailureDetail(answer,)}`,);
   }
   /**
    Standard output of the host read.

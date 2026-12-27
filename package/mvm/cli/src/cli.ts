@@ -360,6 +360,7 @@ async function dispatch(): Promise<void> {
       args,
       backend,
       ...(host === '' ? {} : { host, }),
+      kind,
     },);
   }
   else if (args.cmd
