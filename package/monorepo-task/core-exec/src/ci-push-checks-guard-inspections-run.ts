@@ -73,15 +73,6 @@ const FAILING_LINE_LIMIT = 8;
 
 /**
  Runs one Pants task, with the optional `only` case list of a guard script.
-
- @param request - the task, its optional case list and the checkout root
-
- @returns its status and output
-
- @example
- ```ts
- await runGuardTask({ task: '//package/ide/app:inspect.theme-guards', only: 'theme-repaint', cwd: process.cwd() });
- ```
  */
 export type GuardTaskRunner = (request: {
   readonly task: string;
@@ -92,7 +83,11 @@ export type GuardTaskRunner = (request: {
 /**
  Runs one guard task through Pants, stopping it at one batch limit.
 
- @param request - the task, its optional case list and the checkout root
+ @param task - the guard script or setup task
+
+ @param only - its comma-separated case list, or nothing for a setup task
+
+ @param cwd - the checkout root
 
  @returns its status and output
 

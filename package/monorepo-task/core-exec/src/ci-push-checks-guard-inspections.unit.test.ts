@@ -21,6 +21,7 @@ import {
   guardInspectionsShardMatrixOf,
   guardInspectionsShardTasksOf,
   guardInspectionsSummaryLinesOf,
+  loadGuardInspectionCases,
   resolveGuardInspectionCases,
   runGuardInspectionsLeg,
   selectGuardInspectionCases,
@@ -189,31 +190,49 @@ await describe({
              */
             const changedEntry = THEME_CASE_LIST.replace('accent_color_change', 'another_test',);
             /**
+             The reader over the old and the new list.
+             */
+            const reader = textAtWith({
+              [`${BASE}:${THEME_CASES_FILE}`]: THEME_CASE_LIST,
+              [`${HEAD}:${THEME_CASES_FILE}`]: changedEntry,
+            },);
+            /**
+             The current cases read from the changed list.
+             */
+            const current = await loadGuardInspectionCases({
+              headCommit: HEAD,
+              textAt: reader,
+            },);
+            /**
              The selection of the changed entry.
              */
             const selection = await selectGuardInspectionCases({
               changed: changedOf([THEME_CASES_FILE,],),
               redCases: [],
-              cases: CASES.slice(0, 2,),
+              cases: current,
               headCommit: HEAD,
-              textAt: textAtWith({
-                [`${BASE}:${THEME_CASES_FILE}`]: THEME_CASE_LIST,
-                [`${HEAD}:${THEME_CASES_FILE}`]: changedEntry,
-              },),
+              textAt: reader,
             },);
             expect(selection.packages,).toStrictEqual([`${THEME_TASK}#accent-color`,],);
+            /**
+             The reader over the old and the comment-only list.
+             */
+            const commentReader = textAtWith({
+              [`${BASE}:${THEME_CASES_FILE}`]: THEME_CASE_LIST,
+              [`${HEAD}:${THEME_CASES_FILE}`]: `// only a comment\n${THEME_CASE_LIST}`,
+            },);
             /**
              The selection of a comment-only change.
              */
             const comment = await selectGuardInspectionCases({
               changed: changedOf([THEME_CASES_FILE,],),
               redCases: [],
-              cases: CASES.slice(0, 2,),
-              headCommit: HEAD,
-              textAt: textAtWith({
-                [`${BASE}:${THEME_CASES_FILE}`]: THEME_CASE_LIST,
-                [`${HEAD}:${THEME_CASES_FILE}`]: `// only a comment\n${THEME_CASE_LIST}`,
+              cases: await loadGuardInspectionCases({
+                headCommit: HEAD,
+                textAt: commentReader,
               },),
+              headCommit: HEAD,
+              textAt: commentReader,
             },);
             expect(comment.packages,).toStrictEqual([],);
           },

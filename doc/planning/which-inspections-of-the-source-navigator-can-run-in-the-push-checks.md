@@ -1025,7 +1025,8 @@ the task and its `BUILD` target can be removed.
   and `inspect.watch-guards` run their tests in Podman with the shared runner;
   where no `/dev/dri` exists it builds `cpu-vulkan-for-tests` and passes Mesa's CPU Vulkan driver,
   and with a card it keeps `--device /dev/dri` and the Radeon driver.
-  They run at night in the `guard-inspections` check of `push-checks.yml` for the cases whose code or test changed.
+  The eleven guard inspections run at night in the `guard-inspections` check of `push-checks.yml`,
+  for the cases whose code or test changed.
   Their cases are checked for line and test on every push by `bin/inspect-guard-cases.test.ts`.
 - `inspect.bundle` and `inspect.bundle-guards`
   need the nested compositor on a Wayland session and the application's hardware GPU for their window checks;

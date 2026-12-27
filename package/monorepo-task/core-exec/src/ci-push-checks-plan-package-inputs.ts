@@ -136,6 +136,8 @@ export {
 
  @param namedPackages - the package folders a manual run names, as the workflow's input gives them, or an empty text
 
+ @param namedCases - the guard cases a manual run names, as the workflow's input gives them, or an empty text
+
  @returns the testable packages and crates, the browser suites, the file reader, the named checks and packages, the
    folders the Oxlint check lints, and a reader of the root `BUILD`'s changes for each check that reads it by content
 
