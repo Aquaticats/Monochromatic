@@ -136,6 +136,9 @@ fn tier_one<V: TrackView + ?Sized>(
     joined: &str,
     into: &mut Vec<Ranked>,
 ) {
+    // Count one track title tested in a test build before testing it.
+    #[cfg(test)]
+    crate::search_counted_work::note_track_title_tested();
     // Test the track's normalized title and keep its tier and ordering keys.
     if let Some(tier) = fast_tier(view.norm(position), terms, joined) {
         into.push(Ranked {

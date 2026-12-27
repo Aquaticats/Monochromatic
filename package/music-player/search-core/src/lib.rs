@@ -205,6 +205,19 @@ pub(crate) mod search_index_parts_path_prefix;
 pub(crate) mod search_index_parts_snapshot_reads;
 
 /// What:
+/// `mod search_counted_work;` pulls in the test-only counters of search and index-build work.
+/// Why:
+/// the speed test judges counted work rather than time,
+/// and released builds must carry neither the counters nor a branch on them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // test-only work counters
+/// ```
+#[cfg(test)]
+mod search_counted_work;
+
+/// What:
 /// `mod search_broad_query_measurement_tests;` pulls in the ignored step-by-step timing of a search.
 /// Why:
 /// it is compiled with the tests only,
@@ -230,6 +243,20 @@ mod search_broad_query_measurement_tests;
 #[allow(dead_code)]
 #[path = "../../desktop-app/src/scale_library_tests.rs"]
 pub(crate) mod scale_library_tests;
+
+/// What:
+/// `mod search_speed_tests;` pulls in the automatic speed test that judges counted work.
+/// Why:
+/// the ordinary suite runs it without timing,
+/// and it fails when a keystroke or an index build does superlinear work as the library grows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // the speed test is in search_speed_tests.rs
+/// ```
+#[cfg(test)]
+#[path = "search_speed_tests.rs"]
+mod search_speed_tests;
 
 /// What:
 /// `pub(crate) mod search_index_query_scan;` chooses a query's bucket and tiers its members.

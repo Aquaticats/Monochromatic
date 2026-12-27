@@ -267,9 +267,15 @@ pub fn prepare_batch<S: AsRef<str>>(display_paths: &[S]) -> PreparedBatch {
         nlen.push(u32::try_from(length).expect("a title is under four billion UTF-16 units"));
         word_start_keys(norm.get(local), &mut firsts, &mut pairs);
         for key in &firsts {
+            // Count one prepared word-start posting in a test build.
+            #[cfg(test)]
+            crate::search_counted_work::note_postings_recorded();
             by_first.push((*key, local_id));
         }
         for key in &pairs {
+            // Count one prepared two-character posting in a test build.
+            #[cfg(test)]
+            crate::search_counted_work::note_postings_recorded();
             by_pair.push((*key, local_id));
         }
         // Record this path's folder sighting and root-level flags in the shared folder map.
