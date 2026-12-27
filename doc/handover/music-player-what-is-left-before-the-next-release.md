@@ -119,6 +119,14 @@ and 4 lost their mend in a later change.
   release 0.2.1-alpha.4,
   then the owner's phone and computer (D187).
 - After 0.2.1-alpha.4:
+  a file Symphonia refuses without good reason goes to the installed FFmpeg
+  ([D190](../../package/music-player/design/decisions.md)),
+  on `feat/music-player-desktop-app-installed-ffmpeg-reads-what-symphonia-wrongly-refuses`.
+  Beside it a search for further proven cases,
+  on `docs/planning-which-files-symphonia-refuses-and-ffmpeg-reads`.
+  Both apps list WebM and Matroska files from then on,
+  on `feat/music-player-both-apps-list-webm-and-matroska-files`.
+- After 0.2.1-alpha.4:
   UniFFI comes from its makers again and no longer from a copy of our own.
   The owner on 2026-12-26:
   "We don't need our own copy of uniffi since upstream merged our pr,
@@ -138,10 +146,6 @@ and 4 lost their mend in a later change.
   The app keeps itself from such a call.
   A patch and a text for upstream are prepared;
   nothing is sent before the owner has read the text.
-- Being written down:
-  why Symphonia refuses some WebM and Matroska files that FFmpeg reads,
-  on `docs/troubleshooting-symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid`.
-  The player lists neither ending.
 - With the CI session:
   the checks of the Android app at GitHub
   ([what was measured](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).
