@@ -39,11 +39,6 @@ const MILLISECONDS_PER_MINUTE = 60_000;
  */
 const MILLISECONDS_PER_HOUR = 3_600_000;
 
-/**
- Answer of {@link millisecondsOfPantsDuration} for text that is no Pants duration.
- */
-const NOT_A_DURATION: unique symbol = Symbol('an unrecognised time format printed on a Pants target line',);
-
 //endregion Constants
 
 //region Parsing one completed line
@@ -64,14 +59,14 @@ function normalizedAddressOf(address: string,): string {
 
  @param text - the duration between the completed line's parentheses
 
- @returns milliseconds, or {@link NOT_A_DURATION} when the text is no duration
+ @returns milliseconds, or `NaN` when the text is no duration
 
  @example
  ```ts
  millisecondsOfPantsDuration('0.6s'); // 600
  ```
  */
-function millisecondsOfPantsDuration(text: string,): number | typeof NOT_A_DURATION {
+function millisecondsOfPantsDuration(text: string,): number {
   /**
    Total milliseconds and whether any part was read.
    */
@@ -95,8 +90,8 @@ function millisecondsOfPantsDuration(text: string,): number | typeof NOT_A_DURAT
         ? MILLISECONDS_PER_MINUTE
         : unit === 's'
           ? MILLISECONDS_PER_SECOND
-          : NOT_A_DURATION;
-    if (unitMilliseconds === NOT_A_DURATION) return NOT_A_DURATION;
+          : Number.NaN;
+    if (Number.isNaN(unitMilliseconds,)) return Number.NaN;
     /**
      The number before the unit.
      */
@@ -104,11 +99,11 @@ function millisecondsOfPantsDuration(text: string,): number | typeof NOT_A_DURAT
       0,
       (-1),
     ),);
-    if (!Number.isFinite(value,)) return NOT_A_DURATION;
+    if (!Number.isFinite(value,)) return Number.NaN;
     state.total += value * unitMilliseconds;
     state.seen = true;
   }
-  return state.seen ? state.total : NOT_A_DURATION;
+  return state.seen ? state.total : Number.NaN;
 }
 
 /**
@@ -206,7 +201,7 @@ export function completedTaskMillisecondsOf({
      Milliseconds the duration names, or the sentinel for text that is no duration.
      */
     const milliseconds = millisecondsOfPantsDuration(duration,);
-    if (milliseconds !== NOT_A_DURATION) {
+    if (!Number.isNaN(milliseconds,)) {
       times.set(
         task,
         Math.round(milliseconds,),
