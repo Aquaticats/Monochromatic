@@ -206,6 +206,10 @@ fn nothing_in_a_text_is_a_command() {
         ("a `b", "\"a ``b\""),
         ("a \"b\"", "\"a `\"b`\"\""),
         ("one\r\ntwo\t\u{e9}", "\"one`r`ntwo\t\u{e9}\""),
+        (
+            "\u{201c}a\u{201d}; b \u{201e}",
+            "\"`\u{201c}a`\u{201d}; b `\u{201e}\"",
+        ),
     ] {
         assert_eq!(quoted(Shell::Pwsh, text), expected, "{text}");
     }

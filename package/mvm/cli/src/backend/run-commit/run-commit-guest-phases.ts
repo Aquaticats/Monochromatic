@@ -59,34 +59,39 @@ type PhaseLogger = {
 async function streamGuest({
   guestScript,
   machineName,
+  phase,
   port,
   signal,
 }: {
   readonly guestScript: string;
   readonly machineName: string;
+  readonly phase: 'setup' | 'command';
   readonly port: RunCommitPort;
   readonly signal: AbortSignal;
 },): Promise<GuestCommandOutcome> {
+  /**
+   Words this port uses to run one guest script.
+   */
+  const words = port.guestScriptWordsOf?.(guestScript,)
+    ?? [
+      'sh',
+      '-c',
+      guestScript,
+    ];
   if (port.streamCommandOutcome !== undefined) {
     return await port.streamCommandOutcome({
       name: machineName,
+      phase,
       signal,
-      words: [
-        'sh',
-        '-c',
-        guestScript,
-      ],
+      words,
     },);
   }
   return {
     code: await port.streamCommand({
       name: machineName,
+      phase,
       signal,
-      words: [
-        'sh',
-        '-c',
-        guestScript,
-      ],
+      words,
     },),
     kind: 'exited',
   };
@@ -163,6 +168,7 @@ export async function runRunCommitGuestPhases({
   const setup = await streamGuest({
     guestScript: setupScript,
     machineName,
+    phase: 'setup',
     port,
     signal,
   },);
@@ -212,6 +218,7 @@ export async function runRunCommitGuestPhases({
   const ran = await streamGuest({
     guestScript: commandScript,
     machineName,
+    phase: 'command',
     port,
     signal,
   },);
@@ -405,18 +412,20 @@ export async function runChosenPortCommand({
   if (port.templateBeforeCommand !== true) {
     return await port.streamCommand({
       name: machineName,
+      phase: 'single',
       signal,
-      words: [
-        'sh',
-        '-c',
-        script,
-      ],
+      words: port.guestScriptWordsOf?.(script,)
+        ?? [
+          'sh',
+          '-c',
+          script,
+        ],
     },);
   }
   /**
    Measured scripts for a two-phase provider, spanning both guest phases.
    */
-  const measured = (quietReport)
+  const measured = (quietReport || (port.writesGuestMetrics === false))
     ? {
       commandScript,
       setupScript,

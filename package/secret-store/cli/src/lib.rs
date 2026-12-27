@@ -22,6 +22,7 @@
 //! export * from './places_on_this_computer';
 //! export * from './being_the_service';
 //! export * from './starting_programs';
+//! export * from './preparing_containers';
 //! export * from './installing';
 //! export * from './doing_what_is_asked';
 //! ```
@@ -68,6 +69,9 @@ pub mod being_the_service;
 
 /// Starts programs with stand-ins or with real values.
 pub mod starting_programs;
+
+/// Changes the settings of a container so that a stand-in in it works.
+pub mod preparing_containers;
 
 /// Installs and removes everything that needs the administrator.
 pub mod installing;

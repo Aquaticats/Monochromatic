@@ -151,7 +151,10 @@ the others that of 2026-12-25 13:20.
   the stale untracked cache,
   the cut index lock,
   the bound of open files and the removal a kill interrupted are joined;
-  its second whole run goes on since 05:06 (unit `accepted-joined-2-6360`).
+  its second whole run ended at 05:33 on 2026-12-27 with Clippy clean and one red test of ours,
+  which is green alone (task 332):
+  a Git that ends before it read its input,
+  being looked into on `fix/git-policy-cli-a-stale-untracked-cache-refuses-nothing`.
   Still to join:
   the saved merge that one more command lands (`fix/git-policy-cli-a-saved-merge-waits-while-its-branch-is-locked`),
   the held try of the ZFS suite (task 325),
@@ -159,9 +162,6 @@ the others that of 2026-12-25 13:20.
   and the mend of the growing build folders.
   Then one ZFS suite,
   in which the two guest tests of the interrupted removal (task 321) run for the first time.
-- **The gate starts a `podman` a Pi run may not use** (task 328):
-  the real one started there deletes the account's `pause.pid`.
-  On `fix/git-policy-cli-the-gate-starts-the-podman-a-run-may-use`.
 - **The root half of the next release** needs one touch of the owner's security key:
   ask first,
   then start one script ([the runbook][sudo-touch]).
@@ -712,11 +712,25 @@ the others that of 2026-12-25 13:20.
 - **Both computers answer `mvm` from a normal shell** since 2026-12-26 17:57:
   the AppArmor rules are in ([why][apparmor-hosts])
   and `~/.config/mvm/hosts.jsonc` names the Windows computer for `hyper-v` and the Mac for `utm`.
-- **A delete at Google that got no answer is not asked again** (task 326):
-  one HTTP 503 on 2026-12-27 at 03:27 made `mvm` end with status 3,
-  and the ZFS suite threw a finished build away for it (task 327).
-  Written since 03:46 on `fix/mvm-cli-a-delete-at-google-is-asked-again`
-  and `fix/zfs-request-a-built-archive-is-used-though-its-machine-stays`.
+- **Some deletes at Google are asked only once** (task 333):
+  those of machines and disks are asked again since 2026-12-27 05:18,
+  those of images,
+  snapshots,
+  routers and network parts are being changed since 05:57
+  on `fix/git-policy-cli-the-gate-starts-the-podman-a-run-may-use`,
+  a branch whose first change has landed.
+  The ZFS suite keeps a finished build when only its machine is not confirmed gone (task 327)
+  on `fix/zfs-request-a-built-archive-is-used-though-its-machine-stays`;
+  one of its new checks was red twice at 05:38.
+- **The Hyper-V tests are red on GitHub since 2026-12-27 04:09** (task 329):
+  single steps take seconds and the files pass their time limits.
+  On `fix/mvm-cli-the-hyper-v-run-commit-test-never-hangs`;
+  its mend lands by itself,
+  before every other change of `mvm`.
+- **A first read of the Windows computer fails now and then with status 1** (task 331):
+  `src/backend/hosts/host-note-files.ts` drops what the host said.
+  On `fix/mvm-cli-a-delete-at-google-is-asked-again`,
+  whose first change has landed.
 
 ### Old issues open to work
 

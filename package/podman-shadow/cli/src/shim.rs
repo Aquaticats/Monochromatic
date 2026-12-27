@@ -38,6 +38,7 @@ use crate::constants::{
     HTTP_PROXY_FALSE_OPTION,
     NOT_FOUND_EXIT_CODE,
     OWN_NAME,
+    PODMAN_GENERIC_ERROR_EXIT_CODE,
     REFUSED_EXIT_CODE,
     RUNTIME_OPTION,
     SECRET_SHELL_VARIABLE,
@@ -72,12 +73,22 @@ use crate::lost_conmon_pid::{
     LostConmonCheck,
     repair,
 };
+/// Import the pause note guard that refuses a call from a user namespace that cannot reach the pause process.
+use crate::pause_process_out_of_reach::{
+    PauseNoteCheck,
+    PauseNoteDecision,
+    decision_for_call,
+};
+/// Import the command classification for remembering a checkout.
+use crate::podman_calls_that_leave_things::leaves_something_behind;
 /// Import command reading.
 use crate::podman_words::{
     CommandKind,
     ScannedCommand,
     read_command,
 };
+/// Import the checkout remembering step of a call on the person's own storage.
+use crate::remembered_call_on_the_persons_storage::remember_call_in_this_process;
 /// Import the agent refusal of account-wide system commands.
 use crate::system_commands::refusal_for_system_command;
 /// Import the runtime layout and account facts.
@@ -190,6 +201,21 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         .as_ref()
         .and_then(|words| return read_command(words));
     let runtime: PathBuf = runtime_dir();
+    let pause_note_decision: PauseNoteDecision = match &text_refs {
+        Some(words) => decision_for_call(
+            &PauseNoteCheck {
+                proc_root: PathBuf::from("/proc"),
+                state_dir: state_dir(&runtime),
+                own_uid: own_uid(),
+            },
+            words,
+        ),
+        None => PauseNoteDecision::Start,
+    };
+    if let PauseNoteDecision::Refuse(message) = &pause_note_decision {
+        eprintln!("{OWN_NAME}: {message}");
+        return PODMAN_GENERIC_ERROR_EXIT_CODE;
+    }
     let mut notices: Vec<String> = Vec::new();
     let lost_check: LostConmonCheck = LostConmonCheck {
         proc_root: PathBuf::from("/proc"),
@@ -287,6 +313,13 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
             }
         }
     }
+    if let Some(words) = &text_refs
+        && leaves_something_behind(words)
+        && let Some(state) = crate::lean::pass::state_directory()
+        && let Ok(current) = env::current_dir()
+    {
+        let _ = remember_call_in_this_process(&state, &current, words);
+    }
     print_notices(&notices);
     let resolved_real: PathBuf = match fs::canonicalize(&real) {
         Ok(found) => found,
@@ -301,5 +334,13 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         hops: hops + 1,
         skipped: guard_skipped,
     });
-    return replace_process(&real, &final_arguments, &guard_value);
+    return replace_process(
+        &real,
+        &final_arguments,
+        &guard_value,
+        matches!(
+            pause_note_decision,
+            PauseNoteDecision::StartWithoutRuntimeDir
+        ),
+    );
 }

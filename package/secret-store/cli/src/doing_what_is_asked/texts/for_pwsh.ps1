@@ -4,6 +4,16 @@
 # Which one starts when you type "secret" is up to your PATH.
 # A mistake in this file never stops a command or the prompt that follows it.
 
+# Takes a variable away.
+# PowerShell hands $null to .NET as an empty text,
+# and the variable would then stay there with nothing in it.
+# A program that finds an empty key often tries to use it.
+# [NullString]::Value is the way to hand over nothing at all.
+function __secret_remove {
+  param([string]$Name)
+  [System.Environment]::SetEnvironmentVariable($Name, [NullString]::Value, 'Process')
+}
+
 # Sets a variable in this terminal and keeps what it was before.
 function __secret_put {
   param([string]$Name, [string]$Value)
@@ -61,12 +71,12 @@ function __secret_take_back {
     }
   }
   foreach ($name in $names) {
-    [System.Environment]::SetEnvironmentVariable($name, $null, 'Process')
+    __secret_remove $name
     $before = "__secret_before_$name"
     $saved = [System.Environment]::GetEnvironmentVariable($before, 'Process')
     if ($null -ne $saved) {
       [System.Environment]::SetEnvironmentVariable($name, $saved, 'Process')
-      [System.Environment]::SetEnvironmentVariable($before, $null, 'Process')
+      __secret_remove $before
     }
   }
   foreach ($name in @($global:__secret_programs)) {
@@ -75,8 +85,8 @@ function __secret_take_back {
   $global:__secret_names = @()
   $global:__secret_programs = @()
   $global:__secret_by_folder = $null
-  [System.Environment]::SetEnvironmentVariable('__secret_names', $null, 'Process')
-  [System.Environment]::SetEnvironmentVariable('__secret_by_folder', $null, 'Process')
+  __secret_remove '__secret_names'
+  __secret_remove '__secret_by_folder'
 }
 
 # The moment of the files the service looks at changed, or the folder did.
@@ -105,7 +115,8 @@ function __secret_renew {
   $saved_code = $global:LASTEXITCODE
   try {
     $now = __secret_now
-    if ($now -eq [string]$global:__secret_known) {
+    # -ceq and not -eq: two folders can have names that differ only in upper and lower case.
+    if ($now -ceq [string]$global:__secret_known) {
       return
     }
     __secret_take_back
@@ -186,12 +197,15 @@ $global:__secret_commands = ''
 try {
   Register-ArgumentCompleter -CommandName secret -Native -ScriptBlock {
     param($wordToComplete, $commandAst, $cursorPosition)
-    $words = @($commandAst.CommandElements | ForEach-Object { [string]$_ })
-    $second = ''
-    if ($words.Count -gt 2) {
-      $second = $words[2]
+    # The words that end before the cursor. The one that is being typed ends at it.
+    $words = @($commandAst.CommandElements |
+      Where-Object { $_.Extent.EndOffset -lt $cursorPosition } |
+      ForEach-Object { [string]$_ })
+    $command = ''
+    if ($words.Count -gt 1) {
+      $command = $words[1]
     }
-    if ($second -in @('set', 'show', 'remove', 'get')) {
+    if ($command -cin @('set', 'show', 'remove', 'get')) {
       $names = @(& /usr/local/bin/secret list 2>$null |
         ForEach-Object {
           if ([string]$_ -match '^([A-Za-z0-9_]+)  ') {
@@ -202,14 +216,14 @@ try {
       foreach ($name in $names) {
         [System.Management.Automation.CompletionResult]::new($name, $name, 'ParameterValue', $name)
       }
-    } elseif ($second -eq 'run') {
+    } elseif ($command -ceq 'run') {
       $names = @(Get-Command -Name "$wordToComplete*" -CommandType Application, Cmdlet, Function -ErrorAction SilentlyContinue |
         ForEach-Object { $_.Name } |
         Where-Object { $_ -like "$wordToComplete*" })
       foreach ($name in $names) {
         [System.Management.Automation.CompletionResult]::new($name, $name, 'ParameterValue', $name)
       }
-    } elseif ($words.Count -le 3) {
+    } elseif ($words.Count -eq 1) {
       foreach ($name in ([string]$global:__secret_commands -split ' ')) {
         if ($name -like "$wordToComplete*") {
           [System.Management.Automation.CompletionResult]::new($name, $name, 'ParameterValue', $name)

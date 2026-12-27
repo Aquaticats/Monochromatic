@@ -173,6 +173,18 @@ mod problems_tests;
 mod speed_tests;
 
 /// What:
+/// `names_tests` presses the Tab key and goes into folders with nearly the same name.
+/// Why:
+/// Both are about names that the hook has to tell apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './settling_into_a_terminal_pwsh_names_tests.ts';
+/// ```
+#[path = "settling_into_a_terminal_pwsh_names_tests.rs"]
+mod names_tests;
+
+/// What:
 /// A test hook script with no subcommands.
 /// Why:
 /// The tests that do not test the Tab key need no command list.
@@ -348,7 +360,10 @@ pub fn a_shell_gives_everything_back(script: &str) {
     type_line(&mut terminal, "__secret_take_back");
     type_line(
         &mut terminal,
-        &write_result_line(&second, "\"[$env:KEEP][$env:FRESH][$env:__secret_names]\""),
+        &write_result_line(
+            &second,
+            "\"[$env:KEEP][$(Test-Path Env:FRESH)][$(Test-Path Env:__secret_before_KEEP)][$(Test-Path Env:__secret_names)]\"",
+        ),
     );
     type_line(
         &mut terminal,
@@ -362,7 +377,9 @@ pub fn a_shell_gives_everything_back(script: &str) {
         ),
     );
     assert_eq!(read_result(&first), "[it's new][new]");
-    assert_eq!(read_result(&second), "[it was][][]");
+    // An empty variable would still be there,
+    // and a program that finds an empty key tries to use it.
+    assert_eq!(read_result(&second), "[it was][False][False][False]");
     assert_eq!(read_result(&third), "it was");
     assert_eq!(read_result(&fourth), "False");
     let _ = terminal.finish();
@@ -376,7 +393,7 @@ fn a_value_with_signs_stays_text_in_pwsh() {
     fixture.install_hook(&script);
     let marker: PathBuf = fixture.folder().join("must-not-exist");
     let value: String = format!(
-        "it's \"quoted\" `$HOME `back ``tick `$(touch {}) `$(id)\nline two\r\nend\t\u{e9}\u{4e2d}",
+        "it's \"quoted\" `$HOME `back ``tick `$(touch {0}) `$(id)\nline two\r\nend\t\u{e9}\u{4e2d}\u{201d}; New-Item {0}; \u{201c}\u{201e}",
         marker.display()
     );
     let response: Vec<String> = lines_with("VALUE", &value);
@@ -513,7 +530,7 @@ fn a_child_terminal_takes_inherited_stand_ins_back() {
     let mut profile: Vec<String> = fixture.default_profile();
     profile.push(write_result_line(
         &result,
-        "\"[$env:KEEP][$env:__secret_names][$env:__secret_before_KEEP]\"",
+        "\"[$env:KEEP][$(Test-Path Env:__secret_names)][$(Test-Path Env:__secret_before_KEEP)]\"",
     ));
     let mut terminal = fixture.start(
         &profile,
@@ -524,7 +541,7 @@ fn a_child_terminal_takes_inherited_stand_ins_back() {
         ],
     );
     terminal.wait_for_after("first prompt", 0, TEST_PROMPT.as_bytes());
-    assert_eq!(read_result(&result), "[old][][]");
+    assert_eq!(read_result(&result), "[old][False][False]");
     let _ = terminal.finish();
 }
 

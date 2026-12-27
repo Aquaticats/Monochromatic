@@ -87,7 +87,10 @@ and this program needs the same place.
   and says how to call it from outside.
   Calls that need no process of Podman's,
   such as `--version`,
-  go on.
+  answer as before.
+  The real program deletes the note for `--version` as well,
+  so it must not find the note then.
+  [The page about it](../troubleshooting/rootless-podman-deletes-the-note-of-its-pause-process-from-another-user-namespace.md).
 
 ## Cleaning up becomes a part of it
 

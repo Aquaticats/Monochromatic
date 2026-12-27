@@ -35,6 +35,7 @@ import {
   UNITS_STARTED_VARIABLE,
   UNIT_PREFIX_VARIABLE,
 } from './names-of-the-stand-ins.ts';
+import { pathOfARunThatCanStartContainers, } from './podman-for-a-run.ts';
 import { variablesNamingTemporaryFolder, } from './temporary-folder-of-a-run.ts';
 
 //region Constants
@@ -204,6 +205,16 @@ export async function environmentOfARun({
     removedNames: givenToPi.removedNames,
   },);
   /**
+   The `PATH` the run's own podman is first on, whether or not a launcher made the run's `bin` folder before the driver started.
+   */
+  const pathOfTheRun = await pathOfARunThatCanStartContainers({
+    runFolder,
+    packageFolder: folder,
+    path: givenToPi.environment
+      .PATH
+      ?? '',
+  },);
+  /**
    The stand-ins for `systemctl` and `systemd-run`, which go first on this run's `PATH` so that a typed call and a call a program of
    the run's makes both reach them: the two routes by which a request to the system service manager reached the owner's desktop on
    2026-11-22 and 2026-11-29.
@@ -211,9 +222,7 @@ export async function environmentOfARun({
   const standIns = await armingOfTheStandIns({
     runFolder,
     folder,
-    pathOfTheRun: givenToPi.environment
-      .PATH
-      ?? '',
+    pathOfTheRun,
     note,
   },);
   return {

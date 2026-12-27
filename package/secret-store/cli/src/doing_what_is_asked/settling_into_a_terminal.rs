@@ -311,7 +311,7 @@ fn lines_for(
 /// and it cannot stand between them at all.
 /// PowerShell takes a text between double quotes,
 /// where a backtick,
-/// a dollar sign and a double quote mean something,
+/// a dollar sign and every kind of double quote mean something,
 /// and a line break is written as an escape so one value stays on one line.
 ///
 /// In TS you'd write (pseudocode):
@@ -338,55 +338,62 @@ fn quoted(
 }
 
 /// What:
-/// A text with every sign PowerShell would act on escaped.
+/// The signs that end a text between double quotes in PowerShell.
 /// Why:
-/// Between double quotes PowerShell takes a backtick,
-/// a dollar sign and a double quote for itself,
-/// and a line break would end the line the text travels on.
-/// The sign escapes are concatenated instead of written as escape codes,
-/// because two of them in a row would turn one into the other.
+/// The typographic ones count there as much as the plain one.
+/// A value with one of them would end early,
+/// and what follows it would run as a command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DOUBLE_QUOTES_OF_POWERSHELL = ['"', '\u201c', '\u201d', '\u201e'];
+/// ```
+const DOUBLE_QUOTES_OF_POWERSHELL: [char; 4] = ['"', '\u{201c}', '\u{201d}', '\u{201e}'];
+
+/// What:
+/// A text with every sign escaped that PowerShell would act on between double quotes.
+/// A backtick in front of a sign makes it stand for itself.
+/// Why:
+/// Those signs are the backtick,
+/// the dollar sign and four kinds of double quotes.
+/// A line break is written as a backtick and a letter,
+/// because each line that this program prints is one command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function escapePowerShell(text: string): string {
-///   return text.replaceAll('`', '`' + '`').replaceAll('$', '`' + '$').replaceAll('"', '`' + '"').replaceAll('\n', '`' + 'n').replaceAll('\r', '`' + 'r');
+///   return [...text].map((sign) => {
+///     if (sign === '\n') return '`n';
+///     if (sign === '\r') return '`r';
+///     return sign === '`' || sign === '$' || DOUBLE_QUOTES_OF_POWERSHELL.includes(sign) ? '`' + sign : sign;
+///   }).join('');
 /// }
 /// ```
 fn escape_powershell(text: &str) -> String {
-    // The first replacement puts an escaped backtick before any later escape's backtick.
-    let with_backticks: String = text.replace('`', "``");
-    // What: replaces each dollar sign with an escaped one (siblings: `+` and `/` are plain text).
-    // Why: between double quotes PowerShell would start a variable name there.
+    let mut safe: String = String::with_capacity(text.len());
+    // What: `text.chars()` gives whole characters and not bytes.
+    // Why: one pass over the text cannot escape its own backticks a second time.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // withBackticks.replaceAll('$', '`$')
+    // for (const sign of text) { /* ... */ }
     // ```
-    let with_dollars: String = with_backticks.replace('$', "`$");
-    // What: replaces each double quote with an escaped one.
-    // Why: a bare double quote would end the number's quoted text.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // withDollars.replaceAll('"', '`"')
-    // ```
-    let with_quotes: String = with_dollars.replace('"', "`\"");
-    // What: replaces each line break with PowerShell's escape for it.
-    // Why: the program that prints the lines splits its output at line breaks.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // withQuotes.replaceAll('\n', '`n')
-    // ```
-    let with_newlines: String = with_quotes.replace('\n', "`n");
-    // What: replaces each carriage return with PowerShell's escape for it.
-    // Why: PowerShell takes a lone carriage return as the end of a line too.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // withNewlines.replaceAll('\r', '`r')
-    // ```
-    return with_newlines.replace('\r', "`r");
+    for sign in text.chars() {
+        match sign {
+            '\n' => safe.push_str("`n"),
+            '\r' => safe.push_str("`r"),
+            '`' | '$' => {
+                safe.push('`');
+                safe.push(sign);
+            }
+            quote if DOUBLE_QUOTES_OF_POWERSHELL.contains(&quote) => {
+                safe.push('`');
+                safe.push(quote);
+            }
+            plain => safe.push(plain),
+        }
+    }
+    return safe;
 }
 
 /// What:
