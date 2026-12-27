@@ -20833,7 +20833,10 @@ a held commit that conflicts or cannot be moved stands in nobody's way.
 An amend typed while an earlier commit of its branch is held waits behind it like any other commit
 and lands after it by the rule "The amend a moved branch makes",
 including an amend of a merge tip and one of the first commit of a repository.
-A second commit prepared on a branch with no commit yet is carried from the commit the first held commit landed.
+A second commit prepared on a branch with no commit yet lands on the commit the first held commit landed,
+with the empty tree as the base:
+a file only the first commit names stays on the branch
+(`git commit -- second.txt` records a tree with that one file).
 A commit that concludes a merge is not carried onto a moved branch:
 the held answer says it stays kept,
 names its kept reference,
