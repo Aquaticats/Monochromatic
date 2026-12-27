@@ -111,8 +111,8 @@ pub fn refusal_line(stderr: &str) -> String {
 ///  Whether Cargo's refusal says a locked package is not on this computer.
 /// Why:
 ///  A cold cargo cache refuses with the same nonzero status as a stale lock,
-///  so the sidecar reader fetches that lock before reporting a problem and the
-///  diagnostic names a download rather than recording versions again.
+///  so the sidecar reader fetches that lock before reporting a problem,
+///  and the diagnostic names a download rather than recording versions again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -126,8 +126,8 @@ pub fn refusal_names_missing_download(refusal: &str) -> bool {
 /// What:
 ///  The Cargo arguments after the program name that fetch one directory's lock.
 /// Why:
-///  `--locked` downloads only the packages the sidecar's existing lock names and
-///  makes Cargo refuse a lock its manifest moved past instead of writing a new one;
+///  `--locked` downloads only the packages the sidecar's existing lock names,
+///  and makes Cargo refuse a lock its manifest moved past instead of writing a new one;
 ///  the fetch never writes to the sidecar's lock.
 ///
 /// In TS you'd write (pseudocode):
@@ -182,11 +182,9 @@ fn cargo_output_with_environment(
 
 /// What:
 ///  Download the packages one sidecar's existing lock names,
-///  through the named
-///  Cargo program and environment.
+///  through the named Cargo program and environment.
 /// Why:
-///  The check gets what it needs itself without depending on another task's
-///  downloads,
+///  The check gets what it needs itself without depending on another task's downloads,
 ///  and `--locked` leaves the sidecar's lock unchanged.
 ///
 /// In TS you'd write (pseudocode):
@@ -214,14 +212,11 @@ pub fn fetch_locked_packages_with_program_and_environment(
 }
 
 /// What:
-///  Read one sidecar's locked metadata through a named Cargo program and
-///  environment,
-///  fetching its lock first when the offline read reports a missing
-///  package.
+///  Read one sidecar's locked metadata through a named Cargo program and environment,
+///  fetching its lock first when the offline read reports a missing package.
 /// Why:
 ///  The offline read stays read-only for a stale lock,
-///  while a cold cargo cache
-///  gets exactly the packages the sidecar lock names before the comparison runs.
+///  while a cold cargo cache gets exactly the packages the sidecar lock names before the comparison runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
