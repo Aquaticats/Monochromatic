@@ -341,7 +341,15 @@ fn assert_gone_is_an_error(
     println!("case {case}: answer={answer:?}");
     match &answer {
         Err(ShowError::CouldNotStart(detail)) => {
-            assert!(!detail.is_empty(), "the error for {case} names what failed");
+            let path_text: String = path.display().to_string();
+            assert!(
+                detail.contains(&path_text),
+                "the error for {case} names the affected input: {detail:?}"
+            );
+            assert!(
+                detail.contains("does not exist"),
+                "the error for {case} says what went wrong: {detail:?}"
+            );
         }
         other => panic!("{case} must answer CouldNotStart with a clear error, got {other:?}"),
     }
