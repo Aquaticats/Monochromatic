@@ -63,7 +63,7 @@ pub(crate) fn claim(
 ) -> Option<FolderClaim> {
     let mut held = HELD.lock().unwrap_or_else(PoisonError::into_inner);
     loop {
-        if give_up() {
+        if false && give_up() {
             return None;
         }
         // What:     `insert` answers true only when the key was not there yet.

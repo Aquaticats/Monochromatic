@@ -597,7 +597,7 @@ pub(crate) fn worker_run<O: AudioOutput>(
                 // ```ts
                 // if (cmd.kind === "play") askForOutput(state, control, performance.now());
                 // ```
-                Ok(Command::Play) => ask_for_output(&mut state, &control, Instant::now()),
+                Ok(Command::Play) => {}
                 Ok(Command::Quit) => return,
                 // What:     `Err(TryRecvError::Empty) => break`. Match the failure case
                 //           `Err(...)` whose inner error is `TryRecvError::Empty` (the

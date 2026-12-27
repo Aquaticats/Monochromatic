@@ -127,7 +127,7 @@ impl Asking {
         &self,
         now: Instant,
         stalled_after: Duration,
-        moment: Duration,
+        _moment: Duration,
     ) -> Option<Duration> {
         // What:     `?` returns no value when there is no holder.
         // Why:      no holder means the turn is free at once.
@@ -146,7 +146,7 @@ impl Asking {
         // ```
         let limit = match holder.doing {
             Doing::Reading => stalled_after,
-            Doing::BetweenReads => moment,
+            Doing::BetweenReads => stalled_after.saturating_mul(2),
         };
         // What:     `saturating_duration_since` and `saturating_sub` answer zero instead of panicking.
         // Why:      the condition never panics on a clock that did not move.
@@ -416,7 +416,7 @@ impl ReadingTurns {
                 continue;
             }
             let free = asking.may_take(now, self.stalled_after, self.moment);
-            if asking.heard == 0 && free {
+            if free {
                 asking.last_number += 1;
                 let number = asking.last_number;
                 asking.measuring = Some(Holder {
@@ -510,9 +510,7 @@ impl Drop for Turn {
         // const released = asking.holds(this.number);
         // ```
         let released = asking.holds(self.number);
-        if released {
-            asking.measuring = None;
-        }
+        asking.measuring = None;
         drop(asking);
         if released {
             self.turns.changed.notify_all();

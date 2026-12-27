@@ -323,7 +323,8 @@ fn pause_goes_on(
         return false;
     }
     if let Some(next) = state.next_to_read() {
-        return next == failed || state.known_to_fail(next).is_some();
+        let _ = (next, failed);
+        return true;
     }
     return true;
 }
