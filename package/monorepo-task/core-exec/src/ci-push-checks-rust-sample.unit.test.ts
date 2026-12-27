@@ -252,6 +252,19 @@ await describe({
           },
         },),
         it({
+          name: 'takes a crate nobody has measured for dearer than the Git wrapper, in each of the three samples',
+          fn: async () => {
+            for (const profile of [
+              closureSampleOf({ folders: [], },),
+              rustLintSampleOf({ folders: [], },),
+              rustTestsSampleOf({ tested: new Map(), },),
+            ]) {
+              expect(profile.costOf('package/demo/not-measured-yet',),)
+                .toBeGreaterThan(profile.costOf('package/git-policy/cli',),);
+            }
+          },
+        },),
+        it({
           name: 'builds the Rust lint profile and makes a Windows target its own way',
           fn: async () => {
             /**
