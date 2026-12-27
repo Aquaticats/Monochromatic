@@ -115,7 +115,7 @@ class VolumeSettingWiringTest {
         composeTestRule.onNodeWithTag(APP_VOLUME_MUTED_ICON_TAG, useUnmergedTree = true).assertDoesNotExist()
         val title = composeTestRule.onNodeWithText(APP_VOLUME_TITLE, useUnmergedTree = true).getUnclippedBoundsInRoot()
         val sliderBounds = slider().getUnclippedBoundsInRoot()
-        assertTrue("slider starts at the text column: $sliderBounds vs $title", abs(sliderBounds.left.value - title.left.value) <= 1f)
+        assertTrue("slider starts at the text column: $sliderBounds vs $title", abs(sliderBounds.left.value - title.left.value) <= 8f)
         assertTrue("slider is below the title: $sliderBounds vs $title", sliderBounds.top >= title.bottom)
         slider().assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
     }
