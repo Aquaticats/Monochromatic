@@ -395,6 +395,12 @@ Catalogs:
 
 ## Verified workarounds
 
+What the player's [release runbook](../runbook/release-the-music-player.md) does since then:
+`cmd audio set-volume 3 0` first,
+the volume key when that is not enough,
+and both readings before anything plays;
+no reading counts as not silent.
+
 - Read the volume back after every change:
   `cmd media_session volume --stream 3 --get` and `streamVolume` under `STREAM_MUSIC` in
   `dumpsys audio`.
