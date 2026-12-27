@@ -35,6 +35,7 @@ export const DESKTOP_INPUTS: readonly string[] = [
   'package/opened-files/core-rust/',
   'package/trash-and-put-back/core-rust/',
   'package/show-in-file-manager/core-rust/',
+  'package/speed-comparison-in-turns/core-rust/',
   ...PLAYER_LIBRARIES,
 ];
 

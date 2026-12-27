@@ -724,10 +724,24 @@ await describe({
               'Clear the Windows test target directory',
               'Install cargo-nextest (macOS)',
               'Run macOS tests before release compilation',
+              'Run the tests of the packages the app is built from (macOS, tests only)',
               'Check that no test wrote the configuration folder (macOS)',
               'Clear the macOS test target directory',
               'Smoke test the binary (--version)',
             ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+        it({
+          name: 'leaves the packages the app is built from out of a release, running them only in the tests-only path',
+          fn: async function appPackageTestsOnlyInTestsOnlyPath() {
+            const desktop = await actionTextOf('music-player-desktop',);
+            const windows = await actionTextOf('music-player-windows-tests',);
+            expect(stepTextOf(desktop, 'Run the tests of the packages the app is built from (macOS, tests only)',),)
+              .toContain(`inputs.tests_only == 'true'`,);
+            expect(stepTextOf(windows, 'Run the tests of the packages the app is built from (Windows)',),)
+              .toContain(`inputs.tests_only == 'true'`,);
+            expect(stepTextOf(desktop, 'Run Windows tests before release compilation',),)
+              .toContain(`tests_only: \${{ inputs.tests_only }}`,);
           },
         },),
         it({

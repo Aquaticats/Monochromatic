@@ -110,6 +110,21 @@ fn text_of(path: &Path) -> String {
     return std::fs::read_to_string(path).expect("the file is read");
 }
 
+/// Prints the names `read_dir` gives for `folder`.
+fn show_read_dir(folder: &Path) {
+    let names: Vec<PathBuf> = std::fs::read_dir(folder)
+        .expect("the folder is listed")
+        .map(|entry| return entry.expect("an entry is read").path())
+        .collect();
+    for name in &names {
+        let file_name = name.file_name().expect("the entry has a name");
+        println!(
+            "read_dir gives {file_name:?} ({:02x?})",
+            file_name.as_encoded_bytes()
+        );
+    }
+}
+
 /// Trashes a track and puts it back on a volume of the kind,
 /// and then finds the old name taken.
 fn there_and_back(
@@ -118,6 +133,10 @@ fn there_and_back(
 ) {
     let image = DiskImage::new(tag, kind);
     let track = image.track("Track ü.flac", "first");
+    if kind == "MS-DOS" {
+        println!("after writing the composed name:");
+        show_read_dir(&image.volume.join("music"));
+    }
     let trashed = move_to_trash(&track).expect("the track is moved to the trash");
     assert!(!track.exists(), "the track left its folder");
     let place = trashed
@@ -137,12 +156,33 @@ fn there_and_back(
     assert_eq!(text_of(&place), "first", "the track stays in the trash");
     std::fs::remove_file(&track).expect("the newer file is removed");
     std::fs::remove_dir(image.volume.join("music")).expect("the old folder is removed");
-    assert_eq!(put_back(&trashed), Ok(()));
+    let back = put_back(&trashed);
+    assert_eq!(
+        back,
+        Ok(()),
+        "the track is back on its drive; still in the trash: {}, music folder: {}",
+        place.exists(),
+        image.volume.join("music").exists()
+    );
     assert_eq!(
         text_of(&track),
         "first",
         "the track is back under its old name"
     );
+    let music = image.volume.join("music");
+    let names: Vec<PathBuf> = std::fs::read_dir(&music)
+        .expect("the music folder is listed")
+        .map(|entry| return entry.expect("an entry is read").path())
+        .collect();
+    assert_eq!(
+        names.len(),
+        1,
+        "the old folder holds exactly the track again: {names:?}"
+    );
+    if kind == "MS-DOS" {
+        println!("after putting the track back:");
+        show_read_dir(&music);
+    }
     assert_eq!(put_back(&trashed), Err(PutBackFailure::NotInTrash));
 }
 

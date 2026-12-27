@@ -617,6 +617,77 @@ process.exit(real.status ?? 1);
       },
     },),
     it({
+      name: 'prune in the tests-only path reads the app metadata and removes every repository package artifact, including a new one',
+      fn: async function prunesEveryMetadataPackage() {
+        await using fixture = await createStepFixture();
+        await fixture.writeProgram({
+          name: 'find',
+          source: `const real = require('node:child_process').spawnSync('/usr/bin/find', process.argv.slice(2), { stdio: 'inherit' }); process.exit(real.status ?? 1);`,
+        },);
+        await fixture.writeProgram({
+          name: 'du',
+          source: recorder('du', 'process.exit(0);',),
+        },);
+        await fixture.writeProgram({
+          name: 'cargo',
+          source: recorder('cargo', `
+const root = process.cwd().replaceAll('\\\\', '/');
+process.stdout.write(JSON.stringify({
+  packages: [
+    { id: 'app', name: 'music-player', manifest_path: root + '/package/music-player/desktop-app/Cargo.toml', targets: [{ name: 'music_player' }] },
+    { id: 'opened', name: 'monochromatic-opened-files', manifest_path: root + '/package/opened-files/core-rust/Cargo.toml', targets: [{ name: 'monochromatic_opened_files' }] },
+    { id: 'search', name: 'search-core', manifest_path: root + '/package/music-player/search-core/Cargo.toml', targets: [{ name: 'search_core' }, { name: 'million_track_index_bytes' }] },
+    { id: 'registry', name: 'serde', manifest_path: '/outside/registry/serde/Cargo.toml', targets: [{ name: 'serde' }] },
+  ],
+  resolve: { root: 'app', nodes: [] },
+}));`),
+        },);
+        const app = join(fixture.checkout, 'package/music-player/desktop-app',);
+        const target = join(app, 'target',);
+        await mkdir(join(target, 'debug/deps',), { recursive: true, },);
+        await mkdir(join(target, 'debug/.fingerprint/monochromatic_opened_files-abc',), { recursive: true, },);
+        await writeFile(join(target, 'debug/deps/libmonochromatic_opened_files-abc.rlib',), 'x',);
+        await writeFile(join(target, 'debug/deps/libsearch_core-abc.rlib',), 'x',);
+        await writeFile(join(target, 'debug/deps/million_track_index_bytes-abc',), 'x',);
+        await writeFile(join(target, 'debug/deps/other.rlib',), 'x',);
+        const run = await runWindows({
+          fixture,
+          step: 'prune',
+          extra: {
+            HOME: fixture.root,
+            TARGET: 'x86_64-pc-windows-msvc',
+            TESTS_ONLY: 'true',
+          },
+        },);
+        expect(run.status,).toBe(0,);
+        expect(
+          await exists(join(target, 'debug/deps/libmonochromatic_opened_files-abc.rlib',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(target, 'debug/.fingerprint/monochromatic_opened_files-abc',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(target, 'debug/deps/libsearch_core-abc.rlib',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(target, 'debug/deps/million_track_index_bytes-abc',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(target, 'debug/deps/other.rlib',),),
+        ).toBe(true,);
+        expect(await recordsOf(fixture, 'cargo',),).toEqual([[
+          'metadata',
+          '--format-version',
+          '1',
+          '--locked',
+          '--filter-platform',
+          'x86_64-pc-windows-msvc',
+          '--manifest-path',
+          'package/music-player/desktop-app/Cargo.toml',
+        ],],);
+      },
+    },),
+    it({
       name: 'an unknown subcommand ends with status 1',
       fn: async function unknownStep() {
         await using fixture = await createStepFixture();

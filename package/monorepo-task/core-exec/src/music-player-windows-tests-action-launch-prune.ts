@@ -18,6 +18,8 @@ import {
   say,
   StepExitError,
 } from './github-actions-step-support.ts';
+import { ownArtifactPatternsOf, } from './music-player-app-packages-tests-artifacts.ts';
+import { readAppCargoMetadata, } from './music-player-app-packages-tests-metadata.ts';
 
 /**
  The desktop crate folder the window steps ran in.
@@ -67,26 +69,67 @@ const OWN_ARTIFACT_PATTERNS: readonly string[] = [
 
 /**
  The words with which `find` takes an entry that has any of these names.
+
+ @param patterns - The `-name` patterns to match
+
+ @returns The find expression's words
+
+ @example
+ ```ts
+ const words = nameTestsOf(['music_player-*',]);
+ ```
  */
-const OWN_ARTIFACT_NAME_TESTS: readonly string[] = [
-  '(',
-  ...OWN_ARTIFACT_PATTERNS.flatMap(function nameTest(
-    pattern: string,
-    at: number,
-  ): readonly string[] {
-    return at === 0
-      ? [
-        '-name',
-        pattern,
-      ]
-      : [
-        '-o',
-        '-name',
-        pattern,
-      ];
-  },),
-  ')',
-];
+function nameTestsOf(patterns: readonly string[],): readonly string[] {
+  return [
+    '(',
+    ...patterns.flatMap(function nameTest(
+      pattern: string,
+      at: number,
+    ): readonly string[] {
+      return at === 0
+        ? [
+          '-name',
+          pattern,
+        ]
+        : [
+          '-o',
+          '-name',
+          pattern,
+        ];
+    },),
+    ')',
+  ];
+}
+
+/**
+ The artifact patterns of this repository's packages, read from the app's Cargo metadata, for the tests-only cache trim.
+
+ @returns The `find -name` patterns
+
+ @throws {@link StepExitError} With Cargo's status when `cargo metadata` fails
+
+ @example
+ ```ts
+ const patterns = await ownArtifactPatternsForApp();
+ ```
+ */
+async function ownArtifactPatternsForApp(): Promise<readonly string[]> {
+  /**
+   The target triple the tests ran for.
+   */
+  const target = requiredEnvironment('TARGET',);
+  /**
+   The app's Cargo metadata for this target.
+   */
+  const metadata = await readAppCargoMetadata({
+    cwd: process.cwd(),
+    target,
+  },);
+  return ownArtifactPatternsOf({
+    metadata,
+    repoRoot: process.cwd(),
+  },);
+}
 
 /**
  The byte an ANSI escape sequence starts with, which `grep --fixed-strings $'\x1b'` looks for.
@@ -211,6 +254,21 @@ export async function pruneWindowsTarget(): Promise<void> {
    The home folder the cargo caches sit under.
    */
   const home = requiredEnvironment('HOME',);
+  /**
+   Whether the trim belongs to a tests-only run, whose own package artifacts come from Cargo metadata.
+   */
+  const testsOnly = process.env
+    .TESTS_ONLY
+    === 'true';
+  /**
+   The artifact names to remove: every package of the app's metadata for a tests-only run, and the release run's own
+   list as before.
+   */
+  const patterns = testsOnly ? await ownArtifactPatternsForApp() : OWN_ARTIFACT_PATTERNS;
+  /**
+   The words with which `find` matches those names.
+   */
+  const nameTests = nameTestsOf(patterns,);
   await runProgramOrEnd({
     file: 'find',
     args: [
@@ -238,7 +296,7 @@ export async function pruneWindowsTarget(): Promise<void> {
       'f',
       '-path',
       '*/deps/*',
-      ...OWN_ARTIFACT_NAME_TESTS,
+      ...nameTests,
       '-delete',
     ],
     cwd: APP_FOLDER,
@@ -256,7 +314,7 @@ export async function pruneWindowsTarget(): Promise<void> {
       '-path',
       '*/build/*',
       ')',
-      ...OWN_ARTIFACT_NAME_TESTS,
+      ...nameTests,
       '-prune',
       '-exec',
       'rm',
