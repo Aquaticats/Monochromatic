@@ -223,3 +223,66 @@ fn the_sentence_for_an_agent_names_every_shell() {
     assert!(sentence.contains("--every-shell"), "{sentence}");
     assert!(sentence.contains("demo init --every-shell"), "{sentence}");
 }
+
+/// What:
+/// A line of an earlier command is taken out by `--no-shell` too.
+/// Why:
+/// An old line would otherwise fail after its command is gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(noShell(tool, home, variables)).toBe(0);
+/// expect(readFileSync(bashrc, 'utf8')).toBe('one\ntwo\n');
+/// ```
+#[test]
+fn no_shell_takes_an_earlier_command_line_out() {
+    let home = fixture("no-shell-earlier-command");
+    let bin: PathBuf = fake_programs(&home, &[Shell::Bash]);
+    let tool = demo_tool(&[Shell::Bash]).replacing_earlier_start_commands(&["demo hook"]);
+    let variables = |name: &str| -> Option<OsString> {
+        return match name {
+            "PATH" => Some(bin.clone().into_os_string()),
+            _ => None,
+        };
+    };
+    let file = SettingsFile::of(Shell::Bash, &home, variables);
+    fs::write(&file.path, "one\neval \"$(demo hook bash)\"\ntwo\n").expect("writes");
+    assert_eq!(no_shell(&tool, &home, &variables), Ok(0));
+    assert_eq!(
+        fs::read_to_string(&file.path).expect("reads"),
+        "one\ntwo\n"
+    );
+}
+
+/// What:
+/// The shells of this computer whose start file has no current line are listed.
+/// Why:
+/// A tool's `doctor` names each of them and the command that adds the line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(shellsWhoseFileHasNoLine(tool, home, variables).map(f => f.shell)).toEqual([Shell::Fish]);
+/// ```
+#[test]
+fn shells_without_the_line_are_listed() {
+    let home = fixture("shells-without-line");
+    let bin: PathBuf = fake_programs(&home, &Shell::ALL);
+    let tool = demo_tool(&Shell::ALL);
+    let variables = |name: &str| -> Option<OsString> {
+        return match name {
+            "PATH" => Some(bin.clone().into_os_string()),
+            _ => None,
+        };
+    };
+    for shell in [Shell::Bash, Shell::Zsh, Shell::Pwsh] {
+        let file = SettingsFile::of(shell, &home, variables);
+        fs::create_dir_all(file.path.parent().expect("is in a folder")).expect("makes");
+        file.add_the_line(&tool).expect("adds");
+    }
+    let missing: Vec<Shell> = super::shells_whose_file_has_no_line(&tool, &home, &variables)
+        .expect("reads the start files")
+        .iter()
+        .map(|file| return file.shell)
+        .collect();
+    assert_eq!(missing, vec![Shell::Fish]);
+}

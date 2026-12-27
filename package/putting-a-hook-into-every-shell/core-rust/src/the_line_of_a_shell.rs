@@ -136,11 +136,90 @@ fn without_comment(line: &str) -> Option<&str> {
 }
 
 /// What:
-/// Whether a line is this tool's hook for this shell,
+/// Whether a line starts the hook by the given command,
+/// also in a form that a person wrote by hand.
+/// Why:
+/// The current command and every earlier command are recognized the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startedBy(tool: Tool, shell: Shell, content: string, howItIsStarted: string): boolean
+/// ```
+fn started_by(
+    tool: &Tool,
+    shell: Shell,
+    content: &str,
+    how_it_is_started: &str,
+) -> bool {
+    let command: String = format!("{how_it_is_started} {}", shell.name());
+    if content.contains(&command) {
+        return true;
+    }
+    let mut words: std::str::SplitWhitespace<'_> = how_it_is_started.split_whitespace();
+    let _program: Option<&str> = words.next();
+    let action: Vec<&str> = words.collect();
+    let from_name: String = if action.is_empty() {
+        format!("{} {}", tool.name, shell.name())
+    } else {
+        format!("{} {} {}", tool.name, action.join(" "), shell.name())
+    };
+    return content.contains(&from_name);
+}
+
+/// What:
+/// Whether a line is the tool's current hook for this shell,
 /// also in a form that a person wrote by hand.
 /// Why:
 /// Such a line counts as there,
-/// so it is not put in a second time and taking it out removes it.
+/// so it is not put in a second time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isTheCurrentLineOfTool(tool: Tool, shell: Shell, line: string): boolean
+/// ```
+pub fn is_the_current_line_of_tool(
+    tool: &Tool,
+    shell: Shell,
+    line: &str,
+) -> bool {
+    let Some(content) = without_comment(line) else {
+        return false;
+    };
+    return started_by(tool, shell, content, &tool.how_it_is_started);
+}
+
+/// What:
+/// Whether a line is an earlier hook of this tool that no longer works.
+/// Why:
+/// It has to be replaced by the current line and taken out with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isAnEarlierLineOfTool(tool: Tool, shell: Shell, line: string): boolean
+/// ```
+pub fn is_an_earlier_line_of_tool(
+    tool: &Tool,
+    shell: Shell,
+    line: &str,
+) -> bool {
+    let Some(content) = without_comment(line) else {
+        return false;
+    };
+    for earlier in &tool.earlier_start_commands {
+        if started_by(tool, shell, content, earlier) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+/// Whether a line belongs to this tool's hook for this shell,
+/// in its current form or an earlier one,
+/// also in a form that a person wrote by hand.
+/// Why:
+/// Taking the line out removes both,
+/// and a new line goes in front of before-enter.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -151,22 +230,8 @@ pub fn is_a_line_of_tool(
     shell: Shell,
     line: &str,
 ) -> bool {
-    let Some(content) = without_comment(line) else {
-        return false;
-    };
-    let command: String = start_command(tool, shell);
-    if content.contains(&command) {
-        return true;
-    }
-    let mut words: std::str::SplitWhitespace<'_> = tool.how_it_is_started.split_whitespace();
-    let _program: Option<&str> = words.next();
-    let action: Vec<&str> = words.collect();
-    let from_name: String = if action.is_empty() {
-        format!("{} {}", tool.name, shell.name())
-    } else {
-        format!("{} {} {}", tool.name, action.join(" "), shell.name())
-    };
-    return content.contains(&from_name);
+    return is_the_current_line_of_tool(tool, shell, line)
+        || is_an_earlier_line_of_tool(tool, shell, line);
 }
 
 /// What:
