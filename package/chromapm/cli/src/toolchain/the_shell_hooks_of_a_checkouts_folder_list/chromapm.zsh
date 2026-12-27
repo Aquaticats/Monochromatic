@@ -162,6 +162,91 @@ __chromapm_restore() {
 }
 
 # What:
+#   Answers the main checkout of a linked Git worktree from this checkout's `.git` file and back pointer.
+#   `__chromapm_worktree_main` carries the main checkout's path and the return status says whether this is a linked worktree.
+# Why:
+#   Rules 3 and 4 let a linked worktree borrow an allowed main checkout's folder allowance,
+#   and the back pointer under `.git/worktrees/<name>/gitdir` proves the `.git` file belongs to this folder.
+#   It reads plain text with builtins, so no program is started.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# function linkedWorktreeMain(): string | undefined {
+#   const file = join(rootPhys, '.git');
+#   if (!isFile(file)) return undefined;
+#   const line = readFile(file).replace(/\r?\n$/, '');
+#   if (!line.startsWith('gitdir: ')) return undefined;
+#   const gitdir = line.slice('gitdir: '.length);
+#   if (!/^\/[^\0]*$/.test(gitdir) || /(^|\/)(\.\.|\.)(\/|$)|\/\//.test(gitdir)) return undefined;
+#   const marker = '/.git/worktrees/';
+#   const at = gitdir.lastIndexOf(marker);
+#   if (at <= 0) return undefined;
+#   const main = gitdir.slice(0, at);
+#   const name = gitdir.slice(at + marker.length);
+#   if (!name || name.includes('/') || name === '.' || name === '..') return undefined;
+#   const back = readFile(join(gitdir, 'gitdir')).replace(/\r?\n$/, '');
+#   if (back !== join(rootPhys, '.git') && back !== join(root, '.git')) return undefined;
+#   return main;
+# }
+# ```
+__chromapm_linked_worktree_main() {
+  emulate -L zsh
+  typeset -g __chromapm_worktree_main=''
+  local git_file="$root_phys/.git"
+  if [[ ! -f $git_file ]]; then
+    return 1
+  fi
+  if ! __chromapm_read_file "$git_file"; then
+    return 1
+  fi
+  local git_line="$__chromapm_read_result"
+  git_line=${git_line%$'\n'}
+  git_line=${git_line%$'\r'}
+  case $git_line in
+    'gitdir: '*) ;;
+    *) return 1 ;;
+  esac
+  local gitdir=${git_line#'gitdir: '}
+  case $gitdir in
+    /*) ;;
+    *) return 1 ;;
+  esac
+  case $gitdir in
+    *//*) return 1 ;;
+  esac
+  case "/$gitdir/" in
+    */../*|*/./*) return 1 ;;
+  esac
+  case $gitdir in
+    */.git/worktrees/*) ;;
+    *) return 1 ;;
+  esac
+  local name=${gitdir##*/.git/worktrees/}
+  if [[ -z $name || $name == */* || $name == . || $name == .. ]]; then
+    return 1
+  fi
+  local main=${gitdir%/.git/worktrees/$name}
+  if [[ -z $main || $main != /* ]]; then
+    return 1
+  fi
+  local back_file="$gitdir/gitdir"
+  if [[ ! -f $back_file ]]; then
+    return 1
+  fi
+  if ! __chromapm_read_file "$back_file"; then
+    return 1
+  fi
+  local back="$__chromapm_read_result"
+  back=${back%$'\n'}
+  back=${back%$'\r'}
+  if [[ $back != "$root_phys/.git" && $back != "$root/.git" ]]; then
+    return 1
+  fi
+  __chromapm_worktree_main=$main
+  return 0
+}
+
+# What:
 #   Checks whether this shell carries one of the variables that mark an agent shell.
 # Why:
 #   `.cache/path.bash` puts the three shadow folders first in an agent shell,
@@ -183,7 +268,8 @@ __chromapm_is_agent_shell() {
 }
 
 # What:
-#   Reads the current folder, its list, the allowed copy, and applies what holds.
+#   Reads the current folder, its list, the allowed copies and any linked worktree's main checkout,
+#   then applies the folders that hold there.
 # Why:
 #   It runs at shell start, after each folder change and before each command,
 #   so a change made in this terminal by `chromapm allow`, `forbid` or `install` counts at the next command.
@@ -193,13 +279,20 @@ __chromapm_is_agent_shell() {
 # function refresh(): void {
 #   const root = findCheckoutRoot(process.cwd());
 #   const physical = root ? canonical(root) : '';
-#   const list = physical ? readFile(`${physical}/.chromapm/environment.list`) : '';
-#   const allowed = physical && list.ok && sameBytes(list.text, allowedCopy(physical));
-#   if (stateUnchanged(physical, allowed, list.text)) { warnOnceIfNeeded(); return; }
-#   restore();
-#   state = { physical, allowed, list };
-#   if (!physical || !allowed) { warnOnceIfNeeded(); return; }
-#   apply(physical, list.text);
+#   const own = physical ? readOwnList(physical) : none;
+#   const ownAllowed = own && allowedCopyMatches(physical, own.text);
+#   let base = ''; let applyText = ''; let applyAllowed = 0; let hintable = 0;
+#   if (physical && ownAllowed) { base = physical; applyText = own.text; applyAllowed = 1; }
+#   else if (physical && linkedWorktreeMain() && !forbidMarker(physical)) {
+#     const main = canonical(mainRaw); const mainList = readAllowedCopy(main);
+#     if (mainList) { if (hasList && own.text === mainList.text) { base = physical; applyText = own.text; applyAllowed = 1; }
+#       else { base = main; applyText = mainList.text; applyAllowed = 1; if (hasList && !agent) hintable = 1; } }
+#   }
+#   if (physical && !applyAllowed && !ownAllowed && hasList) hintable = 1;
+#   if (stateUnchanged(physical, base, applyText, applyAllowed, hintable)) { warnOnce(hintable); return; }
+#   restore(); state = { physical, base, applyText, applyAllowed, hintable }; warnedRoot = '';
+#   if (!physical) return; if (!applyAllowed) { warnOnce(hintable); return; }
+#   apply(base, applyText);
 # }
 # ```
 __chromapm_refresh() {
@@ -207,13 +300,15 @@ __chromapm_refresh() {
   local dir=$PWD
   local root=''
   # What: the loop walks from the current folder up until it meets a list or a checkout edge.
-  # Why: The nearest list is the worktree's own list, and `.git` stops a worktree from using an outer checkout's list.
+  # Why: The nearest list is the worktree's own list, and `.git` stops a worktree from using an outer checkout's list
+  #  while still naming the worktree as the place the shell stands in.
   while true; do
     if [[ -f $dir/.chromapm/environment.list ]]; then
       root=$dir
       break
     fi
     if [[ -e $dir/.git ]]; then
+      root=$dir
       break
     fi
     if [[ $dir == / ]]; then
@@ -236,8 +331,9 @@ __chromapm_refresh() {
     __chromapm_cached_root=''
     __chromapm_cached_phys=''
   fi
+  local state_home=${XDG_STATE_HOME:-$HOME/.local/state}
   local list_text=''
-  local allowed=0
+  local own_allowed=0
   local list_file=''
   local has_list=0
   if [[ -n $root_phys ]]; then
@@ -246,30 +342,103 @@ __chromapm_refresh() {
       has_list=1
       if __chromapm_read_file "$list_file"; then
         list_text=$__chromapm_read_result
-        local state_home=${XDG_STATE_HOME:-$HOME/.local/state}
         local relative=${root_phys#/}
         local allowed_file="$state_home/monochromatic-dev/allowed-lists/$relative/list"
         # What: the allowed copy is the copy of this checkout's list under the state folder, named by the checkout's real path.
         # Why: A list counts only when the two files hold the same bytes, so a changed list asks again.
         if [[ -f $allowed_file ]] && __chromapm_read_file "$allowed_file" && [[ $list_text == "$__chromapm_read_result" ]]; then
-          allowed=1
+          own_allowed=1
         fi
       fi
     fi
   fi
-  if [[ $root_phys == "$__chromapm_applied_root" && $allowed == "$__chromapm_applied_allowed" && $list_text == "$__chromapm_applied_text" ]]; then
-    if [[ -n $root_phys && $allowed == 1 ]]; then
+  local is_agent=0
+  if __chromapm_is_agent_shell; then
+    is_agent=1
+  fi
+  local base_phys=''
+  local apply_text=''
+  local apply_allowed=0
+  local hintable=0
+  if [[ -n $root_phys ]]; then
+    if [[ $own_allowed == 1 ]]; then
+      # What: a checkout's own allowed list applies on its own path.
+      # Why: this is the original allowance of every checkout and of a worktree allowed on its own.
+      base_phys=$root_phys
+      apply_text=$list_text
+      apply_allowed=1
+    else
+      local worktree_ok=0
+      if __chromapm_linked_worktree_main; then
+        worktree_ok=1
+      fi
+      local forbidden=0
+      if [[ $worktree_ok == 1 ]]; then
+        local relative=${root_phys#/}
+        if [[ -f "$state_home/monochromatic-dev/allowed-lists/$relative/forbidden" ]]; then
+          forbidden=1
+        fi
+      fi
+      if [[ $worktree_ok == 1 && $forbidden == 0 ]]; then
+        local main_raw=$__chromapm_worktree_main
+        local main_phys=${main_raw:A}
+        local main_text=''
+        local main_allowed=0
+        if [[ -n $main_phys && -d $main_phys ]]; then
+          local main_list="$main_phys/.chromapm/environment.list"
+          if [[ -f $main_list ]] && __chromapm_read_file "$main_list"; then
+            main_text=$__chromapm_read_result
+            local main_relative=${main_phys#/}
+            local main_allowed_file="$state_home/monochromatic-dev/allowed-lists/$main_relative/list"
+            if [[ -f $main_allowed_file ]] && __chromapm_read_file "$main_allowed_file" && [[ $main_text == "$__chromapm_read_result" ]]; then
+              main_allowed=1
+            fi
+          fi
+        fi
+        if [[ $main_allowed == 1 ]]; then
+          if [[ $has_list == 1 && $list_text == "$main_text" ]]; then
+            # What: rule 3: the worktree's own list has the bytes the main checkout's allowed copy holds.
+            # Why: the person allowed exactly these relative folders for this repository.
+            base_phys=$root_phys
+            apply_text=$list_text
+            apply_allowed=1
+          else
+            # What: rule 4: the worktree uses the main checkout's allowed list.
+            # Why: nobody can allow each worktree made each day, and the main checkout's allowance covers its worktrees.
+            base_phys=$main_phys
+            apply_text=$main_text
+            apply_allowed=1
+            if [[ $has_list == 1 && $is_agent == 0 ]]; then
+              hintable=1
+            fi
+          fi
+        fi
+      fi
+      if [[ $apply_allowed == 0 && $has_list == 1 ]]; then
+        # What: rule 5, or a worktree whose own list is not allowed and whose main checkout is not allowed either.
+        # Why: a person needs the one thing to type, and an agent shell gets the hint as before.
+        hintable=1
+      fi
+    fi
+  fi
+  if [[ $root_phys == "$__chromapm_applied_root" && $base_phys == "$__chromapm_applied_base" && $apply_allowed == "$__chromapm_applied_allowed" && $apply_text == "$__chromapm_applied_text" && $list_text == "$__chromapm_applied_own" && $hintable == "$__chromapm_applied_hintable" ]]; then
+    if [[ $hintable == 1 ]]; then
+      if [[ $__chromapm_hinted_root != "$root_phys" ]]; then
+        print -r -u 2 -- "chromapm: $root_phys has a folders list that is not allowed on this computer. Type: chromapm allow"
+        __chromapm_hinted_root=$root_phys
+      fi
+    else
       __chromapm_hinted_root=''
-    elif [[ -n $root_phys && $has_list == 1 && $__chromapm_hinted_root != "$root_phys" ]]; then
-      print -r -u 2 -- "chromapm: $root_phys has a folders list that is not allowed on this computer. Type: chromapm allow"
-      __chromapm_hinted_root=$root_phys
     fi
     return 0
   fi
   __chromapm_restore
   __chromapm_applied_root=$root_phys
-  __chromapm_applied_text=$list_text
-  __chromapm_applied_allowed=$allowed
+  __chromapm_applied_base=$base_phys
+  __chromapm_applied_text=$apply_text
+  __chromapm_applied_own=$list_text
+  __chromapm_applied_allowed=$apply_allowed
+  __chromapm_applied_hintable=$hintable
   # What: a change of the checkout, of its list or of what is allowed forgets the last hint.
   # Why: a person who enters the project again, or whose list changed, needs the hint again,
   #  and one who moves around inside of it does not.
@@ -277,19 +446,12 @@ __chromapm_refresh() {
   if [[ -z $root_phys ]]; then
     return 0
   fi
-  if [[ $allowed == 0 ]]; then
-    # What: an unallowed list adds nothing and is named once for this checkout.
-    # Why: The person needs the one thing to type without a warning before every prompt.
-    if [[ $has_list == 1 && $__chromapm_hinted_root != "$root_phys" ]]; then
-      print -r -u 2 -- "chromapm: $root_phys has a folders list that is not allowed on this computer. Type: chromapm allow"
-      __chromapm_hinted_root=$root_phys
-    fi
-    return 0
+  if [[ $hintable == 1 ]]; then
+    print -r -u 2 -- "chromapm: $root_phys has a folders list that is not allowed on this computer. Type: chromapm allow"
+    __chromapm_hinted_root=$root_phys
   fi
-  __chromapm_hinted_root=''
-  local is_agent=0
-  if __chromapm_is_agent_shell; then
-    is_agent=1
+  if [[ $apply_allowed == 0 ]]; then
+    return 0
   fi
   local rel=''
   local full=''
@@ -298,7 +460,7 @@ __chromapm_refresh() {
     # Why: `.cache/path.bash` put them ahead of the real tools in an agent shell,
     #  and the loop prepends in reverse so the first named folder ends first on PATH.
     for rel in .cache/cargo-shadow-bin .cache/pnpm-shadow-bin .cache/search-shadow-bin; do
-      full="$root_phys/$rel"
+      full="$base_phys/$rel"
       if [[ -d $full ]]; then
         __chromapm_move_to_front "$full"
       fi
@@ -309,7 +471,7 @@ __chromapm_refresh() {
   # Why: The hook adds no folder outside the checkout and no folder a PATH cannot carry.
   # What: `${(f)text}` splits a text at its line breaks.
   # Why: a loop with `read` would ask the system for every single character.
-  for line in ${(f)list_text}; do
+  for line in ${(f)apply_text}; do
     case $line in
       ''|'#'*) continue ;;
     esac
@@ -321,7 +483,7 @@ __chromapm_refresh() {
         .cache/search-shadow-bin|.cache/pnpm-shadow-bin|.cache/cargo-shadow-bin) continue ;;
       esac
     fi
-    full="$root_phys/$line"
+    full="$base_phys/$line"
     if (( ! ${path[(Ie)$full]} )); then
       path+=("$full")
       __chromapm_added+=("$full")
@@ -361,8 +523,11 @@ __chromapm_on_preexec() {
 
 typeset -ga __chromapm_added
 typeset -g __chromapm_applied_root='chromapm-not-applied-yet'
+typeset -g __chromapm_applied_base='chromapm-not-applied-yet'
 typeset -g __chromapm_applied_text=''
+typeset -g __chromapm_applied_own=''
 typeset -g __chromapm_applied_allowed=0
+typeset -g __chromapm_applied_hintable=0
 typeset -g __chromapm_hinted_root=''
 typeset -g __chromapm_cached_root=''
 typeset -g __chromapm_cached_phys=''

@@ -35,7 +35,7 @@ the command ends with a `chromapm install` summary line and status 0.
 A person signs in to Cloudflare once:
 
 ```sh
-./node_modules/.bin/launcher exec -- wrangler login
+wrangler login
 ```
 
 Expected:
@@ -45,7 +45,7 @@ and the terminal prints `Successfully logged in.`
 Check the account:
 
 ```sh
-./node_modules/.bin/launcher exec -- wrangler whoami
+wrangler whoami
 ```
 
 Expected:
@@ -56,7 +56,7 @@ the output lists the account email `an@aquati.cat`.
 Create the bucket and deploy the Worker:
 
 ```sh
-./node_modules/.bin/launcher exec -- wrangler r2 bucket create music-player-flatpak
+wrangler r2 bucket create music-player-flatpak
 pants --no-pantsd export-codegen //package/config/flatpak-r2-worker:deploy
 ```
 
@@ -82,7 +82,7 @@ The token is made in a shell variable and handed to both places from there,
 so it is written to no file:
 
 ```sh
-sh -c 'token=$(openssl rand -hex 32); printf "%s" "$token" | ./node_modules/.bin/launcher exec -- wrangler secret put FLATPAK_WRITE_TOKEN --cwd package/config/flatpak-r2-worker; gh api --method PUT repos/Aquaticats/Monochromatic/environments/music-player-flatpak > /dev/null; printf "%s" "$token" | gh secret set MUSIC_PLAYER_FLATPAK_WRITE_TOKEN --env music-player-flatpak --repo Aquaticats/Monochromatic'
+sh -c 'token=$(openssl rand -hex 32); printf "%s" "$token" | wrangler secret put FLATPAK_WRITE_TOKEN --cwd package/config/flatpak-r2-worker; gh api --method PUT repos/Aquaticats/Monochromatic/environments/music-player-flatpak > /dev/null; printf "%s" "$token" | gh secret set MUSIC_PLAYER_FLATPAK_WRITE_TOKEN --env music-player-flatpak --repo Aquaticats/Monochromatic'
 ```
 
 Expected:

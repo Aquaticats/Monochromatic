@@ -19,8 +19,7 @@ and no test was run on a real Windows yet:
 the Windows-only tests are compiled for that target and were not executed,
 and the machine the owner has for Windows could not be asked.
 Open:
-`async-prompt` does not call this package yet,
-and reading a hidden value stays for Unix alone.
+reading a hidden value stays for Unix alone.
 
 Puts a tool's hook into the start file of every shell it has a hook for.
 Fish,
@@ -40,7 +39,9 @@ A tool decides these things:
 - whether the hook also counts in a shell in which nobody types,
   such as the one an agent starts.
   Folders on `PATH` and variables of a project do,
-  and a prompt does not.
+  and a prompt does not,
+- an optional folder its line puts on `PATH` before it checks the program,
+  such as `$HOME/.local/bin` for a tool whose link stands there.
 
 Everything about start files stands here,
 not in a tool.
@@ -76,6 +77,8 @@ In `chromapm` a line with the old `hook` command is replaced by the new line.
 
 One comment that says what the line does and which command changes it,
 and one line.
+When a tool names a folder,
+its line first puts that folder at the end of `PATH` unless it is already there.
 
 - The line does nothing when the tool is not there any more,
   and nothing in a shell that is not interactive,

@@ -22,6 +22,9 @@ import {
 import {
   caughtValueText,
 } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  curlDownloadRetryFlags,
+} from '@monochromatic-dev/download-retry-core/ts';
 
 import {
   isExecutable,
@@ -287,8 +290,7 @@ export async function compositorPathOf({ folder, }: { readonly folder: string; }
     args: [
       '--fail',
       '--location',
-      '--retry',
-      '2',
+      ...curlDownloadRetryFlags(),
       '--max-time',
       '180',
       '--output',

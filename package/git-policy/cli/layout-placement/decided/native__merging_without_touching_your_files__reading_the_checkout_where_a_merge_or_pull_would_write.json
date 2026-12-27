@@ -46,5 +46,17 @@
     "file": "merge_isolation_stale_branch_paths",
     "folder": "reading_the_checkout_where_a_merge_or_pull_would_write",
     "why": "Finds the paths whose bytes equal an earlier commit's content of that path on this branch with nothing of a person in them, so a merge resets them to the branch and takes its own side without markers."
+  },
+  "native/merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/built_files_in_conflict_folder_built_file_bytes_and_mode.rs": {
+    "crate": "cli",
+    "folder": "reading_the_checkout_where_a_merge_or_pull_would_write",
+    "file": "built_files_in_conflict_folder_built_file_bytes_and_mode",
+    "why": "It reads the bytes and the Git mode of one built file under the measured limit, so that the merge tree holds what the build wrote, and stands beside the folder of built files that asks for them."
+  },
+  "native/merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/merge_isolation_stale_branch_paths_git_answers.rs": {
+    "crate": "cli",
+    "folder": "reading_the_checkout_where_a_merge_or_pull_would_write",
+    "file": "merge_isolation_stale_branch_paths_git_answers",
+    "why": "It asks Git and the disk the questions the finding of stale branch paths rests on, each with the exact bytes of a path, and stands beside that finding."
   }
 }

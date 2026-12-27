@@ -940,6 +940,19 @@ impl PwshHookScratch {
     }
 
     /// What:
+    /// Borrows the fixture's complete environment map.
+    /// Why:
+    /// The start-file test runs `async-prompt init --every-shell` with the same variables the shell sees.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// get environment(): Map<string, string> { return this.envMap; }
+    /// ```
+    pub fn environment(&self) -> &BTreeMap<OsString, OsString> {
+        return &self.environment;
+    }
+
+    /// What:
     /// Sets one variable in the fixture's environment map.
     /// Why:
     /// Tests point wrappers at log files or pass paths without hard-coding them in scripts.

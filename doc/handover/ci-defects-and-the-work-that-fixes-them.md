@@ -111,14 +111,15 @@ Being worked on:
 - `main` passed every push check last at 04:27 on 2026-12-27 (run 52086901771).
   Run 52116756598 (13:37 UTC) took 17.5 minutes,
   run 52107348207 before it 57.
-  Red after the mends of that day,
-  each with a session that has it:
-  the Hyper-V tests of `mvm`,
-  which take several times as long since the merges between 05:18 and 06:41 of that day
-  (`perf/mvm-cli-the-hyper-v-commands-are-as-quick-as-before`),
+  Red in run 52135117913 (16:07 UTC of that day),
+  each with someone who has it:
   `automatic_cleaning_in_a_real_manager` of `podman-shadow`,
-  the speed test of `putting-a-hook-into-every-shell/core-rust`,
-  and the owner's new lint rules.
+  whose systemd may not make a control group on a Namespace machine
+  (`feat/namespace-machine-setup-the-tests-get-a-control-group-of-their-own`);
+  the lock check of the Git wrapper,
+  which calls a lock stale when a package was never downloaded on that machine
+  (`fix/git-policy-the-lock-check-tells-a-missing-download-from-a-stale-lock`);
+  and the owner's new lint rule on the website's pages.
 - The Rust tests and Clippy take two Namespace machines above ten expected minutes since 2026-12-27T08:26-05:00.
   What is open:
   the time of the first long run of `main` against the 813 and 408 seconds measured in run 52087038391.
@@ -139,24 +140,8 @@ Being worked on:
   the peak and the length of its first run,
   on 2026-12-28 at about 11:07 UTC.
   The simulation says 12 machines and 200 minutes.
-- `package/agent-wall/cli` lacks a speed test.
-  Its type check,
-  Clippy,
-  format and the bounds of its containers and release jobs are on `main` since 2026-12-27T09:49-05:00.
-  The speed test waits for three writers of another session that split its files.
-  A Codex session of the owner writes the package,
-  and messages do not reach it.
 ## Main is red and does not say why
 
-- Two container tests have no measured time:
-  `test.gate-image` of the ZFS request crate,
-  a target of its own since 301ba7642c1 (2026-12-26T06:22-05:00),
-  and its `test.tooling`,
-  which holds the time from before.
-  The first green run on GitHub that has them gives both
-  (`ci-push-checks-container-tests-times.data.ts`).
-  The crate's own tests no longer build that image,
-  which took about seven minutes.
 - The package store of this computer holds 104,643 dead entries,
   of 113,193 counted on 2026-12-27
   ([which, and why](../troubleshooting/pnpm-global-virtual-store-keeps-an-entry-for-every-checkout-behind-a-link-override.md)).
@@ -255,10 +240,7 @@ Found by a review on 2026-12-24 and confirmed at the source.
   Still open:
   nobody runs the IDE's tests that need a graphics card or the `gui` feature,
   or its `bin/` tests,
-  the player's `test.e2e`,
-  `test.release` and Android device tests,
-  or any test on ARM64 Linux with glibc,
-  though both releases ship ARM64 Linux files.
+  or the player's `test.release` and Android device tests.
   No non-alpha release has passed the new tests job yet;
   the next step is to run the remaining tests there and pass one.
 - No single dry run of the music player has passed on every platform at one commit.

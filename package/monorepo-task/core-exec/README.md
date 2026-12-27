@@ -1725,7 +1725,8 @@ on Node 22.18 or later.
 `pants`,
 to the program.
 The daily update puts that folder before the locked tools on its steps' `PATH`
-(`src/daily-update-checkout-folders-on-search-path.ts`),
+(`src/daily-update-checkout-folders-on-search-path.ts`).
+The checkout's `PATH` lists that folder before the locked tools,
 and the `pants` step of `.github/actions/pants-setup` puts it before the downloaded Pants.
 The folder holds nothing else,
 so it hides no other program.
@@ -1733,8 +1734,11 @@ The package declares no `pants` bin:
 publishing it must not install a `pants` command.
 
 Which shells find it differs on a development computer.
-The shell activation files that `file-enforcer` writes (`.cache/path.bash`,
-`.cache/path.fish`) append a folder only when it is absent,
+chromapm's shell hook composes `PATH` with the folders in the declared order after `cd`.
+The shell activation files that `file-enforcer` used to write (`.cache/path.bash`,
+`.cache/path.fish`) are left as they were in an existing checkout and are no longer generated;
+where a shell still sources one,
+it appends a folder only when it is absent,
 so a shell whose `PATH` already holds `.cache/chromapm-bin` gets this folder behind it and keeps running Pants directly.
 It finds the guard once it starts from a `PATH` without the checkout's folders,
 as a new login does.
@@ -3408,11 +3412,55 @@ and the root files the root `BUILD` gives every test.
 
 The declared inputs are not complete:
 they were written by a generator that was removed and are kept by hand since.
-A test that reads a file no entry names is started for that file only by the daily run.
-The check also cannot see a file read by a path composed at run time,
-a file loaded through a registry package's own entry,
-or a file a program opens without an import or a declared input;
-any of those is tested only when a change to a file the check does see selects that package.
+A change to a file no entry names starts the tests that read it only when another change selects their package,
+and each start of the suite and the nightly run,
+which runs everything,
+notices it meanwhile.
+The root `BUILD`'s `external_inputs_package_monorepo-task_core-exec` target names every file outside the package that
+the unit tests open,
+as narrowly as the rented-machine recording showed,
+except workspace dependency sources that `workspace_sources_package_monorepo-task_core-exec` already names,
+the root files and tools every test is given,
+and the wide reads listed next.
+The two crate-release step tests start the planner through
+`new URL('../../../crate-release/cli/src/', import.meta.url)` and dynamic imports inside a string,
+so `package/crate-release/cli/src/**` is declared for them:
+a change to any file there starts core-exec's suite.
+The `package-test-kinds` check (`src/package-test-kinds-foreign-reads.ts`) runs on every push over the whole checkout:
+it refuses a TypeScript unit test that names a tracked file outside its package in a string literal,
+or a relative folder URL outside its package,
+and no declaration covers,
+naming the test,
+the file or folder and the line to add to the root `BUILD`'s
+`external_inputs_package_<path with / as _>` target.
+A test that reads much of the repository,
+such as every package manifest,
+every `BUILD` file or every TypeScript file,
+stays in the unit suite;
+its wide reads are not declared,
+and it is named in `WIDE_REPOSITORY_READ_TESTS` with what it reads and who notices meanwhile:
+each start of the suite and the nightly run,
+which runs everything.
+A test that only names sample paths,
+such as a fixture path passed to a selection function or a path written into a fixture checkout,
+stands in `FOREIGN_READ_EXEMPTIONS` as a test with the reason
+`hands made-up changes to a selection`,
+not path by path;
+an exemption that no longer matches a foreign literal in its test fails the check.
+The check still refuses an excused test's literal passed directly to a file-reading call,
+such as `readFile(...)` or `readFileSync(join(root, '...'))`.
+It does not see a path held in a variable,
+built by a template,
+returned by a helper that reads the file,
+or opened by a child process;
+a test that gains such a read stays invisible until a change selects its package.
+The `package-test-kinds` quick check runs `repository-document-claims.unit.test.ts` on every push
+(`src/package-test-kinds-quick-checks.ts`),
+not in the package's unit test task:
+it takes under a second in the quick job,
+and all tests moved there stay under three seconds together,
+and nothing else notices a document that says something false.
+The unit test runner leaves that file to the quick check.
 
 #### What counts as a pass
 
@@ -3725,10 +3773,10 @@ unapproved and non-final,
 written by Claude on 2026-12-27,
 citing no owner acceptance and no review by another vendor.
 
-A hand-started run with `machines=namespace` sends `oxlint-packages` and `package-tests` to Namespace machines only when the
-plan itself runs on one.
-`src/ci-push-checks-where-the-typescript-jobs-run.ts` holds that choice and names the runner needs a Namespace machine cannot
-meet.
+A hand-started run with `machines=namespace` sends `oxlint-packages` and `package-tests` to Namespace machines only when
+the plan itself runs on one.
+`src/ci-push-checks-where-the-typescript-jobs-run.ts` holds that choice and names the runner needs a Namespace machine
+cannot meet.
 Oxlint reads source and runs no package test,
 so every package can run there.
 Package tests split the selected work into two groups:
@@ -3757,6 +3805,18 @@ which the `rust-tests` and `package-tests` jobs turn on.
 `package/claude-cpu-cap/daemon` names `hwmon` for `/sys/class/hwmon`,
 `package/pnpm-override/shim-proper-lockfile` names `mount-proc` for its PID namespace's `/proc` mount,
 and `package/agent-wall/cli` and `package/terminal-recording/readme-images` name `podman` for their container tasks.
+
+For the whole tree the package tests check makes thirteen legs:
+six stay on GitHub and seven take Namespace machines.
+Before this split nine of eleven stayed on GitHub,
+because a single package whose needs a Namespace machine cannot meet
+kept its whole leg there.
+Oxlint takes two processors on a Namespace machine.
+Package tests takes two processors:
+in the whole-tree run 52134042516 the longest Namespace leg took 503 s,
+and the
+longest leg on GitHub in run 52086901771 took 468 s,
+so 503 s is below the 702 s that is half as long again as 468 s.
 
 Each Namespace leg publishes the check's outcome under `<id>-outcome-<shard>`,
 with static output names for the most legs the check can make,
@@ -5988,7 +6048,7 @@ range selection and report lines live in the `src/ci-push-checks-plugin-bundles-
 The subjects come from `git ls-files`,
 not from a list:
 every tracked file under a package's `bundle/node/` or `dist/` folder marks that package as a committed build.
-Today that finds the Claude Code plugin bundle folders and the environment launcher's committed bundle,
+Today that finds the Claude Code plugin bundle folders,
 and a package added later is found the same way.
 For each package the program runs its own `build` task through Pants,
 then asks `git status --porcelain=v1 -z` what the build changed under that built folder.
@@ -6071,6 +6131,10 @@ It fails for a package without a kind of test it needs,
 for a package without a speed test and no entry that says why (`HFM`),
 for an entry of the excuse list that no longer holds,
 for a test file no task runs,
+for a TypeScript unit test that names a tracked file of another package and no declaration covers it,
+for a test exemption that no longer holds,
+for a repository-reading test whose quick check failed
+("The declared inputs are not complete" below),
 for a Rust crate without a format check,
 for a test,
 lint or inspection task no job runs that no list names
@@ -6079,9 +6143,13 @@ and for `BUILD` files Pants cannot read
 (["BUILD files Pants cannot read"](#build-files-pants-cannot-read)).
 Its program is `src/package-test-kinds.ts`,
 and its parts are the `src/package-test-kinds-*.ts`,
-`src/ci-push-checks-test-tasks*.ts` and `src/ci-push-checks-pants-reads-build-files.ts` siblings.
-It imports Node builtins only,
-so the step runs before any dependency is installed.
+`src/ci-push-checks-test-tasks*.ts`,
+`src/ci-push-checks-pants-reads-build-files.ts` and
+`src/package-test-kinds-foreign-reads.ts` siblings.
+Its own program imports Node builtins only.
+The tests that read much of the repository start as child Node processes from source
+(`src/package-test-kinds-quick-checks.ts`),
+using the workspace dependencies the quick job installs before its checks.
 Run it on a checkout with:
 
 ```sh

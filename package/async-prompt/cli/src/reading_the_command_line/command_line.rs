@@ -149,16 +149,21 @@ pub struct CommandLine {
 #[derive(Subcommand)]
 pub enum Command {
     /// What:
-    /// Prints the hook a shell sources at startup.
+    /// Chooses the shells that get the hook in their start files,
+    /// or prints the hook for one shell.
     /// Why:
-    /// A person adds one line naming this command to the shell's start file,
-    /// and the printed text reaches that file through standard output.
+    /// A person ticks the shells of this computer in a list,
+    /// an agent writes them all without a question,
+    /// and a start file pipes one shell's hook text into its shell.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// command('init', initArguments);
     /// ```
-    #[command(about = "Print the shell hook for the shell's start file", long_about = None)]
+    #[command(
+        about = "Chooses the shells that get the hook, or prints the hook for one shell",
+        long_about = None
+    )]
     Init(
         /// What:
         /// The options `init` reads its one shell-name argument from:
@@ -367,16 +372,17 @@ pub struct PaintingOptions {
 }
 
 /// What:
-/// The shell whose hook `async-prompt init` prints.
-/// `PromptShell` is this program's closed shell enum;
-/// its sibling `String` would let a mistyped shell name through.
+/// The arguments `async-prompt init` takes:
+/// an optional shell name and the two switches without a question.
+/// `Option<PromptShell>` is this program's closed shell enum or its absence;
+/// its sibling `PromptShell` alone would leave no way to show the list.
 /// Why:
 /// Each shell has its own hook text,
-/// and the chosen enum value picks which one is printed.
+/// while no shell name shows the list of shells to tick.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type InitArguments = { shell: PromptShell };
+/// type InitArguments = { shell?: PromptShell; everyShell: boolean; noShell: boolean };
 /// ```
 #[derive(Args)]
 pub struct InitArguments {
@@ -384,10 +390,12 @@ pub struct InitArguments {
     /// The shell to print the hook for:
     /// bash,
     /// zsh,
-    /// fish or PowerShell.
+    /// fish or PowerShell,
+    /// or `None` when the list is shown instead.
     /// Why:
     /// `init bash` prints the hook bash sources,
-    /// and `init pwsh` (or `init powershell`) prints PowerShell's hook.
+    /// `init pwsh` (or `init powershell`) prints PowerShell's hook,
+    /// and `init` alone shows the list.
     #[arg(
         value_name = "shell",
         value_parser = parse_prompt_shell,
@@ -395,7 +403,28 @@ pub struct InitArguments {
         help = "Shell to print the hook for: bash, zsh, fish or pwsh",
         long_help = None
     )]
-    pub shell: PromptShell,
+    pub shell: Option<PromptShell>,
+    /// What:
+    /// Whether to put the line into every shell of this computer without a question.
+    /// Why:
+    /// Agents,
+    /// scripts and installations never wait for a person to tick a list.
+    #[arg(
+        long = "every-shell",
+        conflicts_with_all = ["shell", "no_shell"],
+        help = "Put the line into every shell without a question"
+    )]
+    pub every_shell: bool,
+    /// What:
+    /// Whether to take every line of `async-prompt` out of the start files.
+    /// Why:
+    /// `init --no-shell` removes the hook from every shell without a question.
+    #[arg(
+        long = "no-shell",
+        conflicts_with_all = ["shell", "every_shell"],
+        help = "Take every line out of every start file"
+    )]
+    pub no_shell: bool,
 }
 
 /// What:
