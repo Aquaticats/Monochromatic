@@ -399,6 +399,7 @@ name = "monochromatic-putting-a-hook-into-every-shell"
 version = "0.1.0-alpha.1"
 dependencies = [
  "rustix",
+ "windows",
  "zeroize",
 ]
 

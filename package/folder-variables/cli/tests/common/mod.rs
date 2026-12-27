@@ -78,7 +78,8 @@ pub fn install_hook_lines(world: &World) {
         };
     };
     for shell in shells() {
-        let file = SettingsFile::of(shell_with_a_hook(shell), &world.home, variable);
+        let file = SettingsFile::of(shell_with_a_hook(shell), &world.home, variable)
+            .expect("names the start file");
         file.add_the_line(&tool()).expect("add the line");
     }
 }
