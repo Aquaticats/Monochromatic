@@ -103,8 +103,6 @@ use windows::Win32::UI::WindowsAndMessaging::{
 /// ```
 use windows::core::w;
 
-use monochromatic_waiting_in_tests::A_HANG;
-use monochromatic_waiting_in_tests::wait_for;
 /// Import the words the app and this crate exchange.
 ///
 /// In TS you'd write (pseudocode):
@@ -116,6 +114,8 @@ use crate::{
     MediaControlsThread,
     NowPlaying,
 };
+use monochromatic_waiting_in_tests::A_HANG;
+use monochromatic_waiting_in_tests::wait_for;
 
 /// The variable that says this run of the test program is the player;
 /// its value begins every title.
@@ -311,9 +311,6 @@ fn manager() -> SessionManager {
         .join()
         .expect("a signed-in session has the list");
 }
-
-/// Looks again and again until `look` answers,
-/// or fails naming what was waited for.
 
 /// Waits for the player's entry to show this state.
 fn entry_in_state(

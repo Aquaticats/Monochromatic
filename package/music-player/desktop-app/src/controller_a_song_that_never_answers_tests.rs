@@ -9,9 +9,9 @@ use crate::engine::Engine;
 use crate::hung_file_reads::HungFileRead;
 use crate::peakcache::CacheHandle;
 use crate::row_activation::RowActivation;
+use monochromatic_file_read_ahead::PIECE_BYTES;
 use monochromatic_waiting_in_tests::A_HANG;
 use monochromatic_waiting_in_tests::wait_until;
-use monochromatic_file_read_ahead::PIECE_BYTES;
 use ringbuf::HeapRb;
 use ringbuf::traits::{
     Consumer,

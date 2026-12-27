@@ -160,7 +160,6 @@ fn wait_for_answer(
     }
 }
 
-
 /// What:
 /// `timed_search` times one `search_now` call and returns its state.
 /// Why:
@@ -242,10 +241,9 @@ fn measure_large_feed() {
     let queries: [&str; 3] = ["ka", "kal", long_word.as_str()];
     let (service, receiver) = start_service();
     feed_library(&service, Arc::clone(&names), FEED_BATCH, FEED_PAUSE);
-    wait_until(
-        "the large feed reaches its middle",
-        || return service.track_count() >= MID_FEED_TRACKS,
-    );
+    wait_until("the large feed reaches its middle", || {
+        return service.track_count() >= MID_FEED_TRACKS;
+    });
     // What: Time three queries through the worker while the feed adds tracks.
     // Why: this is the answer latency a person sees during a scan.
     for attempt in 0..3 {
@@ -287,10 +285,9 @@ fn measure_large_feed() {
     }
     // What: Wait for the large feed to finish and confirm its final completeness through the worker.
     // Why: the after-feed searches must measure the whole library.
-    wait_until(
-        "the large feed appends every track",
-        || return service.track_count() == total,
-    );
+    wait_until("the large feed appends every track", || {
+        return service.track_count() == total;
+    });
     let deadline: Instant = Instant::now() + PATIENCE;
     loop {
         let done_sequence: u64 = service.query("ka");
@@ -328,10 +325,9 @@ fn measure_large_feed() {
     // Why: changing the source folder mid-scan builds the other library beside the first and installs it.
     let (changing, _changing_receiver) = start_service();
     feed_library(&changing, Arc::clone(&names), FEED_BATCH, FEED_PAUSE);
-    wait_until(
-        "the second large feed reaches its middle",
-        || return changing.track_count() >= MID_FEED_TRACKS,
-    );
+    wait_until("the second large feed reaches its middle", || {
+        return changing.track_count() >= MID_FEED_TRACKS;
+    });
     let change_started: Instant = Instant::now();
     feed_library(
         &changing,
@@ -359,13 +355,10 @@ fn measure_large_feed() {
         result_count(&old_state),
         changing.track_count()
     );
-    wait_until(
-        "the changed library becomes searchable",
-        || {
-            let state: SearchState = changing.search_now(CHANGED_QUERY);
-            return changing.track_count() == changed_len && result_count(&state) > 0;
-        },
-    );
+    wait_until("the changed library becomes searchable", || {
+        let state: SearchState = changing.search_now(CHANGED_QUERY);
+        return changing.track_count() == changed_len && result_count(&state) > 0;
+    });
     let change_elapsed: Duration = change_started.elapsed();
     println!(
         "folder_change_until_new_library ms={:.3} tracks={}",

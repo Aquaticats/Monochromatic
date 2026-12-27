@@ -13,8 +13,8 @@
 use super::*;
 // What:     `use truepeak_core::Decision;`. The cached value the sweep stores.
 // Why:      The poll collects a `Decision` and asserts on its measured peak.
-use truepeak_core::Decision;
 use monochromatic_waiting_in_tests::wait_until;
+use truepeak_core::Decision;
 // What:     `use std::time::{Duration, SystemTime, UNIX_EPOCH};`. `Duration` for the poll
 //           sleep (measure.rs no longer imports it), clock + epoch for unique names.
 // Why:      Wait for the async sweep, and build a collision-free throwaway cache path.

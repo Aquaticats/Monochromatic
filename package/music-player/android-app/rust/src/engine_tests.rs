@@ -19,7 +19,6 @@ use std::time::{
     Instant,
 };
 
-use monochromatic_waiting_in_tests::wait_for;
 use super::{
     Engine,
     NextLoad,
@@ -34,13 +33,13 @@ use monochromatic_file_read_ahead::{
     PIECE_BYTES,
     Stamp,
 };
+use monochromatic_waiting_in_tests::wait_for;
 
 // The pause between two looks.
 const LOOK: Duration = Duration::from_millis(2);
 // The first and the second part of the test track, told apart by their sign.
 const FIRST: i16 = i16::MAX / 2 + 1;
 const SECOND: i16 = -FIRST;
-
 
 // The first sample of the next block that has sound, as a device asking over and over would hear it.
 fn next_sound(

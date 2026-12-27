@@ -112,10 +112,7 @@ pub(crate) fn wait_until_within(
 ) {
     let started: Instant = Instant::now();
     while !holds() {
-        assert!(
-            started.elapsed() < limit,
-            "waited too long for {what}"
-        );
+        assert!(started.elapsed() < limit, "waited too long for {what}");
         thread::sleep(LOOK_EVERY);
     }
 }

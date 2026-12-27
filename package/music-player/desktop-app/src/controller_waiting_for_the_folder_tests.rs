@@ -15,10 +15,10 @@ use crate::engine::Engine;
 use crate::peakcache::CacheHandle;
 /// Import the session record.
 use crate::session::Session;
-/// Import the hang limit a wait for another thread gives up after.
-use monochromatic_waiting_in_tests::A_HANG;
 /// Import what a look finds.
 use crate::waiting_for_a_folder::Looked;
+/// Import the hang limit a wait for another thread gives up after.
+use monochromatic_waiting_in_tests::A_HANG;
 /// Import the owned path type.
 use std::path::PathBuf;
 /// Import the lock around the gate the default folder's finder waits at.

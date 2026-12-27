@@ -194,11 +194,15 @@ fn a_quit_starts_no_next_song_read_ahead() {
     let control_next = copy("tone.wav", "quit-read-ahead-control-next");
     let mut control = ReadAhead::default();
     let playing_control = control.play(&control_playing);
-    wait_until("the control playing track is whole", || return playing_control.is_whole());
+    wait_until("the control playing track is whole", || {
+        return playing_control.is_whole();
+    });
     control.fetch_next(&control_next);
     let [_, next_control] = control.held();
     let (_path, control_file) = next_control.expect("the control holds its next track");
-    wait_until("the control next track is whole", || return control_file.is_whole());
+    wait_until("the control next track is whole", || {
+        return control_file.is_whole();
+    });
     let first = copy("tone.flac", "quit-read-ahead-playing");
     let second = copy("tone.mp3", "quit-read-ahead-next");
     let mut player = ReadAhead::default();
@@ -243,7 +247,9 @@ fn a_replaced_file_is_read_anew() {
     let path = copy("tone.wav", "replaced");
     let mut player = ReadAhead::default();
     let before = player.play(&path);
-    wait_until("the replaced old file is whole", || return before.is_whole());
+    wait_until("the replaced old file is whole", || {
+        return before.is_whole();
+    });
     let mut bytes = std::fs::read(&path).expect("read");
     bytes.extend_from_slice(&[0, 0, 0, 0]);
     std::fs::write(&path, &bytes).expect("replace");
@@ -525,7 +531,9 @@ fn what_is_held_is_heard_while_the_next_piece_is_slow() {
         Box::new(|| return Box::new(())),
     );
     let mut source = open_heard(Path::new("slow.wav"), held.clone()).expect("open");
-    wait_until("the held bytes reach two pieces", || return held.held_bytes() == 2 * piece);
+    wait_until("the held bytes reach two pieces", || {
+        return held.held_bytes() == 2 * piece;
+    });
     let mut heard_bytes = 0;
     while source.readiness() == Readiness::Ready {
         let chunk = source.next_chunk().expect("sound that is held");
@@ -667,7 +675,9 @@ fn a_large_packet_is_not_asked_of_the_drive_on_the_players_thread() {
         Box::new(|| return Box::new(())),
     );
     let mut source = open_heard(Path::new("wide.wav"), held.clone()).expect("open");
-    wait_until("the held bytes reach two pieces", || return held.held_bytes() == 2 * piece);
+    wait_until("the held bytes reach two pieces", || {
+        return held.held_bytes() == 2 * piece;
+    });
     while source.readiness() == Readiness::Ready {
         assert!(!source.next_chunk().expect("sound that is held").is_empty());
     }

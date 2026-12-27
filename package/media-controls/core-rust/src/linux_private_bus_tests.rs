@@ -159,8 +159,6 @@ impl Panel {
     }
 }
 
-/// Looks until there is an answer.
-
 /// The signals until none came for a while.
 fn settled(signals: &Receiver<String>) -> Vec<String> {
     let mut seen = Vec::new();

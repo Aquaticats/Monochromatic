@@ -15,13 +15,13 @@ use std::time::{
 };
 
 use super::*;
-use monochromatic_waiting_in_tests::{
-    A_HANG,
-    returns_within_a_hang,
-};
 use crate::unplayable_notification_bus_support::{
     Behavior,
     PrivateBus,
+};
+use monochromatic_waiting_in_tests::{
+    A_HANG,
+    returns_within_a_hang,
 };
 
 fn identity() -> Identity {

@@ -24,18 +24,11 @@
 //! export * from './measured_time_limits.ts';
 //! ```
 
-/// The hang limit and the waits under it.
-mod waits_and_time_limits;
 /// The place that holds a measured time to a limit.
 mod measured_time_limits;
+/// The hang limit and the waits under it.
+mod waits_and_time_limits;
 
-/// Hands out the hang limit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { A_HANG } from './waits_and_time_limits.ts';
-/// ```
-pub use crate::waits_and_time_limits::A_HANG;
 /// Hands out the place that holds a measured time to a limit.
 ///
 /// In TS you'd write (pseudocode):
@@ -43,6 +36,13 @@ pub use crate::waits_and_time_limits::A_HANG;
 /// export { holdToTheLimit } from './measured_time_limits.ts';
 /// ```
 pub use crate::measured_time_limits::hold_to_the_limit;
+/// Hands out the hang limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { A_HANG } from './waits_and_time_limits.ts';
+/// ```
+pub use crate::waits_and_time_limits::A_HANG;
 /// Hands out the check that an action returns while a stand-in is held.
 ///
 /// In TS you'd write (pseudocode):

@@ -531,7 +531,9 @@ fn a_holder_that_does_not_answer_ends_at_the_bound_and_the_start_goes_on_alone()
         let started = hand_over_on(&address, APP, &song, STALL_BOUND);
         let _ = ended_tx.send((matches!(started, Started::Alone), started_at.elapsed()));
     });
-    wait_until("the holder got the Open call", || return calls.load(Ordering::SeqCst) > 0);
+    wait_until("the holder got the Open call", || {
+        return calls.load(Ordering::SeqCst) > 0;
+    });
     let (alone, elapsed) = ended_rx
         .recv_timeout(A_HANG)
         .expect("the call ends since the holder never answers");
@@ -559,7 +561,9 @@ fn a_holder_that_does_not_answer_activate_ends_at_the_bound_and_the_start_goes_o
         let started = hand_over_on(&address, APP, &[], STALL_BOUND);
         let _ = ended_tx.send((matches!(started, Started::Alone), started_at.elapsed()));
     });
-    wait_until("the holder got the Activate call", || return calls.load(Ordering::SeqCst) > 0);
+    wait_until("the holder got the Activate call", || {
+        return calls.load(Ordering::SeqCst) > 0;
+    });
     let (alone, elapsed) = ended_rx
         .recv_timeout(A_HANG)
         .expect("the activation ends since the holder never answers");

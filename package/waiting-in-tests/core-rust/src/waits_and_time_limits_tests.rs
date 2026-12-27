@@ -5,15 +5,6 @@
 //!  and a limit that never fails would pass a slow test;
 //!  each failing side is handed a short limit so the suite takes no minutes.
 
-/// Import the hang limit and the public waits.
-use super::{
-    A_HANG,
-    hold_to_the_limit,
-    returns_while_held,
-    returns_within_a_hang,
-    wait_for,
-    wait_until,
-};
 /// Import the crate-internal limit form that takes whether the build is optimized.
 use super::measured_time_limits::hold_to_the_limit_when;
 /// Import the crate-internal forms that take a limit,
@@ -24,15 +15,24 @@ use super::waits_and_time_limits::{
     wait_for_within,
     wait_until_within,
 };
-/// The spans the short limits use.
-use std::time::Duration;
-/// The channels that release a blocked action after its failure.
-use std::sync::mpsc;
+/// Import the hang limit and the public waits.
+use super::{
+    A_HANG,
+    hold_to_the_limit,
+    returns_while_held,
+    returns_within_a_hang,
+    wait_for,
+    wait_until,
+};
 /// The panic catching that reads a failing side's message.
 use std::panic::{
     AssertUnwindSafe,
     catch_unwind,
 };
+/// The channels that release a blocked action after its failure.
+use std::sync::mpsc;
+/// The spans the short limits use.
+use std::time::Duration;
 
 /// The short limit a failing side waits under,
 /// far below `A_HANG` so no test waits minutes.
