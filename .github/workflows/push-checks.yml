@@ -2603,9 +2603,3 @@ jobs:
           START_PUBLISH_AFTER_PACKAGE_TESTS_RESULT: ${{ needs.start-publish-after-package-tests.result }}
           START_PUBLISH_AFTER_THE_OTHER_PACKAGE_CHECKS_RESULT: ${{ needs.start-publish-after-the-other-package-checks.result }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-status.ts
-  nightly-extra:
-    name: planted job that breaks the machine bound
-    needs: plan
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo planted
