@@ -15,6 +15,8 @@
 //!  A conflict or a state the settlement cannot move stays held and is said once:
 //!  it is tried again only when the branch or a lock of the commit changed.
 //!  Nothing is looked at or watched while no held record stands.
+//!  The service's start state and pause growth live beside this file in
+//!  `held_commit_service_settling_pause_and_start.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -28,7 +30,6 @@ use crate::the_background_commit_helper::landing_commits::held_commit_settle_out
     Settled,
     settled_words,
 };
-use crate::the_background_commit_helper::landing_commits::service_journal::Recovery;
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::one;
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::{
@@ -38,10 +39,6 @@ use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_a
     holder_alive,
     live_git_holder,
     waiting_state_now,
-};
-use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::service_land_finish::{
-    Handled,
-    RecoveryReport,
 };
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_lock_watch::HeldWatch;
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_watch_and_push::{
@@ -123,86 +120,24 @@ pub(crate) const HELD_LOCK_POLL_LARGEST_WITHOUT_WATCH: Duration = Duration::from
 /// The service's memory of the held commits it looked at.
 pub(crate) struct HeldService {
     /// The branch value and locks each record was last tried at.
-    last: HashMap<(PathBuf, u64), Fingerprint>,
+    pub(super) last: HashMap<(PathBuf, u64), Fingerprint>,
     /// What a waiting record looked like at its last try and the live holder it waits for,
     /// so the same lock with the same holder starts no settlement.
-    waiting_seen: HashMap<(PathBuf, u64), WaitingSeen>,
+    pub(super) waiting_seen: HashMap<(PathBuf, u64), WaitingSeen>,
     /// The pause between two looks while a lock is waited for.
     pub(crate) fallback: Duration,
     /// The records whose last outcome was waiting for locks,
     /// tried again at every look because a lock a living Git holds can be freed without the file changing.
-    waiting: HashSet<(PathBuf, u64)>,
+    pub(super) waiting: HashSet<(PathBuf, u64)>,
     /// The batch numbers a start recovery just tried and left held,
     /// skipped on the first look so they are not tried and said twice.
-    skip: HashSet<u64>,
+    pub(super) skip: HashSet<u64>,
     /// Whether this look follows a pause,
     /// the only look that tries a waiting record again unchanged.
-    pause: bool,
+    pub(super) pause: bool,
 }
 
 impl HeldService {
-    /// What:
-    ///  A service whose start recovery reported these batches held.
-    /// Why:
-    ///  That recovery already tried each of them and wrote the one line about it,
-    ///  so the first look records their state without trying and saying them twice.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// HeldService.atStart(reports) // held = new Set(reports.filter(isHeld).map(r => r.seq))
-    /// ```
-    pub(crate) fn at_start(reports: &[RecoveryReport]) -> Self {
-        let mut skip: HashSet<u64> = HashSet::new();
-        for report in reports {
-            if report.decision == Recovery::Hold && report.handled == Handled::Held {
-                skip.insert(report.seq);
-            }
-        }
-        return Self {
-            last: HashMap::new(),
-            waiting_seen: HashMap::new(),
-            waiting: HashSet::new(),
-            fallback: HELD_LOCK_POLL_FIRST,
-            skip,
-            pause: false,
-        };
-    }
-
-    /// What:
-    ///  Grows the pause after a look where no watch could be set.
-    /// Why:
-    ///  Doubling thins the looks out and the upper bound keeps a release noticed within a fixed time.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// service.grow() // fallback = min(fallback * 2, LARGEST)
-    /// ```
-    pub(crate) fn grow(
-        &mut self,
-        watched: bool,
-    ) {
-        let largest: Duration = if watched {
-            HELD_LOCK_POLL_LARGEST_WITH_WATCH
-        } else {
-            HELD_LOCK_POLL_LARGEST_WITHOUT_WATCH
-        };
-        self.fallback = self.fallback.saturating_mul(2).min(largest);
-    }
-
-    /// What:
-    ///  Marks the next look as one that follows a pause.
-    /// Why:
-    ///  Only a pause tries a waiting record whose branch and locks are unchanged,
-    ///  for a Git that ended without touching its lock.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// service.pause_due()
-    /// ```
-    pub(crate) fn pause_due(&mut self) {
-        self.pause = true;
-    }
-
     /// What:
     ///  Looks at the held records of the service's worktree,
     ///  settles the ones whose branch or locks changed,

@@ -154,12 +154,19 @@
 //!   using Git's own checkout in place.
 //! - `add_proof_fallback_safe_checkout.rs`:
 //!   finishing an interrupted checkout without overwriting the files already standing in the slot.
+//! - `add_proof_fallback_finish.rs`:
+//!   the finishing work after Git's own checkout filled the kept slot:
+//!   copying the ignored files and repairing the package state,
+//!   the sentence about the worktree,
+//!   and removing the add's records.
 //! - `add_proof_fallback_checkout.rs`:
 //!   the fallback's checkout half:
-//!   releasing the lock and removing the add's records.
+//!   releasing the lock and running Git's own checkout in the kept slot.
 //! - `add_proof_fallback.rs`:
 //!   the fallback that releases the lock,
 //!   runs Git's own checkout and removes the add's records.
+//! - `add_proof_settle_attempt_records.rs`:
+//!   the records one proof retry settle clears and the new names it gives the add.
 //! - `add_proof_settle.rs`:
 //!   settling this attempt's clone and snapshot for a retry or Git's own checkout.
 //! - `add_proof_attempts.rs`:
@@ -398,12 +405,21 @@ pub(crate) mod add_proof_kept_clone;
 /// Finishing an interrupted checkout without overwriting the files already standing in the slot.
 pub(crate) mod add_proof_fallback_safe_checkout;
 
+/// The finishing work after Git's own checkout filled the kept slot:
+/// copying the ignored files and repairing the package state,
+/// the sentence about the worktree,
+/// and removing the add's records.
+pub(crate) mod add_proof_fallback_finish;
+
 /// The fallback's checkout half:
-/// releasing the lock and removing the add's records.
+/// releasing the lock and running Git's own checkout in the kept slot.
 pub(crate) mod add_proof_fallback_checkout;
 
 /// The fallback that releases the lock and finishes with Git's own checkout.
 pub(crate) mod add_proof_fallback;
+
+/// The records one proof retry settle clears and the new names it gives the add.
+pub(crate) mod add_proof_settle_attempt_records;
 
 /// Settling a refused clone and snapshot for a retry or Git's own checkout.
 pub(crate) mod add_proof_settle;

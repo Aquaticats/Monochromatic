@@ -100,6 +100,8 @@
 //! - `worktree_copy_owed_copy_settling.rs`:
 //!   what a copy this pass made says about a second attempt,
 //!   and how an add whose copy cannot be made becomes the durable record of an unfilled worktree.
+//! - `worktree_copy_transaction_stage_entries.rs`:
+//!   reads the stage's manifest and checks that it holds every path the journal says was claimed.
 //! - `worktree_copy_transaction.rs`:
 //!   one journaled installation to an end,
 //!   and resumption from the log.
@@ -144,6 +146,9 @@
 //!   each is moved aside with one line,
 //!   what it named is found again from the records beside it where it can be,
 //!   and the command that met it runs.
+//! - `worktree_copy_recovery_stage.rs`:
+//!   whether a journal's private stage and payload still exist,
+//!   and the check that proves they are private directories.
 //! - `worktree_copy_recovery.rs`:
 //!   recovery of interrupted copies:
 //!   discards with notices,
@@ -152,6 +157,15 @@
 //! - `worktree_removal_said_before_it_runs.rs`:
 //!   the line a bound slot's removal says to the person before it runs,
 //!   and the removal that runs after it.
+//! - `worktree_removal_of_a_bound_clone_types.rs`:
+//!   the pool readings,
+//!   the request and the answer of one removal of a bound clone's slot.
+//! - `worktree_removal_of_a_bound_clone_set_aside.rs`:
+//!   drops a set-aside clone's binding and moves a bare slot folder's entries aside before mounting its clone.
+//! - `worktree_removal_of_a_bound_clone_proof.rs`:
+//!   whether a standing removal's clone is proved gone,
+//!   the refusal an unforced pending removal gives,
+//!   and the lines a control's own pool answer prints.
 //! - `worktree_removal_of_a_bound_clone.rs`:
 //!   what a `git worktree remove` of a slot a whole managed clone is bound to does:
 //!   the removal,
@@ -231,6 +245,10 @@ pub mod worktree_copy_unfilled_record_notices;
 /// and which records still describe a worktree that is there.
 #[cfg(unix)]
 pub mod worktree_copy_unfilled_record_where_it_stands;
+
+/// Reads the stage's manifest and checks that it holds every path the journal says was claimed.
+#[cfg(unix)]
+mod worktree_copy_transaction_stage_entries;
 
 /// One journaled installation to an end,
 /// and resumption from the log.
@@ -350,6 +368,21 @@ pub mod a_bound_slots_removal_sentences;
 #[cfg(unix)]
 pub mod a_worktrees_cleanliness_sentence;
 
+/// The pool readings,
+/// the request and the answer of one removal of a bound clone's slot.
+#[cfg(unix)]
+pub mod worktree_removal_of_a_bound_clone_types;
+
+/// Drops a set-aside clone's binding and moves a bare slot folder's entries aside before mounting its clone.
+#[cfg(unix)]
+mod worktree_removal_of_a_bound_clone_set_aside;
+
+/// Whether a standing removal's clone is proved gone,
+/// the refusal an unforced pending removal gives,
+/// and the lines a control's own pool answer prints.
+#[cfg(unix)]
+mod worktree_removal_of_a_bound_clone_proof;
+
 /// What a `git worktree remove` of a slot a whole managed clone is bound to does,
 /// with the slot's state printed beside it.
 #[cfg(unix)]
@@ -364,6 +397,11 @@ pub mod worktree_copy_recovery_destinations;
 /// each said once however many records of one worktree built it.
 #[cfg(unix)]
 pub mod worktree_copy_recovery_lines_said_once;
+
+/// Whether a journal's private stage and payload still exist,
+/// and the check that proves they are private directories.
+#[cfg(unix)]
+pub mod worktree_copy_recovery_stage;
 
 /// Recovery of interrupted copies:
 /// registration checks,
