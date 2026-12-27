@@ -166,6 +166,11 @@ export async function askUntilKnown({
  @param boundMs - longest all asks may last
 
  @param pauseMs - pause before asking again
+
+ @example
+ ```ts
+ await openTunnelSocket({ boundMs: 60_000, onFailed() {}, open: async () => {}, pauseMs: 1_000, url: 'ws://127.0.0.1:1/' });
+ ```
  */
 export async function openTunnelSocket({
   boundMs,
@@ -176,7 +181,10 @@ export async function openTunnelSocket({
 }: {
   readonly boundMs: number;
   readonly onFailed: () => void;
-  readonly open: (request: { readonly kind: 'connect'; readonly url: string; },) => Promise<void>;
+  readonly open: (request: {
+    readonly kind: 'connect';
+    readonly url: string;
+  },) => Promise<void>;
   readonly pauseMs: number;
   readonly url: string;
 },): Promise<void> {
