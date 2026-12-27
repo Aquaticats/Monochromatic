@@ -62,6 +62,13 @@ type AnchorSearchProblem = {
   readonly problem: string;
 };
 
+type TestFilterCheck = {
+  readonly found: true;
+} | {
+  readonly found: false;
+  readonly reason: string;
+};
+
 const packageFolder = resolve(import.meta.dirname, '..');
 
 const NATIVE_ROOT = 'src/main.rs';
@@ -354,15 +361,15 @@ function staleReasons(item: CaseLike): string[] {
 }
 
 /**
- Why an inspection's test filter does not name exactly one test.
+ Checks that an inspection's test filter names exactly one test.
 
- @returns the problem, or undefined when the filter names one test
+ @returns whether the filter names one test, or why it does not
 
  @param item - guard case whose test filter is checked
 
  @param inspection - inspection script that runs the case
  */
-function testFilterProblem(item: CaseLike, inspection: Inspection): string | undefined {
+function testFilterCheck(item: CaseLike, inspection: Inspection): TestFilterCheck {
   const target = inspection.target(item);
   /** The filter's parts, of which the last names the test. */
   const parts = item.test.split('::');
@@ -371,14 +378,20 @@ function testFilterProblem(item: CaseLike, inspection: Inspection): string | und
   /** The tests the filter names. */
   const matches = testsOf(target.root).filter(found => (target.exact ? (found.name === name) : found.name.includes(name))
     && standsInModules({ modules: parts.slice(0, -1), exact: target.exact, root: target.root, found }));
-  if (matches.length === 1) return undefined;
+  if (matches.length === 1) return { found: true };
   /** The exactness note for the root in the reason. */
   const exact = target.exact ? ' (exact)' : '';
-  if (matches.length === 0) return `named test matches no test in ${target.root}${exact}: ${item.test}`;
-  /** The matched tests named in the problem. */
+  if (matches.length === 0) return {
+    found: false,
+    reason: `named test matches no test in ${target.root}${exact}: ${item.test}`
+  };
+  /** The matched tests named in the reason. */
   const listed = matches.map(found => `${found.file}::${found.name}`)
     .join(', ');
-  return `named test matches more than one test in ${target.root}${exact}: ${item.test} (${listed})`;
+  return {
+    found: false,
+    reason: `named test matches more than one test in ${target.root}${exact}: ${item.test} (${listed})`
+  };
 }
 
 void test('every guard case finds its line and its test unless it is listed stale', () => {
@@ -403,9 +416,9 @@ void test('every guard case finds its line and its test unless it is listed stal
     }
     for (const item of inspection.cases) {
       const reasons = staleReasons(item);
-      /** The problem with the case's test filter, when it does not name one test. */
-      const filterProblem = testFilterProblem(item, inspection);
-      if (filterProblem !== undefined) reasons.push(filterProblem);
+      /** Whether the case's test filter names one test, or why it does not. */
+      const filterCheck = testFilterCheck(item, inspection);
+      if (!filterCheck.found) reasons.push(filterCheck.reason);
       if (reasons.length === 0) {
         if (listed.has(item.name)) {
           problems.push(`${inspection.script}: listed stale case ${item.name} is mended; remove it from inspect-guard-cases.stale.data.ts`);
