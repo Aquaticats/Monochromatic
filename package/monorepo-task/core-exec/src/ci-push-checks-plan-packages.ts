@@ -26,11 +26,8 @@ import {
   namedFuzzTasksDecisionOf,
 } from './ci-push-checks-fuzz-check.ts';
 import { fuzzTasksShardMatrixOf, } from './ci-push-checks-fuzz-shards.ts';
-import {
-  decideGuardInspectionsCheck,
-  GUARD_INSPECTIONS_CHECK_ID,
-} from './ci-push-checks-guard-inspections.ts';
-import { guardInspectionsShardMatrixOf, } from './ci-push-checks-guard-inspections-shards.ts';
+import { guardInspectionPlannerOf, } from './ci-push-checks-guard-inspections-plan.ts';
+import { oneShardMatrix, } from './ci-push-checks-per-package-shards.ts';
 import type { TestableFuzzTasks, } from './ci-push-checks-fuzz-targets.ts';
 import { decideOxlintCheck, } from './ci-push-checks-oxlint-check-decision.ts';
 import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
@@ -63,54 +60,15 @@ import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import type { RootBuildImpactReader, } from './ci-push-checks-what-a-root-build-change-reaches.ts';
 import type { PackagePlanner, } from './ci-push-checks-package-planner.ts';
 import type { PackageDecision, } from './ci-push-checks-per-package-decision.ts';
-import { oneShardMatrix, } from './ci-push-checks-per-package-shards.ts';
-import { STATE_MERGE_OF_CHECK, } from './ci-push-checks-per-package-state-checks.ts';
 import {
   NOTHING_FOUND,
   present,
   WHOLE_TREE_START,
   type Absence,
   type ChangedPaths,
-  type CheckDecision,
   type PushCheck,
   type RecordState,
 } from './ci-push-checks-types.ts';
-
-/**
- The decision of a check a manual run did not name, which starts nothing and records nothing.
-
- A check that runs packages in shards still gets one placeholder shard, because GitHub refuses an empty matrix before the
- job's condition can skip it.
-
- @param check - the check the run did not name
-
- @returns its decision
-
- @example
- ```ts
- unnamedDecisionOf(check);
- ```
- */
-export function unnamedDecisionOf(check: PushCheck,): CheckDecision {
-  /**
-   Whether the check runs its packages in shards.
-   */
-  const sharded = STATE_MERGE_OF_CHECK.has(check.id,);
-  return {
-    id: check.id,
-    run: false,
-    start: WHOLE_TREE_START,
-    reason: 'the manual run names other checks',
-    record: 'never',
-    fail: false,
-    ...(sharded
-      ? {
-        packages: '',
-        matrix: oneShardMatrix(),
-      }
-      : {}),
-  };
-}
 
 /**
  The planner of one check that decides package by package, or nothing for a check that decides as one.
@@ -207,6 +165,25 @@ export function packagePlannerOf({
   readonly buildTextOf?: (folder: string,) => string;
   readonly oxlintSample?: SampleProfile;
 },): Absence<PackagePlanner> {
+  /**
+   The guard inspections planner, when this is that check.
+   */
+  const guardPlanner = guardInspectionPlannerOf({
+    id,
+    run: {
+      record,
+      kind,
+      requestChanged,
+      changedPathsFrom: rangeAt,
+      graph,
+    },
+    ...(namedCases === undefined ? {} : { namedCases, }),
+    isNamed,
+    headCommit,
+    textAt,
+    ...(textsAt === undefined ? {} : { textsAt, }),
+  },);
+  if (guardPlanner.present) return guardPlanner;
   /**
    This check's reader of the root `BUILD`, when it reads that file by its content.
    */
@@ -367,21 +344,6 @@ export function packagePlannerOf({
           testable: containerTasks,
         },);
       },
-    },);
-  }
-  if (id === GUARD_INSPECTIONS_CHECK_ID) {
-    return present({
-      decision: async function decideGuardCases(): Promise<PackageDecision> {
-        return await decideGuardInspectionsCheck({
-          ...run,
-          isNamed,
-          ...(namedCases === undefined ? {} : { namedCases, }),
-          headCommit,
-          textAt,
-          ...(textsAt === undefined ? {} : { textsAt, }),
-        },);
-      },
-      matrixOf: guardInspectionsShardMatrixOf,
     },);
   }
   if (id === FUZZ_CHECK_ID) {

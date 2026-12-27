@@ -27,6 +27,7 @@ import {
   cargoFoldersOf,
   manifestsOf,
 } from './ci-push-checks-manifest-reads.ts';
+import { listedFoldersOf, } from './ci-push-checks-per-package-shards.ts';
 import { packageInputsOf, } from './ci-push-checks-plan-package-inputs.ts';
 import { recordsOfRun, } from './ci-push-checks-run-records.ts';
 import { manifestGraphOf, } from './ci-push-checks-manifests.ts';
@@ -464,7 +465,6 @@ export async function decideRun({
     namedChecks: environmentOf('CI_PUSH_CHECKS_ONLY',),
     manifests,
     namedPackages: environmentOf('CI_PUSH_CHECKS_PACKAGES',),
-    namedCases: environmentOf('CI_PUSH_CHECKS_CASES',),
   },);
   /**
    Every check's answer for this run.
@@ -483,6 +483,7 @@ export async function decideRun({
       runner,
       headCommit: head,
     },),
+    namedCases: listedFoldersOf({ packages: environmentOf('CI_PUSH_CHECKS_CASES',), },),
     ...packageInputs,
   },);
   /**

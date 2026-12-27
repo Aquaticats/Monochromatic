@@ -24,9 +24,11 @@ export {
 } from './ci-push-checks-guard-inspections-cases.ts';
 export {
   decideGuardInspectionsCheck,
-  resolveGuardInspectionCases,
   selectGuardInspectionCases,
 } from './ci-push-checks-guard-inspections.ts';
+export {
+  resolveGuardInspectionCases,
+} from './ci-push-checks-guard-inspections-manual.ts';
 export {
   guardInspectionsShardMatrixOf,
   guardInspectionsShardTasksOf,

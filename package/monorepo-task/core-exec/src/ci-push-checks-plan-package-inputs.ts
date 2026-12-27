@@ -136,8 +136,6 @@ export {
 
  @param namedPackages - the package folders a manual run names, as the workflow's input gives them, or an empty text
 
- @param namedCases - the guard cases a manual run names, as the workflow's input gives them, or an empty text
-
  @returns the testable packages and crates, the browser suites, the file reader, the named checks and packages, the
    folders the Oxlint check lints, and a reader of the root `BUILD`'s changes for each check that reads it by content
 
@@ -152,14 +150,12 @@ export async function packageInputsOf({
   namedChecks,
   manifests,
   namedPackages = '',
-  namedCases = '',
 }: {
   readonly commit: string;
   readonly runner: ProgramRunner;
   readonly namedChecks: string;
   readonly manifests: readonly ManifestFile[];
   readonly namedPackages?: string;
-  readonly namedCases?: string;
 },): Promise<{
   readonly testablePackages: TestablePackages;
   readonly browserSuites: TestablePackages;
@@ -170,7 +166,6 @@ export async function packageInputsOf({
   readonly textsAt: CommitTextsReader;
   readonly namedChecks: readonly string[];
   readonly namedPackages: readonly string[];
-  readonly namedCases: readonly string[];
   readonly lintedFolders: ReadonlySet<string>;
   readonly rootImpactReaders: ReadonlyMap<string, RootBuildImpactReader>;
   readonly jobFilesReaders: ReadonlyMap<string, JobFilesReader>;
@@ -422,7 +417,6 @@ export async function packageInputsOf({
     },),
     namedChecks: listedFoldersOf({ packages: namedChecks, },),
     namedPackages: listedFoldersOf({ packages: namedPackages, },),
-    namedCases: listedFoldersOf({ packages: namedCases, },),
     lintedFolders: new Set([...buildFiles.keys(),].filter(function isLinted(folder: string,): boolean {
       return declaresOxlintTask(buildFiles.get(folder,) ?? '',);
     },),),

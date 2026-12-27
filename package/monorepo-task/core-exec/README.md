@@ -4564,7 +4564,6 @@ and selects a case when:
 - its own entry in its case list changed,
   compared by name and whole entry with functions compared by source;
 - it was red at the last run;
-  or
 - the shared runner `package/ide/app/bin/guard-inspection-container.ts`
   or one of the eleven scripts changed,
   which runs the first case of every script and not all cases.

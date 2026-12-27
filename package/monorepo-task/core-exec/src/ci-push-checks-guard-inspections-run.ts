@@ -17,6 +17,7 @@ import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
 import {
+  guardResultOf,
   parseGuardInspectionCaseToken,
 } from './ci-push-checks-guard-inspections-cases.ts';
 import { guardInspectionsShardTasksOf, } from './ci-push-checks-guard-inspections-shards.ts';
@@ -66,6 +67,11 @@ const BATCH_LIMIT_MILLISECONDS = 3_900_000;
  How many lines of one red script's output the leg's summary repeats.
  */
 const FAILING_LINE_LIMIT = 8;
+
+/**
+ The mode of the private scratch folder every guard script requires.
+ */
+const PRIVATE_DIRECTORY_MODE = 0o700;
 
 //endregion Constants
 
@@ -204,29 +210,21 @@ export function completedGuardCasesIn(output: string,): number {
     /**
      The line parsed as the script's JSON result, or nothing when it is no such line.
      */
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(trimmed,);
-    }
-    catch (error) {
-      void String(error,);
-      continue;
-    }
-    if ((typeof parsed) !== 'object') continue;
-    if (parsed === null) continue;
+    const parsed = guardResultOf(trimmed,);
+    if (parsed === undefined) continue;
     /**
-     The result's accepted and phase fields.
+     The result's accepted field.
      */
-    const accepted = Object.getOwnPropertyDescriptor(parsed, 'accepted',)?.value;
+    const accepted = parsed.accepted;
     if (accepted !== true) continue;
     /**
      The result's phase field.
      */
-    const phase = Object.getOwnPropertyDescriptor(parsed, 'phase',)?.value;
+    const phase = parsed.phase;
     /**
      The result's name field.
      */
-    const name = Object.getOwnPropertyDescriptor(parsed, 'name',)?.value;
+    const name = parsed.name;
     if ((phase === 'restored') || ((typeof name) === 'string' && name.endsWith('-restored',))) completed += 1;
   }
   return completed;
@@ -525,10 +523,10 @@ async function runGuardInspectionsStep(): Promise<void> {
     privateRoot,
     {
       recursive: true,
-      mode: 0o700,
+      mode: PRIVATE_DIRECTORY_MODE,
     },
   );
-  await chmod(privateRoot, 0o700,);
+  await chmod(privateRoot, PRIVATE_DIRECTORY_MODE,);
   /**
    What became of each case.
    */

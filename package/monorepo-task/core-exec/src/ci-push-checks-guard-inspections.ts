@@ -6,7 +6,6 @@
  @module
  */
 
-import { SelectionError, } from './ci-push-checks-error.ts';
 import {
   decidePackageCheck,
   type PackageDecision,
@@ -35,6 +34,7 @@ import {
   loadGuardInspectionCases,
   testFunctionNameOf,
 } from './ci-push-checks-guard-inspections-cases.ts';
+import { resolveGuardInspectionCases, } from './ci-push-checks-guard-inspections-manual.ts';
 
 export {
   GUARD_INSPECTION_SHARED_RUNNER,
@@ -128,6 +128,7 @@ export async function selectGuardInspectionCases({
       return inspection.casesFile === path;
     },);
   },),);
+  /* oxlint-disable eslint/no-await-in-loop -- each changed list is read at both ends before the next, keeping its result with its script. */
   for (const casesFile of changedLists) {
     /**
      The inspection whose case list changed.
@@ -149,7 +150,6 @@ export async function selectGuardInspectionCases({
         path: casesFile,
       },),
     ],);
-    /* oxlint-disable-next-line eslint/no-await-in-loop -- one list's two versions are read together before the next, keeping its result with its script. */
     for (const token of await changedCaseTokensOfList({
       inspection,
       cases,
@@ -157,6 +157,7 @@ export async function selectGuardInspectionCases({
       after,
     },)) selected.add(token,);
   }
+  /* oxlint-enable eslint/no-await-in-loop */
   /**
    Whether a script or the shared runner changed, which runs one case of every script.
    */
@@ -196,6 +197,7 @@ export async function selectGuardInspectionCases({
     );
     else list.push(item.token,);
   }
+  /* oxlint-disable eslint/no-await-in-loop -- a changed Rust file is read once, then the names it declares select their cases. */
   for (const path of paths) {
     if (!path.startsWith('package/ide/app/',)) continue;
     /**
@@ -206,7 +208,9 @@ export async function selectGuardInspectionCases({
       if (item.file === relative) selected.add(item.token,);
     }
     if (!path.endsWith('.rs',)) continue;
-    /* oxlint-disable-next-line eslint/no-await-in-loop -- a changed Rust file is read once, then the names it declares select their cases. */
+    /**
+     The changed Rust file's text at this commit.
+     */
     const text = await textAt({
       commit: headCommit,
       path,
@@ -215,6 +219,7 @@ export async function selectGuardInspectionCases({
       for (const token of tokensByFunction.get(name,) ?? []) selected.add(token,);
     }
   }
+  /* oxlint-enable eslint/no-await-in-loop */
   return {
     all: false,
     packages: cases.filter(function isSelected(item: GuardInspectionCase,): boolean {
@@ -252,82 +257,6 @@ function notStartedDecisionOf(reason: string,): PackageDecision {
     packages: '',
     fail: false,
   };
-}
-
-/**
- The cases a manual run's `cases` input names: full tokens, `script#case`, or a case name unique across scripts.
-
- @param names - the words of the input
-
- @param cases - every current guard case
-
- @returns each named case token, in script and case order
-
- @throws {@link SelectionError} when a word names no case, or a case name shared by two scripts
-
- @example
- ```ts
- resolveGuardInspectionCases({ names: ['theme-repaint'], cases });
- ```
- */
-export function resolveGuardInspectionCases({
-  names,
-  cases,
-}: {
-  readonly names: readonly string[];
-  readonly cases: readonly GuardInspectionCase[];
-},): readonly string[] {
-  /**
-   The selected tokens.
-   */
-  const selected = new Set<string>();
-  for (const word of names) {
-    /**
-     The cases this word names.
-     */
-    let matches: readonly GuardInspectionCase[];
-    if (word.includes('#',)) {
-      /**
-       Where the case name begins.
-       */
-      const hashAt = word.lastIndexOf('#',);
-      /**
-       The script part before the hash.
-       */
-      const script = word.slice(0, hashAt,);
-      /**
-       The case name after the hash.
-       */
-      const name = word.slice(hashAt + 1,);
-      /**
-       The inspection the script part names.
-       */
-      const inspection = GUARD_INSPECTIONS.find(function isNamed(candidate: GuardInspection,): boolean {
-        return (candidate.task === script)
-          || candidate.task.endsWith(`:${script}`,)
-          || (candidate.scriptFile === script)
-          || candidate.scriptFile.endsWith(`/${script}`,);
-      },);
-      if (inspection === undefined) throw new SelectionError(`the manual run names no guard inspection script: ${word}`,);
-      matches = cases.filter(function isNamed(item: GuardInspectionCase,): boolean {
-        return (item.task === inspection.task) && (item.name === name);
-      },);
-    }
-    else {
-      matches = cases.filter(function isNamed(item: GuardInspectionCase,): boolean {
-        return item.name === word;
-      },);
-      if (matches.length > 1) throw new SelectionError(`the manual run names the guard case ${word} more than one script holds; name it as script#case`,);
-    }
-    if (matches.length === 0) throw new SelectionError(`the manual run names no guard inspection case: ${word}`,);
-    for (const item of matches) selected.add(item.token,);
-  }
-  return cases.filter(function isSelected(item: GuardInspectionCase,): boolean {
-    return selected.has(item.token,);
-  },)
-    .map(function tokenOf(item: GuardInspectionCase,): string {
-      return item.token;
-    },);
 }
 
 /**

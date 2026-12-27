@@ -260,6 +260,53 @@ function canonicalCaseOf(entry: Readonly<Record<string, unknown>>,): string {
  await casesOfListText({ inspection, text });
  ```
  */
+/**
+ The module a case list's text loads as, with its types stripped.
+
+ @param inspection - the script the list belongs to
+
+ @param text - the module text
+
+ @returns the loaded module
+
+ @throws {@link SelectionError} when the text does not load
+
+ @example
+ ```ts
+ await loadedCasesModuleOf({ inspection, text });
+ ```
+ */
+async function loadedCasesModuleOf({
+  inspection,
+  text,
+}: {
+  readonly inspection: GuardInspection;
+  readonly text: string;
+},): Promise<unknown> {
+  try {
+    return await import(`data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(text,),)}`,);
+  }
+  catch (error) {
+    throw new SelectionError(`cannot read ${inspection.casesFile}: ${String(error,)}`,);
+  }
+}
+
+/**
+ The cases one case-list module text holds.
+
+ @param inspection - the script the list belongs to
+
+ @param text - the module text
+
+ @returns each case, by its name
+
+ @throws {@link SelectionError} when the text does not load or holds no case list
+
+ @example
+ ```ts
+ await casesOfListText({ inspection, text });
+ ```
+ */
 async function casesOfListText({
   inspection,
   text,
@@ -268,39 +315,31 @@ async function casesOfListText({
   readonly text: string;
 },): Promise<ReadonlyMap<string, GuardInspectionCase>> {
   /**
-   The module loaded from the type-stripped text.
+   The loaded module.
    */
-  let loaded: unknown;
-  try {
-    loaded = await import(`data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(text,),)}`,);
-  }
-  catch (error) {
-    throw new SelectionError(`cannot read ${inspection.casesFile}: ${String(error,)}`,);
-  }
-  if (!isRecord(loaded,) || (!Object.hasOwn(loaded, 'cases',)) || (!Array.isArray(loaded['cases']))) {
-    throw new SelectionError(`${inspection.casesFile} holds no exported cases list`,);
-  }
+  const loaded = await loadedCasesModuleOf({
+    inspection,
+    text,
+  },);
+  if (!isRecord(loaded,)) throw new SelectionError(`${inspection.casesFile} holds no exported cases list`,);
+  /**
+   The exported cases value.
+   */
+  const casesValue = loaded.cases;
+  if (!Array.isArray(casesValue,)) throw new SelectionError(`${inspection.casesFile} holds no exported cases list`,);
   /**
    Each case, by its name.
    */
   const cases = new Map<string, GuardInspectionCase>();
-  for (const item of loaded['cases']) {
-    if (
-      (!isRecord(item,))
-        || (!Object.hasOwn(item, 'name',))
-        || ((typeof item['name']) !== 'string')
-        || (!Object.hasOwn(item, 'test',))
-        || ((typeof item['test']) !== 'string')
-        || (Object.hasOwn(item, 'file',) && (item['file'] !== undefined) && ((typeof item['file']) !== 'string'))
-    ) throw new SelectionError(`${inspection.casesFile} holds a case without a name, test or source file`,);
+  for (const item of casesValue) {
+    if (!isRecord(item,)) throw new SelectionError(`${inspection.casesFile} holds a case without a name, test or source file`,);
     /**
-     The case's name.
+     The case's name, test filter and optional source file.
      */
-    const name = item['name'];
-    /**
-     The source file, when the case names one.
-     */
-    const file = item['file'];
+    const { name, test, file, } = item;
+    if ((typeof name) !== 'string' || (typeof test) !== 'string' || ((file !== undefined) && ((typeof file) !== 'string'))) {
+      throw new SelectionError(`${inspection.casesFile} holds a case without a name, test or source file`,);
+    }
     cases.set(
       name,
       {
@@ -309,7 +348,7 @@ async function casesOfListText({
         casesFile: inspection.casesFile,
         name,
         ...((typeof file) === 'string' ? { file, } : {}),
-        test: item['test'],
+        test,
         token: guardInspectionCaseToken({
           task: inspection.task,
           name,
@@ -469,6 +508,57 @@ export function functionNamesIn(text: string,): ReadonlySet<string> {
  await changedCaseTokensOfList({ inspection, cases, before, after });
  ```
  */
+/**
+ The cases an earlier list text holds, or nothing when it cannot be read.
+
+ @param inspection - the script the list belongs to
+
+ @param text - the earlier list text
+
+ @returns the earlier cases, or nothing when the text cannot be read
+
+ @example
+ ```ts
+ await earlierCasesOfListText({ inspection, text });
+ ```
+ */
+async function earlierCasesOfListText({
+  inspection,
+  text,
+}: {
+  readonly inspection: GuardInspection;
+  readonly text: string;
+},): Promise<ReadonlyMap<string, GuardInspectionCase> | undefined> {
+  try {
+    return await casesOfListText({
+      inspection,
+      text,
+    },);
+  }
+  catch (error) {
+    void String(error,);
+    return undefined;
+  }
+}
+
+/**
+ The cases whose entries a changed case list selected.
+
+ @param inspection - the script whose list changed
+
+ @param cases - every current case
+
+ @param before - the list at the range's start
+
+ @param after - the list at the commit under test
+
+ @returns the changed cases' tokens
+
+ @example
+ ```ts
+ await changedCaseTokensOfList({ inspection, cases, before, after });
+ ```
+ */
 export async function changedCaseTokensOfList({
   inspection,
   cases,
@@ -494,15 +584,11 @@ export async function changedCaseTokensOfList({
   /**
    The earlier entries, or none when the earlier list cannot be read.
    */
-  let earlier: ReadonlyMap<string, GuardInspectionCase>;
-  try {
-    earlier = await casesOfListText({
-      inspection,
-      text: before,
-    },);
-  }
-  catch (error) {
-    void String(error,);
+  const earlier = await earlierCasesOfListText({
+    inspection,
+    text: before,
+  },);
+  if (earlier === undefined) {
     return own.map(function tokenOf(item: GuardInspectionCase,): string {
       return item.token;
     },);
@@ -516,3 +602,29 @@ export async function changedCaseTokensOfList({
 }
 
 //endregion Reading the cases
+
+/**
+ One JSON result line of a guard script, or nothing when the line is no result object.
+
+ @param text - the line without indentation
+
+ @returns the result record, or nothing
+
+ @example
+ ```ts
+ guardResultOf('{"name":"a","accepted":true}');
+ ```
+ */
+export function guardResultOf(text: string,): Readonly<Record<string, unknown>> | undefined {
+  try {
+    /**
+     The parsed JSON value.
+     */
+    const parsed: unknown = JSON.parse(text,);
+    return isRecord(parsed,) ? parsed : undefined;
+  }
+  catch (error) {
+    void String(error,);
+    return undefined;
+  }
+}

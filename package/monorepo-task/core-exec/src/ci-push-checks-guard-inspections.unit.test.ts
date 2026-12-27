@@ -472,7 +472,7 @@ await describe({
               printError: function ignore(): void {},
             },);
             expect(broken.every(function failed(outcome) {
-              return outcome.verdict === 'failed' && outcome.failingLines.includes('Error: image build failed');
+              return (outcome.verdict === 'failed') && outcome.failingLines.includes('Error: image build failed');
             },),).toBe(true,);
           },
         },),
