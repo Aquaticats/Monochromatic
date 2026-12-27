@@ -247,21 +247,26 @@ the others that of 2026-12-25 13:20.
     takes any provider and ends its machines (task 308),
     with `mvm create --end-with-process` from `main`.
 
-  Running since 2026-12-27 00:02:
-  its whole run (unit `n149-whole-6360`) and its ZFS suite on `auto`,
-  the first real try of task 308 (unit `n149-zfs-6360`).
-  The second reader read the mends of its six findings at 00:02
+  Its first whole run and ZFS suite on 2026-12-27 from 00:02:
+  two rules of the sources were red (mended),
+  and 136 of 143 ZFS tests passed.
+  The suite made its archive first,
+  took a provider by itself and left no machine.
+  The second reader read the mends of its six findings
   (`keep/read-of-the-mends-of-release-149-2026-12-26.md` in this work's scratch folder until the release is out):
   four are mended.
-  At their authors since 00:05:
-  - the line at an unmounted worktree prints a `cancel-worktree-removal` that is refused
-    (it takes a slot name,
-    not a path),
-    calls a worktree safe that a removal just destroyed,
-    and can take the worktree's own files for stray ones
-    (`fix/git-policy-cli-no-git-beside-an-unmounted-worktree`);
-  - a removal killed between the destroy of its clone and the note of it is refused without `--force`
-    (`fix/git-policy-cli-files-below-an-unmounted-worktree-are-kept`).
+  Two branches carry what is left:
+  - `fix/git-policy-cli-no-git-beside-an-unmounted-worktree` (`690720ae959`):
+    the printed `cancel-worktree-removal` now takes the slot's name,
+    a worktree removed meanwhile is called removed,
+    and both rules of the sources are green;
+    read by Claude.
+    Since 00:35 a writer makes three guest tests there hold in the whole suite,
+    red by a race of the test itself or by words that changed;
+  - `fix/git-policy-cli-files-below-an-unmounted-worktree-are-kept`,
+    at its author since 00:05:
+    a removal killed during its destroy or after its first snapshot is refused without `--force`,
+    and three guest tests of its own.
 
   Known limits,
   met by nobody:
@@ -300,10 +305,26 @@ the others that of 2026-12-25 13:20.
   a saved merge beside a held commit that conflicts,
   is written and read too;
   `fix/git-policy-cli-a-saved-merge-waits-while-its-branch-is-locked` holds all four (`6c1b04b5451`),
-  and its whole run goes since 2026-12-26 23:52 (unit `held-join-whole-6360`).
+  and its whole run was green on 2026-12-27 at 00:23 but for one name list and one Clippy word (mended).
+  Two fresh Claude Sonnet readers read the join.
+  The one on saved merges found the eight earlier points mended and eight new ones at 00:36
+  (`keep/second-read-of-held-commits-saved-merges-2026-12-27.md`),
+  the first of which loses a merge:
+  a typed merge that meets only a branch lock is put back,
+  told with exit 0,
+  and dropped by a later command.
+  Mended since 00:37 on that branch (the putting back)
+  and on `fix/git-policy-cli-a-new-commit-lands-behind-a-held-one`
+  (no refusal when another commit lands meanwhile,
+  records alpha.148 can still read,
+  one line for a merge behind a lasting branch lock).
+  The other reader,
+  on order and waits,
+  is still reading.
   After it:
+  the join,
+  its whole run,
   the ZFS suite once,
-  one read of the join,
   and a release of its own.
 - **A new commit behind a held one of its branch** (task 268) can still land first
   when the lock goes while the new one is being tried.
