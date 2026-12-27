@@ -8,6 +8,9 @@ use super::*;
 /// it collects what the music folder is told,
 /// and feeds a private cache that is awake.
 pub(super) struct LookListener {
+    /// Set when the folder is left behind:
+    /// nothing more is asked and the private cache gets nothing more.
+    pub(super) abandoned: Arc<std::sync::atomic::AtomicBool>,
     /// What the walk tells the watcher of the folder.
     pub(super) known: Option<monochromatic_debounced_folder_watch::KnownFolders>,
     /// Opened folder.
@@ -29,7 +32,10 @@ impl crate::scan_stream::BatchListener for LookListener {
     /// Ask the real drive,
     /// telling the watcher of each folder.
     fn how_folders_are_asked(&self) -> crate::folders_read_ahead::HowFoldersAreAsked {
-        return crate::folders_read_ahead::HowFoldersAreAsked::telling(self.known.clone());
+        return crate::folders_read_ahead::HowFoldersAreAsked {
+            abandoned: Arc::clone(&self.abandoned),
+            ..crate::folders_read_ahead::HowFoldersAreAsked::telling(self.known.clone())
+        };
     }
 
     /// Ignore printed batches;

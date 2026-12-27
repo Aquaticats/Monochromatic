@@ -138,6 +138,11 @@ and 4 lost their mend in a later change.
     is not read on when the look at whether it is a film ends later
     (since 2026-12-27 afternoon,
     both apps).
+  - On the desktop,
+    opening another folder ends the look through the one before.
+    Until then that look went on through the whole old folder,
+    which slows a distant share down,
+    and for folders that take no writes it wrote into the cached levels of the new one.
 
   They are small,
   so no alpha is made for them alone (**Written by Claude**).
