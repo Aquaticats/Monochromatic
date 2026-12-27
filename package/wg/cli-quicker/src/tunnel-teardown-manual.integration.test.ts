@@ -11,6 +11,7 @@ import { join, } from 'node:path';
 
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
+import { shellQuote, } from '../dist/final/node/shell-quote.mjs';
 import {
   blockStatements,
   manualFinishSteps,
@@ -60,6 +61,11 @@ const SHELL_CASES: readonly ShellCase[] = [
  each prints every word it received in angle brackets and ends the line.
  */
 const STAND_IN_PROGRAM_SOURCE = '#!/bin/sh\nfor word in "$@"; do printf \'<%s>\' "$word"; done\nprintf \'\\n\'\n';
+
+/**
+ Program that asks the built shell resolution which shell started it and prints its name.
+ */
+const SHELL_PROBE_SOURCE = `const { shellOfPerson } = await import(${JSON.stringify(new URL('../dist/final/node/shell-of-the-person.mjs', import.meta.url,).href)});\nprocess.stdout.write(await shellOfPerson());\n`;
 
 /**
  Interface the steps are written for.
@@ -196,6 +202,11 @@ async function runCases(): Promise<void> {
    */
   const home = join(folder, 'home',);
   await mkdir(home, { recursive: true, },);
+  /**
+   Script that reports the shell that started its process.
+   */
+  const probe = join(folder, 'which-shell-started-me.mjs',);
+  await writeFile(probe, SHELL_PROBE_SOURCE,);
   const baseEnvironment: NodeJS.ProcessEnv = {
     ...process.env,
     HOME: home,
@@ -207,6 +218,28 @@ async function runCases(): Promise<void> {
     PATH: `${bin}:${process.env.PATH ?? ''}`,
   };
   for (const shell of SHELL_CASES) {
+    /**
+     Node runtime quoted for this shell.
+     */
+    const nodeProgram = shellQuote({ value: process.execPath, shell: shell.name, },);
+    /**
+     Probe script path quoted for this shell.
+     */
+    const probePath = shellQuote({ value: probe, shell: shell.name, },);
+    /**
+     Command that asks the built program which shell started it,
+     with a no-op command after it so the shell stays the program's parent instead of execing it.
+     */
+    const probeCommand = shell.name === 'pwsh'
+      ? `& ${nodeProgram} ${probePath}; $null = $true`
+      : shell.name === 'fish'
+        ? `${nodeProgram} ${probePath}; true`
+        : `${nodeProgram} ${probePath}; :`;
+    assert.equal(
+      wordsOf({ shell, line: probeCommand, environment: baseEnvironment, },),
+      shell.name,
+      `${shell.name}: shellOfPerson names the shell that started wg-quicker`,
+    );
     assert.equal(
       wordsOf({ shell, line: '  sudo cat x', environment: baseEnvironment, },),
       '<cat><x>\n',
