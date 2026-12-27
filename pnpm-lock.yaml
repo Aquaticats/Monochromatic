@@ -541,9 +541,6 @@ importers:
       '@monochromatic-dev/css-cli':
         specifier: workspace:*
         version: link:package/css/cli
-      '@monochromatic-dev/environment-launcher':
-        specifier: workspace:*
-        version: link:package/environment/launcher
       '@monochromatic-dev/git-clone-size-cli':
         specifier: workspace:*
         version: link:package/git-clone-size/cli
@@ -2690,31 +2687,6 @@ importers:
       '@monochromatic-dev/test-harness-core-matrix':
         specifier: workspace:*
         version: link:../../test-harness/core-matrix
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.12
-
-  package/environment/launcher:
-    dependencies:
-      '@monochromatic-dev/caught-value-core':
-        specifier: workspace:*
-        version: link:../../caught-value/core
-      '@monochromatic-dev/fs-path-core':
-        specifier: workspace:*
-        version: link:../../fs-path/core
-    devDependencies:
-      '@monochromatic-dev/config-rolldown':
-        specifier: workspace:*
-        version: link:../../config/rolldown
-      '@monochromatic-dev/config-typescript':
-        specifier: workspace:*
-        version: link:../../config/typescript
-      '@monochromatic-dev/terminal-recording-recorder':
-        specifier: workspace:*
-        version: link:../../terminal-recording/recorder
-      '@monochromatic-dev/test-harness-core':
-        specifier: workspace:*
-        version: link:../../test-harness/core
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12

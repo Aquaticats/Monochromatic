@@ -2241,26 +2241,6 @@ files(
 )
 
 files(
-    name="workspace_sources_package_environment_launcher",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-    ],
-)
-
-files(
     name="workspace_sources_package_figma_kiwi",
     sources=[
         "package/async-time/core/**",
@@ -7050,7 +7030,6 @@ adhoc_tool(
         "//package/dsh-plugin/qwen-token-plan-individual:build",
         "//package/duplicate-prose/cli:build",
         "//package/env-local-json/core:build",
-        "//package/environment/launcher:build",
         "//package/figma/kiwi:build",
         "//package/figma/to-penpot:build",
         "//package/file-enforcer/cli:build",
@@ -7288,7 +7267,6 @@ adhoc_tool(
         "//package/dsh-plugin/neuralwatt:watch.build",
         "//package/dsh-plugin/qwen-token-plan-individual:watch.build",
         "//package/env-local-json/core:watch.build",
-        "//package/environment/launcher:watch.build",
         "//package/figma/kiwi:watch.build",
         "//package/figma/to-penpot:watch.build",
         "//package/find-many-included-strings/core:watch.build",
@@ -7472,7 +7450,6 @@ adhoc_tool(
         "//package/dsh-plugin/neuralwatt:test.unit",
         "//package/dsh-plugin/qwen-token-plan-individual:test.unit",
         "//package/env-local-json/core:test.unit",
-        "//package/environment/launcher:test.unit",
         "//package/figma/kiwi:test.unit",
         "//package/figma/to-penpot:test.unit",
         "//package/find-many-included-strings/core:test.unit",
@@ -7857,7 +7834,6 @@ adhoc_tool(
         "//package/dsh-plugin/neuralwatt:test.unit",
         "//package/dsh-plugin/qwen-token-plan-individual:test.unit",
         "//package/env-local-json/core:test.unit",
-        "//package/environment/launcher:test.unit",
         "//package/figma/kiwi:test.unit",
         "//package/figma/to-penpot:test.unit",
         "//package/find-many-included-strings/core:test.unit",
@@ -8275,7 +8251,6 @@ adhoc_tool(
         "//package/dsh-plugin/qwen-token-plan-individual:lint",
         "//package/duplicate-prose/cli:lint",
         "//package/env-local-json/core:lint",
-        "//package/environment/launcher:lint",
         "//package/figma/kiwi:lint",
         "//package/figma/to-penpot:lint",
         "//package/file-enforcer/cli:lint",
@@ -8977,7 +8952,6 @@ adhoc_tool(
         "//package/dsh-plugin/neuralwatt:format.oxlint",
         "//package/dsh-plugin/qwen-token-plan-individual:format.oxlint",
         "//package/env-local-json/core:format.oxlint",
-        "//package/environment/launcher:format.oxlint",
         "//package/figma/kiwi:format.oxlint",
         "//package/figma/to-penpot:format.oxlint",
         "//package/find-many-included-strings/core:format.oxlint",

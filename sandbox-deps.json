@@ -61,10 +61,6 @@
         "kind": "workspace",
         "path": "package/css/cli"
       },
-      "@monochromatic-dev/environment-launcher": {
-        "kind": "workspace",
-        "path": "package/environment/launcher"
-      },
       "@monochromatic-dev/git-clone-size-cli": {
         "kind": "workspace",
         "path": "package/git-clone-size/cli"
@@ -2698,36 +2694,6 @@
       "string-dedent": {
         "kind": "store",
         "version": "3.0.2"
-      }
-    },
-    "package/environment/launcher": {
-      "@monochromatic-dev/caught-value-core": {
-        "kind": "workspace",
-        "path": "package/caught-value/core"
-      },
-      "@monochromatic-dev/config-rolldown": {
-        "kind": "workspace",
-        "path": "package/config/rolldown"
-      },
-      "@monochromatic-dev/config-typescript": {
-        "kind": "workspace",
-        "path": "package/config/typescript"
-      },
-      "@monochromatic-dev/fs-path-core": {
-        "kind": "workspace",
-        "path": "package/fs-path/core"
-      },
-      "@monochromatic-dev/terminal-recording-recorder": {
-        "kind": "workspace",
-        "path": "package/terminal-recording/recorder"
-      },
-      "@monochromatic-dev/test-harness-core": {
-        "kind": "workspace",
-        "path": "package/test-harness/core"
-      },
-      "@types/node": {
-        "kind": "store",
-        "version": "26.6.12"
       }
     },
     "package/figma/kiwi": {
