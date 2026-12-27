@@ -2341,8 +2341,9 @@ so which of the two branches was made from the other decides what landed:
    its worktree stays and the reason names that other branch;
    a branch whose work already landed on main or on the receiving branch does not count,
    nor does any branch once main holds the tip,
-   since every branch made from main then contains it,
-   nor does one moved onto the same tip;
+   since every branch made from main then contains it;
+   a branch moved onto the same tip keeps the worktree,
+   because Git records no owner of a commit;
    [Git work a removal never destroys](SPEC.md#git-work-a-removal-never-destroys) in `SPEC.md`
    lists every branch that does not count;
 - the other way round,
@@ -2551,7 +2552,12 @@ the commit service compares the folder with `main` in the background and removes
 when every path `main` holds equals `main`'s bytes at the same path and same entry kind
 and every path `main` does not hold is ignored by `main`'s ignore rules.
 Any file that is neither ignored nor equal to `main` keeps the whole folder exactly as it stands,
-and a folder that no record on disk proves is never removed.
+and so does a process working inside it,
+a mount point,
+a subvolume or a nested repository.
+The service compares the folder a second time just before it removes it;
+a file written into the folder after that look has passed its place goes with the folder.
+A folder that no record on disk proves is never removed.
 The next command says once that the folder was removed.
 [Which checkout the ignored files of a landed worktree are compared with][compared-with] in `SPEC.md`
 gives what the proof records,
@@ -3894,6 +3900,7 @@ and where it differs from that record:
   knowing that a clone someone made by hand from a snapshot of another repository,
   or of their own data,
   loses that snapshot for good.
+  A clone whose identity differs goes with the snapshots it made itself and the one snapshot its `origin` property named.
   A snapshot another clone is still made from stands and is named with the count that pins it,
   and a snapshot the pool refuses stands and is named with the pool's own refusal.
 - one force goes past Git's own cleanliness refusal,
@@ -4825,10 +4832,11 @@ with the registration still standing Git rebuilds the pointer from the registrat
 and the wrapper writes the recorded bytes back for the same link before a prune it forwards.
 Once Git pruned the registration,
 the repair rebuilds nothing:
+HEAD,
+the index,
+the worktree's own refs and its lock went with it,
 the clone dataset and its files stay,
 and deciding between a re-registration at a commit a person names and removing the clone is theirs to make.
-[Unmounted, pruned and moved ZFS worktree clones](SPEC.md#unmounted-pruned-and-moved-zfs-worktree-clones) in `SPEC.md`
-says what went with the registration and what each repair state says.
 
 `git monochromatic-git-policy-cli doctor --every-line` prints the same reports for each slot a record names.
 The route's checks are built in `src/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/`,
@@ -7545,7 +7553,7 @@ an editor and an IDE write no record,
 and a process number alone is not a proof,
 because numbers are reused and a Git in another PID namespace writes one this table has never had,
 so the lock stays with the bounded wait and the line it always had,
-except that the pass prints no line about a lock whose PID file names a running process beginning with `git`,
+except that the pass prints no line about a lock whose PID file names a running process whose name begins with `git`,
 because a running Git is the holder.
 A record of another namespace or another machine is unknown and is never acted on,
 a lock on a network file system is kept,
