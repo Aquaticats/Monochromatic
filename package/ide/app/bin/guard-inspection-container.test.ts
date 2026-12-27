@@ -111,6 +111,22 @@ void test(
 );
 
 void test(
+  'the environment forces the CPU Vulkan adapter over a graphics card',
+  () => {
+    const previous = process.env.MONOCHROMATIC_GUARD_RENDER_MODE;
+    process.env.MONOCHROMATIC_GUARD_RENDER_MODE = 'cpu-vulkan-for-tests';
+    try {
+      const mode = guardRenderModeOf({ hasGraphicsCard: true, needsGraphics: true },);
+      assert.equal(mode, 'cpu-vulkan-for-tests',);
+    }
+    finally {
+      if (previous === undefined) delete process.env.MONOCHROMATIC_GUARD_RENDER_MODE;
+      else process.env.MONOCHROMATIC_GUARD_RENDER_MODE = previous;
+    }
+  }
+);
+
+void test(
   'a guard inspection with no window test passes no render driver or feature',
   () => {
     const mode = guardRenderModeOf({ hasGraphicsCard: true, needsGraphics: false },);
