@@ -594,7 +594,6 @@ const QUICK_CHECKS: readonly PushCheck[] = [
       'package/claude-code-plugin/',
       'package/claude-code-plugin/source/',
       'package/config/rolldown/',
-      'package/environment/launcher/',
       '.browserslistrc',
       '**/bundle/node/**',
       '**/dist/**',

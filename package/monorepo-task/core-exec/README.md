@@ -635,9 +635,8 @@ The Gradle checksum write runs on a rented machine,
 where `mvm run-commit` exports those variables from the lock;
 its local `write-library-checksums --list-moved` reads none of them,
 so a computer whose account does not set them yet still runs the daily update.
-An installed unit from before this change still starts `package/environment/launcher`,
-so keep that package until `pants --no-pantsd run //:chromapm.timer.install` from the main checkout writes the new unit
-again.
+An installed unit from before this change still starts the removed environment launcher and fails,
+so run `pants --no-pantsd run //:chromapm.timer.install` from the main checkout to write the new unit again.
 The run lock `.cache/chromapm-daily-update.lock` is kept only so two updates never run at once and no run waits for another;
 the Git wrapper does not read it,
 and a merge lands on the branch while an update runs.
@@ -6005,7 +6004,6 @@ and a document-only range (adding the manifest reads and matching) took 291,
 node startup alone was 21 to 34 ms.
 Its `reads` patterns name the plugin cluster,
 its source package,
-the environment launcher,
 the rolldown config,
 `.browserslistrc`,
 `**/bundle/node/**` and `**/dist/**`,
@@ -6018,7 +6016,7 @@ the dependency reads of the plugin source package,
 the range's no-build decision,
 the plugin,
 file and command in a red line,
-the environment launcher's committed bundle,
+a second plugin's committed bundle,
 the keep of built files for a stale bundle and nothing for a fresh or failed one,
 the refusal of a path that would leave its bundle folder,
 and the workflow's step order,
