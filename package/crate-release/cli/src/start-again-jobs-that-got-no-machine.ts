@@ -178,9 +178,10 @@ export async function findJobsWithoutMachine({
    Jobs that keep the run from passing, without a merge job that failed: beside a cancelled job its failure only repeats
    that one, and it starts again with it.
    */
-  const failed = jobsThatDidNotPass(outcome).filter(function isNoFailedMerge(job) {
-    return (job.name !== mergeJobName) || (job.conclusion === cancelledJobConclusion);
-  });
+  const failed = jobsThatDidNotPass(outcome)
+    .filter(function isNoFailedMerge(job) {
+      return (job.name !== mergeJobName) || (job.conclusion === cancelledJobConclusion);
+    });
   if (failed.length === 0)
     return foundValue([]);
   /**

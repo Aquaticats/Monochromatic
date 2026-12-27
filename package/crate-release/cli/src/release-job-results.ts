@@ -98,13 +98,13 @@ export function parseJobResults(text: string): JobResults {
  */
 export function wasCancelledWithoutAFailure(needs: JobResults): boolean {
   /**
-   How each job ended.
+   How the jobs ended, each result once.
    */
-  const results = Object.values(needs)
+  const results = new Set(Object.values(needs)
     .map(function resultOf({ result }) {
       return result;
-    });
-  return results.includes('cancelled') && (!results.includes('failure'));
+    }));
+  return results.has('cancelled') && (!results.has('failure'));
 }
 
 /**
