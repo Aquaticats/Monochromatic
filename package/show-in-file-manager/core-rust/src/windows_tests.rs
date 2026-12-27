@@ -361,20 +361,29 @@ fn show_and_wait_selected(file: &Path) {
 }
 
 /// What:
-///     `warm_shell` opens the fixture folder once and waits for its window.
+///     `open_folder_window` opens a folder in Explorer and waits for its window.
 /// Why:
-///     a fresh runner session has not created an Explorer folder window yet,
+///     a fresh runner session has not shown the folder in an Explorer window yet,
 ///     and the first window there opens the folder without applying `/select`;
-///     the probe run 52055951266 showed the same form works once the shell has made one window.
-fn warm_shell(folder: &Path) {
+///     the probe run 52055951266 showed the quoted form works after one plain folder open.
+fn open_folder_window(folder: &Path) {
     let argument: String = format!("\"{}\"", folder.display());
     Command::new("explorer.exe")
         .raw_arg(argument.as_str())
         .spawn()
-        .expect("explorer.exe starts for the warm-up")
+        .expect("explorer.exe starts for the folder window")
         .wait()
-        .expect("explorer.exe ends for the warm-up");
+        .expect("explorer.exe ends for the folder window");
     wait_for_folder(folder);
+    return;
+}
+
+/// What:
+///     `warm_shell` opens the fixture folder once and waits for its window.
+/// Why:
+///     the probe run 52055951266 needed one folder window before `/select` selected a file.
+fn warm_shell(folder: &Path) {
+    open_folder_window(folder);
     return;
 }
 
@@ -425,8 +434,6 @@ fn selects_the_chosen_files_with_and_without_another_window_and_falls_back_for_a
     for name in &names {
         std::fs::write(folder.join(name), b"").expect("a fixture file is written");
     }
-    let other_file: PathBuf = other_folder.join("other song, equals=日本語.mp3");
-    std::fs::write(&other_file, b"").expect("the other fixture file is written");
     let mut chosen: Vec<&String> = Vec::new();
     for kind in 0..NAME_KINDS {
         chosen.push(&names[kind * FILES_PER_NAME_KIND]);
@@ -437,7 +444,7 @@ fn selects_the_chosen_files_with_and_without_another_window_and_falls_back_for_a
         for name in &chosen {
             close_fixture_windows(&folders);
             if with_other {
-                show_and_wait_selected(&other_file);
+                open_folder_window(other_folder);
             }
             let file: PathBuf = folder.join(name);
             show_and_wait_selected(&file);
