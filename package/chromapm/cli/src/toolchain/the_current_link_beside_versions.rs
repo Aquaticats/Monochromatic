@@ -7,7 +7,8 @@
 //! so the link must exist after an install,
 //! point at the version the lock names and its home,
 //! move in one step only after the new version is complete,
-//! never move back to an older version while a newer one stands unless the older one is the only one left,
+//! never move back to an older version while the newer one it leads to is there,
+//! be mended by the next install when it leads nowhere,
 //! and stay beside the versions through every cleanup.
 //! A directory or ordinary file named `current` that is not this link stays and is named in one warning line.
 //!
@@ -54,12 +55,9 @@ use super::layout::{
 };
 /// Imports the locked tool row.
 use super::model::LockedTool;
-/// Imports the archive helpers a finished copy is read by.
-use super::published_archive::{
-    first_bin_of_tool,
-    is_finished,
-    version_names,
-};
+/// Imports the first program of a tool,
+/// by which its home is found.
+use super::published_archive::first_bin_of_tool;
 /// Imports the tool home resolver the environment declaration uses.
 use super::tool_env::tool_home;
 /// Imports the rule a path inside a printed sentence obeys.
@@ -242,35 +240,6 @@ pub fn link_target_for_version(
 }
 
 /// What:
-/// Every finished version directory of the tool,
-/// newest first.
-/// Why:
-/// The only-version-left exception needs to know which finished versions stand.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function finishedVersions(root: string, tool: LockedTool): string[] {
-///   return versionNames(root, tool.id).filter((name) => isFinished(join(root, tool.id, name), firstBinOfTool(tool)));
-/// }
-/// ```
-fn finished_versions(
-    toolchain_root: &Path,
-    tool: &LockedTool,
-) -> Vec<String> {
-    let first_bin: &str = first_bin_of_tool(tool);
-    let mut found: Vec<String> = Vec::new();
-    for name in version_names(toolchain_root, &tool.declaration.id) {
-        let Ok(directory) = tool_install_dir(toolchain_root, &tool.declaration.id, &name) else {
-            continue;
-        };
-        if is_finished(&directory, first_bin) {
-            found.push(name);
-        }
-    }
-    return found;
-}
-
-/// What:
 /// The kind of entry a `symlink_metadata` read found at `current`.
 /// Why:
 /// The one warning line names what is there instead of guessing.
@@ -312,8 +281,8 @@ pub fn foreign_entry_warning(
 /// Why:
 /// The link must lead to the locked version's home when it is first made,
 /// must not be removed and recreated (the atomic rename replaces it in one step),
-/// and must never move back to an older version while a newer finished copy stands,
-/// unless the older version is the only finished copy left and the link names nothing that still exists.
+/// and must never move back to an older version while the newer one it leads to is there.
+/// A link that leads nowhere is moved to the version just installed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -331,13 +300,7 @@ pub fn foreign_entry_warning(
 ///   if (!isDirectory(versionDirectory)) return { kind: 'version-not-installed', version: tool.version };
 ///   const wantedTarget = linkTargetForVersion(toolDirectory, tool.version, firstBin);
 ///   const named = versionNamedByCurrentLink(toolDirectory);
-///   if (named !== undefined && compareVersions(named, tool.version) > 0) {
-///     const namedDirectory = join(toolDirectory, named);
-///     if (isDirectory(namedDirectory) || exists(link)) return { kind: 'kept-newer', named, wanted: tool.version };
-///     const left = finishedVersions(root, tool);
-///     const onlyWanted = left.length === 1 && left[0] === tool.version;
-///     if (!onlyWanted) return { kind: 'kept-newer', named, wanted: tool.version };
-///   }
+///   if (named !== undefined && existsSync(link) && compareVersions(named, tool.version) > 0) return { kind: 'kept-newer', named, wanted: tool.version };
 ///   if (named === tool.version && readLink(link) === wantedTarget) return { kind: 'linked', version: tool.version, target: wantedTarget };
 ///   atomicSymlink(link, wantedTarget);
 ///   return { kind: 'linked', version: tool.version, target: wantedTarget };
@@ -395,29 +358,24 @@ pub fn settle_after_install(
     let wanted_target: PathBuf =
         link_target_for_version(&directory, &tool.version, first_bin);
     let named: Option<String> = version_named_by_current_link(&directory);
+    // What: `fs::metadata` follows the link,
+    //  so it answers only when the version that the link leads to is there.
+    // Why: a link on a newer version stays,
+    //  but one that leads nowhere helps nobody and is moved to the version just installed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const leadsSomewhere = existsSync(link);
+    // ```
+    let leads_somewhere: bool = fs::metadata(&link).is_ok();
     if let Some(named_version) = named.as_deref()
+        && leads_somewhere
         && compare_versions(named_version, &tool.version).is_gt()
     {
-        let named_directory: PathBuf =
-            tool_install_dir(toolchain_root, &tool.declaration.id, named_version)?;
-        let named_still_there: bool =
-            named_directory.is_dir() || fs::metadata(&link).is_ok();
-        if !named_still_there {
-            let left: Vec<String> = finished_versions(toolchain_root, tool);
-            let only_wanted_left: bool =
-                left.len() == 1 && left.first().is_some_and(|name| return name == &tool.version);
-            if !only_wanted_left {
-                return Ok(CurrentLinkOutcome::KeptNewer {
-                    named: named_version.to_string(),
-                    wanted: tool.version.clone(),
-                });
-            }
-        } else {
-            return Ok(CurrentLinkOutcome::KeptNewer {
-                named: named_version.to_string(),
-                wanted: tool.version.clone(),
-            });
-        }
+        return Ok(CurrentLinkOutcome::KeptNewer {
+            named: named_version.to_string(),
+            wanted: tool.version.clone(),
+        });
     }
     let already_linked: bool = named.as_deref() == Some(tool.version.as_str())
         && fs::read_link(&link).ok().as_deref() == Some(wanted_target.as_path());

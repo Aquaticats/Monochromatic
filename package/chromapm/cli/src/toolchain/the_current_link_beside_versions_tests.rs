@@ -352,9 +352,12 @@ fn an_install_moves_current_only_after_the_new_version_is_complete() {
 }
 
 #[test]
-fn an_older_lock_never_moves_current_back_unless_the_older_version_is_the_only_one_left() {
+fn an_older_lock_never_moves_current_back_unless_the_newer_version_is_gone() {
     let rig = Rig::new();
     let root: PathBuf = rig.scope.toolchain_root.clone();
+    // A third version stands the whole time,
+    // so the link is mended also when the locked version is not the only one left.
+    finish_java_copy(&root, "0.9.0");
     finish_java_copy(&root, "1.0.0");
     let newer: PathBuf = finish_java_copy(&root, "2.0.0");
     let link: PathBuf = root.join(JAVA_ID).join(CURRENT);
@@ -375,9 +378,9 @@ fn an_older_lock_never_moves_current_back_unless_the_older_version_is_the_only_o
         "{after_the_newer_went:?}"
     );
     assert_eq!(
-        fs::read_link(&link).expect("the link moved to the only version left"),
+        fs::read_link(&link).expect("the link moved to a version that is there"),
         PathBuf::from("1.0.0/jdk-1.0.0"),
-        "the older locked version becomes the link target when it is the only one left"
+        "a link that leads nowhere is moved to the locked version, also beside other versions"
     );
     assert!(link.join("bin").join("java").is_file(), "the link resolves");
 }

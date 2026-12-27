@@ -1767,8 +1767,8 @@ a new link is renamed over the old one in one step,
 never removed first,
 and only after the new version's install finished.
 Several checkouts share one toolchain root and can lock different versions.
-The link never moves back to an older version while a newer one stands,
-unless that older version is the only one left.
+The link never moves back to an older version while the newer one it leads to is there.
+A link that leads nowhere is moved to the version that was just installed.
 So a checkout whose lock pins an older version still declares that older version in its own
 `.cache/chromapm.env.json`,
 while the shared `current` link can keep leading to the newer version another checkout installed.
