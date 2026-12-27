@@ -1,6 +1,6 @@
 //! What:
 //!     The `embed` command:
-//!     it reads every passage once through `listing`,
+//!     it reads every place once through `listing`,
 //!     keeps one text per SHA-256,
 //!     loads every stored vector hash for `voyage-4-large`,
 //!     prints the count and cost estimate,
@@ -13,7 +13,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // embeddings.ts
-//! // embedPassages(output: Writable, estimateOnly: boolean): void
+//! // embedPlaces(output: Writable, estimateOnly: boolean): void
 //! ```
 
 /// Import the vector collection that quantizes each returned float vector to signed bytes.
@@ -34,7 +34,7 @@ use monochromatic_nearest_vectors::Vectors;
 ///     `sha2::Sha256` hashes bytes into 32-byte SHA-256 digests and `Digest` gives it the `digest` method;
 ///     its siblings are `Sha1` and `Sha512` with different digest lengths.
 /// Why:
-///     Each vector is keyed by the SHA-256 of its passage text,
+///     Each vector is keyed by the SHA-256 of its place text,
 /// the plan's chosen text fingerprint.
 ///
 /// In TS you'd write (pseudocode):
@@ -45,12 +45,12 @@ use sha2::{
     Digest,
     Sha256,
 };
-/// Import the unordered set that deduplicates passage texts.
+/// Import the unordered set that deduplicates place texts.
 /// What:
 ///     `HashSet` keeps unique keys with no order;
 ///     its sibling `BTreeSet` keeps sorted order and `Vec` keeps duplicates.
 /// Why:
-///     A seen-hash set skips a repeated passage text while the missing list itself keeps source order.
+///     A seen-hash set skips a repeated place text while the missing list itself keeps source order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -126,29 +126,30 @@ use crate::command_output::{
 /// import { EmbeddingsClient } from './embedding_api.ts';
 /// ```
 use crate::embedding_api::EmbeddingsClient;
-/// Import the passage visitor from the listing module.
+/// Import the place visitor from the listing module.
 /// What:
-///     `visit_passages` runs the tracked-file scan and calls its closure once per passage;
-///     its sibling `list_passages` prints JSON lines from the same scan.
+///     `visit_places` runs the tracked-file scan and calls its closure once per place;
+///     its sibling `list_places` prints JSON lines from the same scan.
 /// Why:
-///     The embedding command needs the same passages and exclusions without printing them.
+///     The embedding command needs the same places and exclusions without printing them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { visitPassages } from './listing.ts';
+/// import { visitPlaces } from './listing.ts';
 /// ```
-use crate::listing::visit_passages;
-/// Import the passage record type.
+use crate::listing::visit_places;
+/// Import the place record type.
 /// What:
-///     `Passage` carries the normalized text and source line numbers of one paragraph or list item.
+///     `Place` carries the heading titles,
+///     paragraph lines and text of one place.
 /// Why:
-///     The visitor closure receives one passage at a time and hashes its text.
+///     The visitor closure receives one place at a time and hashes its text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Passage } from './passages.ts';
+/// import type { Place } from './places.ts';
 /// ```
-use crate::passages::Passage;
+use crate::places::Place;
 /// Import the versioned SQLite store and the path to its file.
 /// What:
 ///     `database_path` finds `<root>/.duplicate-prose.local.dir/index.sqlite`,
@@ -209,7 +210,7 @@ use crate::voyage_connection::{
 };
 
 /// What:
-///     One unique passage text that still lacks a vector,
+///     One unique place text that still lacks a vector,
 ///     with its hash and token estimate.
 /// Why:
 ///     The request loop needs the text to send,
@@ -220,17 +221,17 @@ use crate::voyage_connection::{
 /// type MissingText = { hash: Uint8Array; text: string; estimatedTokens: number };
 /// ```
 pub(crate) struct MissingText {
-    /// The SHA-256 digest of the passage text,
+    /// The SHA-256 digest of the place text,
     /// which keys the vector row.
     pub(crate) hash: [u8; 32],
-    /// The normalized passage text sent to Voyage.
+    /// The normalized place text sent to Voyage.
     pub(crate) text: String,
     /// The estimated token count used for batching and the printed estimate.
     pub(crate) estimated_tokens: usize,
 }
 
 /// What:
-///     Computes the 32-byte SHA-256 digest of one passage text.
+///     Computes the 32-byte SHA-256 digest of one place text.
 /// Why:
 ///     The vector is looked up by model and this hash,
 ///     so the same text always maps to the same stored vector.
@@ -242,7 +243,7 @@ pub(crate) struct MissingText {
 /// }
 /// ```
 pub(crate) fn hash_of_text(text: &str) -> [u8; 32] {
-    // `Sha256::digest` hashes the UTF-8 bytes of the passage text into a digest value.
+    // `Sha256::digest` hashes the UTF-8 bytes of the place text into a digest value.
     let digest = Sha256::digest(text.as_bytes());
     // `.into()` converts the digest's byte array into a fixed `[u8; 32]` array.
     return digest.into();
@@ -251,7 +252,7 @@ pub(crate) fn hash_of_text(text: &str) -> [u8; 32] {
 /// What:
 ///     Computes one text's hash and token estimate together.
 /// Why:
-///     The speed test times the per-passage work the scan does without repeating either call.
+///     The speed test times the per-place work the scan does without repeating either call.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -266,9 +267,9 @@ pub(crate) fn hash_and_estimate(text: &str) -> ([u8; 32], usize) {
 }
 
 /// What:
-///     Scans every listed passage and collects each unique text whose hash has no stored vector.
+///     Scans every listed place and collects each unique text whose hash has no stored vector.
 /// Why:
-///     Two passages with the same text produce one request entry,
+///     Two places with the same text produce one request entry,
 ///     and a stored text costs nothing again.
 ///
 /// In TS you'd write (pseudocode):
@@ -276,39 +277,39 @@ pub(crate) fn hash_and_estimate(text: &str) -> ([u8; 32], usize) {
 /// function collectMissing(storedHashes: Set<string>): MissingText[] {
 ///   const seen = new Set<string>();
 ///   const missing: MissingText[] = [];
-///   visitPassages((_path, passage) => {
-///     const hash = hashOfText(passage.text);
+///   visitPlaces((_path, place) => {
+///     const hash = hashOfText(place.text);
 ///     const key = hex(hash);
 ///     if (seen.has(key)) return;
 ///     seen.add(key);
 ///     if (storedHashes.has(key)) return;
-///     missing.push({ hash, text: passage.text, estimatedTokens: estimatedTokensForText(passage.text) });
+///     missing.push({ hash, text: place.text, estimatedTokens: estimatedTokensForText(place.text) });
 ///   });
 ///   return missing;
 /// }
 /// ```
 fn collect_missing_texts(stored_hashes: &HashSet<[u8; 32]>) -> Result<Vec<MissingText>, String> {
-    // `HashSet::new()` remembers every passage hash already considered in this scan.
+    // `HashSet::new()` remembers every place hash already considered in this scan.
     let mut seen_hashes: HashSet<[u8; 32]> = HashSet::new();
     // `Vec::new()` makes the missing-text list in source order.
     let mut missing: Vec<MissingText> = Vec::new();
-    visit_passages(|_path: &str, passage: &Passage| -> Result<(), String> {
-        let hash: [u8; 32] = hash_of_text(passage.text.as_str());
+    visit_places(|_path: &str, place: &Place| -> Result<(), String> {
+        let hash: [u8; 32] = hash_of_text(place.text.as_str());
         if !seen_hashes.insert(hash) {
             return Ok(());
         }
         if stored_hashes.contains(&hash) {
             return Ok(());
         }
-        let estimated_tokens: usize = estimated_tokens_for_text(passage.text.as_str());
-        // `.clone()` makes an owned copy of the borrowed passage text, since the scan drops the passage after this call.
-        let text: String = passage.text.clone();
+        let estimated_tokens: usize = estimated_tokens_for_text(place.text.as_str());
+        // `.clone()` makes an owned copy of the borrowed place text, since the scan drops the place after this call.
+        let text: String = place.text.clone();
         missing.push(MissingText {
             hash,
             text,
             estimated_tokens,
         });
-        // `Ok(())` says this passage was handled and the scan may continue.
+        // `Ok(())` says this place was handled and the scan may continue.
         return Ok(());
     })?;
     return Ok(missing);
@@ -426,7 +427,7 @@ pub(crate) struct EmbeddingCost {
 /// What:
 ///     Asks Voyage for the vectors of the missing texts and stores each answer with its cost.
 /// Why:
-///     `score` has to embed the texts of its own list of passages.
+///     `score` has to embed the texts of its own list of places.
 ///     Other sessions edit documents all the time,
 ///     so an `embed` run before it knows another list,
 ///     and the first real run ended over one paragraph changed between the two.
@@ -515,7 +516,7 @@ pub(crate) fn store_missing_vectors(
             Err(VoyageFailure::TooLarge) => {
                 if end - start <= 1 {
                     return Err(format!(
-                        "Voyage API refused the passage at index {start} as too large even alone; shorten that passage or raise its model's request limit, then run duplicate-prose {command} again"
+                        "Voyage API refused the place at index {start} as too large even alone; shorten that place or raise its model's request limit, then run duplicate-prose {command} again"
                     ));
                 }
                 // `middle` splits the refused range into two halves, the first half sent first.
@@ -542,7 +543,7 @@ pub(crate) fn store_missing_vectors(
 ///     then asking Voyage only for texts without a stored vector.
 /// Why:
 ///     This is the one library entry point behind the command,
-///     and it holds one response's vectors at a time rather than every passage's.
+///     and it holds one response's vectors at a time rather than every place's.
 ///
 /// # Errors
 ///
@@ -552,9 +553,9 @@ pub(crate) fn store_missing_vectors(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function embedPassages(output: Writable, estimateOnly: boolean): void
+/// function embedPlaces(output: Writable, estimateOnly: boolean): void
 /// ```
-pub fn embed_passages<W: Write>(
+pub fn embed_places<W: Write>(
     output: &mut W,
     estimate_only: bool,
 ) -> Result<(), String> {

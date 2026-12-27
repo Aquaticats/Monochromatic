@@ -926,8 +926,15 @@ The 23 stale cases of `inspect.annotation-guards` found their safeguards again t
 all 23 were still there,
 in files the source had been split into,
 and each test turned red without its safeguard on a rented machine with no graphics card.
-The cases still stale stand in `bin/inspect-guard-cases.stale.data.ts`,
-all of `inspect.language-guards` and `inspect.source-guards`.
+The others followed by the next day the same way,
+and `bin/inspect-guard-cases.stale.data.ts` is empty.
+Two of them were findings:
+`empty-tail-not-a-row` is gone,
+because no text makes Parley 0.14 leave the empty line its safeguard looks for,
+and five cases of `inspect.language-guards` stayed green without their safeguard,
+because their tests start themselves again by name and the name was the one from before their file was split.
+Fifteen tests had run nothing that way since 2026-11-26;
+`run_child` in `tests/language/support/child_process.rs` asks for a sign that the test ran now.
 The check holds the line and test of every remaining case while those mends continue,
 and a new stale case fails `//package/ide/app:test.bin` at once instead of waiting for the hours-long inspection.
 
@@ -1018,8 +1025,7 @@ the task and its `BUILD` target can be removed.
   and `inspect.watch-guards` run their tests in Podman with the shared runner;
   where no `/dev/dri` exists it builds `cpu-vulkan-for-tests` and passes Mesa's CPU Vulkan driver,
   and with a card it keeps `--device /dev/dri` and the Radeon driver.
-  They stay by hand until the cases in `bin/inspect-guard-cases.stale.data.ts` are mended,
-  and because the push checks call none of them yet.
+  They stay by hand because the push checks call none of them yet.
   Their cases are checked for line and test on every push by `bin/inspect-guard-cases.test.ts`.
 - `inspect.bundle` and `inspect.bundle-guards`
   need the nested compositor on a Wayland session and the application's hardware GPU for their window checks;

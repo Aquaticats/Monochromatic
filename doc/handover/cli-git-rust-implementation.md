@@ -186,15 +186,34 @@ the others that of 2026-12-25 13:20.
   and seven repairs are shown at work.
   Two things failed:
   - the leave-out list (task 254) was used by no add,
-    and asking the pool for it cost each one a second;
-    it becomes quicker for real or goes
-    (`perf/git-policy-cli-the-list-of-leave-outs-pays-or-goes`).
-    An earlier version of this page said an add had used it;
-    that was wrong;
-  - two fillings ended with "Too many open files" at 22:33 and nobody came back to them
-    (`fix/git-policy-cli-the-service-never-runs-out-of-open-files`).
-
-  Where an add spends its time:
+    and asking the pool for it cost each one a second.
+    The asking now goes eight at a time (`perf/git-policy-cli-the-list-of-leave-outs-pays-or-goes`),
+    and nothing shows yet that this pays:
+    a measuring program for the real pool is being written since 00:48,
+    and by its numbers the list stays or goes;
+  - two fillings ended with "Too many open files" at 22:33 and nobody came back to them (task 317).
+    Mended on `fix/git-policy-cli-the-service-never-runs-out-of-open-files` (`69676c196e5`):
+    fillings share a bound and wait,
+    a filling that still meets the error is tried again,
+    and the service takes its hard limit.
+    Its whole run goes since 00:51 (unit `open-files-whole-6360`);
+    Claude still has to read it.
+- **The steady load of the disk** (task 160),
+  measured on 2026-12-27 from 00:07 to 00:27:
+  74% busy at the median with 104 MB/s read and 24 MB/s written;
+  fillings of build folders add 10 points while they run,
+  in one sample of nine.
+  The largest single reader is `cargo-shadow lean run` (36.7 MB/s):
+  a pass does its useful part in 21 seconds,
+  then reads 4,806 folders for half an hour and finds nothing,
+  and starts again a minute later.
+  Being mended since 00:31 on `perf/cargo-shadow-the-steady-cleanup-reads-only-what-changed` (task 319).
+- **Git's untracked cache goes on listing a folder that holds nothing new** (task 320),
+  seen on 2026-12-27 at 00:52 and repeated with Git 2.56.1;
+  a new file is always seen.
+  The page and the check of our own refusals are on
+  `fix/git-policy-cli-a-stale-untracked-cache-refuses-nothing` since 00:56.
+- **Where an add spends its time**:
   walking the folders 16%,
   the Cargo part 14 to 17%,
   `git ls-files` 13%
@@ -320,7 +339,17 @@ the others that of 2026-12-25 13:20.
   one line for a merge behind a lasting branch lock).
   The other reader,
   on order and waits,
-  is still reading.
+  found seven points at 00:43
+  (`keep/second-read-of-held-commits-order-and-waits-2026-12-27.md`),
+  the first of which reverts somebody's lines in silence:
+  a held commit whose files were read before the earlier one's change is merged from that change's tree.
+  Mended since 00:55
+  on `fix/git-policy-cli-two-held-commits-of-one-file-both-land` (which tree a held commit is merged from)
+  and `fix/git-policy-cli-a-commit-left-out-of-a-held-batch-is-told-so`
+  (amends on a merge tip,
+  unborn branches,
+  a request sent again).
+  None of this is in an installed release.
   After it:
   the join,
   its whole run,
@@ -550,10 +579,13 @@ the others that of 2026-12-25 13:20.
   Next:
   `run-commit` in a Windows machine (task 316),
   whose first two pieces are being written since 23:41:
-  a long command runs to its end (task 314,
-  `fix/mvm-cli-a-command-in-a-windows-machine-runs-to-its-end`)
+  a long command runs to its end and speaks as it goes (task 314,
+  `fix/mvm-cli-a-command-in-a-windows-machine-runs-to-its-end`,
+  landing since 00:54)
   and the dev tools in the Windows base (task 315,
-  `feat/mvm-cli-dev-tools-in-the-windows-base-of-hyper-v`);
+  `feat/mvm-cli-dev-tools-in-the-windows-base-of-hyper-v`,
+  written and tested,
+  its first whole bake on the Windows computer runs since 00:32);
   then
   a kept template for the second run,
   in the order of [the plan][windows-mac-plan] ([evidence][windows-mac-evidence]).
