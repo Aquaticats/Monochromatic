@@ -115,6 +115,10 @@ rusqlite = { workspace = true, default-features = false, features = ["bundled"] 
 tempfile = { workspace = true }
 
 [dev-dependencies]
+# The one proof that a control starting this test program again ran the test it names: a name that matches no test makes
+# libtest exit 0 with `running 0 tests`, so the child's own output is read through this crate's `finished` and `passed`
+# (`src/folders_child_processes_and_sinks_a_test_throws_away/child_test_process.rs`).
+monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/core-rust", version = "=0.1.0-alpha.1" }
 # The switch with which a control makes a deadline pass when it says so.
 monochromatic-old-leftover-removal = { path = "../../old-leftover-removal/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
 # The tmpfs a control mounts where the file system refuses a name that is not UTF-8 (issue 6550), in
