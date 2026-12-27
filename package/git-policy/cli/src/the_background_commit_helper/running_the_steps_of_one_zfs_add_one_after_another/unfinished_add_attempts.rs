@@ -49,7 +49,10 @@ use super::unfinished_add_recovery_slots::{
 /// ```ts
 /// import { stillStays } from './unfinished_add_notices';
 /// ```
-use super::unfinished_add_notices::still_stays;
+use super::unfinished_add_notices::{
+    UNFINISHED_ADD_REFERENCE,
+    still_stays,
+};
 /// Import the remembered path that kept a tree.
 /// What:
 ///  `read_kept_path` reads it and `kept_path_still_differs` asks the clone about it.
@@ -315,6 +318,33 @@ pub(crate) fn settle_the_unfinished_adds_with_nudge(
     return lines;
 }
 
+/// Queue one upkeep record so the service looks at this unfinished add again after a live slot claim ends.
+fn queue_the_try_again(
+    common_dir: &Path,
+    slot: &str,
+) -> Result<(), String> {
+    let created: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice();
+    let named: String = format!("{slot}\0{created}");
+    let item: crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem =
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem {
+            kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Maintenance,
+            repository: common_dir.parent().unwrap_or(common_dir).to_path_buf(),
+            git_dir: common_dir.to_path_buf(),
+            branch_ref: String::from(UNFINISHED_ADD_REFERENCE),
+            oid: crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(
+                crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(named.as_bytes()).as_slice(),
+            ),
+            parent: String::new(),
+            created,
+            tries: 0,
+            transport: false,
+        };
+    return crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::enqueue(
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(common_dir).as_path(),
+        &item,
+    );
+}
+
 /// What:
 ///  One try,
 ///  unless one runs,
@@ -344,22 +374,17 @@ fn try_one(
     if a_command_asks(home.join(give_way_name(slot)).as_path()) {
         return;
     }
-    // A live command that holds the slot is already working on it, so this look waits one look interval
-    // and asks again: a competing try ends in seconds, and a killed add must not stay without its try
-    // because the first look met that try's claim.
+    // A live command that holds the slot is already working on it.
+    // The try is queued again so the work queue brings it back after that command ends,
+    // instead of sleeping on this look's thread.
     if matches!(
         live_owner_of(home.as_path(), claim_prefix(slot).as_os_str()),
         Ok(Some(_))
     ) {
-        std::thread::sleep(
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER,
-        );
-        if matches!(
-            live_owner_of(home.as_path(), claim_prefix(slot).as_os_str()),
-            Ok(Some(_))
-        ) {
-            return;
+        if let Err(error) = queue_the_try_again(meeting.common_dir, slot) {
+            lines.push(format!("`{slot}`: the try cannot be queued again ({error})"));
         }
+        return;
     }
     if let Some(attempt) = read_attempt(home.as_path(), slot, Some(nonce)) {
         if attempt.state == AttemptState::Running && a_process_runs(attempt.pid) {

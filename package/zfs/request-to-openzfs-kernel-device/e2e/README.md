@@ -1218,6 +1218,11 @@ a suite stopped by `SIGINT` or `SIGTERM` ends its remembered machines by name be
 `--suite-guests` sets the guest count,
 default two;
 more than two is refused.
+`--suite-only <word>` runs only tests whose full name holds that word,
+refusing an empty word or one that matches no test,
+and its summary line says in words that only so many of so many tests ran.
+`--suite-repeat <count>` runs each guest's share that many times,
+refusing a count that is no positive whole number.
 Every guest is named `<name>-part-<number>` and installs the same pushed archive without a compiler.
 The delegated account arm runs on a guest of its own,
 so no root-owned worktree of another add arm stands in its checkout;

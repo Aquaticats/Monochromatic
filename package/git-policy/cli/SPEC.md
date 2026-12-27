@@ -7196,6 +7196,10 @@ each slot is claimed on its own,
 so two services both finish their rounds and the repository's relink,
 prewarm,
 sweep and trash go on while they run.
+A try whose look meets a live slot claim queues one upkeep record of unfinished-add work
+and returns without sleeping,
+so the work queue brings the try back after that command ends.
+An `asked` record whose asking command has ended no longer stops the next command from asking again.
 Before those tries it sweeps every cut-off add record of the repository whose clone and snapshot the pool answers absent,
 whose Git registration stands not,
 whose slot shows no mount and no folder,

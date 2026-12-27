@@ -93,7 +93,7 @@ export async function runSuiteShare({
    Where this guest's nextest run enters, its environment and its runner.
    */
   const run = step10TestRunOf(guestOptions,);
-  const repeats: number = Number(process.env['CLI_GIT_ZFS_SUITE_REPEATS'] ?? '1');
+  const repeats: number = guestOptions.suiteRepeats ?? 1;
   const rounds: string = Array.from({ length: repeats, }, function roundOf(_unused: unknown, index: number,): string {
     return String(index + 1,);
   },).join(' ',);

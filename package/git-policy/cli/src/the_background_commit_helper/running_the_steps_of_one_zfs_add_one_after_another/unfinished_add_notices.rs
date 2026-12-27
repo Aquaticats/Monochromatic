@@ -172,7 +172,7 @@ use std::path::{
 };
 
 /// The reference a queue record of a try names.
-const UNFINISHED_ADD_REFERENCE: &str = "refs/worktree/cli-git-service/unfinished-add";
+pub(super) const UNFINISHED_ADD_REFERENCE: &str = "refs/worktree/cli-git-service/unfinished-add";
 
 /// What:
 ///  The short line that names an add the service found it cannot settle:

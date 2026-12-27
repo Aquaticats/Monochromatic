@@ -43,6 +43,7 @@ import {
   addSuiteTestNamesFromListJson,
   DEFAULT_ADD_SUITE_GUESTS,
   mergeAddSuiteLogs,
+  narrowAddSuiteTests,
   type AddSuitePartLog,
 } from './the-add-suite-split-across-guests.ts';
 import {
@@ -134,13 +135,16 @@ async function archiveAndNamesOf({
   archivePromise,
   buildDirectory,
   fallbackNames,
+  suiteOnly,
 }: {
   readonly archivePromise: Promise<ArchiveOutcome>;
   readonly buildDirectory: string;
   readonly fallbackNames: readonly string[];
+  readonly suiteOnly?: string;
 }): Promise<{
   readonly outcome: ArchiveOutcome;
   readonly names: readonly string[];
+  readonly wholeNames: readonly string[];
 }> {
   /**
    What the archive build answered.
@@ -149,7 +153,8 @@ async function archiveAndNamesOf({
   if (!outcome.ok)
     return {
       outcome,
-      names: fallbackNames,
+      names: narrowAddSuiteTests(fallbackNames, suiteOnly,),
+      wholeNames: fallbackNames,
     };
   /**
    The rented machine's own test list.
@@ -162,14 +167,10 @@ async function archiveAndNamesOf({
     'utf8',
   );
   const allNames: readonly string[] = addSuiteTestNamesFromListJson(listJson,);
-  const only: string | undefined = process.env['CLI_GIT_ZFS_SUITE_ONLY'];
   return {
     outcome,
-    names: (only === undefined || only === '')
-      ? allNames
-      : allNames.filter(function named(name: string,): boolean {
-        return name.includes(only,);
-      },),
+    names: narrowAddSuiteTests(allNames, suiteOnly,),
+    wholeNames: allNames,
   };
 }
 
@@ -183,6 +184,7 @@ async function archiveAndNamesOf({
 async function namesOf(archiveAndNames: Promise<{
   readonly outcome: ArchiveOutcome;
   readonly names: readonly string[];
+  readonly wholeNames: readonly string[];
 }>): Promise<readonly string[]> {
   /**
    The awaited archive outcome and names.
@@ -246,6 +248,7 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     },),
     `zfs_add_guest::${asAccount}`,
   ];
+  narrowAddSuiteTests(fallbackNames, options.suiteOnly,);
   /**
    The archive outcome and the full test names, awaited by the guests after their prepare and by the summary.
    */
@@ -253,6 +256,7 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     archivePromise,
     buildDirectory,
     fallbackNames,
+    ...((options.suiteOnly === undefined) ? {} : { suiteOnly: options.suiteOnly, }),
   },);
   /**
    Every listed test name, or the fallback list when the archive build failed.
@@ -375,6 +379,7 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
       return result.log;
     },),
     expectedNames: archiveAndNames.names,
+    wholeTestCount: archiveAndNames.wholeNames.length,
     splitArmNames: splitArms.map(function armName(arm: { readonly name: string },): string {
       return arm.name;
     },),
