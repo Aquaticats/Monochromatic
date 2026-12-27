@@ -173,6 +173,15 @@ import androidx.compose.ui.layout.onSizeChanged
 // ```
 import androidx.compose.ui.platform.LocalDensity
 
+// What:     `import androidx.compose.ui.platform.LocalViewConfiguration` tells how far a finger moves before it drags.
+// Why:      the slider's handle stays that much behind the finger, and the way differs from device to device.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // the threshold a drag library calls "activation distance"
+// ```
+import androidx.compose.ui.platform.LocalViewConfiguration
+
 // What:     `import androidx.compose.ui.platform.testTag` names nodes for the wiring tests.
 // Why:      tests find the row, slider and icon without matching text.
 //
@@ -200,6 +209,7 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.monochromatic.musicplayer.core.APP_VOLUME_FINGER_ZONE_DP
 import dev.monochromatic.musicplayer.core.APP_VOLUME_TITLE
 import dev.monochromatic.musicplayer.core.FULL_APP_VOLUME_PERCENT
 import dev.monochromatic.musicplayer.core.SETTINGS_ICON_TITLE_GAP_DP
@@ -309,13 +319,15 @@ internal fun appVolumeSettingRow(
     val density: Float = LocalDensity.current.density
     /** Measured width of the slider's target in dp, used by the zero end and even percentages. */
     var trackWidthDp: Float by remember { mutableFloatStateOf(0f) }
+    /** Width in dp of the left end that means 0%: a finger's part, and the way a drag starts late on this device. */
+    val zeroZoneDp: Float = APP_VOLUME_FINGER_ZONE_DP + LocalViewConfiguration.current.touchSlop / density
     /** Raw slider state with no steps; the row rounds to whole percentages itself. */
     val sliderState = rememberSliderState(
-        appVolumeSliderPositionForPercent(percent, trackWidthDp),
+        appVolumeSliderPositionForPercent(percent, trackWidthDp, zeroZoneDp),
         0,
         0f..FULL_APP_VOLUME_PERCENT.toFloat(),
     )
-    sliderState.value = appVolumeSliderPositionForPercent(percent, trackWidthDp)
+    sliderState.value = appVolumeSliderPositionForPercent(percent, trackWidthDp, zeroZoneDp)
     /** Source the slider and its thumb share, so the thumb shows the focus ring (D117). */
     val sliderSource: MutableInteractionSource = remember { MutableInteractionSource() }
     Row(
@@ -360,7 +372,7 @@ internal fun appVolumeSettingRow(
             Slider(
                 state = sliderState,
                 onValueChange = { raw ->
-                    onVolumeChange(appVolumePercentForSlider(rawPercent = raw, trackWidthDp = trackWidthDp))
+                    onVolumeChange(appVolumePercentForSlider(raw, trackWidthDp, zeroZoneDp))
                 },
                 onValueChangeFinished = onVolumeCommit,
                 modifier = Modifier
