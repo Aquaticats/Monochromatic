@@ -37,7 +37,6 @@ use std::sync::Mutex;
 /// const [sender, receiver] = messageChannel<Opened>();
 /// ```
 use std::sync::mpsc;
-use std::time::Duration;
 
 /// Imports the pipe address builder.
 /// What:
@@ -76,21 +75,18 @@ use super::{
 /// import type { Opened } from '../lib';
 /// ```
 use crate::Opened;
-/// Imports the crate's step bound and outcome.
+/// Imports the outcome of a start.
 /// What:
-///     `STEP_BOUND` is the three-second pipe bound;
-/// `Started` says which start decision happened.
+///     `Started` says which start decision happened.
 /// Why:
 ///     The test starts a real holder through the crate's entry point.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Started, STEP_BOUND } from '../lib';
+/// import { Started } from '../lib';
 /// ```
-use crate::{
-    STEP_BOUND,
-    Started,
-};
+use crate::Started;
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// What:
 ///     `fresh_app_id` gives this test a pipe name of its own.
@@ -156,7 +152,7 @@ fn a_second_drop_queued_during_handover_is_also_handed_over_in_order() {
     // const holder = started.kind === 'holding' ? started.holder : panic();
     // ```
     let holder: super::super::Holder =
-        match super::super::hand_over_or_serve(&app_id, &[], false, STEP_BOUND) {
+        match super::super::hand_over_or_serve(&app_id, &[], false, A_HANG) {
             Started::Holding(holder) => holder,
             Started::HandedOver => panic!("the first start must hold the pipe"),
             Started::Alone => panic!("the first start must own the pipe"),
@@ -236,7 +232,7 @@ fn a_second_drop_queued_during_handover_is_also_handed_over_in_order() {
     // ```ts
     // const handed = handOverExtraLists(address, lists, STEP_BOUND);
     // ```
-    let handed: usize = hand_over_extra_lists(&address, lists, STEP_BOUND);
+    let handed: usize = hand_over_extra_lists(&address, lists, A_HANG);
     assert_eq!(handed, 2, "the holder takes both extra lists");
     // What:     `first` is the first delivered open.
     // Why:      Its path list is the first queued selection in order.
@@ -246,7 +242,7 @@ fn a_second_drop_queued_during_handover_is_also_handed_over_in_order() {
     // const first = receiver.receiveWithin(1s);
     // ```
     let first: Opened = receiver
-        .recv_timeout(Duration::from_secs(1))
+        .recv_timeout(A_HANG)
         .expect("the holder receives the first extra list");
     assert_eq!(first.paths, vec![PathBuf::from("C:\\Music\\first.flac")]);
     // What:     `second` is the second delivered open.
@@ -257,7 +253,7 @@ fn a_second_drop_queued_during_handover_is_also_handed_over_in_order() {
     // const second = receiver.receiveWithin(1s);
     // ```
     let second: Opened = receiver
-        .recv_timeout(Duration::from_secs(1))
+        .recv_timeout(A_HANG)
         .expect("the holder receives the second extra list");
     assert_eq!(second.paths, vec![PathBuf::from("C:\\Music\\second.flac")]);
 }

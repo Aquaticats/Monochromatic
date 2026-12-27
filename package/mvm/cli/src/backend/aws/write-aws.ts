@@ -33,6 +33,7 @@ import type { DirectWrite, } from './write-aws-arguments.ts';
 import { ec2ImageWriteOf, } from './write-aws-ec2-image-translation.ts';
 import { ec2FleetWriteOf, } from './write-aws-ec2-fleet-translation.ts';
 import { ec2MachineWriteOf, } from './write-aws-ec2-machine-translation.ts';
+import { iamWriteOf, } from './write-aws-iam-translation.ts';
 import { schedulerWriteOf, } from './write-aws-scheduler-translation.ts';
 
 /**
@@ -94,6 +95,12 @@ function directWriteOf(write: AwsWrite,): DirectWrite {
     return ec2ImageWriteOf({
       args: operationArgs,
       region: write.region,
+      ...((write.signal === undefined) ? {} : { signal: write.signal, }),
+    },);
+  }
+  if (service === 'iam') {
+    return iamWriteOf({
+      args: operationArgs,
       ...((write.signal === undefined) ? {} : { signal: write.signal, }),
     },);
   }

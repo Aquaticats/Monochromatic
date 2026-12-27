@@ -5,6 +5,7 @@ use super::*;
 use crate::command::Command;
 use crate::peakcache::CacheHandle;
 use crate::refresh_test_support::TempTree;
+use monochromatic_waiting_in_tests::A_HANG;
 use std::sync::Mutex;
 use std::sync::mpsc::Sender;
 use std::time::{
@@ -12,8 +13,6 @@ use std::time::{
     Instant,
 };
 use truepeak_core::KeystoreAnswer;
-
-const PROMPT: Duration = Duration::from_secs(5);
 
 const NAMES: [&str; 3] = ["a1.flac", "a2.flac", "a3.flac"];
 
@@ -104,7 +103,7 @@ impl Rig {
         what: &str,
         done: impl Fn(&Rig) -> bool,
     ) {
-        let deadline = Instant::now() + PROMPT;
+        let deadline = Instant::now() + A_HANG;
         while !done(self) {
             assert!(Instant::now() < deadline, "{what}");
             self.poll();
@@ -139,11 +138,11 @@ impl Rig {
 
     /// The person presses the second row,
     /// which the window sends as a selection and then Play.
+    /// The press is done while the walk's hold is still closed.
     fn press_second_row(&mut self) {
-        let started = Instant::now();
         self.controller.handle_command(Command::SelectIndex(1));
         self.controller.handle_command(Command::Play);
-        assert!(started.elapsed() < PROMPT, "the press waited");
+        assert!(self.held.is_some(), "the press let the walk's hold go");
     }
 
     fn open(&mut self) {
@@ -287,13 +286,13 @@ fn a_saved_track_is_ready_before_a_missing_keyring_answers() {
 }
 
 /// The turn of a press on the second row while the walk has shown `rows` rows:
-/// the files the turn walked and the time it took.
+/// the files the turn walked.
 /// Only the rows the press loads exist on the drive;
 /// the others are paths.
 fn the_turn_of_a_press(
     tag: &str,
     rows: usize,
-) -> (u64, Duration) {
+) -> u64 {
     let mut rig = Rig::new(tag, Keyring::Missing);
     let root = rig.tree.path("music");
     rig.controller.source_root = Some(root.clone());
@@ -306,9 +305,7 @@ fn the_turn_of_a_press(
             .note_walked_rows(batch * crate::scan_stream::STREAM_BATCH, chunk.to_vec());
     }
     let _ = crate::walked::taken();
-    let started = Instant::now();
     rig.controller.handle_command(Command::SelectIndex(1));
-    let took = started.elapsed();
     let walked = crate::walked::taken();
     assert_eq!(
         rig.controller.queue.current_path(),
@@ -319,24 +316,20 @@ fn the_turn_of_a_press(
         rig.controller.source.is_some(),
         "the pressed row is loaded at once"
     );
-    return (walked, took);
+    return walked;
 }
 
 /// The controller's thread also feeds the sound,
-/// so a press must not cost what the rows walked so far cost.
-/// Preparing a list of a million rows on that thread takes seconds,
-/// so the bound leaves a busy computer room.
+/// so a press must not go through the rows walked so far.
+/// The rows gone through on that thread are counted,
+/// so a busy computer cannot fail the test.
 #[test]
 fn a_press_costs_the_same_however_many_rows_the_walk_has_shown() {
-    let (walked_few, _) = the_turn_of_a_press("press-turn-few", 1_000);
-    let (walked_many, took) = the_turn_of_a_press("press-turn-many", 1_000_000);
+    let walked_few = the_turn_of_a_press("press-turn-few", 1_000);
+    let walked_many = the_turn_of_a_press("press-turn-many", 1_000_000);
     assert_eq!(
         walked_many, walked_few,
         "the press walked more rows in a larger library"
-    );
-    assert!(
-        took < Duration::from_millis(500),
-        "the press took {took:?} with a million rows walked"
     );
 }
 
@@ -346,10 +339,11 @@ fn a_press_costs_the_same_however_many_rows_the_walk_has_shown() {
 #[ignore = "prints the turn of a press at two sizes"]
 fn measure_the_turn_of_a_press() {
     for rows in [100_000, 1_000_000] {
-        let (walked, took) = the_turn_of_a_press("press-turn-measure", rows);
+        let started = Instant::now();
+        let walked = the_turn_of_a_press("press-turn-measure", rows);
         println!(
             "PRESS rows {rows}: turn {} us, walked {walked}",
-            took.as_micros()
+            started.elapsed().as_micros()
         );
     }
 }
@@ -464,7 +458,7 @@ fn an_unopenable_row_pressed_during_the_walk_of_a_restart_stays_chosen() {
     let walk_events = std::mem::replace(&mut run.events, events_rx);
     let walk_end = loop {
         let event = walk_events
-            .recv_timeout(PROMPT)
+            .recv_timeout(A_HANG)
             .expect("the walk sends its end");
         if matches!(
             event,

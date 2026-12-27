@@ -593,6 +593,22 @@ pub enum Command {
     /// { kind: "retryKeystoreUnlock" }
     /// ```
     RetryKeystoreUnlock,
+    /// What:
+    ///      `WatchFileDetails(Option<PathBuf>)` names the file whose playback level File details shows,
+    /// or clears it when the dialog closes.
+    /// Why:
+    ///       the level comes from the same true-peak decision playback uses,
+    /// and the controller owns that decision.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "watchFileDetails"; path: string | null }
+    /// ```
+    WatchFileDetails(
+        /// The inspected path,
+        /// or `None` when no dialog watches one.
+        Option<PathBuf>,
+    ),
 }
 
 /// What:
@@ -898,6 +914,23 @@ pub enum Update {
         /// Each library path with its newest measure.
         Vec<(PathBuf, TrackMeasure)>,
     ),
+    /// What:
+    ///      `PlaybackLevel { path, gain }` carries the attenuation gain a file's decision chose,
+    /// or `None` before a decision exists.
+    /// Why:
+    ///       File details shows how much the player turns the song down from the same decision playback uses.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "playbackLevel"; path: string; gain: number | null }
+    /// ```
+    PlaybackLevel {
+        /// The file whose level this is.
+        path: PathBuf,
+        /// Linear gain at or below one,
+        /// or `None` before measurement.
+        gain: Option<f32>,
+    },
     /// What:
     ///      `Analysis { done, total }` is the true-peak sweep's progress;
     /// `done >= total` means it has finished.

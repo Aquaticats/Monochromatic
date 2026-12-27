@@ -62,6 +62,7 @@ const VERBS: readonly string[] = [
   'exec',
   'push',
   'pull',
+  'run-commit',
 ];
 
 /**
@@ -117,6 +118,50 @@ function backendWordIn({ words, }: { readonly words: readonly string[] },): stri
   if (beside === undefined)
     return '';
   return beside;
+}
+
+/**
+ Whether a process number names a process that is still alive, or zero when the machine named none.
+
+ @param pid - process number to check, or zero for none
+
+ @returns whether the owner still runs
+ */
+function ownerIsStillAlive(pid: number,): boolean {
+  if (pid === 0)
+    return true;
+  try {
+    process.kill(
+      pid,
+      0
+    );
+    return true;
+  }
+  catch (error: unknown) {
+    return Error.isError(error,) && ('code' in error)
+      && (error.code === 'EPERM');
+  }
+}
+
+/**
+ The process number a create names in `--end-with-process`, or zero when it names none.
+
+ @param words - the call's words
+
+ @returns the process number, or zero
+ */
+function endWithProcessOf(words: readonly string[],): number {
+  /**
+   Where the option stands among the words, or -1 when it stands nowhere.
+   */
+  const at = words.indexOf('--end-with-process',);
+  if (at === (-1))
+    return 0;
+  /**
+   The process number word after the option.
+   */
+  const value = Number(words[at + 1] ?? '',);
+  return (Number.isInteger(value,) && (value > 0)) ? value : 0;
 }
 
 /**
@@ -177,6 +222,25 @@ const CALLS = join(
 );
 
 /**
+ Where the process that asked for each listing is written, one process number per line.
+ */
+const LISTING_ASKERS = join(
+  root,
+  'listing-askers.txt',
+);
+
+/**
+ Milliseconds a run-commit waits for a suite that never looks for its archive machine, below the bound of the child
+ command that runs the suite (`CHILD_BOUND_MS` in `fixture.the-stand-in-world-of-the-suite-claims.ts`).
+ */
+const LISTINGS_BOUND_MS = 25_000;
+
+/**
+ Milliseconds between two looks at who asked for a listing.
+ */
+const LISTINGS_LOOK_MS = 100;
+
+/**
  Read a control file, which a scenario always writes and leaves empty for nothing.
 
  @param controlName - the control file's name under {@link root}
@@ -191,10 +255,18 @@ async function control({ controlName, }: { readonly controlName: string },): Pro
     root,
     controlName,
   );
-  return (await readFile(
-    at,
-    'utf8',
-  )).trim();
+  try {
+    return (await readFile(
+      at,
+      'utf8',
+    )).trim();
+  }
+  catch (error: unknown) {
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return '';
+    throw error;
+  }
 }
 
 /**
@@ -244,6 +316,10 @@ type Machine = {
    The memory the machine holds, in gibibytes.
    */
   readonly memoryGiB: number;
+  /**
+   Process number a create named in `--end-with-process`, or zero when it named none.
+   */
+  readonly endWithProcess: number;
 };
 
 /**
@@ -271,6 +347,7 @@ async function readStore(): Promise<readonly Machine[]> {
       state = '',
       vcpus = '0',
       memoryGiB = '0',
+      endWithProcess = '',
     ] = line.trim()
       .split(' ',);
     if (eachName !== '') {
@@ -279,6 +356,7 @@ async function readStore(): Promise<readonly Machine[]> {
         state,
         vcpus: Number(vcpus,),
         memoryGiB: Number(memoryGiB,),
+        endWithProcess: (endWithProcess === '') ? 0 : Number(endWithProcess,),
       },);
     }
   }
@@ -295,7 +373,9 @@ async function writeStore({ machines, }: { readonly machines: readonly Machine[]
    One line per machine, in the store's own shape.
    */
   const lines = machines.map(function oneLine(machine: Machine,): string {
-    return `${machine.name} ${machine.state} ${String(machine.vcpus,)} ${String(machine.memoryGiB,)}`;
+    return `${machine.name} ${machine.state} ${String(machine.vcpus,)} ${String(machine.memoryGiB,)}${
+      (machine.endWithProcess === 0) ? '' : ` ${String(machine.endWithProcess,)}`
+    }`;
   },);
   await writeFile(
     STORE,
@@ -348,6 +428,35 @@ async function record({ callArgs, }: { readonly callArgs: readonly string[] },):
   );
 }
 
+/**
+ How many listings the process behind this call has asked for. The suite's own process asks for the archive machine and
+ looks for it, while each guest's create step is a program of its own, so a guest's listings are not counted.
+
+ @returns the count of `list` calls of this call's parent process so far
+ */
+async function listingsAskedByTheSameProcess(): Promise<number> {
+  try {
+    /**
+     The process number behind every listing, one per line.
+     */
+    const askers = await readFile(
+      LISTING_ASKERS,
+      'utf8',
+    );
+    return askers.split('\n',)
+      .filter(function isTheSame(asker: string,): boolean {
+        return asker === String(process.ppid,);
+      },)
+      .length;
+  }
+  catch (error: unknown) {
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return 0;
+    throw error;
+  }
+}
+
 //endregion The machine store
 
 //region The verbs
@@ -362,21 +471,153 @@ await record({ callArgs: args, },);
 /**
  The machines the scenario starts this call from.
  */
-const machines = await readStore();
+const storeState = { machines: await readStore(), };
+
+await sweepMachinesWhoseOwnerIsGone();
 
 /**
  The machine this call is about, or nothing when the store holds none of that name.
  */
-const held = machines.find(function sameName(machine: Machine,): boolean {
-  return machine.name === name;
-},);
+const held = storeState.machines
+  .find(function sameName(machine: Machine,): boolean {
+    return machine.name === name;
+  },);
+
+/**
+ Ends every machine whose `--end-with-process` owner process is gone, as a real mvm does on its next command.
+ */
+async function sweepMachinesWhoseOwnerIsGone(): Promise<void> {
+  /**
+   Machines whose asking process still runs, or which named none.
+   */
+  const kept: Machine[] = [];
+  for (const machine of storeState.machines) {
+    if (ownerIsStillAlive(machine.endWithProcess,))
+      kept.push(machine,);
+    else
+      console.error(`[info] ended ${machine.name} on the ${backendWord} backend, whose asking process is gone`);
+  }
+  if (kept.length
+    !== storeState.machines
+      .length) {
+    storeState.machines = kept;
+    await writeStore({ machines: storeState.machines, },);
+  }
+}
 
 if ((verb === 'push') || (verb === 'pull')) {
   // A push or pull writes or reads one file on a provider; the check only needs to see the call it was given.
   process.exit(0,);
 }
 
+if (verb === 'run-commit') {
+  /**
+   Listings the machine stays unlisted for: only a suite that looks for its archive machine again and again sees it, so
+   a suite that asks for a guest first is refused however slow or quick this computer is.
+   */
+  const recordAfterListings = await controlNumber({
+    controlName: 'run-commit-record-after-listings',
+    fallback: 0,
+  },);
+  /**
+   When this run-commit stops waiting for a suite that never looks.
+   */
+  const listingsDeadline = Date.now() + LISTINGS_BOUND_MS;
+  // oxlint-disable-next-line no-await-in-loop -- one look at the askers per pause, within the deadline
+  while (((await listingsAskedByTheSameProcess()) < recordAfterListings) && (Date.now() < listingsDeadline)) {
+    // oxlint-disable-next-line no-await-in-loop -- one pause between two looks at the askers
+    await wait(LISTINGS_LOOK_MS,);
+  }
+  if ((await listingsAskedByTheSameProcess()) < recordAfterListings)
+    process.exit(1,);
+  storeState.machines = await readStore();
+  /**
+   Where the option naming the machine stands among the words, or -1 when it stands nowhere.
+   */
+  const at = args.indexOf('--name',);
+  if (at !== (-1)) {
+    /**
+     The machine name the option names.
+     */
+    const madeName = args[at + 1] ?? '';
+    storeState.machines = [
+      ...storeState.machines
+        .filter(function anotherName(machine: Machine,): boolean {
+          return machine.name !== madeName;
+        },),
+      {
+        name: madeName,
+        state: 'active',
+        vcpus: 2,
+        memoryGiB: 8,
+        endWithProcess: 0,
+      },
+    ];
+    await writeStore({ machines: storeState.machines, },);
+  }
+  /**
+   Milliseconds this run-commit takes before it answers.
+   */
+  const runCommitMs = await controlNumber({
+    controlName: 'run-commit-sleep-ms',
+    fallback: 0,
+  },);
+  if (runCommitMs > 0)
+    await wait(runCommitMs,);
+  process.exit(0,);
+}
+
 if (verb === 'list') {
+  await appendFile(
+    LISTING_ASKERS,
+    `${String(process.ppid,)}\n`,
+  );
+  /**
+   Name of a machine a scenario makes appear after some listings.
+   */
+  const appearName = await control({ controlName: 'appear-name', },);
+  /**
+   How many listings pass before that machine appears.
+   */
+  const appearAfter = await controlNumber({
+    controlName: 'appear-after-listings',
+    fallback: 0,
+  },);
+  if (appearName !== '')
+    await writeControl({
+      controlName: 'appear-name',
+      text: appearName,
+    },);
+  if ((appearName !== '') && (appearAfter > 0)) {
+    /**
+     How many listings this stand-in has answered, this one included.
+     */
+    const seen = (await controlNumber({
+      controlName: 'appear-seen',
+      fallback: 0,
+    },)) + 1;
+    await writeControl({
+      controlName: 'appear-seen',
+      text: String(seen,),
+    },);
+    if (seen >= appearAfter) {
+      storeState.machines = [
+        ...storeState.machines,
+        {
+          name: appearName,
+          state: 'active',
+          vcpus: 2,
+          memoryGiB: 8,
+          endWithProcess: 0,
+        },
+      ];
+      await writeStore({ machines: storeState.machines, },);
+      await writeControl({
+        controlName: 'appear-name',
+        text: '',
+      },);
+    }
+  }
   /**
    A failed listing before a run can claim a guest.
    */
@@ -409,7 +650,7 @@ if (verb === 'list') {
   /**
    The machines this listing reports, which are none once the scenario's count is reached.
    */
-  let listed = machines;
+  let listed = storeState.machines;
   if (survives > 0) {
     /**
      How many listings this stand-in has answered so far, this one included.
@@ -445,6 +686,26 @@ if (verb === 'list') {
 }
 
 if (verb === 'create') {
+  if ((await control({ controlName: 'require-archive-listed', },)) === 'yes') {
+    /**
+     Name of the archive machine a scenario says must stand before any guest is asked for.
+     */
+    const archiveName = await control({ controlName: 'archive-name', },);
+    if (!storeState.machines
+      .some(function isArchive(machine: Machine,): boolean {
+        return machine.name === archiveName;
+      },)) {
+      // The recipe keeps a create's error text in its own log file, so the check reads this from the call log.
+      await record({
+        callArgs: [
+          'guest-asked-for-before-the-archive-machine',
+          name ?? '',
+        ],
+      },);
+      console.error(`stand-in mvm: guest ${name} asked for before the archive machine ${archiveName} was listed`);
+      process.exit(1,);
+    }
+  }
   /**
    The state the scenario says the machine reaches once this create answers.
    */
@@ -465,17 +726,19 @@ if (verb === 'create') {
    */
   const building: readonly Machine[] = (records)
     ? [
-      ...machines.filter(function anotherName(machine: Machine,): boolean {
-        return machine.name !== name;
-      },),
+      ...storeState.machines
+        .filter(function anotherName(machine: Machine,): boolean {
+          return machine.name !== name;
+        },),
       {
         name,
         state: 'building',
         vcpus: 2,
         memoryGiB: 8,
+        endWithProcess: endWithProcessOf(args,),
       },
     ]
-    : machines;
+    : storeState.machines;
   if (records)
     await writeStore({ machines: building, },);
   // The two folders a real `mvm create` makes for a local machine (`package/mvm/cli/src/create.ts`, `mkdir(vmDir)` and
@@ -568,9 +831,10 @@ if (verb === 'destroy') {
     process.exit(1,);
   }
   await writeStore({
-    machines: machines.filter(function anotherName(machine: Machine,): boolean {
-      return machine.name !== name;
-    },),
+    machines: storeState.machines
+      .filter(function anotherName(machine: Machine,): boolean {
+        return machine.name !== name;
+      },),
   },);
   // A real `mvm destroy` of a local machine takes the machine's whole folder with it (`package/mvm/cli/src/destroy.ts`,
   // `rm(vmDir, { recursive: true })`), so a check that reads a store sees the machine gone rather than its folders left.

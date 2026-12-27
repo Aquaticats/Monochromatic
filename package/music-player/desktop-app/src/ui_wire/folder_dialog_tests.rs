@@ -4,7 +4,6 @@
 
 use super::*;
 use std::sync::mpsc;
-use std::time::Duration;
 
 /// What:
 /// `finish_immediately` is the worker body for the refused and later-allowance cases.
@@ -24,12 +23,12 @@ fn a_second_click_while_a_chooser_is_open_starts_nothing() {
     let (finished_tx, finished_rx) = mpsc::channel::<()>();
     let first = start_folder_chooser(move || {
         let _ = entered_tx.send(());
-        let _ = release_rx.recv_timeout(Duration::from_secs(5));
+        let _ = release_rx.recv_timeout(monochromatic_waiting_in_tests::A_HANG);
         let _ = finished_tx.send(());
     })
     .expect("the first click starts a chooser");
     entered_rx
-        .recv_timeout(Duration::from_secs(5))
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the first chooser entered its work");
     assert!(
         start_folder_chooser(finish_immediately).is_none(),
@@ -37,7 +36,7 @@ fn a_second_click_while_a_chooser_is_open_starts_nothing() {
     );
     let _ = release_tx.send(());
     finished_rx
-        .recv_timeout(Duration::from_secs(5))
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the first chooser finished its work");
     first.join().expect("the first chooser thread ended");
     let again = start_folder_chooser(finish_immediately)

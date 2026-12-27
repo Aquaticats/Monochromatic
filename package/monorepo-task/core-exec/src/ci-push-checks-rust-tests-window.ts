@@ -32,7 +32,10 @@ import {
   fetchCrate,
   type CrateFetcher,
 } from './ci-push-checks-rust-tests-run.ts';
-import { crateFailingLinesOf, } from './ci-push-checks-rust-tests-task.ts';
+import {
+  crateFailingLinesOf,
+  crateTestEnvironmentOf,
+} from './ci-push-checks-rust-tests-task.ts';
 import {
   cachedCompositorVerdictOf,
   compositorFailureOf,
@@ -102,7 +105,7 @@ export type CrateWindowRunner = (request: {
 
  @example
  ```ts
- await crateWindowTaskIn({ folder: 'package/file-manager/app', cwd: process.cwd() });
+ await crateWindowTaskIn({ folder: 'package/system-monitor/app', cwd: process.cwd() });
  ```
  */
 export async function crateWindowTaskIn({
@@ -139,7 +142,7 @@ export async function crateWindowTaskIn({
 
  @example
  ```ts
- await runWindowTask({ task: '//package/file-manager/app:test.wayland', cwd: process.cwd() });
+ await runWindowTask({ task: '//package/system-monitor/app:test.wayland', cwd: process.cwd() });
  ```
  */
 async function runWindowTask({
@@ -153,6 +156,7 @@ async function runWindowTask({
     file: PANTS_PROGRAM,
     args: pantsExportCodegenArgsOf({ task, },),
     cwd,
+    environment: crateTestEnvironmentOf({ cwd, },),
   },);
 }
 
@@ -200,7 +204,7 @@ async function runWindowTask({
 
  @example
  ```ts
- await testCrateWindows({ folders: ['package/file-manager/app'], outcomes, cwd: process.cwd() });
+ await testCrateWindows({ folders: ['package/system-monitor/app'], outcomes, cwd: process.cwd() });
  ```
  */
 export async function testCrateWindows({

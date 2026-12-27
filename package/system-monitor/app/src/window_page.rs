@@ -13,6 +13,13 @@
 //! export const showPage = ({ app, shared }: Args): void => ...;
 //! ```
 
+/// The number of steps a page is divided into.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WHOLE_PAGE } from './arrangement.ts';
+/// ```
+use crate::arrangement::WHOLE_PAGE;
 /// What the pointer is in the middle of.
 ///
 /// In TS you'd write (pseudocode):
@@ -48,9 +55,12 @@ use crate::page::Page;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Area } from './placing.ts';
+/// import { type Area, type Placed } from './placing.ts';
 /// ```
-use crate::placing::Area;
+use crate::placing::{
+    Area,
+    Placed,
+};
 /// Seconds as text.
 ///
 /// In TS you'd write (pseudocode):
@@ -140,7 +150,7 @@ fn drag_text(page: &Page) -> String {
             size,
             ..
         } => {
-            let text: String = format!("{}% × {}%", size.0 * 10, size.1 * 10);
+            let text: String = format!("{}/{WHOLE_PAGE} × {}/{WHOLE_PAGE}", size.0, size.1);
             if count > 1 {
                 format!("{text}, {count} graphs")
             } else {
@@ -148,6 +158,16 @@ fn drag_text(page: &Page) -> String {
             }
         }
         _ => String::new(),
+    };
+}
+
+/// What:
+///     How many twelfths of the page all rows together are high.
+fn height_of(places: &[Placed]) -> i32 {
+    return match places.last() {
+        // Twelfths of a page are far below two billion.
+        Some(last) => (last.top + last.height).cast_signed(),
+        None => 0,
     };
 }
 
@@ -168,6 +188,7 @@ pub fn show_page(
     let arranging: Arranging = app.global::<Arranging>();
     // `wrapping_add` starts over after two billion changes instead of stopping the program.
     arranging.set_version(arranging.get_version().wrapping_add(1));
+    arranging.set_rows_height(height_of(page.places()));
     arranging.set_is_selecting(page.is_selecting());
     arranging.set_current(page.current().unwrap_or(-1));
     let mut current: Area = Area::default();
@@ -206,6 +227,9 @@ pub fn show_page(
     arranging.set_landing_mark(place_of(landing_mark));
     arranging.set_new_outline(place_of(page.new_outline().unwrap_or_default()));
     arranging.set_drag_text(drag_text(page).into());
+    arranging.set_message(page.message().unwrap_or_default().into());
+    // `cast_signed` reads the same bits as a number with a sign, because the window knows no other kind.
+    arranging.set_message_number(page.change().cast_signed());
     arranging.set_choices(choices_of(page));
     arranging.set_common_span(state.monitor.common_span_text().into());
     let mut hidden: Vec<HiddenGraph> = Vec::new();

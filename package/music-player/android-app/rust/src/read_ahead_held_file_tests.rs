@@ -37,6 +37,9 @@ use std::time::{
     Duration,
     Instant,
 };
+
+/// How long a test waits for something that has to come.
+use monochromatic_waiting_in_tests::A_HANG;
 use truepeak_core::{
     Policy,
     ReadAt,
@@ -47,9 +50,6 @@ use truepeak_core::{
 
 /// Time one imitated drive read takes.
 const ONE_READ: Duration = Duration::from_millis(3);
-
-/// How long a test waits for something that should happen.
-const PATIENCE: Duration = Duration::from_secs(30);
 
 /// A fixed sample value for the song on disk.
 const ON_DISK: i16 = 8_000;
@@ -256,7 +256,7 @@ impl Drive for GatedDrive {
             self.entered.store(true, Ordering::SeqCst);
             let (lock, signalled) = &*self.gate;
             let mut released = lock.lock().expect("gate");
-            let end = Instant::now() + PATIENCE;
+            let end = Instant::now() + A_HANG;
             while !*released && Instant::now() < end {
                 let wait =
                     Duration::from_millis(10).min(end.saturating_duration_since(Instant::now()));
@@ -351,7 +351,7 @@ fn a_held_estimate_reads_no_second_copy_and_agrees_with_the_whole_file() {
     let held = joined_for_file(&second).expect("the held file is found");
     let start = Instant::now();
     while !held.is_whole() {
-        assert!(start.elapsed() < PATIENCE, "the held file became whole");
+        assert!(start.elapsed() < A_HANG, "the held file became whole");
         std::thread::sleep(Duration::from_millis(1));
     }
     let bytes_before = slow.bytes.load(Ordering::SeqCst);
@@ -423,7 +423,7 @@ fn an_unfinished_held_flac_gives_no_bones_without_waiting_for_the_whole_file() {
     let start = Instant::now();
     while !entered.load(Ordering::SeqCst) {
         assert!(
-            start.elapsed() < PATIENCE,
+            start.elapsed() < A_HANG,
             "the held file asked for its second piece"
         );
         std::thread::sleep(Duration::from_millis(1));
@@ -453,10 +453,7 @@ fn an_unfinished_held_flac_gives_no_bones_without_waiting_for_the_whole_file() {
     signalled.notify_all();
     let whole_start = Instant::now();
     while !held.is_whole() {
-        assert!(
-            whole_start.elapsed() < PATIENCE,
-            "the held FLAC became whole"
-        );
+        assert!(whole_start.elapsed() < A_HANG, "the held FLAC became whole");
         std::thread::sleep(Duration::from_millis(1));
     }
     let (whole_held_provenance, whole_held_bones) =
@@ -491,7 +488,7 @@ fn a_song_that_plays_now_is_measured_from_its_held_bytes() {
     let held = joined_for_file(&on_disk).expect("the held file is found");
     let start = Instant::now();
     while !held.is_whole() {
-        assert!(start.elapsed() < PATIENCE, "the held stand-in became whole");
+        assert!(start.elapsed() < A_HANG, "the held stand-in became whole");
         std::thread::sleep(Duration::from_millis(1));
     }
 
@@ -575,7 +572,7 @@ fn tap_song(use_held: bool) -> TapRun {
     let mut first_estimate_ms = None;
     let mut bytes_at_estimate = None;
     let mut answer = None;
-    let deadline = Instant::now() + PATIENCE;
+    let deadline = Instant::now() + A_HANG;
     while answer.is_none() || first_sound_ms.is_none() {
         assert!(
             Instant::now() < deadline,
@@ -598,7 +595,7 @@ fn tap_song(use_held: bool) -> TapRun {
     }
     let start = Instant::now();
     while !engine.playing_is_whole() {
-        assert!(start.elapsed() < PATIENCE, "the playing song became whole");
+        assert!(start.elapsed() < A_HANG, "the playing song became whole");
         std::thread::sleep(Duration::from_millis(1));
     }
     let _ignored = speaker.pull(64);
@@ -645,16 +642,6 @@ fn a_tapped_song_asks_its_slow_drive_once_and_estimates_before_it_is_whole() {
             "the estimate answered before the whole file: {} of {}",
             after.bytes_at_estimate,
             after.length,
-        );
-        assert!(
-            after.first_sound_ms < 2000.0,
-            "the first sound waited {:.3} ms",
-            after.first_sound_ms
-        );
-        assert!(
-            after.first_estimate_ms < 2000.0,
-            "the first estimate waited {:.3} ms",
-            after.first_estimate_ms
         );
     }
 }

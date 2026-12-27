@@ -27,11 +27,8 @@ use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
 /// Imports the thread scope that spawns the concurrent reader and writer threads.
 use std::thread;
-/// Imports the length and the point of time the writer's wait for the readers ends by.
-use std::time::{
-    Duration,
-    Instant,
-};
+/// Imports the point of time the writer's wait for the readers ends by.
+use std::time::Instant;
 
 /// Imports the merging module's append rule and merge set size.
 use super::*;
@@ -51,10 +48,8 @@ use crate::search_results::oracle::oracle_search_library;
 use crate::track::Track;
 /// Imports the kept project files of the generated names' moves.
 use crate::track_entries::file_name_of;
-
-/// How long a writer waits for the readers to see what the test asks for,
-/// before the test says what they did not see.
-const READERS_TURN: Duration = Duration::from_secs(20);
+/// Imports the limit after which a wait for another thread counts as a hang.
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// What:
 /// `merged_buffers_are_exact` reports whether every merged text arena,
@@ -882,7 +877,7 @@ fn searches_from_other_threads_run_while_merges_publish() {
         let writer_saw_many: &AtomicBool = &saw_more_than_one_snapshot;
         let writer = scope.spawn(move || {
             writer_barrier.wait();
-            let deadline: Instant = Instant::now() + READERS_TURN;
+            let deadline: Instant = Instant::now() + A_HANG;
             // What:     the writer waits until a reader has searched the empty index.
             // Why:      otherwise it can append everything before any reader ran once,
             //           and no reader sees two snapshots (GitHub, run 51922414241, 2026-12-26).

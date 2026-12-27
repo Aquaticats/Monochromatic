@@ -6549,3 +6549,274 @@ A player that runs on the computer is not closed:
 it keeps the old program until the owner quits it.
 The steps are in [the release runbook](../../../doc/runbook/release-the-music-player.md),
 "Cut a release".
+
+### D188. File details shows everything there is about a song (2026-12-26T19:48:00-05:00)
+
+The owner asked whether File details shows too little,
+saw built versions of it
+([the page](questions/file-details-shows-more.html)) and answered:
+"Everything and the kitchen sink,
+just order smartly."
+Then:
+"Order - you choose."
+and "I'm pre-approving this."
+
+So both apps show every tag the file holds and everything that is known about its sound and the file itself.
+
+**Written by Claude:**
+the order,
+the words and how it is built.
+
+- The rows stand in groups,
+  from what people ask first to what nearly nobody asks.
+  A row or a group that has nothing to say is left out,
+  except the rows of Sound and File:
+  those say "Unknown".
+  1.  The file name and its folder.
+  2.  The recording,
+      right below and without a heading:
+      Title,
+      Subtitle,
+      Version,
+      Artist,
+      Album,
+      Album artist,
+      Track ("4 of 12"),
+      Disc ("1 of 2"),
+      Date,
+      Genre.
+  3.  **Sound**:
+      Format with its bit depth (`FLAC, 24-bit`),
+      Bit rate,
+      Sample rate,
+      Channels,
+      Duration,
+      True peak,
+      Playback level.
+  4.  **File**:
+      File size,
+      Modified,
+      Created,
+      Picture (`Front cover, JPEG, 1000 × 1000, 240 KB`),
+      Encoder,
+      Encoder settings,
+      Encoded by,
+      Encoding date and Tagging date.
+  5.  **People**:
+      Composer,
+      Lyricist,
+      Writer,
+      Arranger,
+      Conductor,
+      Ensemble,
+      Soloist,
+      Performer,
+      Remixer,
+      Producer,
+      Engineer and whoever else is named.
+  6.  **Release**:
+      Work,
+      Movement,
+      Label,
+      Catalog number,
+      original date,
+      artist and album,
+      Country,
+      Medium,
+      Type,
+      Copyright,
+      License,
+      Language,
+      Mood,
+      Tempo,
+      Key,
+      Grouping,
+      Rating and the like.
+  7.  **Levels written in the file**:
+      ReplayGain and the like.
+      The player does not use them:
+      it measures.
+  8.  **Comments and lyrics**:
+      each text below its label and over the whole width.
+  9.  **Chapters**:
+      time and title.
+  10. **Links and numbers**:
+      web addresses,
+      ISRC,
+      barcode,
+      MusicBrainz,
+      AccurateRip.
+  11. **Other tags**:
+      whatever has no place so far,
+      under the name it has in the file,
+      and the names made for sorting.
+      Data that is no text says only how much it is.
+- Everything stands in one list that scrolls,
+  and nothing hides behind a "show more".
+  The owner:
+  "people can scroll,
+  so that's why we can get away with putting everything in there."
+- Playback level says by how much the player turns the song down.
+  It never turns one up.
+- A picture in the file is told as a line of text.
+  It is not drawn ([D19](#d19-no-album-art-permanently)).
+- A value stands right below its label,
+  and short facts stand side by side in columns,
+  as many as the width and the text size leave room for,
+  up to five.
+  They are read from left to right and then downwards,
+  in the order of this decision.
+  A value that does not fit its cell on one line takes the whole width.
+  Duration,
+  Bit rate,
+  True peak and Playback level always keep their cell,
+  so nothing moves when a measurement arrives.
+  Chapters stay a list:
+  the time,
+  and the title right beside it.
+  The owner,
+  on 2026-12-26,
+  with the empty space between the labels and the values at the right edge marked in a picture:
+  "Fix this problem too."
+  And then:
+  "Use columns where appropriate."
+  How the columns are laid out is **written by Claude**.
+- The dialog uses nearly the whole window,
+  up to a width of 840.
+  On a screen with a hinge or a fold nothing of it lies on that line:
+  with a vertical one it stands whole in the right half,
+  with a horizontal one its rows leave the line free as the app's lists do.
+  The owner,
+  on 2026-12-26:
+  "since the popup is modal,
+  we don't need to limit their sizes too much - just take care to not make text land on hinges on hinge-ful screens
+  (this means some screens would have it only on the right side)."
+  The number is **written by Claude**.
+- Several values of one tag stand in one row.
+  The same value from two kinds of tags in one file stands there once.
+- "Created" is left out where the system does not know it,
+  as on Android.
+- The duration is the measured one,
+  and the file's own until the song is measured.
+- What the old ID3v1 tag at the end of an MP3 says is used only where no other tag says it:
+  it cuts every text at 30 characters.
+- Technical data that iTunes writes as comments goes to "Other tags".
+- The file's words are shown as they are.
+- Reading comes from one package,
+  `package/audio-file-facts/core-rust`,
+  which gives both apps the finished rows in this order.
+  The apps add what only they know:
+  name,
+  folder,
+  size,
+  dates,
+  true peak and playback level.
+  Android's own reader (`MediaExtractor`) goes from this dialog:
+  what the player can play,
+  the package can read.
+- The click starts the read on its own thread and the window keeps running.
+  The dialog opens when the facts arrive or after 120 ms,
+  whichever is first
+  (the 120 ms are **Written by Claude**:
+  of the 4,428 files in the owner's library 99.8 of 100 were read within 66 ms,
+  measured 2026-12-26).
+  When the facts arrive first the dialog opens with everything in it.
+  When the wait ends first it opens as tall as the window allows and says that it is reading,
+  so nothing moves when the rows come.
+### D189. Show in file manager selects the song (2026-12-26T20:53:03-05:00)
+
+The owner:
+"'Show in file manager' should open file manager with the file pre-selected in it."
+
+- The file manager opens the song's folder with the song selected.
+  On Linux the player opened only the folder until then.
+- Where no file manager can be told which file is meant,
+  the folder opens,
+  and the message says so.
+  This and the rest is **written by Claude**.
+- The window does not wait for the file manager.
+- The code is a package of its own,
+  `package/show-in-file-manager/core-rust`.
+
+### D190. A file Symphonia refuses without good reason goes to FFmpeg (2026-12-26T22:26:48-05:00)
+
+The owner:
+"Auto fallback to ffmpeg for cases where symphonia is too strict or outright wrong (and we can prove)."
+
+It follows from the answer to "Why webm can't?":
+Symphonia refuses a whole file for a missing entry that no player needs,
+and FFmpeg reads the same file
+([the proof for WebM and Matroska](../../../doc/troubleshooting/symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md)).
+
+What this means in the player (**Written by Claude**):
+
+- The player holds a list of proven refusals:
+  the format,
+  the words Symphonia answers with,
+  and the page that proves that the file is valid or that the missing entry is not needed to play it.
+  Only an answer on this list sends a file to FFmpeg.
+  Any other error stays what it is today:
+  a damaged file is told as one that cannot be played.
+- It happens without a setting and without a message,
+  as with HE-AAC.
+- FFmpeg is the one installed on the computer,
+  found and started as for HE-AAC;
+  the player still brings none
+  (the owner on 2026-12-17:
+  "HE-AAC uses an installed FFmpeg on desktop,
+  without bundling it").
+  Without it such a file cannot be played,
+  as today.
+- "Outright wrong" also means a file Symphonia plays without an error but with the wrong sound.
+  No answer gives such a file away,
+  so its entry on the list names what the file says of itself.
+  The first is FLAC with 32 bits per sample:
+  Symphonia 0.6.1 has one bit too few where it puts two channels together,
+  and loud samples come out wrong by up to full scale
+  ([the proof](../../../doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md))
+  (added 2026-12-26,
+  **Written by Claude**).
+- Each entry has a test with an invented file that Symphonia must refuse.
+  When a later Symphonia reads it,
+  that test fails and the entry goes.
+- Playing,
+  measuring and seeking use the same way.
+
+The player lists files ending in `.webm`,
+`.mkv` and `.mka` from then on,
+in both apps
+(**Written by Claude**).
+Without that the proven refusals could not occur:
+all of them are in these formats.
+They are treated as `.mp4` files are today:
+one with a picture is listed too,
+and its sound is played.
+Telling them apart would mean opening every such file while the folder is read,
+which a slow drive pays for with each one.
+
+Not covered by the owner's words:
+Android,
+where an app finds no installed FFmpeg.
+There such a file stays refused.
+
+### D191. UniFFI comes from its makers' newest commit (2026-12-26T23:54:56-05:00)
+
+The owner:
+"Fix our fault and try to track latest UniFFI."
+Earlier the same day:
+"We don't need our own copy of uniffi since upstream merged our pr,
+right?"
+
+- The Android app takes UniFFI from `mozilla/uniffi-rs`,
+  newest `main`,
+  and no longer from the fork `Aquaticat/uniffi-rs`.
+- "Our fault":
+  the loader of the unit tests made a new copy of the host library at every call.
+  It makes one for each class loader
+  (Java refuses to load one file into two of them).
+- "Track":
+  the daily update moves UniFFI like every other dependency,
+  and a commit that breaks the app's tests is found by the checks after the push,
+  so it already reached `main` and the checks stop further work there
+  (how that is built is **Written by Claude**).
+- It goes back to released versions once a release has the setting `loader_function`.

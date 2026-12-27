@@ -69,9 +69,9 @@ const FIRST_PARAGRAPH_COUNT: usize = 300;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const WORDS_PER_PARAGRAPH = 20;
+/// const WORDS_PER_PARAGRAPH = MINIMUM_PASSAGE_WORDS + 8;
 /// ```
-const WORDS_PER_PARAGRAPH: usize = 20;
+const WORDS_PER_PARAGRAPH: usize = crate::MINIMUM_PASSAGE_WORDS + 8;
 
 /// What:
 ///     Builds one Markdown document of the requested paragraph count.

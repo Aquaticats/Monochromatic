@@ -1,0 +1,28 @@
+{
+ "operations": {
+  "GetCallerIdentity": {
+   "resultWrapper": "GetCallerIdentityResult",
+   "root": "GetCallerIdentityResponse",
+   "shape": "GetCallerIdentityResponse"
+  }
+ },
+ "shapes": {
+  "GetCallerIdentityResponse": {
+   "kind": "structure",
+   "members": {
+    "Account": {
+     "shape": "string",
+     "tag": "Account"
+    },
+    "Arn": {
+     "shape": "string",
+     "tag": "Arn"
+    },
+    "UserId": {
+     "shape": "string",
+     "tag": "UserId"
+    }
+   }
+  }
+ }
+}

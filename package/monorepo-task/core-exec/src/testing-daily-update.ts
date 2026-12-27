@@ -205,6 +205,7 @@ export type {
 } from './daily-update-package-check-types.ts';
 export { LISTED_ISSUE_LINES, } from './daily-update-check-outcome-words.ts';
 export {
+  DAILY_UPDATE_CHANNEL,
   errorWithWhatGitPrinted,
   NOTIFICATION_BODY_CHARACTERS,
   notifyOwner,

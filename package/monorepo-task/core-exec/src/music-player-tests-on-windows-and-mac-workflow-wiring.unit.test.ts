@@ -447,6 +447,29 @@ await describe({
               .toContain('uses: ./.github/actions/music-player-windows-tests',);
           },
         },),
+        it({
+          name: 'runs every package the app is built from after the app tests, only in the tests-only path, on both systems',
+          fn: async function appPackageTests() {
+            expect(WINDOWS_ACTION,).toContain('  tests_only:',);
+            expect(stepTextOf(DESKTOP_ACTION, 'Run Windows tests before release compilation',),)
+              .toContain(`tests_only: \${{ inputs.tests_only }}`,);
+            const windowsTests = stepTextOf(WINDOWS_ACTION, 'Run the tests (cargo nextest)',);
+            const windowsPackages = stepTextOf(WINDOWS_ACTION, 'Run the tests of the packages the app is built from (Windows)',);
+            expect(windowsTests,).not.toContain('test-app-packages',);
+            expect(windowsPackages,).toContain('music-player-windows-tests-action.ts test-app-packages',);
+            expect(windowsPackages,).toContain(`inputs.tests_only == 'true'`,);
+            expect(WINDOWS_ACTION.indexOf('Run the tests (cargo nextest)'),)
+              .toBeLessThan(WINDOWS_ACTION.indexOf('Run the tests of the packages the app is built from (Windows)'));
+            const macTests = stepTextOf(DESKTOP_ACTION, 'Run macOS tests before release compilation',);
+            const macPackages = stepTextOf(DESKTOP_ACTION, 'Run the tests of the packages the app is built from (macOS, tests only)',);
+            expect(macTests,).not.toContain('test-app-packages',);
+            expect(macPackages,).toContain('music-player-desktop-action.ts test-app-packages',);
+            expect(macPackages,).toContain(`inputs.tests_only == 'true'`,);
+            expect(macPackages,).toContain(`inputs.alpha != 'true'`,);
+            expect(DESKTOP_ACTION.indexOf('Run macOS tests before release compilation'),)
+              .toBeLessThan(DESKTOP_ACTION.indexOf('Run the tests of the packages the app is built from (macOS, tests only)'));
+          },
+        },),
       ],
     },),
 

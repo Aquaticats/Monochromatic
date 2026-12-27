@@ -41,11 +41,11 @@ const ONE_READ: Duration = Duration::from_millis(3);
 /// Readers of a measuring job on a phone with eight cores.
 const SEVERAL: usize = 8;
 
-/// How long a test waits for something that should happen.
-const PATIENCE: Duration = Duration::from_secs(30);
-
 /// How long a test watches for something that should not happen.
 const WATCH: Duration = Duration::from_millis(100);
+
+/// How long a test waits for something that has to come.
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// Songs that are read one after another,
 /// as at a song change.
@@ -207,7 +207,7 @@ impl Measuring {
         // They are all at the drive before the song starts.
         let start = Instant::now();
         while drive.queue.lock().expect("the queue").served < readers * 2 {
-            assert!(start.elapsed() < PATIENCE, "the readers did not start");
+            assert!(start.elapsed() < A_HANG, "the readers did not start");
             std::thread::sleep(ONE_READ);
         }
         return Self {
@@ -241,7 +241,7 @@ fn play_two_songs(drive: &Arc<SlowDrive>) {
         .collect();
     let start = Instant::now();
     while !songs.iter().all(|(held, _)| return held.is_whole()) {
-        assert!(start.elapsed() < PATIENCE, "a song was not read whole");
+        assert!(start.elapsed() < A_HANG, "a song was not read whole");
         std::thread::sleep(ONE_READ);
     }
 }
@@ -282,8 +282,8 @@ fn without_turns_a_song_waits_behind_the_readers() {
     assert!(drive.measuring_during_playing() > 1);
 }
 
-/// Whether `turns` gives a turn within [`WATCH`];
-/// the turn is given up at once.
+/// A thread that tries to take a turn;
+/// its receiver answers when it has one.
 fn gets_a_turn(turns: &Arc<ReadingTurns>) -> mpsc::Receiver<()> {
     let (sender, receiver) = mpsc::channel();
     let waiting = Arc::clone(turns);
@@ -296,7 +296,7 @@ fn gets_a_turn(turns: &Arc<ReadingTurns>) -> mpsc::Receiver<()> {
 
 #[test]
 fn no_turn_is_given_while_what_is_heard_is_read() {
-    let turns = Arc::new(ReadingTurns::new(PATIENCE));
+    let turns = Arc::new(ReadingTurns::new(A_HANG));
     let first: Heard = turns.raise();
     let second: Heard = turns.raise();
     let waiting = gets_a_turn(&turns);
@@ -307,7 +307,7 @@ fn no_turn_is_given_while_what_is_heard_is_read() {
     );
     drop(second);
     waiting
-        .recv_timeout(PATIENCE)
+        .recv_timeout(A_HANG)
         .expect("the turn after the last reader");
 }
 
@@ -317,23 +317,23 @@ fn a_stalled_read_is_passed_over_and_its_late_end_frees_nothing() {
     let stalled = turns.take();
     let next = turns.take();
     drop(stalled);
-    let waiting = gets_a_turn(&turns);
     assert!(
-        waiting.recv_timeout(WATCH / 5).is_err(),
+        turns.asking.lock().expect("asking").holds(next.number),
         "the turn is still the second reader's"
     );
+    let waiting = gets_a_turn(&turns);
     drop(next);
     waiting
-        .recv_timeout(PATIENCE)
+        .recv_timeout(A_HANG)
         .expect("the turn after the second reader");
 }
 
-/// Whether reading `open` finishes while what is heard is read,
-/// on a thread that gives way or does not.
+/// Reading `open` on a thread that gives way waits while what is heard is read;
+/// one that does not goes on while the sign is still up.
 fn waits_for_what_is_heard(
     gives_way: bool,
     open: fn(File),
-) -> bool {
+) {
     let heard = ReadingTurns::shared().raise();
     let (sender, receiver) = mpsc::channel();
     let _detached = std::thread::spawn(move || {
@@ -344,14 +344,22 @@ fn waits_for_what_is_heard(
         open(song());
         let _ignored = sender.send(());
     });
-    let waited = receiver.recv_timeout(WATCH).is_err();
-    drop(heard);
-    if waited {
+    if gives_way {
+        let early = receiver.recv_timeout(WATCH).is_ok();
+        drop(heard);
+        assert!(
+            !early,
+            "the measuring read ran while what is heard was read"
+        );
         receiver
-            .recv_timeout(PATIENCE)
+            .recv_timeout(A_HANG)
             .expect("it reads once the sign is down");
+        return;
     }
-    return waited;
+    receiver
+        .recv_timeout(A_HANG)
+        .expect("it reads while the sign is up");
+    drop(heard);
 }
 
 /// The file of a chosen folder being measured.
@@ -374,7 +382,7 @@ fn the_measuring_threads_wait_and_others_read_as_before() {
         read_as_the_folder_measuring_does,
         read_as_the_private_measuring_does,
     ] {
-        assert!(waits_for_what_is_heard(true, open));
-        assert!(!waits_for_what_is_heard(false, open));
+        waits_for_what_is_heard(true, open);
+        waits_for_what_is_heard(false, open);
     }
 }

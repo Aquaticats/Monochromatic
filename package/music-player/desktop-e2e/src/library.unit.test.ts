@@ -41,6 +41,16 @@ import {
 } from './library.ts';
 
 /**
+ Milliseconds the test of the generator's bound may take on a loaded machine, as the other generator tests here.
+ */
+const SLOW_GENERATOR_TEST_LIMIT_MS = 60_000;
+
+/**
+ Milliseconds after which that test's generator ends by itself: ten times the test's own limit, so it never ends first.
+ */
+const SLOW_GENERATOR_LIFE_MS: number = 10 * SLOW_GENERATOR_TEST_LIMIT_MS;
+
+/**
  Makes a scratch directory, removed when the caller's scope ends.
  
  @returns the directory, which owns its own removal
@@ -162,8 +172,12 @@ await describe({
         await using scratchDirectory = await scratch();
         const root = scratchDirectory.path;
         const generator = join(root, 'slow.ts',);
-        // Exits zero after the deadline, so the test is fast and still shows that the bound killed it.
-        await writeFile(generator, "console.error('still working'); setTimeout(() => {}, 2000);\n",);
+        // Outlives this test by far, so only the bound can end it: a generator that ended by itself on a slow machine
+        // before the kill left nothing to refuse. It still ends some day, should the kill ever be missing.
+        await writeFile(
+          generator,
+          `console.error('still working'); setTimeout(() => {}, ${String(SLOW_GENERATOR_LIFE_MS,)});\n`,
+        );
         let caught: unknown;
         try {
           await buildLibrary({
@@ -178,7 +192,7 @@ await describe({
         expect(caught,).toBeInstanceOf(Error,);
         expect((caught as Error).message,).toContain('the library generator failed',);
       },
-      timeout: 10_000,
+      timeout: SLOW_GENERATOR_TEST_LIMIT_MS,
     },),
   ],
 },);

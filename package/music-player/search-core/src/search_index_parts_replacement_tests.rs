@@ -31,6 +31,7 @@ use crate::search_results::SearchState;
 use crate::search_results::oracle::oracle_search_library;
 use crate::track::Track;
 use crate::track_entries::file_name_of;
+use monochromatic_waiting_in_tests::A_HANG;
 
 // What: The desktop feed's batch size, used for the 100-part layout.
 // Why: One of the two app batch sizes the round compares.
@@ -370,7 +371,7 @@ fn a_search_during_replace_library_sees_the_old_or_new_library_whole() {
             }
         });
         ready_rx
-            .recv_timeout(Duration::from_secs(5))
+            .recv_timeout(A_HANG)
             .expect("the reader starts on the old library");
         let rounds: u64 = 8;
         for round in 0..rounds {
@@ -380,7 +381,7 @@ fn a_search_during_replace_library_sees_the_old_or_new_library_whole() {
                 parts.replace_library(2 + round, target),
                 "round {round}: replace_library publishes from the only writer"
             );
-            let deadline: Instant = Instant::now() + Duration::from_secs(5);
+            let deadline: Instant = Instant::now() + A_HANG;
             loop {
                 let remaining: Duration = deadline.saturating_duration_since(Instant::now());
                 let seen_new: bool = observed_rx

@@ -374,6 +374,12 @@ export type Backend = {
      */
     readonly deleteAfter?: string;
     /**
+     Process number the machine's record names as its owner: the record stands
+     before the provider is asked, and the next command on this provider ends
+     the machine once that process is gone.
+     */
+    readonly endWithProcess?: number;
+    /**
      Set for a machine made for one command, which `run` and `run-commit` destroy
      when the command ends. A backend whose provider can end a machine by itself
      gives such a machine an end no command still running meets, so a maker that
@@ -582,6 +588,18 @@ export type Backend = {
      record routes the call there.
      */
     readonly host?: string;
+    /**
+     Standard error chunk sink, when the caller wants the stream while it runs.
+     */
+    readonly onStderr?: (chunk: Buffer,) => void;
+    /**
+     Standard output chunk sink, when the caller wants the stream while it runs.
+     */
+    readonly onStdout?: (chunk: Buffer,) => void;
+    /**
+     Abort signal that ends the command when the run is interrupted.
+     */
+    readonly signal?: AbortSignal;
     /**
      `end` gives the command an input already at its end, which is the default;
      `forward` hands it this process's own standard input. A backend that reaches

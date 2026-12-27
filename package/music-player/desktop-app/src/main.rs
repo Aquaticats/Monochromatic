@@ -179,7 +179,6 @@ mod media_controls_feed;
 mod media_controls_start;
 
 /// Platform file actions behind the track menu:
-/// show in the file manager,
 /// copy the file name,
 /// move to the trash,
 /// and restore from the trash for Undo.
@@ -284,7 +283,6 @@ mod test_modules;
 pub(crate) use test_modules::{
     scale_library_tests,
     test_scratch,
-    time_limits_for_tests,
     ui_focus_ring_tests,
     ui_render_support,
     ui_test_shortcuts,
@@ -296,6 +294,10 @@ pub(crate) use test_modules::{
 /// opens it for a row,
 /// and runs the chosen action.
 mod ui_menu;
+
+/// Window side of the show-in-file-manager package:
+/// its wording of the two answers and the Wayland activation token.
+mod ui_show_in_file_manager;
 
 /// The file details dialog:
 /// shows a track's placeholders at once and fills in its size and header when read.
@@ -1241,6 +1243,7 @@ fn main() -> Result<()> {
     // mediaControlsFeed.stop();
     // ```
     media_controls_feed::stop();
+    ui_file_details::cancel_pending();
     // What:     `let_the_window_go` runs the event loop for one turn, in which the hidden window is destroyed.
     // Why:      `run` hides the window after its loop ended, and the window system hears of it only from a loop:
     //           without this turn the window stays on the screen through every wait that follows.

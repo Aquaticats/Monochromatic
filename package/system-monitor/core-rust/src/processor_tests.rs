@@ -62,7 +62,11 @@ fn after(
     let mut sheet: Sheet = Sheet::default();
     kernel.write("proc/stat", before);
     processor.read_use(&kernel.folders, &mut sheet);
-    assert!(sheet.lines().is_empty(), "one look tells no use");
+    assert!(!sheet.lines().is_empty(), "every line takes its place");
+    assert!(
+        sheet.readings().iter().all(Option::is_none),
+        "one look tells no use"
+    );
     kernel.write("proc/stat", now);
     processor.read_use(&kernel.folders, &mut sheet);
     return sheet;
@@ -150,12 +154,30 @@ fn a_missing_file_leaves_the_sheet_empty() {
 #[test]
 fn clock_speeds_of_this_computer_are_one_line_for_each_thread() {
     let mut sheet: Sheet = Sheet::default();
-    Processor::default().read_clocks(&mut sheet);
+    Processor::default().read_clocks(&KernelFolders::default(), &mut sheet);
     // A virtual computer may tell none.
     for (number, line) in sheet.lines().iter().enumerate() {
         assert_eq!(line.key, format!("thread/{number}/clock"));
         assert!(value_of(&sheet, &line.key).is_some_and(|speed| return speed > 0.0));
     }
+}
+
+/// A clock speed ends at the highest one the processor has.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the highest clock speed is told in megahertz', () => ...);
+/// ```
+#[test]
+fn the_highest_clock_speed_is_told_in_megahertz() {
+    let kernel: AKernel = AKernel::new();
+    kernel.write(
+        "sys/devices/system/cpu/cpu3/cpufreq/cpuinfo_max_freq",
+        "5883197\n",
+    );
+    assert_eq!(fastest_clock(&kernel.folders, 3), Some(5_883.197));
+    // A virtual computer often has no such file.
+    assert_eq!(fastest_clock(&kernel.folders, 4), None);
 }
 
 /// A server can have hundreds of threads,

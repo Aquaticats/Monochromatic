@@ -126,7 +126,12 @@ use std::path::{
 /// ```
 use std::sync::{
     Arc,
+    Condvar,
     Mutex,
+    atomic::{
+        AtomicUsize,
+        Ordering,
+    },
 };
 /// What:
 ///     `Duration` is a length of time and `Instant` a point in time.
@@ -142,8 +147,8 @@ use std::time::{
     Instant,
 };
 
-/// The deadline of the calls here.
-const DEADLINE: Duration = Duration::from_millis(300);
+/// The one hang limit of this package.
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// A mount table:
 /// a ZFS root,
@@ -180,6 +185,11 @@ struct Played {
     started: Mutex<Vec<String>>,
     /// Whether reading the mount list fails.
     unreadable: bool,
+    /// How many questions about mounts or devices answered,
+    /// and the bell they ring.
+    answered: (Mutex<usize>, Condvar),
+    /// How many times the silent ZFS dataset or macOS device was asked.
+    silent_asked: AtomicUsize,
 }
 
 impl Played {
@@ -189,6 +199,8 @@ impl Played {
             system,
             started: Mutex::new(Vec::new()),
             unreadable: false,
+            answered: (Mutex::new(0), Condvar::new()),
+            silent_asked: AtomicUsize::new(0),
         });
     }
 
@@ -196,6 +208,42 @@ impl Played {
     fn programs(&self) -> Vec<String> {
         // `lock` waits for its turn; `expect` fails the test if another holder crashed.
         return self.started.lock().expect("the list").clone();
+    }
+
+    /// Note that one question answered and wake whoever waits for it.
+    fn note_answer(&self) {
+        let (answered, wake) = &self.answered;
+        *answered.lock().expect("answered") += 1;
+        wake.notify_all();
+    }
+
+    /// Wait until `expected` questions answered,
+    /// bounded only by the hang limit.
+    fn wait_for_answers(
+        &self,
+        expected: usize,
+    ) {
+        let (answered, wake) = &self.answered;
+        let deadline = Instant::now() + A_HANG;
+        let mut count = answered.lock().expect("answered");
+        while *count < expected {
+            let left = deadline.saturating_duration_since(Instant::now());
+            assert!(
+                !left.is_zero(),
+                "the other questions answered while the silent one gave nothing"
+            );
+            count = wake.wait_timeout(count, left).expect("answered").0;
+        }
+    }
+
+    /// How many questions answered.
+    fn answers(&self) -> usize {
+        return *self.answered.0.lock().expect("answered");
+    }
+
+    /// Whether the silent dataset or device was asked.
+    fn was_silent_asked(&self) -> bool {
+        return self.silent_asked.load(Ordering::Acquire) > 0;
     }
 }
 
@@ -282,11 +330,13 @@ impl MountedComputer for Played {
         }
         // `last` is the device name.
         if arguments.last() == Some(&OsStr::new("/dev/disk9s1")) {
-            // A stand-in that never answers, past every deadline.
-            loop {
-                std::thread::park();
-            }
+            self.silent_asked.fetch_add(1, Ordering::AcqRel);
+            // The silent device gives nothing until the other devices answered.
+            self.wait_for_answers(2);
+            // Leaving the thread without a value is how a question gives no answer.
+            panic!("the device /dev/disk9s1 never answers");
         }
+        self.note_answer();
         return Ok(PLIST.to_string());
     }
 
@@ -295,10 +345,13 @@ impl MountedComputer for Played {
         path: &Path,
     ) -> io::Result<Option<String>> {
         if path == Path::new("/mnt/silent") {
-            loop {
-                std::thread::park();
-            }
+            self.silent_asked.fetch_add(1, Ordering::AcqRel);
+            // The silent dataset gives nothing until the other dataset answered.
+            self.wait_for_answers(1);
+            // Leaving the thread without a value is how a question gives no answer.
+            panic!("the dataset /mnt/silent never answers");
         }
+        self.note_answer();
         return Ok(Some(String::from("1a2b3c4d5e6f")));
     }
 }
@@ -315,7 +368,7 @@ fn linux_finds_every_reachable_mount_of_a_uuid_with_one_program() {
         // `Arc::clone` keeps a handle here to count programs afterwards.
         Arc::clone(&computer),
         &identity("fs-uuid_3f1b2c4d-0000-4000-8000-00000000000a"),
-        DEADLINE,
+        A_HANG,
     )
     .expect("an answer");
     // `/mnt/hidden` is not in the list: a later mount hides that one.
@@ -330,31 +383,35 @@ fn linux_finds_every_reachable_mount_of_a_uuid_with_one_program() {
 #[test]
 fn linux_asks_only_zfs_mounts_for_a_zfs_number_and_a_silent_one_holds_nothing() {
     let computer: Arc<Played> = Played::of("linux");
-    let started: Instant = Instant::now();
     let answer: MountPoints = mount_points_on(
         Arc::clone(&computer),
         &identity("zfs-fsid_1a2b3c4d5e6f"),
-        DEADLINE,
+        A_HANG,
     )
     .expect("an answer");
-    assert!(started.elapsed() < DEADLINE * 10);
     assert_eq!(answer.found, [Path::new("/")]);
     assert_eq!(answer.unanswered.len(), 1);
     assert_eq!(answer.unanswered[0].mount_point, Path::new("/mnt/silent"));
+    assert!(
+        answer.unanswered[0].reason.starts_with("no answer within"),
+        "{}",
+        answer.unanswered[0].reason
+    );
+    // The answer came while the silent dataset was still giving nothing.
+    assert!(computer.was_silent_asked(), "the silent dataset was asked");
+    assert_eq!(computer.answers(), 1, "the other dataset answered");
     assert!(computer.programs().is_empty());
 }
 
 #[test]
 fn macos_matches_a_volume_uuid_and_reports_the_device_that_never_answers() {
     let computer: Arc<Played> = Played::of("macos");
-    let started: Instant = Instant::now();
     let answer: MountPoints = mount_points_on(
         Arc::clone(&computer),
         &identity("volume-uuid_4ff632a6-0000-4000-8000-00000000000c"),
-        DEADLINE,
+        A_HANG,
     )
     .expect("an answer");
-    assert!(started.elapsed() < DEADLINE * 10);
     assert_eq!(
         answer.found,
         [
@@ -367,6 +424,14 @@ fn macos_matches_a_volume_uuid_and_reports_the_device_that_never_answers() {
         answer.unanswered[0].mount_point,
         Path::new("/Volumes/Silent")
     );
+    assert!(
+        answer.unanswered[0].reason.starts_with("no answer within"),
+        "{}",
+        answer.unanswered[0].reason
+    );
+    // The answer came while the silent device was still giving nothing.
+    assert!(computer.was_silent_asked(), "the silent device was asked");
+    assert_eq!(computer.answers(), 2, "the other devices answered");
     // The share is not asked at all.
     assert_eq!(computer.programs().len(), 3);
 }
@@ -377,7 +442,7 @@ fn windows_matches_the_serial_of_a_volume_in_a_folder_and_starts_nothing() {
     let answer: MountPoints = mount_points_on(
         Arc::clone(&computer),
         &identity("volume-serial_0b0b0001"),
-        DEADLINE,
+        A_HANG,
     )
     .expect("an answer");
     assert_eq!(answer.found, [Path::new("C:\\music\\")]);
@@ -391,7 +456,7 @@ fn an_identity_that_does_not_last_is_refused_with_its_reason() {
     for text in ["f-fsid_1a2b", "device-number_2049"] {
         // `expect_err` takes the error or fails the test.
         let error: MountPointsError =
-            mount_points_on(Played::of("linux"), &identity(text), DEADLINE).expect_err("a refusal");
+            mount_points_on(Played::of("linux"), &identity(text), A_HANG).expect_err("a refusal");
         assert!(
             matches!(error, MountPointsError::NotLasting { .. }),
             "{error}"
@@ -405,7 +470,7 @@ fn an_identity_of_another_system_is_refused_not_answered_as_absent() {
     let error: MountPointsError = mount_points_on(
         Played::of("linux"),
         &identity("volume-serial_0b0b0001"),
-        DEADLINE,
+        A_HANG,
     )
     .expect_err("a refusal");
     assert!(
@@ -420,9 +485,11 @@ fn an_unreadable_mount_list_is_an_error_and_not_an_empty_answer() {
         system: "linux",
         started: Mutex::new(Vec::new()),
         unreadable: true,
+        answered: (Mutex::new(0), Condvar::new()),
+        silent_asked: AtomicUsize::new(0),
     });
     let error: MountPointsError =
-        mount_points_on(computer, &identity("fs-uuid_abc"), DEADLINE).expect_err("an error");
+        mount_points_on(computer, &identity("fs-uuid_abc"), A_HANG).expect_err("an error");
     assert!(matches!(error, MountPointsError::MountTable(_)), "{error}");
 }
 
@@ -435,8 +502,7 @@ fn the_identity_of_this_folder_leads_back_to_a_mount_point_above_it() {
         .expect("the package folder");
     let resolution = crate::resolve_fs_id(&folder).expect("an identity");
     // A computer whose checkout has no lasting identity can only check the refusal.
-    let answer: Result<MountPoints, MountPointsError> =
-        mount_points_of(&resolution.value, Duration::from_secs(20));
+    let answer: Result<MountPoints, MountPointsError> = mount_points_of(&resolution.value, A_HANG);
     if !resolution.is_stable() {
         assert!(answer.is_err());
         return;

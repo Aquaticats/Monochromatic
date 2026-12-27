@@ -76,10 +76,6 @@ const BASE_GAIN: f32 = 0.25;
 const GAIN_STEP: f32 = 0.0001;
 /// Capacity of the tiny table used by the full-table test.
 const SMALL_TABLE_ENTRIES: usize = 4;
-/// Wait bound in seconds for the service's first fill in the at-once answer test.
-const FILL_WAIT_SECONDS: u64 = 10;
-/// Wait bound in seconds for the table answer while the actor is held busy.
-const ANSWER_WAIT_SECONDS: u64 = 5;
 /// Poll interval in milliseconds while waiting for the service's first fill.
 const POLL_MILLIS: u64 = 5;
 /// Longest number of idle fill steps one fixture may need.
@@ -889,7 +885,7 @@ fn the_at_once_answer_returns_the_gain_while_the_actor_is_held_busy() {
         Vec::new(),
         Vec::new(),
     ));
-    let deadline: Instant = Instant::now() + Duration::from_secs(FILL_WAIT_SECONDS);
+    let deadline: Instant = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while service.gain_of_track(&uri).is_none() {
         assert!(
             Instant::now() < deadline,
@@ -907,7 +903,7 @@ fn the_at_once_answer_returns_the_gain_while_the_actor_is_held_busy() {
         scope.spawn(move || {
             let _ = answer_tx.send(service_ref.gain_of_track(uri_ref));
         });
-        let answer = answer_rx.recv_timeout(Duration::from_secs(ANSWER_WAIT_SECONDS));
+        let answer = answer_rx.recv_timeout(monochromatic_waiting_in_tests::A_HANG);
         drop(release);
         match answer {
             Ok(got) => assert_eq!(
@@ -1981,7 +1977,7 @@ fn a_memory_limit_message_returns_at_once_while_the_actor_is_busy() {
             service_ref.set_memory_limit(Some(1));
             let _ = done_tx.send(());
         });
-        let returned = done_rx.recv_timeout(Duration::from_secs(ANSWER_WAIT_SECONDS));
+        let returned = done_rx.recv_timeout(monochromatic_waiting_in_tests::A_HANG);
         drop(release);
         assert!(
             returned.is_ok(),
@@ -1999,7 +1995,7 @@ fn a_memory_limit_message_returns_at_once_while_the_actor_is_busy() {
     let expected_capacity: usize =
         GainsOfTracksHeldInMemory::new(cache_budget::split(cache_budget::chosen_cap(1)).gain_table)
             .entry_capacity();
-    let deadline: Instant = Instant::now() + Duration::from_secs(FILL_WAIT_SECONDS);
+    let deadline: Instant = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while service.gain_table_capacity_for_test() != expected_capacity {
         assert!(
             Instant::now() < deadline,

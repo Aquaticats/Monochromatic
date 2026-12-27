@@ -34,6 +34,10 @@ and then publishes exactly those files.
     because the build refuses a lock file that does not match,
     and merge both files to `main`.
     That merge starts the release.
+    The version is one like `0.3.0-alpha.1` or `0.3.0`.
+    An alpha needs no question to the owner,
+    and a plain version does.
+    GitHub shows both as pre-releases.
 2.  Wait until the job `checked` asks for an approval.
     A failed test or build ends the run before that,
     and nothing is published.
@@ -79,6 +83,8 @@ gh workflow run system-monitor-release.yml --ref <branch> --field dry-run=true
 
 ## After a release
 
+- Take the pictures of `package/system-monitor/app/README.md` again when the window looks different
+  ([how they are made](../../package/system-monitor/app/design/README.md#pictures)).
 - Correct "What is not tested" in `package/system-monitor/app/README.md` when somebody tested a part of it.
 - The notes say that nobody has started the ARM64 build.
   Take that line out of `package/monorepo-task/core-exec/src/system-monitor-release-notes-text.ts` once somebody has.

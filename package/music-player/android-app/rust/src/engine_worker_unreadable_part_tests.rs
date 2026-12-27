@@ -60,20 +60,17 @@ use std::sync::atomic::{
     AtomicU64,
     AtomicUsize,
 };
-/// Import a span of time and a moment.
+/// Import a span of time.
 /// What:
-///     `Duration` is a length of time and `Instant` a moment.
+///     `Duration` is a length of time.
 /// Why:
-///     The seek is timed.
+///     A failed read in the test track takes a moment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: performance.now()
+/// // Built in: setTimeout
 /// ```
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Duration;
 
 /// Samples in one frame of the test track.
 const FRAME_SAMPLES: usize = 4096;
@@ -301,22 +298,25 @@ fn playing() -> Playing {
 
 // The provider stops giving the second half of the file, and the person seeks into it.
 #[test]
-fn a_seek_into_a_part_that_cannot_be_read_ends_within_about_a_second() {
+fn a_seek_into_a_part_that_cannot_be_read_ends() {
     let mut playing = playing();
     playing
         .from
         .store(flac_track().len() as u64 / 2, Ordering::Release);
-    let asked = Instant::now();
-    handle_seek(
-        &mut playing.state,
-        &playing.control,
-        (SECONDS * 4 / 5) as f64,
-    );
-    let took = asked.elapsed();
-    assert!(
-        took < Duration::from_millis(1500),
-        "the seek stood for {took:?}"
-    );
+    let (done_tx, done_rx) = std::sync::mpsc::channel();
+    let seek = std::thread::spawn(move || {
+        handle_seek(
+            &mut playing.state,
+            &playing.control,
+            (SECONDS * 4 / 5) as f64,
+        );
+        let _ = done_tx.send(());
+        return playing;
+    });
+    done_rx
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
+        .expect("the seek into the unreadable part ends");
+    let _playing = seek.join().expect("the seek thread ends");
 }
 
 // A card's hiccup while the track plays: one read fails, the next try works. The track goes on.

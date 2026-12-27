@@ -187,7 +187,7 @@ fn a_level_the_gain_table_cannot_hold_is_there_while_another_folder_is_still_bei
     });
     assert!(
         entered_rx
-            .recv_timeout(crate::refresh_test_support::HANG_LIMIT)
+            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
             .is_ok(),
         "the second folder's worker reached the hanging operation"
     );

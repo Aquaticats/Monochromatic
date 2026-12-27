@@ -22,11 +22,11 @@ import {
   DEV_TOOLS_OPENSSH_PREFIX,
   DEV_TOOLS_PANTS_DIR,
   DEV_TOOLS_PNPM_DIR,
-  DEV_TOOLS_PODMAN_ARCHIVE,
   DEV_TOOLS_ROOT,
   DEV_TOOLS_RUSTUP_CARGO_HOME,
   DEV_TOOLS_RUSTUP_HOME,
   DEV_TOOLS_RUSTUP_INIT_PATH,
+  devToolsPodmanArchiveOf,
 } from './dev-tools-recipe-paths.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import type { DevToolsSystem, } from './dev-tools-recipe-systems.ts';
@@ -286,10 +286,25 @@ export function rustLinesOf(pins: DevToolsRecipePins,): readonly string[] {
  */
 export function linksLinesOf(pins: DevToolsRecipePins,): readonly string[] {
   /**
+   Rust release the toolchain folder names.
+   */
+  const { rust, } = pins;
+  /**
+   Rust release the toolchain folder names.
+   */
+  const { release: rustRelease, } = rust;
+  /**
+   Rust target triple the toolchain folder names.
+   */
+  const { target: rustTarget, } = rust;
+  /**
    Toolchain's own executable folder.
    */
-  const toolchainBin = `${DEV_TOOLS_RUSTUP_HOME}/toolchains/${pins.rust
-    .release}-x86_64-unknown-linux-gnu/bin`;
+  const toolchainBin = `${DEV_TOOLS_RUSTUP_HOME}/toolchains/${rustRelease}-${rustTarget}/bin`;
+  /**
+   Folder the static podman archive unpacks into on this architecture.
+   */
+  const podmanArchive = devToolsPodmanArchiveOf(pins.architecture,);
   return [
     'mkdir --parents /usr/local/bin /usr/local/sbin /usr/local/lib/podman',
     'link_tool() {',
@@ -316,12 +331,12 @@ export function linksLinesOf(pins: DevToolsRecipePins,): readonly string[] {
     '    link_tool "$tool" "/usr/local/bin/$(basename "$tool")"',
     '  fi',
     'done',
-    `for binary in ${DEV_TOOLS_PODMAN_ARCHIVE}/usr/local/bin/*; do`,
+    `for binary in ${podmanArchive}/usr/local/bin/*; do`,
     '  if test -x "$binary"; then',
     '    link_tool "$binary" "/usr/local/bin/$(basename "$binary")"',
     '  fi',
     'done',
-    `for helper in ${DEV_TOOLS_PODMAN_ARCHIVE}/usr/local/lib/podman/*; do`,
+    `for helper in ${podmanArchive}/usr/local/lib/podman/*; do`,
     '  if test -f "$helper"; then',
     '    link_tool "$helper" "/usr/local/lib/podman/$(basename "$helper")"',
     '  fi',
@@ -337,11 +352,11 @@ export function linksLinesOf(pins: DevToolsRecipePins,): readonly string[] {
     '  fi',
     'done',
     'mkdir --parents /usr/share/containers /etc/containers',
-    `if test ! -f /usr/share/containers/seccomp.json; then cp --force ${DEV_TOOLS_PODMAN_ARCHIVE}/etc/containers/seccomp.json /usr/share/containers/seccomp.json; fi`,
-    `if test ! -f /etc/containers/policy.json; then cp --force ${DEV_TOOLS_PODMAN_ARCHIVE}/etc/containers/policy.json /etc/containers/policy.json; fi`,
-    `if test ! -f /etc/containers/registries.conf; then cp --force ${DEV_TOOLS_PODMAN_ARCHIVE}/etc/containers/registries.conf /etc/containers/registries.conf; fi`,
-    `if test ! -f /etc/containers/storage.conf; then cp --force ${DEV_TOOLS_PODMAN_ARCHIVE}/etc/containers/storage.conf /etc/containers/storage.conf; fi`,
-    `if test ! -f /etc/containers/containers.conf; then cp --force ${DEV_TOOLS_PODMAN_ARCHIVE}/etc/containers/containers.conf /etc/containers/containers.conf; fi`,
+    `if test ! -f /usr/share/containers/seccomp.json; then cp --force ${podmanArchive}/etc/containers/seccomp.json /usr/share/containers/seccomp.json; fi`,
+    `if test ! -f /etc/containers/policy.json; then cp --force ${podmanArchive}/etc/containers/policy.json /etc/containers/policy.json; fi`,
+    `if test ! -f /etc/containers/registries.conf; then cp --force ${podmanArchive}/etc/containers/registries.conf /etc/containers/registries.conf; fi`,
+    `if test ! -f /etc/containers/storage.conf; then cp --force ${podmanArchive}/etc/containers/storage.conf /etc/containers/storage.conf; fi`,
+    `if test ! -f /etc/containers/containers.conf; then cp --force ${podmanArchive}/etc/containers/containers.conf /etc/containers/containers.conf; fi`,
   ];
 }
 

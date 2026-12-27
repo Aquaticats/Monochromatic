@@ -1,12 +1,10 @@
 # OVHcloud's Public Cloud API answers 404 for a storage-only region, names a GPU driver image the newest Ubuntu, and counts a size's memory in thousands
 
-> Moved 2026-12-20 by the advisor package move into `package/advisor`
-> (`doc/planning/claude-code-mcp-advisor.md`);
-> paths in this record are updated to their current location,
-> and historical package names below keep their original text:
-> `@monochromatic-dev/agent-harness-shared-advisor` is now `@monochromatic-dev/advisor-core`;
-> `@monochromatic-dev/pi-plugin-advisor` is now `@monochromatic-dev/advisor-pi-plugin`;
-> `@monochromatic-dev/dsh-plugin-advisor` is now `@monochromatic-dev/advisor-dsh-plugin`.
+> Moved 2026-12-20:
+> the advisor packages are now under `package/advisor`.
+> Paths in this record are updated,
+> and package names below keep their original text.
+> [The move](../planning/claude-code-mcp-advisor.md) lists each old and new name.
 
 Status:
 unapproved and non-final,

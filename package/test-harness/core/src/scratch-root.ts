@@ -34,6 +34,18 @@ import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
 /**
+ Times a removal is tried again when something was written in the folder meanwhile. A command a test ran can leave a
+ background worker that writes its last files after the command has ended.
+ */
+const REMOVAL_RETRIES = 10;
+
+/**
+ Milliseconds the first pause before another removal takes; each later pause is longer by the same amount, so all of
+ them give a late writer eleven seconds. One start of a command took 2.3 s on a GitHub machine (push run 52025319159).
+ */
+const REMOVAL_RETRY_MS = 200;
+
+/**
  Name of the environment variable that moves the scratch root, for a run that
  wants its fixtures somewhere specific.
  */
@@ -181,8 +193,8 @@ function canonicalizeTempDirectorySync(created: string,): string {
 
 /**
  Creates a private directory for a scope under `parent`; disposing removes it
- recursively with `force`, and a failed removal rethrows instead of being
- swallowed.
+ recursively with `force`, tries again while a late writer still adds files, and
+ a removal that keeps failing rethrows instead of being swallowed.
 
  Canonicalising the path is a caller's choice because it changes the string a
  caller compares: pass `canonicalize: true` when the path is compared with real
@@ -231,7 +243,9 @@ export async function usingTempDirectory({
         path,
         {
           force: true,
+          maxRetries: REMOVAL_RETRIES,
           recursive: true,
+          retryDelay: REMOVAL_RETRY_MS,
         },
       );
     },

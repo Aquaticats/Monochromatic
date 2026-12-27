@@ -21,7 +21,7 @@ use crate::music_folder_library_service::{
 use crate::peakcache::CacheHandle;
 use crate::refresh_test_support::TempTree;
 use crate::sweep_report::KnownFact;
-use std::sync::Arc;
+use monochromatic_waiting_in_tests::returns_while_held;
 use std::time::{
     Duration,
     Instant,
@@ -40,7 +40,7 @@ const BATCH: usize = 4;
 
 /// Wait for one worker event.
 fn next_event(library: &MusicFolderLibrary) -> MusicFolderEvent {
-    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     loop {
         // The answer a folder without a cache sends before it is ready is passed over.
         if let Some(event) = library
@@ -184,16 +184,17 @@ fn measured(
     };
 }
 
-/// Hold the cache's thread,
-/// and let it go after a while so that a wait for it fails the test instead of hanging it.
-fn hold(cache: &CacheHandle) -> (std::sync::mpsc::Sender<()>, Instant) {
-    let release = cache.hold_actor_for_test();
-    let later = release.clone();
-    let _detached = std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_secs(3));
-        let _ = later.send(());
-    });
-    return (release, Instant::now());
+/// Hold the cache's thread until the test's sender is used or dropped.
+fn hold(cache: &CacheHandle) -> std::sync::mpsc::Sender<()> {
+    return cache.hold_actor_for_test();
+}
+
+/// Lets the held cache actor go when `release` is told.
+fn let_the_actor_go(release: &std::sync::mpsc::Sender<()>) -> impl FnOnce() + Send + 'static {
+    let escaped = release.clone();
+    return move || {
+        let _ = escaped.send(());
+    };
 }
 
 #[test]
@@ -211,12 +212,14 @@ fn a_level_that_just_came_is_known_while_the_cache_thread_is_held() {
     let cache = CacheHandle::open_at(tree.path("cache"));
     let mut controller = controller_over(cache.clone());
     let track = tree.path("a.flac");
-    let (release, held_at) = hold(&cache);
-    controller.apply_fact_changes(measured(&track, 0.5));
-    assert_eq!(controller.known_gain(&track), Some(0.5));
-    assert!(
-        held_at.elapsed() < Duration::from_secs(2),
-        "the controller waited for the cache's thread"
+    let release = hold(&cache);
+    returns_while_held(
+        "the controller waited for the cache's thread",
+        let_the_actor_go(&release),
+        || {
+            controller.apply_fact_changes(measured(&track, 0.5));
+            assert_eq!(controller.known_gain(&track), Some(0.5));
+        },
     );
     release.send(()).expect("the cache's thread is held");
 }
@@ -229,12 +232,14 @@ fn a_forgotten_level_does_not_come_back_from_the_table_while_the_cache_thread_is
     cache.record_gains(vec![(track.clone(), 0.5, DecisionKind::FullScanExact)]);
     let _ = cache.read_stats();
     assert_eq!(cache.gain_of_path(&track), Some(0.5));
-    let (release, held_at) = hold(&cache);
-    cache.forget_gains(vec![track.clone()]);
-    assert_eq!(cache.gain_of_path(&track), None);
-    assert!(
-        held_at.elapsed() < Duration::from_secs(2),
-        "forgetting waited for the cache's thread"
+    let release = hold(&cache);
+    returns_while_held(
+        "forgetting waited for the cache's thread",
+        let_the_actor_go(&release),
+        || {
+            cache.forget_gains(vec![track.clone()]);
+            assert_eq!(cache.gain_of_path(&track), None);
+        },
     );
     release.send(()).expect("the cache's thread is held");
     let _ = cache.read_stats();
@@ -254,14 +259,13 @@ fn a_quit_with_a_held_cache_thread_stores_no_other_tracks_name() {
         selected_sealed: Some("sealed name of another track".to_string()),
         ..crate::session::Session::default()
     };
-    let (release, held_at) = hold(&cache);
-    let saved = controller.session_over(stored);
-    let waited = held_at.elapsed();
-    assert_eq!(saved.selected_sealed, None);
-    assert!(
-        waited < Duration::from_secs(2),
-        "the quit waited {waited:?}"
+    let release = hold(&cache);
+    let saved = returns_while_held(
+        "the quit waited for the cache's thread",
+        let_the_actor_go(&release),
+        || return controller.session_over(stored),
     );
+    assert_eq!(saved.selected_sealed, None);
     release.send(()).expect("the cache's thread is held");
 }
 
@@ -277,14 +281,16 @@ fn a_state_stored_while_the_cache_thread_is_held_is_stored_again_with_its_sealed
         position_secs: 3.0,
         written_at_nanos: 7,
     };
-    let (release, held_at) = hold(&cache);
-    controller.store_listening_state_in_session(&state);
-    assert!(
-        held_at.elapsed() < Duration::from_secs(2),
-        "the pause waited for the cache's thread"
+    let release = hold(&cache);
+    returns_while_held(
+        "the pause waited for the cache's thread",
+        let_the_actor_go(&release),
+        || {
+            controller.store_listening_state_in_session(&state);
+            let while_held = crate::session::Session::load();
+            assert_eq!(while_held.selected_sealed, None);
+        },
     );
-    let while_held = crate::session::Session::load();
-    assert_eq!(while_held.selected_sealed, None);
     release.send(()).expect("the cache's thread is held");
     let _ = cache.read_stats();
     controller.poll_sealed_names();

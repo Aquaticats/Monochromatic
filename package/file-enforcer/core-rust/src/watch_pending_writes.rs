@@ -67,13 +67,16 @@ pub(super) fn blocked_open_writes(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function announceOpenWrites(sink: RpcSink, blocked: string[], announced: Set<string>): boolean
+/// function announceOpenWrites(root: string, sink: RpcSink, blocked: string[], announced: Set<string>): boolean
 /// ```
 pub(super) fn announce_open_writes(
+    root: &Path,
     sink: &mut RpcSink,
     blocked: &[String],
     announced: &mut BTreeSet<String>,
 ) -> bool {
+    #[cfg(not(test))]
+    let _ = root;
     if blocked.is_empty() {
         return false;
     }
@@ -85,6 +88,8 @@ pub(super) fn announce_open_writes(
             #[cfg(test)]
             crate::test_support::delay_watch_step("after-waiting-event");
             announced.insert(path.clone());
+            #[cfg(test)]
+            crate::test_support::reach_watch_gap(root, "after-waiting-event");
         }
     }
     return true;

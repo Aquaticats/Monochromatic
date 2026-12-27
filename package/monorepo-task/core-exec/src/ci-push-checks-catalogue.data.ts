@@ -430,11 +430,11 @@ const QUICK_CHECKS: readonly PushCheck[] = [
   },
   {
     id: 'oxlint-packages',
-    title: 'lint the changed TypeScript packages with Oxlint',
+    title: 'lint the changed TypeScript packages and root files with Oxlint',
     tier: 'quick',
     platform: 'linux',
     job: 'oxlint-packages',
-    marker: `${MARKER_MASTHEAD}-oxlint-packages-v5`,
+    marker: `${MARKER_MASTHEAD}-oxlint-packages-v6`,
     reads: [
       'package/',
     ],
@@ -1119,6 +1119,7 @@ const MUSIC_PLAYER_DESKTOP_TESTS_READS: readonly string[] = [
   '.github/actions/music-player-desktop/',
   '.github/actions/music-player-windows-tests/',
   '.github/actions/pants-setup/',
+  'package/monorepo-task/core-exec/src/music-player-app-packages-tests*',
   'package/monorepo-task/core-exec/src/music-player-desktop-action*',
   'package/monorepo-task/core-exec/src/music-player-windows-tests-action*',
   'package/monorepo-task/core-exec/src/music-player-windows-tests-*.py',

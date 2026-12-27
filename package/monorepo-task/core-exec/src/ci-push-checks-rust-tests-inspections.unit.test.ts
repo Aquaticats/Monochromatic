@@ -124,9 +124,25 @@ await describe({
               '//package/nested-wayland-session/cli:inspect.color-scheme',
               '//package/nested-wayland-session/cli:inspect.input',
               '//package/nested-wayland-session/cli:inspect.pointer-title',
+              '//package/nested-wayland-session/cli:inspect.resize-callbacks',
               '//package/nested-wayland-session/cli:inspect.scale',
               '//package/nested-wayland-session/cli:inspect.stalled-parent',
             ],);
+          },
+        },),
+        it({
+          name: 'chooses the source navigator\'s three inspections that no test replaces',
+          fn: async () => {
+            /**
+             The source navigator's unlisted inspections.
+             */
+            const tasks = await inspectionTasksIn({
+              folder: 'package/ide/app',
+              cwd: REPOSITORY_ROOT,
+            },);
+            expect(tasks,).toContain('//package/ide/app:inspect.find-reference',);
+            expect(tasks,).toContain('//package/ide/app:inspect.layout-constraints',);
+            expect(tasks,).toContain('//package/ide/app:inspect.search-accessibility',);
           },
         },),
         it({

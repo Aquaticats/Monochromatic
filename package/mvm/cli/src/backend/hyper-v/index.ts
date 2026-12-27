@@ -36,6 +36,8 @@ export {
   HYPERV_BASE_FILE_PREFIX,
   HYPERV_BASE_FILE_SUFFIX,
   HYPERV_BASE_IMAGE_URL_ENV,
+  HYPERV_BASE_LIFETIME_HOURS,
+  baseFileNameAt,
   HYPERV_BASE_MAKING_FILE,
   HYPERV_BASE_MAX_AGE_DAYS,
   NOT_HYPERV_BASE_RECORD,
@@ -47,7 +49,34 @@ export {
   hyperVBaseOf,
 } from './base-image.ts';
 export {
+  bakeHyperVDevToolsBase,
+} from './base-image-bake-on-host.ts';
+export {
+  HYPER_V_BASE_BAKE_HOST_ENV,
+  HYPER_V_BASE_BAKE_START_ENV,
+  HYPER_V_BASE_BAKE_UNIT,
+  startHyperVDevToolsBaseBake,
+} from './base-image-bake-on-host-start.ts';
+export {
+  hyperVBaseBakeNote,
+  hyperVBaseDigestOf,
+  hyperVBaseRecipeOf,
+} from './base-image-dev-tools-recipe.ts';
+export {
+  baseBakeSeedBytes,
+  baseBakeUserData,
+} from './base-image-dev-tools-seed.ts';
+export {
+  bakeMachineCreateScript,
+  bakeMachineStateScript,
+  bakeStatusScript,
+  baseLengthScript,
+  parseBakeWatchAnswer,
+} from './base-image-dev-tools-scripts.ts';
+export {
   hashBaseOnHost,
+  isStaleBase,
+  isStalePlainBase,
   markReadOnlyOnHost,
 } from './base-image-host.ts';
 export {
@@ -233,11 +262,13 @@ export {
   windowsMachineCommandBody,
   windowsMachineCreateScript,
   windowsMachineStartScript,
+  windowsNativeArgumentText,
 } from './windows-machine-scripts.ts';
 export {
   windowsMachineDirectScript,
   windowsMachineExecScript,
   windowsMachineRenameScript,
+  windowsMachineStopScript,
 } from './windows-machine-guest-scripts.ts';
 export {
   dataLinesText,
@@ -252,11 +283,23 @@ export {
 } from './windows-machine-wait.ts';
 export { registerMachineDeadline, } from './windows-machine-deadline.ts';
 export {
+  WINDOWS_MACHINE_EXEC_RETRY_DELAY_ENV,
+  WINDOWS_MACHINE_EXEC_START_TIMEOUT_ENV,
+  windowsMachineExecRetryDelayMs,
+  windowsMachineExecStartTimeoutMs,
+} from './windows-machine-exec-bounds.ts';
+export {
+  WindowsMachineCommandLostError,
   windowsMachineExec,
+} from './windows-machine-exec.ts';
+export {
   windowsMachineMarkerOf,
   windowsMachinePullFile,
   windowsMachinePushFile,
 } from './windows-machine-host.ts';
+export {
+  runWindowsMachineHostScriptLines,
+} from './windows-machine-host-script.ts';
 export { hyperVScreenshot, } from './screenshot.ts';
 export {
   hyperVScreenScript,

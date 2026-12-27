@@ -197,18 +197,20 @@ pub fn count_code(
 }
 
 /// What:
-///  One armed hook that pauses the watch thread after a full rescan emitted its waiting events.
+///  One armed hook that pauses the watch thread at a named step.
 /// Why:
-///  A test must close a source after a rescan dropped watchers and before the watch re-arms,
+///  A test must order a file change against the watch loop's next step,
 /// so the test controls the timing instead of racing the watch loop.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PendingWatchGap = { root: string; reached: Sender<void>; resume: Receiver<void> };
+/// type PendingWatchGap = { root: string; step: string; reached: Sender<void>; resume: Receiver<void> };
 /// ```
 struct PendingWatchGap {
     /// The worktree root whose watch reaches this hook.
     root: PathBuf,
+    /// The named watch step that pauses.
+    step: String,
     /// The signal the watch sends when it is paused.
     reached: Sender<()>,
     /// The signal that lets the watch continue.
@@ -216,15 +218,16 @@ struct PendingWatchGap {
 }
 
 /// What:
-///  The one armed hook a test expects the watch loop to reach.
+///  The armed hooks a test expects the watch loop to reach.
 /// Why:
-///  A static slot lets the watch loop reach the test without threading a test-only parameter through production code.
+///  A static list lets the watch loop reach the test without threading a test-only parameter through production code,
+/// and one test can pause two different steps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// let armedWatchGap: PendingWatchGap | undefined;
+/// let armedWatchGaps: PendingWatchGap[] = [];
 /// ```
-static WATCH_GAP: Mutex<Option<PendingWatchGap>> = Mutex::new(None);
+static WATCH_GAPS: Mutex<Vec<PendingWatchGap>> = Mutex::new(Vec::new());
 
 /// What:
 ///  The test side of one armed watch-gap hook.
@@ -303,22 +306,26 @@ impl Drop for WatchGapControl {
 }
 
 /// What:
-///  Arm the watch-gap hook for the watch serving `root`.
+///  Arm the watch-gap hook for the watch serving `root` at `step`.
 /// Why:
-///  The test calls this before the event that starts a full rescan.
+///  The test calls this before the event that reaches the chosen step.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function armWatchGap(root: string): WatchGapControl
+/// function armWatchGap(root: string, step: string): WatchGapControl
 /// ```
-pub fn arm_watch_gap(root: &Path) -> WatchGapControl {
+pub fn arm_watch_gap(
+    root: &Path,
+    step: &str,
+) -> WatchGapControl {
     let (reached_sender, reached) = channel();
     let (resume, resume_receiver) = channel();
-    let mut slot = WATCH_GAP
+    let mut slot = WATCH_GAPS
         .lock()
-        .expect("the watch-gap slot is not poisoned");
-    *slot = Some(PendingWatchGap {
+        .expect("the watch-gap list is not poisoned");
+    slot.push(PendingWatchGap {
         root: root.to_path_buf(),
+        step: step.to_string(),
         reached: reached_sender,
         resume: resume_receiver,
     });
@@ -329,28 +336,30 @@ pub fn arm_watch_gap(root: &Path) -> WatchGapControl {
 }
 
 /// What:
-///  Pause the watch thread when it reaches the armed gap for `root`.
+///  Pause the watch thread when it reaches the armed gap for `root` and `step`.
 /// Why:
-///  A test-only callback lets the control choose the order of a source close and the watch re-arming.
+///  A test-only callback lets the control choose the order of a file change and the watch loop's next step.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function reachWatchGap(root: string): void {
-///   if (!armedWatchGap || armedWatchGap.root !== root) return;
-///   const gap = armedWatchGap; armedWatchGap = undefined;
+/// function reachWatchGap(root: string, step: string): void {
+///   const gap = takeArmedGap(root, step); if (!gap) return;
 ///   gap.reached.send(); gap.resume.receive(10_000);
 /// }
 /// ```
-pub(crate) fn reach_watch_gap(root: &Path) {
+pub(crate) fn reach_watch_gap(
+    root: &Path,
+    step: &str,
+) {
     let armed_gap = {
-        let mut slot = match WATCH_GAP.lock() {
+        let mut slot = match WATCH_GAPS.lock() {
             Ok(guard) => guard,
             Err(poisoned) => poisoned.into_inner(),
         };
-        let matches_root = slot
-            .as_ref()
-            .is_some_and(|pending| return pending.root == root);
-        if matches_root { slot.take() } else { None }
+        let found = slot
+            .iter()
+            .position(|pending| return pending.root == root && pending.step == step);
+        found.map(|found_index| return slot.remove(found_index))
     };
     let Some(gap) = armed_gap else {
         return;

@@ -9,6 +9,8 @@ use std::sync::mpsc::Sender;
 use std::time::Duration;
 use std::time::Instant;
 
+use monochromatic_waiting_in_tests::A_HANG;
+
 use playwire::Event;
 use playwire::PlaybackState;
 use playwire::PlayerConfig;
@@ -19,9 +21,6 @@ use super::Presses;
 use crate::what_the_app_says_and_hears::Identity;
 use crate::what_the_app_says_and_hears::NowPlaying;
 use crate::what_the_app_says_and_hears::Request;
-
-/// How long a test waits for the thread before it fails.
-const PATIENCE: Duration = Duration::from_secs(10);
 
 /// What the stand-in saw.
 enum Saw {
@@ -46,8 +45,7 @@ impl Controls for StandIn {
         state: &PlaybackState,
     ) -> playwire::Result<()> {
         if let Some(gate) = &self.gate {
-            gate.recv_timeout(PATIENCE)
-                .expect("the test opens the gate");
+            gate.recv_timeout(A_HANG).expect("the test opens the gate");
         }
         self.saw
             .send(Saw::Told(state.clone()))
@@ -140,7 +138,7 @@ impl Stand {
     fn next(&self) -> Saw {
         return self
             .saw
-            .recv_timeout(PATIENCE)
+            .recv_timeout(A_HANG)
             .expect("the thread does something");
     }
 
@@ -179,7 +177,7 @@ fn publishing_returns_at_once_while_the_system_blocks() {
         return stand;
     });
     // The gate is shut: a publish that waited for the system would not get here before the gate gives up.
-    done.recv_timeout(PATIENCE / 2)
+    done.recv_timeout(A_HANG / 2)
         .expect("publish returned while the system blocked");
     open_gate.send(()).expect("the stand-in waits");
     open_gate.send(()).expect("the stand-in waits");
@@ -257,7 +255,7 @@ fn a_press_reaches_the_app_and_none_does_after_a_take_down() {
     presses.press(Event::SetShuffle(true));
     presses.press(Event::SeekBy(1.0));
     assert_eq!(
-        stand.requests.recv_timeout(PATIENCE),
+        stand.requests.recv_timeout(A_HANG),
         Ok(Request::SeekTo(
             track("one").position + Duration::from_secs(1)
         ))
@@ -269,7 +267,7 @@ fn a_press_reaches_the_app_and_none_does_after_a_take_down() {
     let (_again, on_new_press) = stand.opened();
     let _ = stand.told_title();
     on_new_press.press(Event::Play);
-    assert_eq!(stand.requests.recv_timeout(PATIENCE), Ok(Request::Play));
+    assert_eq!(stand.requests.recv_timeout(A_HANG), Ok(Request::Play));
 }
 
 #[test]
@@ -284,7 +282,7 @@ fn dropping_the_handle_drops_the_controls() {
     thread.publish(Some(track("one")));
     drop(thread);
     let mut dropped = false;
-    while let Ok(event) = saw.recv_timeout(PATIENCE) {
+    while let Ok(event) = saw.recv_timeout(A_HANG) {
         if matches!(event, Saw::Dropped) {
             dropped = true;
             break;

@@ -1,6 +1,7 @@
 //! What a held file is read from:
 //! a real file,
-//! or a file a test pretends.
+//! or a file a test pretends,
+//! and why a read failed.
 
 /// Import the standard library's file.
 /// What:
@@ -68,6 +69,33 @@ impl Stamp {
             size: metadata.len(),
             modified_nanos,
         };
+    }
+}
+
+/// What:
+///     Why a read failed:
+///     the system's kind of error and its words.
+/// Why:
+///     An `io::Error` cannot be copied,
+///     and every waiting reader needs one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Why = { kind: string; words: string };
+/// ```
+pub(super) struct Why {
+    /// The system's class of the error.
+    pub(super) kind: std::io::ErrorKind,
+    /// What it said.
+    pub(super) words: String,
+}
+
+/// Handing the failure to a waiting reader.
+impl Why {
+    /// A fresh error that says the same.
+    pub(super) fn to_error(&self) -> std::io::Error {
+        // `.clone()` copies the text, since the record keeps its own.
+        return std::io::Error::new(self.kind, self.words.clone());
     }
 }
 

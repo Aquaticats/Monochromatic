@@ -14,9 +14,8 @@
 
  - `package/ide/app` needs the embedded runtime and license artifacts at `target/debug/runtime/manifest.json` and
    `target/crate-licenses.json`.
- - `package/terminal/app` needs `zig` on `PATH` and the fetched Ghostty inputs under `target/ghostty-offline`.
- - `package/browser-selector/desktop-app`, `package/ide/app`, `package/music-player/desktop-app` and
-   `package/terminal/app` build `skia-bindings` with its `binary-cache` feature, whose build script downloads prebuilt
+ - `package/browser-selector/desktop-app`, `package/ide/app` and `package/music-player/desktop-app`
+   build `skia-bindings` with its `binary-cache` feature, whose build script downloads prebuilt
    Skia binaries with `curl`, so the check needs `curl` and network access.
 
  @module
@@ -38,16 +37,6 @@ export const RUST_UBUNTU_PACKAGES: Readonly<Record<string, readonly string[]>> =
     'libglib2.0-dev',
     'libsqlite3-dev',
     'libudev-dev',
-  ],
-  'package/file-manager/app': [
-    'libgtk-4-dev',
-  ],
-  'package/file-manager/variant-gtk-sticky': [
-    'libgtk-4-dev',
-  ],
-  'package/file-manager/variant-qt': [
-    'qt6-base-dev',
-    'qt6-declarative-dev',
   ],
   'package/ide/app': [
     'libfontconfig-dev',
@@ -72,11 +61,6 @@ export const RUST_UBUNTU_PACKAGES: Readonly<Record<string, readonly string[]>> =
   'package/system-monitor/app': [
     'libfontconfig-dev',
     'libfreetype-dev',
-  ],
-  'package/terminal/app': [
-    'libfontconfig-dev',
-    'libfreetype-dev',
-    'libudev-dev',
   ],
 };
 

@@ -94,6 +94,7 @@ export {
   type AwsRefusalWords,
 } from './aws-refusal-parser.ts';
 export { parseEc2Answer, } from './ec2-answer.ts';
+export { ensureAwsRoles, } from './aws-machine-roles.ts';
 export {
   describeAwsInstances,
   describeAwsInstanceTypes,

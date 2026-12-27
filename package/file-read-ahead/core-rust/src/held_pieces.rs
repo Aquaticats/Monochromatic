@@ -3,6 +3,17 @@
 
 /// Import the file's size and time.
 use super::Stamp;
+/// Import why a read failed.
+/// What:
+///     `Why` is the system's kind of error and its words.
+/// Why:
+///     The record tells every waiting reader the same failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Why } from './drive';
+/// ```
+use super::drive::Why;
 /// Import the record of which pieces are held,
 /// kept so the next missing one is found at once.
 /// What:
@@ -125,33 +136,6 @@ pub enum Readiness {
     Failing,
 }
 
-/// What:
-///     Why a read failed:
-///     the system's kind of error and its words.
-/// Why:
-///     An `io::Error` cannot be copied,
-///     and every waiting reader needs one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Why = { kind: string; words: string };
-/// ```
-pub(super) struct Why {
-    /// The system's class of the error.
-    pub(super) kind: std::io::ErrorKind,
-    /// What it said.
-    pub(super) words: String,
-}
-
-/// Handing the failure to a waiting reader.
-impl Why {
-    /// A fresh error that says the same.
-    pub(super) fn to_error(&self) -> std::io::Error {
-        // `.clone()` copies the text, since the record keeps its own.
-        return std::io::Error::new(self.kind, self.words.clone());
-    }
-}
-
 /// How long the failed tries of a piece may take together
 /// before the piece is known to fail,
 /// however few they are.
@@ -242,6 +226,9 @@ pub(super) struct State {
     pub(super) stop: bool,
     /// Set while readers that asked to be interruptible end their wait.
     pub(super) wait_ended: bool,
+    /// How many retry pauses ended early because another piece was wanted.
+    #[cfg(test)]
+    pub(super) pauses_ended_early: usize,
     /// The thread to wake on news.
     pub(super) waker: Option<Thread>,
 }
@@ -590,6 +577,8 @@ impl Shared {
                 failing: BTreeMap::new(),
                 stop: false,
                 wait_ended: false,
+                #[cfg(test)]
+                pauses_ended_early: 0,
                 waker: None,
             }),
             moved: Condvar::new(),

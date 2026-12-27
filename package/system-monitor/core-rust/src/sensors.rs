@@ -12,17 +12,17 @@
 //! export class Sensors { read({ folders, names, sheet }): void }
 //! ```
 
-/// The description of a line and the places of the groups.
+/// The description of a line and what its graph shows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type FirstGraph, type Line, type Unit, place } from './a_line.ts';
+/// import { type FirstGraph, type Line, Shows, type Unit } from './a_line.ts';
 /// ```
 use crate::a_line::{
     FirstGraph,
     Line,
+    Shows,
     Unit,
-    place,
 };
 /// A chip that is asked on a thread of its own.
 ///
@@ -53,15 +53,32 @@ use crate::folders_of_the_kernel::{
 /// import { type CardNames } from './graphics_cards.ts';
 /// ```
 use crate::graphics_cards::CardNames;
+/// How hot a processor may get.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { highestTemperature } from './highest_temperature_of_a_processor.ts';
+/// ```
+use crate::highest_temperature_of_a_processor::highest_temperature;
+/// The highest number of a sensor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type AskedSensor, limitOf } from './limit_of_a_sensor.ts';
+/// ```
+use crate::limit_of_a_sensor::{
+    AskedSensor,
+    limit_of,
+};
 /// What a chip is called.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Chip, type ChipKind, chipsIn } from './sensor_chip.ts';
+/// import { type Chip, chipsIn, type Owner } from './sensor_chip.ts';
 /// ```
 use crate::sensor_chip::{
     Chip,
-    ChipKind,
+    Owner,
     chips_in,
 };
 /// The sheet the readings go to.
@@ -180,6 +197,14 @@ struct Sensor {
     divide: f64,
     /// The line.
     line: Line,
+    /// What:
+    ///     The highest number it may reach,
+    ///     or `None` when nobody tells one.
+    /// Why:
+    ///     It is read once,
+    ///     when the chip is found:
+    ///     a second file for each sensor would double the time of a look.
+    limit: Option<f64>,
     /// Whether the line may be shown while the number is 0.
     shown_at_zero: bool,
 }
@@ -255,35 +280,46 @@ fn put(
         sensor.line.clone(),
         Reading {
             value,
-            top: None,
+            top: sensor.limit,
         },
     );
 }
 
+/// What the kernel calls the clock speed of a graphics card's memory.
+const MEMORY_CLOCK: &str = "mclk";
+
 /// What:
 ///     The graph a kind of sensor starts in.
+/// Why:
+///     The memory of a graphics card stays at its highest clock speed for hours,
+///     and a graph shows only the limit that is closest.
+///     In one graph with the core it would hide how close the core is to its own.
+///     It says which of a few steps the driver has chosen and not how busy the memory is,
+///     so its graph starts hidden.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const firstGraph = ({ chip, unit, label }: { chip: Chip; unit: Unit; label?: string }): FirstGraph => ...;
+/// ```
 fn first_graph(
     chip: &Chip,
     unit: Unit,
+    label: Option<&str>,
 ) -> FirstGraph {
-    let (what, title, group) = match unit {
+    let (what, title, shows) = match unit {
         // Most graphs are too small for the whole word.
-        Unit::Celsius => ("temperature", "temp", place::TEMPERATURE),
-        Unit::TurnsPerMinute => ("fan", "fans", place::FAN),
-        Unit::Watts => ("power", "power", place::GRAPHICS_POWER),
-        _ => ("clock", "clock", place::GRAPHICS_CLOCK),
+        Unit::Celsius => ("temperature", "temp", Shows::Temperature),
+        Unit::TurnsPerMinute => ("fan", "fans", Shows::Fan),
+        Unit::Watts => ("power", "power", Shows::Power),
+        _ if label == Some(MEMORY_CLOCK) => ("memory clock", "mem clock", Shows::MemoryClock),
+        _ => ("clock", "clock", Shows::Clock),
     };
     return FirstGraph {
         key: format!("{what}/{}", chip.key),
         title: format!("{} {title}", chip.title),
         stacked: false,
-        // The processor comes first, then the graphics cards, then everything else.
-        place: group
-            + match chip.kind {
-                ChipKind::Processor => 0,
-                ChipKind::Graphics => 1,
-                ChipKind::Other => 2,
-            },
+        starts_hidden: shows == Shows::MemoryClock,
+        place: chip.place(shows),
     };
 }
 
@@ -306,7 +342,7 @@ fn sensor_name(
     };
     return match text.as_str() {
         "sclk" => "Core".to_string(),
-        "mclk" => "Memory".to_string(),
+        MEMORY_CLOCK => "Memory".to_string(),
         "mem" => "Memory".to_string(),
         "edge" => "Edge".to_string(),
         "junction" => "Hottest spot".to_string(),
@@ -319,12 +355,15 @@ fn sensor_name(
 fn sensors_of(
     folder: &Path,
     chip: &Chip,
+    of_the_processor: Option<f64>,
 ) -> Vec<Sensor> {
     let mut found: Vec<Sensor> = Vec::new();
+    // `matches!` tells whether a value is of one kind, whatever it carries.
+    let is_graphics: bool = matches!(chip.owner, Owner::GraphicsCard(_));
     let files: Vec<String> = names_in(folder);
     for kind in &KINDS {
         // Power and clock speeds of other chips are those of the processor's own counters or of a charger.
-        if matches!(kind.unit, Unit::Watts | Unit::Megahertz) && chip.kind != ChipKind::Graphics {
+        if matches!(kind.unit, Unit::Watts | Unit::Megahertz) && !is_graphics {
             continue;
         }
         let mut numbers: Vec<&str> = Vec::new();
@@ -350,10 +389,24 @@ fn sensors_of(
             }
             let label: Option<String> =
                 text_in(&folder.join(format!("{}{number}_label", kind.prefix)));
+            let graph: FirstGraph = first_graph(chip, kind.unit, label.as_deref());
             found.push(Sensor {
                 file,
                 divide: kind.divide,
-                shown_at_zero: chip.kind == ChipKind::Graphics,
+                shown_at_zero: is_graphics,
+                limit: limit_of(&AskedSensor {
+                    folder,
+                    prefix: kind.prefix,
+                    number,
+                    label: label.as_deref(),
+                    divide: kind.divide,
+                    // The limit of the processor counts only for the chip on it.
+                    of_the_processor: if chip.owner == Owner::Processor {
+                        of_the_processor
+                    } else {
+                        None
+                    },
+                }),
                 line: Line {
                     key: format!("sensor/{}/{}{number}", chip.key, kind.prefix),
                     name: sensor_name(label, kind.prefix, number),
@@ -363,7 +416,7 @@ fn sensors_of(
                     shares_of_the_whole: 1,
                     is_used_space: false,
                     is_headline: false,
-                    first_graph: first_graph(chip, kind.unit),
+                    first_graph: graph,
                 },
             });
         }
@@ -389,8 +442,12 @@ impl Sensors {
         let chips: Vec<String> = names_in(&all);
         if chips != self.folders {
             self.chips.clear();
+            // The text is empty when it cannot be read, and an empty text names no processor.
+            let cpuinfo: String =
+                std::fs::read_to_string(folders.proc.join("cpuinfo")).unwrap_or_default();
+            let of_the_processor: Option<f64> = highest_temperature(&cpuinfo);
             for (folder, chip) in chips_in(&all, &chips, cards) {
-                let sensors: Vec<Sensor> = sensors_of(&folder, &chip);
+                let sensors: Vec<Sensor> = sensors_of(&folder, &chip, of_the_processor);
                 if sensors.is_empty() {
                     continue;
                 }

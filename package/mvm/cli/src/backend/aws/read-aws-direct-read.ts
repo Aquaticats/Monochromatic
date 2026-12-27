@@ -13,6 +13,7 @@ import {
 } from './aws-direct-reads.ts';
 import type { AwsPriceFilter, } from './aws-direct-read-types.ts';
 import { ec2ReadOf, } from './read-aws-ec2-read.ts';
+import { iamStsReadOf, } from './read-aws-iam-sts-read.ts';
 import {
   NO_OPTION_WORDS,
   NO_PRICE_FILTER,
@@ -243,6 +244,12 @@ export function directReadOf({
     return ec2ReadOf({
       args: operationArgs,
       region,
+      ...((signal === undefined) ? {} : { signal, }),
+    },);
+  if ((service === 'iam') || (service === 'sts'))
+    return iamStsReadOf({
+      args: operationArgs,
+      service,
       ...((signal === undefined) ? {} : { signal, }),
     },);
   if (service === 'service-quotas')

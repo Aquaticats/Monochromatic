@@ -30,7 +30,7 @@ export const OXLINT_PACKAGES_CHECK_ID = 'oxlint-packages';
 /**
  The marker the Oxlint package check's record step carries.
  */
-export const OXLINT_PACKAGES_MARKER = 'ci-push-checks-oxlint-packages-v5';
+export const OXLINT_PACKAGES_MARKER = 'ci-push-checks-oxlint-packages-v6';
 
 /**
  The value a decision's package list carries when every package is selected.

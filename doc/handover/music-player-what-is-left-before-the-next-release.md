@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-26 19:18 (UTC-05:00).
+State of 2026-12-27 02:35 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -22,11 +22,12 @@ The Flatpak installs from our own repository and starts;
 
 The published file was tried on the owner's phone on 2026-12-26 at 17:58.
 
-## Three alphas are out
+## Four alphas are out
 
-[0.2.1-alpha.3](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.3),
-published on 2026-12-26 at 19:12,
-follows those of 10:24 and 15:49;
+[0.2.1-alpha.4](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.4),
+published on 2026-12-27 at 02:10,
+follows those of 2026-12-26 at 10:24,
+15:49 and 19:12;
 [the records](../runbook/release-the-music-player.md) say what was checked.
 What they changed since 0.2.0 also belongs into the changelog of the next plain version:
 
@@ -39,6 +40,9 @@ What they changed since 0.2.0 also belongs into the changelog of the next plain 
 - On KDE Plasma the bar on the taskbar button shows only the song,
   also while songs are measured.
 - The install notes of the Linux files also work while the player runs.
+- File details,
+  "Show in file manager" and the trash on a FAT drive of a Mac,
+  as [`changelog/0.2.1-alpha.4.md`](../../package/music-player/changelog/0.2.1-alpha.4.md) tells them.
 
 ## Before a change lands
 
@@ -80,28 +84,82 @@ and 4 lost their mend in a later change.
   3759,
   5178,
   5175 and 5222 (**Written by Claude**).
-- Being worked on (D184,
-  **Written by Claude**):
-  tests of the player and of the packages it is built from no longer fail because a machine is busy.
-  Seven branches named `fix/…-judge-by-state-not-by-time`;
-  the desktop ones run once on Windows and the Mac together before they land.
+- The tests of the player and of ten packages it is built from no longer fail because a machine is busy
+  (D184,
+  `a84bb32c485`).
   The package that starts and watches programs is left to the Git tool's session (7329).
+- The helpers those tests wait with are one package for tests,
+  `package/waiting-in-tests/core-rust`
+  (`8c1b140453a`).
+- Being worked on for the next alpha,
+  both on `feat/music-player-both-apps-list-webm-and-matroska-files`
+  ([D190](../../package/music-player/design/decisions.md)):
+  both apps list WebM and Matroska files,
+  and on the desktop a file Symphonia refuses without good reason goes to the installed FFmpeg.
+  Read whole on 2026-12-27.
+  Before it lands (**Written by Claude**):
+  one landing after a seek that nobody has explained,
+  one home for the code that both apps now have twice,
+  and a measurement that an ordinary song does not start later,
+  because every song now begins with a few pieces until its header is read.
+- Not decided:
+  what Android,
+  and a computer without FFmpeg,
+  do with a 32-bit FLAC file.
+  Today they play it as Symphonia decodes it,
+  which is wrong for some of them
+  ([the proof](../planning/which-files-symphonia-refuses-and-ffmpeg-reads.md)).
+- An Ogg file joined from several streams plays only its first one.
+  `fix/music-player-both-apps-play-joined-ogg-files-to-their-end` plays such files to their end in both apps,
+  but with more than three thousand new lines and a look through every ordinary Ogg file when it opens,
+  so it is not merged (**Written by Claude**).
+  None of the owner's Ogg files is a joined one.
+  A much smaller way is looked for once the WebM branch is on `main`,
+  because both change the same lines.
 - Being worked on:
-  more in File details;
-  a page with built versions is being made for the owner to choose from,
-  on `docs/music-player-design-file-details-shows-more`.
-- Being worked on:
-  shorter unit tests of the Android app,
-  which take 12 to 14 minutes at GitHub
+  the checks that drive the running desktop app (`package/music-player/desktop-e2e`),
+  on `fix/music-player-desktop-e2e-the-checks-ask-for-the-player-as-it-is-today`.
+  On 2026-12-27 eight of them were red with 0.2.1-alpha.4,
+  and six of these also with 0.2.1-alpha.3:
+  they ask for what the player no longer does,
+  or cannot pass as root.
+  The other two read the list one key too early.
+  Once,
+  with 0.2.1-alpha.3,
+  Alt+1 did not move the keyboard to the folder list;
+  whether the check or the player failed there is being found out.
+- The owner opens issues at Symphonia
+  (2026-12-26:
+  "I'm still going to open issues on Symphonia,
+  with public repro repos.
+  They only banned direct AI text and full PRs.")
+  and writes their text.
+  Ready since 2026-12-26:
+  two public reproduction repositories,
+  the facts and the small fixes that were tried,
+  all on or beside
+  [the page](../troubleshooting/symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md).
+  Whether somebody else has reported the same meanwhile is looked up again on the day of posting.
+  [Issue 7330](https://github.com/Aquaticats/Monochromatic/issues/7330) reminds the owner to post;
+  the 32-bit FLAC report is added there when its cause is proven.
+- On `main` since 2026-12-27 and for the next alpha:
+  UniFFI comes from its makers and no longer from a copy of our own,
+  and the daily update follows their `main`
+  ([D191](../../package/music-player/design/decisions.md)).
+- In the Kotlin code UniFFI generates,
+  a method called on a closed object reads freed memory instead of failing,
+  also in upstream's newest code.
+  A test for the new File details dialog found it on 2026-12-26.
+  The app keeps itself from such a call.
+  A patch and a text for upstream are prepared;
+  nothing is sent before the owner has read the text.
+- With the CI session:
+  the checks of the Android app at GitHub
   ([what was measured](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).
-  Gradle can keep the Rust parts of the build since 2026-12-26,
-  and the CI session adds the cache entry to the push checks on its branch
-  `perf/monorepo-task-core-exec-the-android-checks-take-the-rust-parts-from-the-last-run`.
-  Four test processes with a smaller heap are on `main` since 2026-12-26
-  (`6a23036b6da`) and save about a minute there.
-  Once the cache is on `main`,
-  compare the three machines the Android job runs on:
-  one that is still far behind means the tasks need another split.
+  With a full cache its three machines took 445,
+  693 and 595 seconds on 2026-12-26.
+  That session keeps the Rust builds between runs next and cuts the three by new times;
+  nothing is left to do here.
 - A desktop change waits for others and then runs on Windows and the Mac together with them:
   a minute on a Mac costs ten units of the month's 250,000 on Namespace.
 - Left open and not started:
@@ -116,8 +174,11 @@ and 4 lost their mend in a later change.
 The owner allows trials at any time.
 Every release goes on it and on the owner's computer,
 alphas too ([D187](../../package/music-player/design/decisions.md)).
-0.2.1-alpha.3 is on both since 2026-12-26 19:14;
-the player that runs on the computer is still 0.2.1-alpha.2 until the owner quits it.
+0.2.1-alpha.4 is on the computer since 2026-12-27 02:11;
+the player that runs there is still 0.2.1-alpha.2 until the owner quits it.
+The phone has 0.2.1-alpha.3;
+it was not plugged in,
+and the unit `mp-dog4-phone` installs the new version when it is.
 After that,
 listen on the session bus whether only the player still sends progress for its taskbar button.
 

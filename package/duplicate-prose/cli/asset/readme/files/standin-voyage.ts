@@ -1,7 +1,7 @@
 /**
  Stand-in for Voyage in the terminal recordings.
 
- It listens on loopback and knows the six sentences of the invented shop.
+ It listens on loopback and knows the sentences of the invented shop.
  The reranker scores are what the real Voyage answered for these sentences on
  2026-12-26; the vectors and token counts are made up.
 
@@ -51,24 +51,46 @@ const VECTOR_WIDTH = 1_024;
 const LETTERS_PER_TOKEN = 4;
 
 /**
- First words of each sentence, in the order that gives its vector a direction.
+ First words of each sentence.
+ The first sentence of a place stands before the second,
+ so a whole place goes by the name of its first sentence.
  */
 const SENTENCES = [
   'Count the money',
   'Bread that is',
-  'The last person',
   'Switch off both',
-  'Wash your hands',
+  'Wipe the counter',
+  'Whoever goes home',
   'Loaves nobody bought',
+  'Wash your hands',
+  'Read the allergen',
+  'Turn the two',
+  'Before you leave',
 ] as const;
 
 /**
- One of the six known sentences, named by its first words.
+ How strongly a vector points in the direction all places share.
+ With {@link OWN_DIRECTION} it makes any two places similar enough to be compared.
+ */
+const SHARED_DIRECTION = 1;
+
+/**
+ How strongly a vector points in the direction of its own place.
+ */
+const OWN_DIRECTION = 0.9;
+
+/**
+ Words that stand only in the question whether a whole place says another one again.
+ */
+const ONCE_QUESTION = 'would write it only once';
+
+/**
+ One of the known sentences, named by its first words.
  */
 type Sentence = (typeof SENTENCES)[number];
 
 /**
- What the real rerankers answered, by model, sentence asked about and sentence compared.
+ What the real rerankers answered, by model, question, text asked about and place compared.
  */
 const scores = new Map<string, number>(Object.entries(JSON.parse(await readFile(
   new URL(
@@ -85,7 +107,7 @@ const scores = new Map<string, number>(Object.entries(JSON.parse(await readFile(
 
  @returns sentence's first words
 
- @throws {@link Error} when the text is none of the six
+ @throws {@link Error} when the stand-in knows no such text
  */
 function sentenceOf(text: string,): Sentence {
   /**
@@ -115,7 +137,7 @@ function tokensOf(texts: readonly string[],): number {
 }
 
 /**
- Answers an embedding request: each sentence gets a direction of its own.
+ Answers an embedding request: each place gets a direction of its own beside the shared one.
 
  @param input - texts to embed
 
@@ -128,9 +150,9 @@ function embeddingsAnswer(input: readonly string[],): unknown {
       index,
     ) {
       /**
-       Direction of this sentence.
+       Direction of this place; the first number is the shared direction.
        */
-      const axis = SENTENCES.indexOf(sentenceOf(text,),);
+      const axis = SENTENCES.indexOf(sentenceOf(text,),) + 1;
       return {
         index,
         embedding: Array.from(
@@ -139,7 +161,9 @@ function embeddingsAnswer(input: readonly string[],): unknown {
             _unused,
             position,
           ): number {
-            return position === axis ? 1 : 0;
+            if (position === 0)
+              return SHARED_DIRECTION;
+            return position === axis ? OWN_DIRECTION : 0;
           },
         ),
       };
@@ -170,6 +194,10 @@ function rerankAnswer({
   readonly query: string;
   readonly documents: readonly string[];
 },): unknown {
+  /**
+   Which of the two questions the instruction in front of the text asks.
+   */
+  const question = query.includes(ONCE_QUESTION,) ? 'once' : 'says';
   return {
     data: documents.map(function toScore(
       document,
@@ -178,9 +206,11 @@ function rerankAnswer({
       /**
        Recorded score of this pair.
        */
-      const score = scores.get(`${model} | ${sentenceOf(query,)} | ${sentenceOf(document,)}`,);
+      const score = scores.get(
+        `${model} ${question} | ${sentenceOf(query,)} | ${sentenceOf(document,)}`,
+      );
       if (score === undefined)
-        throw new Error(`no recorded score of ${model} for: ${document}`,);
+        throw new Error(`no recorded score of ${model} (${question}) for: ${query} | ${document}`,);
       return {
         index,
         relevance_score: score,

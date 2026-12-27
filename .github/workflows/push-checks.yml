@@ -537,7 +537,7 @@ jobs:
       - name: record windows-firewall-tests ci-push-checks-windows-firewall-tests-v1 ${{ steps.plan.outputs.check-windows-firewall-tests-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-windows-firewall-tests-carry != '' }}
         run: echo windows-firewall-tests carried forward its last pass at this commit
-      - name: record oxlint-packages ci-push-checks-oxlint-packages-v5 ${{ steps.plan.outputs.check-oxlint-packages-carry }}
+      - name: record oxlint-packages ci-push-checks-oxlint-packages-v6 ${{ steps.plan.outputs.check-oxlint-packages-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-oxlint-packages-carry != '' }}
         run: echo oxlint-packages carried forward its last pass at this commit
       - name: record package-tests ci-push-checks-package-tests-v2 ${{ steps.plan.outputs.check-package-tests-carry }}
@@ -905,7 +905,7 @@ jobs:
 # The record step runs whenever the lint step wrote its state, including when a package is red, so the packages that
 # passed are recorded at this head while the red ones stay selected for the next push. Each shard writes its own part,
 # and the plan reads the record only when every shard's part is present.
-      - name: record oxlint-packages ci-push-checks-oxlint-packages-v5 ${{ steps.oxlint-packages.outputs.record-state }}
+      - name: record oxlint-packages ci-push-checks-oxlint-packages-v6 ${{ steps.oxlint-packages.outputs.record-state }}
         if: ${{ !cancelled() && needs.plan.outputs.check-oxlint-packages-record != 'never' && needs.plan.outputs.check-oxlint-packages-runs == 'true' && steps.oxlint-packages.outputs.record-state != '' }}
         run: echo The Oxlint package check recorded its state at this commit
 # A shard that failed makes the matrix job's conclusion red, which the last job reads for every shard at once.
@@ -946,6 +946,14 @@ jobs:
           PACKAGES: ${{ needs.plan.outputs.check-package-tests-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-package-tests-prepare-runner.ts
+      - name: Install the pinned forbidden-strings scanner for the packages that need it
+# The install runs before the tests for a leg whose packages name the scanner runner need, and its failure ends the leg
+# red with the download's message; the test step's guard below then keeps the tests from running without a scanner.
+        id: scanner-install
+        if: ${{ steps.needs.outputs.scanner == 'yes' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node package/monorepo-task/core-exec/src/forbidden-strings-cli-install.ts
       - name: Install the repository tools the preparation and the tests run
         uses: ./.github/actions/repo-tools-setup
         with:
@@ -959,7 +967,7 @@ jobs:
         run: pants --no-pantsd export-codegen //:prepare.pnpm
       - name: Build, type check and test the packages this push selected
         id: package-tests
-        if: ${{ !cancelled() && needs.plan.outputs.check-package-tests-runs == 'true' }}
+        if: ${{ !cancelled() && needs.plan.outputs.check-package-tests-runs == 'true' && (steps.needs.outputs.scanner != 'yes' || steps.scanner-install.outcome == 'success') }}
         continue-on-error: true
         env:
           PACKAGES: ${{ needs.plan.outputs.check-package-tests-packages }}

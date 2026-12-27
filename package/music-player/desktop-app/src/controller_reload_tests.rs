@@ -21,6 +21,10 @@ use std::sync::{
     Arc,
     Mutex,
 };
+use std::time::{
+    Duration,
+    Instant,
+};
 
 use crate::peakcache::CacheHandle;
 use crate::pump_sound_for_tests::pump_all;
@@ -322,12 +326,14 @@ fn a_playing_file_that_is_replaced_goes_on_at_the_same_place_with_the_new_audio_
         !announced.contains(&Seen::Position(0.0)),
         "the seek bar does not flash to zero"
     );
-    let mut waited = 0;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while rig.controller.pending_peak.is_some() {
         rig.controller.poll_pending_peak();
-        std::thread::sleep(std::time::Duration::from_millis(10));
-        waited += 1;
-        assert!(waited < 500, "the new file's gain should arrive");
+        assert!(
+            Instant::now() < deadline,
+            "the new file's gain should arrive"
+        );
+        std::thread::sleep(Duration::from_millis(10));
     }
     // The degraded test cache never held the new file's gain, so settle the late movement on its target before
     // comparing the played samples as the old fixed-gain test did.
@@ -468,12 +474,14 @@ fn an_unchanged_file_is_not_loaded_again() {
 fn the_peak_and_the_gain_follow_the_new_file() {
     let mut rig = Rig::new("gain", true);
     rig.play_to(0.5);
-    let mut waited = 0;
+    let first_peak_deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while !rig.updates().contains(&Seen::Peak) {
         rig.controller.poll_pending_peak();
-        std::thread::sleep(std::time::Duration::from_millis(20));
-        waited += 1;
-        assert!(waited < 500, "the first file's peak should arrive");
+        assert!(
+            Instant::now() < first_peak_deadline,
+            "the first file's peak should arrive"
+        );
+        std::thread::sleep(Duration::from_millis(20));
     }
     let quiet_gain = rig.controller.audio.target_gain();
     let peaks_before = rig
@@ -484,7 +492,7 @@ fn the_peak_and_the_gain_follow_the_new_file() {
     rig.replace(3, 440.7, 32_700.0);
     rig.controller.reload_current_when_its_file_changed();
     rig.flush();
-    let mut waited_for_new = 0;
+    let new_peak_deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while rig
         .updates()
         .iter()
@@ -493,9 +501,11 @@ fn the_peak_and_the_gain_follow_the_new_file() {
         == peaks_before
     {
         rig.controller.poll_pending_peak();
-        std::thread::sleep(std::time::Duration::from_millis(20));
-        waited_for_new += 1;
-        assert!(waited_for_new < 500, "the new file's peak should arrive");
+        assert!(
+            Instant::now() < new_peak_deadline,
+            "the new file's peak should arrive"
+        );
+        std::thread::sleep(Duration::from_millis(20));
     }
     assert!(
         rig.controller.audio.target_gain() < quiet_gain,

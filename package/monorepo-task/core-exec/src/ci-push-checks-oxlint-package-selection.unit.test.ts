@@ -268,6 +268,41 @@ await describe({
           },
         },),
         it({
+          name: 'selects the root\'s own files when one of them changes and keeps them when they were red',
+          fn: async () => {
+            for (const path of ['.changeset/changelog.ts', 'playwright/serve.ts',]) {
+              expect(selectOxlintPackages({
+                changed: rangeOf({ paths: [path,], },),
+                graph: GRAPH,
+                redPackages: [],
+              },),).toStrictEqual({
+                all: false,
+                packages: ['.',],
+              },);
+            }
+            expect(selectOxlintPackages({
+              changed: rangeOf({ paths: ['doc/decision/example.ts',], },),
+              graph: GRAPH,
+              redPackages: [],
+            },),).toStrictEqual({
+              all: false,
+              packages: [],
+            },);
+            expect(selectOxlintPackages({
+              changed: rangeOf({ paths: ['doc/decision/example.md',], },),
+              graph: GRAPH,
+              redPackages: ['.',],
+              lintable: {
+                linted: new Set<string>(),
+                present: new Set<string>(),
+              },
+            },),).toStrictEqual({
+              all: false,
+              packages: ['.',],
+            },);
+          },
+        },),
+        it({
           name: 'leaves a package whose own lint reads nothing changed alone',
           fn: async () => {
             expect(selectOxlintPackages({
@@ -460,6 +495,27 @@ await describe({
             },);
             expect(notRead.run,).toBe(true,);
             expect(notRead.packages,).toBe(OXLINT_ALL_PACKAGES,);
+          },
+        },),
+        it({
+          name: 'reads a red root mark from the record state and lints the root again',
+          fn: async () => {
+            const decision = await decideOxlintCheck({
+              record: {
+                kind: 'found',
+                commit: RECORDED,
+                state: 'state=1:.',
+              },
+              kind: 'push-main',
+              requestChanged: rangeOf({ paths: [], },),
+              changedPathsFrom: async function changed() {
+                return rangeOf({ paths: ['doc/decision/example.md',], },);
+              },
+              graph: GRAPH,
+            },);
+            expect(decision.run,).toBe(true,);
+            expect(decision.packages,).toBe('.',);
+            expect(decision.record,).toBe('on-success',);
           },
         },),
         it({

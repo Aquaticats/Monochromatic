@@ -9,17 +9,19 @@
 //! export class Network { read({ folders, seconds, sheet }): void }
 //! ```
 
-/// The description of a line and the places of the groups.
+/// The description of a line and the place of its first graph.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type FirstGraph, type Line, type Unit, place } from './a_line.ts';
+/// import { type FirstGraph, FirstPlace, type Line, Part, Shows, type Unit } from './a_line.ts';
 /// ```
 use crate::a_line::{
     FirstGraph,
+    FirstPlace,
     Line,
+    Part,
+    Shows,
     Unit,
-    place,
 };
 /// Where the kernel's files are,
 /// the reader of a small file and the order of names.
@@ -37,11 +39,11 @@ use crate::folders_of_the_kernel::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Reading, type Sheet } from './sheet_of_readings.ts';
+/// import { type Sheet, withoutAnEnd } from './sheet_of_readings.ts';
 /// ```
 use crate::sheet_of_readings::{
-    Reading,
     Sheet,
+    without_an_end,
 };
 /// Counters into speeds.
 ///
@@ -185,17 +187,24 @@ impl Network {
     ) {
         let is_loopback: bool = name == LOOPBACK;
         let title: &str = if is_loopback { "Loopback" } else { name };
+        let part: Part = if is_loopback {
+            Part::Loopback
+        } else {
+            Part::Network
+        };
         let speed = FirstGraph {
             key: format!("network/{name}/speed"),
             title: title.to_string(),
             stacked: false,
-            place: place::NETWORK_SPEED + u32::from(is_loopback),
+            starts_hidden: false,
+            place: FirstPlace::of(part, name, Shows::Speed),
         };
         let errors = FirstGraph {
             key: format!("network/{name}/errors"),
             title: format!("{title} errors"),
             stacked: false,
-            place: place::NETWORK_ERRORS + u32::from(is_loopback),
+            starts_hidden: false,
+            place: FirstPlace::of(part, name, Shows::Errors),
         };
         let about: &str = kind_of(folders, name);
         for (what, label, count, unit, sum, graph) in [
@@ -241,10 +250,8 @@ impl Network {
             ),
         ] {
             let key: String = format!("network/{name}/{what}");
-            let Some(value) = self.counters.per_second(&key, count, seconds) else {
-                continue;
-            };
-            sheet.put(
+            let speed_now: Option<f64> = self.counters.per_second(&key, count, seconds);
+            sheet.put_when_known(
                 Line {
                     key,
                     name: label.to_string(),
@@ -256,10 +263,7 @@ impl Network {
                     is_headline: false,
                     first_graph: graph.clone(),
                 },
-                Reading {
-                    value,
-                    top: None,
-                },
+                speed_now.map(without_an_end),
             );
         }
     }

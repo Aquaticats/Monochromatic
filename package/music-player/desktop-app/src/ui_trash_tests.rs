@@ -45,9 +45,11 @@ use super::{
     Trash,
     ask_to_move,
     ask_to_put_back,
+    close_the_line,
     deliver,
     finish_within,
     replace_trash,
+    wait_for_the_line_to_end,
 };
 /// Imports the window.
 use crate::AppWindow;
@@ -62,13 +64,9 @@ use crate::ui_test_support::{
     RecordingHost,
 };
 
-/// A call from the window that takes less than this did not wait for the trash:
-/// the played trash keeps a call for as long as `PLAYED_PATIENCE` when nobody answers it.
-const AT_ONCE: Duration = Duration::from_secs(2);
-
 /// How long a played call waits for the test's answer before it gives up,
 /// so a test of a window that does wait ends and fails instead of hanging.
-const PLAYED_PATIENCE: Duration = crate::time_limits_for_tests::A_HANG;
+const PLAYED_PATIENCE: Duration = monochromatic_waiting_in_tests::A_HANG;
 
 /// How long a test leaves a request that must stay in line the chance to start:
 /// a thread starts in well under a millisecond on an idle machine.
@@ -200,13 +198,10 @@ fn moved_message() -> (String, String) {
 }
 
 /// Chooses Move to trash on the first row,
-/// through the function the menu and the Delete key call,
-/// and says how long the window thread was held.
-fn choose_move_on_the_first_row(app: &AppWindow) -> Duration {
+/// through the function the menu and the Delete key call.
+fn choose_move_on_the_first_row(app: &AppWindow) {
     crate::ui_screen::write_screen().aim_menu(Some(0));
-    let asked = Instant::now();
     crate::ui_menu::run_action(app, &RecordingHost::default(), TrackMenuAction::MoveToTrash);
-    return asked.elapsed();
 }
 
 /// Waits until the played trash has written `count` lines.
@@ -252,18 +247,16 @@ fn deliver_until_shown(
 fn the_window_answers_while_a_late_trash_moves_a_file() {
     let rendered = Rendered::new(1000, 700);
     let (trash, answer) = play_a_trash();
-    let held = choose_move_on_the_first_row(&rendered.app);
-    assert!(held < AT_ONCE, "the window thread was held {held:?}");
+    choose_move_on_the_first_row(&rendered.app);
     wait_for_calls(&trash, 1);
-    let drawn = Instant::now();
+    assert_eq!(
+        trash.calls(),
+        ["move 01 Waterloo.mp3 starts"],
+        "the window thread returned while the trash still held the move"
+    );
     let before = rendered.frame();
     crate::ui_overlays::show_notice(&rendered.app, "Still here");
     let after = rendered.frame();
-    assert!(
-        drawn.elapsed() < AT_ONCE,
-        "two frames took {:?}",
-        drawn.elapsed()
-    );
     assert!(
         before.differing_box(&after).is_some(),
         "the window draws what happens meanwhile"
@@ -289,24 +282,21 @@ fn the_window_answers_while_a_late_trash_moves_a_file() {
 fn a_trash_that_never_answers_holds_neither_the_window_nor_the_end() {
     let rendered = Rendered::new(1000, 700);
     let (trash, _answer) = play_a_trash();
-    let held = choose_move_on_the_first_row(&rendered.app);
-    assert!(held < AT_ONCE, "the window thread was held {held:?}");
+    choose_move_on_the_first_row(&rendered.app);
     wait_for_calls(&trash, 1);
-    let drawn = Instant::now();
-    rendered.frame();
-    assert!(
-        drawn.elapsed() < AT_ONCE,
-        "a frame took {:?}",
-        drawn.elapsed()
+    assert_eq!(
+        trash.calls(),
+        ["move 01 Waterloo.mp3 starts"],
+        "the window thread returned while the trash still held the move"
     );
+    rendered.frame();
     deliver(&rendered.app);
     assert_eq!(messages(&rendered.app), []);
-    let ending = Instant::now();
     assert!(!finish_within(QUIT_WAIT), "the trash is still at work");
-    assert!(
-        ending.elapsed() < AT_ONCE,
-        "the end was held {:?}",
-        ending.elapsed()
+    assert_eq!(
+        trash.calls(),
+        ["move 01 Waterloo.mp3 starts"],
+        "the end returned while the trash still held the move"
     );
 }
 
@@ -316,11 +306,24 @@ fn the_end_waits_for_a_move_that_answers_late() {
     let (trash, answer) = play_a_trash();
     choose_move_on_the_first_row(&rendered.app);
     wait_for_calls(&trash, 1);
+    assert_eq!(
+        trash.calls(),
+        ["move 01 Waterloo.mp3 starts"],
+        "the move is still under way when the end begins"
+    );
+    let ended = close_the_line();
+    let (go_tx, go_rx) = std::sync::mpsc::channel::<()>();
     let late = std::thread::spawn(move || {
-        std::thread::sleep(QUIT_WAIT / 5);
+        go_rx.recv().expect("the end started waiting");
         answer.send(Played::Works).expect("the trash waits");
     });
-    assert!(finish_within(QUIT_WAIT), "the move was finished");
+    go_tx
+        .send(())
+        .expect("the answering thread waits for the end");
+    assert!(
+        wait_for_the_line_to_end(ended, monochromatic_waiting_in_tests::A_HANG),
+        "the move was finished"
+    );
     assert_eq!(
         trash.calls(),
         ["move 01 Waterloo.mp3 starts", "move 01 Waterloo.mp3 ends"]
@@ -334,12 +337,11 @@ fn an_undo_never_overtakes_a_move_asked_before_it() {
     let (trash, answer) = play_a_trash();
     ask_to_move(&rendered.app, LIBRARY[0], &row_path(0));
     wait_for_calls(&trash, 1);
-    let asked = Instant::now();
     ask_to_put_back(&rendered.app, &row_path(1));
-    assert!(
-        asked.elapsed() < AT_ONCE,
-        "asking for Undo was held {:?}",
-        asked.elapsed()
+    assert_eq!(
+        trash.calls(),
+        ["move 01 Waterloo.mp3 starts"],
+        "asking for Undo returned while the move still held the trash"
     );
     // A way back that did not wait in line would have started long before this time is over.
     std::thread::sleep(OVERTAKING_TIME);
@@ -413,14 +415,17 @@ fn undo_returns_at_once_and_says_why_it_failed_when_the_answer_comes() {
         .row_data(0)
         .expect("the message")
         .id;
-    let pressed = Instant::now();
     crate::ui_overlays::run_feedback_action(&rendered.app, id.as_str());
-    assert!(
-        pressed.elapsed() < AT_ONCE,
-        "Undo held the window thread {:?}",
-        pressed.elapsed()
-    );
     wait_for_calls(&trash, 3);
+    assert_eq!(
+        trash.calls(),
+        [
+            "move 01 Waterloo.mp3 starts",
+            "move 01 Waterloo.mp3 ends",
+            "put back 01 Waterloo.mp3 starts"
+        ],
+        "Undo returned while the way back still held the trash"
+    );
     rendered.frame();
     deliver(&rendered.app);
     assert_eq!(messages(&rendered.app), []);

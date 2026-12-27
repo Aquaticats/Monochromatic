@@ -11,6 +11,8 @@
 /// In TS you'd write (pseudocode):
 /// import * from './controller_new_folder_tests';
 use super::*;
+/// Import the hang limit a wait for another thread gives up after.
+use monochromatic_waiting_in_tests::A_HANG;
 /// Import the handle that watches a shared value without keeping it.
 /// What:
 ///     `Weak` points at what an `Arc` holds and does not count as a holder.
@@ -32,6 +34,11 @@ use std::sync::Weak;
 use std::sync::atomic::{
     AtomicBool,
     Ordering,
+};
+/// Import the lock and the bell the worker waits at while it frees what it held.
+use std::sync::{
+    Condvar,
+    Mutex,
 };
 
 /// What:
@@ -237,7 +244,7 @@ fn start_again_watched(
 /// ```
 fn worker_ended(worker: &Weak<DesktopTestHooks>) {
     // Its last write is forced to a real disk, so only a hang ends the wait.
-    let deadline = Instant::now() + HANG_LIMIT;
+    let deadline = Instant::now() + A_HANG;
     while worker.strong_count() > 0 {
         assert!(Instant::now() < deadline, "the folder's worker did not end");
         std::thread::sleep(Duration::from_millis(1));
@@ -451,20 +458,62 @@ fn a_new_folder_left_before_its_cache_keeps_the_place_and_gets_its_mark_at_the_n
     }
 }
 
-/// Takes five seconds to free,
-/// as a library of a million tracks takes its time.
-struct SlowToFree;
+/// Frees only when the test lets it go,
+/// or past the hang limit,
+/// as freeing a library of a million tracks takes its time.
+struct SlowToFree {
+    /// Set once freeing is done.
+    freed: Arc<AtomicBool>,
+    /// Holds the freeing until the test lets it go.
+    gate: Arc<FreeingGate>,
+}
+
+/// Holds the worker inside freeing what it held until the test lets it go.
+#[derive(Default)]
+struct FreeingGate {
+    /// Whether the gate is open.
+    open: Mutex<bool>,
+    /// Rung when it opens.
+    changed: Condvar,
+}
+
+impl FreeingGate {
+    /// Wait until the test opens the gate,
+    /// for at most `limit`.
+    fn wait_at_most(
+        &self,
+        limit: Duration,
+    ) {
+        let open = self.open.lock().expect("the freeing gate");
+        let _waited = self
+            .changed
+            .wait_timeout_while(open, limit, |still_shut| return !*still_shut)
+            .expect("the freeing gate");
+    }
+
+    /// Let the waiting worker free what it held.
+    fn release(&self) {
+        *self.open.lock().expect("the freeing gate") = true;
+        self.changed.notify_all();
+    }
+}
 
 impl Drop for SlowToFree {
     fn drop(&mut self) {
-        std::thread::sleep(Duration::from_secs(5));
+        self.gate.wait_at_most(A_HANG);
+        self.freed.store(true, Ordering::Release);
     }
 }
 
 #[test]
 fn a_close_does_not_wait_for_the_worker_to_free_what_it_held() {
     let mut rig = Rig::new("quit-slow-to-free");
-    let held = SlowToFree;
+    let freed: Arc<AtomicBool> = Arc::default();
+    let gate: Arc<FreeingGate> = Arc::default();
+    let held = SlowToFree {
+        freed: Arc::clone(&freed),
+        gate: Arc::clone(&gate),
+    };
     rig.controller.music_folder_test_hooks = Some(hooks(move |_question| {
         let _held = &held;
     }));
@@ -479,10 +528,14 @@ fn a_close_does_not_wait_for_the_worker_to_free_what_it_held() {
         .library
         .take()
         .expect("the folder is open");
-    let began = Instant::now();
-    library.close_within(PROMPT);
-    let took: Duration = began.elapsed();
-    assert!(took < Duration::from_secs(4), "the close took {took:?}");
+    // The gate lets the worker go at A_HANG, so a close that does wait for it
+    // ends only after the worker has freed what it held.
+    library.close_within(A_HANG * 2);
+    assert!(
+        !freed.load(Ordering::Acquire),
+        "the close waited for the worker to free what it held"
+    );
+    gate.release();
 }
 
 #[test]

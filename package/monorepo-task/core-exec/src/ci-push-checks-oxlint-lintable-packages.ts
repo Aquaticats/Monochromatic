@@ -6,6 +6,7 @@
 
 import { orderedFoldersOf, } from './ci-push-checks-per-package-selection.ts';
 import { OXLINT_ALL_PACKAGES, } from './ci-push-checks-oxlint-record-state.ts';
+import { OXLINT_ROOT_FOLDER, } from './ci-push-checks-oxlint-root-files.ts';
 import type { SampleProfile, } from './ci-push-checks-package-tests-sample.ts';
 
 //region The folders and kept red packages
@@ -49,8 +50,9 @@ export function keptRedPackagesOf({
 },): readonly string[] {
   if (lintable === undefined) return redPackages;
   return redPackages.filter(function isHeld(folder: string,): boolean {
-    return lintable.present
-      .has(folder,);
+    return (folder === OXLINT_ROOT_FOLDER)
+      || lintable.present
+        .has(folder,);
   },);
 }
 

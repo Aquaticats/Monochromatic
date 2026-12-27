@@ -45,6 +45,8 @@ use std::time::{
     Instant,
 };
 
+use monochromatic_waiting_in_tests::hold_to_the_limit;
+
 /// The weight of one sample for a point,
 /// before scaling,
 /// with the sine and the root of the standard library.
@@ -163,8 +165,9 @@ fn many_places_at_once_are_faster_than_the_plain_way_and_read_the_same() {
     }
     println!("at once {best_at_once:?}, the plain way {best_plain:?}");
     // Measured on 2026-12-25: a fifth of the plain way's time without much optimization, a tenth with it.
-    assert!(
-        best_at_once * 2 < best_plain,
-        "at once took {best_at_once:?}, the plain way {best_plain:?}"
+    hold_to_the_limit(
+        best_at_once,
+        best_plain / 2,
+        "the filter on many places at once against the plain way",
     );
 }

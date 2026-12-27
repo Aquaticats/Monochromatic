@@ -19,14 +19,35 @@ import { AwsCallError, } from './failure.ts';
 export const AWS_API_URL_ENV: string = 'MVM_AWS_API_URL';
 
 /**
- API host prefix of each direct service.
+ API host prefix of each direct service, or its whole global host for IAM and
+ STS.
+
+ Amazon's IAM User Guide, "Calling the IAM API using HTTP query requests",
+ lists one global endpoint for each: `https://iam.amazonaws.com` and
+ `https://sts.amazonaws.com` (page
+ `https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-query-requests.html`,
+ read 2026-12-26). The IAM control plane stands in `us-east-1` (same guide,
+ "Creating a VPC endpoint for IAM"); botocore's installed endpoint rules
+ (`iam/2010-05-08/endpoint-rule-set-1.json` and
+ `sts/2011-06-15/endpoint-rule-set-1.json`) sign both global endpoints with
+ `signingRegion: us-east-1`, which is the region mvm asks them in.
  */
 const SERVICE_HOSTS: Readonly<Record<AwsDirectService, string>> = {
   ec2: 'ec2',
+  iam: 'iam.amazonaws.com',
   pricing: 'api.pricing',
   scheduler: 'scheduler',
   servicequotas: 'servicequotas',
+  sts: 'sts.amazonaws.com',
 };
+
+/**
+ Amazon services whose host is the same in every region.
+ */
+const GLOBAL_SERVICES: ReadonlySet<AwsDirectService> = new Set([
+  'iam',
+  'sts',
+],);
 
 //endregion Constants
 
@@ -111,7 +132,13 @@ export function urlOf({
     }
     return `${trimmed}/${service}/${region}${path === '/' ? '' : path}${((query === undefined) || (query === '')) ? '' : `?${query}`}`;
   }
-  return `https://${SERVICE_HOSTS[service]}.${region}.amazonaws.com${suffix === '/' ? '/' : suffix}`;
+  /**
+   Host the service answers at: global for IAM and STS, regional for the rest.
+   */
+  const host = GLOBAL_SERVICES.has(service,)
+    ? SERVICE_HOSTS[service]
+    : `${SERVICE_HOSTS[service]}.${region}.amazonaws.com`;
+  return `https://${host}${suffix === '/' ? '/' : suffix}`;
 }
 
 /**

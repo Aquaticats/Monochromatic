@@ -347,7 +347,8 @@ fn move_without_the_portal(
     if !folder_takes_changes(path) {
         return Err(MoveFailure::NotAllowed);
     }
-    // What:     `or_else` runs the closure (`||` with no arguments) only when the first answer is "none".
+    // What:     `match` takes the path only when the document portal named one; otherwise it asks where the file
+    //           really is.
     // Why:      A file the document portal serves says where it really is; any other has the path it has here, or
     //           none that a note could record.
     //
@@ -355,8 +356,10 @@ fn move_without_the_portal(
     // ```ts
     // const host = hostPath(path) ?? pathOutside(path, sandboxRoot);
     // ```
-    let found = flatpak_home_trash::host_path(path)
-        .or_else(|| return flatpak_home_trash::path_outside(path, &surroundings.sandbox_root));
+    let found = match flatpak_home_trash::host_path(path) {
+        Some(named) => Some(named),
+        None => flatpak_home_trash::path_outside(path, &surroundings.sandbox_root),
+    };
     let Some(host) = found else {
         return Err(MoveFailure::Other(refusal));
     };

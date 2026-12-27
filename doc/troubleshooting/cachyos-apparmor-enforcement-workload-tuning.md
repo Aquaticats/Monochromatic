@@ -5632,7 +5632,7 @@ The temporary entry in `/etc/apparmor.d/local/git` was the following.
 This allowed listing only the directory.
 It added no file read or write.
 The repeated dry run under enforcement added no event for the path.
-The [builder documentation](../../package/vm-builder/cli/README.md) identifies the old location.
+The [builder documentation](../../package-paused/vm-builder/cli/README.md) identifies the old location.
 The live mount was the home dataset,
 the directory contained no entry,
 and the cache already held the image and both records.
@@ -7492,8 +7492,7 @@ The tests and the search are in [the security-key record](apparmor-stops-helium-
 
 ## `git` may use Homebrew's folder and `/var/tmp`, loaded 2026-12-26T05:33:15-05:00
 
-Homebrew's installer ended with "Permission denied" when `git init` made
-`/home/linuxbrew/.linuxbrew/Homebrew/.git`,
+Homebrew's installer ended with "Permission denied" when `git init` made `/home/linuxbrew/.linuxbrew/Homebrew/.git`,
 in a folder the account owned.
 The audit log was not read;
 the same installer passed after these lines were appended and the profile reloaded,
@@ -7554,3 +7553,38 @@ owner @{HOME}/.local/share/mvm/{utm,hyper-v,windows-sandbox}/** rw,
 
 Diagnosis:
 [the record of the two profiles](apparmor-ssh-refuses-mvms-host-connection-log-and-utm-keys.md).
+
+## The Git wrapper's root helper may mount origin snapshots, loaded 2026-12-26T19:44:09-05:00
+
+Since `0.6.1-alpha.148` the root helper of `git-policy-cli` mounts a frozen copy of the main checkout for every new worktree.
+The profile `zed` refused it the folder for that 36 times,
+and every new worktree became a plain checkout.
+The owner chose "Add the rules now (Recommended)" in the question tool on 2026-12-26,
+under the "Always widen apparmor."
+of 2026-11-25:
+
+```text
+# /etc/apparmor.d/local/zed (repository copy: package/git-policy/cli/doc/apparmor-zed-local-rules)
+@{run}/git-worktree-clone-mount-sweeps/origin-snapshots/{,**} rwlk,
+@{run}/git-worktree-origin-snapshot-mount-results/{,**} rwlk,
+mount -> @{run}/git-worktree-clone-mount-sweeps/origin-snapshots/**,
+umount @{run}/git-worktree-clone-mount-sweeps/origin-snapshots/**,
+capability chown,
+capability fowner,
+capability fsetid,
+```
+
+- **What it opens:**
+  the helper,
+  which already runs as root,
+  may write in both folders,
+  mount and unmount below the first,
+  and set owner and mode of files.
+- **What was seen after it:**
+  the next `git worktree add` was a ZFS clone again,
+  and the audit log held no new refusal of the profile.
+- **To undo it:**
+  put back `/etc/apparmor.d/local/zed.before-the-origin-snapshots-2026-12-26` and reload the profile.
+
+Diagnosis:
+[the record of the plain checkouts](git-worktree-add-makes-a-plain-checkout-because-apparmor-stops-the-root-helper.md).

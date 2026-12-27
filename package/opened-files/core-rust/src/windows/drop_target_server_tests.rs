@@ -23,21 +23,17 @@ use std::sync::mpsc;
 /// import { spawn } from 'node:worker_threads';
 /// ```
 use std::thread;
-/// Imports the clock and durations.
+/// Imports durations.
 /// What:
-///     `Duration` is a length of time;
-///     `Instant` is a monotonic time point.
+///     `Duration` is a length of time.
 /// Why:
-///     The test measures that the timeout returns promptly.
+///     The test shares the crate's hang limit for waits that have to come.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Duration = number; type Instant = number;
+/// type Duration = number;
 /// ```
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Duration;
 
 /// Imports the readiness wait under test.
 /// What:
@@ -50,6 +46,17 @@ use std::time::{
 /// import { waitForRegistration } from './drop_target_server';
 /// ```
 use super::wait_for_registration;
+/// Imports the crate's hang limit.
+/// What:
+///     `A_HANG` is how long a test waits for something that has to come.
+/// Why:
+///     The test shares the crate's limit for waits that have to come.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { A_HANG } from 'monochromatic_waiting_in_tests';
+/// ```
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// What:
 ///     `a_thread_that_does_not_answer_does_not_hold_the_start` checks that a silent thread
@@ -120,37 +127,20 @@ fn a_thread_that_does_not_answer_does_not_hold_the_start() {
         // ```
         let _ = finished_sender.send(());
     });
-    // What:     `started` marks the start of the bounded wait.
-    // Why:      The test measures that the timeout returns without waiting for release.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const started = performance.now();
-    // ```
-    let started = Instant::now();
     // What:     `outcome` is the readiness wait's answer.
-    // Why:      It must be an error because the thread did not answer within the bound.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const outcome = waitForRegistration(readyReceiver, join, 20);
-    // ```
-    let outcome = wait_for_registration(ready_receiver, join, Duration::from_millis(20));
-    // What:     `elapsed` is how long that wait took.
-    // Why:      A join would wait until the release signal, which the test sends later.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const elapsed = started.elapsed();
-    // ```
-    let elapsed = started.elapsed();
+    // Why:      It must be an error because the thread did not answer within the bound;
+    //           a join would never return while the release is unsent, so the wait is bounded too.
+    let (done_sender, done_receiver) = mpsc::channel();
+    let _detached = thread::spawn(move || {
+        let outcome = wait_for_registration(ready_receiver, join, Duration::from_millis(20));
+        let _ignored = done_sender.send(outcome);
+    });
+    let outcome = done_receiver
+        .recv_timeout(A_HANG)
+        .expect("the readiness wait returns without joining the silent thread");
     assert!(
         outcome.is_err(),
         "a silent thread must make the readiness wait fail"
-    );
-    assert!(
-        elapsed < Duration::from_secs(5),
-        "the readiness wait must not join the silent thread"
     );
     // What:     `already_finished` checks the thread has not ended yet.
     // Why:      It is still blocked on the release signal, so a join would have hung.
@@ -179,6 +169,6 @@ fn a_thread_that_does_not_answer_does_not_hold_the_start() {
     // ```ts
     // finishedReceiver.receiveWithin(1s);
     // ```
-    let finished = finished_receiver.recv_timeout(Duration::from_secs(1));
+    let finished = finished_receiver.recv_timeout(A_HANG);
     finished.expect("the late thread ends after the readiness wait left it");
 }

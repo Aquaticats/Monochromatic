@@ -4,13 +4,11 @@
 //! any other job server gets all three as they are.
 
 use std::path::PathBuf;
+use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 use std::time::Instant;
 
-use crate::linux::dbus_step_bound::{
-    DBUS_STEP_BOUND,
-    METHOD_TIMEOUT,
-};
+use crate::linux::dbus_step_bound::DBUS_STEP_BOUND;
 use crate::linux::private_bus::PrivateBus;
 use crate::linux::progress::ProgressNotification;
 use crate::linux::progress_messages::JOB_ERROR_USER;
@@ -25,6 +23,7 @@ use crate::what_every_system_shares::progress_view::{
     ProgressLook,
     ProgressView,
 };
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// A title with the characters markup gives a meaning.
 const TITLE_WITH: &str = "R&D: <file> is > 1 GiB";
@@ -77,7 +76,7 @@ fn indicator(
     bus: &PrivateBus,
     title: &str,
 ) -> ProgressNotification {
-    let client = bus.connect(METHOD_TIMEOUT).expect("the client connects");
+    let client = bus.connect(A_HANG).expect("the client connects");
     let look = ProgressLook {
         identity: AppIdentity {
             bundle_identifier: "org.example.app".to_string(),
@@ -113,7 +112,7 @@ fn view(
 fn read_texts(handed: &mpsc::Receiver<Handed>) -> Texts {
     let next = || {
         return handed
-            .recv_timeout(METHOD_TIMEOUT)
+            .recv_timeout(A_HANG)
             .expect("the job view is handed a message");
     };
     let Handed::Requested {
@@ -177,7 +176,7 @@ fn job_of(
 ) -> Texts {
     let bus = PrivateBus::start();
     // The stand-in lasts as long as its connection is kept.
-    let (_server, handed) = serve_jobs(&bus, says);
+    let (_server, handed, _asked) = serve_jobs(&bus, says);
     return run_a_job(&bus, &handed, title, count, reason);
 }
 
@@ -186,11 +185,11 @@ fn job_of(
 #[test]
 fn a_job_names_the_app_in_its_hints_and_no_desktop_entry() {
     let bus = PrivateBus::start();
-    let (_server, handed) = serve_jobs(&bus, SaysItIs::Plasma);
+    let (_server, handed, _asked) = serve_jobs(&bus, SaysItIs::Plasma);
     let mut shown = indicator(&bus, TITLE_WITHOUT);
     shown.open(&view(10, COUNT_WITHOUT)).expect("opened");
     let first = handed
-        .recv_timeout(METHOD_TIMEOUT)
+        .recv_timeout(A_HANG)
         .expect("the job view is requested");
     let Handed::Requested {
         desktop_entry,
@@ -247,7 +246,7 @@ fn plasmas_job_view_gets_why_a_job_failed_without_markup_characters_as_it_is() {
 fn a_job_server_that_says_it_is_another_program_gets_every_text_as_it_is() {
     let bus = PrivateBus::start();
     let (_notifications, _calls, _arrivals) = bus.serve_as_plasma(PathBuf::from("unused"));
-    let (_server, handed) = serve_jobs(&bus, SaysItIs::AnotherProgram);
+    let (_server, handed, _asked) = serve_jobs(&bus, SaysItIs::AnotherProgram);
     let job = run_a_job(&bus, &handed, TITLE_WITH, COUNT_WITH, REASON_WITH);
     assert_eq!(job, texts(TITLE_WITH, COUNT_WITH, REASON_WITH));
 }
@@ -263,24 +262,25 @@ fn a_job_server_that_serves_no_object_to_ask_gets_every_text_as_it_is() {
 #[test]
 fn a_job_server_that_never_says_who_it_is_gets_every_text_as_it_is_after_one_step() {
     let bus = PrivateBus::start();
-    let (_server, handed) = serve_jobs(&bus, SaysItIs::Nothing);
+    let (_server, handed, asked) = serve_jobs(&bus, SaysItIs::Nothing);
     let mut shown = indicator(&bus, TITLE_WITH);
     let opening = Instant::now();
     shown.open(&view(10, COUNT_WITH)).expect("opened");
     let waited = opening.elapsed();
-    assert!(
-        waited >= DBUS_STEP_BOUND && waited < DBUS_STEP_BOUND * 2,
-        "the opening took {waited:?}"
+    assert!(waited >= DBUS_STEP_BOUND, "the opening took {waited:?}");
+    assert_eq!(
+        asked.load(Ordering::SeqCst),
+        1,
+        "the opening asks the job server who it is once"
     );
-    let afterwards = Instant::now();
     shown.update(&view(20, COUNT_WITH)).expect("updated");
     shown
         .close(&ProgressEnd::Failed(REASON_WITH.to_string()))
         .expect("closed");
-    let spent = afterwards.elapsed();
-    assert!(
-        spent < DBUS_STEP_BOUND,
-        "the rest of the job took {spent:?}"
+    assert_eq!(
+        asked.load(Ordering::SeqCst),
+        1,
+        "no step after the opening asks who the job server is"
     );
     assert_eq!(
         read_texts(&handed),

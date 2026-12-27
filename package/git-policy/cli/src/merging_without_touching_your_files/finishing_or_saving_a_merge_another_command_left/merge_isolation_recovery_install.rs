@@ -16,6 +16,7 @@
 //! const installed = await installEntries({ place, root, changes, judgements, stderr });
 //! ```
 
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::wait_line_before_a_service_write;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_changes::{
     Change,
@@ -140,6 +141,13 @@ pub async fn install_entries_awaiting<W: std::io::Write + ?Sized>(
     transaction_id: &str,
     out: &mut W,
 ) -> Result<Installed, MergeRefusal> {
+    if let Some(line) = wait_line_before_a_service_write(root) {
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log(line.as_str());
+        return Err(MergeRefusal {
+            error: RecoveryError(line),
+            began: installed_before,
+        });
+    }
     // Whether the index may be written now, and why not: `merge_isolation_recovery_index_lock.rs`.
     if !crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_index_lock::may_write(
         place.git_dir.as_path(),

@@ -1,5 +1,82 @@
 # Local music player: full project handoff
 
+## File details dialog variants review (2026-12-26T19:26:48-05:00)
+
+The owner asked for real Slint renderings of proposed File details dialog versions
+and for a separate report of what each new row would cost in both apps.
+The coordinating session read the first page and asked for a sixth version F,
+F as the recommendation,
+correct 200 percent scroll facts,
+a picture viewer,
+a shorter top,
+and edge cases for F.
+The [review](questions/file-details-shows-more.html) at `e26d98de1c5` holds the six built versions.
+Version A uses the production dialog;
+versions B to F were drawn from definitions that are in the history of the branch only
+(`file_details_variants_preview.slint` at `e26d98de1c5`).
+The 34 pictures sit under `questions/render/file-details-shows-more/`.
+Each version appears in light and dark,
+at 1280 by 800 and at the 443 by 994 folded outer screen,
+and once at 200 percent dialog text.
+F also shows no tags,
+a very long folder path,
+an unreadable header and an unmeasured file.
+The earlier E edge-case pictures were removed.
+At 200 percent dialog text,
+A,
+B,
+C,
+D and F fit their rows without scrolling;
+E's content is taller than the body,
+so its middle scrolls with the header and Close staying in view.
+A click or Enter on a picture opens it over the page,
+and a click or Escape closes it.
+
+Claude built and checked the page.
+The recommendation and ranking are Written by Claude.
+The page ranks F > E > D > C > B > A and asks which version
+and whether Modified stays.
+The owner answered on 2026-12-26:
+"Everything and the kitchen sink,
+just order smartly."
+So none of the six is built as it stands:
+[D188](decisions.md) says what is.
+
+Claude also measured the row costs without changing app code.
+Desktop's existing header probe in `src/duration_probe.rs` can carry codec,
+bit depth and the metadata log without another file open.
+Bit depth is missing for MP3,
+AAC,
+Vorbis,
+Opus and ALAC in MP4;
+bit rate is not a Symphonia field,
+so average bit rate comes from the already-read file size and duration.
+Playback level comes from the cached true-peak decision,
+Modified from the metadata call that already reads file size,
+and tags from the same probe's metadata log.
+Desktop tags are missing in untagged files,
+in WAV files that use ID3 or BWF chunks instead of RIFF INFO,
+in AIFF files without an ID3 chunk for most fields,
+and in MP4 files without an iTunes tag list.
+Android's `readTrackFileInfo` uses one MediaExtractor pass for format,
+duration,
+sample rate and channels,
+and can read bit rate from that same pass or derive it from size and duration.
+Bit depth,
+tags,
+year and track number need a MediaMetadataRetriever pass,
+which already opens for the artist tag,
+or MediaStore columns for library rows.
+Modified is already held for library rows and fingerprints,
+and reads as unknown when the provider omits it.
+Android playback level derives from the measured peak under the same ceiling
+and is unknown until measurement.
+
+Claude checked the page in `agent-browser` in light and dark modes:
+all 34 pictures loaded with no console errors,
+every picture opened and closed by mouse and by keyboard,
+and the answer form filled its local reply text.
+
 ## Two lines and even slash spacing (2026-12-18T16:07:13-05:00)
 
 The owner said "Allow max 2 lines everywhere.

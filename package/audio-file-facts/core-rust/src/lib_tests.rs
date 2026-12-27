@@ -1,0 +1,290 @@
+//! Tests of the package over made-up tag lists and the shared words.
+
+/// Import everything public under test.
+use super::*;
+/// Import the chapter record type.
+use crate::chapter_facts::ChapterFacts;
+/// Import the facts finalizer.
+use crate::ordering::finalize_facts;
+/// Import the picture record type.
+use crate::picture_facts::PictureFacts;
+/// Import the tag record type.
+use crate::tags::TagRecord;
+/// Import the raw value writer under test.
+use crate::words::raw_value_text;
+/// Import the codec id under test.
+use symphonia::core::codecs::audio::well_known::CODEC_ID_OPUS;
+/// Import the codec id type.
+use symphonia::core::meta::RawValue;
+/// Import the standard tag type.
+use symphonia::core::meta::StandardTag;
+
+#[path = "detail_tests.rs"]
+mod detail_tests;
+#[path = "more_tests.rs"]
+mod more_tests;
+
+/// A known-by-the-app value set with a size,
+/// dates,
+/// duration and finished level words.
+fn app() -> KnownByTheApp {
+    return KnownByTheApp {
+        size_bytes: Some(1_000_000),
+        modified: Some("2020-01-02 03:04".to_string()),
+        created: Some("2020-01-01 00:00".to_string()),
+        duration_secs: Some(100.0),
+        true_peak: "-1.0 dBTP".to_string(),
+        playback_level: "-2.0 dB".to_string(),
+    };
+}
+
+/// An empty facts value with nothing known from the file.
+fn empty_facts() -> AudioFileFacts {
+    return AudioFileFacts::default();
+}
+
+/// One tag record with its file key and optional standard meaning.
+fn record(
+    raw_key: &str,
+    raw_text: &str,
+    standard: Option<StandardTag>,
+) -> TagRecord {
+    return TagRecord {
+        raw_key: raw_key.to_string(),
+        raw_text: raw_text.to_string(),
+        standard,
+        from_id3v1: false,
+    };
+}
+
+/// Finds one row among all groups by its heading and label.
+fn find_row<'a>(
+    groups: &'a [FactGroup],
+    heading: &str,
+    label: &str,
+) -> Option<&'a FactRow> {
+    for group in groups.iter() {
+        if group.heading == heading {
+            for row in group.rows.iter() {
+                if row.label == label {
+                    return Some(row);
+                }
+            }
+        }
+    }
+    return None;
+}
+
+/// A broken file reads as None and still gives Sound and File groups with Unknown rows.
+#[test]
+fn a_broken_file_gives_unknown_sound_and_file_rows() {
+    let source = Box::new(std::io::Cursor::new(b"not a sound file".to_vec()));
+    let facts = read_facts(source, Some("flac"));
+    assert!(facts.is_none());
+    let app = KnownByTheApp {
+        size_bytes: None,
+        modified: None,
+        created: None,
+        duration_secs: None,
+        true_peak: "Not measured yet".to_string(),
+        playback_level: "Not measured yet".to_string(),
+    };
+    let groups = ordered_groups(facts.as_ref(), &app);
+    assert_eq!(groups.len(), 2);
+    assert_eq!(groups[0].heading, "Sound");
+    assert_eq!(groups[1].heading, "File");
+    assert_eq!(groups[0].rows[0].value, "Unknown");
+    assert_eq!(groups[0].rows[6].value, "Not measured yet");
+}
+
+/// Equal values from two tag kinds stand once and differing values share one row.
+#[test]
+fn duplicate_and_multiple_values_merge() {
+    let mut facts = empty_facts();
+    facts.format_name = "MP3".to_string();
+    facts.tag_records.push(record(
+        "TIT2",
+        "Same",
+        Some(StandardTag::TrackTitle("Same".to_string().into())),
+    ));
+    facts.tag_records.push(record(
+        "TITLE",
+        "Same",
+        Some(StandardTag::TrackTitle("Same".to_string().into())),
+    ));
+    facts.tag_records.push(record(
+        "TPE1",
+        "One",
+        Some(StandardTag::Artist("One".to_string().into())),
+    ));
+    facts.tag_records.push(record(
+        "ARTIST",
+        "Two",
+        Some(StandardTag::Artist("Two".to_string().into())),
+    ));
+    finalize_facts(&mut facts);
+    let groups = ordered_groups(Some(&facts), &app());
+    assert_eq!(find_row(&groups, "", "Title").map(row_text), Some("Same"));
+    assert_eq!(
+        find_row(&groups, "", "Artist").map(row_text),
+        Some("One; Two")
+    );
+}
+
+/// Dates pick the most exact value and original dates and names go to Release.
+#[test]
+fn dates_and_original_values() {
+    let mut facts = empty_facts();
+    facts.format_name = "FLAC".to_string();
+    facts
+        .tag_records
+        .push(record("", "2020", Some(StandardTag::ReleaseYear(2020))));
+    facts
+        .tag_records
+        .push(record("", "2020", Some(StandardTag::ReleaseYear(2020))));
+    facts.tag_records.push(record(
+        "",
+        "2019-02-03",
+        Some(StandardTag::RecordingDate("2019-02-03".to_string().into())),
+    ));
+    facts.tag_records.push(record(
+        "",
+        "2020-05-01",
+        Some(StandardTag::ReleaseDate("2020-05-01".to_string().into())),
+    ));
+    facts.tag_records.push(record(
+        "",
+        "1998",
+        Some(StandardTag::OriginalReleaseYear(1998)),
+    ));
+    facts.tag_records.push(record(
+        "",
+        "1997-06-07",
+        Some(StandardTag::OriginalRecordingDate(
+            "1997-06-07".to_string().into(),
+        )),
+    ));
+    facts.tag_records.push(record(
+        "",
+        "Orig Artist",
+        Some(StandardTag::OriginalArtist(
+            "Orig Artist".to_string().into(),
+        )),
+    ));
+    facts.tag_records.push(record(
+        "",
+        "Orig Album",
+        Some(StandardTag::OriginalAlbum("Orig Album".to_string().into())),
+    ));
+    facts.tag_records.push(record(
+        "",
+        "Adagio",
+        Some(StandardTag::MovementName("Adagio".to_string().into())),
+    ));
+    facts
+        .tag_records
+        .push(record("", "2", Some(StandardTag::MovementNumber(2))));
+    facts
+        .tag_records
+        .push(record("", "4", Some(StandardTag::MovementTotal(4))));
+    finalize_facts(&mut facts);
+    let groups = ordered_groups(Some(&facts), &app());
+    assert_eq!(
+        find_row(&groups, "", "Date").map(row_text),
+        Some("2020-05-01")
+    );
+    assert_eq!(
+        find_row(&groups, "Release", "Original date").map(row_text),
+        Some("1997-06-07")
+    );
+    assert_eq!(
+        find_row(&groups, "Release", "Original artist").map(row_text),
+        Some("Orig Artist")
+    );
+    assert_eq!(
+        find_row(&groups, "Release", "Movement").map(row_text),
+        Some("Adagio; 2 of 4")
+    );
+}
+
+/// Sound rows use the app's words and average bit rate skips picture bytes.
+#[test]
+fn sound_rows_and_bit_rate() {
+    let mut facts = empty_facts();
+    facts.format_name = "FLAC".to_string();
+    facts.bits_per_sample = Some(24);
+    facts.sample_rate = Some(48_000);
+    facts.channels = Some(2);
+    facts.duration_secs = Some(100.0);
+    facts.pictures.push(PictureFacts {
+        kind: "Front cover".to_string(),
+        format: "JPEG".to_string(),
+        width: None,
+        height: None,
+        bytes: 102_400,
+    });
+    finalize_facts(&mut facts);
+    let groups = ordered_groups(Some(&facts), &app());
+    let sound = &groups[0];
+    assert_eq!(sound.rows[0].value, "FLAC, 24-bit");
+    assert_eq!(sound.rows[1].value, "72 kbps");
+    assert_eq!(sound.rows[2].value, "48,000 Hz");
+    assert_eq!(sound.rows[3].value, "2 (stereo)");
+    assert_eq!(sound.rows[4].value, "1:40");
+    assert_eq!(sound.rows[5].value, "-1.0 dBTP");
+    assert_eq!(sound.rows[6].value, "-2.0 dB");
+}
+
+/// Missing sound values say Unknown and the app duration fills the gap.
+#[test]
+fn sound_unknowns_and_app_duration() {
+    let mut facts = empty_facts();
+    facts.format_name = "MP3".to_string();
+    let mut app = app();
+    app.duration_secs = Some(65.0);
+    finalize_facts(&mut facts);
+    let groups = ordered_groups(Some(&facts), &app);
+    assert_eq!(
+        find_row(&groups, "Sound", "Bit rate").map(row_text),
+        Some("123 kbps")
+    );
+    assert_eq!(
+        find_row(&groups, "Sound", "Sample rate").map(row_text),
+        Some("Unknown")
+    );
+    assert_eq!(
+        find_row(&groups, "Sound", "Channels").map(row_text),
+        Some("Unknown")
+    );
+    assert_eq!(
+        find_row(&groups, "Sound", "Duration").map(row_text),
+        Some("1:05")
+    );
+    assert_eq!(find_row(&groups, "File", "Encoder").map(row_text), None);
+}
+
+/// Raw tag values that are no text say only how much of them there is.
+#[test]
+fn raw_values_become_text() {
+    let binary = RawValue::from(&b"abc"[..]);
+    let flag = RawValue::Boolean(true);
+    let marker = RawValue::Flag;
+    let float = RawValue::Float(1.5);
+    let signed = RawValue::SignedInt(-2);
+    let unsigned = RawValue::UnsignedInt(7);
+    let text = RawValue::from("hi\u{7}");
+    let list = RawValue::from(vec!["a".to_string(), "b".to_string()]);
+    assert_eq!(raw_value_text(&binary), "3 bytes");
+    assert_eq!(raw_value_text(&flag), "Yes");
+    assert_eq!(raw_value_text(&marker), "Yes");
+    assert_eq!(raw_value_text(&float), "1.5");
+    assert_eq!(raw_value_text(&signed), "-2");
+    assert_eq!(raw_value_text(&unsigned), "7");
+    assert_eq!(raw_value_text(&text), "hi");
+    assert_eq!(raw_value_text(&list), "a; b");
+}
+
+/// Borrows a row value for comparison in assertions.
+fn row_text(row: &FactRow) -> &str {
+    return row.value.as_str();
+}

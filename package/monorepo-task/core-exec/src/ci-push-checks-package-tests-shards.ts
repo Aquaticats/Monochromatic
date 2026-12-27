@@ -48,6 +48,19 @@ export { testedPackageMillisecondsOf, } from './ci-push-checks-package-test-file
 export const PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS: number = 600_000;
 
 /**
+ The wall time one shard aims for in a run that needs few shards. In the push runs 52022474361, 52021915777 and
+ 52019247938 of 2026-12-26 the shards ended last with 561 to 640 s, while the longest other job took 445 to 450 s.
+ */
+export const PACKAGE_TESTS_SHORT_SHARD_TARGET_MILLISECONDS: number = 420_000;
+
+/**
+ The most shards a run starts to reach the shorter time: GitHub's 20 jobs at once, less the 6 that other runs held at
+ their busiest beside a push run on 2026-12-26 (run 52021915777), and less the 8 that such a run starts beside its shards.
+ A run that needs more shards for the longer time keeps them: more would only wait for a machine.
+ */
+export const PACKAGE_TESTS_SHARDS_WHILE_MACHINES_ARE_FREE: number = 6;
+
+/**
  The time one shard spends before its first package starts: between 74 s and 104 s in the legs of runs 51682254846 and
  51688631828 that installed no locked tool.
  */
@@ -148,12 +161,28 @@ export function packageTestsShardCountOf({
     },
     0,
   );
-  return shardCountOfWork({
-    estimatedMilliseconds: estimated,
-    targetMilliseconds: PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS,
-    setupMilliseconds: PACKAGE_TESTS_SETUP_MILLISECONDS,
-    packageCount: items.length,
-  },);
+  /**
+   How many shards that work fills when each aims for one wall time.
+
+   @param target - the wall time one shard aims for
+
+   @returns at least one shard, and no more than there are work items
+   */
+  function shardsAimingFor(target: number,): number {
+    return shardCountOfWork({
+      estimatedMilliseconds: estimated,
+      targetMilliseconds: target,
+      setupMilliseconds: PACKAGE_TESTS_SETUP_MILLISECONDS,
+      packageCount: items.length,
+    },);
+  }
+  return Math.max(
+    shardsAimingFor(PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS,),
+    Math.min(
+      shardsAimingFor(PACKAGE_TESTS_SHORT_SHARD_TARGET_MILLISECONDS,),
+      PACKAGE_TESTS_SHARDS_WHILE_MACHINES_ARE_FREE,
+    ),
+  );
 }
 
 /**

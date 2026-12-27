@@ -1,5 +1,11 @@
 # dsh-plugin-qwen-token-plan-individual
 
+> **Quiet** since 2026-12-26.
+> It works and stays in the workspace,
+> but nobody starts work on it unasked.
+> What a shared change breaks in it is repaired.
+> [What quiet means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#quiet).
+
 Qwen Token Plan Individual provider for DSH:
 the plugin owns the `qwen-token-plan-individual` provider route over the shipped `@deepseek-ai/dsh-llm-pi-ai` adapter,
 serving every serviceable chat model the [Qwen Token Plan listing endpoint][qwen-token-plan-listing] publishes today.

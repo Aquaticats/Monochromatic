@@ -64,7 +64,7 @@ pub enum Unit {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type FirstGraph = { key: string; title: string; stacked: boolean; place: number };
+/// type FirstGraph = { key: string; title: string; stacked: boolean; startsHidden: boolean; place: FirstPlace };
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FirstGraph {
@@ -74,11 +74,14 @@ pub struct FirstGraph {
     pub title: String,
     /// Whether its lines start on top of each other.
     pub stacked: bool,
-    /// Graphs with a smaller number come first;
-    /// equal ones keep the order they were found in.
-    /// `u32` is a whole number that cannot be negative;
-    /// its siblings `u8` and `u16` are too small for a thread's number on top of a group's.
-    pub place: u32,
+    /// What:
+    ///     Whether the graph starts hidden.
+    /// Why:
+    ///     A number that helps once a year is there for that day,
+    ///     and takes no place on the page until then.
+    pub starts_hidden: bool,
+    /// Where the graph stands at first.
+    pub place: FirstPlace,
 }
 
 /// What:
@@ -136,57 +139,142 @@ pub struct Line {
 }
 
 /// What:
-///     The places of the groups of graphs in the first arrangement.
-///     `const` is a value known when the program is built.
+///     The part of the computer a graph is about,
+///     in the order of the page.
+///     `PartialOrd` and `Ord` allow `<`:
+///     a value that is listed earlier is the smaller one.
 /// Why:
 ///     A person looks for the totals first.
-///     The threads come after them,
+///     The threads come last,
 ///     because a processor can have hundreds.
-///     A group's number leaves room after it for one graph for each thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const place = { processor: 0, memory: 10, ... } as const;
+/// const PARTS = ['processor', 'memory', 'graphicsCard', ...] as const; // compared by their index
 /// ```
-pub mod place {
-    /// The use of the whole processor.
-    pub const PROCESSOR: u32 = 0;
-    /// What fills the memory.
-    pub const MEMORY: u32 = 10;
-    /// The swap space in use.
-    pub const SWAP: u32 = 20;
-    /// The use of graphics cards.
-    pub const GRAPHICS_USE: u32 = 30;
-    /// The memory of graphics cards.
-    pub const GRAPHICS_MEMORY: u32 = 40;
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Part {
+    /// The processor as a whole.
+    #[default]
+    Processor,
+    /// The memory,
+    /// its modules and swap.
+    Memory,
+    /// A graphics card.
+    GraphicsCard,
     /// How full pools and disks are.
-    pub const USED_SPACE: u32 = 50;
-    /// The programs that run or wait.
-    pub const LOAD: u32 = 60;
-    /// The speed of disks.
-    pub const DISK_SPEED: u32 = 70;
-    /// The speed of network connections.
-    pub const NETWORK_SPEED: u32 = 80;
-    /// Temperatures.
-    pub const TEMPERATURE: u32 = 90;
-    /// The use of each thread.
-    pub const THREAD_USE: u32 = 1_000;
-    /// The clock speed of each thread.
-    pub const THREAD_CLOCK: u32 = 100_000;
-    /// The power of graphics cards.
-    pub const GRAPHICS_POWER: u32 = 200_000;
-    /// The clock speeds of graphics cards.
-    pub const GRAPHICS_CLOCK: u32 = 200_010;
-    /// The speed of fans.
-    pub const FAN: u32 = 200_020;
-    /// The time programs waited for something scarce.
-    pub const PRESSURE: u32 = 200_030;
-    /// What moves in and out of swap.
-    pub const SWAP_TRAFFIC: u32 = 200_040;
-    /// The operations of disks.
-    pub const DISK_OPERATIONS: u32 = 200_050;
-    /// The errors of network connections.
-    pub const NETWORK_ERRORS: u32 = 200_060;
+    UsedSpace,
+    /// A disk.
+    Disk,
+    /// A network connection.
+    Network,
+    /// The connection of the computer with itself.
+    Loopback,
+    /// The motherboard and every chip that belongs to nothing else here.
+    Board,
     /// The memory ZFS keeps what it read in.
-    pub const ZFS_CACHE: u32 = 200_070;
+    ZfsCache,
+    /// One thread of the processor.
+    Thread,
 }
+
+/// What:
+///     What a graph shows of its device,
+///     in the order of the page.
+/// Why:
+///     Every device tells its use first and its rarer numbers last,
+///     so two graphics cards can be read the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SHOWS = ['use', 'amount', 'speed', ...] as const; // compared by their index
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Shows {
+    /// How busy it is.
+    #[default]
+    Use,
+    /// How much of it is taken.
+    Amount,
+    /// How much it moves.
+    Speed,
+    /// How often it is asked.
+    Operations,
+    /// What went wrong.
+    Errors,
+    /// Its temperature.
+    Temperature,
+    /// Its clock speed.
+    Clock,
+    /// The clock speed of the memory on it.
+    MemoryClock,
+    /// Its power.
+    Power,
+    /// Its fans.
+    Fan,
+    /// The programs that wait for it.
+    Waiting,
+}
+
+/// What:
+///     Where a graph stands on the page at first:
+///     by the part of the computer,
+///     then by the device,
+///     then by what it shows.
+///     Two places are compared field by field in this order.
+/// Why:
+///     Everything about one device stands together.
+///     Each reader builds the place of its own graphs from what it knows,
+///     and readers that know the same device by the same name need not know each other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type FirstPlace = { part: Part; device: string; shows: Shows };
+/// ```
+#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub struct FirstPlace {
+    /// The part of the computer.
+    pub part: Part,
+    /// What:
+    ///     The device among others of its kind:
+    ///     the address of a graphics card,
+    ///     the name of a disk or of a connection,
+    ///     the number of a thread.
+    ///     Empty text stands for all of them together and comes first.
+    pub device: String,
+    /// What the graph shows of it.
+    pub shows: Shows,
+}
+
+/// The makers of a place.
+impl FirstPlace {
+    /// The place of a graph about one device.
+    /// `impl Into<String>` takes borrowed text and text of its own.
+    pub fn of(
+        part: Part,
+        device: impl Into<String>,
+        shows: Shows,
+    ) -> Self {
+        return Self {
+            part,
+            device: device.into(),
+            shows,
+        };
+    }
+
+    /// What:
+    ///     The place of a graph about one thread.
+    ///     Zeros in front of the number make text sort like numbers.
+    pub fn of_thread(
+        number: usize,
+        shows: Shows,
+    ) -> Self {
+        return Self::of(Part::Thread, format!("{number:05}"), shows);
+    }
+}
+
+/// The controls of this file,
+/// compiled only for a test run.
+#[cfg(test)]
+#[path = "a_line_tests.rs"]
+mod tests;

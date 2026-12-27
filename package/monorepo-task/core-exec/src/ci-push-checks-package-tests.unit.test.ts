@@ -34,6 +34,10 @@ import {
   PACKAGE_TEST_RUNNER_NEEDS,
   PACKAGE_TESTS_CHECK_ID,
   PACKAGE_TESTS_MARKER,
+  PACKAGE_TESTS_SETUP_MILLISECONDS,
+  PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS,
+  PACKAGE_TESTS_SHARDS_WHILE_MACHINES_ARE_FREE,
+  PACKAGE_TESTS_SHORT_SHARD_TARGET_MILLISECONDS,
   packageTestsShardCountOf,
   packageTestsShardFoldersOf,
   packageTestsShardWorksOf,
@@ -693,18 +697,6 @@ await describe({
           },
         },),
         it({
-          name: 'selects the Electron packages on a change to the compositor their window tests start',
-          fn: async () => {
-            // Only `test.wayland` of these two runs the compositor's build, and no manifest of theirs names it.
-            /**
-             What a change of the compositor's program selects.
-             */
-            const { packages, } = await selectionOf({ paths: ['package/nested-wayland-session/cli/src/main.rs',], },);
-            expect(packages,).toContain('package/electron-infra/app-counter',);
-            expect(packages,).toContain('package/file-manager/variant-electron',);
-          },
-        },),
-        it({
           name: 'starts the test of the library-site switch on a change to either build\'s Gradle version, to the script and to the test',
           fn: async () => {
             // A Gradle update is the day this test is for: the script reaches into Gradle's insides, and no generic case of this file
@@ -1174,10 +1166,7 @@ await describe({
               .map(function folderOfEntry([folder,],): string {
                 return folder;
               },);
-            expect(withWindowTest,).toStrictEqual([
-              'package/electron-infra/app-counter',
-              'package/file-manager/variant-electron',
-            ],);
+            expect(withWindowTest,).toStrictEqual([],);
             /**
              A package with both targets, the window test left out by an exemption.
              */
@@ -1257,7 +1246,7 @@ await describe({
              The target each of three packages of this checkout is type checked by.
              */
             const targets = [
-              'package/terminal/app',
+              'package/search-shadow/cli',
               'package/agent-harness-shared/qwen-token-plan-individual-listing',
               'package/git-policy/cli',
             ].map(function targetOfFolder(folder: string,): string {
@@ -1349,10 +1338,14 @@ await describe({
               tested: TESTABLE.tested,
               needs: PACKAGE_TEST_RUNNER_NEEDS,
             },);
-            expect(result.missing,).toStrictEqual([],);
+            // No active package has a window test here or asks for Rust while the Electron packages are paused.
+            expect(result.missing,).toStrictEqual([
+              'window-test',
+              'rust',
+            ],);
             expect(allRunnerNeedWays()
-              .every(function chosen(way: string,): boolean {
-                return result.ways.has(way,);
+              .every(function chosenOrMissing(way: string,): boolean {
+                return result.ways.has(way,) || result.missing.includes(way,);
               },),).toBe(true,);
             expect(result.sample
               .every(function isTested(folder: string,): boolean {
@@ -2008,6 +2001,7 @@ await describe({
                   'user-manager',
                   'user-namespaces',
                   'system-node',
+                  'scanner',
                   'tool:sops',
                   'tool:dprint',
                   'rust:rustfmt',
@@ -2038,6 +2032,7 @@ await describe({
               userManager: true,
               userNamespaces: true,
               systemNode: true,
+              scanner: true,
               tools: [
                 'age',
                 'dprint',
@@ -2054,6 +2049,7 @@ await describe({
               userManager: false,
               userNamespaces: false,
               systemNode: false,
+              scanner: false,
               tools: [],
               rustToolchain: false,
               rustComponents: [],
@@ -2196,6 +2192,70 @@ await describe({
     describe({
       name: packageTestsShardCountOf.name,
       children: [
+        it({
+          name: 'aims for the shorter time up to the shards that find a free machine, and for the longer time beyond them',
+          fn: async () => {
+            /**
+             The work one shard of the shorter time holds.
+             */
+            const shortShard = PACKAGE_TESTS_SHORT_SHARD_TARGET_MILLISECONDS - PACKAGE_TESTS_SETUP_MILLISECONDS;
+            /**
+             The work one shard of the longer time holds.
+             */
+            const longShard = PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS - PACKAGE_TESTS_SETUP_MILLISECONDS;
+            /**
+             The shards of a run whose work fills some count of shards, in items of a tenth of one each.
+
+             @param count - how many shards the work fills
+
+             @param shard - the work one of them holds
+
+             @returns the shards the plan starts
+             */
+            function shardsOf({
+              count,
+              shard,
+            }: {
+              readonly count: number;
+              readonly shard: number;
+            },): number {
+              return packageTestsShardCountOf({
+                packages: 'package/a/core',
+                cwd: REPOSITORY_ROOT,
+                works: Array.from(
+                  { length: count * 10, },
+                  function workAt(
+                    _value: unknown,
+                    at: number,
+                  ) {
+                    return {
+                      folder: `package/a/${String(at,)}`,
+                      partIndex: 1,
+                      partCount: 1,
+                      files: [],
+                      includesOtherWork: true,
+                      milliseconds: shard / 10,
+                      longestFileMilliseconds: 0,
+                    };
+                  },
+                ),
+              },);
+            }
+            expect(shardsOf({
+              count: PACKAGE_TESTS_SHARDS_WHILE_MACHINES_ARE_FREE - 1,
+              shard: shortShard,
+            },),).toBe(PACKAGE_TESTS_SHARDS_WHILE_MACHINES_ARE_FREE - 1,);
+            // Work for one more shard of the shorter time than find a machine stays at those that do.
+            expect(shardsOf({
+              count: PACKAGE_TESTS_SHARDS_WHILE_MACHINES_ARE_FREE + 1,
+              shard: shortShard,
+            },),).toBe(PACKAGE_TESTS_SHARDS_WHILE_MACHINES_ARE_FREE,);
+            expect(shardsOf({
+              count: PACKAGE_TESTS_SHARDS_WHILE_MACHINES_ARE_FREE * 2,
+              shard: longShard,
+            },),).toBe(PACKAGE_TESTS_SHARDS_WHILE_MACHINES_ARE_FREE * 2,);
+          },
+        },),
         it({
           name: 'starts no more shards than work items, and gives every package or part to exactly one shard',
           fn: async () => {

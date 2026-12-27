@@ -67,6 +67,15 @@ impl MusicFolderLibrary {
         );
     }
 
+    /// For a test:
+    /// the cell that records the thread that drops this handle.
+    #[cfg(test)]
+    pub(crate) fn closing_thread_in_a_test(
+        &self
+    ) -> std::sync::Arc<std::sync::Mutex<Option<std::thread::ThreadId>>> {
+        return std::sync::Arc::clone(&self.closed_on);
+    }
+
     /// Ask the worker to end and wait at most `wait`,
     /// then leave it running.
     /// A second call does nothing.
@@ -96,6 +105,10 @@ impl Drop for MusicFolderLibrary {
     /// wait a bounded time for the thread,
     /// and log what was left when it is still running.
     fn drop(&mut self) {
+        #[cfg(test)]
+        if let Ok(mut closed_on) = self.closed_on.lock() {
+            *closed_on = Some(thread::current().id());
+        }
         self.stop_within(SHUTDOWN_WAIT);
     }
 }

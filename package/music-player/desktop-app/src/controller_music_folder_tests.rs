@@ -64,7 +64,7 @@ fn observed_of(
 
 /// Wait for one worker event.
 fn wait_worker_event(library: &MusicFolderLibrary) -> MusicFolderEvent {
-    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     loop {
         // The answer a folder without a cache sends before it is ready is passed over.
         if let Some(event) = library
@@ -186,7 +186,7 @@ fn wait_until(
     mut condition: impl FnMut(&Controller) -> bool,
     what: &str,
 ) {
-    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     loop {
         controller.poll_music_folder_events();
         if condition(controller) {
@@ -195,6 +195,13 @@ fn wait_until(
         assert!(Instant::now() < deadline, "timed out waiting for {what}");
         std::thread::sleep(Duration::from_millis(5));
     }
+}
+
+/// Open the gate the hanging cache folder waits behind.
+fn release_gate(gate: &(Mutex<bool>, std::sync::Condvar)) {
+    let (lock, wake) = gate;
+    *lock.lock().expect("gate lock") = true;
+    wake.notify_all();
 }
 
 /// Open the folder with the cache and wait until the saved list is shown.
@@ -550,61 +557,89 @@ fn a_hanging_cache_folder_never_stops_playing_skipping_opening_or_quitting() {
         "the playing first library",
     );
     assert!(controller.audio.is_playing());
-    let (entered_tx, entered_rx) = std::sync::mpsc::channel();
-    let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
-    let release_guard = Arc::new(Mutex::new(release_rx));
+    let (entered_tx, entered_rx) = std::sync::mpsc::channel::<()>();
+    let gate = Arc::new((Mutex::new(false), std::sync::Condvar::new()));
+    let hook_gate = Arc::clone(&gate);
+    let wrote = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let wrote_after_release = Arc::clone(&wrote);
     controller.music_folder_test_hooks = Some(Arc::new(DesktopTestHooks {
         on_open_read: None,
         before_append: None,
         before_new_file: None,
         on_cache_operation: Some(Box::new(move |_name| {
             let _ = entered_tx.send(());
-            let _ = release_guard.lock().expect("release lock").recv();
+            let (lock, wake) = &*hook_gate;
+            let mut opened = lock.lock().expect("gate lock");
+            while !*opened {
+                opened = wake.wait(opened).expect("gate wait");
+            }
+            wrote_after_release.store(true, std::sync::atomic::Ordering::SeqCst);
         })),
     }));
-    let started = Instant::now();
-    controller.handle_command(Command::OpenRoot {
-        root: second.clone(),
-        select: None,
-        play: false,
-    });
+    let gate_for_guard_opening = Arc::clone(&gate);
+    monochromatic_waiting_in_tests::returns_while_held(
+        "opening another library waited for the hanging folder operation",
+        move || release_gate(&gate_for_guard_opening),
+        || {
+            controller.handle_command(Command::OpenRoot {
+                root: second.clone(),
+                select: None,
+                play: false,
+            });
+        },
+    );
     assert!(
         entered_rx
-            .recv_timeout(crate::refresh_test_support::HANG_LIMIT)
+            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
             .is_ok(),
         "the second worker reached the hanging folder operation"
     );
-    let open_elapsed = started.elapsed();
     assert!(
-        open_elapsed < Duration::from_millis(500),
-        "opening another library returned after {open_elapsed:?}"
+        !wrote.load(std::sync::atomic::Ordering::SeqCst),
+        "the hanging folder operation was still held after opening another library"
     );
-    let play_started = Instant::now();
-    controller.handle_command(Command::TogglePlay);
-    controller.handle_command(Command::Next);
-    let commands_elapsed = play_started.elapsed();
+    let gate_for_guard_playing = Arc::clone(&gate);
+    monochromatic_waiting_in_tests::returns_while_held(
+        "playing and skipping waited for the hanging folder operation",
+        move || release_gate(&gate_for_guard_playing),
+        || {
+            controller.handle_command(Command::TogglePlay);
+            controller.handle_command(Command::Next);
+        },
+    );
     assert!(
-        commands_elapsed < Duration::from_millis(500),
-        "playing and skipping returned after {commands_elapsed:?}"
+        !wrote.load(std::sync::atomic::Ordering::SeqCst),
+        "the hanging folder operation was still held after playing and skipping"
     );
-    let third_started = Instant::now();
-    controller.handle_command(Command::OpenRoot {
-        root: third.clone(),
-        select: None,
-        play: false,
-    });
+    let gate_for_guard_third = Arc::clone(&gate);
+    monochromatic_waiting_in_tests::returns_while_held(
+        "opening a library without a cache waited for the hanging folder operation",
+        move || release_gate(&gate_for_guard_third),
+        || {
+            controller.handle_command(Command::OpenRoot {
+                root: third.clone(),
+                select: None,
+                play: false,
+            });
+        },
+    );
     assert!(
-        third_started.elapsed() < Duration::from_millis(500),
-        "opening a library without a cache went on while the cache folder hung"
+        !wrote.load(std::sync::atomic::Ordering::SeqCst),
+        "the hanging folder operation was still held after opening a library without a cache"
     );
-    let quit_started = Instant::now();
-    drop(controller);
-    let quit_elapsed = quit_started.elapsed();
+    let gate_for_guard_quitting = Arc::clone(&gate);
+    monochromatic_waiting_in_tests::returns_while_held(
+        "quitting waited for the hanging folder operation",
+        move || release_gate(&gate_for_guard_quitting),
+        || {
+            drop(controller);
+        },
+    );
     assert!(
-        quit_elapsed < Duration::from_millis(1200),
-        "quitting waited {quit_elapsed:?}"
+        !wrote.load(std::sync::atomic::Ordering::SeqCst),
+        "the hanging folder operation was still held after quitting"
     );
-    let _ = release_tx;
+    release_gate(&gate);
 }
 
 #[test]
@@ -706,7 +741,7 @@ fn two_starts_of_an_unchanged_library_write_nothing_and_open_no_music_file() {
 #[test]
 fn the_watcher_ignores_the_hidden_cache_folder_and_its_files() {
     let tree = TempTree::new("mf-hidden-watch");
-    let patience = crate::time_limits_for_tests::A_HANG;
+    let patience = monochromatic_waiting_in_tests::A_HANG;
     let (sender, changes) =
         std::sync::mpsc::channel::<monochromatic_debounced_folder_watch::Change>();
     let mut watcher = monochromatic_debounced_folder_watch::FolderWatcher::new(
@@ -805,7 +840,7 @@ fn measure_start_with_5000_tracks_with_and_without_the_file() {
             select: None,
             play: false,
         });
-        let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+        let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
         while controller.queue.tracks().len() < MEASURED_TRACKS {
             controller.poll_music_folder_events();
             assert!(Instant::now() < deadline, "cached start timed out");
@@ -907,7 +942,7 @@ fn a_start_from_the_file_measures_a_new_file_and_not_one_with_a_saved_level() {
         "the saved list",
     );
     wait_look_done(&mut controller, 0);
-    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while crate::decode::audio_opens() == 0 && Instant::now() < deadline {
         controller.poll_music_folder_events();
         std::thread::sleep(Duration::from_millis(10));
@@ -1063,7 +1098,7 @@ fn a_cached_restore_selects_the_sealed_track_when_the_keystore_answers_and_a_sav
         Some(sealed),
         "a save before the answer kept the stored selection"
     );
-    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while controller.queue.current_path().is_none() && Instant::now() < deadline {
         controller.poll_restore_events();
         std::thread::sleep(Duration::from_millis(5));
@@ -1089,42 +1124,61 @@ fn a_blocked_cache_folder_never_stops_opening_or_commands_even_without_a_hidden_
     std::fs::create_dir_all(&home).expect("home");
     put_fixture(&root.join("a.flac"), "tone.flac");
     let (mut controller, _updates) = test_controller(&app, &home);
-    let (entered_tx, entered_rx) = std::sync::mpsc::channel();
-    let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
-    let release_guard = Arc::new(Mutex::new(release_rx));
+    let (entered_tx, entered_rx) = std::sync::mpsc::channel::<()>();
+    let gate = Arc::new((Mutex::new(false), std::sync::Condvar::new()));
+    let hook_gate = Arc::clone(&gate);
+    let wrote = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let wrote_after_release = Arc::clone(&wrote);
     controller.music_folder_test_hooks = Some(Arc::new(DesktopTestHooks {
         on_open_read: None,
         before_append: None,
         before_new_file: None,
         on_cache_operation: Some(Box::new(move |_name| {
             let _ = entered_tx.send(());
-            let _ = release_guard.lock().expect("release lock").recv();
+            let (lock, wake) = &*hook_gate;
+            let mut opened = lock.lock().expect("gate lock");
+            while !*opened {
+                opened = wake.wait(opened).expect("gate wait");
+            }
+            wrote_after_release.store(true, std::sync::atomic::Ordering::SeqCst);
         })),
     }));
-    let started = Instant::now();
-    controller.handle_command(Command::OpenRoot {
-        root: root.clone(),
-        select: None,
-        play: false,
-    });
-    assert!(
-        started.elapsed() < Duration::from_millis(500),
-        "opening did not wait for the folder"
+    let gate_for_guard_blocked_opening = Arc::clone(&gate);
+    monochromatic_waiting_in_tests::returns_while_held(
+        "opening waited for the blocked cache folder",
+        move || release_gate(&gate_for_guard_blocked_opening),
+        || {
+            controller.handle_command(Command::OpenRoot {
+                root: root.clone(),
+                select: None,
+                play: false,
+            });
+        },
     );
     assert!(
         entered_rx
-            .recv_timeout(crate::refresh_test_support::HANG_LIMIT)
+            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
             .is_ok(),
         "the worker reached the folder"
     );
-    let commands = Instant::now();
-    controller.handle_command(Command::TogglePlay);
-    controller.handle_command(Command::Next);
     assert!(
-        commands.elapsed() < Duration::from_millis(500),
-        "commands did not wait for the folder"
+        !wrote.load(std::sync::atomic::Ordering::SeqCst),
+        "the folder operation was still held after opening"
     );
-    let _ = release_tx;
+    let gate_for_guard_commands = Arc::clone(&gate);
+    monochromatic_waiting_in_tests::returns_while_held(
+        "commands waited for the blocked cache folder",
+        move || release_gate(&gate_for_guard_commands),
+        || {
+            controller.handle_command(Command::TogglePlay);
+            controller.handle_command(Command::Next);
+        },
+    );
+    assert!(
+        !wrote.load(std::sync::atomic::Ordering::SeqCst),
+        "the folder operation was still held after the commands"
+    );
+    release_gate(&gate);
 }
 
 #[test]

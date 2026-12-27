@@ -371,24 +371,36 @@ fn put_the_place(
     *session = session_with_place(session.clone(), &place, sealed);
 }
 
-/// Wait for the engine thread's stages,
+/// Wait for the engine thread's stages for as long as a quit may take,
 /// and save in its place when it does not.
 pub(super) fn wait_for_the_engine(
     stages: &Receiver<QuitStage>,
     place: Option<PlaceAtQuit>,
     cache: &CacheHandle,
 ) {
+    wait_for_the_engine_within(stages, place, cache, SESSION_SAVE_WAIT, ENGINE_END_WAIT);
+}
+
+/// `wait_for_the_engine` with its two waits handed in,
+/// so that a test of what a quit waits for does not depend on how busy the computer is.
+fn wait_for_the_engine_within(
+    stages: &Receiver<QuitStage>,
+    place: Option<PlaceAtQuit>,
+    cache: &CacheHandle,
+    session_save_wait: Duration,
+    engine_end_wait: Duration,
+) {
     // `Instant` is a point of the clock that only goes forward.
     let began = std::time::Instant::now();
     // `match` on what came within the wait.
-    match stages.recv_timeout(SESSION_SAVE_WAIT) {
+    match stages.recv_timeout(session_save_wait) {
         Ok(QuitStage::Saved) => {
-            let _ = stages.recv_timeout(ENGINE_END_WAIT);
+            let _ = stages.recv_timeout(engine_end_wait);
         }
         Ok(QuitStage::Finished) | Err(RecvTimeoutError::Disconnected) => {}
         Err(RecvTimeoutError::Timeout) => {
             tracing::warn!(
-                wait_ms = SESSION_SAVE_WAIT.as_millis(),
+                wait_ms = session_save_wait.as_millis(),
                 "the engine thread did not answer the quit; saving the place it last made known"
             );
             if let Some(known) = place {
@@ -398,7 +410,7 @@ pub(super) fn wait_for_the_engine(
     }
     // What the window saved last may still wait on the saving thread, which ends with the process.
     // Both waits of a quit together are the time given; what is left of it is waited here.
-    let left: Duration = (SESSION_SAVE_WAIT + ENGINE_END_WAIT).saturating_sub(began.elapsed());
+    let left: Duration = (session_save_wait + engine_end_wait).saturating_sub(began.elapsed());
     if !Session::finish_saves(left) {
         tracing::warn!("the last changes of the session were not saved in time");
     }

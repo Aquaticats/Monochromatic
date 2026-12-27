@@ -241,6 +241,17 @@ These things were not good and were changed the same day:
   Just fix my path order and make it warn on wrong path order".
   So `secret doctor` warns,
   and `secret` starts `sudo` by its full path.
+  The shells still had a function named `secret` after that,
+  added by Claude,
+  that started the installed command whatever `PATH` said,
+  and that kept the warning silent.
+  It was removed on 2026-12-27,
+  after the owner wrote:
+  "My impression:
+  PATH isn't something to prevent people from setting."
+  mise has such a function only because `mise shell` and `mise deactivate` change the terminal
+  ([the commit that added it](https://github.com/jdx/mise/commit/7727bdf40)),
+  and nothing that is typed after `secret` does that.
 - `secret --help` began with notes for programmers.
 
 One thing was only written down:
@@ -316,7 +327,8 @@ The part of the program that starts `sudo` cannot be used without that sentence.
 - Moving the present secrets over and removing sops.
   That happens once the owner is satisfied with using this.
 - SSH keys that count only for certain computers.
-- Containers with a network of their own.
+- Stand-ins that count inside containers.
+  [The page about it](../planning/stand-ins-inside-containers.md) has the best way found so far.
 
 ## What it does not protect against
 
@@ -420,3 +432,34 @@ With a real chip the service takes 0.7 seconds to start,
 and 0.24 with the emulated one.
 That is the first terminal after the start of the computer,
 or after three hours without an open one.
+
+## Containers started from a terminal with stand-ins
+
+On 2026-12-26 no container started from such a terminal could reach a website.
+Podman copies `HTTPS_PROXY` into containers,
+and `127.0.0.1` is the container itself there.
+[The page about it](../troubleshooting/podman-copies-the-address-of-a-proxy-on-this-computer-into-every-container.md)
+has the trials.
+
+The owner asked to "fix that right away in the existing `secret`",
+and chose from three ways:
+"Only the fix for now,
+but I suspect there are better ways."
+
+So such a terminal names a file to Podman that says not to copy the address.
+Containers then connect as if there were no `secret`.
+Chosen by Claude:
+
+- The file is named only while it exists,
+  because Podman does not start without it.
+- A file that the person already names in `CONTAINERS_CONF_OVERRIDE` stays,
+  because Podman reads only one.
+- The installation writes it also where Podman is missing,
+  since that may be installed later.
+
+What this gives up:
+a stand-in inside a container is worth nothing.
+Leading every container to the service was tried and not chosen.
+It worked for `podman run` on the usual network,
+and not for networks made with `podman network create`
+or for builds that go to a site with a rule.

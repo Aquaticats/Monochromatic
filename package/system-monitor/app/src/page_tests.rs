@@ -25,9 +25,10 @@ use crate::arrangement::FIRST_WIDTH;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { change, line, orderOf, pageOf, pageWith } from './lines_for_tests.ts';
+/// import { change, IN_A_ROW, line, orderOf, pageOf, pageWith } from './lines_for_tests.ts';
 /// ```
 use crate::lines_for_tests::{
+    IN_A_ROW,
     change,
     line,
     order_of,
@@ -176,8 +177,10 @@ fn a_graph_without_any_line_takes_no_room() {
 /// ```
 #[test]
 fn a_graph_stands_somewhere() {
-    let page: Page = page_of(6);
-    let area: Area = page.area_of(5).expect("the sixth graph");
+    let page: Page = page_of(IN_A_ROW + 1);
+    let area: Area = page
+        .area_of(IN_A_ROW as i32)
+        .expect("the first graph of the second row");
     assert_eq!(
         (area.x, area.y, area.width, area.height),
         (8.0, 108.0, 192.0, 92.0)
@@ -286,4 +289,112 @@ fn copies_from_the_file_have_names_of_their_own() {
     // Reading the same file again keeps them.
     page.use_graphs(page.arrangement().graphs.clone());
     assert_eq!(order_of(&page), first);
+}
+
+/// The message takes back what it says and nothing else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a message takes back only its own change', () => ...);
+/// ```
+#[test]
+fn a_message_takes_back_only_its_own_change() {
+    let mut page: Page = page_of(4);
+    page.select_all();
+    page.put_selected_away();
+    assert_eq!(page.message(), Some("4 graphs hidden"));
+    page.take_the_message_back();
+    assert_eq!(order_of(&page).len(), 4);
+    // It was taken back, so there is nothing more to say.
+    assert_eq!(page.message(), None);
+    page.redo();
+    assert_eq!(page.message(), None);
+    page.undo();
+    // Something else was done since, and that stays.
+    page.put_selected_away();
+    change(&mut page, |arrangement| arrangement.graphs[0].width = 7);
+    assert_eq!(page.message(), None);
+    page.take_the_message_back();
+    assert_eq!(page.arrangement().graphs[0].width, 7);
+}
+
+/// A changed settings file is a change that can be taken back,
+/// so an older message must not take that one back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a changed file outdates a message', () => ...);
+/// ```
+#[test]
+fn a_changed_file_outdates_a_message() {
+    let mut page: Page = page_of(3);
+    page.select_all();
+    page.put_selected_away();
+    let steps: u32 = page.steps();
+    let mut from_the_file: Vec<Graph> = page.arrangement().graphs.clone();
+    from_the_file[0].is_hidden = false;
+    page.use_graphs(from_the_file);
+    // The number of steps does not tell the two apart.
+    assert_eq!(page.steps(), steps);
+    assert_eq!(page.message(), None);
+}
+
+/// Hidden graphs and removed copies are not the same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a message says what became of the graphs', () => ...);
+/// ```
+#[test]
+fn a_message_says_what_became_of_the_graphs() {
+    let mut page: Page = page_of(1);
+    page.select_all();
+    page.duplicate_selected();
+    page.put_selected_away();
+    // One graph is called by its title, so the message for the next one is another one.
+    let title: String = line("chip 0", "one", Unit::Celsius, 0).first_graph.title;
+    assert_eq!(
+        page.message(),
+        Some(format!("Copy of {title} removed").as_str())
+    );
+    page.duplicate_selected();
+    page.select_all();
+    page.put_selected_away();
+    assert_eq!(page.message(), Some(format!("{title} hidden").as_str()));
+    // What was let go of is still there to undo.
+    page.forget_the_message();
+    assert_eq!(page.message(), None);
+    assert!(page.can_undo());
+    page.start_over();
+    assert_eq!(page.message(), Some("Layout reset"));
+    // The graph is there again, and so is a copy of it: one of the two is only hidden.
+    page.select_all();
+    page.duplicate_selected();
+    page.select_all();
+    page.put_selected_away();
+    assert_eq!(page.message(), Some("1 graph hidden, 1 copy removed"));
+}
+
+/// A graph that starts hidden is not on the page,
+/// can be brought back,
+/// and hides again when the layout is reset.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a graph can start hidden', () => ...);
+/// ```
+#[test]
+fn a_graph_can_start_hidden() {
+    let mut rare: monochromatic_system_monitor::Line = line("chip rare", "one", Unit::Celsius, 9);
+    rare.first_graph.starts_hidden = true;
+    let mut page: Page = page_with(vec![line("chip 0", "one", Unit::Celsius, 0), rare]);
+    assert_eq!(order_of(&page).len(), 1);
+    assert_eq!(page.hidden().len(), 1);
+    // That is how it is at first, so there is nothing to reset.
+    assert!(page.is_as_at_first());
+    page.bring_back(&page.hidden());
+    assert_eq!(order_of(&page).len(), 2);
+    assert!(!page.is_as_at_first());
+    page.start_over();
+    assert_eq!(page.hidden().len(), 1);
 }

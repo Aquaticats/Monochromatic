@@ -136,6 +136,18 @@ void test('the task declaration places closure inspection scratch below homedir/
   }
 });
 
+void test('the layout and search accessibility tasks create the agent scratch root before using it', () => {
+  const text = readFileSync(join(import.meta.dirname, '..', 'BUILD'), 'utf8');
+  for (const target of ['inspect.layout-constraints', 'inspect.search-accessibility']) {
+    const script = targetScript(text, target);
+    const mkdirAt = script.indexOf('mkdirSync(scratchRoot, { recursive: true, mode: 0o700 })');
+    const mkdtempAt = script.indexOf('mkdtempSync(join(homedir(), \'temp\', \'agent\'');
+    assert.ok(mkdirAt !== (-1), `${target} does not create the agent scratch root`);
+    assert.ok(script.includes('chmodSync(scratchRoot, 0o700)'), `${target} does not make the agent scratch root private`);
+    assert.ok(mkdirAt < mkdtempAt, `${target} creates the agent scratch root only after using it`);
+  }
+});
+
 void test('the task declaration accepts IDE_NATIVE_PROJECT below homedir/temp/agent', () => {
   for (const file of taskFiles) {
     const text = readFileSync(join(import.meta.dirname, '..', file), 'utf8');

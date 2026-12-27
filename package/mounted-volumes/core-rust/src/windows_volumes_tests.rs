@@ -65,29 +65,38 @@ use std::io;
 /// ```
 use std::path::Path;
 /// What:
-///     `Arc` is a shared owner across threads.
+///     `Arc` is a shared owner across threads,
+///     `Mutex` guards a value,
+///     `Condvar` is the bell a waiting thread is woken by,
+///     and `mpsc` carries what a stand-in answered.
 /// Why:
-///     The function takes the questions that way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // A reference.
-/// ```
-use std::sync::Arc;
+///     The function takes the questions that way,
+///     and the test waits for answers
+///     while the silent drive is still held closed.
+use std::sync::{
+    Arc,
+    Condvar,
+    Mutex,
+    atomic::{
+        AtomicUsize,
+        Ordering,
+    },
+    mpsc,
+};
 /// What:
-///     `Duration` and `Instant`:
-///     a length of time and a point in time.
+///     `Duration`:
+///     a length of time.
 /// Why:
-///     The test measures the wait.
+///     The deadline handed to the call and the hang limit of the test.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // `performance.now()`.
 /// ```
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Duration;
+
+/// The one hang limit of this package.
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// The two captures.
 const MOUNTVOL: &str = include_str!("captured/windows-mountvol.txt");
@@ -96,15 +105,104 @@ const GET_VOLUME: &str = include_str!("captured/windows-get-volume.txt");
 /// The deadline of the calls here.
 const DEADLINE: Duration = Duration::from_millis(300);
 
-/// A laptop that answers from the captures and has one network drive `Z:` that never answers.
-struct Laptop;
+/// A gate a stand-in waits at until the test opens it.
+struct Gate {
+    /// Whether it may go on.
+    open: Mutex<bool>,
+    /// Bell rung when it opens.
+    bell: Condvar,
+}
+
+/// Holding a gate closed and opening it.
+impl Gate {
+    /// A closed gate.
+    fn new() -> Arc<Gate> {
+        return Arc::new(Gate {
+            open: Mutex::new(false),
+            bell: Condvar::new(),
+        });
+    }
+
+    /// Wait until the test opens the gate.
+    fn wait(&self) {
+        let mut open = self.open.lock().expect("gate");
+        while !*open {
+            open = self.bell.wait(open).expect("gate");
+        }
+    }
+
+    /// Whether the gate is open now.
+    fn is_open(&self) -> bool {
+        return *self.open.lock().expect("gate");
+    }
+
+    /// Let the stand-in go on.
+    fn open(&self) {
+        *self.open.lock().expect("gate") = true;
+        self.bell.notify_all();
+    }
+}
+
+/// A laptop that answers from the captures and has one network drive `Z:`
+/// that either never answers or waits at a gate.
+struct Laptop {
+    /// The gate `Z:` waits at,
+    /// when this laptop holds it.
+    z_gate: Option<Arc<Gate>>,
+    /// How many questions about `Z:` reached the stand-in.
+    z_entered: Arc<AtomicUsize>,
+    /// Where the answers of the other volumes are sent,
+    /// when the test waits for them.
+    answered: Option<Arc<Mutex<mpsc::Sender<OsString>>>>,
+    /// Whether only the silent network drive `Z:` is listed.
+    only_z: bool,
+}
+
+/// Building a laptop.
+impl Laptop {
+    /// A laptop with `Z:` silent and every volume listed.
+    fn new() -> Laptop {
+        return Laptop {
+            z_gate: None,
+            z_entered: Arc::new(AtomicUsize::new(0)),
+            answered: None,
+            only_z: false,
+        };
+    }
+
+    /// A laptop with only the silent drive `Z:`.
+    fn only_z() -> Laptop {
+        return Laptop {
+            only_z: true,
+            ..Laptop::new()
+        };
+    }
+
+    /// Tell the test,
+    /// when one waits,
+    /// that the volume at `root` answered.
+    fn answer(
+        &self,
+        root: &OsString,
+    ) {
+        if let Some(answered) = &self.answered {
+            let _ignored = answered.lock().expect("answered").send(root.clone());
+        }
+    }
+}
 
 impl WindowsQuestions for Laptop {
     /// `C`,
     /// `P` and `Z`,
-    /// one bit each.
+    /// one bit each,
+    /// or `Z` alone on the laptop that lists only it.
     fn drive_letters(&self) -> u32 {
-        return ['C', 'G', 'P', 'Z']
+        let letters: &[char] = if self.only_z {
+            &['Z']
+        } else {
+            &['C', 'G', 'P', 'Z']
+        };
+        return letters
             .iter()
             // `fold` is `reduce`; the letter's distance from `A` is its bit.
             .fold(0, |bits, &letter| {
@@ -112,8 +210,12 @@ impl WindowsQuestions for Laptop {
             });
     }
 
-    /// The lines of `mountvol` that name a volume.
+    /// The lines of `mountvol` that name a volume,
+    /// or none on the laptop that lists only `Z:`.
     fn volume_names(&self) -> io::Result<Vec<OsString>> {
+        if self.only_z {
+            return Ok(Vec::new());
+        }
         return Ok(MOUNTVOL
             .lines()
             .map(str::trim)
@@ -158,6 +260,15 @@ impl WindowsQuestions for Laptop {
         root: &OsString,
     ) -> io::Result<VolumeInformation> {
         if root == "Z:\\" {
+            self.z_entered.fetch_add(1, Ordering::AcqRel);
+            if let Some(gate) = &self.z_gate {
+                gate.wait();
+                return Ok(VolumeInformation {
+                    file_system: OsString::from("NTFS"),
+                    serial: 0x7a7a_7a7a,
+                    read_only: false,
+                });
+            }
             // The stand-in for a silent server: this thread waits and never answers.
             loop {
                 std::thread::park();
@@ -177,21 +288,63 @@ impl WindowsQuestions for Laptop {
                     .find_map(|line| return line.strip_prefix("FileSystem  : "));
             })
             .ok_or_else(|| return io::Error::from(io::ErrorKind::NotFound))?;
-        return Ok(VolumeInformation {
+        let information = VolumeInformation {
             file_system: OsString::from(file_system),
             serial: 0xae19_26e4,
             read_only: false,
-        });
+        };
+        self.answer(root);
+        return Ok(information);
     }
 }
 
 #[test]
 fn a_silent_network_drive_does_not_hold_the_others() {
-    let started: Instant = Instant::now();
-    let volumes: Vec<MountedVolume> =
-        windows_volumes(Arc::new(Laptop), DEADLINE).expect("the list is read");
-    // Ten deadlines leave room for a loaded computer and still tell "ended" from "hung".
-    assert!(started.elapsed() < DEADLINE * 10);
+    let gate: Arc<Gate> = Gate::new();
+    let z_entered = Arc::new(AtomicUsize::new(0));
+    let (answered_out, answered) = mpsc::channel::<OsString>();
+    let laptop = Laptop {
+        z_gate: Some(Arc::clone(&gate)),
+        z_entered: Arc::clone(&z_entered),
+        answered: Some(Arc::new(Mutex::new(answered_out))),
+        only_z: false,
+    };
+    let questions = Arc::new(laptop);
+    let asking = {
+        let asking_questions = Arc::clone(&questions);
+        std::thread::spawn(move || return windows_volumes(asking_questions, A_HANG))
+    };
+    // Wait until the two volumes that answer have answered while `Z:` is still closed.
+    let mut roots: Vec<OsString> = Vec::new();
+    while roots.len() < 2 {
+        roots.push(
+            answered
+                .recv_timeout(A_HANG)
+                .expect("the other volumes answer while Z: is closed"),
+        );
+    }
+    let end = std::time::Instant::now() + A_HANG;
+    while z_entered.load(Ordering::Acquire) == 0 {
+        assert!(
+            std::time::Instant::now() < end,
+            "the silent drive was asked"
+        );
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert_eq!(
+        z_entered.load(Ordering::Acquire),
+        1,
+        "the silent drive was asked once"
+    );
+    assert!(
+        !gate.is_open(),
+        "Z: is still closed when the other volumes answered"
+    );
+    gate.open();
+    let volumes: Vec<MountedVolume> = asking
+        .join()
+        .expect("the asking thread ends")
+        .expect("the list is read");
     let points: Vec<&Path> = volumes
         .iter()
         .map(|volume| return volume.mount_point.as_path())
@@ -209,14 +362,43 @@ fn a_silent_network_drive_does_not_hold_the_others() {
     assert_eq!(volumes[0].read_only, Some(false));
     assert_eq!(volumes[0].silence, None);
     assert_eq!(volumes[1].file_system.as_deref(), Some("exFAT".as_ref()));
-    assert_eq!(volumes[2].file_system, None);
-    assert_eq!(volumes[2].read_only, None);
+    // `Z:` answered only after the open above; its answer is whole.
+    assert_eq!(volumes[2].file_system.as_deref(), Some("NTFS".as_ref()));
+    assert_eq!(volumes[2].read_only, Some(false));
+    assert_eq!(volumes[2].silence, None);
     assert_eq!(
-        volumes[2].silence.as_deref(),
+        volumes[2].details,
+        SystemDetails::Windows(WindowsMount {
+            kind: WindowsMountKind::Network,
+            volume_serial: Some(0x7a7a_7a7a),
+        })
+    );
+}
+
+#[test]
+fn a_silent_network_drive_is_given_up_at_the_deadline() {
+    let questions = Arc::new(Laptop::only_z());
+    let (volumes_out, volumes_rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let _ignored = volumes_out.send(windows_volumes(questions, DEADLINE));
+    });
+    let volumes: Vec<MountedVolume> = volumes_rx
+        .recv_timeout(A_HANG)
+        .expect("the deadline ends the wait for the silent drive")
+        .expect("the list is read");
+    let points: Vec<&Path> = volumes
+        .iter()
+        .map(|volume| return volume.mount_point.as_path())
+        .collect();
+    assert_eq!(points, [Path::new("Z:\\")]);
+    assert_eq!(volumes[0].file_system, None);
+    assert_eq!(volumes[0].read_only, None);
+    assert_eq!(
+        volumes[0].silence.as_deref(),
         Some("no answer within 300ms")
     );
     assert_eq!(
-        volumes[2].details,
+        volumes[0].details,
         SystemDetails::Windows(WindowsMount {
             kind: WindowsMountKind::Network,
             volume_serial: None,
@@ -228,9 +410,10 @@ fn a_silent_network_drive_does_not_hold_the_others() {
 /// so a listing that asked any volume would never return.
 #[test]
 fn what_is_mounted_is_told_without_asking_a_volume() {
-    let once: Vec<u8> = what_is_mounted_in(&Laptop).expect("the laptop lists");
+    let laptop = Laptop::new();
+    let once: Vec<u8> = what_is_mounted_in(&laptop).expect("the laptop lists");
     assert_eq!(
-        what_is_mounted_in(&Laptop).expect("the laptop lists"),
+        what_is_mounted_in(&laptop).expect("the laptop lists"),
         once,
         "nothing changed"
     );

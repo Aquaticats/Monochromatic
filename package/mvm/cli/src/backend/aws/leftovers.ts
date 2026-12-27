@@ -41,7 +41,7 @@ import {
 } from './machine-settings.ts';
 import { awsMachinesIn, } from './machines-found.ts';
 import { readRegions, } from './reads.ts';
-import { runAws, } from './runner.ts';
+import { readAws, } from './read-aws.ts';
 import { isRefusedWith, } from './aws-call-refusals.ts';
 import { awsSecurityGroupIds, } from './standing-in-region.ts';
 
@@ -56,7 +56,7 @@ import { awsSecurityGroupIds, } from './standing-in-region.ts';
  */
 async function inIam(args: readonly string[],): Promise<boolean> {
   try {
-    await runAws({
+    await readAws({
       args,
       region: AWS_ACCOUNT_REGION,
     },);

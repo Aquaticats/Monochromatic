@@ -71,7 +71,7 @@ export function addressesNamedIn(text: string,): readonly string[] {
 //region The tasks every workflow names
 
 /**
- Every task the workflow files of a checkout name.
+ Every task the workflow and action files of a checkout name.
 
  @param cwd - the checkout root
 
@@ -84,10 +84,10 @@ export function addressesNamedIn(text: string,): readonly string[] {
  */
 export async function tasksTheWorkflowsName({ cwd, }: { readonly cwd: string; },): Promise<ReadonlySet<string>> {
   /**
-   The workflow files, from the checkout root.
+   The workflow and action files, from the checkout root.
    */
   const paths = await Array.fromAsync(glob(
-    '.github/workflows/*.yml',
+    '.github/{workflows,actions}/**/*.{yml,yaml}',
     { cwd, },
   ),);
   /**

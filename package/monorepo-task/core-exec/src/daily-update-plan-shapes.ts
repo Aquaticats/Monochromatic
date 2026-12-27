@@ -62,6 +62,12 @@ export const GRADLE_CHECKSUMS_STEP_PROGRAM =
   'package/monorepo-task/core-exec/src/write-gradle-checksums-on-a-rented-machine.ts';
 
 /**
+ Repository-relative path of the step that moves Git branch catalog revisions to their branches' newest commit.
+ */
+export const UPDATE_CATALOG_BRANCH_REVISIONS_PROGRAM =
+  'package/monorepo-task/core-exec/src/update-catalog-branch-revisions.ts';
+
+/**
  Longest a lock re-resolution may run, in milliseconds.
  */
 export const RESOLVE_TIMEOUT_MS: number = RESOLVE_MINUTES * MILLISECONDS_PER_MINUTE;

@@ -120,7 +120,7 @@ export const JOB_STEP_JUDGEMENTS: readonly JobStepJudgement[] = [
   {
     job: 'oxlint-packages',
     // oxlint-disable-next-line eslint/no-template-curly-in-string -- the workflow step's own literal expression text
-    step: 'record oxlint-packages ci-push-checks-oxlint-packages-v5 ${{ steps.oxlint-packages.outputs.record-state }}',
+    step: 'record oxlint-packages ci-push-checks-oxlint-packages-v6 ${{ steps.oxlint-packages.outputs.record-state }}',
     counts: false,
   },
   {
@@ -143,6 +143,11 @@ export const JOB_STEP_JUDGEMENTS: readonly JobStepJudgement[] = [
   {
     job: 'package-tests',
     step: 'Give the runner what this leg\'s packages need before their tests start',
+    counts: true,
+  },
+  {
+    job: 'package-tests',
+    step: 'Install the pinned forbidden-strings scanner for the packages that need it',
     counts: true,
   },
   {

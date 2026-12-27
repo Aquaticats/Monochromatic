@@ -262,7 +262,7 @@ fn btrfs_an_earlier_adds_trash_is_emptied_with_this_adds() {
     let repo: PathBuf = main_with_state(root.as_path());
     let earlier: String = "a".repeat(40);
     let earlier_manifest: TrashManifest = plant_trash(repo.as_path(), earlier.as_str(), 1);
-    crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::write(repo.as_path(), &earlier_manifest)
+    crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::write(repo.as_path(), &earlier_manifest)
         .expect("the earlier trash says what it is");
     put(
         repo.as_path(),
@@ -595,7 +595,7 @@ fn a_manifest_naming_another_trash_keeps_its_file_and_the_trash() {
     let name: String = "9".repeat(40);
     let (root, worktree, git_dir, manifest) =
         worktree_with_planted_trash("trash-foreign-manifest", name.as_str(), 1);
-    crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::write(worktree.as_path(), &manifest)
+    crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::write(worktree.as_path(), &manifest)
         .expect("the trash says what it is");
     let foreign: TrashManifest = TrashManifest {
         name: name.clone(),
@@ -644,7 +644,7 @@ fn a_settled_record_makes_the_notice_name_the_trash_instead_of_promising_a_run()
     let name: String = "a".repeat(40);
     let (root, worktree, git_dir, manifest) =
         worktree_with_planted_trash("trash-settled-manifest", name.as_str(), 1);
-    crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::write(worktree.as_path(), &manifest)
+    crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::write(worktree.as_path(), &manifest)
         .expect("the trash says what it is");
     let item: WorkItem = item_of(worktree.as_path(), git_dir.as_path(), &manifest);
     let work: PathBuf = work_directory(git_dir.as_path());
@@ -708,7 +708,7 @@ fn a_recovered_trash_tells_the_service() {
     let name: String = "6".repeat(40);
     let (root, worktree, git_dir, manifest) =
         worktree_with_planted_trash("trash-recovered-wake", name.as_str(), 1);
-    crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::write(worktree.as_path(), &manifest)
+    crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::write(worktree.as_path(), &manifest)
         .expect("the trash says what it is");
     let woken = Woken::default();
     let mut say: Vec<u8> = Vec::new();
@@ -856,7 +856,7 @@ fn a_trash_the_service_gave_up_on_is_not_promised_a_new_record() {
     let name: String = "e".repeat(40);
     let (root, worktree, git_dir, manifest) =
         worktree_with_planted_trash("trash-given-up-again", name.as_str(), 1);
-    crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::write(worktree.as_path(), &manifest)
+    crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::write(worktree.as_path(), &manifest)
         .expect("the trash says what it is");
     let trash: PathBuf = worktree.join(TRASH_PARENT).join(&name);
     let item: WorkItem = item_of(worktree.as_path(), git_dir.as_path(), &manifest);
@@ -913,7 +913,7 @@ fn a_trash_whose_record_already_waits_is_not_reported_as_recorded_now() {
     let name: String = "c".repeat(40);
     let (root, worktree, git_dir, manifest) =
         worktree_with_planted_trash("trash-record-there", name.as_str(), 1);
-    crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::write(worktree.as_path(), &manifest)
+    crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::write(worktree.as_path(), &manifest)
         .expect("the trash says what it is");
     let trash: PathBuf = worktree.join(TRASH_PARENT).join(&name);
     let item: WorkItem = item_of(worktree.as_path(), git_dir.as_path(), &manifest);
@@ -1941,7 +1941,7 @@ fn the_trash_of_a_zfs_clone_stays_after_the_service_and_goes_with_the_worktree()
     };
     manifest.kept = true;
     manifest.copied_git = Some(trash_identity);
-    crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::write(
+    crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::write(
         worktree.as_path(),
         &manifest,
     )
@@ -2028,7 +2028,7 @@ fn a_kept_trash_without_its_copied_administration_is_not_named_or_recorded() {
     manifest.kept = true;
     manifest.inherited = 2;
     manifest.copied_git = Some(identity);
-    crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::write(
+    crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::write(
         worktree.as_path(),
         &manifest,
     )
@@ -2070,7 +2070,7 @@ fn a_copied_or_snapshots_trash_is_still_emptied_wholly() {
         let name: String = "5".repeat(40);
         let (root, worktree, git_dir, manifest) =
             worktree_with_planted_trash(label, name.as_str(), 2);
-        crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::write(
+        crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::write(
             worktree.as_path(),
             &manifest,
         )
@@ -2123,7 +2123,7 @@ fn a_clones_trash_with_only_its_copied_administration_keeps_its_place() {
     manifest.entries.clear();
     manifest.kept = true;
     manifest.copied_git = Some(identity);
-    crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::write(
+    crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::write(
         worktree.as_path(),
         &manifest,
     )
@@ -2173,7 +2173,7 @@ fn a_clones_kept_trash_goes_with_the_worktree_when_the_service_never_ran() {
     };
     manifest.kept = true;
     manifest.copied_git = Some(identity);
-    crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::write(
+    crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::write(
         worktree.as_path(),
         &manifest,
     )
@@ -2226,7 +2226,7 @@ fn a_kept_trash_with_its_copied_administration_is_not_named_or_recorded() {
     };
     manifest.kept = true;
     manifest.copied_git = Some(identity);
-    crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::write(
+    crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::write(
         worktree.as_path(),
         &manifest,
     )
@@ -2321,7 +2321,7 @@ fn a_clone_with_its_kept_trash_still_standing_is_removed_at_the_first_try_while_
     };
     manifest.kept = true;
     manifest.copied_git = Some(identity);
-    crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::write(
+    crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::write(
         worktree.as_path(),
         &manifest,
     )
@@ -2395,7 +2395,7 @@ fn a_kept_trash_with_an_inherited_entry_still_standing_is_recorded() {
     manifest.kept = true;
     manifest.inherited = 2;
     manifest.copied_git = Some(missing_copy);
-    crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::write(
+    crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::write(
         worktree.as_path(),
         &manifest,
     )

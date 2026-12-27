@@ -97,20 +97,22 @@ never a bare "when X allows",
 nor a blind wakeup timer when an event exists.
 
 DCK:
-After a correction,
+Correction,
 decision,
-answer or check,
-and before compaction,
-update canonical docs that turn:
+answer,
+check,
+pre-compact:
+update canonical docs that turn
+(why/rejections:
+[`doc/decision/`](doc/decision/)):
 meanings,
 requirements,
 evidence,
 assumptions,
 limits,
-rejections,
 unknowns,
 commits,
-next step.
+next.
 
 1ST:
 Read all user first-person wording,
@@ -221,6 +223,20 @@ unsure:
 ask.
 Drafts stay local;
 read-only research is allowed.
+
+QUI:
+A README that says its package is quiet:
+start no work there unasked,
+such as bug hunts,
+style passes or open issues.
+Repair only what a shared change breaks,
+or what the owner asks for.
+
+PST:
+Only the owner makes a package quiet,
+paused or deprecated,
+or active again.
+[What each state means](doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md).
 
 XSU:
 Delete superseded things unasked,
@@ -1651,6 +1667,14 @@ PKG:
 A package is complete only with a `README.md`,
 zero lint errors,
 and passing tests that cover every exported code path.
+
+SHW:
+A program's README shows it near the top in what fits its type
+(`.cast`,
+raster or vector picture,
+and so on),
+light and dark if it has both,
+and links its releases and their workflow.
 
 TCV:
 Tests cover every implementation branch (sync/async,

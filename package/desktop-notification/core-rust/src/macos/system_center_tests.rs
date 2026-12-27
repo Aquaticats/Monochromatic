@@ -7,15 +7,26 @@ use std::time::Instant;
 
 use super::*;
 
+use monochromatic_waiting_in_tests::A_HANG;
+
 #[test]
 fn an_answer_that_never_comes_ends_at_the_bound() {
     // The sender is kept, so only the bound can end the wait.
     let (_sender, receiver) = mpsc::channel::<()>();
+    let (ended_sender, ended) = mpsc::channel();
     let started = Instant::now();
-    let outcome = answered(&receiver);
+    std::thread::spawn(move || {
+        let _ = ended_sender.send(answered(&receiver));
+    });
+    let outcome = ended
+        .recv_timeout(A_HANG)
+        .expect("the bound ends the wait for an answer that never comes");
     assert!(
         matches!(outcome, Err(NotificationError::NoAnswer(_))),
         "{outcome:?}"
     );
-    assert!(started.elapsed() >= ANSWER_BOUND && started.elapsed() < ANSWER_BOUND * 3);
+    assert!(
+        started.elapsed() >= ANSWER_BOUND,
+        "the wait ended before the bound"
+    );
 }

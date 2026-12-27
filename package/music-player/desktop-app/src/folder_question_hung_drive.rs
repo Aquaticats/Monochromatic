@@ -23,10 +23,13 @@ use std::sync::{
 /// The bound that keeps a failing test from hanging for ever.
 use std::time::Duration;
 
-/// Longest a question waits.
-/// A command that wrongly waits for the drive takes this long,
-/// which the tests' own bound of a few seconds then reports.
-pub(crate) const LONGEST_HANG: Duration = Duration::from_secs(20);
+/// Longest a question waits,
+/// so that a test that ended without releasing it leaves no thread behind for ever.
+/// It is twice the limit the tests wait under:
+/// a command that wrongly waits for the drive is still held when the test gives up,
+/// so the drive never lets go just in time for a broken player.
+pub(crate) const LONGEST_HANG: Duration =
+    Duration::from_secs(2 * monochromatic_waiting_in_tests::A_HANG.as_secs());
 
 /// What a test and the threads share about one hung folder.
 #[derive(Default)]
@@ -40,6 +43,8 @@ struct State {
     arrivals: Mutex<usize>,
     /// How many sweeps reached the drive to read listings.
     listing_reads: Mutex<usize>,
+    /// How many questions and listing reads wait in the drive now.
+    waiting: Mutex<usize>,
 }
 
 /// The folders that are hung now.
@@ -86,6 +91,11 @@ impl HungDrive {
     pub(crate) fn arrivals(&self) -> usize {
         return *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.state.arrivals);
     }
+
+    /// How many questions or listing reads the drive still holds closed.
+    pub(crate) fn waiting(&self) -> usize {
+        return *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.state.waiting);
+    }
 }
 
 /// A test that ends releases its threads.
@@ -117,8 +127,10 @@ pub(crate) fn wait_for(root: &Path) {
     let Some(state) = state_of(root) else {
         return;
     };
+    *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.waiting) += 1;
     *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.arrivals) += 1;
     sleep_until_released(&state);
+    *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.waiting) -= 1;
 }
 
 /// Wait as a sweep reading listings in `folder` would on that drive.
@@ -126,8 +138,10 @@ pub(crate) fn wait_for_listing(folder: &Path) {
     let Some(state) = state_of(folder) else {
         return;
     };
+    *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.waiting) += 1;
     *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.listing_reads) += 1;
     sleep_until_released(&state);
+    *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.waiting) -= 1;
 }
 
 /// The slow drives:

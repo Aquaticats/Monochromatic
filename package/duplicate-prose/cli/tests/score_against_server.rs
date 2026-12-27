@@ -13,36 +13,53 @@
 //! // scoreAgainstServer.test.ts: fixture repo, loopback HTTP server, built duplicate-prose binary
 //! ```
 
+/// Import the statement cutter for the statement-step tests.
+/// What:
+///     `statements_of_place` cuts one place text into the statements step 5 asks;
+///     its sibling is the shared statement index inside the crate.
+/// Why:
+///     Tests build the expected statement keys from the same cut the score command uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { statementsOfPlace } from '../src/statements.ts';
+/// ```
+use monochromatic_duplicate_prose::statements::statements_of_place;
 /// Import the public constants and entry points the tests use.
 /// What:
 ///     The schema version,
 ///     database names,
 ///     model names,
 ///     vector width,
-///     reranker instruction,
+///     reranker instructions,
 ///     endpoint variable,
 ///     commit batch wait,
-///     threshold,
+///     cut-offs,
 ///     minimum passage words,
-///     the longest query and prices come from the library.
+///     the longest query,
+///     pair evaluator and prices come from the library.
 /// Why:
 ///     Tests derive every expected value from the named constants instead of repeating literals.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { DATABASE_DIRECTORY, DATABASE_FILE_NAME, MAX_RERANK_QUERY_TOKENS, MINIMUM_PASSAGE_WORDS, RERANK_INSTRUCTION, RERANK_INSTRUCTED_MODEL, RERANK_LITE_MODEL, SCORE_COMMIT_BATCH_WAIT, SCHEMA_VERSION, SECOND_MODEL_THRESHOLD, VOYAGE_API_KEY_ENV, VOYAGE_ENDPOINT_ENV, VOYAGE_FIRST_RETRY_WAIT, VOYAGE_MAX_ATTEMPTS, VOYAGE_MODEL, VOYAGE_RERANK_ENDPOINT_ENV, VOYAGE_VECTOR_WIDTH, price_for } from '../src/index.ts';
+/// import { DATABASE_DIRECTORY, DATABASE_FILE_NAME, MAX_RERANK_QUERY_TOKENS, MINIMUM_PASSAGE_WORDS, PLACE_RULE_FIRST_PASS_LITE_AT_LEAST, PLACE_RULE_SECOND_PASS_AT_LEAST, PLACE_RULE_SHOW_CUTOFF, PlacePairAnswer, RERANK_INSTRUCTED_MODEL, RERANK_INSTRUCTION_ONCE, RERANK_INSTRUCTION_SAYS, RERANK_LITE_MODEL, SCHEMA_VERSION, SCORE_COMMIT_BATCH_WAIT, VOYAGE_API_KEY_ENV, VOYAGE_ENDPOINT_ENV, VOYAGE_FIRST_RETRY_WAIT, VOYAGE_MAX_ATTEMPTS, VOYAGE_MODEL, VOYAGE_RERANK_ENDPOINT_ENV, VOYAGE_VECTOR_WIDTH, evaluate_stored_place_pair, people_score_from_result, price_for } from '../src/index.ts';
 /// ```
 use monochromatic_duplicate_prose::{
     DATABASE_DIRECTORY,
     DATABASE_FILE_NAME,
     MAX_RERANK_QUERY_TOKENS,
     MINIMUM_PASSAGE_WORDS,
+    PLACE_RULE_FIRST_PASS_LITE_AT_LEAST,
+    PLACE_RULE_SECOND_PASS_AT_LEAST,
+    PLACE_RULE_SHOW_CUTOFF,
+    PlacePairAnswer,
     RERANK_INSTRUCTED_MODEL,
-    RERANK_INSTRUCTION,
+    RERANK_INSTRUCTION_ONCE,
+    RERANK_INSTRUCTION_SAYS,
     RERANK_LITE_MODEL,
     SCHEMA_VERSION,
     SCORE_COMMIT_BATCH_WAIT,
-    SECOND_MODEL_THRESHOLD,
     VOYAGE_API_KEY_ENV,
     VOYAGE_ENDPOINT_ENV,
     VOYAGE_FIRST_RETRY_WAIT,
@@ -50,6 +67,8 @@ use monochromatic_duplicate_prose::{
     VOYAGE_MODEL,
     VOYAGE_RERANK_ENDPOINT_ENV,
     VOYAGE_VECTOR_WIDTH,
+    evaluate_stored_place_pair,
+    people_score_from_result,
     price_for,
 };
 /// Import the shared vector collection to derive expected stored bytes.
@@ -1086,7 +1105,7 @@ fn stdout_text(output: &Output) -> String {
 /// What:
 ///     Builds a passage of enough distinct words for a test file.
 /// Why:
-///     Tests must pass the twelve-word minimum through the public setting rather than a guessed count.
+///     Tests must pass the word minimum through the public setting rather than a guessed count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1230,27 +1249,37 @@ fn both_directions_are_asked_and_averaged() {
     );
     let vector: Vec<f32> = vector_with(&[1.0]);
     fixture.create_version_one_database(&[(&text_a, vector.clone()), (&text_b, vector)], None);
-    // One direction lies under the filter and the average over it, wherever the filter stands.
-    let lite_from_a: f64 = SECOND_MODEL_THRESHOLD + 0.15;
-    let lite_from_b: f64 = SECOND_MODEL_THRESHOLD - 0.05;
+    // The higher first-model score passes 0.62 while the lower one lies under it.
+    let lite_from_a: f64 = PLACE_RULE_FIRST_PASS_LITE_AT_LEAST + 0.08;
+    let lite_from_b: f64 = PLACE_RULE_FIRST_PASS_LITE_AT_LEAST - 0.07;
     let lite_a: String = text_a.clone();
     let server: TestServer = TestServer::start(move |request, _index, _control| {
         let model: String = request.model();
+        let query: String = request.query_text();
+        if model == RERANK_LITE_MODEL && query.starts_with(RERANK_INSTRUCTION_SAYS) {
+            let text: &str = &query[RERANK_INSTRUCTION_SAYS.len()..];
+            let score: f64 = if text == lite_a { 0.8 } else { 0.4 };
+            return uniform_answer(request, score, LITE_REQUEST_TOKENS);
+        }
         if model == RERANK_LITE_MODEL {
-            let query: String = request.query_text();
-            let score: f64 = if query == lite_a {
+            assert!(
+                query.starts_with(RERANK_INSTRUCTION_ONCE),
+                "query: {query:?}"
+            );
+            let text: &str = &query[RERANK_INSTRUCTION_ONCE.len()..];
+            let score: f64 = if text == lite_a {
                 lite_from_a
             } else {
                 lite_from_b
             };
             return uniform_answer(request, score, LITE_REQUEST_TOKENS);
         }
-        let query: String = request.query_text();
-        let score: f64 = if query.contains(lite_a.as_str()) {
-            0.9
-        } else {
-            0.7
-        };
+        assert!(
+            query.starts_with(RERANK_INSTRUCTION_ONCE),
+            "query: {query:?}"
+        );
+        let text: &str = &query[RERANK_INSTRUCTION_ONCE.len()..];
+        let score: f64 = if text == lite_a { 0.6 } else { 0.5 };
         return uniform_answer(request, score, INSTRUCTED_REQUEST_TOKENS);
     });
     let output: Output = fixture.run_score(
@@ -1260,16 +1289,27 @@ fn both_directions_are_asked_and_averaged() {
     );
     expect_success(&output);
     let requests: Vec<RecordedRequest> = server.recorded_requests();
-    let lite_requests: Vec<&RecordedRequest> = requests
+    let lite_once_requests: Vec<&RecordedRequest> = requests
         .iter()
-        .filter(|request| return request.model() == RERANK_LITE_MODEL)
+        .filter(|request| {
+            return request.model() == RERANK_LITE_MODEL
+                && request.query_text().starts_with(RERANK_INSTRUCTION_ONCE);
+        })
         .collect();
     let instructed_requests: Vec<&RecordedRequest> = requests
         .iter()
         .filter(|request| return request.model() == RERANK_INSTRUCTED_MODEL)
         .collect();
-    assert_eq!(lite_requests.len(), 2, "lite requests: {requests:?}");
+    let lite_says_requests: Vec<&RecordedRequest> = requests
+        .iter()
+        .filter(|request| {
+            return request.model() == RERANK_LITE_MODEL
+                && request.query_text().starts_with(RERANK_INSTRUCTION_SAYS);
+        })
+        .collect();
+    assert_eq!(lite_once_requests.len(), 2, "lite requests: {requests:?}");
     assert_eq!(instructed_requests.len(), 2);
+    assert_eq!(lite_says_requests.len(), 2);
     for request in requests.iter() {
         assert_eq!(request.path, "/v1/rerank");
         assert_eq!(
@@ -1278,37 +1318,49 @@ fn both_directions_are_asked_and_averaged() {
         );
         assert_eq!(request.body["truncation"], false);
     }
-    let lite_queries: Vec<String> = lite_requests
+    let lite_queries: Vec<String> = lite_once_requests
         .iter()
-        .map(|request| return request.query_text())
+        .map(|request| return request.query_text()[RERANK_INSTRUCTION_ONCE.len()..].to_string())
         .collect();
     assert!(lite_queries.contains(&text_a), "queries: {lite_queries:?}");
     assert!(lite_queries.contains(&text_b), "queries: {lite_queries:?}");
-    for request in lite_requests.iter() {
+    for request in lite_once_requests.iter() {
         assert!(request.query_text() != request.document_texts()[0]);
     }
     for request in instructed_requests.iter() {
         let query: String = request.query_text();
-        assert!(query.starts_with(RERANK_INSTRUCTION), "query: {query:?}");
-        let text: &str = &query[RERANK_INSTRUCTION.len()..];
+        assert!(
+            query.starts_with(RERANK_INSTRUCTION_ONCE),
+            "query: {query:?}"
+        );
+        let text: &str = &query[RERANK_INSTRUCTION_ONCE.len()..];
+        assert!(text == text_a || text == text_b, "text: {text:?}");
+    }
+    for request in lite_says_requests.iter() {
+        let query: String = request.query_text();
+        assert!(
+            query.starts_with(RERANK_INSTRUCTION_SAYS),
+            "query: {query:?}"
+        );
+        let text: &str = &query[RERANK_INSTRUCTION_SAYS.len()..];
         assert!(text == text_a || text == text_b, "text: {text:?}");
     }
     let database: Connection = fixture.open_database();
     let score_of = |query: &str, document: &str, model: &str, instruction: &str| -> f64 {
         return database
             .query_row(
-                "SELECT score FROM rerank_scores WHERE model = ?1 AND instruction = ?2 AND query_sha256 = ?3 AND document_sha256 = ?4",
+                "SELECT score FROM rerank_scores WHERE score_key_id = (SELECT id FROM rerank_score_keys WHERE model = ?1 AND instruction = ?2) AND query_sha256 = ?3 AND document_sha256 = ?4",
                 rusqlite::params![model, instruction, text_hash(query), text_hash(document)],
                 |row| return row.get::<_, f64>(0),
             )
             .expect("the directional score is stored");
     };
     assert_eq!(
-        score_of(&text_a, &text_b, RERANK_LITE_MODEL, ""),
+        score_of(&text_a, &text_b, RERANK_LITE_MODEL, RERANK_INSTRUCTION_ONCE),
         lite_from_a
     );
     assert_eq!(
-        score_of(&text_b, &text_a, RERANK_LITE_MODEL, ""),
+        score_of(&text_b, &text_a, RERANK_LITE_MODEL, RERANK_INSTRUCTION_ONCE),
         lite_from_b
     );
     assert_eq!(
@@ -1316,18 +1368,44 @@ fn both_directions_are_asked_and_averaged() {
             &text_a,
             &text_b,
             RERANK_INSTRUCTED_MODEL,
-            RERANK_INSTRUCTION
+            RERANK_INSTRUCTION_ONCE
         ),
-        0.9
+        0.6
     );
     assert_eq!(
         score_of(
             &text_b,
             &text_a,
             RERANK_INSTRUCTED_MODEL,
-            RERANK_INSTRUCTION
+            RERANK_INSTRUCTION_ONCE
         ),
-        0.7
+        0.5
+    );
+    assert_eq!(
+        score_of(&text_a, &text_b, RERANK_LITE_MODEL, RERANK_INSTRUCTION_SAYS),
+        0.8
+    );
+    assert_eq!(
+        score_of(&text_b, &text_a, RERANK_LITE_MODEL, RERANK_INSTRUCTION_SAYS),
+        0.4
+    );
+    let evaluated: PlacePairAnswer = evaluate_stored_place_pair(
+        fixture.database_path().as_path(),
+        text_a.as_str(),
+        text_b.as_str(),
+        "score",
+    )
+    .expect("the stored scores evaluate");
+    let PlacePairAnswer::Scored(evaluation) = evaluated else {
+        panic!("all three steps stored scores for the pair");
+    };
+    assert!((0.0..=1.0).contains(&evaluation.score));
+    assert_eq!(
+        evaluation
+            .first_statement
+            .as_ref()
+            .map(|hit| return hit.score),
+        Some(0.8)
     );
     let stdout: String = stdout_text(&output);
     assert!(stdout.contains("tokens spent: "), "stdout: {stdout}");
@@ -1423,7 +1501,7 @@ fn a_stored_score_is_not_asked_again_and_a_changed_text_is() {
         let query: String = request.query_text();
         let documents: Vec<String> = request.document_texts();
         assert!(
-            query == changed_text || documents.contains(&changed_text),
+            query.ends_with(changed_text.as_str()) || documents.contains(&changed_text),
             "request: {request:?}"
         );
     }
@@ -1456,7 +1534,7 @@ fn the_same_file_and_a_forbidden_pair_are_left_out() {
     let fixture: Fixture = fixture_with(
         "forbidden-pairs",
         &[
-            ("a.md", &format!("{a1}\n\n{a2}\n")),
+            ("a.md", &format!("# One\n\n{a1}\n\n# Two\n\n{a2}\n")),
             ("b.md", &format!("{b1}\n")),
             ("c.md", &format!("{c1}\n")),
         ],
@@ -1488,8 +1566,8 @@ fn the_same_file_and_a_forbidden_pair_are_left_out() {
         ("c", c1.as_str(), "c.md"),
     ];
     let file_of = |text: &str| -> &str {
-        for (_, passage, file) in labels.iter() {
-            if *passage == text {
+        for (_, place, file) in labels.iter() {
+            if *place == text {
                 return file;
             }
         }
@@ -1498,7 +1576,10 @@ fn the_same_file_and_a_forbidden_pair_are_left_out() {
     let mut seen_pairs: Vec<(String, String)> = Vec::new();
     for request in server.recorded_requests() {
         let query: String = request.query_text();
-        let query_file: &str = file_of(query.as_str());
+        let plain_query: &str = query
+            .strip_prefix(RERANK_INSTRUCTION_ONCE)
+            .unwrap_or(query.as_str());
+        let query_file: &str = file_of(plain_query);
         for document in request.document_texts() {
             let document_file: &str = file_of(document.as_str());
             assert_ne!(query_file, document_file, "same file compared: {request:?}");
@@ -1590,6 +1671,64 @@ fn equal_texts_cost_nothing() {
 }
 
 /// What:
+///     Checks a place without a near neighbour costs no request and still counts as compared.
+/// Why:
+///     The report calls a place without any score "not compared yet",
+///     and 279 places of the first full run stayed there although nothing was left to ask.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a place without a neighbour counts as compared', () => { ... });
+/// ```
+#[test]
+fn a_place_without_a_neighbour_counts_as_compared() {
+    let first: String = passage_text("neighbourone");
+    let second: String = passage_text("neighbourtwo");
+    let lone: String = passage_text("lonetext");
+    let fixture: Fixture = fixture_with(
+        "lone-place",
+        &[
+            ("first.md", &format!("{first}\n")),
+            ("second.md", &format!("{second}\n")),
+            ("lone.md", &format!("{lone}\n")),
+        ],
+        EMPTY_SETTINGS,
+    );
+    let shared: Vec<f32> = vector_with(&[1.0]);
+    fixture.create_version_one_database(
+        &[
+            (&first, shared.clone()),
+            (&second, shared),
+            // This vector points in a direction no other place has.
+            (&lone, vector_with(&[0.0, 1.0])),
+        ],
+        None,
+    );
+    let server: TestServer = TestServer::start(|request, _index, _control| {
+        return uniform_answer(request, 0.1, LITE_REQUEST_TOKENS);
+    });
+    let output: Output = fixture.run_score(
+        &["--requests-at-once", "1"],
+        Some(STAND_IN_KEY),
+        Some(server.endpoint().as_str()),
+    );
+    expect_success(&output);
+    for request in server.recorded_requests() {
+        assert!(!request.query_text().contains(lone.as_str()), "{request:?}");
+        assert!(!request.document_texts().contains(&lone), "{request:?}");
+    }
+    let lone_rows: i64 = fixture
+        .open_database()
+        .query_row(
+            "SELECT COUNT(*) FROM rerank_scores WHERE query_sha256 = ?1 AND document_sha256 = ?1 AND score = 1",
+            rusqlite::params![text_hash(lone.as_str())],
+            |row| return row.get::<_, i64>(0),
+        )
+        .expect("count the rows of the lone place");
+    assert_eq!(lone_rows, 2);
+}
+
+/// What:
 ///     Checks passages longer than Voyage reads of a query are scored by their first part and end nothing.
 /// Why:
 ///     Two paragraphs of more than 37000 characters ended the first run over this repository,
@@ -1656,13 +1795,16 @@ fn a_passage_longer_than_voyage_reads_is_shortened_and_ends_nothing() {
     let mut shortened_after_a_refusal: bool = false;
     for request in server.recorded_requests().iter() {
         let query: String = request.query_text();
-        if query == short {
+        let plain_query: &str = query
+            .strip_prefix(RERANK_INSTRUCTION_ONCE)
+            .unwrap_or(query.as_str());
+        if plain_query == short {
             assert!(!request.may_be_shortened(), "a short passage was shortened");
         }
-        if query == known {
+        if plain_query == known {
             assert!(request.may_be_shortened(), "a refusal was asked for");
         }
-        if query == underestimated && request.may_be_shortened() {
+        if plain_query == underestimated && request.may_be_shortened() {
             shortened_after_a_refusal = true;
         }
     }
@@ -1777,21 +1919,24 @@ fn a_file_edited_during_the_run_does_not_stop_it() {
     assert_eq!(requests.len(), 2);
     for request in requests.iter() {
         let query: String = request.query_text();
+        let plain_query: &str = query
+            .strip_prefix(RERANK_INSTRUCTION_ONCE)
+            .unwrap_or(query.as_str());
         assert!(
-            query == first || query == second,
+            plain_query == first || plain_query == second,
             "unexpected text: {query}"
         );
     }
 }
 
 /// What:
-///     Checks only pairs whose first-model average is from 0.65 up reach rerank-2.5 with the instruction.
+///     Checks only pairs whose higher step 3 score is from 0.62 up reach rerank-2.5 with the once instruction.
 /// Why:
-///     The plan asks the second model only above its threshold and puts the instruction in front of the query.
+///     Step 3 of "The method for places" keeps a pair on its higher score and step 4 asks the same instruction.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('only pairs from the threshold reach the second model with the instruction', () => { ... });
+/// test('only pairs from the step 3 threshold reach the second model with the once instruction', () => { ... });
 /// ```
 #[test]
 fn only_pairs_from_the_threshold_reach_the_second_model_with_the_instruction() {
@@ -1826,14 +1971,14 @@ fn only_pairs_from_the_threshold_reach_the_second_model_with_the_instruction() {
         let ab = pair(a, b);
         let current = pair(query, document);
         if current == ab {
-            // One direction is under the filter and the average over it, so only averaging lets the pair pass.
+            // One direction lies under the cut-off and the average under it, so only the higher score passes.
             if query == a {
-                return SECOND_MODEL_THRESHOLD + 0.15;
+                return PLACE_RULE_FIRST_PASS_LITE_AT_LEAST + 0.08;
             }
-            return SECOND_MODEL_THRESHOLD - 0.05;
+            return PLACE_RULE_FIRST_PASS_LITE_AT_LEAST - 0.12;
         }
         if current == pair(a, c) {
-            return SECOND_MODEL_THRESHOLD - 0.05;
+            return PLACE_RULE_FIRST_PASS_LITE_AT_LEAST - 0.02;
         }
         if query == b {
             return 0.4;
@@ -1849,12 +1994,18 @@ fn only_pairs_from_the_threshold_reach_the_second_model_with_the_instruction() {
         if request.model() == RERANK_INSTRUCTED_MODEL {
             return uniform_answer(request, 0.9, INSTRUCTED_REQUEST_TOKENS);
         }
+        if query.starts_with(RERANK_INSTRUCTION_SAYS) {
+            return uniform_answer(request, 0.5, LITE_REQUEST_TOKENS);
+        }
+        let plain_query: &str = query
+            .strip_prefix(RERANK_INSTRUCTION_ONCE)
+            .unwrap_or(query.as_str());
         let mut entries: Vec<(usize, f64)> = Vec::new();
         for (index, document) in documents.iter().enumerate() {
             entries.push((
                 index,
                 score_for(
-                    query.as_str(),
+                    plain_query,
                     document.as_str(),
                     a.as_str(),
                     b.as_str(),
@@ -1873,9 +2024,20 @@ fn only_pairs_from_the_threshold_reach_the_second_model_with_the_instruction() {
     let requests: Vec<RecordedRequest> = server.recorded_requests();
     let lite_count: usize = requests
         .iter()
-        .filter(|request| return request.model() == RERANK_LITE_MODEL)
+        .filter(|request| {
+            return request.model() == RERANK_LITE_MODEL
+                && request.query_text().starts_with(RERANK_INSTRUCTION_ONCE);
+        })
         .count();
     assert_eq!(lite_count, 3);
+    let says_count: usize = requests
+        .iter()
+        .filter(|request| {
+            return request.model() == RERANK_LITE_MODEL
+                && request.query_text().starts_with(RERANK_INSTRUCTION_SAYS);
+        })
+        .count();
+    assert_eq!(says_count, 2);
     let instructed: Vec<&RecordedRequest> = requests
         .iter()
         .filter(|request| return request.model() == RERANK_INSTRUCTED_MODEL)
@@ -1883,8 +2045,8 @@ fn only_pairs_from_the_threshold_reach_the_second_model_with_the_instruction() {
     assert_eq!(instructed.len(), 2);
     for request in instructed.iter() {
         let query: String = request.query_text();
-        assert!(query.starts_with(RERANK_INSTRUCTION));
-        let text: &str = &query[RERANK_INSTRUCTION.len()..];
+        assert!(query.starts_with(RERANK_INSTRUCTION_ONCE));
+        let text: &str = &query[RERANK_INSTRUCTION_ONCE.len()..];
         let documents: Vec<String> = request.document_texts();
         let pair_texts: Vec<&str> = vec![text, documents[0].as_str()];
         assert!(pair_texts.contains(&text_a.as_str()));
@@ -1893,12 +2055,21 @@ fn only_pairs_from_the_threshold_reach_the_second_model_with_the_instruction() {
     let instructed_rows: i64 = fixture
         .open_database()
         .query_row(
-            "SELECT COUNT(*) FROM rerank_scores WHERE model = ?1 AND instruction = ?2",
-            rusqlite::params![RERANK_INSTRUCTED_MODEL, RERANK_INSTRUCTION],
+            "SELECT COUNT(*) FROM rerank_scores WHERE score_key_id = (SELECT id FROM rerank_score_keys WHERE model = ?1 AND instruction = ?2)",
+            rusqlite::params![RERANK_INSTRUCTED_MODEL, RERANK_INSTRUCTION_ONCE],
             |row| return row.get::<_, i64>(0),
         )
         .expect("count instructed score rows");
     assert_eq!(instructed_rows, 2);
+    let says_rows: i64 = fixture
+        .open_database()
+        .query_row(
+            "SELECT COUNT(*) FROM rerank_scores WHERE score_key_id = (SELECT id FROM rerank_score_keys WHERE model = ?1 AND instruction = ?2)",
+            rusqlite::params![RERANK_LITE_MODEL, RERANK_INSTRUCTION_SAYS],
+            |row| return row.get::<_, i64>(0),
+        )
+        .expect("count statement score rows");
+    assert_eq!(says_rows, 2);
 }
 
 /// What:
@@ -2049,8 +2220,8 @@ fn scores_returned_in_another_order_are_stored_by_index() {
     let score_row = |query: &str, document: &str| -> f64 {
         return database
             .query_row(
-                "SELECT score FROM rerank_scores WHERE model = ?1 AND instruction = '' AND query_sha256 = ?2 AND document_sha256 = ?3",
-                rusqlite::params![RERANK_LITE_MODEL, text_hash(query), text_hash(document)],
+                "SELECT score FROM rerank_scores WHERE score_key_id = (SELECT id FROM rerank_score_keys WHERE model = ?1 AND instruction = ?2) AND query_sha256 = ?3 AND document_sha256 = ?4",
+                rusqlite::params![RERANK_LITE_MODEL, RERANK_INSTRUCTION_ONCE, text_hash(query), text_hash(document)],
                 |row| return row.get::<_, f64>(0),
             )
             .expect("the directional score is stored");
@@ -2117,7 +2288,8 @@ fn the_cost_of_both_models_is_recorded() {
             .collect::<Result<Vec<_>, _>>()
             .expect("collect request rows")
     };
-    assert_eq!(rows.len(), 4);
+    // Two whole-place directions for step 3, two for step 4 and two statement directions for step 5.
+    assert_eq!(rows.len(), 6);
     let lite_rows: Vec<&(String, i64, i64, f64)> = rows
         .iter()
         .filter(|row| return row.0 == RERANK_LITE_MODEL)
@@ -2126,7 +2298,7 @@ fn the_cost_of_both_models_is_recorded() {
         .iter()
         .filter(|row| return row.0 == RERANK_INSTRUCTED_MODEL)
         .collect();
-    assert_eq!(lite_rows.len(), 2);
+    assert_eq!(lite_rows.len(), 4);
     assert_eq!(instructed_rows.len(), 2);
     for row in lite_rows {
         assert_eq!(row.1, 1);
@@ -2144,9 +2316,21 @@ fn the_cost_of_both_models_is_recorded() {
         assert!((row.3 - expected).abs() < 1e-12, "row: {row:?}");
     }
     let stdout: String = stdout_text(&output);
-    let expected_tokens: u64 = LITE_REQUEST_TOKENS * 2 + INSTRUCTED_REQUEST_TOKENS * 2;
+    let expected_tokens: u64 = LITE_REQUEST_TOKENS * 4 + INSTRUCTED_REQUEST_TOKENS * 2;
     assert!(
         stdout.contains(&format!("tokens spent: {expected_tokens}")),
+        "stdout: {stdout}"
+    );
+    assert!(
+        stdout.contains("step 1 (rerank-3-lite, once instruction): 1 pairs,"),
+        "stdout: {stdout}"
+    );
+    assert!(
+        stdout.contains("step 2 (rerank-2.5, once instruction): 1 pairs,"),
+        "stdout: {stdout}"
+    );
+    assert!(
+        stdout.contains("step 3 (rerank-3-lite, says instruction): 1 pairs,"),
         "stdout: {stdout}"
     );
 }
@@ -2229,7 +2413,7 @@ fn a_passage_without_a_vector_is_embedded_by_the_same_run() {
 /// What:
 ///     Checks a version 1 database is upgraded in place and keeps its vectors and cost rows.
 /// Why:
-///     The schema grows to version 2 and must not lose anything already paid for.
+///     The schema grows to version 3 and must not lose anything already paid for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2349,21 +2533,555 @@ fn estimate_prints_both_model_costs_without_a_key() {
     let stdout: String = stdout_text(&output);
     assert!(stdout.contains("pairs to compare: 1"), "stdout: {stdout}");
     assert!(
-        stdout.contains("pairs without a rerank-3-lite score: 1"),
+        stdout.contains("step 1 (rerank-3-lite, once instruction)"),
         "stdout: {stdout}"
     );
     assert!(
-        stdout.contains("estimated rerank-3-lite tokens: "),
+        stdout.contains("step 1 (rerank-3-lite, once instruction): pairs missing a score: 1"),
         "stdout: {stdout}"
     );
     assert!(
-        stdout.contains("estimated rerank-2.5 tokens at most: "),
+        stdout.contains("step 2 (rerank-2.5, once instruction)"),
         "stdout: {stdout}"
     );
+    assert!(
+        stdout.contains("step 3 (rerank-3-lite, says instruction)"),
+        "stdout: {stdout}"
+    );
+    assert!(stdout.contains("upper limit"), "stdout: {stdout}");
+    assert!(stdout.contains("estimated tokens"), "stdout: {stdout}");
+    assert!(stdout.contains("estimated US dollars"), "stdout: {stdout}");
     assert!(!stdout.contains("tokens spent:"), "stdout: {stdout}");
     let database: Connection = fixture.open_database();
     let version: i64 = database
         .query_row("PRAGMA user_version", [], |row| return row.get::<_, i64>(0))
         .expect("read schema version");
     assert_eq!(version, 1);
+}
+
+/// What:
+///     Checks each step cut-off keeps a pair at the boundary and drops one just below it.
+/// Why:
+///     Step 3 keeps pairs whose higher score reaches 0.62,
+///     step 4 keeps pairs whose higher score reaches 0.54,
+///     and step 5 runs only for pairs that passed both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('each step cut-off keeps or drops a pair at the boundary', () => { ... });
+/// ```
+#[test]
+fn each_step_cutoff_keeps_or_drops_a_pair_at_the_boundary() {
+    let text_a: String = passage_text("cutoffa");
+    let text_b: String = passage_text("cutoffb");
+    let text_c: String = passage_text("cutoffc");
+    let text_d: String = passage_text("cutoffd");
+    let fixture: Fixture = fixture_with(
+        "step-cutoffs",
+        &[
+            ("a.md", &format!("{text_a}\n")),
+            ("b.md", &format!("{text_b}\n")),
+            ("c.md", &format!("{text_c}\n")),
+            ("d.md", &format!("{text_d}\n")),
+        ],
+        EMPTY_SETTINGS,
+    );
+    let vector: Vec<f32> = vector_with(&[1.0]);
+    fixture.create_version_one_database(
+        &[
+            (&text_a, vector.clone()),
+            (&text_b, vector.clone()),
+            (&text_c, vector.clone()),
+            (&text_d, vector),
+        ],
+        None,
+    );
+    let a: String = text_a.clone();
+    let b: String = text_b.clone();
+    let c: String = text_c.clone();
+    let d: String = text_d.clone();
+    let server: TestServer = TestServer::start(move |request, _index, _control| {
+        let model: String = request.model();
+        let query: String = request.query_text();
+        if model == RERANK_LITE_MODEL && query.starts_with(RERANK_INSTRUCTION_SAYS) {
+            return uniform_answer(request, 0.6, LITE_REQUEST_TOKENS);
+        }
+        let plain: &str = query
+            .strip_prefix(RERANK_INSTRUCTION_ONCE)
+            .unwrap_or(query.as_str());
+        let documents: Vec<String> = request.document_texts();
+        let pair_of = |document: &str| -> (String, String) {
+            if plain < document {
+                return (plain.to_string(), document.to_string());
+            }
+            return (document.to_string(), plain.to_string());
+        };
+        let mut entries: Vec<(usize, f64)> = Vec::new();
+        for (index, document) in documents.iter().enumerate() {
+            let ordered: (String, String) = pair_of(document.as_str());
+            let score: f64 = if model == RERANK_LITE_MODEL {
+                if ordered == (a.clone(), b.clone()) {
+                    if plain == a.as_str() {
+                        PLACE_RULE_FIRST_PASS_LITE_AT_LEAST
+                    } else {
+                        0.10
+                    }
+                } else if ordered == (c.clone(), d.clone()) {
+                    if plain == c.as_str() {
+                        PLACE_RULE_FIRST_PASS_LITE_AT_LEAST + 0.05
+                    } else {
+                        0.20
+                    }
+                } else {
+                    PLACE_RULE_FIRST_PASS_LITE_AT_LEAST - 0.01
+                }
+            } else if ordered == (a.clone(), b.clone()) {
+                if plain == a.as_str() {
+                    PLACE_RULE_SECOND_PASS_AT_LEAST
+                } else {
+                    0.10
+                }
+            } else if ordered == (c.clone(), d.clone()) {
+                PLACE_RULE_SECOND_PASS_AT_LEAST - 0.01
+            } else {
+                0.9
+            };
+            entries.push((index, score));
+        }
+        return ServerReply::ok(rerank_answer_body(entries.as_slice(), LITE_REQUEST_TOKENS));
+    });
+    let output: Output = fixture.run_score(
+        &["--requests-at-once", "1"],
+        Some(STAND_IN_KEY),
+        Some(server.endpoint().as_str()),
+    );
+    expect_success(&output);
+    let requests: Vec<RecordedRequest> = server.recorded_requests();
+    let instructed_pairs: Vec<(String, String, String)> = requests
+        .iter()
+        .filter(|request| return request.model() == RERANK_INSTRUCTED_MODEL)
+        .flat_map(|request| {
+            let query: String = request.query_text();
+            let plain: String = query
+                .strip_prefix(RERANK_INSTRUCTION_ONCE)
+                .unwrap_or(query.as_str())
+                .to_string();
+            let documents: Vec<String> = request.document_texts();
+            return documents.into_iter().map(move |document| {
+                let ordered: (String, String) = if plain < document {
+                    (plain.clone(), document)
+                } else {
+                    (document, plain.clone())
+                };
+                return (ordered.0, ordered.1, plain.clone());
+            });
+        })
+        .collect();
+    assert_eq!(instructed_pairs.len(), 4);
+    let ab: (String, String) = if text_a < text_b {
+        (text_a.clone(), text_b.clone())
+    } else {
+        (text_b.clone(), text_a.clone())
+    };
+    let cd: (String, String) = if text_c < text_d {
+        (text_c.clone(), text_d.clone())
+    } else {
+        (text_d.clone(), text_c.clone())
+    };
+    for (first, second, _) in instructed_pairs.iter() {
+        let pair: (String, String) = (first.clone(), second.clone());
+        assert!(
+            pair == ab || pair == cd,
+            "unexpected instructed pair: {pair:?}"
+        );
+    }
+    let says_requests: Vec<&RecordedRequest> = requests
+        .iter()
+        .filter(|request| {
+            return request.model() == RERANK_LITE_MODEL
+                && request.query_text().starts_with(RERANK_INSTRUCTION_SAYS);
+        })
+        .collect();
+    assert_eq!(
+        says_requests.len(),
+        2,
+        "only the pair at both cut-offs reaches step 5"
+    );
+    for request in says_requests.iter() {
+        let query: String = request.query_text();
+        let plain: &str = &query[RERANK_INSTRUCTION_SAYS.len()..];
+        let documents: Vec<String> = request.document_texts();
+        assert_eq!(documents.len(), 1);
+        assert!(
+            (plain == text_a && documents[0] == text_b)
+                || (plain == text_b && documents[0] == text_a),
+            "unexpected statement request: {request:?}"
+        );
+    }
+    let ab_answer: PlacePairAnswer = evaluate_stored_place_pair(
+        fixture.database_path().as_path(),
+        text_a.as_str(),
+        text_b.as_str(),
+        "score",
+    )
+    .expect("the pair at both cut-offs evaluates");
+    let PlacePairAnswer::Scored(evaluation) = ab_answer else {
+        panic!("the pair at both cut-offs must be scored");
+    };
+    assert_eq!(
+        evaluation.score,
+        people_score_from_result(evaluation.result)
+    );
+    assert_eq!(
+        PLACE_RULE_SHOW_CUTOFF.people_score,
+        people_score_from_result(PLACE_RULE_SHOW_CUTOFF.result)
+    );
+    assert_eq!(PLACE_RULE_SHOW_CUTOFF.result, -0.25);
+    let cd_answer: PlacePairAnswer = evaluate_stored_place_pair(
+        fixture.database_path().as_path(),
+        text_c.as_str(),
+        text_d.as_str(),
+        "score",
+    )
+    .expect("the pair under the step 4 cut-off is read without error");
+    assert!(matches!(cd_answer, PlacePairAnswer::RuledOut));
+}
+
+/// What:
+///     Checks each statement of each place is asked against the whole other place and stored by both hashes.
+/// Why:
+///     Step 5 puts every statement of the shorter place to rerank-3-lite with the whole longer place,
+///     and every statement of the longer place with the whole shorter place,
+///     under the hash of the statement and the place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('each statement is asked against the other whole place and stored by its hashes', () => { ... });
+/// ```
+#[test]
+fn each_statement_is_asked_against_the_whole_other_place_and_stored_by_hashes() {
+    let first_text: String = [
+        "Alpha statement one has enough words to stay a statement of its own here today.",
+        "Alpha statement two also carries enough words to remain its own statement here today.",
+        "Alpha statement three finishes the shorter place with enough words here today.",
+    ]
+    .join(" ");
+    let second_text: String = [
+        "Beta statement one has enough words to stay a statement of its own here today.",
+        "Beta statement two also carries enough words to remain its own statement here today.",
+        "Beta statement three continues the longer place with enough words here today.",
+        "Beta statement four adds another statement with enough words of its own here today.",
+        "Beta statement five closes the longer place with enough words of its own here today.",
+    ]
+    .join(" ");
+    let first_statements = statements_of_place(first_text.as_str());
+    let second_statements = statements_of_place(second_text.as_str());
+    assert_eq!(first_statements.len(), 3);
+    assert_eq!(second_statements.len(), 5);
+    let fixture: Fixture = fixture_with(
+        "statement-scores",
+        &[
+            ("a.md", &format!("{first_text}\n")),
+            ("b.md", &format!("{second_text}\n")),
+        ],
+        EMPTY_SETTINGS,
+    );
+    let vector: Vec<f32> = vector_with(&[1.0]);
+    fixture.create_version_one_database(
+        &[(&first_text, vector.clone()), (&second_text, vector)],
+        None,
+    );
+    let first_scores: Vec<f64> = vec![0.2, 0.3, 0.4];
+    let second_scores: Vec<f64> = vec![0.5, 0.6, 0.7, 0.8, 0.9];
+    let mut score_by_text: std::collections::HashMap<String, f64> =
+        std::collections::HashMap::new();
+    for (statement, score) in first_statements.iter().zip(first_scores.iter()) {
+        score_by_text.insert(statement.text.clone(), *score);
+    }
+    for (statement, score) in second_statements.iter().zip(second_scores.iter()) {
+        score_by_text.insert(statement.text.clone(), *score);
+    }
+    let server: TestServer = TestServer::start(move |request, _index, _control| {
+        let model: String = request.model();
+        let query: String = request.query_text();
+        if model == RERANK_LITE_MODEL && query.starts_with(RERANK_INSTRUCTION_SAYS) {
+            let statement_text: &str = &query[RERANK_INSTRUCTION_SAYS.len()..];
+            let score: f64 = *score_by_text
+                .get(statement_text)
+                .expect("every step 5 query is one of the statements");
+            return uniform_answer(request, score, LITE_REQUEST_TOKENS);
+        }
+        return uniform_answer(request, 0.9, LITE_REQUEST_TOKENS);
+    });
+    let output: Output = fixture.run_score(
+        &["--requests-at-once", "1"],
+        Some(STAND_IN_KEY),
+        Some(server.endpoint().as_str()),
+    );
+    expect_success(&output);
+    let requests: Vec<RecordedRequest> = server.recorded_requests();
+    let says_requests: Vec<&RecordedRequest> = requests
+        .iter()
+        .filter(|request| {
+            return request.model() == RERANK_LITE_MODEL
+                && request.query_text().starts_with(RERANK_INSTRUCTION_SAYS);
+        })
+        .collect();
+    assert_eq!(
+        says_requests.len(),
+        first_statements.len() + second_statements.len()
+    );
+    let mut queried_statements: HashSet<String> = HashSet::new();
+    for request in says_requests.iter() {
+        let query: String = request.query_text();
+        let statement_text: String = query[RERANK_INSTRUCTION_SAYS.len()..].to_string();
+        assert!(
+            queried_statements.insert(statement_text.clone()),
+            "statement asked twice: {statement_text}"
+        );
+        let documents: Vec<String> = request.document_texts();
+        assert_eq!(documents.len(), 1);
+        let first_has: bool = first_statements
+            .iter()
+            .any(|statement| return statement.text == statement_text);
+        if first_has {
+            assert_eq!(documents[0], second_text);
+        } else {
+            assert_eq!(documents[0], first_text);
+        }
+    }
+    let database: Connection = fixture.open_database();
+    for (statement, score) in first_statements.iter().zip(first_scores.iter()) {
+        let stored: f64 = database
+            .query_row(
+                "SELECT score FROM rerank_scores WHERE score_key_id = (SELECT id FROM rerank_score_keys WHERE model = ?1 AND instruction = ?2) AND query_sha256 = ?3 AND document_sha256 = ?4",
+                rusqlite::params![
+                    RERANK_LITE_MODEL,
+                    RERANK_INSTRUCTION_SAYS,
+                    text_hash(statement.text.as_str()),
+                    text_hash(second_text.as_str())
+                ],
+                |row| return row.get::<_, f64>(0),
+            )
+            .expect("the statement score against the longer place is stored");
+        assert_eq!(stored, *score);
+    }
+    for (statement, score) in second_statements.iter().zip(second_scores.iter()) {
+        let stored: f64 = database
+            .query_row(
+                "SELECT score FROM rerank_scores WHERE score_key_id = (SELECT id FROM rerank_score_keys WHERE model = ?1 AND instruction = ?2) AND query_sha256 = ?3 AND document_sha256 = ?4",
+                rusqlite::params![
+                    RERANK_LITE_MODEL,
+                    RERANK_INSTRUCTION_SAYS,
+                    text_hash(statement.text.as_str()),
+                    text_hash(first_text.as_str())
+                ],
+                |row| return row.get::<_, f64>(0),
+            )
+            .expect("the statement score against the shorter place is stored");
+        assert_eq!(stored, *score);
+    }
+    let answer: PlacePairAnswer = evaluate_stored_place_pair(
+        fixture.database_path().as_path(),
+        first_text.as_str(),
+        second_text.as_str(),
+        "score",
+    )
+    .expect("the pair evaluates after step 5");
+    let PlacePairAnswer::Scored(evaluation) = answer else {
+        panic!("every statement score is stored");
+    };
+    let first_hit = evaluation
+        .first_statement
+        .expect("the first place has a highest statement");
+    let second_hit = evaluation
+        .second_statement
+        .expect("the second place has a highest statement");
+    assert_eq!(first_hit.text, first_statements[2].text);
+    assert_eq!(first_hit.score, 0.4);
+    assert_eq!(second_hit.text, second_statements[4].text);
+    assert_eq!(second_hit.score, 0.9);
+    drop(server);
+    let second_server: TestServer = TestServer::start(|request, _index, _control| {
+        return uniform_answer(request, 0.9, LITE_REQUEST_TOKENS);
+    });
+    let second_output: Output = fixture.run_score(
+        &["--requests-at-once", "1"],
+        Some(STAND_IN_KEY),
+        Some(second_server.endpoint().as_str()),
+    );
+    expect_success(&second_output);
+    assert!(
+        second_server.recorded_requests().is_empty(),
+        "a second run must ask nothing once every step is stored"
+    );
+}
+
+/// What:
+///     Checks one statement asked against two places goes in one request with both documents.
+/// Why:
+///     Step 5 groups missing directions by statement as build_phase_tasks groups them by place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('one statement asks all places in one request', () => { ... });
+/// ```
+#[test]
+fn one_statement_asks_all_places_it_is_compared_with_in_one_request() {
+    let words = |label: &str, count: usize| -> String {
+        return (0..count)
+            .map(|index| return format!("{label}{index}"))
+            .collect::<Vec<String>>()
+            .join(" ");
+    };
+    let text_a: String = words("short", MINIMUM_PASSAGE_WORDS);
+    let text_b: String = words("longb", MINIMUM_PASSAGE_WORDS + 10);
+    let text_c: String = words("longc", MINIMUM_PASSAGE_WORDS + 10);
+    let fixture: Fixture = fixture_with(
+        "statement-grouping",
+        &[
+            ("a.md", &format!("{text_a}\n")),
+            ("b.md", &format!("{text_b}\n")),
+            ("c.md", &format!("{text_c}\n")),
+        ],
+        EMPTY_SETTINGS,
+    );
+    let vector: Vec<f32> = vector_with(&[1.0]);
+    fixture.create_version_one_database(
+        &[
+            (&text_a, vector.clone()),
+            (&text_b, vector.clone()),
+            (&text_c, vector),
+        ],
+        None,
+    );
+    let a: String = text_a.clone();
+    let b: String = text_b.clone();
+    let c: String = text_c.clone();
+    let server: TestServer = TestServer::start(move |request, _index, _control| {
+        let model: String = request.model();
+        let query: String = request.query_text();
+        if model == RERANK_LITE_MODEL && query.starts_with(RERANK_INSTRUCTION_SAYS) {
+            return uniform_answer(request, 0.5, LITE_REQUEST_TOKENS);
+        }
+        let plain: &str = query
+            .strip_prefix(RERANK_INSTRUCTION_ONCE)
+            .unwrap_or(query.as_str());
+        let documents: Vec<String> = request.document_texts();
+        let mut entries: Vec<(usize, f64)> = Vec::new();
+        for (index, document) in documents.iter().enumerate() {
+            let involves_a: bool = plain == a.as_str()
+                && (document == b.as_str() || document == c.as_str())
+                || document == a.as_str() && (plain == b.as_str() || plain == c.as_str());
+            let score: f64 = if involves_a { 0.9 } else { 0.1 };
+            entries.push((index, score));
+        }
+        return ServerReply::ok(rerank_answer_body(entries.as_slice(), LITE_REQUEST_TOKENS));
+    });
+    let output: Output = fixture.run_score(
+        &["--requests-at-once", "1"],
+        Some(STAND_IN_KEY),
+        Some(server.endpoint().as_str()),
+    );
+    expect_success(&output);
+    let requests: Vec<RecordedRequest> = server.recorded_requests();
+    let a_statement_requests: Vec<&RecordedRequest> = requests
+        .iter()
+        .filter(|request| {
+            if request.model() != RERANK_LITE_MODEL {
+                return false;
+            }
+            let query: String = request.query_text();
+            return query
+                .strip_prefix(RERANK_INSTRUCTION_SAYS)
+                .is_some_and(|plain| return plain == text_a);
+        })
+        .collect();
+    assert_eq!(
+        a_statement_requests.len(),
+        1,
+        "the short place's one statement must ask both longer places in one request"
+    );
+    let documents: Vec<String> = a_statement_requests[0].document_texts();
+    assert_eq!(documents.len(), 2);
+    assert!(documents.contains(&text_b), "documents: {documents:?}");
+    assert!(documents.contains(&text_c), "documents: {documents:?}");
+}
+
+/// What:
+///     Checks a process ended during step 5 keeps its answered statement scores and resumes only the rest.
+/// Why:
+///     Statement scores are stored by statement and place hashes,
+///     so a cut-off paid run must ask only the statement directions still missing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a process ended during step 5 resumes only the missing statement score', () => { ... });
+/// ```
+#[test]
+fn the_process_ended_in_the_middle_of_step_five_resumes_only_the_rest() {
+    let text_a: String = passage_text("resumea");
+    let text_b: String = passage_text("resumeb");
+    let fixture: Fixture = fixture_with(
+        "step-five-cut-off",
+        &[
+            ("a.md", &format!("{text_a}\n")),
+            ("b.md", &format!("{text_b}\n")),
+        ],
+        EMPTY_SETTINGS,
+    );
+    let vector: Vec<f32> = vector_with(&[1.0]);
+    fixture.create_version_one_database(&[(&text_a, vector.clone()), (&text_b, vector)], None);
+    let (sender, receiver) = mpsc::channel::<()>();
+    // Requests arrive one at a time: two step 3 directions, two step 4 directions, then two step 5 directions.
+    let first_server: TestServer = TestServer::start(move |request, index, control| {
+        if index == 5 {
+            let _ = sender.send(());
+            control.wait_for_release();
+        }
+        return uniform_answer(request, 0.9, LITE_REQUEST_TOKENS);
+    });
+    let endpoint: String = first_server.endpoint();
+    let mut child: Child = fixture
+        .score_command(
+            &["--requests-at-once", "1"],
+            Some(STAND_IN_KEY),
+            Some(endpoint.as_str()),
+        )
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("start duplicate-prose score");
+    receiver
+        .recv_timeout(Duration::from_secs(10))
+        .expect("the server saw the sixth request");
+    let wait: Duration = SCORE_COMMIT_BATCH_WAIT + Duration::from_millis(400);
+    thread::sleep(wait);
+    child.kill().expect("kill the cut-off score process");
+    let _status = child.wait().expect("wait for the killed process");
+    let stored_after_kill: i64 = fixture
+        .open_database()
+        .query_row("SELECT COUNT(*) FROM rerank_scores", [], |row| {
+            return row.get::<_, i64>(0);
+        })
+        .expect("count stored scores after kill");
+    assert_eq!(stored_after_kill, 5);
+    drop(first_server);
+    let second_server: TestServer = TestServer::start(|request, _index, _control| {
+        return uniform_answer(request, 0.9, LITE_REQUEST_TOKENS);
+    });
+    let second_output: Output = fixture.run_score(
+        &["--requests-at-once", "1"],
+        Some(STAND_IN_KEY),
+        Some(second_server.endpoint().as_str()),
+    );
+    expect_success(&second_output);
+    assert_eq!(second_server.recorded_requests().len(), 1);
+    let stored_after_resume: i64 = fixture
+        .open_database()
+        .query_row("SELECT COUNT(*) FROM rerank_scores", [], |row| {
+            return row.get::<_, i64>(0);
+        })
+        .expect("count stored scores after resume");
+    assert_eq!(stored_after_resume, 6);
 }

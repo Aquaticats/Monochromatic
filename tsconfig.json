@@ -1,5 +1,9 @@
 {
   "extends": "@monochromatic-dev/config-typescript/dom",
+  "include": [
+    "*.config.ts",
+    "playwright/**/*.ts",
+  ],
   "compilerOptions": {
     "tsBuildInfoFile": "./.cache/typescript/root.tsbuildinfo",
   },

@@ -679,6 +679,13 @@ fn watch_keeps_waiting_for_an_open_write_while_a_watched_folder_is_renamed() {
     std::fs::write(dir.path().join("a/in.txt"), "a-ready\n").expect("prepare the source");
     watch.wait_for("file-written");
     assert_eq!(read_text(dir.path(), "a/out.txt"), "a-ready\n");
+    // Pause the watch after it announces the open write but before its next sync checks the folders.
+    // That forces the rename below to land before the sync, every time.
+    let mut after_waiting = arm_watch_gap(dir.path(), "after-waiting-event");
+    // The second control pauses the watch after the rescan dropped the renamed folder's watcher
+    // and announced its waiting path, so the source's close below lands inside that gap.
+    // The watch must still notice it because the source's own directory stayed armed.
+    let mut gap = arm_watch_gap(dir.path(), "after-rescan");
     // Truncate the source in place and keep its descriptor open; the copy must stay whole.
     let mut handle = std::fs::OpenOptions::new()
         .write(true)
@@ -695,14 +702,12 @@ fn watch_keeps_waiting_for_an_open_write_while_a_watched_folder_is_renamed() {
         "a-ready\n",
         "the last whole copy stays while the write is open"
     );
-    // The control pauses the watch after the rescan dropped the renamed folder's watcher
-    // and announced its waiting path, so the source's close below lands inside that gap.
-    // The watch must still notice it because the source's own directory stayed armed.
-    let mut gap = arm_watch_gap(dir.path());
-    // Rename another watched folder; the rescan this asks for must not read the truncated source,
-    // and names the source it still waits for.
+    after_waiting.wait_reached();
+    // Rename another watched folder while the watch is paused before its next sync;
+    // the rescan this asks for must not read the truncated source, and names the source it still waits for.
     std::fs::rename(dir.path().join("optional"), dir.path().join("moved"))
         .expect("rename the watched folder");
+    after_waiting.release();
     let waiting_again = watch.wait_for("source-unsettled");
     assert_eq!(
         waiting_again.fields.get("path").and_then(Value::as_str),

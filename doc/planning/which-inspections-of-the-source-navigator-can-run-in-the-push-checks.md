@@ -3,6 +3,7 @@
 Status:
 unapproved and non-final,
 written by Claude on 2026-12-26,
+with a guard-run addendum written by Claude on 2026-12-27,
 no review by another vendor has read it.
 
 ## The question
@@ -288,7 +289,7 @@ then measures CPU time,
 read calls,
 directory listings and log output of each for 60 s per folder count and run in the nested compositor.
 It is a measurement,
-not a pass or fail assertion.
+and a setting that accepts no sample ends the run red and names the setting.
 Needs the `cache` positional,
 a private memory-backed `XDG_RUNTIME_DIR` with mode 700,
 the Podman image and its build dependencies,
@@ -302,19 +303,28 @@ Deciding line:
 `missing required argument cache`.
 With the cache position it fails in 4.0 s with
 `Error: XDG_RUNTIME_DIR must name a private memory-backed directory for the live session logs`.
-With a tmpfs `XDG_RUNTIME_DIR` and the sibling crates baked into the image:
+Before the mend,
+with a tmpfs `XDG_RUNTIME_DIR` and the sibling crates baked into the image:
 green in 16.0 s,
-but every summary reads `accepted=0 rejected=0`,
+but every summary read `accepted=0 rejected=0`,
 `inotify_watches=none cpu_ms_per_s=none read_calls_per_s=none`,
 `listings_per_s=none log_lines_per_s=none`.
-`bin/inspect-idle-cost.ts` never imports `bin/inspect-idle-cost.samples-results.ts`,
-so no session or measurement runs and no `results.json` is written.
+`bin/inspect-idle-cost.ts` did not import `bin/inspect-idle-cost.samples-results.ts`,
+so no session or measurement ran and no `results.json` was written.
+Commit `cd4240f28cb` restored that import on 2026-12-26,
+which commit `c9b8fae67f1` had dropped while moving the results list
+into `bin/inspect-idle-cost.sample-records.ts`.
+The stand-in test `bin/inspect-idle-cost.test.ts` runs the script without a desktop
+and proves the measurement loop is called and that a run with no accepted sample ends red.
+The real measurement has not run since the mend;
+it still needs a desktop with a graphics card.
 Verdict:
 red as the job calls it (task fault);
-but its green exit is also a program fault,
-since it measured nothing.
+its earlier green exit without the import was a program fault,
+since it measured nothing,
+and that fault is mended.
 It stays a measurement by hand,
-and needs the missing import and a desktop with a graphics card first.
+and a real run still needs a desktop with a graphics card.
 
 ### `inspect.ignored-guards`
 
@@ -766,6 +776,168 @@ impossible without a graphics card with the arguments.
 It stays a measurement by hand,
 and its decision to watch every expanded folder is already recorded in the package README.
 
+## Guard inspections with the shared runner on 2026-12-27
+
+A second session,
+written by Claude,
+ran on one rented Google Cloud machine with 8 vCPUs,
+32 GiB of memory,
+no desktop and no `/dev/dri`,
+with the images prepared by `pants --no-pantsd export-codegen`,
+and with `target/debug/runtime` and `target/crate-licenses.json`.
+The guard scripts share `bin/guard-inspection-container.ts`,
+which mounts the crate path dependencies with `pathDependencyVolumeArguments`,
+chooses the hardware GPU arguments only when `/dev/dri` exists,
+and otherwise builds `cpu-vulkan-for-tests` with
+`VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json`.
+Each script prints `GUARD_RENDER_MODE=...`;
+these runs printed `GUARD_RENDER_MODE=cpu-vulkan-for-tests (Mesa CPU Vulkan, no /dev/dri)`.
+With a card the shared runner takes `bin/gpu-arguments.ts` and builds no feature.
+An omitted `cache` argument defaults to `target/guard-inspection-cache` under the package's target folder,
+seeded from `target/debug/runtime` and `target/crate-licenses.json`.
+The first cases of the other guards were selected with `-- '' '' <case>`,
+where the empty cache and cargo positionals use the default cache and `only` names the case.
+The two guard scripts that name no window test pass `none` and get no render driver or feature.
+
+### `inspect.theme-guards`
+
+Ran whole without arguments:
+green.
+The first run with a cold guard cache took 478 s,
+and the final run with the cache warm took 170 s.
+All three named tests passed at baseline and restored with status 0,
+all seven guard removals failed with status 100 and were accepted,
+and the last line was `Theme guard controls passed: ... (7 of 7 guards)` with the artifact
+`/root/temp/agent/ide-theme-guard-24Vzkn`.
+Verdict:
+green on a machine with no graphics card and no desktop.
+
+### `inspect.annotation-guards`
+
+First window case `hint-stamp-native`:
+its baseline passed with status 0,
+then the script ended with
+`Error: Mutation source anchor is absent: let labelled = self.labelled == Some(displayed);`.
+The window test now runs without a card;
+the case's anchor no longer occurs in `src/annotation/blocks.rs` (stale case).
+
+### `inspect.find-guards`
+
+First window case `reload-recompute`:
+baseline status 0,
+removed status 100,
+restored status 0,
+and `Find guard controls passed: ... (1 of 39 guards)`.
+Verdict:
+green without a graphics card.
+
+### `inspect.ignored-guards`
+
+First window case `dim-name`:
+baseline status 0,
+removed status 100 with `drew #FFFFFF, expected about #CCCCCC`,
+restored status 0,
+and `Ignored-entry guard controls passed: ... (1 of 28 guards)`.
+Verdict:
+green without a graphics card.
+
+### `inspect.language-navigation-guards`
+
+First case `reply-request`:
+baseline status 0,
+removed status 100,
+restored status 0,
+and `Language navigation guard controls passed: ... (1 of 16 guards)`.
+Verdict:
+green without a graphics card.
+
+### `inspect.search-guards`
+
+First case that names a window test,
+`model-replacement-click`,
+is a lifecycle control with no removal:
+its baseline passed with status 0 and the task ended
+`Search guard controls passed: ... (1 of 17 guards)`.
+The next window guard,
+`pending-open-focus`,
+passed baseline with status 0,
+failed with status 100 while removed,
+and passed restored with status 0.
+Verdict:
+green without a graphics card.
+
+### `inspect.sidebar-guards`
+
+First window case `drag-upper-bound`:
+baseline status 0,
+removed status 100,
+restored status 0,
+and `Sidebar guard controls passed: ... (1 of 18 guards)`.
+Verdict:
+green without a graphics card.
+
+### `inspect.source-guards`
+
+First window case `clip-chosen`:
+baseline status 0,
+removed status 100,
+restored status 0,
+and `Source guard controls passed: ... (1 of 267 guards)`.
+Verdict:
+green without a graphics card.
+
+### `inspect.watch-guards`
+
+The script checks every case anchor before its first build and ended before any run with
+`Error: Mutation source anchor is absent: if watches.limit.is_some() && watches.limited.is_empty() {`
+from `bin/inspect-watch-guards.replace-one.ts`.
+No baseline or guard removal ran (stale case).
+
+## Guard cases checked on every push on 2026-12-27
+
+`//package/ide/app:test.bin` runs `bin/inspect-guard-cases.test.ts` beside every guard script
+on every push that changes the package.
+The test goes over all cases of the eleven guard inspections
+and finds each source anchor through the same `findGuardCaseAnchor` helper the scripts use,
+including every extra `also` edit of `inspect.source-guards`.
+It also checks that the test filter each case names matches a test defined in the crate
+that script's cargo command runs:
+`src/main.rs` for `--bin monochromatic-ide`,
+`src/lib.rs` for `--lib`,
+and `tests/<integration>.rs` for `--test <integration>`,
+exact where the command passes `--exact` or nextest `test(=name)` and as a substring otherwise.
+A case whose anchor is absent or repeats without `occurrence`,
+or whose test filter finds no test,
+is stale.
+Stale cases stand by script and name only in `bin/inspect-guard-cases.stale.data.ts`.
+The test is red for a stale case not in that file and for a listed case that was mended,
+so mending a case removes its name from the file.
+
+On 2026-12-26 the scan found 64 cases with an absent anchor and 6 with an ambiguous anchor.
+The test also found 6 cases whose named test filter runs no test,
+one in `inspect.watch-guards` and five in `inspect.language-guards`.
+The mended cases are `overflow-rereads` and `limit-left` of `inspect.watch-guards`,
+`launch-refused-explained` of `inspect.language-navigation-guards`,
+`empty-query` and `closed-bar-edit` of `inspect.find-guards`,
+and `same-file-focus` of `inspect.search-guards`.
+Their anchors now match the current source or name the repeated occurrence,
+and `overflow-rereads` names its renamed test `recovery::a_queue_overflow_event_requests_a_full_reread`.
+The 23 stale cases of `inspect.annotation-guards` found their safeguards again the same day:
+all 23 were still there,
+in files the source had been split into,
+and each test turned red without its safeguard on a rented machine with no graphics card.
+The others followed by the next day the same way,
+and `bin/inspect-guard-cases.stale.data.ts` is empty.
+Two of them were findings:
+`empty-tail-not-a-row` is gone,
+because no text makes Parley 0.14 leave the empty line its safeguard looks for,
+and five cases of `inspect.language-guards` stayed green without their safeguard,
+because their tests start themselves again by name and the name was the one from before their file was split.
+Fifteen tests had run nothing that way since 2026-11-26;
+`run_child` in `tests/language/support/child_process.rs` asks for a sign that the test ran now.
+The check holds the line and test of every remaining case while those mends continue,
+and a new stale case fails `//package/ide/app:test.bin` at once instead of waiting for the hours-long inspection.
+
 ## Rank
 
 ### Put into the job as they are
@@ -802,7 +974,12 @@ which refuses a CPU adapter on purpose,
 so their window checks need a graphics card.
 The guard inspections build their own copy and can build it with `cpu-vulkan-for-tests`,
 which changes nothing about the shipped application:
-that is the next thing to try.
+the shared runner now does this where no card exists,
+as the 2026-12-27 section records,
+and `inspect.theme-guards` ran whole green while six other first window cases ran green.
+`inspect.annotation-guards` and `inspect.watch-guards` no longer stop at stale mutation anchors,
+since their stale cases are mended,
+and `bin/inspect-guard-cases.test.ts` checks every case's anchor and test on every push.
 The non-window checks of `inspect.bundle` already pass on this machine,
 and the release workflow already runs them against the release artifact.
 
@@ -845,9 +1022,11 @@ the task and its `BUILD` target can be removed.
   `inspect.sidebar-guards`,
   `inspect.source-guards`,
   `inspect.theme-guards`
-  and `inspect.watch-guards` run their tests in Podman with `--device /dev/dri` and the Radeon Vulkan driver;
-  they stay by hand until their copies are built with `cpu-vulkan-for-tests` where there is no card,
-  and `inspect.watch-guards` also has a stale mutation anchor to mend.
+  and `inspect.watch-guards` run their tests in Podman with the shared runner;
+  where no `/dev/dri` exists it builds `cpu-vulkan-for-tests` and passes Mesa's CPU Vulkan driver,
+  and with a card it keeps `--device /dev/dri` and the Radeon driver.
+  They stay by hand because the push checks call none of them yet.
+  Their cases are checked for line and test on every push by `bin/inspect-guard-cases.test.ts`.
 - `inspect.bundle` and `inspect.bundle-guards`
   need the nested compositor on a Wayland session and the application's hardware GPU for their window checks;
   the release workflow already checks the built release executable's inventory,
@@ -868,7 +1047,11 @@ two variants and two rounds,
 4,800 test processes in all,
 so its default run does not fit under three minutes either.
 `inspect.log-stall` costs nothing new because its test already runs in the crate's suite.
-All other tasks are impossible on this machine,
+The guard inspections that now run without a card are measured in the 2026-12-27 section:
+`inspect.theme-guards` whole took 478 s cold and 170 s warm,
+so it does not fit under three minutes,
+and eight other guard runs together took 208 s.
+Tasks that still ask for a hardware adapter or a parent display are impossible on this machine,
 so their run time here is not the time a GPU machine would pay.
 
 [no-job-list]: ../../package/monorepo-task/core-exec/src/ci-push-checks-lint-inspect-tasks-no-job-runs.data.ts

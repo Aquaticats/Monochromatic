@@ -14,6 +14,7 @@
  - `missing-handles`
  - `console-colors`
  - `launch-check`
+ - `test-app-packages`
  - `prune`
 
  @example
@@ -26,6 +27,7 @@ import {
   runStep,
   StepExitError,
 } from './github-actions-step-support.ts';
+import { testAppPathPackages, } from './music-player-app-packages-tests.ts';
 import {
   launchAndCheckStaysUp,
   pruneWindowsTarget,
@@ -58,6 +60,7 @@ const STEPS: Readonly<Record<string, () => Promise<void>>> = {
   'missing-handles': runMissingStandardHandlesChecks,
   'console-colors': runConsoleColorChecks,
   'launch-check': launchAndCheckStaysUp,
+  'test-app-packages': testAppPathPackages,
   'prune': pruneWindowsTarget,
 };
 

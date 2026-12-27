@@ -221,6 +221,11 @@ fn longest_messages() -> Vec<(&'static str, Kind, String)> {
             crate::ui_menu_model::shown_in_file_manager_text(LONG_NAME),
         ),
         (
+            "opened the folder in the file manager",
+            Kind::Notice,
+            crate::ui_menu_model::opened_folder_in_file_manager_text(LONG_NAME),
+        ),
+        (
             "cannot be played",
             Kind::Notice,
             crate::ui_notices::chosen_file_unplayable_message(Path::new(LONG_NAME)),

@@ -13,6 +13,7 @@ import type {
   CommitTextsReader,
 } from './ci-push-checks-package-tests-check.ts';
 import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
+import { isOxlintRecordedFolder, } from './ci-push-checks-oxlint-root-files.ts';
 import {
   oxlintLockImpactOfRange,
   oxlintToolLockChangeOfRange,
@@ -117,6 +118,7 @@ export async function decideOxlintCheck({
         },);
       },
       unreadableStore: 'runs-every-package',
+      isRecordedFolder: isOxlintRecordedFolder,
       select: async function selectForLint({
         changed,
         redPackages,

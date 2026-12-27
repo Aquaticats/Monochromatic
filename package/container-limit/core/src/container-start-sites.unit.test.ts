@@ -5,7 +5,7 @@
  A new file that starts a container fails the first test until it is listed here, and a listed file fails the second
  until it carries the limits (the shared helpers or, in a shell string or a workflow, the literal options).
  The third check reads each start the file writes, because a file that imports a helper and never calls it in a start's
- own argument list used to pass on the helper's name alone (`package/terminal/app/BUILD` before `bbadfac560`).
+ own argument list used to pass on the helper's name alone (`package-paused/terminal/app/BUILD` before `bbadfac560`).
  `doc/handover/container-limits-everywhere.md` is the inventory this ledger enforces.
 
  @module
@@ -258,6 +258,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/firewall/ivpn-ipv6-rule-repair/BUILD',
     'package/ide/app/bin/check-nextest-config.ts',
     'package/ide/app/bin/container-bounds.ts',
+    'package/ide/app/bin/guard-inspection-container.ts',
     'package/ide/app/bin/inspect-annotation-guards.ts',
     'package/ide/app/bin/inspect-find-guards.ts',
     'package/ide/app/bin/inspect-idle-cost.ts',
@@ -293,14 +294,11 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/nested-wayland-session/cli/BUILD',
     'package/repository-move/cli/src/guided-cutover-stages.data.ts',
     'package/search-shadow/cli/BUILD',
-    'package/terminal/app/BUILD',
     // The README picture command runs one asg container for each generated SVG, bounded by containerLimitArguments.
     'package/terminal-recording/readme-images/src/asg.ts',
     'package/test-harness/core-matrix/src/container.ts',
     'package/upstream-fork/deepmerge-ts.fuzz/BUILD',
     'package/upstream-fork/deepmerge-ts.fuzz/src/campaign-container.ts',
-    'package/vm-builder/cli/BUILD',
-    'package/vm-builder/cli/src/container-arguments.ts',
     'package/zfs/request-to-openzfs-kernel-device/e2e/the-gate-image-serves-an-offline-check.check.ts',
     'package/zfs/request-to-openzfs-kernel-device.fuzz/bin/container.ts',
     // The `podman run` arguments of the ZFS add tests build, which spell their memory, CPU and process bounds.
@@ -331,8 +329,6 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/forbidden-strings/cli/bin/test-container.ts',
     'package/linter/monochromatic-lint.fuzz/bin/fuzz-build.ts',
     'package/linter/monochromatic-lint.fuzz/bin/fuzz-run.ts',
-    'package/vm-builder/cli/src/build-and-import.ts',
-    'package/vm-builder/cli/src/dev-vm-image.ts',
     // This part of the ZFS recipe hands podman the run its sibling fixture builds.
     'package/zfs/request-to-openzfs-kernel-device/e2e/building-the-add-tests-outside-a-guest.ts',
   ].map((path,) => ({ path, role: 'passes-limits' as const, }),),
@@ -415,8 +411,6 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/cachyos-image/core/src/cachyos-image.ts',
     'package/test-harness/core-matrix/src/pnpm-store-mount.ts',
     'package/test-harness/core-matrix/src/locked-tool-build-arguments.ts',
-    'package/vm-builder/cli/src/image-signing.ts',
-    'package/vm-builder/cli/src/output-ownership.ts',
   ].map((path,) => ({ path, role: 'reads' as const, }),),
   // What the README recordings of the two mutation tools run: a stand-in for `podman` that prints what a recording shows,
   // and the scenarios that put it on their own `PATH`. No container starts.
@@ -504,6 +498,23 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/podman/lean/src/podman_real/stopped_containers.rs',
     'package/podman/lean/src/podman_nameless_tests.rs',
     'package/podman/lean/src/podman_stopped_tests.rs',
+    // `podman-shadow` is started as `podman` and becomes the real one with the words of whoever called it, who bounds
+    // what they start. Its own only call is `podman ps --quiet`; its tests write a stand-in `podman`.
+    'package/podman-shadow/cli/Cargo.toml',
+    'package/podman-shadow/cli/src/cli.rs',
+    'package/podman-shadow/cli/src/constants.rs',
+    'package/podman-shadow/cli/src/execute.rs',
+    'package/podman-shadow/cli/src/guard.rs',
+    'package/podman-shadow/cli/src/guard_tests.rs',
+    'package/podman-shadow/cli/src/identity.rs',
+    'package/podman-shadow/cli/src/lib.rs',
+    'package/podman-shadow/cli/src/lookup.rs',
+    'package/podman-shadow/cli/src/main.rs',
+    'package/podman-shadow/cli/src/options.rs',
+    'package/podman-shadow/cli/src/podman_option_scans.rs',
+    'package/podman-shadow/cli/src/podman_words.rs',
+    'package/podman-shadow/cli/src/shim.rs',
+    'package/podman-shadow/cli/src/system_commands.rs',
     // The program and its step over pause processes name the tool; the step reads `/proc` and runs no program.
     'package/podman/lean/Cargo.toml',
     'package/podman/lean/src/main.rs',
@@ -694,7 +705,6 @@ const CONTAINER_LINT_CONFIG_SITES: readonly { readonly path: string; readonly ma
   { path: 'package/ide/app/BUILD', markers: ['../../../clippy.toml',], },
   { path: 'package/music-player/desktop-app/BUILD', markers: ['../../../clippy.toml',], },
   { path: 'package/nested-wayland-session/cli/BUILD', markers: ['CLIPPY_CONF_DIR=/clippy-conf',], },
-  { path: 'package/terminal/app/BUILD', markers: ['CLIPPY_CONF_DIR=/clippy-conf',], },
 ];
 
 /**

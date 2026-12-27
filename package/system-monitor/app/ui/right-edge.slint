@@ -1,3 +1,4 @@
+import { Readings } from "readings.slint";
 import { Theme } from "theme.slint";
 
 // The strip at the right edge of the window: a button that opens the menu, and the scroll bar below it.
@@ -18,15 +19,25 @@ export component RightEdge inherits Rectangle {
         width: root.button-size;
         height: root.button-size;
         accessible-role: AccessibleRole.button;
-        accessible-label: "Menu";
+        accessible-label: Readings.is-frozen ? "Menu, the view is frozen" : "Menu";
         accessible-action-default => { root.open-menu(); }
         clicked => { root.open-menu(); }
 
         Rectangle {
             border-radius: 4px;
-            background: button.has-hover ? Theme.selected : transparent;
+            // While the view is frozen the button is filled and has the two bars of a pause, because its menu ends it.
+            background: Readings.is-frozen ? Theme.mark : button.has-hover ? Theme.selected : transparent;
         }
-        for line in 3: Rectangle {
+        if Readings.is-frozen: Rectangle {
+            for bar in 2: Rectangle {
+                x: 7px + bar * 6px;
+                y: 6px;
+                width: 4px;
+                height: 12px;
+                background: Theme.on-mark;
+            }
+        }
+        for line in Readings.is-frozen ? 0 : 3: Rectangle {
             x: 5px;
             y: 6px + line * 5px;
             width: 14px;

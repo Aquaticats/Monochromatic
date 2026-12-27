@@ -11,22 +11,23 @@
 
 use std::io::BufRead;
 use std::io::BufReader;
-use std::io::Read;
 use std::io::Write;
 use std::process::Child;
 use std::process::ChildStdin;
 use std::process::Command;
 use std::process::Stdio;
+use std::sync::Arc;
+use std::sync::Mutex;
 use std::sync::mpsc;
 use std::sync::mpsc::Receiver;
 use std::time::Duration;
+use std::time::Instant;
 
 use crate::Identity;
 use crate::MediaControlsThread;
 use crate::NowPlaying;
+use monochromatic_waiting_in_tests::A_HANG;
 
-/// How long a test waits for the child before it fails.
-pub(crate) const PATIENCE: Duration = Duration::from_secs(10);
 /// The variable that says a process is such a child.
 const ROLE: &str = "MEDIA_CONTROLS_TEST_CHILD";
 /// What starts each answer of the child.
@@ -58,6 +59,7 @@ fn player_in_a_child_process() {
     let controls = MediaControlsThread::spawn(identity, |request| {
         return println!("{ANSWER}request {request:?}");
     });
+    let origin = Instant::now();
     for line in std::io::stdin().lock().lines() {
         let command = line.expect("the test writes text");
         let fields: Vec<&str> = command.split('\t').collect();
@@ -71,6 +73,19 @@ fn player_in_a_child_process() {
                     position: Duration::from_millis(position.parse().expect("milliseconds")),
                     playing: *playing == "playing",
                 }));
+            }
+            ["publish-at", number, title, position, playing, at] => {
+                controls.publish_at(
+                    origin + Duration::from_millis(at.parse().expect("milliseconds")),
+                    Some(NowPlaying {
+                        track_number: number.parse().expect("a number"),
+                        title: (*title).to_string(),
+                        artist_line: "Folder".to_string(),
+                        duration: Some(DURATION),
+                        position: Duration::from_millis(position.parse().expect("milliseconds")),
+                        playing: *playing == "playing",
+                    }),
+                );
             }
             ["none"] => controls.publish(None),
             ["ping"] => println!("{ANSWER}pong"),
@@ -88,6 +103,8 @@ pub(crate) struct Player {
     child: Child,
     commands: ChildStdin,
     answers: Receiver<String>,
+    complaints: Arc<Mutex<String>>,
+    stderr_reader: Option<std::thread::JoinHandle<()>>,
 }
 
 impl Player {
@@ -126,10 +143,26 @@ impl Player {
                 }
             }
         });
+        let complaints: Arc<Mutex<String>> = Arc::new(Mutex::new(String::new()));
+        let collected = Arc::clone(&complaints);
+        let stderr = child.stderr.take().expect("the child's stderr is piped");
+        let stderr_reader = std::thread::spawn(move || {
+            for line in BufReader::new(stderr).lines() {
+                let Ok(text) = line else {
+                    return;
+                };
+                if let Ok(mut written) = collected.lock() {
+                    written.push_str(&text);
+                    written.push('\n');
+                }
+            }
+        });
         return Player {
             child,
             commands,
             answers,
+            complaints,
+            stderr_reader: Some(stderr_reader),
         };
     }
 
@@ -158,6 +191,23 @@ impl Player {
         ));
     }
 
+    /// Publishes at a moment the test names on the child's own clock.
+    pub(crate) fn publish_at(
+        &mut self,
+        number: u64,
+        title: &str,
+        position: Duration,
+        playing: bool,
+        at: Duration,
+    ) {
+        let state = if playing { "playing" } else { "paused" };
+        self.command(&format!(
+            "publish-at\t{number}\t{title}\t{}\t{state}\t{}",
+            position.as_millis(),
+            at.as_millis()
+        ));
+    }
+
     pub(crate) fn publish_nothing(&mut self) {
         self.command("none");
     }
@@ -166,8 +216,28 @@ impl Player {
     pub(crate) fn answer(&self) -> String {
         return self
             .answers
-            .recv_timeout(PATIENCE)
+            .recv_timeout(A_HANG)
             .expect("the player answers");
+    }
+
+    /// Waits until the child's stderr holds `wanted`.
+    pub(crate) fn wait_for_complaint(
+        &self,
+        wanted: &str,
+    ) {
+        let deadline = Instant::now() + A_HANG;
+        loop {
+            if let Ok(written) = self.complaints.lock()
+                && written.contains(wanted)
+            {
+                return;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "the child never wrote {wanted:?}"
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        }
     }
 
     /// Whether the player still answers.
@@ -179,14 +249,15 @@ impl Player {
     /// Ends the player and returns what it wrote to stderr.
     pub(crate) fn end(mut self) -> String {
         self.command("end");
-        let mut complaints = String::new();
-        self.child
-            .stderr
-            .take()
-            .expect("the child's stderr is piped")
-            .read_to_string(&mut complaints)
-            .expect("the child's stderr is text");
         let status = self.child.wait().expect("the child ends");
+        if let Some(reader) = self.stderr_reader.take() {
+            reader.join().expect("the stderr reader ends");
+        }
+        let complaints = self
+            .complaints
+            .lock()
+            .expect("the stderr text lock is not poisoned")
+            .clone();
         assert!(
             status.success(),
             "the player ended with {status}: {complaints}"
@@ -200,5 +271,8 @@ impl Drop for Player {
         // Both fail when the player already ended, which is what is wanted.
         let _ = self.child.kill();
         let _ = self.child.wait();
+        if let Some(reader) = self.stderr_reader.take() {
+            let _ = reader.join();
+        }
     }
 }

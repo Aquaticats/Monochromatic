@@ -18,9 +18,10 @@ use super::*;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { line, orderOf, pageOf, pageWith } from './lines_for_tests.ts';
+/// import { IN_A_ROW, line, orderOf, pageOf, pageWith } from './lines_for_tests.ts';
 /// ```
 use crate::lines_for_tests::{
+    IN_A_ROW,
     line,
     order_of,
     page_of,
@@ -95,20 +96,23 @@ fn press(
 /// ```
 #[test]
 fn arrows_walk_and_select() {
-    let mut page: Page = page_of(12);
+    // Two full rows and two graphs more.
+    let mut page: Page = page_of(2 * IN_A_ROW + 2);
+    let row: i32 = IN_A_ROW as i32;
+    let last: i32 = 2 * row + 1;
     press(&mut page, &[Key::Right, Key::Right], NONE);
     assert_eq!((page.current(), page.selected()), (Some(2), vec![2]));
     press(&mut page, &[Key::Down], NONE);
-    assert_eq!(page.current(), Some(7));
+    assert_eq!(page.current(), Some(2 + row));
     // The last row has no graph below this one, so the closest of it takes over.
     press(&mut page, &[Key::Down], NONE);
-    assert_eq!(page.current(), Some(11));
+    assert_eq!(page.current(), Some(last));
     press(&mut page, &[Key::Down, Key::Right], NONE);
-    assert_eq!(page.current(), Some(11));
+    assert_eq!(page.current(), Some(last));
     press(&mut page, &[Key::Up, Key::Left], NONE);
-    assert_eq!(page.current(), Some(5));
+    assert_eq!(page.current(), Some(row));
     press(&mut page, &[Key::End], NONE);
-    assert_eq!(page.current(), Some(11));
+    assert_eq!(page.current(), Some(last));
     press(&mut page, &[Key::Home, Key::Left, Key::Up], NONE);
     assert_eq!((page.current(), page.selected()), (Some(0), vec![0]));
 }
@@ -123,10 +127,11 @@ fn arrows_walk_and_select() {
 fn a_page_is_a_window_high() {
     let mut page: Page = page_of(100);
     press(&mut page, &[Key::PageDown], NONE);
-    assert_eq!(page.current(), Some(50));
+    let row: i32 = IN_A_ROW as i32;
+    assert_eq!(page.current(), Some(i32::from(WHOLE_PAGE) * row));
     press(&mut page, &[Key::PageDown], NONE);
     // There is less than a window left, so it stops in the last row.
-    assert_eq!(page.current(), Some(95));
+    assert_eq!(page.current(), Some(99 / row * row));
     press(&mut page, &[Key::PageUp, Key::PageUp], NONE);
     assert_eq!(page.current(), Some(0));
 }
@@ -140,10 +145,11 @@ fn a_page_is_a_window_high() {
 /// ```
 #[test]
 fn shift_reaches_and_control_only_looks() {
-    let mut page: Page = page_of(12);
+    let mut page: Page = page_of(2 * IN_A_ROW);
     press(&mut page, &[Key::Right], NONE);
     press(&mut page, &[Key::Right, Key::Down], SHIFT);
-    assert_eq!(page.selected(), [1, 2, 3, 4, 5, 6, 7]);
+    let below: Vec<i32> = (1..=2 + IN_A_ROW as i32).collect();
+    assert_eq!(page.selected(), below);
     press(&mut page, &[Key::Up], SHIFT);
     assert_eq!(page.selected(), [1, 2]);
     press(&mut page, &[Key::Right, Key::Right], CONTROL);
@@ -224,7 +230,7 @@ fn alt_moves_graphs() {
 }
 
 /// Alt,
-/// Shift and an arrow resize them by a tenth.
+/// Shift and an arrow resize them by a twelfth.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

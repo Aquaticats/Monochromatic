@@ -6,6 +6,34 @@ It exists because KDE's System Monitor cannot show the used space of a ZFS pool
 ([KDE bug 420018](https://bugs.kde.org/show_bug.cgi?id=420018)).
 [The numbers](../core-rust/README.md) come from a package of their own.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://monochromatic-lfs.aquaticat.workers.dev/d350caeb7b17da02f72992335e5607ebdd1a370577dd60e9ebd5463962acb32f/package/system-monitor/app/asset/readme/page-dark.avif">
+  <img src="https://monochromatic-lfs.aquaticat.workers.dev/393edaceadb4a6c8e54ad2d10e60edb94144eb1438609deadde5ad3c65e9581f/package/system-monitor/app/asset/readme/page-light.avif" alt="The window at the first start, with a graph for everything the computer reports">
+</picture>
+
+Graphs can be moved,
+resized,
+merged,
+copied and hidden:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://monochromatic-lfs.aquaticat.workers.dev/9a8af10e2f7565706e4dad4a6eec54ac2ea070500035d030edb8e1ad66f1c05c/package/system-monitor/app/asset/readme/arranged-dark.avif">
+  <img src="https://monochromatic-lfs.aquaticat.workers.dev/b3418e3fc04d053949f533b584c6f0af4f6901107c173d254a29e6c20dd48fa5/package/system-monitor/app/asset/readme/arranged-light.avif" alt="Six large graphs: processor, memory, use and temperatures of a graphics card, a disk and Wi-Fi">
+</picture>
+
+## Releases
+
+[Every release](https://github.com/Aquaticats/Monochromatic/releases?q=system-monitor-v&expanded=true)
+has a program for Intel and AMD computers and one for ARM.
+Each one is tested,
+built and published by
+[a workflow](https://github.com/Aquaticats/Monochromatic/actions/workflows/system-monitor-release.yml).
+All of them are marked as pre-releases,
+because the program is still changing,
+so GitHub never shows one as the latest release.
+[How to install one](#install),
+and [how one is made](../../../doc/runbook/release-the-system-monitor.md).
+
 ## Start
 
 It needs a desktop that runs Wayland or X11,
@@ -74,19 +102,38 @@ Readings are gone when it closes.
 A minimized window goes on reading and stops drawing.
 
 At the first start every line has a graph:
-totals,
-memory,
-graphics cards and used space first,
-then disks,
-network and temperatures,
+the processor as a whole and the memory first,
+then each graphics card,
+disk and connection with everything about it side by side,
 then each thread of the processor.
 The page scrolls.
 
 - Lines that are parts of one whole stand on top of each other.
+- Lines that can cross differ in their dashes and not only in their colour,
+  and the short piece in front of a name shows them.
+  No peak and no valley ever falls into a gap
+  ([how](../../dash-layout/core-rust/README.md)).
+- Where a reading has a limit,
+  the line at the limit turns red and lights up from 90% of it on.
+  The limit is told by the computer,
+  like the size of the memory or the temperature at which a disk switches off,
+  or by the maker of an AMD processor.
+  It is never guessed:
+  the speed of a disk or of Wi-Fi has none,
+  and its graph stays grey.
+  A reading above its limit makes the scale longer,
+  and the line stays where the limit is.
+- The load is the average of the last minute.
+- The use of an AMD graphics card has a second line for its memory,
+  which tells whether the memory holds the card back.
+  The clock speed of that memory does not:
+  with several screens it stays at its highest step while the card has nothing to do.
+  Its graph starts hidden,
+  and the settings bring it back.
 - A graph that is too small for all of its text drops the scale first,
   then the names of the lines.
   The title and one value always stay.
-- The numbers of a scale are in the system's monospace font.
+- The numbers of a scale are in a font whose signs are all equally wide.
   The longest starts under the title,
   the others end where it ends,
   and the lines start right after them.
@@ -100,6 +147,8 @@ The page scrolls.
   it is that of the highest line,
   and where none fits,
   the graph says "up to 16%".
+- The pointer marks the same moment on every graph that shows it,
+  also on one that shows another length of time.
 - The box beside the pointer has the value of every line at that moment.
   The line under the pointer gets thicker and its name bold,
   which tells sixty lines apart where eight colours cannot.
@@ -114,27 +163,36 @@ The page scrolls.
 
 ## Arranging the page
 
-Selecting works as in the file view of Dolphin,
+A click on a graph selects nothing at first,
+because most of the time a person only looks.
+Once a graph is selected,
+selecting works as in the file view of Dolphin,
 KDE's file manager.
 Dolphin has no resizing,
 merging or moving between items,
 so those follow this program's own rules.
 
 - Select:
-  click one graph,
+  click the mark in the lower left corner of a graph,
+  which shows under the pointer,
   Ctrl+click to add or take away,
   Shift+click for all in between,
   or drag a box from the space between graphs.
+  While anything is selected,
+  a plain click on another graph selects that one instead.
+  A click between graphs selects nothing again.
   The space bar turns on selecting with plain clicks.
 - Move:
-  drag a graph.
+  drag a graph,
+  selected or not.
   A bar shows where it goes.
 - Resize:
-  drag the lower right corner.
-  A size is a share of the window in steps of 10%,
+  drag the lower right corner,
+  selected or not.
+  A size is a number of twelfths of the window,
   and keeps that share when the window changes.
   There is no least size,
-  so at 1280 × 720 a graph can be 117 × 63 dots.
+  so at 1280 × 720 a graph can be 96 × 51 dots.
   A graph becomes as high as the highest one in its row.
 - Merge:
   select graphs and press Ctrl+M.
@@ -181,8 +239,23 @@ so those follow this program's own rules.
   so copies do not pile up among the hidden graphs.
 - Undo and redo:
   Ctrl+Z and Ctrl+Shift+Z.
+  After hiding,
+  merging and resetting,
+  a message at the bottom offers to take just that back.
+  It leaves after ten seconds or with the next change.
+- Reset:
+  in the menu and in the settings.
+  It puts every graph back to how it was at the first start,
+  and asks before it does.
+- Freeze:
+  Ctrl+F or the menu stops the whole page at a moment,
+  to look at it in peace.
+  Reading goes on,
+  so nothing is missing afterwards.
+  The title of the window and the menu button say that it stands still.
 
 The menu opens with the right button,
+which selects the graph under it,
 with the button at the upper right,
 with F10 or with the menu key.
 Everything in it and everything above works with the keyboard alone:
@@ -204,27 +277,27 @@ used_space = "percent" # or "amount"
 
 [[graph]]
 lines = ["memory/programs", "memory/zfs-cache", "memory/file-cache", "memory/buffers"]
-width_percent = 40
-height_percent = 20
+width_twelfths = 4
+height_twelfths = 2
 stacked = true
 hidden = false
 span_seconds = 3600
 
 # Two threads that were merged, one line for each.
 [[graph]]
-width_percent = 20
-height_percent = 10
+width_twelfths = 2
+height_twelfths = 1
 
 [[graph.merged]]
 lines = ["thread/0/user", "thread/0/system"]
-width_percent = 20
-height_percent = 10
+width_twelfths = 2
+height_twelfths = 1
 total = true
 
 [[graph.merged]]
 lines = ["thread/1/user", "thread/1/system"]
-width_percent = 20
-height_percent = 10
+width_twelfths = 2
+height_twelfths = 1
 total = true
 ```
 
@@ -238,8 +311,60 @@ total = true
 - Several graphs can name the same line.
 - A line that no graph names gets its first graph,
   so a new disk always shows up.
+- Sizes are twelfths of the window.
+  A file of version 0.1.0 has them in percent:
+  its graphs are left out,
+  and everything else in it stays.
+
+The size of the window and whether it was maximized are kept in
+`~/.local/state/monochromatic-dev/system-monitor/window.toml`
+(or below `$XDG_STATE_HOME`).
+Where it was is kept too,
+if the desktop lets a program place its own window.
+X11 does,
+and Wayland does not.
+
+## How it starts
+
+The program does everything at once that can be done at once:
+
+- A thread takes the first look at the readings,
+  and names every line that there is.
+- A second one opens the graphics card.
+- Meanwhile the program reads its settings.
+  Its fonts are inside it.
+
+The window is made when both are done,
+so the first picture already has every graph with its newest values.
+If the first look takes longer than a second,
+for example because a network folder no longer answers,
+the window opens without waiting for it.
+Speeds and shares of time need two looks,
+so a second one follows after 200 ms,
+and then one each second.
+
+Measured on 2026-12-27 on a computer with 32 processor threads and two AMD graphics cards,
+which was busy with other work,
+in a hidden session of KWin,
+from the start of the program to the picture with all of its 107 graphs:
+105 ms in the middle of 15 starts,
+86 ms at best and 281 ms at worst.
+Version 0.1.0 took 460 ms,
+411 ms and 1,606 ms,
+in turns with it.
+When far more other work went on,
+0.2.0 took 231 ms in the middle.
+[Where the time goes](design/README.md#the-launch).
 
 ## How it is drawn
+
+The program brings its fonts along:
+[Roboto Flex](font/roboto-flex-license.txt) for text and [Roboto Mono](font/roboto-mono-license.txt) for scales.
+So it never has to look through the fonts of a computer before its first picture,
+and the page looks the same everywhere.
+Only a name with letters of another script,
+like a disk called `写真`,
+makes it look for a font that has them.
 
 Slint 1.19 with FemtoVG on wgpu,
 as in `package/ide/app`.
@@ -279,6 +404,9 @@ and its share is what a graphics card would do instead.
 Memory grows until the graphs in view have a full history and then stays:
 two minutes later it was the same.
 
+On a Radeon RX 7600 the card works 9.4 ms of each second for the window
+([how that was measured](design/README.md#the-graphics-card)).
+
 ## What is not tested
 
 - Graphics cards from Nvidia and Intel:
@@ -287,9 +415,9 @@ two minutes later it was the same.
   because the only number at hand is what this program itself has allocated.
 - ARM computers:
   nobody has started the program on one.
-- What drawing costs on a real graphics card is not measured.
 - X11:
-  the automatic tests run on Wayland only.
+  the automatic tests run on Wayland only,
+  and nobody has looked whether the window comes back to its place there.
 - Used space of ZFS pools has no automatic test against a real pool,
   because the computers that run the tests have none.
   The tests cover the parts around the question to the kernel,

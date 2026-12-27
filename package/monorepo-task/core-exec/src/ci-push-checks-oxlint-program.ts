@@ -106,6 +106,7 @@ export type OxlintTaskRunner = (request: {
   readonly folder: string;
   readonly cwd: string;
   readonly useFullBuild?: boolean;
+  readonly paths?: readonly string[];
 }) => Promise<OxlintProgramAnswer>;
 
 /**
@@ -167,11 +168,13 @@ export async function capturedProgram({
 /**
  Runs one package's Oxlint wrapper with its standard error passing through and its output kept.
 
- @param folder - repository-relative package directory
+ @param folder - repository-relative package directory or the root's mark
 
  @param cwd - the checkout root
 
  @param limitMilliseconds - how long it may run
+
+ @param paths - files of that folder to lint, empty to lint the whole folder
 
  @returns the wrapper's status and standard output
 
@@ -184,10 +187,12 @@ export async function runOxlintTask({
   folder,
   cwd,
   limitMilliseconds = LINT_LIMIT_MILLISECONDS,
+  paths = [],
 }: {
   readonly folder: string;
   readonly cwd: string;
   readonly limitMilliseconds?: number;
+  readonly paths?: readonly string[];
 }): Promise<OxlintProgramAnswer> {
   /**
    The package folder the wrapper's working directory is.
@@ -234,7 +239,10 @@ export async function runOxlintTask({
    */
   const child = spawn(
     process.execPath,
-    [entry,],
+    [
+      entry,
+      ...paths,
+    ],
     {
       cwd: packageFolder,
       detached: true,

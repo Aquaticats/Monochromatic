@@ -8,6 +8,10 @@
 import { folderOfPath, } from './ci-push-checks-paths.ts';
 import type { OxlintProgramRunner, } from './ci-push-checks-oxlint-program.ts';
 import {
+  isRootLintFilePath,
+  OXLINT_ROOT_FOLDER,
+} from './ci-push-checks-oxlint-root-files.ts';
+import {
   shardFoldersOf,
   type OxlintShard,
 } from './ci-push-checks-oxlint-shards.ts';
@@ -151,6 +155,7 @@ export function packagesOfTypeScriptFiles({ files, }: {
      */
     const found = folderOfPath(file,);
     if (found.present) packages.add(found.value,);
+    else if (isRootLintFilePath(file,)) packages.add(OXLINT_ROOT_FOLDER,);
   }
   return [...packages,].toSorted(function byPath(
     left: string,

@@ -430,7 +430,7 @@ await describe({
     //region Promises of run-commit
 
     it({
-      name: 'a whole run-commit over HTTPS starts aws only for the keys, IAM and the connection to the machine',
+      name: 'a whole run-commit over HTTPS starts aws only for the keys and the connection to the machine',
       fn: async () => {
         await using sandbox: Sandbox = await createSandbox({},);
         await using made = await awsRunCommitCase({
@@ -459,10 +459,19 @@ await describe({
         },)
           .map(function head(args,) {
             return args[0];
-          },),).toEqual(['configure', 'iam', 'iam',],);
+          },),).toEqual(['configure',],);
+        expect(programs.filter(function isIamOrSts(args,) {
+          return (args[0] === 'iam') || (args[0] === 'sts');
+        },),).toEqual([],);
         expect(programs.filter(function isEc2OrScheduler(args,) {
           return (args[0] === 'ec2') || (args[0] === 'scheduler');
         },),).toEqual([],);
+        expect(made.server?.requests.some(function isProfile(request,) {
+          return (request.service === 'iam') && (request.action === 'GetInstanceProfile');
+        },),).toBe(true,);
+        expect(made.server?.requests.some(function isPolicy(request,) {
+          return (request.service === 'iam') && (request.action === 'GetRolePolicy');
+        },),).toBe(true,);
         expect(made.server?.requests.some(function isCreate(request,) {
           return request.action === 'CreateFleet';
         },),).toBe(true,);

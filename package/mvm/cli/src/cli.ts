@@ -23,6 +23,7 @@ import {
   type SizeRequest,
 } from './backend/size-request.ts';
 import {
+  endWithProcessArgOfCreate,
   parser,
   splitGlobalFlags,
 } from './index-parsers.ts';
@@ -30,7 +31,6 @@ import {
   isCommandAboutWhatABackendKeeps,
   runACommandAboutWhatABackendKeeps,
 } from './commands-about-what-a-backend-keeps.ts';
-import { forwardBackendResult, } from './forward-backend-result.ts';
 import { keepLogLinesOffStandardOutput, } from './keep-log-lines-off-standard-output.ts';
 import { printListing, } from './list-command.ts';
 import {
@@ -203,8 +203,7 @@ async function dispatch(): Promise<void> {
     kind,
   },);
 
-  if (args.cmd
-    === 'create') {
+  if (args.cmd === 'create') {
     /**
      The floors this create set, empty when it set none.
      */
@@ -212,6 +211,10 @@ async function dispatch(): Promise<void> {
       memoryGiB: memoryGiBArgument(args.memoryGiB,),
       vcpus: vcpusArgument(args.vcpus,),
     },);
+    /**
+     The end-with-process option this create named, checked before anything is made.
+     */
+    const endWithProcessArg = endWithProcessArgOfCreate(args,);
     if (args.from
       === undefined) {
       /**
@@ -221,6 +224,7 @@ async function dispatch(): Promise<void> {
         name: args.name,
         ...(host === '' ? {} : { host, }),
         ...(args.deleteAfter !== undefined ? { deleteAfter: args.deleteAfter, } : {}),
+        ...endWithProcessArg,
         ...(args.image !== undefined ? { image: args.image, } : {}),
         ...(args.serverType !== undefined ? { serverType: args.serverType, } : {}),
         ...(args.location !== undefined ? { location: args.location, } : {}),
@@ -336,14 +340,15 @@ async function dispatch(): Promise<void> {
   else if (args.cmd
     === 'exec') {
     /**
-     Execution result with stdout, stderr, and exit code.
+     Module running one command in an existing machine, loaded only when the
+     command line names one.
      */
-    const result = await backend.exec({
-      name: args.name,
-      standardInput: args.standardInput ? 'forward' : 'end',
-      words: args.words,
+    const { runExecCommand, } = await import('./run-exec-command.ts');
+    await runExecCommand({
+      args,
+      backend,
+      kind,
     },);
-    forwardBackendResult(result,);
   }
   else if (args.cmd
     === 'runCommit') {

@@ -30,6 +30,9 @@ use crate::output_notice::{
     PausedOutput,
 };
 
+/// The one hang limit of this package.
+use monochromatic_waiting_in_tests::A_HANG;
+
 /// What the fake output's shared state holds.
 #[derive(Default)]
 struct State {
@@ -126,7 +129,7 @@ fn turn_until(
     paused: PausedOutput,
     done: impl Fn(&[OutputNotice]) -> bool,
 ) -> Vec<OutputNotice> {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + A_HANG;
     let mut all = Vec::new();
     while !done(&all) {
         assert!(
@@ -239,7 +242,7 @@ fn paused_try_once_waits_after_a_refusal_and_keep_trying_tries_again() {
     keeper.tend_output(far, false, false, PausedOutput::TryOnce);
     assert_eq!(calls.load(Ordering::Acquire), 1);
     keeper.tend_output(far, false, false, PausedOutput::KeepTrying);
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + A_HANG;
     while calls.load(Ordering::Acquire) < 2 {
         assert!(
             Instant::now() < deadline,

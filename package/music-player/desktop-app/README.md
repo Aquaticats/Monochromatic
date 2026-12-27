@@ -86,8 +86,8 @@ a single watched Source Root and broad codec coverage.
    Shuffle the folder shuffles it.
    Shuffle all spans the whole queue,
    shuffled.
-   In order stops at the end of the folder (D2:
-  "In order = play to the end of the folder and stop"):
+   In order stops at the end of the folder
+   ([D2](../design/decisions.md#d2-the-mode-control-also-defines-end-of-folder-behaviour)):
    the player pauses with the first track of the folder loaded,
    and Play starts the folder again.
    No later decision supersedes D2 or D6.
@@ -461,16 +461,13 @@ so that a drive that is gone does not open the folder that lists every drive.
 
 ## A folder being read for the first time
 
-While a folder is read for the first time without a saved list,
-the window lists the songs found so far as soon as the walk reports them,
-and again each time their number has doubled,
-or when the walk waits for a folder so rows are not kept back.
-The folder a person is looking at stays on the screen when more rows arrive.
-A row pressed during the walk plays at once;
-while no track is loaded the transport stays off.
-The first rows of an imitated distant share appeared after 2.7,
-2.8 and 6.5 seconds;
-the cause of the last time is not known.
+While a folder without a saved list is read for the first time,
+the songs found so far appear in the window while the walk goes on,
+also when the walk waits for a folder,
+and a pressed row plays at once.
+[D157](../design/decisions.md#d157-what-the-desktop-window-shows-while-a-folder-is-walked-for-the-first-time-2026-12-24)
+records the rest,
+including the measured wait on an imitated distant share.
 
 ## Songs and folders opened from outside
 
@@ -721,22 +718,8 @@ These words are proposed and not decided.
 
 ## Flatpak
 
-Installed from the player's own repository or from the released single file,
-it is updated by `flatpak update`:
-
-```sh
-flatpak install --user https://music-player-flatpak.aquaticat.workers.dev/music-player.flatpakref
-flatpak install --user dev.monochromatic.musicplayer.flatpak
-```
-
-The single file carries the repository's address,
-the runtime repository and the public signing key:
-installing it does not need the repository to answer,
-and `flatpak update` later brings newer releases from it.
-Both start with `flatpak run dev.monochromatic.musicplayer`,
-and the runtime comes from Flathub.
-The installation gives the player the Music folder permission from the start,
-and the manifest lets it ask the system about drives so an eject lets go of them.
+The player installs as a Flatpak from [the package README's install steps](../README.md#install);
+the installed app starts with `flatpak run dev.monochromatic.musicplayer`.
 
 Each release adds its build to the repository
 ([how it is run](../../../doc/runbook/music-player-flatpak-repository.md)).
@@ -1697,16 +1680,7 @@ so a pulled-out output and a changed default output ask for the priority again w
 
 ### Installing with the setup file
 
-Download `music-player-<version>-windows-x64-setup.exe`,
-or `music-player-<version>-windows-arm64-setup.exe` on an arm64 PC,
-from the release assets and run it once.
-It installs for the current account only and asks no rights question;
-Windows warns that it does not know the publisher,
-so choose **More info** and **Run anyway**.
-No program starts with Windows.
-Afterwards Music Player is in the Start menu,
-under **Open with** and in **Default apps**,
-and Windows' media panel names it.
+[The package README](../README.md#windows) gives the install steps and what the setup adds and removes.
 The setup file is built from `windows/music-player.iss` with Inno Setup;
 its name,
 version,
@@ -2212,12 +2186,11 @@ Selecting another Settings row from the wide list leaves the Text size page for 
 The summary line under the row says `Default sizes` while all four are at their defaults and `Custom sizes` otherwise,
 and follows every change at once.
 
-The Playback group is one switch row in the same 72 px form:
-the `autoplay` icon circle,
-the title Auto-play on select,
-one supporting line that states what selecting does,
-and a Material 3 switch (52 by 32 px,
-a 24 px thumb).
+The Playback group is one switch row in the same 72 px form,
+Auto-play on select;
+[D129](../design/decisions.md#d129-auto-play-on-select-a-setting-that-brings-back-play-on-select-default-off-2026-10-14)
+records its icon circle,
+supporting line and switch measures.
 Click,
 Space and Enter toggle it in place and save `auto_play_on_select` at once;
 it opens no editor,
@@ -2233,13 +2206,8 @@ which is the list pane of a window between 600 and about 910 px,
 the switch sits under the supporting line and the text wraps;
 `AutoPlaySwitch` in `ui/settings.slint` draws the switch for both places.
 
-The row icons are Material Symbols Outlined (weight 400,
-grade 0,
-24 px,
-unfilled) `queue_music` and `play_circle` from [google/material-design-icons][material-icons],
-commit `49d4db35df873165d6bd6ba09b063c7dafbac2f4`
-(`symbols/web/queue_music/materialsymbolsoutlined/queue_music_24px.svg` and
-`symbols/web/play_circle/materialsymbolsoutlined/play_circle_24px.svg`).
+The row icons are Material Symbols Outlined `queue_music` and `play_circle`,
+listed with their source in [the package's third-party icons list](../README.md#third-party-icons).
 They are embedded as Slint `Path` commands in `ui/settings.slint`,
 with no icon font and no network access at run time.
 The SVG files use a `viewBox` of `0 -960 960 960`;
@@ -2252,12 +2220,9 @@ The files close each contour with a line back to its start before `Z`,
 which Slint's femtovg renderer draws as a wrong shape (the three bars of `queue_music` became one blob),
 so that redundant line is dropped;
 a test pins the form of the data.
-The icons are licensed under the Apache License 2.0.
-The text is `LICENSES/Apache-2.0.txt` in this package,
+Their license text is `LICENSES/Apache-2.0.txt` in this package,
 next to the font license,
 and the same file sits at the repository root.
-
-[material-icons]: https://github.com/google/material-design-icons
 
 ## Text size
 
@@ -2555,7 +2520,8 @@ The result list's scrollbar track starts where the rounded shape ends.
 The matcher,
 ranking,
 results and indexes live in the shared [`search-core`](../search-core) crate,
-which the desktop app depends on by path.
+which the desktop app depends on by path;
+[the package README](../README.md#shared-search-core) describes the crate's shared parts.
 The shared crate holds the whole-index `search_index.rs` and the immutable-parts `search_index_parts.rs`.
 The desktop service uses `SearchIndexParts`.
 Each part stores display paths and normalized titles in one shared text buffer with end offsets
@@ -2858,7 +2824,7 @@ In a focused list:
   and Undo puts it back;
   `package/trash-and-put-back/core-rust` does both),
   Ctrl+Shift+C copies the file name,
-  Ctrl+Shift+E shows the file in the file manager.
+  Ctrl+Shift+E shows the file selected in the file manager.
   File details has no key of its own;
   it is a menu row.
   While the menu is open Up,
@@ -2920,10 +2886,10 @@ as a browser does for a text input;
 the Search query field has no ring of its own,
 because its caret already shows where the typing goes.
 
-The ring is the pair Firefox paints for `:focus-visible`,
-hugging the element instead of its bounding box:
-a 2 px ring in the `primary` role flush against the element's edge and a 1 px ring in the `on-primary` role around it,
-so the ring is readable on any surface.
+The ring is two solid rings hugging the element instead of its bounding box
+([D117](../design/decisions.md#d117-a-focus-ring-is-only-a-ring-drawn-the-way-firefox-draws-it-but-hugging-the-element-2026-10-12)):
+a 2 px ring in the `primary` role flush against the element's edge
+and a 1 px ring in the `on-primary` role around it.
 Both follow the element's own shape:
 each corner's radius grows by the widths inside the ring,
 so a pill stays a pill,
@@ -3692,15 +3658,60 @@ on the thread and server line of [the desktop notification crate](../../desktop-
 ### File details
 
 Choose **File details** in a track menu to inspect that file while playback continues.
-The [dialog](ui/file_details.slint) keeps its filename and full folder path,
-wraps long names and lets you scroll with the mouse or the keyboard.
+The [dialog](ui/file_details.slint) is at most 840 px wide with 16 px margins,
+keeps its filename and full folder path,
+then one scrolling list of group headings and fact cells (D188).
+Each cell shows its label and its value right below it,
+both aligned to the start.
+Cells stand in equal-width columns with a 16 px gap,
+filled left to right then downwards,
+with one to five columns chosen from the drawn width of `Encoder settings`.
+Every group starts a new row,
+a value too wide for its cell takes a full-width row,
+long comments and lyrics span the full width,
+and chapters show a narrow time column beside each title.
+Duration,
+Bit rate,
+True peak and Playback level always keep their cell.
 Use **Close**,
-`Escape` or a click outside the dialog to dismiss it.
+`Escape` or a click outside the dialog to dismiss it;
+Up and Down,
+PageUp and PageDown,
+Home and End,
+the wheel,
+touch and the scrollbar move the list.
+The list builds only the rows in view and cuts long texts into bounded paragraphs,
+so a song with many tags opens without a long pause.
+Long names and folders wrap and Close stays in view.
 
-[The menu handler](src/ui_menu.rs) reads size and [audio header](src/duration_probe.rs) on a worker.
-The sample rate and channel count describe the file before output conversion.
+[The shared facts package](../../audio-file-facts/core-rust/README.md) reads the header,
+tags,
+picture descriptions and chapters once in the order of D188;
+[the dialog's window binding](src/ui_file_details.rs) adds the file name,
+folder,
+size,
+dates,
+true peak and playback level.
+The dates use the person's own time zone in the form `17 Mar 2024, 14:05`.
+The playback level is how much the player turns the song down,
+from the same true-peak decision playback uses,
+and is `Not measured yet` before that decision exists.
+
+The click starts the read on its own thread and the window keeps running.
+The dialog opens when the facts arrive or after 120 ms,
+whichever is first:
+in a library of 4,428 files 99.8 of 100 were read within 66 ms,
+so nearly every dialog opens with its facts.
+When the facts arrive first the dialog opens with every row already there.
+When the wait ends first it opens as tall as the window allows and says the file is being read,
+then fills the rows without moving the card.
+A second click on another song wins;
+closing,
+a new folder or a quit before it opens leaves no dialog opening later.
 A late read belongs only to the dialog that requested it.
-Duration and true peak follow the measurements for that path as they arrive.
+Marks from the background analysis and the playback level change only their own rows
+and keep the scroll place.
+[duration_probe.rs](src/duration_probe.rs) still supplies the library rows' lengths.
 
 ### Where a feedback message sits
 
@@ -3818,15 +3829,14 @@ and a notice that replaces the pill under the pointer must be held too.
 
 #### What colour the pill takes
 
-The Undo and notice pill takes the theme's inverse roles (D8 as amended on 2026-12-04):
+The Undo and notice pill takes the theme's inverse roles
+[D8 as amended on 2026-12-04](../design/decisions.md#d8-move-to-trash--delete-immediately-offer-undo-revised-2026-09-03)
+chose:
 `Theme.inverse-surface` as its fill,
 `Theme.inverse-on-surface` for its text,
 its glyph,
 its dismiss icon and the dismiss control's hover and pressed layer,
 and `Theme.inverse-primary` for the `Undo` label and the `Undo` control's hover and pressed layer.
-That is what Material 3's own snackbar uses,
-whose action's ripple takes the action's own colour,
-so the pill is dark on the light list and light on the dark one and stands out in both.
 `ui/theme.slint` builds the three out of roles `src/theme_roles.rs` already derives
 (the scheme's on-surface,
 the scheme's canvas and the other scheme's primary,
@@ -3834,9 +3844,6 @@ which is how the Android theme maps them),
 so no colour is derived for the pill alone and the baseline literals stay the ones
 `the_literals_in_theme_slint_equal_the_baseline_derivation` keeps equal.
 
-Until that record the pill was `Theme.surface-high`,
-which is 1.23 to 1 against the white list and 1.28 to 1 against the black one,
-so its edge barely showed.
 The error message keeps `Theme.error-container` and `Theme.on-error-container` (D83).
 Its text and its `Undo` label hold the AA floor `src/theme_roles_tests.rs` already holds every other text pair to,
 at rest and under the hover and pressed layers,
@@ -3847,10 +3854,10 @@ the pressed label fell below the 4.5 floor for some dark-scheme accents,
 to 4.387 to 1 at worst (accent `#008758`).
 
 The D117 focus ring around the `Undo` and dismiss controls takes `Theme.inverse-primary` near
-and `Theme.inverse-surface` around it (D117 as amended on 2026-12-04),
+and `Theme.inverse-surface` around it
+([D117 as amended on 2026-12-04](../design/decisions.md#d117-a-focus-ring-is-only-a-ring-drawn-the-way-firefox-draws-it-but-hugging-the-element-2026-10-12)),
 so it keeps the accent the ring carries everywhere else;
-`primary` would reach only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one,
-while `Theme.inverse-primary` holds 4.5 to 1 or better on the pill under every swept accent.
+D117 records why `primary` fails the 3 to 1 ring test on the pill and `Theme.inverse-primary` passes.
 The error card keeps the theme's `primary` and `on-primary` pair.
 `src/ui_overlay_colours_tests.rs` reads the fill,
 the text,

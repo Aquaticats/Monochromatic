@@ -39,6 +39,14 @@ export const RUST_LINT_SETUP_MILLISECONDS: number = 180_000;
  */
 export const RUST_LINT_TIMES_FASTER_ON_NAMESPACE: number = 7;
 
+/**
+ How many times longer crates take on a GitHub machine than their listed times say when a run lints a part of them. The
+ list comes from runs over every crate, where an earlier crate has compiled what a later one shares. The two push runs of
+ 2026-12-27 UTC with more than twenty crates took 2.54 and 2.18 times as long for the crates the list names (runs
+ 52038703240 and 52046965297). Rounded down to two.
+ */
+export const RUST_LINT_TIMES_LONGER_IN_A_PART_RUN: number = 2;
+
 //endregion The measured shard sizing
 
 //region Sizing and filling the shards
@@ -152,9 +160,10 @@ export function rustLintShardMatrixOf({
   readonly runnerName?: string;
 },): string {
   if (takesNamespaceMachine({
+    // A run over every crate is far beyond the saving that pays with or without the factor.
     estimatedMilliseconds: estimatedMillisecondsOf(
       orderedCrateFoldersOf(listedFoldersOf({ packages, },),),
-    ),
+    ) * RUST_LINT_TIMES_LONGER_IN_A_PART_RUN,
     timesFaster: RUST_LINT_TIMES_FASTER_ON_NAMESPACE,
     runnerName,
   },)) return namespaceMachineMatrix();

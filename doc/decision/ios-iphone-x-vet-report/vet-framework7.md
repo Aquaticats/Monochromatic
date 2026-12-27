@@ -4,14 +4,7 @@
 > `/tmp/agent` paths in this document are historical.
 > Use `~/temp/agent` for current work.
 
-Verbatim structured output from the 2026-06-12 `ios-framework-desk-audit` fan-out (16 parallel
-source audits against the three iOS platform walls plus the kopia/music-player functional requirements),
-with an adversarial cite-check.
-Not lint-conformed.
-On-device gate results,
-where run,
-live in `device-gate-results.md`;
-the cross-cutting decision is in `../ios-iphone-x-music-player-kopia-stack.md`.
+[How this audit was made](README.md).
 
 ## Verdict
 

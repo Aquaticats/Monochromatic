@@ -36,6 +36,14 @@ import type { Options, } from './the-options-a-guest-run-names.ts';
 import { worktreeAddModuleStep, } from './which-loaded-module-a-worktree-add-checks.ts';
 import { installZfsAddTestsBuild, } from './what-the-add-tests-build-installs.ts';
 import { detachedGuest, } from './running-a-detached-step-on-the-guest.ts';
+import {
+  ZED_GUEST_ACCOUNT_HOME_PATTERN,
+  ZED_GUEST_CHECKOUT_PATH_PATTERN,
+  fillZedLocalRules,
+  installZedProfileLines,
+  refuseZedDenialsLines,
+  zedLocalRulesTemplate,
+} from './apparmor-zed-profile.ts';
 
 //region The step 10 pool and add suite
 
@@ -137,6 +145,11 @@ export async function step10Pool({
     // identifier and time once it runs, and this line only makes the directory.
     `mkdir --parents /run/git-worktree-clone-mount-readiness`,
     `zfs list -o name,mountpoint,mounted,canmount -r ${  STEP10_POOL}`,
+    ...installZedProfileLines(fillZedLocalRules({
+      rules: zedLocalRulesTemplate(),
+      checkoutPath: ZED_GUEST_CHECKOUT_PATH_PATTERN,
+      accountHome: ZED_GUEST_ACCOUNT_HOME_PATTERN,
+    }),),
   ].join('\n');
   await guest({
     options,
@@ -309,6 +322,7 @@ export async function step10OriginSnapshot({
     'log=/root/step10-origin-snapshot.log',
     `if ${run.runner} --no-fail-fast --status-level pass --filterset "test(zfs_add_guest::${ORIGIN_SNAPSHOT_ARM})" > "$log" 2>&1; then status=0; else status=$?; fi`,
     'tail --lines=100 "$log"',
+    ...refuseZedDenialsLines(),
     'test "$status" = 0',
     ...checkOriginSnapshotLog(),
   ].join('\n',);

@@ -11,6 +11,17 @@
 //! export const draw = ({ shown, history, frame }: Args): Drawing => ...;
 //! ```
 
+/// Lines with dashes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Asked, Dashes, patternOf } from './dashed_outline.ts';
+/// ```
+use crate::dashed_outline::{
+    Asked,
+    Dashes,
+    pattern_of,
+};
 /// The past readings.
 ///
 /// In TS you'd write (pseudocode):
@@ -29,13 +40,13 @@ use crate::path_text::{
     band_text,
     line_text,
 };
-/// The top of a scale without a natural end.
+/// Where a value stands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { roundTop } from './scale.ts';
+/// import { down } from './scale.ts';
 /// ```
-use crate::scale::round_top;
+use crate::scale::down;
 /// The lines of a graph with what they share.
 ///
 /// In TS you'd write (pseudocode):
@@ -53,6 +64,20 @@ use crate::thinning::{
     Point,
     moments_in_a_group,
     moments_worth_a_point,
+};
+
+/// The values of the lines and the end of their scale.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { firstMoment, highest, sumAt, topFor, valueAt } from './values_of_a_graph.ts';
+/// ```
+use crate::values_of_a_graph::{
+    first_moment,
+    highest,
+    sum_at,
+    top_for,
+    value_at,
 };
 
 /// What:
@@ -103,86 +128,6 @@ pub struct Drawing {
     pub lines: Vec<DrawnLine>,
 }
 
-/// How far a line stays away from the top and the bottom,
-/// half its own thickness,
-/// so that it is not cut in half there.
-const HALF_A_LINE: f32 = 0.75;
-
-/// What:
-///     The value of one line at a moment as the graph shows it.
-///     A part without a reading adds nothing to a total,
-///     and `NaN` means that no part has one.
-pub fn value_at(
-    shown: &Shown,
-    history: &History,
-    line: usize,
-    moment: u64,
-) -> f64 {
-    let mut sum: f64 = f64::NAN;
-    for part in &shown.lines[line].parts {
-        let value: f64 = f64::from(history.at(part.position, moment)) * part.factor;
-        if value.is_nan() {
-            continue;
-        }
-        sum = if sum.is_nan() { value } else { sum + value };
-    }
-    return sum;
-}
-
-/// What:
-///     How high the first `count` lines stand on top of each other at a moment.
-///     A line without a reading adds nothing,
-///     and neither does one that is no part of the sum.
-///     `NaN` means that no part has a reading.
-pub fn sum_at(
-    shown: &Shown,
-    history: &History,
-    count: usize,
-    moment: u64,
-) -> f64 {
-    let mut sum: f64 = 0.0;
-    let mut has_a_reading: bool = false;
-    for line in 0..shown.lines.len() {
-        let value: f64 = value_at(shown, history, line, moment);
-        if value.is_nan() || !shown.lines[line].is_counted {
-            continue;
-        }
-        has_a_reading = true;
-        if line < count {
-            sum += value;
-        }
-    }
-    return if has_a_reading { sum } else { f64::NAN };
-}
-
-/// What:
-///     Where a value stands in the drawing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const down = ({ value, top, height }: Args): number => ...;
-/// ```
-pub fn down(
-    value: f64,
-    top: f64,
-    height: f32,
-) -> f32 {
-    let room: f32 = (height - 2.0 * HALF_A_LINE).max(0.0);
-    // `clamp` keeps a reading above the natural end inside the drawing; `NaN` stays `NaN`.
-    return HALF_A_LINE + room * (1.0 - (value / top).clamp(0.0, 1.0) as f32);
-}
-
-/// What:
-///     The first moment of the drawing.
-///     The newest one is at the right edge and the span ends at the left one,
-///     also while the program has not run that long.
-fn first_moment(
-    history: &History,
-    span: u32,
-) -> u64 {
-    return history.moments().saturating_sub(u64::from(span) + 1);
-}
-
 /// What:
 ///     Where a moment stands from left to right.
 fn across(
@@ -192,35 +137,6 @@ fn across(
 ) -> f32 {
     let age: u64 = history.moments().saturating_sub(moment + 1);
     return frame.width * (1.0 - age as f32 / frame.span as f32);
-}
-
-/// What:
-///     The moment closest to a place from left to right,
-///     or `None` when nothing was read yet.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const momentUnder = ({ history, span, share }: Args): number | undefined => ...;
-/// ```
-pub fn moment_under(
-    history: &History,
-    span: u32,
-    share: f32,
-) -> Option<u64> {
-    let age: u64 = ((1.0 - share.clamp(0.0, 1.0)) * span as f32).round() as u64;
-    return history.moments().checked_sub(age + 1);
-}
-
-/// What:
-///     The highest of some points,
-///     or 0 when there are none.
-fn highest<'a>(points: impl IntoIterator<Item = &'a Point>) -> f64 {
-    let mut largest: f32 = 0.0;
-    for point in points {
-        // `f32::max` leaves out `NaN`.
-        largest = largest.max(point.value);
-    }
-    return f64::from(largest);
 }
 
 /// The moments of one line that are worth a point.
@@ -239,14 +155,53 @@ fn points_of(
     return moments_worth_a_point(from, group, &values);
 }
 
-/// The outline through some points,
-/// with nothing below it.
-fn outline(
-    points: &[Point],
-    history: &History,
+/// What a graph is drawn from.
+#[derive(Clone, Copy)]
+struct Source<'a> {
+    /// The lines.
+    shown: &'a Shown,
+    /// The past readings.
+    history: &'a History,
+    /// The size and the time.
     frame: Frame,
+    /// How many moments share one pair of points.
+    group: u64,
+}
+
+/// What:
+///     The outline of one line through some points,
+///     with nothing below it.
+///     Where lines can cross,
+///     all but the first are dashed.
+fn outline(
+    source: Source,
+    line: usize,
+    points: &[Point],
     top: f64,
+    dashes: &mut Dashes,
 ) -> DrawnLine {
+    let Source {
+        shown,
+        history,
+        frame,
+        group,
+    } = source;
+    if let Some(pattern) = pattern_of(shown, line) {
+        let asked: Asked = Asked {
+            parts: &shown.lines[line].parts,
+            points,
+            history,
+            group,
+            width: frame.width,
+            step: f64::from(frame.width) / f64::from(frame.span),
+            top,
+            height: frame.height,
+        };
+        return DrawnLine {
+            line: dashes.outline(line, pattern, &asked),
+            band: String::new(),
+        };
+    }
     let mut heights: Vec<f64> = Vec::with_capacity(points.len());
     for point in points {
         heights.push(f64::from(point.value));
@@ -278,23 +233,24 @@ fn edge(
 /// The lines beside each other,
 /// each with its own moments.
 fn draw_lines(
-    shown: &Shown,
-    history: &History,
-    frame: Frame,
-    group: u64,
+    source: Source,
+    dashes: &mut Dashes,
 ) -> Drawing {
+    let Source {
+        shown,
+        history,
+        frame,
+        group,
+    } = source;
     let mut points: Vec<Vec<Point>> = Vec::with_capacity(shown.lines.len());
     for line in 0..shown.lines.len() {
         points.push(points_of(shown, history, frame, group, line));
     }
-    let top: f64 = match shown.top {
-        Some(natural) => natural,
-        // `flatten` joins the lists of all lines into one.
-        None => round_top(shown.unit, highest(points.iter().flatten())),
-    };
+    // `flatten` joins the lists of all lines into one.
+    let top: f64 = top_for(shown, highest(points.iter().flatten()));
     let mut lines: Vec<DrawnLine> = Vec::with_capacity(points.len());
-    for line in &points {
-        lines.push(outline(line, history, frame, top));
+    for (line, of_the_line) in points.iter().enumerate() {
+        lines.push(outline(source, line, of_the_line, top, dashes));
     }
     return Drawing {
         top,
@@ -305,11 +261,15 @@ fn draw_lines(
 /// The lines on top of each other,
 /// all with the moments that matter for their sum.
 fn draw_stacked(
-    shown: &Shown,
-    history: &History,
-    frame: Frame,
-    group: u64,
+    source: Source,
+    dashes: &mut Dashes,
 ) -> Drawing {
+    let Source {
+        shown,
+        history,
+        frame,
+        group,
+    } = source;
     let count: usize = shown.lines.len();
     let from: u64 = first_moment(history, frame.span);
     let mut whole: Vec<f32> = Vec::new();
@@ -317,18 +277,13 @@ fn draw_stacked(
         whole.push(sum_at(shown, history, count, moment) as f32);
     }
     let points: Vec<Point> = moments_worth_a_point(from, group, &whole);
-    let top: f64 = match shown.top {
-        Some(natural) => natural,
-        None => {
-            let mut largest: f64 = highest(&points);
-            for (line, one) in shown.lines.iter().enumerate() {
-                if !one.is_counted {
-                    largest = largest.max(highest(&points_of(shown, history, frame, group, line)));
-                }
-            }
-            round_top(shown.unit, largest)
+    let mut largest: f64 = highest(&points);
+    for (line, one) in shown.lines.iter().enumerate() {
+        if !one.is_counted {
+            largest = largest.max(highest(&points_of(shown, history, frame, group, line)));
         }
-    };
+    }
+    let top: f64 = top_for(shown, largest);
     // How high the lines so far stand at each point; a gap stays `NaN` whatever is added to it.
     let mut sums: Vec<f64> = Vec::with_capacity(points.len());
     for point in &points {
@@ -342,7 +297,7 @@ fn draw_stacked(
     for line in 0..count {
         if !shown.lines[line].is_counted {
             let alone: Vec<Point> = points_of(shown, history, frame, group, line);
-            lines.push(outline(&alone, history, frame, top));
+            lines.push(outline(source, line, &alone, top, dashes));
             continue;
         }
         for (sum, point) in sums.iter_mut().zip(&points) {
@@ -365,56 +320,29 @@ fn draw_stacked(
 }
 
 /// What:
-///     The number at the top of the scale without drawing anything.
-///     It is the same one that a drawing of any width has.
-/// Why:
-///     How much room the scale needs decides how wide the drawing is,
-///     so this has to be known first.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const topOfTheScale = ({ shown, history, span }: Args): number => ...;
-/// ```
-pub fn top_of_the_scale(
-    shown: &Shown,
-    history: &History,
-    span: u32,
-) -> f64 {
-    if let Some(natural) = shown.top {
-        return natural;
-    }
-    let mut largest: f32 = 0.0;
-    for moment in first_moment(history, span)..history.moments() {
-        if shown.is_stacked {
-            // `f32::max` leaves out `NaN`.
-            largest = largest.max(sum_at(shown, history, shown.lines.len(), moment) as f32);
-        }
-        for (line, one) in shown.lines.iter().enumerate() {
-            if !shown.is_stacked || !one.is_counted {
-                largest = largest.max(value_at(shown, history, line, moment) as f32);
-            }
-        }
-    }
-    return round_top(shown.unit, f64::from(largest));
-}
-
-/// What:
 ///     The outlines of a graph.
+///     `dashes` remembers its dashed lines from one second to the next.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const draw = ({ shown, history, frame }: Args): Drawing => ...;
+/// const draw = ({ shown, history, frame, dashes }: Args): Drawing => ...;
 /// ```
 pub fn draw(
     shown: &Shown,
     history: &History,
     frame: Frame,
+    dashes: &mut Dashes,
 ) -> Drawing {
-    let group: u64 = moments_in_a_group(u64::from(frame.span), frame.width);
+    let source: Source = Source {
+        shown,
+        history,
+        frame,
+        group: moments_in_a_group(u64::from(frame.span), frame.width),
+    };
     if shown.is_stacked {
-        return draw_stacked(shown, history, frame, group);
+        return draw_stacked(source, dashes);
     }
-    return draw_lines(shown, history, frame, group);
+    return draw_lines(source, dashes);
 }
 
 /// The controls of this file,

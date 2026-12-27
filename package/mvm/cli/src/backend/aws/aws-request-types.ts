@@ -12,7 +12,13 @@ import type { AwsCredentialsProvider, } from './aws-credentials.ts';
 /**
  Amazon services these requests go to.
  */
-export type AwsDirectService = 'ec2' | 'pricing' | 'scheduler' | 'servicequotas';
+export type AwsDirectService =
+  | 'ec2'
+    | 'iam'
+    | 'pricing'
+    | 'scheduler'
+    | 'servicequotas'
+    | 'sts';
 
 /**
  The answer protocol of the service: EC2 Query XML, JSON or REST-JSON.

@@ -30,9 +30,9 @@ use crate::lines_for_tests::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Moment } from './monitor.ts';
+/// import { type Moment } from './what_was_read.ts';
 /// ```
-use crate::monitor::Moment;
+use crate::what_was_read::Moment;
 
 /// The first graph gets this name.
 const CLOCK: i32 = 0;
@@ -56,6 +56,7 @@ fn with_a_fan_at(speed: f64) -> Monitor {
         readings: vec![free(3_000.0), up_to(60.0, 120.0), free(speed)],
         missing: None,
         skipped: 0,
+        is_the_last_once_more: false,
     });
     return monitor;
 }

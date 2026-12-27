@@ -436,8 +436,6 @@ await describe({
               'socket.json',
               'node.config.json',
               'playwright.Dockerfile',
-              'playwright.browser.config.ts',
-              'playwright.e2e.config.ts',
               'monochromatic-lint.config.jsonc',
               'monochromatic-git-policy-cli.config.jsonc',
               'rustfmt.toml',
@@ -450,6 +448,21 @@ await describe({
                 all: false,
               },);
               expect(selectionOf(path,).packages,).toStrictEqual([],);
+            }
+            for (const path of [
+              '.changeset/changelog.ts',
+              'playwright.browser.config.ts',
+              'playwright.e2e.config.ts',
+              'playwright/active-package-discovery.ts',
+              'playwright/global.d.ts',
+              'playwright/serve.ts',
+            ]) {
+              tracked(path,);
+              expect({ path, all: selectsEveryPackage(path,), },).toStrictEqual({
+                path,
+                all: false,
+              },);
+              expect(selectionOf(path,).packages,).toStrictEqual(['.',],);
             }
             for (const path of [
               'package/monorepo-task/core-exec/README.md',

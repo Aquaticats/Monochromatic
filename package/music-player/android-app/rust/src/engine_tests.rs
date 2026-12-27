@@ -33,30 +33,13 @@ use monochromatic_file_read_ahead::{
     PIECE_BYTES,
     Stamp,
 };
+use monochromatic_waiting_in_tests::wait_for;
 
-// How long a step may take before the test gives up on it; the worker answers within milliseconds,
-// and the deadline only keeps a broken engine from hanging the run.
-const DEADLINE: Duration = Duration::from_secs(30);
 // The pause between two looks.
 const LOOK: Duration = Duration::from_millis(2);
 // The first and the second part of the test track, told apart by their sign.
 const FIRST: i16 = i16::MAX / 2 + 1;
 const SECOND: i16 = -FIRST;
-
-// Looks until the answer is there.
-fn wait_for<T>(
-    what: &str,
-    mut look: impl FnMut() -> Option<T>,
-) -> T {
-    let start = Instant::now();
-    loop {
-        if let Some(found) = look() {
-            return found;
-        }
-        assert!(start.elapsed() < DEADLINE, "never saw {what}");
-        std::thread::sleep(LOOK);
-    }
-}
 
 // The first sample of the next block that has sound, as a device asking over and over would hear it.
 fn next_sound(
@@ -215,17 +198,29 @@ fn an_output_that_stays_away_is_told_and_a_play_tries_it_without_waiting() {
     });
     engine.pause();
     speaker.accept_openings();
-    let asked = Instant::now();
+    // Hold the opening so the attempt Play begins can be told from a later retry.
+    speaker.hold_openings();
+    let marker: f32 = 0.123_456;
     engine.play();
+    engine.set_normalization_gain(marker);
+    wait_for("the opening the play began", || {
+        return speaker.is_opening().then_some(());
+    });
+    // The command queued behind Play has not been handled while the opening blocks.
+    // A Play that began no attempt of its own would take the marker first and retry later.
+    assert_ne!(
+        engine.control.norm.norm_gain(),
+        marker,
+        "the play began no opening of its own"
+    );
+    assert_eq!(speaker.opened().len(), 1, "the output is still the old one");
+    speaker.release_openings();
     wait_for("the second output", || {
         return (speaker.opened().len() == 2).then_some(());
     });
-    // Well under the longest wait of 5 s, which the output would otherwise have sat out.
-    assert!(
-        asked.elapsed() < Duration::from_millis(2500),
-        "waited {:?}",
-        asked.elapsed()
-    );
+    wait_for("the gain queued after the play", || {
+        return (engine.control.norm.norm_gain() == marker).then_some(());
+    });
 }
 
 // A track that fits in memory lets its file go: a card may leave, and the track plays on to its end. Until then,
@@ -346,7 +341,7 @@ impl Drive for Hanging {
         self.entered.store(true, Ordering::SeqCst);
         let (lock, signalled) = &*self.released;
         let mut open = lock.lock().expect("gate");
-        let end = Instant::now() + Duration::from_secs(20);
+        let end = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
         while !*open && Instant::now() < end {
             let wait = Duration::from_millis(10).min(end.saturating_duration_since(Instant::now()));
             open = signalled.wait_timeout(open, wait).expect("gate").0;
@@ -429,7 +424,7 @@ fn a_drive_that_hangs_at_the_next_track_does_not_hold_up_the_playing_one() {
     let start = Instant::now();
     while !entered.load(Ordering::SeqCst) {
         assert!(
-            start.elapsed() < Duration::from_secs(5),
+            start.elapsed() < monochromatic_waiting_in_tests::A_HANG,
             "the next track was never read from its drive"
         );
         std::thread::sleep(LOOK);
