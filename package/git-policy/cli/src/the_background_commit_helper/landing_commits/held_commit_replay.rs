@@ -345,7 +345,7 @@ pub fn onto(
                 ),
             };
         }
-        let rebuilt: Result<String, crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionStop> = if is_merge_conclusion {
+        let rebuilt_result = if is_merge_conclusion {
             rebuilt_onto_parents(
                 &fields,
                 &site,
@@ -355,10 +355,10 @@ pub fn onto(
         } else {
             rebuilt_onto(&fields, &site, merged.as_str(), head.as_str())
         };
-        match rebuilt {
-            Ok(rebuilt) => {
-                written.push(rebuilt.clone());
-                head = rebuilt;
+        match rebuilt_result {
+            Ok(rebuilt_commit) => {
+                written.push(rebuilt_commit.clone());
+                head = rebuilt_commit;
                 base = prepared.clone();
             }
             Err(_stop) => {
