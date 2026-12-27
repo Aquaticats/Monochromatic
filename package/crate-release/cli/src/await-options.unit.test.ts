@@ -21,6 +21,7 @@ import {
 import { parseCrateRegistry } from './crate-registry.ts';
 import { CrateReleaseError } from './error.ts';
 import { olderVersionsRuleOf } from './older-versions-on-crates-io.ts';
+import { readRepositoryReleaseFiles } from './repository-release-files.ts';
 
 /**
  Registry the tests read.
@@ -105,7 +106,11 @@ await describe({
               userAgent: defaultUserAgent,
               maxTimeSeconds: defaultCurlMaxTimeSeconds,
               shipsReleaseArchives: true,
-              olderVersions: olderVersionsRuleOf({ registry, crateName: 'forbidden-strings' }),
+              olderVersions: olderVersionsRuleOf({
+                registry,
+                crateName: 'forbidden-strings',
+                repositoryFiles: await readRepositoryReleaseFiles({ root: '/repo' }),
+              }),
             });
           },
         }),
