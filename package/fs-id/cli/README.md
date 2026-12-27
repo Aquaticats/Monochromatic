@@ -80,10 +80,9 @@ Those identities are placeholders.
 Run `fs-id .` on this checkout to print real identities.
 
 `--no-canonicalize` skips canonicalizing each path.
-A relative path is made absolute without resolving links,
-and the operating system may still follow a link when it is asked for the filesystem identity.
-The flag is meant for paths such as `/proc/<pid>/fd/<number>` of a deleted file,
-which cannot be canonicalized.
+[The library's `preserve_target_path`](../core-rust/README.md#use)
+describes what that does to relative paths and links,
+and the paths the flag is meant for.
 
 Paths and reasons are escaped so one record is always one line and two different paths never print the same text.
 Backslash prints as `\\`,
