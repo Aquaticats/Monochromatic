@@ -42,6 +42,12 @@ pub enum KeepCause {
     WithinGrace,
     /// The current sources name it.
     NamedBySources,
+    /// No checkout is remembered,
+    /// so nothing with a name goes.
+    NoCheckoutRemembered,
+    /// A remembered checkout could not be read,
+    /// so nothing with a name goes.
+    CheckoutUnreadable,
     /// The newest image of its repository.
     NewestOfRepository,
     /// A build of this account runs,
@@ -71,6 +77,8 @@ impl KeepCause {
             KeepCause::WithinADay => "within the day",
             KeepCause::WithinGrace => "within the grace period",
             KeepCause::NamedBySources => "named by the sources",
+            KeepCause::NoCheckoutRemembered => "no checkout remembered",
+            KeepCause::CheckoutUnreadable => "a remembered checkout could not be read",
             KeepCause::NewestOfRepository => "the newest of a repository",
             KeepCause::BuildRunning => "while a build runs or cannot be ruled out",
             KeepCause::Deadline => "not reached before the deadline",

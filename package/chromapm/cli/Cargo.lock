@@ -542,7 +542,7 @@ dependencies = [
 
 [[package]]
 name = "monochromatic-chromapm"
-version = "0.3.0-alpha.16"
+version = "0.3.0-alpha.17"
 dependencies = [
  "clap",
  "flate2",
@@ -552,6 +552,7 @@ dependencies = [
  "hyper-util",
  "monochromatic-disposable-test-folders",
  "monochromatic-jsonc-edit",
+ "monochromatic-putting-a-hook-into-every-shell",
  "regex",
  "rustix",
  "rustls",
@@ -576,6 +577,14 @@ dependencies = [
 [[package]]
 name = "monochromatic-jsonc-edit"
 version = "0.2.1"
+
+[[package]]
+name = "monochromatic-putting-a-hook-into-every-shell"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "rustix",
+ "zeroize",
+]
 
 [[package]]
 name = "once_cell"

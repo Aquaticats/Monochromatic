@@ -17,7 +17,10 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 /// The read a control judges.
 use super::the_readiness_facts;
 /// What the latest record answered.
-use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_readiness::ReadinessFacts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_readiness::{
+    FoldersFacts,
+    ReadinessFacts,
+};
 /// The names the design's layout fixes.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::LIVE_BOOT;
 /// One fixture folder of this call's own.
@@ -88,6 +91,7 @@ fn a_published_record_answers_its_boot_and_its_states() {
         pool,
         checkout,
         sweep,
+        ..
     } = facts
     else {
         panic!("a published record is read: {facts:?}");
@@ -96,6 +100,33 @@ fn a_published_record_answers_its_boot_and_its_states() {
     assert_eq!(pool, ReadyState::Ready);
     assert_eq!(checkout, ReadyState::Ready);
     assert_eq!(sweep, SweepState::Finished.word());
+}
+
+/// A v1 record as alpha.148 wrote it is read by the new doctor,
+/// with no separate folders record saying plainly that root does not say.
+#[test]
+fn alpha_148s_record_is_read_with_the_root_half_unsaid() {
+    let reader: ReadinessFile = the_reader("readiness-alpha-148");
+    let text: String = format!(
+        "v1\nkind clone-mount-readiness\nboot {LIVE_BOOT}\npool ready zpcachyos\ncheckout ready {}\nsweep finished none\ntime 2026-11-27T00:00:00+00:00\n",
+        control_home("user", "Monochromatic")
+    );
+    write_a_record(reader.record().as_path(), text.as_str());
+    let ReadinessFacts::Read {
+        boot,
+        pool,
+        checkout,
+        folders,
+        sweep,
+    } = the_readiness_facts(&reader)
+    else {
+        panic!("alpha.148's record is read by the new reader");
+    };
+    assert_eq!(boot, LIVE_BOOT);
+    assert_eq!(pool, ReadyState::Ready);
+    assert_eq!(checkout, ReadyState::Ready);
+    assert_eq!(sweep, "finished");
+    assert_eq!(folders, FoldersFacts::Unsaid);
 }
 
 /// What:
@@ -126,6 +157,52 @@ fn no_record_is_an_absence_and_one_nobody_reads_is_unknown() {
     assert!(
         matches!(unreadable, ReadinessFacts::Unreadable { .. }),
         "a record nobody reads is unknown: {unreadable:?}"
+    );
+}
+
+/// The root half's own folders record is read beside the v1 record,
+/// and its absence is plainly unsaid.
+#[test]
+fn the_root_folders_record_is_read_beside_the_v1_record() {
+    use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::root_folders_record::{
+        RootFoldersFile,
+        RootFoldersRecord,
+    };
+    let reader: ReadinessFile = the_reader("readiness-root-folders");
+    reader
+        .publish(&the_record())
+        .expect("the v1 record the handler publishes");
+    let folders: RootFoldersFile =
+        RootFoldersFile::at(reader.directory().to_path_buf(), this_account());
+    let ReadinessFacts::Read {
+        folders: first,
+        ..
+    } = the_readiness_facts(&reader)
+    else {
+        panic!("the v1 record is read");
+    };
+    assert_eq!(first, FoldersFacts::Unsaid);
+    folders
+        .publish(&RootFoldersRecord {
+            boot: String::from(LIVE_BOOT),
+            state: ReadyState::NotReady,
+            detail: String::from("Permission denied"),
+            time: String::from("2026-11-27T00:00:00+00:00"),
+        })
+        .expect("the folders record is published");
+    let ReadinessFacts::Read {
+        folders: second,
+        ..
+    } = the_readiness_facts(&reader)
+    else {
+        panic!("the v1 record is read beside the folders record");
+    };
+    assert_eq!(
+        second,
+        FoldersFacts::Read {
+            state: ReadyState::NotReady,
+            detail: String::from("Permission denied"),
+        }
     );
 }
 

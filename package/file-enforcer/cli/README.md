@@ -288,9 +288,9 @@ links it into `default.target.wants` with
 and starts it by name with
 `systemctl --user --no-ask-password start file-enforcer-watch.service`.
 It writes no manager reload.
-A manager that has not loaded the unit reads the file this command wrote,
-and a manager that already holds a copy keeps it until its next boot or a reload a person runs
-(`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`).
+A manager that has not loaded the unit reads the file this command wrote;
+a manager that already holds a copy keeps it until its next boot or a reload a person runs
+([how a user manager reads unit files](../../../doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md#a-unit-already-loaded-keeps-the-configuration-it-read-until-a-reload)).
 The owner chose this service on 2026-12-19
 (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
 section "file-enforcer's watch at login").
@@ -351,12 +351,12 @@ the install clears its last run,
 stops it,
 waits up to 5 s for the manager to let it go,
 and then enables and starts the newly written file.
-A manager that started with the unit enabled keeps its copy until the next boot on this account,
-which lingers (`Linger=yes`),
-or until a reload a person runs;
+A manager that started with the unit enabled keeps its copy,
+so on this lingering account (`Linger=yes`) it reads the new file only after the next boot or a reload a person runs
+([the measurements of a held unit](../../../doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md#a-manager-that-started-with-the-unit-enabled-keeps-it-and-no-reload-free-step-makes-it-read-the-new-file));
 the install starts the older words again and ends 1 saying the written file waits for that read.
 No step of this package asks for a reload
-(`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
+([the record of this workstation's reload](../../../doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md)).
 `file-enforcer watch-service install` runs again the same way to restore it.
 
 Unapproved and non-final:

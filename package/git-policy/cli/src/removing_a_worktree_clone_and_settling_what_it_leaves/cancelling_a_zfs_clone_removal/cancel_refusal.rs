@@ -238,6 +238,28 @@ pub enum CancelRefusal {
         /// What the read or the answer said.
         said: String,
     },
+    /// Entries in the bare slot folder could not be moved aside.
+    TheSlotEntriesCouldNotBeSetAside {
+        /// The slot whose entries were read.
+        slot: String,
+        /// What the read or rename answered.
+        said: String,
+    },
+    /// A process still works in the bare slot folder.
+    TheSlotFolderIsInUse {
+        /// The slot whose folder holds a process.
+        slot: String,
+        /// The processes the walk found.
+        processes: String,
+    },
+    /// The entries moved aside,
+    /// and a later step of the command refused.
+    TheFilesWereMovedAside {
+        /// What the later step said.
+        said: String,
+        /// The folder that holds the files now.
+        folder: PathBuf,
+    },
 }
 
 impl CancelRefusal {
@@ -437,6 +459,25 @@ impl CancelRefusal {
                 said,
             } => format!(
                 "the removal was not reversed: {said} Nothing further was done, because a mount this command cannot see is not one it treats as the answer's. Ways forward: check the clone's mount with `findmnt` in the namespace that holds it, and run the command again."
+            ),
+            CancelRefusal::TheSlotEntriesCouldNotBeSetAside {
+                slot,
+                said,
+            } => format!(
+                "the entries in the bare folder below the unmounted clone of `{slot}` were not moved, so the clone cannot be mounted there: {said} Nothing was moved and nothing was mounted. Ways forward: fix what refused the read or rename, then run `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again; every file stays where it is until it can be moved in one rename on the same filesystem."
+            ),
+            CancelRefusal::TheSlotFolderIsInUse {
+                slot,
+                processes,
+            } => format!(
+                "nothing was moved in the bare folder below the unmounted clone of `{slot}`, because a process still works there: {processes} Nothing was moved and nothing was mounted. Ways forward: end those processes, then run `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again."
+            ),
+            CancelRefusal::TheFilesWereMovedAside {
+                said,
+                folder,
+            } => format!(
+                "{said} The entries that lay in the bare slot folder were moved to {}, where every one of them is kept until you remove that folder. Ways forward: read the message above, then run `git monochromatic-git-policy-cli cancel-worktree-removal` again or `git monochromatic-git-policy-cli doctor`.",
+                folder.display()
             ),
         };
     }

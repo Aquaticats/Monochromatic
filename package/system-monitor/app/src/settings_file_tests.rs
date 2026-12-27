@@ -32,7 +32,7 @@ fn folder() -> TempDir {
 
 /// The file in a folder that is not there yet.
 fn file_in(folder: &TempDir) -> (PathBuf, SettingsFile) {
-    let path: PathBuf = folder.path().join("new/settings.toml");
+    let path: PathBuf = folder.path().join("new/settings.jsonc");
     return (path.clone(), SettingsFile::new(Some(path)));
 }
 
@@ -87,7 +87,7 @@ fn a_change_by_hand_is_news_once() {
     let folder: TempDir = folder();
     let (path, mut file) = file_in(&folder);
     file.save(&spanning(60));
-    write_by_hand(&path, "span_seconds = 120");
+    write_by_hand(&path, "{ \"span_seconds\": 120 }");
     assert_eq!(file.look(), Some(spanning(120)));
     assert_eq!(file.look(), None);
 }
@@ -97,24 +97,24 @@ fn a_file_with_a_mistake_is_never_written_over() {
     let folder: TempDir = folder();
     let (path, mut file) = file_in(&folder);
     file.save(&spanning(60));
-    write_by_hand(&path, "span_seconds = 5 # not done yet");
+    write_by_hand(&path, "{ \"span_seconds\": 5 } // not done yet");
     assert_eq!(file.look(), None);
     let problem: String = file.problem().expect("there is a mistake");
     assert!(problem.contains("changes are not saved until it is fixed"));
-    assert!(problem.contains("settings.toml\nLine 1: "), "{problem}");
+    assert!(problem.contains("settings.jsonc\nLine 1: "), "{problem}");
 
     file.save(&spanning(600));
     assert_eq!(
         fs::read_to_string(&path).expect("the file is there"),
-        "span_seconds = 5 # not done yet"
+        "{ \"span_seconds\": 5 } // not done yet"
     );
 
-    write_by_hand(&path, "span_seconds = 50 # done");
+    write_by_hand(&path, "// done\n{ \"span_seconds\": 50 }");
     assert_eq!(file.look(), Some(spanning(50)));
     assert_eq!(file.problem(), None);
     file.save(&spanning(600));
     let text: String = fs::read_to_string(&path).expect("the file is there");
-    assert!(text.starts_with("span_seconds = 600 # done"), "{text}");
+    assert_eq!(text, "// done\n{\n  \"span_seconds\": 600,\n}\n");
 }
 
 #[test]
@@ -131,8 +131,8 @@ fn a_deleted_file_changes_nothing_and_comes_back_with_the_next_save() {
 #[test]
 fn a_link_stays_a_link_and_the_rights_stay_the_same() {
     let folder: TempDir = folder();
-    let real: PathBuf = folder.path().join("real.toml");
-    let link: PathBuf = folder.path().join("settings.toml");
+    let real: PathBuf = folder.path().join("real.jsonc");
+    let link: PathBuf = folder.path().join("settings.jsonc");
     fs::write(&real, "").expect("the folder is there");
     fs::set_permissions(&real, Permissions::from_mode(0o640)).expect("the file is ours");
     std::os::unix::fs::symlink(&real, &link).expect("the folder is there");
@@ -147,7 +147,7 @@ fn a_link_stays_a_link_and_the_rights_stay_the_same() {
     assert!(
         fs::read_to_string(&real)
             .expect("the file is there")
-            .contains("span_seconds = 60")
+            .contains("\"span_seconds\": 60")
     );
 }
 

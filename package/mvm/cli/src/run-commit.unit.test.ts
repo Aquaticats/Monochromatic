@@ -21,6 +21,7 @@ import {
   mkdtempDisposable,
   readdir,
   readFile,
+  unlink,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -1616,6 +1617,44 @@ await describe({
             expect(result.exitCode,).toBe(1,);
             expect(result.stderr,).toContain('changes that are not committed',);
             expect(await beamCalls({ state, }),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'does not refuse a worktree whose stale untracked cache names an empty folder',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const state = await prepareBeamWorld({ machines: {}, sandbox, },);
+            const fixture = await gitFixture({ sandbox, },);
+            gitIn({ args: ['config', 'core.untrackedCache', 'true',], sandbox, work: fixture.work, },);
+            await writeFile(join(fixture.work, '.git', 'info', 'exclude',), 'target/\n',);
+            await mkdir(join(fixture.work, 'pkg', 'b', 'target',), { recursive: true, },);
+            await writeFile(join(fixture.work, 'pkg', 'b', 'target', 'out',), 'x\n',);
+            await writeFile(join(fixture.work, 'pkg', 'b', 'settings.ini',), 's\n',);
+            await wait(1_100,);
+            gitIn({ args: ['status', '--short',], sandbox, work: fixture.work, },);
+            await wait(1_100,);
+            await unlink(join(fixture.work, 'pkg', 'b', 'settings.ini',),);
+            await wait(1_100,);
+            const stale = gitIn({ args: ['status', '--short',], sandbox, work: fixture.work, },);
+            expect(stale,).toContain('?? pkg/',);
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.stderr,).not.toContain('changes that are not committed',);
+            await writeFile(join(fixture.work, 'pkg', 'b', 'new-work.txt',), 'n\n',);
+            const real = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(real.exitCode,).toBe(1,);
+            expect(real.stderr,).toContain('changes that are not committed',);
           },
         },),
         it({

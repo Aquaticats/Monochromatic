@@ -14,15 +14,13 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { DELETE_TIMEOUT_MS, } from './config.ts';
 import { gcloudFailureText, } from './failure.ts';
+import { sendGcloudWriteUntilItAnswers, } from './gcloud-write-until-it-answers.ts';
 import {
   isMvmNetworkDeviceName,
   listGcloudRouters,
   type GcloudRouterRecord,
 } from './router-and-nat-records.ts';
-import {
-  resolveGcloudProject,
-  runGcloud,
-} from './runner.ts';
+import { resolveGcloudProject, } from './runner.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -79,6 +77,8 @@ function assertKeptRouterName(name: string,): void {
 /**
  Removes one kept mvm Cloud Router and its NATs from the project.
 
+ @param deadlineMs - milliseconds one delete try may take
+
  @param name - kept router name, as `leftovers` prints it
 
  @throws Error when the name is not an mvm router name, no router of that name
@@ -91,8 +91,10 @@ function assertKeptRouterName(name: string,): void {
  ```
  */
 export async function gcloudRemoveNetwork({
+  deadlineMs = DELETE_TIMEOUT_MS,
   name,
 }: {
+  readonly deadlineMs?: number;
   readonly name: string;
 },): Promise<void> {
   assertKeptRouterName(name,);
@@ -152,7 +154,7 @@ export async function gcloudRemoveNetwork({
      What the NAT delete command answered.
      */
     // oxlint-disable-next-line no-await-in-loop -- one NAT deleted before the router
-    const answer = await runGcloud({
+    const answer = await sendGcloudWriteUntilItAnswers({
       args: [
         'compute',
         'routers',
@@ -164,16 +166,28 @@ export async function gcloudRemoveNetwork({
         '--quiet',
         ...project.projectArgs,
       ],
-      deadlineMs: DELETE_TIMEOUT_MS,
+      confirmGone: {
+        kind: 'router-nats',
+        name: nat.name,
+        region: router.region,
+        router: router.name,
+      },
+      deadlineMs,
+      project,
+      what: `deleting Cloud NAT ${nat.name} from Cloud Router ${router.name} in ${router.region}`,
     },);
     if (answer.timedOut || (answer.status !== 0)) {
+      /**
+       Whether the delete stayed without an answer, so the NAT may still stand.
+       */
+      const unanswered = (answer.timedOut) || (answer.apiUnanswered === true);
       throw new Error(
         `removing the Cloud NAT ${nat.name} from ${router.name} in ${router.region} failed: ${
           gcloudFailureText({
             answer,
             project: project.id,
           },)
-        }; nothing was removed`,
+        }${unanswered ? `; the Cloud NAT ${nat.name} may still stand` : ''}; the Cloud Router ${router.name} was not removed`,
       );
     }
     removedNats.push(nat.name,);
@@ -181,7 +195,7 @@ export async function gcloudRemoveNetwork({
   /**
    What the router delete answered.
    */
-  const routerAnswer = await runGcloud({
+  const routerAnswer = await sendGcloudWriteUntilItAnswers({
     args: [
       'compute',
       'routers',
@@ -191,16 +205,27 @@ export async function gcloudRemoveNetwork({
       '--quiet',
       ...project.projectArgs,
     ],
-    deadlineMs: DELETE_TIMEOUT_MS,
+    confirmGone: {
+      kind: 'routers',
+      name: router.name,
+      region: router.region,
+    },
+    deadlineMs,
+    project,
+    what: `deleting Cloud Router ${router.name} in ${router.region}`,
   },);
   if (routerAnswer.timedOut || (routerAnswer.status !== 0)) {
+    /**
+     Whether the delete stayed without an answer, so the router may still stand.
+     */
+    const unanswered = (routerAnswer.timedOut) || (routerAnswer.apiUnanswered === true);
     throw new Error(
       `removing the Cloud Router ${router.name} in ${router.region} failed: ${
         gcloudFailureText({
           answer: routerAnswer,
           project: project.id,
         },)
-      }`,
+      }${unanswered ? `; the Cloud Router ${router.name} may still stand` : ''}`,
     );
   }
   /**

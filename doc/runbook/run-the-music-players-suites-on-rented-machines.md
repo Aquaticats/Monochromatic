@@ -36,9 +36,7 @@ delete it with `gcloud compute disks delete mvm-<name> --zone=<its zone>`.
 
 ```sh
 # the worktree's root
-mvm --backend auto run-commit --needs-vm own-kernel \
-  --name mp-android-1 --vcpus 4 --memory 16 -- \
-  "cd package/music-player/android-app && ./gradlew --console=plain :app:testDebugUnitTest"
+mvm --backend auto run-commit --needs-vm own-kernel --name mp-android-1 --vcpus 4 --memory 16 -- "cd package/music-player/android-app && ./gradlew --console=plain :app:testDebugUnitTest"
 ```
 
 Android's lint and detekt follow in the same command line,
@@ -48,8 +46,7 @@ detekt is a Gradle project of its own:
 ```sh
 # package/music-player/android-app, on the rented machine
 ./gradlew --console=plain :app:lintDebug
-../../linter/kotlin/gradlew --project-dir ../../linter/kotlin detektCheck \
-  -PdetektInput=../../music-player/android-app/app/src --no-daemon --console=plain
+../../linter/kotlin/gradlew --project-dir ../../linter/kotlin detektCheck '-PdetektInput=../../music-player/android-app/app/src' --no-daemon --console=plain
 ```
 
 The command line names Gradle,
@@ -62,20 +59,7 @@ because Maven Central refuses some downloads to Beam's machines
 
 ```sh
 # the worktree's root
-mvm --backend auto run-commit --needs-vm own-kernel \
-  --name mp-desktop-1 --vcpus 4 --memory 16 -- \
-  "sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq \
-   && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-      build-essential cmake ninja-build clang libclang-dev pkg-config libpipewire-0.3-dev libasound2-dev \
-      libwayland-dev libxkbcommon-dev libfontconfig1-dev libfreetype-dev libegl1-mesa-dev libgl1-mesa-dev \
-      fonts-noto-cjk dbus xdg-user-dirs strace unzip zstd ffmpeg imagemagick libavif-bin \
-      pipewire pipewire-pulse wireplumber pulseaudio-utils \
-   && mkdir --parents --mode=700 /run/mp && cd package/music-player/desktop-app \
-   && SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo clippy --release --all-targets -- -D warnings \
-   && SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types SLINT_EMIT_DEBUG_INFO=1 \
-      XDG_RUNTIME_DIR=/run/mp \
-      setpriv --bounding-set=-dac_override,-dac_read_search --inh-caps=-dac_override,-dac_read_search \
-      cargo nextest run --locked --no-fail-fast"
+mvm --backend auto run-commit --needs-vm own-kernel --name mp-desktop-1 --vcpus 4 --memory 16 -- "sudo env DEBIAN_FRONTEND=noninteractive apt-get update -qq && sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends build-essential cmake ninja-build clang libclang-dev pkg-config libpipewire-0.3-dev libasound2-dev libwayland-dev libxkbcommon-dev libfontconfig1-dev libfreetype-dev libegl1-mesa-dev libgl1-mesa-dev fonts-noto-cjk dbus xdg-user-dirs strace unzip zstd ffmpeg imagemagick libavif-bin pipewire pipewire-pulse wireplumber pulseaudio-utils && mkdir --parents --mode=700 /run/mp && cd package/music-player/desktop-app && env SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo clippy --release --all-targets -- -D warnings && env SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types SLINT_EMIT_DEBUG_INFO=1 XDG_RUNTIME_DIR=/run/mp setpriv --bounding-set=-dac_override,-dac_read_search --inh-caps=-dac_override,-dac_read_search cargo nextest run --locked --no-fail-fast"
 ```
 
 Some of this line is needed because the command runs as root and without a login:
@@ -111,8 +95,7 @@ with the same settings before it:
 
 ```sh
 # package/music-player/desktop-app
-cargo nextest run --locked --no-fail-fast --release \
-  -E 'test(/(^|::)(refresh_scale_tests|scale_tests|search_scale_tests)::/) | test(/typing_during_a_slow_scan_finds_known_and_new_tracks_within_the_bar$/)'
+cargo nextest run --locked --no-fail-fast --release -E 'test(/(^|::)(refresh_scale_tests|scale_tests|search_scale_tests)::/) | test(/typing_during_a_slow_scan_finds_known_and_new_tracks_within_the_bar$/)'
 ```
 
 The end-to-end scenarios need the nested compositor and a graphics card and stay on this computer.
@@ -128,7 +111,7 @@ so the rule ends with `environment variable not found: RUSTUP_TOOLCHAIN`
 Rustup's own one comes first here:
 
 ```sh
-# the repository's root on the rented machine
+# the repository's root on the rented machine, in its own bash
 export RUSTUP_HOME=/opt/mvm-dev-tools/rustup
 export PATH="/opt/mvm-dev-tools/rustup-cargo/bin:$PATH:$HOME/.cargo/bin"
 unset RUSTUP_TOOLCHAIN CARGO CARGO_NET_OFFLINE

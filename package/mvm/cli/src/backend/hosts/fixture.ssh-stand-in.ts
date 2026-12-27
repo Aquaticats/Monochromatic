@@ -30,6 +30,12 @@ import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
 import { changeJsonStateFile, } from '../../fixture.json-state-file.ts';
+import {
+  WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH,
+  WINDOWS_DEV_TOOLS_MANIFEST_PATH,
+  WINDOWS_RUN_COMMIT_COMMAND_PATH,
+  WINDOWS_RUN_COMMIT_SETUP_PATH,
+} from '../../../dist/final/node/index.mjs';
 
 /**
  State directory the stand-in reads its world from.
@@ -133,6 +139,7 @@ type ParsedArgs = {
   readonly alias: string;
   readonly controlMaster: string;
   readonly controlPath: string;
+  readonly controlPersist: string;
   readonly messagesFile: string;
   readonly operation: string;
   readonly options: readonly string[];
@@ -230,6 +237,7 @@ function parseArguments(): ParsedArgs {
     alias,
     controlMaster: optionValue('ControlMaster',),
     controlPath: optionValue('ControlPath',),
+    controlPersist: optionValue('ControlPersist',),
     messagesFile: collected.messagesFile,
     operation: collected.operation,
     options: collected.options,
@@ -281,6 +289,7 @@ type AliasVm = {
  */
 type AliasWorld = {
   readonly cutOffOnStart?: boolean;
+  readonly holder?: boolean;
   readonly delayMs?: number;
   readonly execEchoArgs?: boolean;
   readonly execStatus?: number;
@@ -302,6 +311,7 @@ type AliasWorld = {
   readonly startFails?: string;
   readonly tasksLeftOnCutOff?: boolean;
   readonly windowsIsoSource?: string;
+  readonly windowsNativeStderr?: string;
   readonly hashDelayMs?: number;
   readonly directMode?: string;
   readonly windowsExecChunks?: readonly {
@@ -313,12 +323,18 @@ type AliasWorld = {
   readonly windowsExecFailAfterChunks?: boolean;
   readonly windowsExecHang?: boolean;
   readonly windowsExecSessionFailures?: number;
+  readonly windowsPullSessionFailures?: number;
   readonly windowsExecSilentMs?: number;
   readonly windowsNeverAnswers?: boolean;
   readonly windowsStartFails?: string;
+  readonly windowsRejectsTrue?: boolean;
   readonly windowsCorruptTransfer?: boolean;
+  readonly windowsRunCommitSetupFails?: boolean;
   readonly buildFailAt?: string;
   readonly bakeFailLines?: readonly string[];
+  readonly toolsBakeFailAt?: string;
+  readonly toolsInstallDelayMs?: number;
+  readonly toolsInstallFail?: boolean;
 };
 
 /**
@@ -463,16 +479,22 @@ async function readWorld({
       : undefined;
     return {
       ...(parsed.cutOffOnStart === true ? { cutOffOnStart: true, } : {}),
+      ...(parsed.holder === true ? { holder: true, } : {}),
       ...(delayMs === undefined ? {} : { delayMs, }),
       ...((typeof parsed.windowsIsoSource) === 'string' ? { windowsIsoSource: parsed.windowsIsoSource, } : {}),
+      ...((typeof parsed.windowsNativeStderr) === 'string' ? { windowsNativeStderr: parsed.windowsNativeStderr, } : {}),
       ...((typeof parsed.hashDelayMs) === 'number' ? { hashDelayMs: parsed.hashDelayMs, } : {}),
       ...((typeof parsed.directMode) === 'string' ? { directMode: parsed.directMode, } : {}),
       ...(parsed.windowsNeverAnswers === true ? { windowsNeverAnswers: true, } : {}),
       ...((typeof parsed.windowsStartFails) === 'string' ? { windowsStartFails: parsed.windowsStartFails, } : {}),
+      ...(parsed.windowsRejectsTrue === true ? { windowsRejectsTrue: true, } : {}),
       ...(parsed.windowsExecFailAfterChunks === true ? { windowsExecFailAfterChunks: true, } : {}),
       ...(parsed.windowsExecHang === true ? { windowsExecHang: true, } : {}),
       ...((typeof parsed.windowsExecSessionFailures) === 'number'
         ? { windowsExecSessionFailures: parsed.windowsExecSessionFailures, }
+        : {}),
+      ...((typeof parsed.windowsPullSessionFailures) === 'number'
+        ? { windowsPullSessionFailures: parsed.windowsPullSessionFailures, }
         : {}),
       ...((typeof parsed.windowsExecSilentMs) === 'number'
         ? { windowsExecSilentMs: parsed.windowsExecSilentMs, }
@@ -492,7 +514,11 @@ async function readWorld({
         }
         : {}),
       ...(parsed.windowsCorruptTransfer === true ? { windowsCorruptTransfer: true, } : {}),
+      ...(parsed.windowsRunCommitSetupFails === true ? { windowsRunCommitSetupFails: true, } : {}),
       ...((typeof parsed.buildFailAt) === 'string' ? { buildFailAt: parsed.buildFailAt, } : {}),
+      ...((typeof parsed.toolsBakeFailAt) === 'string' ? { toolsBakeFailAt: parsed.toolsBakeFailAt, } : {}),
+      ...((typeof parsed.toolsInstallDelayMs) === 'number' ? { toolsInstallDelayMs: parsed.toolsInstallDelayMs, } : {}),
+      ...(parsed.toolsInstallFail === true ? { toolsInstallFail: true, } : {}),
       ...((stringArrayOf(parsed.bakeFailLines,)
         .length
         > 0) ? { bakeFailLines: stringArrayOf(parsed.bakeFailLines,), } : {}),
@@ -1935,6 +1961,91 @@ function emulateWindowsCommandBody(body: string,): {
 }
 
 /**
+ Records one Windows run-commit guest script the stand-in received.
+
+ @param kind - setup or command
+
+ @param script - PowerShell script text
+
+ @returns the script text the machine has after the push
+ */
+async function recordWindowsRunCommitStep({
+  kind,
+  script,
+}: {
+  readonly kind: string;
+  readonly script: string;
+},): Promise<string> {
+  /**
+   Alias this call reaches.
+   */
+  const alias = process.env
+    .MVM_FAKE_HOST_ALIAS
+    ?? '';
+  /**
+   Guest path the phase's script was pushed to.
+   */
+  const guestPath = (kind === 'setup')
+    ? WINDOWS_RUN_COMMIT_SETUP_PATH
+    : WINDOWS_RUN_COMMIT_COMMAND_PATH;
+  /**
+   Script text the machine now holds, or the launcher body when no file stands.
+   */
+  const recorded = await (async function pushedScript(): Promise<string> {
+    try {
+      return await readFile(
+        standInGuestFile(guestPath,),
+        'utf8',
+      );
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+      return script;
+    }
+  })();
+  await appendFile(
+    join(
+      state,
+      alias,
+      'windows-run-commit-steps.jsonl',
+    ),
+    `${JSON.stringify({
+      kind,
+      script: recorded,
+    },)}\n`,
+  );
+  return recorded;
+}
+
+/**
+ Progress lines one stand-in Windows exec returns for a finished guest script.
+
+ @param status - exit status of the script
+
+ @param stderr - error text, when any
+
+ @returns progress stdout
+ */
+function windowsExecProgressOf({
+  status,
+  stderr = '',
+}: {
+  readonly status: number;
+  readonly stderr?: string;
+},): string {
+  /**
+   Lines of progress text.
+   */
+  const lines = ['S 4242',];
+  if (stderr !== '')
+    lines.push(`E ${Buffer.from(stderr,)
+      .toString('base64',)}`,);
+  lines.push(`X ${String(status,)}`,);
+  return `${lines.join('\n')}\n`;
+}
+
+/**
  Emulates one guest script wrapped by the host's credentials-file wrapper.
 
  @param inner - guest script text
@@ -1960,6 +2071,201 @@ async function runWindowsGuestInner({
   const alias = process.env
     .MVM_FAKE_HOST_ALIAS
     ?? '';
+  if (inner.includes('# mvm-windows-tools-install')) {
+    /**
+     Host path of the pushed install script.
+     */
+    const hostScriptPath = quotedAfter({
+      marker: '$mvmPath = ',
+      script: inner,
+    },);
+    /**
+     Host world this call belongs to.
+     */
+    const toolsWorld = await readWorld({
+      alias,
+      root: state,
+    },);
+    if (toolsWorld.toolsInstallDelayMs !== undefined) {
+      /**
+       Host progress file path the new install host script names.
+       */
+      const progressMarker = "$mvmProgress = '";
+      /**
+       Where the progress marker starts in the inner script.
+       */
+      const progressStart = inner.indexOf(progressMarker,);
+      /**
+       Where the quoted progress path ends, or -1 when absent.
+       */
+      const progressPathStart = Math.max(
+        0,
+        progressStart,
+      ) + progressMarker.length;
+      /**
+       Where the quoted progress path ends, or -1 when absent.
+       */
+      const progressEnd = inner.indexOf(
+        "'",
+        progressPathStart,
+      );
+      if (progressEnd > progressPathStart) {
+        /**
+         Progress file path the stand-in appends lines to.
+         */
+        const progressPath = inner.slice(
+          progressPathStart,
+          progressEnd,
+        );
+        await writeFile(
+          progressPath,
+          'MVM_LOG mvm dev tools: step done node 1.2s\n',
+        );
+      }
+      await delay(toolsWorld.toolsInstallDelayMs,);
+    }
+    /**
+     Pushed recipe script text.
+     */
+    const recipeScript = await readFile(
+      hostScriptPath,
+      'utf8',
+    );
+    /**
+     Digest the recipe script names.
+     */
+    const digestMarker = "$Digest = '";
+    /**
+     Where the digest marker starts in the recipe script.
+     */
+    const digestStart = recipeScript.indexOf(digestMarker,);
+    /**
+     Where the digest ends after the marker, or -1 when absent.
+     */
+    const digestValueStart = Math.max(
+      0,
+      digestStart,
+    ) + digestMarker.length;
+    /**
+     Where the quoted digest ends, or -1 when absent.
+     */
+    const digestEnd = recipeScript.indexOf(
+      "'",
+      digestValueStart,
+    );
+    /**
+     Digest text the marker names, empty when absent.
+     */
+    const digest = (digestEnd > digestValueStart)
+      ? recipeScript.slice(
+        digestValueStart,
+        digestEnd,
+      )
+      : '';
+    await mkdir(
+      join(
+        state,
+        alias,
+      ),
+      { recursive: true, },
+    );
+    await writeFile(
+      join(
+        state,
+        alias,
+        'tools-pushed-recipe.ps1',
+      ),
+      recipeScript,
+    );
+    if (toolsWorld.toolsBakeFailAt === 'native-stderr') {
+      if (recipeScript.includes('function Invoke-MvmNative {',))
+        return {
+          status: 0,
+          stderr: '',
+          stdout: 'mvm dev tools: step start rust\ninfo: profile set to minimal\nmvm dev tools: step done rust 1.0s\nMVM_BAKE_INSTALL_EXIT 0\n',
+        };
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'info: profile set to minimal\n',
+      };
+    }
+    if (toolsWorld.toolsBakeFailAt === 'native-exit-3') {
+      if (recipeScript.includes('function Invoke-MvmNative {',))
+        return {
+          status: 0,
+          stderr: '',
+          stdout: 'mvm dev tools: step start rust\nmvm dev tools: step rust failed with exit code 3\nmvm dev tools: failed: step rust failed with exit code 3\nMVM_BAKE_INSTALL_EXIT 3\n',
+        };
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'mvm dev tools: rustup-init failed\nMVM_BAKE_INSTALL_EXIT 1\n',
+      };
+    }
+    if ((toolsWorld.toolsInstallFail === true) || (toolsWorld.toolsBakeFailAt === 'install')) {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'mvm dev tools: download failed (56) from https://example.invalid/node.zip\nMVM_BAKE_INSTALL_EXIT 1\n',
+      };
+    }
+    /**
+     Marker entries the farm script writes into its manifest, as the stand-in's
+     guest manifest.
+     */
+    const markerEntries: string[] = [];
+    for (const line of recipeScript.split('\n',)) {
+      if (!line.startsWith("  '"))
+        continue;
+      /**
+       End of the quoted marker entry, before an optional comma.
+       */
+      const entryEnd = line.endsWith("',") ? line.length - 2 : (line.endsWith("'") ? line.length - 1 : -1);
+      if (entryEnd <= 3)
+        continue;
+      /**
+       Marker entry text between the quotes.
+       */
+      const entry = line.slice(
+        3,
+        entryEnd,
+      );
+      if (entry.includes('=',))
+        markerEntries.push(entry,);
+    }
+    /**
+     Guest manifest file the stand-in writes.
+     */
+    const manifestPath = standInGuestFile(WINDOWS_DEV_TOOLS_MANIFEST_PATH,);
+    await mkdir(
+      manifestPath.slice(
+        0,
+        Math.max(
+          manifestPath.lastIndexOf('/'),
+          manifestPath.lastIndexOf('\\'),
+        ),
+      ),
+      { recursive: true, },
+    );
+    await writeFile(
+      manifestPath,
+      `${markerEntries.join('\n',)}\n`,
+    );
+    /**
+     Guest copy of the install script the recipe removes at its end.
+     */
+    const guestScriptPath = standInGuestFile(WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH,);
+    await rm(
+      guestScriptPath,
+      { force: true, },
+    );
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `mvm dev tools: installed digest ${digest}\nMVM_BAKE_INSTALL_EXIT 0\n`,
+    };
+  }
   if (inner.includes('# mvm-windows-machine-direct')) {
     /**
      Machine identifier the script looks up.
@@ -2136,6 +2442,36 @@ async function runWindowsGuestInner({
       'base64',
     )
       .toString('utf16le',);
+    if (body.includes(WINDOWS_RUN_COMMIT_SETUP_PATH)) {
+      await recordWindowsRunCommitStep({
+        kind: 'setup',
+        script: body,
+      },);
+      if (world.windowsRunCommitSetupFails === true) {
+        return {
+          status: 0,
+          stderr: '',
+          stdout: windowsExecProgressOf({
+            status: 125,
+            stderr: 'mvm run-commit: setup failed: stand-in setup refusal\n',
+          },),
+        };
+      }
+      return {
+        status: 0,
+        stderr: '',
+        stdout: windowsExecProgressOf({ status: 0, },),
+      };
+    }
+    /**
+     Body the stand-in emulates: the pushed command script for the command phase.
+     */
+    const emulationBody = body.includes(WINDOWS_RUN_COMMIT_COMMAND_PATH)
+      ? await recordWindowsRunCommitStep({
+        kind: 'command',
+        script: body,
+      },)
+      : body;
     await appendFile(
       join(
         state,
@@ -2147,7 +2483,7 @@ async function runWindowsGuestInner({
     /**
      Emulated result of the body.
      */
-    const emulated = emulateWindowsCommandBody(body,);
+    const emulated = emulateWindowsCommandBody(emulationBody,);
     /**
      Whether the world overrides the command output.
      */
@@ -2299,6 +2635,43 @@ async function runWindowsGuestInner({
     };
   }
   if (inner.includes('# mvm-windows-pull')) {
+    if ((world.windowsPullSessionFailures ?? 0) > 0) {
+      /**
+       File counting pull sessions this stand-in failed before opening.
+       */
+      const failureFile = join(
+        state,
+        alias,
+        'pull-session-failures.txt',
+      );
+      /**
+       Failures counted so far.
+       */
+      let counted = 0;
+      try {
+        counted = Number(
+          (await readFile(
+            failureFile,
+            'utf8',
+          )).trim(),
+        );
+      }
+      catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
+      }
+      if (counted < (world.windowsPullSessionFailures ?? 0)) {
+        await writeFile(
+          failureFile,
+          String(counted + 1,),
+        );
+        return {
+          status: 1,
+          stderr: 'New-PSSession : The Hyper-V socket target process has ended\n',
+          stdout: '',
+        };
+      }
+    }
     /**
      Guest path the script reads.
      */
@@ -2429,10 +2802,38 @@ async function streamStandInWindowsExec({ script, }: { readonly script: string; 
     'base64',
   )
     .toString('utf16le',);
+  if (body.includes(WINDOWS_RUN_COMMIT_SETUP_PATH)) {
+    await recordWindowsRunCommitStep({
+      kind: 'setup',
+      script: body,
+    },);
+    if (world.windowsRunCommitSetupFails === true) {
+      process.stdout
+        .write('S 4242\n',);
+      process.stdout
+        .write(`E ${Buffer.from('mvm run-commit: setup failed: stand-in setup refusal\n',)
+          .toString('base64',)}\n`,);
+      process.stdout
+        .write('X 125\n',);
+      return 0;
+    }
+    process.stdout
+      .write('S 4242\nX 0\n',);
+    return 0;
+  }
+  /**
+   Body the stand-in emulates: the pushed command script for the command phase.
+   */
+  const emulationBody = body.includes(WINDOWS_RUN_COMMIT_COMMAND_PATH)
+    ? await recordWindowsRunCommitStep({
+      kind: 'command',
+      script: body,
+    },)
+    : body;
   /**
    Emulated result of the body.
    */
-  const emulated = emulateWindowsCommandBody(body,);
+  const emulated = emulateWindowsCommandBody(emulationBody,);
   /**
    Status the command reports.
    */
@@ -2559,6 +2960,39 @@ async function runPowerShellScript({
         ?? '',
       root: state,
     },);
+    if (script.includes('$mvmScriptBytes = ',)) {
+      /**
+       Host path the outer script writes the pushed install script to.
+       */
+      const pushedPath = quotedAfter({
+        marker: '$mvmScriptPath = ',
+        script,
+      },);
+      /**
+       Pushed install script bytes, base64 text.
+       */
+      const pushedBytes = quotedAfter({
+        marker: '$mvmScriptBytes = ',
+        script,
+      },);
+      await mkdir(
+        pushedPath.slice(
+          0,
+          Math.max(
+            pushedPath.lastIndexOf('/'),
+            pushedPath.lastIndexOf('\\'),
+          ),
+        ),
+        { recursive: true, },
+      );
+      await writeFile(
+        pushedPath,
+        Buffer.from(
+          pushedBytes,
+          'base64',
+        ),
+      );
+    }
     /**
      What the guest script answered.
      */
@@ -3662,6 +4096,12 @@ async function runPowerShellScript({
         ?? '',
       root: state,
     },);
+    if ((world.windowsNativeStderr === 'iso') && (!script.includes('function Invoke-MvmNative {',)))
+      return {
+        status: 1,
+        stderr: 'curl.exe: info: lookup failed\n',
+        stdout: '',
+      };
     if (await pathStands(isoPath,)) {
       return {
         status: 0,
@@ -3713,6 +4153,12 @@ async function runPowerShellScript({
         stdout: '',
       };
     }
+    if ((world.windowsNativeStderr === 'rights') && (!script.includes('function Invoke-MvmNative {',)))
+      return {
+        status: 1,
+        stderr: 'dism.exe: info: image info written to standard error\n',
+        stdout: '',
+      };
     return {
       status: 0,
       stderr: '',
@@ -3848,10 +4294,371 @@ async function runPowerShellScript({
       ),
       { force: true, },
     );
+    /**
+     Machine folder the cleanup script names, whose machines it removes.
+     */
+    const machineFolder = quotedAfter({
+      marker: '$mvmMachine = ',
+      script,
+    },);
+    if (machineFolder !== '') {
+      /**
+       Alias this call reaches.
+       */
+      const cleanAlias = process.env
+        .MVM_FAKE_HOST_ALIAS
+        ?? '';
+      /**
+       Machine records of this alias.
+       */
+      const cleanVms = await readHyperVVms(cleanAlias,);
+      await writeHyperVVms({
+        alias: cleanAlias,
+        vms: cleanVms.filter(function kept(entry,) {
+          /**
+           Whether the entry is the machine folder itself.
+           */
+          const same = entry.folder === machineFolder;
+          /**
+           Folder of the entry, read once for its prefix checks.
+           */
+          const { folder, } = entry;
+          /**
+           Whether the entry stands below the machine folder.
+           */
+          const below = [
+            `${machineFolder}/`,
+            `${machineFolder}\\`,
+          ].some(function prefixOf(prefix,) {
+            return folder.startsWith(prefix,);
+          },);
+          return !(same || below);
+        },),
+      },);
+    }
     return {
       status: 0,
       stderr: '',
       stdout: 'CLEAN_DONE\n',
+    };
+  }
+  if (script.includes('# mvm-windows-tools-copy')) {
+    /**
+     Destination disk path the copy script names.
+     */
+    const diskPath = quotedAfter({
+      marker: '$mvmDisk = ',
+      script,
+    },);
+    /**
+     Source plain base disk path the copy script names.
+     */
+    const plainPath = quotedAfter({
+      marker: 'Copy-Item -LiteralPath ',
+      script,
+    },);
+    /**
+     World this call runs in.
+     */
+    const world = await readWorld({
+      alias: process.env
+        .MVM_FAKE_HOST_ALIAS
+        ?? '',
+      root: state,
+    },);
+    if (world.toolsBakeFailAt === 'copy')
+      return {
+        status: 1,
+        stderr: 'Copy-Item: the stand-in copy failed\n',
+        stdout: '',
+      };
+    /**
+     Parent folder of the destination disk, which Copy-Item needs to stand.
+     */
+    const diskParent = diskPath.slice(
+      0,
+      Math.max(
+        diskPath.lastIndexOf('/'),
+        diskPath.lastIndexOf('\\'),
+      ),
+    );
+    if (script.includes('New-Item -ItemType Directory -Force -Path $mvmParent',))
+      await mkdir(
+        diskParent,
+        { recursive: true, },
+      );
+    if (!await pathStands(diskParent,))
+      return {
+        status: 1,
+        stderr: `Copy-Item: the folder ${diskParent} does not stand\n`,
+        stdout: '',
+      };
+    await copyFile(
+      plainPath,
+      diskPath,
+    );
+    await chmod(
+      diskPath,
+      0o644,
+    );
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'COPY_OK\n',
+    };
+  }
+  if (script.includes('# mvm-windows-tools-machine')) {
+    /**
+     Alias this call reaches.
+     */
+    const toolsAlias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Folder the machine's files go in.
+     */
+    const folder = quotedAfter({
+      marker: '$mvmFolder = ',
+      script,
+    },);
+    /**
+     Disk path of the machine.
+     */
+    const diskPath = quotedAfter({
+      marker: '-VHDPath ',
+      script,
+    },);
+    /**
+     Machine name Hyper-V shows.
+     */
+    const name = quotedAfter({
+      marker: 'New-VM -Name ',
+      script,
+    },);
+    /**
+     World this call runs in.
+     */
+    const world = await readWorld({
+      alias: toolsAlias,
+      root: state,
+    },);
+    if (world.toolsBakeFailAt === 'machine')
+      return {
+        status: 1,
+        stderr: 'New-VM: the stand-in machine create failed\n',
+        stdout: '',
+      };
+    if (!await pathStands(diskPath,))
+      return {
+        status: 1,
+        stderr: `New-VM: the disk ${diskPath} does not stand\n`,
+        stdout: '',
+      };
+    await mkdir(
+      folder,
+      { recursive: true, },
+    );
+    /**
+     Hyper-V identifier chosen for the bake machine.
+     */
+    const id = randomUUID();
+    /**
+     Machine records of this alias.
+     */
+    const vms = await readHyperVVms(toolsAlias,);
+    vms.push({
+      computerName: 'mvm-win-base',
+      diskPath,
+      folder,
+      id,
+      mac: `00155D${id.replaceAll(
+        '-',
+        '',
+      )
+        .slice(
+          0,
+          6,
+        )}`.toUpperCase(),
+      memoryGiB: 6,
+      name,
+      networkAdapter: script.includes("-SwitchName 'Default Switch'",),
+      parentPath: '',
+      state: 'Running',
+      vcpus: 4,
+    },);
+    await writeHyperVVms({
+      alias: toolsAlias,
+      vms,
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `MACHINE_ID ${id}\n`,
+    };
+  }
+  if (script.includes('# mvm-windows-tools-shutdown')) {
+    /**
+     Alias this call reaches.
+     */
+    const toolsAlias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Credentials file path the shutdown script reads on the host.
+     */
+    const credentialsPath = quotedAfter({
+      marker: '$mvmCredentials = Get-Content -LiteralPath ',
+      script,
+    },);
+    /**
+     Machine identifier the shutdown script names.
+     */
+    const machineId = quotedAfter({
+      marker: '$mvmId = ',
+      script,
+    },);
+    try {
+      /**
+       Parsed credentials text.
+       */
+      const credentials: unknown = JSON.parse(await readFile(
+        credentialsPath,
+        'utf8',
+      ),);
+      if ((!isJsonValue(credentials,)) || ((typeof credentials.password) !== 'string')
+        || (credentials.password === ''))
+        return {
+          status: 1,
+          stderr: 'the Windows base credentials file holds no password\n',
+          stdout: '',
+        };
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+      return {
+        status: 1,
+        stderr: `cannot read the Windows base credentials file ${credentialsPath}\n`,
+        stdout: '',
+      };
+    }
+    /**
+     World this call runs in.
+     */
+    const shutdownWorld = await readWorld({
+      alias: toolsAlias,
+      root: state,
+    },);
+    if (shutdownWorld.toolsBakeFailAt === 'shutdown')
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'SHUTDOWN_WAITING\n',
+      };
+    /**
+     Machine records of this alias.
+     */
+    const vms = await readHyperVVms(toolsAlias,);
+    await writeHyperVVms({
+      alias: toolsAlias,
+      vms: vms.map(function stopped(entry,) {
+        return (entry.id === machineId)
+          ? {
+            ...entry,
+            state: 'Off',
+          }
+          : entry;
+      },),
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'GUEST_OFF\n',
+    };
+  }
+  if (script.includes('# mvm-windows-tools-finish')) {
+    /**
+     Alias this call reaches.
+     */
+    const toolsAlias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Disk path the finish script moves.
+     */
+    const diskPath = quotedAfter({
+      marker: 'Move-Item -LiteralPath ',
+      script,
+    },);
+    /**
+     Final base path the finish script names.
+     */
+    const finalPath = quotedAfter({
+      marker: '-Destination ',
+      script,
+    },);
+    /**
+     Work folder the finish script removes.
+     */
+    const workFolder = quotedAfter({
+      marker: '$mvmWork = ',
+      script,
+    },);
+    /**
+     Machine identifier the finish script ends.
+     */
+    const machineId = quotedAfter({
+      marker: '$mvmVm = Get-VM -Id ',
+      script,
+    },);
+    /**
+     World this call runs in.
+     */
+    const world = await readWorld({
+      alias: toolsAlias,
+      root: state,
+    },);
+    if (world.toolsBakeFailAt === 'finish')
+      return {
+        status: 1,
+        stderr: 'the stand-in finish failed\n',
+        stdout: '',
+      };
+    /**
+     Machine records of this alias.
+     */
+    const vms = await readHyperVVms(toolsAlias,);
+    await writeHyperVVms({
+      alias: toolsAlias,
+      vms: vms.filter(function kept(entry,) {
+        return entry.id !== machineId;
+      },),
+    },);
+    await mkdir(
+      finalPath.slice(
+        0,
+        Math.max(
+          finalPath.lastIndexOf('/'),
+          finalPath.lastIndexOf('\\'),
+        ),
+      ),
+      { recursive: true, },
+    );
+    await copyFile(
+      diskPath,
+      finalPath,
+    );
+    await rm(
+      workFolder,
+      {
+        force: true,
+        recursive: true,
+      },
+    );
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `BASE_READY ${String((await stat(finalPath,)).size,)}\n`,
     };
   }
   if (script.includes('# mvm-windows-machine',)) {
@@ -4051,6 +4858,21 @@ async function runPowerShellScript({
     };
   }
   if (script.includes('# mvm-windows-credentials',)) {
+    /**
+     Alias world this call runs in.
+     */
+    const credentialsWorld = await readWorld({
+      alias: process.env
+        .MVM_FAKE_HOST_ALIAS
+        ?? '',
+      root: state,
+    },);
+    if ((credentialsWorld.windowsNativeStderr === 'credentials') && (!script.includes('function Invoke-MvmNative {',)))
+      return {
+        status: 1,
+        stderr: 'icacls.exe: info: access rule written to standard error\n',
+        stdout: '',
+      };
     /**
      Password the caller handed on standard input.
      */
@@ -5205,6 +6027,72 @@ async function runShellScript({
 }
 
 /**
+ Process number of the background holder a kept connection leaves behind, or
+ zero when none is recorded.
+
+ @param socket - kept connection socket
+
+ @returns its process number, or zero
+
+ @example
+ ```ts
+ const pid = await holderPidOf('/run/user/1000/s');
+ ```
+ */
+async function holderPidOf(socket: string,): Promise<number> {
+  try {
+    /**
+     Recorded process number as text.
+     */
+    const text = await readFile(
+      `${socket}.holder`,
+      'utf8',
+    );
+    return Number(
+      text.trim(),
+    );
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return 0;
+  }
+}
+
+/**
+ Whether the background holder a kept connection left still runs.
+
+ @param socket - kept connection socket
+
+ @returns whether it runs
+
+ @example
+ ```ts
+ await holderRuns('/run/user/1000/s');
+ ```
+ */
+async function holderRuns(socket: string,): Promise<boolean> {
+  /**
+   Its process number, zero when none is recorded.
+   */
+  const pid = await holderPidOf(socket,);
+  if (pid <= 0)
+    return false;
+  try {
+    process.kill(
+      pid,
+      0,
+    );
+    return true;
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return false;
+  }
+}
+
+/**
  Runs one ssh invocation.
 
  @returns the exit status
@@ -5215,6 +6103,39 @@ async function runShellScript({
  ```
  */
 async function main(): Promise<number> {
+  if (process.argv[2] === '--hold') {
+    /**
+     Socket this holder keeps alive.
+     */
+    const socket = process.argv[3] ?? '';
+    /**
+     Milliseconds the connection stays idle before it ends.
+     */
+    const idleMs = Number(process.argv[4] ?? '0',);
+    /**
+     When this idle life ends.
+     */
+    const deadline = Date.now() + idleMs;
+    // oxlint-disable-next-line no-await-in-loop -- one look at the socket per wait step
+    while ((Date.now() < deadline) && (await pathStands(socket,)))
+      // oxlint-disable-next-line no-await-in-loop -- one look at the socket per wait step
+      await delay(25,);
+    try {
+      await unlink(socket,);
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+    }
+    try {
+      await unlink(`${socket}.holder`,);
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+    }
+    return 0;
+  }
   if (process.argv[2] === '--scp') {
     /**
      Arguments after the stand-in's own marker.
@@ -5310,6 +6231,31 @@ async function main(): Promise<number> {
       return 255;
     }
     if ((parsed.operation === 'exit') || (parsed.operation === 'stop')) {
+      if (parsed.controlPath !== '') {
+        /**
+         Process number of the holder behind this socket, zero when none.
+         */
+        const holderPid = await holderPidOf(parsed.controlPath,);
+        if (holderPid > 0) {
+          try {
+            process.kill(
+              holderPid,
+              'SIGKILL',
+            );
+          }
+          catch (error: unknown) {
+            if (!Error.isError(error,))
+              throw error;
+          }
+        }
+        try {
+          await unlink(`${parsed.controlPath}.holder`,);
+        }
+        catch (error: unknown) {
+          if (!Error.isError(error,))
+            throw error;
+        }
+      }
       if ((parsed.controlPath !== '') && (await pathStands(parsed.controlPath,))) {
         try {
           await unlink(parsed.controlPath,);
@@ -5341,11 +6287,23 @@ async function main(): Promise<number> {
     return 255;
   }
   /**
+   Alias world.
+   */
+  const world = await readWorld({
+    alias: parsed.alias,
+    root: state,
+  },);
+  /**
    Whether this call travels a kept connection that must already stand.
    */
   const keptOnly = (parsed.controlPath !== '') && (parsed.controlPath !== 'none')
     && (parsed.controlMaster === 'no');
-  if (keptOnly && (!await pathStands(parsed.controlPath,))) {
+  /**
+   Whether the kept connection the call names is gone.
+   */
+  const connectionGone = (parsed.controlPath !== '') && ((!await pathStands(parsed.controlPath,))
+    || ((world.holder === true) && (!await holderRuns(parsed.controlPath,))));
+  if (keptOnly && connectionGone) {
     await writeMessage({
       message: parsed.messagesFile,
       messagesFile: `Control socket connect(${parsed.controlPath}): No such file or directory`,
@@ -5357,11 +6315,61 @@ async function main(): Promise<number> {
    */
   const mayOpenKept = (parsed.controlPath !== '') && (parsed.controlPath !== 'none')
     && (parsed.controlMaster === 'auto');
-  if (mayOpenKept && (!await pathStands(parsed.controlPath,))) {
-    await writeFile(
-      parsed.controlPath,
-      parsed.alias,
-    );
+  /**
+   Whether a kept connection's socket already stood before this call opened one.
+   */
+  const keptSocketStood = (parsed.controlPath !== '') && (parsed.controlPath !== 'none')
+    && await pathStands(parsed.controlPath,);
+  if (mayOpenKept && keptSocketStood) {
+    await writeMessage({
+      message: `ControlSocket ${parsed.controlPath} already exists, disabling multiplexing`,
+      messagesFile: parsed.messagesFile,
+    },);
+  }
+  if (mayOpenKept && (!keptSocketStood)) {
+    if (world.holder === true) {
+      /**
+       Seconds the connection stays idle when its last client leaves.
+       */
+      const idleSeconds = Number(parsed.controlPersist === '' ? '30' : parsed.controlPersist,);
+      /**
+       Background process that holds the connection until its idle time ends.
+       */
+      const holder = spawn(
+        process.execPath,
+        [
+          process.argv[1] ?? '',
+          '--hold',
+          parsed.controlPath,
+          String((Number.isFinite(idleSeconds) ? idleSeconds : 30) * 1_000,),
+        ],
+        { stdio: 'ignore', },
+      );
+      holder.unref();
+      await writeFile(
+        parsed.controlPath,
+        parsed.alias,
+      );
+      if (holder.pid !== undefined) {
+        await writeFile(
+          `${parsed.controlPath}.holder`,
+          String(holder.pid,),
+        );
+        await appendFile(
+          join(
+            state,
+            'holders.jsonl',
+          ),
+          `${String(holder.pid,)}\n`,
+        );
+      }
+    }
+    else {
+      await writeFile(
+        parsed.controlPath,
+        parsed.alias,
+      );
+    }
   }
   await appendFile(
     join(
@@ -5372,15 +6380,9 @@ async function main(): Promise<number> {
       alias: parsed.alias,
       at: Date.now(),
       kind: keptOnly ? 'kept' : 'direct',
+      ...(parsed.controlMaster === 'auto' ? { opensConnection: true, } : {}),
     },)}\n`,
   );
-  /**
-   Alias world.
-   */
-  const world = await readWorld({
-    alias: parsed.alias,
-    root: state,
-  },);
   /**
    Mode this alias world asks for.
    */
@@ -5439,6 +6441,17 @@ async function main(): Promise<number> {
    Remote words of this invocation.
    */
   const { remoteWords, } = parsed;
+  if ((world.windowsRejectsTrue === true)
+    && (remoteWords.length === 1)
+    && (remoteWords[0] === 'true')) {
+    // Captured on 2026-12-27 from a Windows host over OpenSSH: Windows cmd.exe
+    // does not know `true`, so an opener that ran it answered status 1.
+    process.stderr
+      .write("'true' is not recognized as an internal or external command,\r\n");
+    process.stderr
+      .write('operable program or batch file.\r\n');
+    return 1;
+  }
   /**
    Remote words joined for the pause check.
    */
@@ -5554,6 +6567,18 @@ async function main(): Promise<number> {
       home,
       script,
     },);
+    /**
+     Whether the holder ended while the remote script ran.
+     */
+    const holderEnded = (world.holder === true) && hasControlPath
+      && (!await holderRuns(parsed.controlPath,));
+    if (holderEnded) {
+      await writeMessage({
+        message: parsed.messagesFile,
+        messagesFile: 'client_loop: send disconnect: Broken pipe',
+      },);
+      return 255;
+    }
     process.stdout
       .write(result.stdout,);
     process.stderr

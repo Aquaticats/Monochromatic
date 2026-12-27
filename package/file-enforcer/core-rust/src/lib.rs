@@ -934,6 +934,28 @@ mod watch_cache_slot;
 mod watch_pending_writes;
 
 /// What:
+///  `watch_loop` sets up one watch connection's watcher and runs its loop.
+/// Why:
+///  Keeping the loop and its state out of `watch.rs` keeps that file under the line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runWatchConnection(shared: Shared, sink: RpcSink, configPath: string): void
+/// ```
+mod watch_loop;
+
+/// What:
+///  `watch_event_burst` takes one burst of events in and performs the full rescan after lost events.
+/// Why:
+///  Debouncing one burst and rescanning replaced folders have their own job beside the watch loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function handleEventBurst(burst: EventBurst): boolean
+/// ```
+mod watch_event_burst;
+
+/// What:
 ///  `watch` is the server side of `watch`:
 /// it watches every path the last run read and re-runs when something changes.
 /// Why:

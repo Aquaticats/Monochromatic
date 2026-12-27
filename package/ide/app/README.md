@@ -2269,12 +2269,11 @@ alternating inside every repetition:
   184 to 189 ms in both builds.
 - Held frames of the fix (the frames the app drew with the drawn offset away from the toolkit's):
   none at 40 notches,
-  1.0 per jump at 150 (all at the near edge of the tile of the end),
-  1.7 at 300 (0.1 at the edge of the displayed tile),
-  and 2.6 at 600 (0.8 at the edge of the displayed tile),
-  with a median largest distance of 2,335 px,
-  6,549 px,
-  and 16,620 px between the toolkit's offset and the drawn one.
+  and 1.0 per jump at 150 notches,
+  1.7 at 300,
+  2.6 at 600,
+  with the median largest distance between the toolkit's offset and the drawn one rising from about 2,300 px to 16,600 px;
+  [Result of the fix](../../../doc/troubleshooting/slint-flickable-wheel-jump-outruns-the-tile.md#result-of-the-fix) has the counts and the behind and ahead split.
   The frames at the near edge of the tile of the end come from the tile that lands during the ease:
   the view jumps from the old tile's far edge to the new tile's near edge once,
   and the ease arrives in it.
@@ -2424,16 +2423,11 @@ and the warn-level record `the heights of the tile were still changing` if the b
 so that every line of the tile built next has the height the map holds for it.
 Until 2026-10-25 there were three rounds,
 and the lines the last round asked for were only paid for,
-never taken into the table.
-The table holds heights from the narrow first width of a window (about 173 px,
-before the window has its real size) wherever a pass chunk was applied before the real width arrived,
-and that stands inside the tile of the real width too:
-in 19 of 320 sessions with no input under a one-core limit the row map was 72 px (3 rows) taller than the text;
-in the two sessions read with a probe the lines were 150 to 152
-(the three `export const` lines of one period of the generated file) of a tile of 155 lines,
-which kept two rows.
-The pass never sends the lines of the displayed tile again,
-so the row map stayed 72 px taller than the text until a tile that covered those lines was built.
+never taken into the table;
+a pass chunk applied at the narrow first width of a window could leave heights in the table that the tile of the real width kept,
+and the pass never sent the lines of the displayed tile again,
+so the row map stayed taller than the text until a tile that covered those lines was built
+([the record](../../../doc/troubleshooting/slint-flickable-wheel-jump-outruns-the-tile.md#a-row-map-taller-than-the-text) has the measurements).
 `apply_pass` logs a line of the displayed tile whose rows differ from what the pass measured
 (`the measurement found rows in the displayed tile that differ from the map`).
 `a_tile_taken_at_once_for_a_new_width_holds_only_measured_lines` (`src/native/wrap_measure_tests.rs`)
@@ -2683,7 +2677,7 @@ so the wrap width never arrived a frame late.
   half of the limit of a tile the worker builds).
 - The worker's whole-file measurement for the new width runs after the step as it did before,
   and ends at the heights of a fresh shaping.
-  It never touches the lines of the displayed tile,
+  It leaves the displayed tile alone ([Measuring every line without waiting](#measuring-every-line-without-waiting)),
   so a tile that arrives later from the worker asks for the
   measurement again (`pass_posted` is cleared in `tile::apply`) and the lines only the old tile held are measured then.
 
@@ -2852,9 +2846,8 @@ A size that reaches the application between two ticks is therefore drawn right a
 and first captured one tick later,
 on a canvas that already has the newest size.
 In three 16 ms sessions 76 to 77 of 81 to 82 captures held a buffer of another width than the output mode,
-all 77 recorded frames that did not fit in the first session were among them,
-and no frame whose buffer had the output's width failed to fit (7 of 7 in that session,
-459 of 459 in two 100 ms sessions).
+and no frame whose buffer had the output's width failed to fit;
+[Verification](../../../doc/troubleshooting/nested-wayland-recording-previous-resize-step.md#verification) has the per-session counts.
 The debug lines at the target `monochromatic_ide::native::frame` (`src/native/frame_trace.rs`) place the winit size
 event,
 the redraw request,
@@ -3501,54 +3494,23 @@ and `render/MainMinimap.kt`.
   A press is mapped through the layout the window has when it lands,
   and that layout is not final for a while:
   the hints of lines no request has asked about arrive later and take rows.
-  A first press at the bottom of a file whose first request covered only the first screens
-  landed where the incomplete layout put it,
-  and the same press after a visit elsewhere landed about nine lines further down
-  (`package/css/cli/src/build.unit.test.ts` in a window of 1080 by 1880 logical px:
-  line 214 against line 223).
-  The window therefore keeps the last press as its place on the track,
-  with the share of the scroll range the view stood at before it
-  (the picture slides by that share of its overhang,
-  so it is part of what the press means),
-  and with what the press left behind:
-  the scroll offset,
-  the caret,
-  the stamp of the text,
-  and the size of the view.
-  When a new layout is installed while all of them still hold,
+  The window therefore keeps the last press until something else moves the view or the caret,
+  changes the text or resizes the view,
+  and when a new layout is installed while none of those has happened,
   the same press is mapped through the new layout,
   and the view and the caret go there in the frame that shows the new rows.
   The new place is what is left behind then,
-  so a further change of the layout aims the press once more,
-  and nothing is aimed while the layout stays as it is.
-  The press is forgotten as soon as the view is placed anywhere else
-  (a wheel step even when it returns to the same offset,
-  a key,
-  a drag that moved the view,
-  a page step,
-  a find jump,
-  a tree click),
-  the caret moves,
-  the text changes by an edit,
-  a reload,
-  or another file,
-  or the view changes size;
-  a scroll step the toolkit has made and the window has not yet been told of counts too.
+  so a further change of the layout aims the press once more.
   A press that is still held has not been followed:
   the box is dragged from the aimed place with the live layout,
   as it is without an aim.
   The caret moves with the view,
   also by several lines,
   because the press names a place in the layout and the caret goes to the place it names.
-  The correction comes with the answer that brings the rows,
-  about a quarter of a second after the press
-  (the settling time of the hint request plus the server's answer),
-  in the one frame that also shows those rows.
-  The view then stands on other lines,
-  so the hints of those lines were asked for after the settling time again,
-  one request more than the same press costs when every row is already there;
-  since 2026-10-24 the request is skipped when stored answers already cover its lines
-  (see "Inlay hints and diagnostics").
+  [The rule and its measurements](../../../doc/troubleshooting/typescript-7-inlay-hints-outside-the-requested-range.md#re-aim-once-of-a-minimap-press-built)
+  give the fields the press keeps at both ends,
+  every way the aim stops,
+  the first-visit difference and the quarter-second timing.
 - A press on the box starts a drag without a jump.
   A press outside the box jumps and then continues as a drag of the box from where the jump left it
   (`ScrollBar.mousePressed`:
@@ -5248,12 +5210,11 @@ A value that does not match its form stops the task with a message that names th
 The container tasks print the bound they use on standard error before they start the container.
 
 The test runner is given the CPU limit explicitly through `NEXTEST_TEST_THREADS`.
-Inside the container `nproc` prints the CPUs of the host (32 on the measuring host,
-with a quota of 2),
+Inside the container `nproc` prints the CPUs of the host,
 but the installed cargo-nextest reads the control group quota through Rust's `available_parallelism`,
-so on a quota of two CPUs it already ran two tests at once (measured with 48 sleeping tests).
-The variable makes the count explicit and lets `IDE_CONTAINER_TEST_THREADS` override it;
-see [the troubleshooting note](../../../doc/troubleshooting/container-nproc-ignores-cpu-quota.md).
+so on a quota of two CPUs it already ran two tests at once;
+[the troubleshooting note](../../../doc/troubleshooting/container-nproc-ignores-cpu-quota.md) has the measurements.
+The variable makes the count explicit and lets `IDE_CONTAINER_TEST_THREADS` override it.
 
 ### The IDE bin scripts are TypeScript
 
@@ -5332,6 +5293,16 @@ and the guard inspections `bin/inspect-annotation-guards.ts`,
 `bin/inspect-source-guards.ts`,
 `bin/inspect-theme-guards.ts`,
 and `bin/inspect-watch-guards.ts`.
+The eleven guard inspections share `bin/run-guard-cases.ts`,
+which runs each selected case's baseline,
+removes its safeguard,
+restores the changed files,
+and continues after a red case.
+Each script ends with one JSON verdict line per selected case
+(`guardCase`,
+`verdict`,
+and `reason`)
+and exits with status 1 when any verdict is red.
 Only types,
 the one-object call shape,
 and the few narrowings that the strict options demand were added to them;
@@ -5595,6 +5566,9 @@ plus the companion grammars their queries inject for content the repository cont
 [The runtime language plan][runtime-languages] records the measurement,
 each grammar's revision and license,
 and language-server presence on this host.
+Fish and PowerShell scripts are read as the Helix languages `fish` and `powershell`
+and paint with the same colors as a shell script,
+using the grammars of that same pinned Helix revision.
 The published `manifest.json` lists the bundled grammars:
 a file whose recognized language is not listed stays plain text,
 while a listed grammar that fails to load is reported as a broken installation.
@@ -5963,7 +5937,7 @@ the GPU turns outlines and paths into pixels.
   So `GpuTile::submit_tile` makes the textures and gives the window the slices when the tile is handed over,
   outside any frame (`Inner::prepare_tile`,
   `src/native/gpu_tile/source.rs`),
-  and the frame that follows draws the scenes into them and shows them.
+  and the frame that follows draws the scenes into them before the items are drawn and shows them.
   Only a tile handed over before the first frame,
   when no device is held yet,
   still gets its slices inside a frame,

@@ -106,7 +106,6 @@ const MODULES_AWAITING_DECLARATION_ORDER: readonly string[] = [
   'github-url-validation.ts',
   'markdown-data-image-filter.ts',
   'markdown-data-image-parser.ts',
-  'migrate-bashrc.ts',
   'migrate-files.ts',
   'migrate.ts',
   'provider-fallback.ts',

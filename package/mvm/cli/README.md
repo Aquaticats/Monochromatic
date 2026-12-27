@@ -133,6 +133,21 @@ so two creates of one name cannot both pass that check.
 `leftovers` names what lies in that folder without a note and removes nothing.
 Everything else on the host is somebody's and is never listed,
 counted or ended.
+One kept SSH connection carries every call to a host,
+its socket under `$XDG_RUNTIME_DIR/mvm-host-ssh`,
+and it ends by itself after its idle time (`ControlPersist`).
+When no connection stands,
+a call of its own opens it in a transient user scope of its own (`systemd-run --user --scope`)
+where the account's user manager answers,
+so the connection outlives the program that asked for it and keeps carrying
+other programs' calls when that program's service ends;
+where no scope can be made
+(no `systemd-run`,
+no user manager,
+or macOS)
+the opener starts as it did before.
+Commands and copies only travel the connection,
+never opening one themselves.
 The `windows-sandbox` backend makes one sandbox at a time on the Windows host:
 `create` starts it under an identity mvm chose through a temporary scheduled task in the signed-in session,
 `exec`,
@@ -209,6 +224,54 @@ The base's password is made per base,
 written to `windows-credentials.json` in the base folder by `icacls` readable only by the account that runs mvm and SYSTEM,
 and passed to host PowerShell scripts on standard input alone,
 never on a command line and never printed.
+The base disk carries the repository's dev tools,
+installed by the shared Windows dev-tools recipe of the local Windows images
+(`windows-dev-tools*.ts`),
+so two Windows bases are kept in the base folder:
+a plain one and a dev-tools layer whose name carries the recipe digest,
+`windows-server-2025-eval-<UTC timestamp>-<digest12>.vhdx`,
+with its `.json` record naming that digest.
+A create prefers a dev-tools base carrying this checkout's recipe digest
+and otherwise uses the newest whole Windows base at once,
+never waiting for a bake while any Windows base stands:
+when no fresh dev-tools base of its digest stands it starts
+`mvm-hyper-v-windows-base-bake.service` beside the call,
+hands the unit the lock folder the create found in `MVM_WINDOWS_DEV_TOOLS_BAKE_ROOT`,
+and says in one line which base it uses meanwhile.
+When the create finds no `chromapm.lock.json` at or above its working folder it starts no bake and says so in one line.
+A bake typed by hand searches for the lock upward from its working folder,
+as the other local bakes do.
+A bake that fails records its reason beside the bases and the next create says in one sentence that the last bake failed and starts it again.
+The bake copies the newest plain Windows base,
+boots a temporary machine on that copy,
+runs the shared recipe inside the guest over PowerShell Direct with host calls
+that carry their own deadlines,
+shuts the guest down and keeps the finished disk only once it is whole;
+a guest that does not confirm its own shutdown fails the bake with a sentence,
+removes its machine and disk,
+and leaves the old bases whole;
+a renewed tool list bakes a new layer over the plain base and never repeats the
+Windows installation,
+and a plain base is made anew only when none stands,
+its record is older than 30 days or its evaluation clock ran out.
+Inside the guest every native program runs through a wrapper that turns its standard error into plain text and judges success by its exit code alone,
+while a cmdlet error still ends the install.
+The whole install output goes into one file in the guest and streams back through a host progress file,
+so mvm logs a line for each step with its seconds as it runs and a failure names the step,
+its exit code and the last lines without CLIXML wrapping.
+A bake that fails or is cut off leaves the old bases whole and gives back its
+own machine,
+disk and folder,
+and its making record `making-tools.json` names exactly what the next bake
+clears.
+Old bases are removed by the same rule as the Linux bases,
+never while a child disk of a machine names the base as its parent,
+sparing the newest plain base.
+The recipe sets `LongPathsEnabled=1` before the base is sealed and Git's system
+configuration `core.longpaths=true`,
+`core.symlinks=true` and `core.autocrlf=false`,
+and neither the base nor the pushed recipe script carries a secret,
+account name or host path.
 A person sees only lines on standard error:
 the base being made and the host alias,
 the free space on `C:` and each build step with its seconds,
@@ -372,8 +435,58 @@ so a failed recipe ends the bake at once with those lines instead of waiting for
 `run-commit` installs the workspace dependencies only when its command names a package or a pinned tool,
 as the other backends do;
 a command that names neither starts no workspace install.
-`run-commit` boots a Linux machine;
-`--image windows` is not accepted by it.
+`run-commit` without `--image` boots a Linux machine;
+with `--image windows` it boots a Windows machine,
+as the next section says.
+
+#### Windows `run-commit` on Hyper-V
+
+With the `hyper-v` backend and `--image windows`,
+`mvm --backend hyper-v --host <alias> run-commit --image windows [--vcpus N] [--memory GIB] [--pull <file>] -- '<command>'`
+runs one command line in a checkout of the worktree's pushed commit on a fresh Windows machine made from the Windows dev-tools base.
+Before any machine is made it refuses uncommitted changes,
+an unpushed commit,
+an empty `--pull` name,
+`--location`,
+`--needs-vm` and `--quota-wait-seconds`,
+another `--image` value,
+and `--image windows` on a backend other than `hyper-v`,
+which it says runs only there.
+`--pull` maps a Windows guest path to its Windows basename in the caller's folder.
+A base without this checkout's Windows dev-tools recipe is refused before a machine is made,
+with a line naming the background unit `mvm-hyper-v-windows-base-bake.service`,
+the manual command `MVM_HYPER_V_WINDOWS_BASE_BAKE_HOST=<alias> mvm --backend hyper-v bake-dev-tools-template`,
+and whether a bake runs already.
+The guest runs a PowerShell setup script that does `git init`,
+`remote add`,
+`fetch --depth=1`,
+`checkout --force --detach`,
+`reset --hard`,
+`clean` and checks that `HEAD` is the named commit,
+with `core.longpaths=true`,
+`core.symlinks=true`,
+`core.autocrlf=false`,
+an empty `GIT_CONFIG_GLOBAL`,
+`GIT_CONFIG_NOSYSTEM=1`,
+`GIT_TERMINAL_PROMPT=0`,
+`GIT_LFS_SKIP_SMUDGE=1` and an empty `GIT_ASKPASS`,
+printing one line with each step's seconds on standard error while it runs,
+and native programs go through the `Invoke-MvmNative` wrapper so PowerShell 5.1 judges them by exit code alone.
+The command phase runs in the checkout with the same Git environment:
+one word is a whole PowerShell line,
+several words are a program with its literal arguments,
+both streams arrive live and its exit status is returned.
+A connection that breaks during the command reports the result as unknown with status 123,
+never 0.
+The machine ends on success,
+failure,
+`Ctrl-C` and a setup refusal,
+and a setup refusal ends with status 125.
+No metrics file is written yet,
+so no run report is emitted from a Windows run,
+and no template is kept between runs.
+Its stand-in tests are in `src/backend/hyper-v/windows-run-commit.unit.test.ts`;
+the latest real-computer state is in `doc/planning/mvm-on-the-windows-computer-and-the-mac-evidence.md`.
 
 ### Linux machines on the Mac
 
@@ -2439,8 +2552,8 @@ and 0.005 USD per hour for each external address it holds
 ([Cloud NAT pricing](https://cloud.google.com/nat/pricing?hl=en#:~:text=Up%20to%2032%20VM%20instances))
 around the clock,
 so an idle pair with no address held costs 0 USD.
-The project's router quota was read as 10 with 1 in use on 2026-12-20 through
-`gcloud quotas info describe ROUTERS-per-project`;
+The [decision on the router and Cloud NAT](../../../doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md#mvm-makes-the-router-and-cloud-nat-a-region-lacks-and-keeps-them)
+records the measured quota and the owner's choice;
 mvm reads that quota at run time and never types the number.
 `mvm --backend gcloud leftovers` names every kept `mvm-` Cloud Router and its
 public Cloud NAT as kept on purpose,
@@ -2526,8 +2639,20 @@ poll interval when they hold positive whole numbers,
 for a slow host or a test that supplies its own waits.
 `MVM_GCLOUD_LIST_TIMEOUT_MS`,
 `MVM_GCLOUD_ANSWER_WAIT_MS` and `MVM_GCLOUD_ANSWER_PAUSE_MS` override the one-minute listing deadline,
-the two-minute bounded wait for an answer and the two-second pause between two tries
+the two-minute bounded wait for an answer and the first pause between two tries,
+which doubles up to fifteen seconds,
 the same way.
+A Compute Engine delete of a machine,
+disk,
+image,
+snapshot,
+Cloud Router or Cloud NAT,
+or a disk label write,
+that got no answer is asked again inside that two-minute bound,
+with the same request id where the write goes over HTTPS;
+not found on a repeat is done,
+and a delete still unanswered at the bound is settled by one read of the listings,
+which reports the resource gone when the listing no longer names it.
 A command on a fresh instance is tried again every two seconds while IAP answers
 `4047: 'Failed to lookup instance'` or `4003: 'failed to connect to backend'`,
 up to 120 seconds;
@@ -3587,18 +3712,13 @@ and the two backends compare the ask against that number:
 a size listed with 4 meets `--memory 4`.
 
 On OVHcloud the listed number counts thousands of mebibytes,
-not gibibytes.
-Two billed runs on 2026-11-28 asked for two vCPUs and 4 GiB and took the size `d2-4`.
-Inside the guest the firmware's memory device read `Size: 4000 MB`,
-the kernel's boot line read `Memory: 2901048K/4095460K available`,
-and the run's own total read `MemTotal:        3906276 kB`,
-which is 3815 MiB.
-So a size listed with 4 holds 4000 MiB,
+not gibibytes:
+a size listed with 4 holds 4000 MiB,
 which is 3.91 GiB,
 and neither 4 GiB nor 4 GB counted in thousands.
-OVHcloud's own guide to the OpenStack client prints the same `4000` in that size's RAM column.
-One size was measured that day,
-and the rule this section states is that measurement's.
+The billed runs and the guest's own memory lines behind that,
+OVHcloud's published `4000`,
+and the note that one size was measured are in [the OVHcloud backend decision][ovh-memory-measurement].
 
 The line a create prints says both numbers.
 The figure OVHcloud lists stays,
@@ -4041,6 +4161,7 @@ and its instance time was the one-minute minimum.
 [hetzner-server-types]: https://docs.hetzner.com/cloud/servers/overview#:~:text=Every%20dedicated%20resources%20instance%20has%20its%20own%20dedicated%20CPU%20resources
 [ovh-flex]: https://docs.ovhcloud.com/en/guides/public-cloud/compute/resize-instance-manager#:~:text=Flex%20instances%20allow%20resizing%20to%20higher%20or%20lower%20models
 [ovh-getting-started]: https://docs.ovhcloud.com/en/guides/public-cloud/compute/getting-started#:~:text=single%2050%20GB%20disk%2C%20allows%20resizing%20to%20higher%20or%20lower%20models
+[ovh-memory-measurement]: ../../../doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md#what-a-sizes-memory-number-comes-to-inside-the-guest
 [ovh-pricing]: https://us.ovhcloud.com/resources/blog/public-cloud-the-end-of-all-inclusive-pricing/#:~:text=choose%20a%20flex%20instance%20that%20only%20includes%2050%20GB%20of%20local%20disk
 
 ## What the `mvm` command runs
@@ -4333,15 +4454,11 @@ each with its basis:
 
 - `MemoryMax` is three quarters of this machine's total memory,
   read from `MemTotal` in `/proc/meminfo` when the unit starts,
-  which is 46.3 GiB on a machine with 61.7 GiB (`MemoryMax=47364M`):
-  the owner chose "Three quarters,
-  six guests" on 2026-11-28,
-  replacing the project's choice of "half of total" for issue 6338 on 2026-11-21,
-  so every guest together may use three quarters of the machine and everything outside the unit gets the rest
+  which is 46.3 GiB on a machine with 61.7 GiB (`MemoryMax=47364M`),
+  so every guest together may use three quarters of the machine and everything outside the unit gets the rest,
+  by the owner's [choice of three quarters with six guests](../../../doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md#the-units-cap)
   (rule `LQM` in `AGENTS.md`,
-  cited beside the value in `package/mvm/cli/src/libvirt-session-policy/memory.ts`,
-  and recorded in `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-  "The unit's cap").
+  cited beside the value in `package/mvm/cli/src/libvirt-session-policy/memory.ts`).
   Measured on 2026-11-21:
   the unit with `virtqemud` and `virtlogd` held 11.6 MiB (peak 14 MiB),
   one running guest's `virtiofsd` processes held 1.7 MiB and 15.4 MiB,
@@ -4349,13 +4466,8 @@ each with its basis:
   and a unit holding that guest and another session's 8 GiB guest charged 2.7 GB.
   A guest is charged what it touches,
   not the memory its domain asks for.
-  Read on 2026-11-28:
-  a guest that builds the wrapper's crate inside itself is charged several GiB,
-  where the measurement of 2026-11-21 put one guest's unit at 990 MB,
-  and eight guests that between them had touched 58.2 GiB swapped against a unit allowed half the machine
-  (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`,
-  "The guests' unit at its own memory cap,
-  2026-11-28").
+  [The record of the freeze of 2026-11-28](../../../doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md#the-guests-unit-at-its-own-memory-cap-2026-11-28)
+  holds why the cap was raised and the readings then.
   A host whose `/proc/meminfo` cannot be read fails the start with an error naming the file.
 - `OOMPolicy=continue`:
   when the guests' memory exceeds the cap,
@@ -5690,8 +5802,11 @@ and every release,
 so a second run for the same digest changes nothing.
 Each tool folder is on the machine `Path` for Administrator and the desktop
 `user`,
-and long paths are enabled for Windows (`LongPathsEnabled`) and for Git
-(`core.longpaths`).
+long paths are enabled for Windows (`LongPathsEnabled`),
+and Git's system configuration gets `core.longpaths=true`,
+`core.symlinks=true` and `core.autocrlf=false`.
+The same recipe installs this layer into the Hyper-V Windows base
+under `--backend hyper-v`.
 No credentials,
 tokens,
 account names or host paths are written into the image.
@@ -5817,10 +5932,10 @@ so the package is installed without what its hooks make,
 such as its system user.
 
 The Podman CachyOS dev-tools image therefore sets `DisableSandboxNetwork` in `/etc/pacman.conf`,
-before its build installs anything.
-In a real call on 2026-12-23 (pacman 7.1.0,
-`sudo pacman --sync --refresh --noconfirm dnsmasq`),
-the `dnsmasq` user existed afterwards with the line and was missing without it.
+before its build installs anything,
+so its hooks make the users they declare.
+The [troubleshooting record](../../../doc/troubleshooting/pacman-hook-sandbox-rootless-podman-build.md#fix-for-an-image-whose-containers-install-packages)
+holds the verified call.
 It is the narrowest setting pacman(5) has for this:
 `DisableSandbox` also drops the filesystem and system call restrictions of the download process.
 
@@ -6016,7 +6131,11 @@ Other image writers can call `devToolsRecipeOf({ root, system })` from [the reci
 to get the same script and digest for `ubuntu` or `cachyos`,
 and run `machineTracesRemovalScript()` right before a bake shuts down
 to remove machine identity,
-host keys and account traces.
+host keys,
+and account traces,
+including the shell histories of bash,
+zsh,
+fish and PowerShell.
 
 ### Checking a download
 
@@ -6154,15 +6273,11 @@ repository root).
 
 ### Fedora guests and SELinux
 
-Fedora labels `/usr/bin/qemu-ga` `virt_qemu_ga_exec_t`,
-and its own unit turns `qemu-guest-agent.service` into the `virt_qemu_ga_t` domain.
-That domain may not read the virtiofs share,
-write the guest's own files,
-execute a file it wrote,
-or open a TCP connection,
-so `mvm push`,
-`mvm exec` and `mvm pull` are refused there.
-The Fedora template therefore starts the agent through `/usr/bin/env`,
+Fedora's SELinux policy confines `qemu-guest-agent` to a domain that refuses `mvm push`,
+`mvm exec` and `mvm pull`;
+[the troubleshooting record](../../../doc/troubleshooting/mvm-fedora-guest-confined-by-selinux.md#root-cause)
+gives the policy rules and refused routes.
+The Fedora template starts the agent through `/usr/bin/env`,
 which the policy turns into `unconfined_service_t`,
 and the guest's SELinux stays enforcing.
 
@@ -6684,22 +6799,21 @@ the project's listing and the machine's own record,
 and it calls a machine gone only when two reads an interval apart both find no machine in the listing,
 and no machine in its record.
 One read is not proof:
-on 2026-12-01 a machine of this project that the provider had accepted a delete for was listed as `DELETING`,
-was listed as `ACTIVE` again 66.1 s later,
-and was gone 85.7 s after the delete;
-that machine's earlier delete was still `DELETING` 301.3 s after it was accepted.
+a machine the provider has accepted a delete for can be listed as `DELETING`,
+then as `ACTIVE` again,
+and only later leave the listing.
 `destroy` reads both every three seconds and says each status once,
 `destroy --all` sends every delete before it waits for all of them,
 and the wait gives up after fifteen minutes,
-1.8 times the longest of those measured waits,
 with one line that says the machine still stands,
 by what name,
 and the command that ends it,
 `mvm --backend ovh destroy <name>`,
 and with a status no caller can read as done.
-The readings,
-each with the provider's own status word and this host's clock,
-are in `doc/what-an-ovhcloud-destroy-waits-for.md`.
+The [record of a destroy answered done while the machine stood](../../../doc/troubleshooting/mvm-ovh-destroy-answered-done-while-the-machine-stood.md#why-it-happened)
+gives the measured times and the ratio behind the bound,
+and [the readings behind that bound](doc/what-an-ovhcloud-destroy-waits-for.md#the-readings-each-with-the-providers-own-word)
+hold each status.
 
 A read of the listing that OVHcloud does not answer is not the destroy's answer:
 the wait says it at `warn` with OVHcloud's own words,
@@ -6714,9 +6828,9 @@ a request that got no response,
 and an answer that is not the array of instances.
 A refusal such as a 401 or a 403 ends the destroy at once,
 with OVHcloud's own message,
-and no second read:
-a missing right never improves by waiting,
-and neither does a signature OVHcloud will not accept.
+and no second read;
+the [troubleshooting record](../../../doc/troubleshooting/mvm-ovh-destroy-wait-fails-on-a-500-from-the-listing.md#what-the-command-does-now)
+says why a missing right is never worth waiting on.
 An error from the fifteen minutes therefore says which machine still stands,
 with the status the last answering read gave it,
 which machine no read of it answered for,
@@ -6823,14 +6937,9 @@ nothing it follows changes on its own,
 so a read OVHcloud does not answer is sent again,
 by the same statuses [Usage](#usage) lists for the destroy's wait,
 three reads at most and three seconds apart.
-That bound is the provider's own,
-not this package's:
-its client allows one request three attempts,
-the first one included,
-and never waits less than three seconds between two of them
-(`src/ovhcloud/_core/_retry.py` of `ovh/sdk-python`,
-`MAX_RETRY_ATTEMPTS` and `MIN_RETRY_DELAY`),
-so a command that resolves a machine asks the listing no more often than OVHcloud's own client would ask any request.
+That bound is the provider's own client's:
+[the troubleshooting record's section on the resolving read](../../../doc/troubleshooting/mvm-ovh-destroy-wait-fails-on-a-500-from-the-listing.md#the-single-read-a-command-resolves-its-machine-by-repeats-too-three-reads-at-most)
+names its source and constants.
 
 Only that read is ever sent again.
 It is a `GET` that changes nothing,
@@ -7136,27 +7245,15 @@ Every guest's domain carries a virtio memory balloon that reports the pages the 
 <memballoon model="virtio" freePageReporting="on"/>
 ```
 
-Without that element libvirt adds a plain virtio balloon,
-and QEMU then leaves its `free-page-reporting` property at its default,
-which is off.
-A guest's freed page stays charged to the host for the guest's whole life,
+Without that element a guest's freed page stays charged to the host for the guest's whole life,
 even though the guest calls the memory free.
-On the host measured for the decision (libvirt 12.9.0,
-QEMU 11.1.3,
-an Ubuntu 24.04 guest after one build):
-
-- 7.98 GiB charged at rest with reporting off,
-  5.52 GiB with it on,
-  2.46 GiB less;
-- after the guest dropped its own page cache,
-  3.24 GiB charged with reporting on against 7.98 GiB with it off.
-
-What it cannot return is a page the host has already swapped out,
-and a build's peak is unchanged because live pages have nothing to give back.
-The fault cost when a guest reuses a returned page is unmeasured.
-The project chose the device on 2026-11-25;
-`doc/decision/mvm-guests-report-free-pages.md` in the repository root records the readings and their limits,
-and `doc/planning/mvm-guest-memory-held-for-a-rounds-life.md` holds the measurement.
+With it,
+a guest measured after one build was charged 5.52 GiB instead of 7.98 GiB,
+and 3.24 GiB once it had dropped its own page cache.
+A page the host has already swapped out cannot be returned.
+The [decision that turned reporting on](../../../doc/decision/mvm-guests-report-free-pages.md#why)
+records the readings and their limits.
+`doc/planning/mvm-guest-memory-held-for-a-rounds-life.md` holds the measurement.
 
 ## Architecture
 

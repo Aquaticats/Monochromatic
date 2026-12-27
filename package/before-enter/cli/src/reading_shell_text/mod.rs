@@ -5,7 +5,8 @@
 //! quotes and variables.
 //! Why:
 //! bash,
-//! zsh and fish read the same text differently,
+//! zsh,
+//! fish and pwsh read the same text differently,
 //! and everything that knows how is in here.
 //!
 //! Files in this folder,
@@ -14,8 +15,11 @@
 //! - `shell_names.rs`
 //! - `words_in_a_line.rs`
 //! - `reading_a_quoted_word.rs`
+//! - `pwsh_quotes_and_shapes_left_as_typed.rs`
 //! - `writing_a_quoted_word.rs`
 //! - `variable_assignments.rs`
+//! - `pwsh_line_syntax.rs`
+//! - `pwsh_line_scanner.rs`
 //! - `commands_in_a_line.rs`
 //!
 //! In TS you'd write (pseudocode):
@@ -44,6 +48,15 @@ pub mod writing_a_quoted_word;
 
 /// Reads `NAME=value` and knows which names are allowed.
 pub mod variable_assignments;
+
+/// The quotes of PowerShell and the shapes that make a line of it run as typed.
+pub mod pwsh_quotes_and_shapes_left_as_typed;
+
+/// The small reads of a PowerShell line that the scanner builds on.
+pub mod pwsh_line_syntax;
+
+/// Finds the commands of a PowerShell line and says when it cannot.
+pub mod pwsh_line_scanner;
 
 /// Finds every command in a line,
 /// also those inside loops and substitutions.

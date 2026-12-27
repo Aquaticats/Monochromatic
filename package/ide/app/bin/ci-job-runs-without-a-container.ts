@@ -9,6 +9,7 @@
 export const CI_JOBS_RUNNING_WITHOUT_A_CONTAINER: readonly string[] = [
   'rust-lint',
   'rust-tests',
+  'tests',
 ];
 
 /**

@@ -8,7 +8,8 @@ import {
   cp,
   mkdir,
   realpath,
-  stat
+  stat,
+  writeFile
 } from 'node:fs/promises';
 import {
   join,
@@ -16,6 +17,7 @@ import {
   sep
 } from 'node:path';
 import { pathDependencyVolumeArguments } from '../../../container-limit/core/src/crate-path-dependency-mounts.ts';
+import { spawnProcess } from './async-child-process.ts';
 import { pathExists } from './async-file-system.ts';
 import type { BoundedContainerLimits } from './run-bounded.ts';
 import { gpuArguments } from './gpu-arguments.ts';
@@ -26,9 +28,26 @@ import { gpuArguments } from './gpu-arguments.ts';
 const CPU_VULKAN_DRIVER = 'VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json';
 
 /**
+ The DRI render node the hardware Vulkan driver needs: a DRI directory alone, as a virtual display can provide,
+ has no render node and no Vulkan device.
+ */
+const HARDWARE_RENDER_NODE = '/dev/dri/renderD128';
+
+/**
  The cache folder the default cache uses under the package's `target` folder.
  */
 const DEFAULT_CACHE_FOLDER = 'guard-inspection-cache';
+
+/**
+ Bytes of one kibibyte.
+ */
+const BYTES_PER_KIBIBYTE = 1_024;
+
+/**
+ Bytes of the scripted-server build log kept for a failed build.
+ */
+const SERVER_BUILD_LOG_MAX_BYTES = 16 * BYTES_PER_KIBIBYTE
+  * BYTES_PER_KIBIBYTE;
 
 /**
  Which driver a guard inspection renders through.
@@ -37,20 +56,22 @@ const DEFAULT_CACHE_FOLDER = 'guard-inspection-cache';
 export type GuardRenderMode = 'hardware' | 'cpu-vulkan-for-tests' | 'none';
 
 /**
- Whether this host has the graphics card device node the hardware Vulkan driver needs.
+ Whether this host has the graphics card render node the hardware Vulkan driver needs.
 
- @returns whether the device folder exists
+ @returns whether the render node exists
 
  @internal
  */
 export async function hostHasGraphicsCard(): Promise<boolean> {
-  return await pathExists('/dev/dri',);
+  return await pathExists(HARDWARE_RENDER_NODE,);
 }
 
 /**
  Choose the driver arguments and cargo feature a guard inspection uses.
+ The `MONOCHROMATIC_GUARD_RENDER_MODE` environment variable forces the CPU Vulkan mode with
+ `cpu-vulkan-for-tests`, for a hosted runner whose virtual DRI device has no usable hardware renderer.
 
- @param hasGraphicsCard - whether the host has `/dev/dri`
+ @param hasGraphicsCard - whether the host has the `/dev/dri/renderD128` render node
 
  @param needsGraphics - whether any selected test opens a window or a GPU device
 
@@ -66,6 +87,12 @@ export function guardRenderModeOf({
   readonly needsGraphics: boolean;
 }): GuardRenderMode {
   if (!needsGraphics) return 'none';
+  /**
+   The render mode the environment forces, if any.
+   */
+  const forcedMode = process.env
+    .MONOCHROMATIC_GUARD_RENDER_MODE;
+  if (forcedMode === 'cpu-vulkan-for-tests') return 'cpu-vulkan-for-tests';
   return hasGraphicsCard ? 'hardware' : 'cpu-vulkan-for-tests';
 }
 
@@ -118,9 +145,9 @@ export function guardFeatureArguments(mode: GuardRenderMode): readonly string[] 
  @internal
  */
 export function guardRenderModeLine(mode: GuardRenderMode): string {
-  if (mode === 'hardware') return 'GUARD_RENDER_MODE=hardware (/dev/dri, Radeon Vulkan driver)';
+  if (mode === 'hardware') return 'GUARD_RENDER_MODE=hardware (/dev/dri/renderD128, Radeon Vulkan driver)';
   if (mode === 'cpu-vulkan-for-tests') {
-    return 'GUARD_RENDER_MODE=cpu-vulkan-for-tests (Mesa CPU Vulkan, no /dev/dri)';
+    return 'GUARD_RENDER_MODE=cpu-vulkan-for-tests (Mesa CPU Vulkan, no /dev/dri/renderD128)';
   }
   return 'GUARD_RENDER_MODE=none (no window test)';
 }
@@ -240,6 +267,65 @@ export function guardPodmanArguments({
     image,
     ...command,
   ];
+}
+
+/**
+ The cargo command that builds the scripted language server the native window tests start from beside their test binary.
+
+ @returns program and arguments that run in a container's `/work` directory
+
+ @internal
+ */
+export function guardScriptedServerBuildCommand(): readonly string[] {
+  return [
+    'cargo',
+    'build',
+    '--offline',
+    '--bin',
+    'ide-scripted-lsp',
+  ];
+}
+
+/**
+ Build the scripted language server in one guard container and write its log into the artifact folder.
+ Why: the native window tests start the server from beside the test binary, and no case's cargo command
+ builds it, so a machine whose cache holds no integration test build yet failed every language window test.
+
+ @param artifact - folder for the build log
+
+ @param podmanArguments - podman arguments of the build container
+
+ @throws when the build exits nonzero; the message names the artifact folder holding its log
+
+ @internal
+ */
+export async function buildGuardScriptedServer({
+  artifact,
+  podmanArguments
+}: {
+  readonly artifact: string;
+  readonly podmanArguments: readonly string[];
+}): Promise< void > {
+  /**
+   The finished build container.
+   */
+  const build = await spawnProcess({
+    program: 'podman',
+    args: podmanArguments,
+    options: {
+      encoding: 'utf8',
+      maxBuffer: SERVER_BUILD_LOG_MAX_BYTES,
+    }
+  });
+  await writeFile(
+    join(
+      artifact,
+      'scripted-server-build.log'
+    ),
+    (build.stdout ?? '') + (build.stderr ?? '')
+  );
+  if (build.error) throw build.error;
+  if (build.status !== 0) throw new Error(`Cannot build the scripted server; inspect ${  artifact}`);
 }
 
 /**

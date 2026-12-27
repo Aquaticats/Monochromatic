@@ -438,8 +438,18 @@ section "Running watch at login".
 not by a quiet period.
 An open write (`Modify(Data)` or a created regular file) waits for the descriptor to close
 after writing (`Close(Write)`);
-a rename into place and a removal are whole at once;
+a rename onto the source name counts as closed,
+and a modification of its metadata during an open write does not close it;
+a removal is whole at once;
 a write that closes with no bytes is a whole empty source and is copied as empty.
+A source whose stamp changed since the cached read before its watch was armed waits the same way,
+because a write begun before its directory was watched sends no start event.
+A writer that never closes,
+a change through a memory map,
+or a file system that sends no close event (such as macOS)
+still reaches its output after a bounded wait of 2 s from the first observed change:
+the 18-hour trial on the main checkout measured a source change reaching its output in 2.11 to 3.17 s,
+so 2 s stays inside that bound while a closed save waits none of it.
 On this machine Vim,
 Neovim,
 Helix,

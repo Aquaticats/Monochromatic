@@ -3,16 +3,25 @@
 
 /// Arguments accepted for the selected command.
 use clap::ArgMatches;
-/// Imports the borrowed path type the scope finder reads.
-use std::path::Path;
+/// Imports the borrowed and owned path types the scope finder and home lookup use.
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Imports `ToolchainError` from `super::error`,
 /// the failure type a scope finder returns when no checkout is found.
 use super::error::ToolchainError;
+/// Imports the offer and variable reader of the module that names the tool.
+use super::offering_to_every_shell::{
+    offer_when_a_person_uses_a_command,
+    variable_in,
+};
 /// Imports what this module uses from `super::scope`.
 use super::scope::{
     EnvMap,
     Scope,
+    home_dir,
     repo_scope,
     resolve_scope,
 };
@@ -27,6 +36,10 @@ pub use super::verb_grammar::build_command;
 mod the_allow_and_forbid_verbs;
 /// The `bin` verb.
 mod the_bin_verb;
+/// The `doctor` verb.
+mod the_doctor_verb;
+/// The `init` verb.
+mod the_init_verb;
 /// The `install` verb.
 mod the_install_verb;
 /// The `list` verb.
@@ -50,6 +63,10 @@ use self::the_allow_and_forbid_verbs::{
 };
 /// Imports the `bin` verb.
 use self::the_bin_verb::bin_verb;
+/// Imports the `doctor` verb.
+use self::the_doctor_verb::doctor_verb;
+/// Imports the `init` verb.
+use self::the_init_verb::init_verb;
 /// Imports the `install` verb.
 use self::the_install_verb::install_verb;
 /// Imports the `list` verb.
@@ -105,6 +122,18 @@ pub fn dispatch(
     let mut env: EnvMap = EnvMap::from_process();
     if let Some(home) = crate::privileges::dropped_sudo_caller_home() {
         env = env.with("HOME", &home);
+    }
+    if name == "init" {
+        return Some(init_verb(matches, &env));
+    }
+    let home: PathBuf = match home_dir(&env) {
+        Ok(found) => found,
+        Err(error) => return Some(report(&error)),
+    };
+    let variable = variable_in(&env);
+    offer_when_a_person_uses_a_command(name, &home, &variable);
+    if name == "doctor" {
+        return Some(doctor_verb(&home, &env));
     }
     let global: bool = matches.get_flag("global");
     let scope: Scope = match resolve_scope_for_verb(name, global, &start_directory(), &env) {

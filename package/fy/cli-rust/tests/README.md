@@ -27,8 +27,8 @@ so their fixtures' generated entry and binary stay under that fixture crate's ow
 A fixture crate that Cargo reads directly carries its own `[workspace]` table,
 so a test build directory inside this package's workspace still leaves each fixture standalone.
 The Rust tests check runs `cargo fetch` on `runner-registry-prefetch/Cargo.toml`
-and `cargo fetch --locked` on `../../fs-id/core-rust/Cargo.toml` before the suite,
-so the offline fixture lockfiles can resolve the registry crates they name,
-including the crates the fs-id calls need.
+and `cargo fetch --locked` on `../../fs-id/core-rust/Cargo.toml` before the suite;
+[Which crates it can test](../../../monorepo-task/core-exec/README.md#which-crates-it-can-test)
+names the two fetched sets the runner needs.
 When a fixture needs another registry crate,
 add it to `runner-registry-prefetch/Cargo.toml` so the cold runner fetches it too.

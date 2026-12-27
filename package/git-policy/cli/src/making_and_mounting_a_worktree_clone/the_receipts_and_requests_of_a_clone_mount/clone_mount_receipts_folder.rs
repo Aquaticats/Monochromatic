@@ -176,6 +176,15 @@ impl ReceiptsFolder {
         return dataset.file_name();
     }
 
+    /// The name an origin snapshot answer is filed under in this folder,
+    /// beside the clone mount receipts:
+    /// the dataset's canonical numeric GUID and the suffix `.origin-snapshot`,
+    /// so an origin snapshot refusal written here when root could not make its own results folder
+    /// never answers a clone mount request for the same dataset.
+    pub fn origin_snapshot_entry_name(dataset: DatasetGuid) -> String {
+        return format!("{}.origin-snapshot", dataset.file_name());
+    }
+
     /// What:
     ///  The sibling one publish of a receipt is staged under before its rename.
     /// Why:
@@ -193,12 +202,16 @@ impl ReceiptsFolder {
         &self,
         dataset: DatasetGuid,
     ) -> String {
+        return self.staging_name_of(dataset.file_name().as_str());
+    }
+
+    /// The staging sibling of one named receipt.
+    fn staging_name_of(
+        &self,
+        name: &str,
+    ) -> String {
         let attempt: u64 = STAGING_COUNTER.fetch_add(1, Ordering::Relaxed);
-        return format!(
-            "{}{STAGING_SUFFIX}.{}.{attempt}",
-            dataset.file_name(),
-            std::process::id()
-        );
+        return format!("{name}{STAGING_SUFFIX}.{}.{attempt}", std::process::id());
     }
 
     /// What:
@@ -237,26 +250,45 @@ impl ReceiptsFolder {
         &self,
         receipt: &CloneMountReceipt,
     ) -> Result<(), ReceiptsRefusal> {
-        let directory: std::fs::File = self.prepare_directory()?;
         let name: String = self.entry_name(receipt.dataset);
+        return self.publish_under(name.as_str(), receipt);
+    }
+
+    /// File an origin snapshot answer under its own name in this folder,
+    /// used when root could not make the origin snapshot results folder.
+    pub fn publish_origin_snapshot_answer(
+        &self,
+        receipt: &CloneMountReceipt,
+    ) -> Result<(), ReceiptsRefusal> {
+        let name: String = Self::origin_snapshot_entry_name(receipt.dataset);
+        return self.publish_under(name.as_str(), receipt);
+    }
+
+    /// File one receipt under one name with atomic staging.
+    fn publish_under(
+        &self,
+        name: &str,
+        receipt: &CloneMountReceipt,
+    ) -> Result<(), ReceiptsRefusal> {
+        let directory: std::fs::File = self.prepare_directory()?;
         let text: String = receipt.text();
         match parse_receipt(text.as_str()) {
             Ok(parsed) if parsed == *receipt => {}
             Ok(_) => {
                 return Err(ReceiptsRefusal::NotWhatWasWritten {
-                    name,
+                    name: String::from(name),
                 });
             }
             Err(refusal) => {
                 return Err(ReceiptsRefusal::NotAReceipt {
-                    name,
+                    name: String::from(name),
                     refusal,
                 });
             }
         }
-        let staging: String = self.staging_name(receipt.dataset);
+        let staging: String = self.staging_name_of(name);
         let staged: Result<(), ReceiptsRefusal> =
-            stage_the_receipt(&directory, staging.as_str(), name.as_str(), text.as_str());
+            stage_the_receipt(&directory, staging.as_str(), name, text.as_str());
         if staged.is_err() {
             // A rename may have completed before a failed directory sync, and then there is no sibling to remove; a
             // removal's own failure changes nothing about the refusal being reported.
@@ -312,7 +344,17 @@ impl ReceiptsFolder {
         &self,
         dataset: DatasetGuid,
     ) -> Result<Option<CloneMountReceipt>, ReceiptsRefusal> {
-        return read_a_receipt(self.directory.as_path(), self.owner, dataset);
+        let name: String = self.entry_name(dataset);
+        return read_a_receipt(self.directory.as_path(), self.owner, dataset, name.as_str());
+    }
+
+    /// Read an origin snapshot answer filed in this folder under its own name.
+    pub fn read_origin_snapshot_answer(
+        &self,
+        dataset: DatasetGuid,
+    ) -> Result<Option<CloneMountReceipt>, ReceiptsRefusal> {
+        let name: String = Self::origin_snapshot_entry_name(dataset);
+        return read_a_receipt(self.directory.as_path(), self.owner, dataset, name.as_str());
     }
 
     /// What:

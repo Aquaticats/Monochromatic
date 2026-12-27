@@ -42,6 +42,16 @@ type SentMessage = {
 };
 
 /**
+ Settings Pi's effective settings expose to this package.
+ */
+type FakePiSettings = {
+  /**
+   Shell path Pi would use for its own bash tool, absent when unset.
+   */
+  readonly shellPath?: string;
+};
+
+/**
  Fake Pi API plus everything it recorded.
  */
 type FakePi = {
@@ -132,8 +142,10 @@ type FakeContext = {
 function createFakePi(
   {
     sendMessage,
+    settings = {},
   }: {
     readonly sendMessage?: (message: SentMessage) => void;
+    readonly settings?: FakePiSettings;
   } = {},
 ): FakePi {
   /**
@@ -176,6 +188,9 @@ function createFakePi(
         customType,
         renderer,
       );
+    },
+    getSettings(): FakePiSettings {
+      return settings;
     },
     sendMessage(
       message: SentMessage['message'],

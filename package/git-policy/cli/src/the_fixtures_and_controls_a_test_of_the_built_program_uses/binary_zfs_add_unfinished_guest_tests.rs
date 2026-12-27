@@ -28,6 +28,7 @@ use std::process::{
     Child,
     Command,
     Output,
+    Stdio,
 };
 
 /// The folder the arms' release files stand in.
@@ -323,6 +324,357 @@ fn an_add_typed_again_keeps_a_persons_edits_after_a_try_gave_way() {
     assert!(
         said.contains("the add cannot prove that the worktree"),
         "the add refuses because it cannot prove the edited tree: {said}"
+    );
+    fixture.clear_the_slot(name);
+}
+
+/// A Git command typed in a filled clone's bare folder after its unmount asks for the mount back,
+/// waits for it,
+/// and runs in the mounted worktree;
+/// when a stray entry keeps the mount from coming back,
+/// the command is refused in one line.
+#[test]
+fn a_command_in_an_unmounted_clone_asks_for_the_mount_and_refuses_when_it_cannot_come_back() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name: &str = "unmounted-command";
+    fixture.clear_the_slot(name);
+    let added: Output = fixture.run_add(name);
+    assert!(
+        added.status.success(),
+        "the add failed: {}",
+        String::from_utf8_lossy(added.stderr.as_slice())
+    );
+    let slot: PathBuf = fixture.slot(name);
+    std::fs::write(slot.join("plain.txt"), b"edited in the clone\n")
+        .expect("a tracked edit in the mounted clone");
+    assert!(
+        fixture.unmount(name),
+        "the clone was mounted before the unmount"
+    );
+    assert!(
+        !fixture.mounted_at(slot.as_path()),
+        "the clone is unmounted"
+    );
+    assert!(
+        !slot.join("plain.txt").exists(),
+        "the bare folder below the mount shows no tracked file"
+    );
+    let clone: String = fixture.clone(name);
+    let before_request: String = fixture.intent_value(clone.as_str());
+    assert!(
+        before_request.ends_with(":mount"),
+        "the add left its mount request: {before_request}"
+    );
+    let mut command: Command =
+        fixture.wrapper_command_at(slot.as_path(), &["status", "--porcelain"]);
+    let child: Child = spawn_owned(&mut command).expect("the command in the bare folder starts");
+    fixture.wait_without_serving_the_handler("the command writes its own mount request", &|| {
+        return fixture.intent_value(clone.as_str()) != before_request;
+    });
+    let requested: String = fixture.intent_value(clone.as_str());
+    assert!(
+        requested.ends_with(":mount"),
+        "the command asked for the mount: {requested}"
+    );
+    assert_ne!(
+        requested, before_request,
+        "the command wrote a fresh request nonce"
+    );
+    fixture.serve_the_real_handler_until_end(&child);
+    let ran: Output = output_of_the_started_child(child);
+    let said: String = String::from_utf8_lossy(ran.stderr.as_slice()).into_owned();
+    let listed: String = String::from_utf8_lossy(ran.stdout.as_slice()).into_owned();
+    assert!(ran.status.success(), "the command failed: {said}");
+    assert_eq!(
+        listed, " M plain.txt\n",
+        "the command read the mounted worktree: {said}"
+    );
+    assert!(
+        fixture.mounted_at(slot.as_path()),
+        "the clone was mounted back at its slot"
+    );
+    assert_eq!(
+        std::fs::read(slot.join("plain.txt")).expect("the tracked edit stands"),
+        b"edited in the clone\n",
+        "the command changed nothing in the mounted tree"
+    );
+    fixture.clear_the_slot(name);
+
+    let blocked: &str = "unmounted-command-blocked";
+    fixture.clear_the_slot(blocked);
+    let added_blocked: Output = fixture.run_add(blocked);
+    assert!(
+        added_blocked.status.success(),
+        "the second add failed: {}",
+        String::from_utf8_lossy(added_blocked.stderr.as_slice())
+    );
+    let blocked_slot: PathBuf = fixture.slot(blocked);
+    assert!(
+        fixture.unmount(blocked),
+        "the second clone was mounted before the unmount"
+    );
+    std::fs::write(blocked_slot.join("stranger.txt"), b"kept\n")
+        .expect("a stray entry in the bare folder");
+    let refused: Output =
+        fixture.run_wrapper_at_with_handler(blocked_slot.as_path(), &["status", "--porcelain"]);
+    let refused_said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
+    assert_ne!(
+        refused.status.code(),
+        Some(0),
+        "the command ran: {refused_said}"
+    );
+    assert_eq!(
+        refused_said.lines().count(),
+        1,
+        "one line, not many: {refused_said}"
+    );
+    assert!(refused_said.contains("is not mounted"), "{refused_said}");
+    assert!(refused_said.contains("no file is lost"), "{refused_said}");
+    // What: the line for files in the bare folder names the command that moves them aside whole and mounts the clone.
+    // Why:  the file refusal has its own way forward; `Type the same command again` and `doctor` belong to the empty-folder line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(refused_said).toContain('cancel-worktree-removal');
+    // ```
+    assert!(
+        refused_said.contains("cancel-worktree-removal"),
+        "{refused_said}"
+    );
+    assert!(
+        refused_said.contains(blocked_slot.to_string_lossy().as_ref()),
+        "the printed command names the slot's path: {refused_said}"
+    );
+    assert!(
+        refused_said.contains("moves those files aside whole and mount"),
+        "{refused_said}"
+    );
+    assert!(
+        !fixture.mounted_at(blocked_slot.as_path()),
+        "no mount covered the stray entry"
+    );
+    assert_eq!(
+        std::fs::read(blocked_slot.join("stranger.txt")).expect("the stray entry stands"),
+        b"kept\n",
+        "the stray entry was not changed"
+    );
+    // What: the printed command, read from between the backticks the refusal prints it in.
+    // Why:  running the exact text the person reads proves the way forward it names works.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const printed = refused_said.split('Type `')[1].split('`')[0];
+    // ```
+    let printed_start: usize = refused_said
+        .find("Type `")
+        .expect("the refusal prints the command after Type")
+        + "Type `".len();
+    let printed_end: usize = refused_said[printed_start..]
+        .find('`')
+        .expect("the printed command ends at a backtick")
+        + printed_start;
+    let printed: &str = &refused_said[printed_start..printed_end];
+    assert!(
+        printed.starts_with("git monochromatic-git-policy-cli cancel-worktree-removal -- "),
+        "the printed command is the cancel command: {printed}"
+    );
+    // What: a shell that runs the printed command from the main checkout with the fixture's environment.
+    // Why:  the refusal tells the person to type it from there, and the handler must answer its mount request.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const child = spawnOwned(bash, ['-c', printed], { cwd: fixture.root, env: fixtureEnvironment });
+    // await fixture.serveTheRealHandlerUntilEnd(child);
+    // ```
+    let mut shell: Command = Command::new("/bin/bash");
+    shell
+        .current_dir(fixture.root.as_path())
+        .env_clear()
+        .env(
+            "PATH",
+            format!("{}:/usr/bin:/bin", fixture.bin_folder().display()),
+        )
+        .env("HOME", fixture.home_folder())
+        .env("XDG_RUNTIME_DIR", fixture.runtime_folder())
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env(
+            "GIT_CONFIG_GLOBAL",
+            crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG,
+        )
+        .env("GIT_AUTHOR_NAME", "Fixture")
+        .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
+        .env("GIT_COMMITTER_NAME", "Fixture")
+        .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .args(["-c", printed]);
+    // What: the shell running the printed command, started in a group of its own so its pattern stands.
+    // Why:  the arm owns this child and ends it however the arm ends.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const running = spawnOwned(&shell);
+    // ```
+    let running: Child = spawn_owned(&mut shell).expect("the printed command starts");
+    fixture.serve_the_real_handler_until_end(&running);
+    let cancelled: Output = output_of_the_started_child(running);
+    let cancelled_said: String = String::from_utf8_lossy(cancelled.stderr.as_slice()).into_owned();
+    assert!(cancelled.status.success(), "{cancelled_said}");
+    assert!(
+        fixture.mounted_at(blocked_slot.as_path()),
+        "the printed cancel command mounts the clone at its slot: {cancelled_said}"
+    );
+    // What: the kept folder the cancel command names in its report.
+    // Why:  the stray file moved there whole and is not hidden inside the mounted clone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folder = cancelled_said.split('were moved to ')[1].split(', where')[0];
+    // ```
+    let kept_start: usize = cancelled_said
+        .find("were moved to ")
+        .expect("the cancel report names the kept folder")
+        + "were moved to ".len();
+    let kept_end: usize = cancelled_said[kept_start..]
+        .find(", where")
+        .expect("the kept folder's path ends before the report's next words")
+        + kept_start;
+    let kept: PathBuf = PathBuf::from(&cancelled_said[kept_start..kept_end]);
+    assert_eq!(
+        std::fs::read(kept.join("stranger.txt").as_path())
+            .expect("the stray entry is kept in the named folder"),
+        b"kept\n",
+        "the stray entry was moved aside whole"
+    );
+    assert!(
+        !blocked_slot.join("stranger.txt").exists(),
+        "the bare folder's stray entry no longer stands before the mounted clone"
+    );
+    // What: remove the fixture's kept folder after its file was checked.
+    // Why:  the next control on this guest expects the checkout's trash parent to hold only its own kept folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // rmSync(kept, { recursive: true });
+    // ```
+    std::fs::remove_dir_all(kept.as_path()).expect("the fixture's kept folder goes");
+    fixture.clear_the_slot(blocked);
+}
+
+/// A shell standing in the bare folder while another command mounts the clone enters the mounted
+/// tree on its next command and applies a patch there,
+/// both in the shell's own folder and below it.
+#[test]
+fn a_shell_in_the_bare_folder_enters_the_mounted_tree_on_its_next_command() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    std::fs::create_dir_all(fixture.root.join("nested").as_path()).expect("the nested folder");
+    std::fs::write(fixture.root.join("nested").join("deep.txt"), b"deep\n")
+        .expect("a tracked file below the worktree root");
+    fixture.git(&["add", "nested/deep.txt"]);
+    fixture.git(&["commit", "--quiet", "--message=add nested"]);
+    let name: &str = "shell-in-bare-folder";
+    fixture.clear_the_slot(name);
+    let added: Output = fixture.run_add(name);
+    assert!(
+        added.status.success(),
+        "the add failed: {}",
+        String::from_utf8_lossy(added.stderr.as_slice())
+    );
+    let slot: PathBuf = fixture.slot(name);
+    assert!(
+        fixture.unmount(name),
+        "the clone was mounted before the unmount"
+    );
+    assert!(
+        !fixture.mounted_at(slot.as_path()),
+        "the clone is unmounted"
+    );
+    let patch: PathBuf = fixture.home_folder().join("shell-apply.patch");
+    std::fs::write(
+        patch.as_path(),
+        b"diff --git a/applied.txt b/applied.txt\nnew file mode 100644\n--- /dev/null\n+++ b/applied.txt\n@@ -0,0 +1 @@\n+applied\ndiff --git a/nested/applied-deep.txt b/nested/applied-deep.txt\nnew file mode 100644\n--- /dev/null\n+++ b/nested/applied-deep.txt\n@@ -0,0 +1 @@\n+applied deep\n",
+    )
+    .expect("the patch file is written outside the slot");
+    let gate: PathBuf = slot.join("gate");
+    let script: String = format!(
+        "while [ ! -f '{}' ]; do sleep 0.05; done\ngit apply '{}'",
+        gate.display(),
+        patch.display()
+    );
+    let mut shell: Command = Command::new("/bin/bash");
+    shell
+        .current_dir(slot.as_path())
+        .env_clear()
+        .env(
+            "PATH",
+            format!("{}:/usr/bin:/bin", fixture.bin_folder().display()),
+        )
+        .env("HOME", fixture.home_folder())
+        .env("XDG_RUNTIME_DIR", fixture.runtime_folder())
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env(
+            "GIT_CONFIG_GLOBAL",
+            crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG,
+        )
+        .env("GIT_AUTHOR_NAME", "Fixture")
+        .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
+        .env("GIT_COMMITTER_NAME", "Fixture")
+        .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .args(["-c", script.as_str()]);
+    let child: Child = spawn_owned(&mut shell).expect("the shell starts");
+    let mounting: Output =
+        fixture.run_wrapper_at_with_handler(slot.as_path(), &["status", "--porcelain"]);
+    let mounting_said: String = String::from_utf8_lossy(mounting.stderr.as_slice()).into_owned();
+    assert!(
+        mounting.status.success(),
+        "the mounting command failed: {mounting_said}"
+    );
+    assert!(
+        fixture.mounted_at(slot.as_path()),
+        "another command mounted the clone"
+    );
+    std::fs::write(gate.as_path(), b"go\n").expect("the gate file is written in the mounted clone");
+    fixture.serve_the_real_handler_until_end(&child);
+    let finished: Output = output_of_the_started_child(child);
+    let said: String = String::from_utf8_lossy(finished.stderr.as_slice()).into_owned();
+    assert!(
+        finished.status.success(),
+        "the shell command failed: {said}"
+    );
+    let mounted_applied: String = std::fs::read_to_string(slot.join("applied.txt"))
+        .expect("the patch's root file in the mounted clone");
+    let mounted_deep: String =
+        std::fs::read_to_string(slot.join("nested").join("applied-deep.txt"))
+            .expect("the patch's nested file in the mounted clone");
+    assert!(fixture.unmount(name), "the clone can be unmounted");
+    let bare_applied: Option<String> = std::fs::read_to_string(slot.join("applied.txt")).ok();
+    let bare_deep: Option<String> =
+        std::fs::read_to_string(slot.join("nested").join("applied-deep.txt")).ok();
+    assert_eq!(
+        mounted_applied, "applied\n",
+        "the patch wrote into the mounted clone; the bare folder held {bare_applied:?}"
+    );
+    assert_eq!(
+        mounted_deep, "applied deep\n",
+        "the patch wrote the nested file into the mounted clone; the bare folder held {bare_deep:?}"
+    );
+    assert!(
+        bare_applied.is_none(),
+        "the patch wrote into the bare folder below the mount: {bare_applied:?}"
+    );
+    assert!(
+        bare_deep.is_none(),
+        "the patch wrote the nested file into the bare folder below the mount: {bare_deep:?}"
     );
     fixture.clear_the_slot(name);
 }

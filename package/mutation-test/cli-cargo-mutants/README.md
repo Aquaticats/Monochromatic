@@ -42,7 +42,7 @@ The launcher makes the two unit image tags from the gate image,
 starts one unit per listed file and returns once `systemd-run` accepted both;
 the units keep running.
 
-**Known issue**:
+Known issue:
 the command in the `wait with:` line does not wait;
 it says at once whether one of the units still runs
 ([issue 7246](https://github.com/Aquaticats/Monochromatic/issues/7246)).
@@ -87,10 +87,7 @@ which asks the labelled `systemd-run` stand-in to refuse the unit for `sub.rs` s
 
 ```bash
 # Pants target: any Rust product, with its own campaign task
-pants --no-pantsd run //package/mutation-test/cli-cargo-mutants:campaign.parallel -- \
-  --task //package/some/cli:mutation.scoped --tag-env SOME_IMAGE_TAG \
-  --image-repository localhost/some-test --from-tag development \
-  --scope-prefix src/ <label> <file.rs>...
+pants --no-pantsd run //package/mutation-test/cli-cargo-mutants:campaign.parallel -- --task //package/some/cli:mutation.scoped --tag-env SOME_IMAGE_TAG --image-repository localhost/some-test --from-tag development --scope-prefix src/ '<label>' '<file.rs>...'
 ```
 
 The launcher starts one capped `systemd-run --user` unit per file and returns at once.
@@ -310,8 +307,7 @@ Two files that collapse to one unit name make the launch fail before anything st
 ## Slot limiter
 
 ```bash
-pants --no-pantsd run //package/mutation-test/cli-cargo-mutants:campaign.gate-slot -- \
-  pants --no-pantsd export-codegen //package/some/cli:test.container
+pants --no-pantsd run //package/mutation-test/cli-cargo-mutants:campaign.gate-slot -- pants --no-pantsd export-codegen //package/some/cli:test.container
 ```
 
 The limiter holds no lock.
@@ -387,17 +383,10 @@ waits on it and reads its results itself.
 It never hands a campaign,
 or the wait for one,
 to a subagent.
-The owner's reason,
-2026-11-01:
-"Because of how a few Claude Code quirks work together,
-long-running mutation runs when handed to subagents would burn abnormally amount of compute,
-so they'd have to be done by the main agent."
-And the mechanism:
-"subagent context would be auto dumped into main agent's context (expensive!)
-if the subagent doesn't have any foreground work.
-Foreground bash is limited to max 3 min by Claude Code and the tuner doesn't work."
-The record and the workaround are in
-[`doc/troubleshooting/claude-code-subagent-background-wait-context-dump.md`](../../../doc/troubleshooting/claude-code-subagent-background-wait-context-dump.md).
+The owner's reason of 2026-11-01 is that a long run handed to a subagent burns abnormally much compute;
+[the record of the background wait dump](../../../doc/troubleshooting/claude-code-subagent-background-wait-context-dump.md#symptom)
+holds the owner's words,
+the mechanism and the workaround.
 
 From lines 49688 to 49692 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),

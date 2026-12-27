@@ -77,7 +77,7 @@ With the software renderer there is no render node,
 so `nws.log` also warns that dmabuf falls back to version 3,
 as [Choosing the GPU](#choosing-the-gpu) describes.
 
-**Known issue**:
+Known issue:
 the two `Erroneous EGL call didn't set EGLError` warnings come from Smithay's EGL wrappers
 and do not name the call that produced them;
 [issue 1055](https://github.com/Aquaticats/Monochromatic/issues/1055) tracks identifying them.
@@ -430,8 +430,7 @@ Only the display and render backend differ.
 
 ```sh
 # No WAYLAND_DISPLAY, no DISPLAY: the app is drawn on the GPU and photographed.
-env --unset=WAYLAND_DISPLAY --unset=DISPLAY \
-  monochromatic-nested-wayland-session --headless --socket /tmp/nws.sock --size 800x600 -- my-app
+env --unset=WAYLAND_DISPLAY --unset=DISPLAY monochromatic-nested-wayland-session --headless --socket /tmp/nws.sock --size 800x600 -- my-app
 ```
 
 Headless is opt-in,
@@ -557,11 +556,11 @@ and the compositor sets the child's environment from the final choice:
   while without it the client held only the compositor's node.
   `auto` without a fallback leaves the child's environment exactly as it was.
 
-Measured on a host with an integrated AMD GPU,
-which is `renderD129` with PCI id `1002:164e`,
+On a host with an integrated AMD GPU,
 a discrete AMD GPU,
-which is `renderD128` with PCI id `1002:7480`,
-and Mesa 26.2:
+and Mesa 26.2
+([the decision](../../../doc/decision/nested-wayland-session.md#headless-surfaceless-mode-in-the-first-version)
+records the nodes and the measurements),
 each node rendered offscreen and imported a Slint client's dmabufs,
 the client held open only the chosen node,
 and the software device rendered the same client into `wl_shm` buffers with no DRM node open.
@@ -942,9 +941,7 @@ which is where the private bus address is valid:
 
 ```sh
 # Inside the hosted app: its environment already points at the private bus.
-gdbus emit --session --object-path /com/canonical/unity/launcherentry/1 \
-  --signal com.canonical.Unity.LauncherEntry.Update \
-  'application://my-app.desktop' "{'progress': <0.25>, 'progress-visible': <true>}"
+gdbus emit --session --object-path /com/canonical/unity/launcherentry/1 --signal com.canonical.Unity.LauncherEntry.Update 'application://my-app.desktop' "{'progress': <0.25>, 'progress-visible': <true>}"
 
 # From the test, on the control socket:
 printf 'launcher\n' | nc -N -U /tmp/nws.sock        # => ok uri=application://my-app.desktop progress=0.2500 visible=true count=0 count-visible=false urgent=false age-ms=8
@@ -1131,9 +1128,7 @@ which is where the private bus address is valid:
 
 ```sh
 # Inside the hosted app: its environment already points at the private bus.
-busctl --address="$DBUS_SESSION_BUS_ADDRESS" call org.freedesktop.Notifications /org/freedesktop/Notifications \
-  org.freedesktop.Notifications Notify susssasa{sv}i 'My App' 0 dialog-information 'Analysis started' 'Body text' \
-  2 default Open 2 urgency y 2 value i 50 5000                                  # => u 1
+busctl --address="$DBUS_SESSION_BUS_ADDRESS" call org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications Notify susssasa{sv}i 'My App' 0 dialog-information 'Analysis started' 'Body text' 2 default Open 2 urgency y 2 value i 50 5000                                  # => u 1
 
 # From the test, on the control socket:
 printf 'notifications\n' | nc -N -U /tmp/nws.sock
@@ -1297,10 +1292,8 @@ and all notification commands answer
 A worked job from a hosted app's own environment:
 
 ```sh
-busctl --address="$DBUS_SESSION_BUS_ADDRESS" call org.kde.kuiserver /JobViewServer org.kde.JobViewServerV2 \
-  requestView sia{sv} org.example.inspect 3 1 transient b true      # => o "/org/kde/notificationmanager/jobs/JobView_1"
-busctl --address="$DBUS_SESSION_BUS_ADDRESS" --expect-reply=no call org.kde.kuiserver \
-  /org/kde/notificationmanager/jobs/JobView_1 org.kde.JobViewV3 update a{sv} 2 title s Analysing percent u 10
+busctl --address="$DBUS_SESSION_BUS_ADDRESS" call org.kde.kuiserver /JobViewServer org.kde.JobViewServerV2 requestView sia{sv} org.example.inspect 3 1 transient b true      # => o "/org/kde/notificationmanager/jobs/JobView_1"
+busctl --address="$DBUS_SESSION_BUS_ADDRESS" --expect-reply=no call org.kde.kuiserver /org/kde/notificationmanager/jobs/JobView_1 org.kde.JobViewV3 update a{sv} 2 title s Analysing percent u 10
 
 printf 'jobs\n' | nc -N -U /tmp/nws.sock
 # => ok 1 id=1 path=/org/kde/notificationmanager/jobs/JobView_1 entry=org.example.inspect title=Analysing info= percent=10 suspended=false capabilities=3 terminated=false

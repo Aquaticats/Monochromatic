@@ -25,6 +25,18 @@ export {
   REAL_GIT_MUTATION_BAN_REASON,
 } from './real-git-mutation.ts';
 export type { RealGitMutationCheck, } from './real-git-mutation.ts';
+export { checkPowerShellCommand, } from './powershell-checks.ts';
+export type {
+  PowerShellCommandCheck,
+  PowerShellViolation,
+} from './powershell-checks.ts';
+export {
+  readPowerShellCommands,
+} from './powershell-command-reader.ts';
+export type { PowerShellSourceRead, } from './powershell-command-reader.ts';
+export {
+  powerShellLiteralRmPathRefusal,
+} from './powershell-deletion-refusal.ts';
 export {
   PROCESS_NAME_WAIT_BAN_REASON,
   waitsOnProcessName,
@@ -107,10 +119,13 @@ export type { DeletionFindingDraft, } from './deletion-target-findings.ts';
 export { shellWordCarriesExpansion, } from './shell-word-carries-expansion.ts';
 export {
   fileExtensionOf,
-  isShellScriptFile,
   NO_SHEBANG_PROGRAM,
   shellShebangProgramName,
 } from './shell-script-file.ts';
+export {
+  isShellScriptFile,
+  shellScriptLanguageOf,
+} from './shell-script-language.ts';
 export {
   NO_SCRIPT_FILE_OPERAND,
   scriptFilesACommandRuns,

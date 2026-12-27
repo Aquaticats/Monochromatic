@@ -1,34 +1,69 @@
 //! What:
 //!     What is kept between two starts,
-//!     and how it is read from the text of the settings file.
+//!     and how it is read from the settings file.
 //! Why:
-//!     A person can write the file too,
-//!     so every mistake needs a sentence that says where it is.
+//!     A person can edit the file by hand,
+//!     so every mistake in it is answered with a sentence and its line.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export type Settings = { span: number; isSpaceInPercent: boolean; graphs: Graph[] };
-//! export const readSettings = (text: string): Settings => ...; // throws a sentence for the person
+//! export type Settings = { span: number; isSpaceInPercent: boolean; changes: Changes };
+//! export const readSettings = (text: string): Settings => ...;
 //! ```
 
-/// One graph.
+/// Finds names that contradict each other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Graph, WHOLE_PAGE } from './arrangement.ts';
+/// import { checkNames, type Mention, type Merged } from './checking_names_in_settings.ts';
 /// ```
-use crate::arrangement::{
-    Graph,
-    WHOLE_PAGE,
+use crate::checking_names_in_settings::{
+    Mention,
+    Merged,
+    check_names,
 };
-/// Files that version 0.1.0 saved.
+/// The widest and highest a graph can be.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { withoutGraphsInPercent } from './graphs_in_percent.ts';
+/// import { WHOLE_PAGE } from './graph.ts';
 /// ```
-use crate::graphs_in_percent::without_graphs_in_percent;
-/// The spans a graph can have.
+use crate::graph::WHOLE_PAGE;
+/// The names of all settings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as keys from './keys_of_the_settings_file.ts';
+/// ```
+use crate::keys_of_the_settings_file as keys;
+/// How the names of copies and merged graphs are written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isMerged, MERGED, originalAndNumber } from './names_of_graphs.ts';
+/// ```
+use crate::names_of_graphs::{
+    MERGED,
+    is_merged,
+    original_and_number,
+};
+/// Reads single values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { entriesOf, Lines, mistake, namesIn, nextName, textOf, wholeNumber, yesOrNo } from './reading_jsonc_values.ts';
+/// ```
+use crate::reading_jsonc_values::{
+    Lines,
+    entries_of,
+    mistake,
+    names_in,
+    next_name,
+    text_of,
+    whole_number,
+    yes_or_no,
+};
+/// The first span and the check of others.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -38,14 +73,32 @@ use crate::time_span::{
     FIRST_SPAN,
     check_span,
 };
-/// What:
-///     Writes the code that fills a struct from a file.
+/// What a person changed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { z } from 'zod';
+/// import { type Changes, type GraphChanges } from './what_was_changed.ts';
 /// ```
-use serde::Deserialize;
+use crate::what_was_changed::{
+    Changes,
+    GraphChanges,
+};
+/// What:
+///     The library of this repository for JSON with remarks.
+///     `parse_jsonc_with_spans` reads a text with the place of everything in it.
+/// Why:
+///     The places are what turns a mistake into a line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type JsoncValue } from '@monochromatic-dev/jsonc-edit-core-ts';
+/// ```
+use monochromatic_jsonc_edit::{
+    JsoncSpanned,
+    JsoncValue,
+    jsonc_position_at,
+    parse_jsonc_with_spans,
+};
 /// What:
 ///     `HashSet` holds each value once,
 ///     like a `Set`.
@@ -56,241 +109,237 @@ use serde::Deserialize;
 /// ```
 use std::collections::HashSet;
 
-/// What is kept between two starts.
+/// What:
+///     Everything that is kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Settings = { span: number; isSpaceInPercent: boolean; changes: Changes };
+/// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Settings {
     /// How many seconds a graph shows that has no span of its own.
     pub span: u32,
     /// Whether used space is shown in percent.
     pub is_space_in_percent: bool,
-    /// The graphs in their order.
-    /// None at all stand for the page of the first start.
-    pub graphs: Vec<Graph>,
+    /// What was changed about graphs.
+    pub changes: Changes,
 }
 
 /// The settings of the first start.
 impl Default for Settings {
-    /// Five minutes,
-    /// percent,
-    /// and the graphs as they come.
+    /// Nothing is changed yet.
     fn default() -> Self {
         return Self {
             span: FIRST_SPAN,
             is_space_in_percent: true,
-            graphs: Vec::new(),
+            changes: Changes::default(),
         };
     }
 }
 
-/// What:
-///     A span in the file.
-///     `try_from` reads a whole number first and then asks the function below whether it is allowed.
-#[derive(Clone, Copy, Debug, Deserialize)]
-#[serde(try_from = "i64")]
-struct Seconds(
-    /// The seconds.
-    u32,
-);
-
-/// Checks a span of the file.
-impl TryFrom<i64> for Seconds {
-    /// The sentence for the person.
-    type Error = String;
-
-    /// `unwrap_or(0)` turns a number that does not fit into one that is too short.
-    fn try_from(seconds: i64) -> Result<Self, String> {
-        return check_span(u32::try_from(seconds).unwrap_or(0)).map(Self);
-    }
-}
-
-/// What:
-///     A width or height in the file,
-///     in twelfths of the page.
-#[derive(Clone, Copy, Debug, Deserialize)]
-#[serde(try_from = "i64")]
-struct Twelfths(
-    /// The twelfths.
-    u8,
-);
-
-/// Checks a size of the file.
-impl TryFrom<i64> for Twelfths {
-    /// The sentence for the person.
-    type Error = String;
-
-    /// `try_from` refuses a number that a `u8` cannot hold,
-    /// and `unwrap_or(0)` turns that into one that is too small.
-    fn try_from(twelfths: i64) -> Result<Self, String> {
-        let size: u8 = u8::try_from(twelfths).unwrap_or(0);
-        if !(1..=WHOLE_PAGE).contains(&size) {
-            return Err(format!(
-                "A width or height is between 1 and {WHOLE_PAGE} twelfths of the window."
-            ));
-        }
-        return Ok(Self(size));
-    }
-}
-
-/// How the file says what used space is shown in.
-#[derive(Clone, Copy, Debug, Default, Deserialize)]
-#[serde(rename_all = "lowercase")]
-enum UsedSpace {
-    /// `"percent"`.
-    #[default]
-    Percent,
-    /// `"amount"`.
-    Amount,
-}
-
-/// A graph in the file.
-/// An unknown name is a mistake,
-/// because it is most often a misspelled one.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct WrittenGraph {
-    /// The keys of its lines.
-    #[serde(default)]
-    lines: Vec<String>,
-    /// The graphs it was made of,
-    /// in place of lines of its own.
-    #[serde(default)]
-    merged: Vec<Self>,
-    /// Whether one line with their sum stands for its lines.
-    #[serde(default)]
-    total: bool,
-    /// The width.
-    width_twelfths: Twelfths,
-    /// The height.
-    height_twelfths: Twelfths,
-    /// Whether its lines stand on top of each other.
-    #[serde(default)]
-    stacked: bool,
-    /// Whether it was put away.
-    #[serde(default)]
-    hidden: bool,
-    /// Its own span.
-    span_seconds: Option<Seconds>,
-}
-
-/// The whole file.
-#[derive(Debug, Default, Deserialize)]
-#[serde(deny_unknown_fields, default)]
-struct WrittenSettings {
-    /// The span of all graphs.
-    span_seconds: Option<Seconds>,
-    /// How used space is shown.
-    used_space: UsedSpace,
-    /// The graphs.
-    graph: Vec<WrittenGraph>,
-}
-
-/// What:
-///     Refuses graphs without lines,
-///     and a line that is twice in the list of one graph.
-///     The same line in several graphs is right,
-///     because a person can duplicate a graph.
-/// Why:
-///     The window never writes such a list,
-///     so it is a mistake of the hand.
-fn check_lines(graphs: &[WrittenGraph]) -> Result<(), String> {
-    for graph in graphs {
-        match (graph.lines.is_empty(), graph.merged.is_empty()) {
-            (true, true) => return Err("A [[graph]] has no lines.".to_string()),
-            (false, false) => {
-                return Err("A [[graph]] has either lines or merged graphs.".to_string());
-            }
-            _ => {}
-        }
-        let mut seen: HashSet<&str> = HashSet::new();
-        for line in &graph.lines {
-            // `insert` answers `false` for a value that is there already.
-            if !seen.insert(line) {
-                return Err(format!("A [[graph]] has the line \"{line}\" twice."));
-            }
-        }
-        check_lines(&graph.merged)?;
-    }
-    return Ok(());
-}
-
-/// What:
-///     The graphs as the page keeps them,
-///     each with its number in the list as its name.
-fn graphs_of(written: Vec<WrittenGraph>) -> Vec<Graph> {
-    let mut graphs: Vec<Graph> = Vec::with_capacity(written.len());
-    // `zip` with an endless count gives each graph a name of its own.
-    for (id, graph) in (0..).zip(written) {
-        let mut span: Option<u32> = None;
-        if let Some(seconds) = graph.span_seconds {
-            span = Some(seconds.0);
-        }
-        graphs.push(Graph {
-            id,
-            lines: graph.lines,
-            merged: graphs_of(graph.merged),
-            is_total: graph.total,
-            is_stacked: graph.stacked,
-            width: graph.width_twelfths.0,
-            height: graph.height_twelfths.0,
-            is_hidden: graph.hidden,
-            span,
-        });
-    }
-    return graphs;
-}
-
-/// What:
-///     The mistake in the text as a sentence for a person,
-///     with the number of its line when the library knows the place.
-fn sentence_for(
-    error: &toml_edit::de::Error,
-    text: &str,
-) -> String {
-    // The library speaks to people who write programs.
-    let message: String = error
-        .message()
-        .replace("expected i64", "expected a whole number")
-        .replace("unknown variant", "unknown value")
-        .replace("unknown field", "unknown name")
-        .replace("missing field", "missing name");
-    let Some(place) = error.span() else {
-        return message;
+/// A time span.
+fn span_in(
+    value: &JsoncValue,
+    lines: &mut Lines,
+) -> Result<u32, String> {
+    let (seconds, line) = whole_number(value, lines)?;
+    // A number that does not fit is as wrong as 0, and gets the same answer.
+    return match check_span(u32::try_from(seconds).unwrap_or(0)) {
+        Ok(span) => Ok(span),
+        Err(text) => Err(mistake(line, &text)),
     };
-    let mut line: usize = 1;
-    for letter in &text.as_bytes()[..place.start.min(text.len())] {
-        if *letter == b'\n' {
-            line += 1;
-        }
+}
+
+/// A width or a height.
+fn twelfths_in(
+    value: &JsoncValue,
+    lines: &mut Lines,
+) -> Result<u8, String> {
+    let (twelfths, line) = whole_number(value, lines)?;
+    let size: u8 = u8::try_from(twelfths).unwrap_or(0);
+    if !(1..=WHOLE_PAGE).contains(&size) {
+        return Err(mistake(
+            line,
+            &format!("A width or height is between 1 and {WHOLE_PAGE} twelfths of the window."),
+        ));
     }
-    return format!("Line {line}: {message}");
+    return Ok(size);
+}
+
+/// Whether used space is shown in percent.
+fn is_in_percent(
+    value: &JsoncValue,
+    lines: &mut Lines,
+) -> Result<bool, String> {
+    let (word, line) = text_of(value, lines)?;
+    return match word.as_str() {
+        keys::PERCENT => Ok(true),
+        keys::AMOUNT => Ok(false),
+        _ => Err(mistake(
+            line,
+            &format!(
+                "Used space is shown as \"{}\" or \"{}\".",
+                keys::PERCENT,
+                keys::AMOUNT
+            ),
+        )),
+    };
+}
+
+/// The names without their lines.
+fn only_names(mentions: &[Mention]) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for (name, _line) in mentions {
+        names.push(name.clone());
+    }
+    return names;
 }
 
 /// What:
-///     Reads the text of the settings file.
-///     The error is a sentence for the person,
-///     with the number of the line where it is known.
+///     Whether what was written about a graph fits its name:
+///     a merged graph is made of others and nothing else is,
+///     and only an original can be split.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const readSettings = (text: string): Settings => ...; // throws a sentence for the person
+/// const checkGraph = ({ name, line, graph }: Args): void => ...;
+/// ```
+fn check_graph(
+    name: &str,
+    line: usize,
+    graph: &GraphChanges,
+) -> Result<(), String> {
+    let mut text: String = String::new();
+    if is_merged(name) && graph.made_of.is_empty() {
+        text = format!(
+            "\"{name}\" has to say in \"{}\" which graphs it is made of.",
+            keys::MADE_OF
+        );
+    }
+    if !is_merged(name) && !graph.made_of.is_empty() {
+        text = format!("The name of a merged graph begins with \"{MERGED}\".");
+    }
+    if graph.is_split {
+        let only_split: GraphChanges = GraphChanges {
+            is_split: true,
+            ..GraphChanges::default()
+        };
+        if is_merged(name) || original_and_number(name).is_some() {
+            text = "Only a graph that is neither merged nor a copy can be split.".to_string();
+        } else if *graph != only_split {
+            text = format!("\"{name}\" is split, so everything else is said about its lines.");
+        }
+    }
+    if text.is_empty() {
+        return Ok(());
+    }
+    return Err(mistake(line, &text));
+}
+
+/// What:
+///     What was written about one graph,
+///     and the names of the graphs in it with their lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const graphIn = ({ value, lines }: Args): [GraphChanges, Mention[]] => ...;
+/// ```
+fn graph_in(
+    value: &JsoncValue,
+    lines: &mut Lines,
+) -> Result<(GraphChanges, Vec<Mention>), String> {
+    let mut graph: GraphChanges = GraphChanges::default();
+    let mut parts: Vec<Mention> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
+    for entry in entries_of(value, lines)? {
+        let (name, line) = next_name(entry, &mut seen, lines)?;
+        match name.as_str() {
+            keys::MADE_OF => parts = names_in(&entry.value, lines)?,
+            keys::SPLIT => graph.is_split = yes_or_no(&entry.value, lines)?,
+            keys::WIDTH => graph.width = Some(twelfths_in(&entry.value, lines)?),
+            keys::HEIGHT => graph.height = Some(twelfths_in(&entry.value, lines)?),
+            keys::STACKED => graph.is_stacked = Some(yes_or_no(&entry.value, lines)?),
+            keys::TOTAL => graph.is_total = Some(yes_or_no(&entry.value, lines)?),
+            keys::SPAN => graph.span = Some(span_in(&entry.value, lines)?),
+            _ => {
+                return Err(mistake(
+                    line,
+                    &format!("A graph has no setting \"{name}\"."),
+                ));
+            }
+        }
+    }
+    graph.made_of = only_names(&parts);
+    return Ok((graph, parts));
+}
+
+/// What:
+///     Reads a settings file.
+///     An empty file is as good as none.
+///     The error is a sentence for the person.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const readSettings = (text: string): Settings => ...;
 /// ```
 pub fn read_settings(text: &str) -> Result<Settings, String> {
-    let without_old_graphs: Option<String> = without_graphs_in_percent(text);
-    // `as_deref` lends the text inside, and `unwrap_or` takes the file as it is when it is no old one.
-    let current: &str = without_old_graphs.as_deref().unwrap_or(text);
-    let written: WrittenSettings = match toml_edit::de::from_str(current) {
-        Ok(read) => read,
-        Err(error) => return Err(sentence_for(&error, current)),
+    let mut settings: Settings = Settings::default();
+    if text.trim().is_empty() {
+        return Ok(settings);
+    }
+    let read: JsoncSpanned = match parse_jsonc_with_spans(text) {
+        Ok(value) => value,
+        Err(error) => {
+            let line: usize = jsonc_position_at(text, error.offset).line;
+            return Err(mistake(line, &error.message));
+        }
     };
-    check_lines(&written.graph)?;
-    return Ok(Settings {
-        span: match written.span_seconds {
-            Some(seconds) => seconds.0,
-            None => FIRST_SPAN,
-        },
-        is_space_in_percent: matches!(written.used_space, UsedSpace::Percent),
-        graphs: graphs_of(written.graph),
-    });
+    let mut lines: Lines = Lines::of(&read.spans);
+    let mut mentions: Vec<Mention> = Vec::new();
+    let mut merged: Vec<Merged> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
+    for setting in entries_of(&read.value, &mut lines)? {
+        let (name, line) = next_name(setting, &mut seen, &mut lines)?;
+        match name.as_str() {
+            keys::SPAN => settings.span = span_in(&setting.value, &mut lines)?,
+            keys::USED_SPACE => {
+                settings.is_space_in_percent = is_in_percent(&setting.value, &mut lines)?;
+            }
+            keys::ORDER | keys::HIDDEN | keys::SHOWN => {
+                let names: Vec<Mention> = names_in(&setting.value, &mut lines)?;
+                let list: &mut Vec<String> = match name.as_str() {
+                    keys::ORDER => &mut settings.changes.order,
+                    keys::HIDDEN => &mut settings.changes.hidden,
+                    _ => &mut settings.changes.shown,
+                };
+                *list = only_names(&names);
+                mentions.extend(names);
+            }
+            keys::GRAPHS => {
+                let mut graphs_seen: HashSet<String> = HashSet::new();
+                for entry in entries_of(&setting.value, &mut lines)? {
+                    let mention: Mention = next_name(entry, &mut graphs_seen, &mut lines)?;
+                    let (graph, parts) = graph_in(&entry.value, &mut lines)?;
+                    check_graph(&mention.0, mention.1, &graph)?;
+                    settings.changes.graphs.push((mention.0.clone(), graph));
+                    if !parts.is_empty() {
+                        merged.push((mention, parts));
+                    }
+                }
+            }
+            _ => {
+                return Err(mistake(line, &format!("There is no setting \"{name}\".")));
+            }
+        }
+    }
+    check_names(&mentions, &merged)?;
+    for name in &settings.changes.shown {
+        if settings.changes.hidden.contains(name) {
+            return Err(format!("\"{name}\" is both hidden and shown."));
+        }
+    }
+    return Ok(settings);
 }
 
 /// The controls of this file,

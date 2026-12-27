@@ -28,7 +28,10 @@
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::DatasetReader;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_publication::PlanFolder;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::{
+    DestructionPlan,
+    the_removal_dies_at,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::{
     HeadWord,
     SnapshotOutcome,
@@ -479,7 +482,10 @@ pub fn destroy_the_head(
         // ```ts
         // return settleTheHead(request, 'refused', errno, asked);
         // ```
-        Ok(CloneAbsence::Gone) => settle_the_head(request, HeadWord::Gone, None, &asked),
+        Ok(CloneAbsence::Gone) => {
+            the_removal_dies_at("after-head-destroy");
+            settle_the_head(request, HeadWord::Gone, None, &asked)
+        }
         Ok(CloneAbsence::There {
             ..
         }) => settle_the_head(request, HeadWord::Refused, errno, &asked),

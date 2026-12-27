@@ -55,14 +55,14 @@ class AnalysisFailureNoticeTest {
     fun oneFileIsNamedInTheTitleAndTheRetrySentenceIsTheText() {
         val notice = analysisFailureNotice(listOf("broken.mp3"))
         assertEquals("Could not analyze broken.mp3.", notice.title)
-        assertEquals("Its file could not be decoded. The app tries again when your library changes.", notice.text)
+        assertEquals("No sound could be read from it. The app tries again when your library changes.", notice.text)
     }
 
     @Test
     fun severalFilesCollapseToACountWithTheFirstFileNamed() {
         val notice = analysisFailureNotice(listOf("a.mp3", "b.mp3", "c.mp3"))
         assertEquals("Could not analyze 3 files, including a.mp3.", notice.title)
-        assertEquals("They could not be decoded. The app tries again when your library changes.", notice.text)
+        assertEquals("No sound could be read from them. The app tries again when your library changes.", notice.text)
     }
 
     @Test
@@ -76,7 +76,7 @@ class AnalysisFailureNoticeTest {
         val notice = analysisFailureNotice(listOf("broken.mp3"))
         assertEquals(
             "Could not analyze broken.mp3.\n" +
-                "Its file could not be decoded. The app tries again when your library changes.",
+                "No sound could be read from it. The app tries again when your library changes.",
             notice.title + "\n" + notice.text,
         )
     }
@@ -220,7 +220,7 @@ class AnalysisFailureNoticeTest {
     fun anUnplayableFileIsNamedWithTheWordsOfTheTapMessage() {
         val notice = unplayableFilesNotice(listOf("broken.mp3"), timedOut = false)
         assertEquals("Could not play broken.mp3.", notice.title)
-        assertEquals("Its file could not be opened.", notice.text)
+        assertEquals("No sound could be read from it.", notice.text)
     }
 
     /** Several files passed in one walk make one notice that counts them and names the first. */
@@ -228,7 +228,7 @@ class AnalysisFailureNoticeTest {
     fun severalUnplayableFilesCollapseToACountWithTheFirstNamed() {
         val notice = unplayableFilesNotice(listOf("a.mp3", "b.mp3", "c.mp3"), timedOut = false)
         assertEquals("Could not play 3 files, including a.mp3.", notice.title)
-        assertEquals("They could not be opened.", notice.text)
+        assertEquals("No sound could be read from them.", notice.text)
     }
 
     /** A walk that ended on a timeout says the music library was slow, for one file and for several. */

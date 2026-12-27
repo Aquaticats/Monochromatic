@@ -103,7 +103,7 @@ async function execute(argv: readonly string[]): Promise<number> {
    */
   const registry = await readRegistry();
   return await waitForPublish({
-    options: parseWaitArguments({
+    options: await parseWaitArguments({
       argv,
       root: findRoot,
       registry: function knownRegistry() {

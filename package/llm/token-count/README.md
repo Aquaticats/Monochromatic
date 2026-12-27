@@ -64,6 +64,15 @@ Count several files and pass another model name after `head --lines=4` shows bot
 </picture>
 </a>
 
+## Start time
+
+Starting the command loads the whole Anthropic library,
+about 10 to 12 times the processor time of an empty Node program on 2026-12-25.
+Every count needs it,
+so loading it later would only make `--help` faster;
+changing it is not planned,
+since a command a person starts now and then costs under a second.
+
 ## Setup
 
 Set one of the following env vars (checked in priority order),

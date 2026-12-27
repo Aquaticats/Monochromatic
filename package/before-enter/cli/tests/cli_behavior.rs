@@ -147,14 +147,11 @@ fn only_the_newest_line_of_an_unfinished_command_is_shown_as_typed() {
 /// A hook for the wrong shell would print errors at every start.
 #[test]
 fn init_prints_a_hook_for_each_shell_and_refuses_another() {
-    for shell in ["bash", "zsh", "fish"] {
+    for shell in ["bash", "zsh", "fish", "pwsh"] {
         let output: Output = common::run_cli(&["init", shell], "", &[], &[]);
         assert_eq!(output.status.code(), Some(0));
         let hook: String = common::stdout_text(&output);
-        assert!(
-            hook.contains(&format!("before-enter check --shell={shell}")),
-            "{hook}"
-        );
+        assert!(hook.contains(&format!("--shell={shell}")), "{hook}");
     }
     let other: Output = common::run_cli(&["init", "ksh"], "", &[], &[]);
     assert_eq!(other.status.code(), Some(2));

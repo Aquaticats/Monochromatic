@@ -399,12 +399,13 @@
     },
     "removing_a_worktree_clone_and_settling_what_it_leaves": {
       "kind": "group",
-      "purpose": "Removes a worktree's ZFS clone: proves the removal safe, destroys the snapshots it verified, finishes or cancels a removal that stopped, takes out a clone the kernel will not release, settles the records it leaves, destroys the origin snapshot each worktree command finds, spells the numbers a removal plan writes, and runs the root handler's sweep of the standing mounts.",
+      "purpose": "Removes a worktree's ZFS clone: proves the removal safe, destroys the snapshots it verified, finishes or cancels a removal that stopped, takes out a clone the kernel will not release, tells whether any process is working inside a folder, settles the records it leaves, destroys the origin snapshot each worktree command finds, spells the numbers a removal plan writes, and runs the root handler's sweep of the standing mounts.",
       "children": [
         "cancelling_a_zfs_clone_removal",
         "destroying_the_origin_snapshot_each_worktree_command_finds",
         "finding_who_keeps_a_refused_destroy_busy",
         "finishing_a_zfs_clone_removal",
+        "processes_working_inside_a_folder",
         "proving_a_zfs_clone_may_be_removed",
         "reading_and_writing_the_record_of_an_owed_snapshot_cleanup",
         "removing_a_clone_the_kernel_will_not_release",
@@ -1190,7 +1191,7 @@
       "folder": "the_trash_a_worktree_removal_sets_aside",
       "stands_under": "extra_working_folders_for_one_project",
       "why": "Holds the worktree_trash files, the trash a worktree removal sets aside and the pass that empties it, which is one of this shelf's removals.",
-      "what_it_holds": "The trash a worktree removal sets aside, its manifest, its ignore rule, and the pass that empties it."
+      "what_it_holds": "The trash a worktree removal sets aside, its ignore rule, and the pass that empties it."
     },
     "cli/the_control_words_policy_names_and_process_start_directory": {
       "crate": "cli",
@@ -2058,7 +2059,7 @@
       "folder": "the_names_a_trash_shares_and_the_manifest_it_records",
       "stands_under": "linux_file_and_disk_calls",
       "why": "It splits from cli/the_trash_a_worktree_removal_sets_aside, standing below it, because worktree/worktree_trash_set_aside_entries.rs uses subvolume/fs_beneath_entries.rs; its shelf is linux_file_and_disk_calls.",
-      "what_it_holds": "Holds the names every trash file shares, the directory a worktree's trash stands in, the reference a trash work item carries and the name of the file a trash writes about itself, with the record of a trash's manifest read back through the identity of the file it came from, a trash waiting for the commit service, and the manifest of what a leave-out made and moved, as the identities a work item carries and the handler reads back."
+      "what_it_holds": "Holds the names every trash file shares, the directory a worktree's trash stands in, the reference a trash work item carries and the name of the file a trash writes about itself, with the record of a trash's manifest read back through the identity of the file it came from, the exclude line that keeps a standing trash out of every git add --all, the manifest a trash carries inside itself, a trash waiting for the commit service, and the manifest of what a leave-out made and moved, as the identities a work item carries and the handler reads back."
     },
     "cli/the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps": {
       "crate": "cli",
@@ -2269,6 +2270,13 @@
       "stands_under": "reading_what_git_saved_on_disk",
       "why": "It splits from cli/reading_and_writing_the_index_file_of_git, standing above it, because subvolume/subvolume_index.rs uses subvolume/subvolume_index_rewrite_contract.rs; its shelf is reading_what_git_saved_on_disk.",
       "what_it_holds": "Writes the whole index file as Git's own `do_write_index` writes it for the plain case: the version Git picks, every entry with its stat data and flags, the cache-tree, resolve-undo, untracked-cache and file-watch extensions in Git's order, and the trailing checksum."
+    },
+    "cli/processes_working_inside_a_folder": {
+      "crate": "cli",
+      "folder": "processes_working_inside_a_folder",
+      "stands_under": "removing_a_worktree_clone_and_settling_what_it_leaves",
+      "why": "It holds the walk of the process table that tells whether any process is working inside a folder, which both the removal of a linked worktree and the cancelling of a clone removal ask before they move anything, so it stands below both shelves.",
+      "what_it_holds": "Tells whether any process is working inside a folder, the answers one read of a process gives, the words a person reads about the process that keeps a worktree, the suffix a deleted descriptor target carries, and the parents and children of this command."
     }
   },
   "libraries": {

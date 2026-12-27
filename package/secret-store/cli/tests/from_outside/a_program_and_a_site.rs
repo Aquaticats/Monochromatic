@@ -245,6 +245,8 @@ pub struct Trial {
 pub struct Site {
     /// Its name and port as in an address.
     pub authority: String,
+    /// How many connections were made to it.
+    pub connections: Arc<AtomicUsize>,
     /// How many requests it got.
     pub requests: Arc<AtomicUsize>,
 }
@@ -371,15 +373,19 @@ impl Site {
         // so the program then tries this one.
         let listener: TcpListener = TcpListener::bind("127.0.0.1:0").await.expect("can listen");
         let port: u16 = listener.local_addr().expect("has an address").port();
+        let connections: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+        let counting_connections: Arc<AtomicUsize> = Arc::clone(&connections);
         let requests: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
         let counting: Arc<AtomicUsize> = Arc::clone(&requests);
         tokio::spawn(async move {
             while let Ok((connection, _)) = listener.accept().await {
+                counting_connections.fetch_add(1, Ordering::SeqCst);
                 tokio::spawn(serve(secure.clone(), connection, Arc::clone(&counting)));
             }
         });
         return Site {
             authority: format!("{name}:{port}"),
+            connections,
             requests,
         };
     }

@@ -14,7 +14,7 @@ import { homedir, } from 'node:os';
 
 import { findLiteralRmPathsInScriptFile, } from './literal-rm-paths.ts';
 import type { LiteralRmPathFinding, } from './literal-rm-path-finding.ts';
-import { isShellScriptFile, } from './shell-script-file.ts';
+import { isShellScriptFile, } from './shell-script-language.ts';
 
 //region Constants
 

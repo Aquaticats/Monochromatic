@@ -44,6 +44,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_hold
     HolderScan,
     MAXIMUM_DETAIL_LINES,
 };
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use super::the_processes_standing_in_other_copies::{
@@ -128,19 +129,44 @@ fn scan_with_the_handlers_own_holders(
 ) -> HolderScan {
     let mut added: Vec<NamespaceHolder> =
         the_processes_standing_in_other_copies(scan, records_root);
-    if let Some(namespace) = scan.own_namespace.as_deref()
-        && !scan.own_mounts.is_empty()
-    {
+    // What: the handler's own namespace and clone mount points, read from its own process records when the scan
+    //  lacked either.
+    // Why:  a scan whose `/proc/self/ns/mnt` read was refused named no own-namespace holder,
+    //  so a process holding only an open folder below the clone stayed unnamed.
+    let own_namespace: Option<String> = match scan.own_namespace.clone() {
+        Some(namespace) if !namespace.is_empty() => Some(namespace),
+        _ => std::fs::read_link(records_root.join("self").join("ns").join("mnt"))
+            .ok()
+            .map(the_text_of_a_link_target),
+    };
+    if let Some(namespace) = own_namespace.as_deref() {
         let mut mount_points: Vec<PathBuf> = Vec::with_capacity(scan.own_mounts.len());
         for mount in &scan.own_mounts {
             mount_points.push(mount.mount_point.clone());
         }
-        added.extend(the_handlers_own_path_holders(
-            namespace,
-            records_root,
-            mount_points.as_slice(),
-            scan,
-        ));
+        if mount_points.is_empty() {
+            mount_points = the_own_mount_points_of(records_root, scan.source.as_str());
+        }
+        if !mount_points.is_empty() {
+            // What: the mounts the own-namespace pass names, from the scan or built from this process's table.
+            // Why:  the pass takes each holder's mount from the list, and a scan with no own mounts has none.
+            let mounts: Vec<crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount> =
+                if scan.own_mounts.is_empty() {
+                    mount_points
+                        .iter()
+                        .map(PathBuf::as_path)
+                        .map(the_own_mount_of)
+                        .collect()
+                } else {
+                    scan.own_mounts.clone()
+                };
+            added.extend(the_handlers_own_path_holders(
+                namespace,
+                records_root,
+                mount_points.as_slice(),
+                mounts.as_slice(),
+            ));
+        }
     }
     if added.is_empty() {
         return scan.clone();
@@ -174,7 +200,7 @@ fn the_handlers_own_path_holders(
     namespace: &str,
     records_root: &Path,
     mount_points: &[PathBuf],
-    scan: &HolderScan,
+    own_mounts: &[crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount],
 ) -> Vec<NamespaceHolder> {
     let Ok(listing) = std::fs::read_dir(records_root) else {
         return Vec::new();
@@ -202,7 +228,7 @@ fn the_handlers_own_path_holders(
         else {
             continue;
         };
-        let Some(mount) = the_mount_at(scan.own_mounts.as_slice(), &mount_point) else {
+        let Some(mount) = the_mount_at(own_mounts, &mount_point) else {
             continue;
         };
         holders.push(NamespaceHolder {
@@ -212,6 +238,70 @@ fn the_handlers_own_path_holders(
         });
     }
     return holders;
+}
+
+/// What:
+///  Text of a link's target path.
+/// Why:
+///  This process's own namespace is compared as text with the scan's names.
+pub(crate) fn the_text_of_a_link_target(target: PathBuf) -> String {
+    return target.to_string_lossy().into_owned();
+}
+
+/// What:
+///  Whether one mount table field separates the optional fields from the filesystem fields.
+/// Why:
+///  `mountinfo` writes one `-` between the two groups.
+pub(crate) fn the_separator_field(one: &&str) -> bool {
+    return *one == "-";
+}
+
+/// What:
+///  The mount points this process's own namespace lists for a dataset's exact source.
+/// Why:
+///  The path-holder pass compares every path a process holds with the clone's mount points,
+///  and a scan file whose own mounts are empty still leaves the clone mounted in this namespace.
+pub(crate) fn the_own_mount_points_of(
+    records_root: &Path,
+    source: &str,
+) -> Vec<PathBuf> {
+    let table: String = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at(
+        records_root.join("self").join("mountinfo").as_path(),
+        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::MOUNT_TABLE_LIMIT,
+    ) {
+        Ok(text) => text,
+        Err(_) => return Vec::new(),
+    };
+    let mut mount_points: Vec<PathBuf> = Vec::new();
+    for line in table.lines() {
+        let fields: Vec<&str> = line.split(' ').collect();
+        let Some(separator) = fields.iter().position(the_separator_field) else {
+            continue;
+        };
+        if fields.len() <= separator + 3 || fields[separator + 1] != "zfs" {
+            continue;
+        }
+        if fields[separator + 2] != source {
+            continue;
+        }
+        if let Some(point) = fields.get(4) {
+            mount_points.push(PathBuf::from(point.replace("\\040", " ")));
+        }
+    }
+    return mount_points;
+}
+
+/// What:
+///  A synthetic own mount for one clone mount point read from this process's table.
+/// Why:
+///  The holder pass takes each mount from a list,
+///  and a scan with no own mounts has none.
+fn the_own_mount_of(point: &Path) -> HeldMount {
+    return HeldMount {
+        mount_id: 0,
+        root: PathBuf::from("/"),
+        mount_point: point.to_path_buf(),
+    };
 }
 
 /// Controls stay out of the release executable.

@@ -55,10 +55,7 @@ Recording runs the recorder sentence check before creating a guest.
 
 ```sh
 # Repository root
-pants --no-pantsd run //:node -- \
-  package/terminal-recording/windows-desktop-video/bin/windows-desktop-video.ts \
-  record package/example/cli/asset/readme/videos/demo.scenario.ts \
-  --out package/example/cli/asset/readme/videos/demo.mp4
+pants --no-pantsd run //:node -- package/terminal-recording/windows-desktop-video/bin/windows-desktop-video.ts record package/example/cli/asset/readme/videos/demo.scenario.ts --out package/example/cli/asset/readme/videos/demo.mp4
 ```
 
 The command prints the written video path and picture count to standard error.

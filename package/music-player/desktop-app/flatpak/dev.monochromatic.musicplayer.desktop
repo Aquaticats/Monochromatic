@@ -12,4 +12,4 @@ Terminal=false
 StartupNotify=true
 # Inside the Flatpak the window names itself after FLATPAK_ID (src/identity.rs, app_id); this ties it to this entry.
 StartupWMClass=dev.monochromatic.musicplayer
-MimeType=audio/flac;audio/mpeg;audio/ogg;audio/opus;audio/x-wav;audio/mp4;audio/aac;
+MimeType=audio/flac;audio/mpeg;audio/ogg;audio/opus;audio/x-wav;audio/mp4;audio/webm;audio/x-matroska;video/webm;video/x-matroska;audio/aac;

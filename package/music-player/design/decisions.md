@@ -49,10 +49,8 @@ Practical consequences that now apply to all future work:
 An entry in this file was decided by the user,
 in most cases by choosing between built candidates,
 unless a tag says otherwise.
-**Written by Claude.**
-marks what Claude decided,
-**Written by an agent.**
-marks what an agent decided where no record says which model it was:
+The tag "This is **written by Claude**" marks what Claude decided,
+and the tag "This is **written by an agent**" marks what an agent decided where no record says which model it was:
 an entry when the tag stands under its heading,
 or the part that follows it.
 The user can overrule either at any time.
@@ -1257,7 +1255,7 @@ C1 fixed `#0A0A0D` current row,
 which stays palette-independent but detaches the
 row from the generated container ramp its surrounding text roles follow.
 
-### D43. No in-app volume control (2026-09-17)
+### D43. No in-app volume control (2026-09-17; a slider in Settings since D194)
 The user removed the in-app volume control functionality.
 No volume icon,
 slider,
@@ -1921,7 +1919,7 @@ Preserve the integrated header,
 query,
 actual left browser and complete deck without presenting their stale content as freshly verified.
 
-**Written by an agent.**
+This is **written by an agent**.
 These D69 to D71 directions were derived from the existing decisions,
 production source selection and sanitized native fixture review.
 They are recorded with a correction/veto path rather than another ceremonial preference question,
@@ -1989,7 +1987,7 @@ fuzzy matcher selection or new IME experiment is authorized.
 
 ### D75. Search opens with query accessibility focus (2026-09-29)
 
-**Written by an agent.**
+This is **written by an agent**.
 Adopted as an evidence-led recommendation under the user's instruction
 to record strongly determined defaults with a correction/veto path,
 not as a separately answered questionnaire.
@@ -2315,7 +2313,7 @@ What follows from it:
   Those fields were removed from the published records under `questions/evidence/` on this date,
   and each record says so in `pageDigestsRemoved`.
 
-**Written by an agent.**
+This is **written by an agent**.
 A narrower reading the agent adopted,
 not the human's words,
 and open to veto:
@@ -2432,7 +2430,7 @@ the human answered:
 you choose,
 but for extremely obscure features (for a music player) like regex lean on no.
 
-**Written by an agent.**
+This is **written by an agent**.
 The agent's picks,
 each open to the human's veto:
 
@@ -3273,7 +3271,7 @@ in `~/temp/agent/agent-tursofts/`):
   In 0.8.2 a plain `ORDER BY ... LIMIT n` over
   an FTS-matched table returns wrong rows unless written `LIMIT n OFFSET 0`.
 
-**Written by an agent.**
+This is **written by an agent**.
 Decision (the orchestrator's,
 on the human's standing instruction to decide,
 open to the human's veto):
@@ -3348,7 +3346,7 @@ Decided by the human:
 
 ### D115. Readings made while fixing the list defects (2026-10-12)
 
-**Written by an agent.**
+This is **written by an agent**.
 The orchestrator's readings of earlier decisions,
 adopted from the desktop lists work and open to the human's veto:
 
@@ -3385,7 +3383,7 @@ adopted from the desktop lists work and open to the human's veto:
 
 ### D116. No bundled Hangul font, and no optimized test profile (2026-10-12)
 
-**Written by an agent.**
+This is **written by an agent**.
 Two questions left open by earlier work,
 decided by the orchestrator on the human's standing instruction to decide,
 open to the human's veto:
@@ -4160,7 +4158,7 @@ Search results follow the same rule as the track rows.
   which no longer describes the action.
   It is now "Select track" on both platforms;
   the current track keeps "Pause track" while it plays and "Play track" while it is paused.
-  **Written by an agent.**
+  This is **written by an agent**.
   This follows from the ruling and is the implementer's reading,
   open to a veto.
 - Code:
@@ -4228,7 +4226,7 @@ desktop behaves like Android when the file of a clicked row cannot be opened.
 
 The human asked for "a setting to auto play on select,
 default to off".
-**Written by an agent.**
+This is **written by an agent**.
 The meaning,
 the Settings row and the stored form below are the implementer's reading of that one line,
 open to a veto.
@@ -4423,7 +4421,7 @@ every failed load,
 however it started,
 set the one in-app "Could not play" message and stopped.
 The human's rulings are applied here;
-**Written by an agent.**
+This is **written by an agent**.
 D131's readings are the implementer's,
 open to a veto.
 
@@ -4506,7 +4504,7 @@ It adds a row to a page whose rows D87,
 D97,
 D99 and D129 name,
 so it is recorded here as the next row of the page.
-**Written by an agent.**
+This is **written by an agent**.
 D132's readings are the implementer's,
 open to a veto.
 
@@ -4525,7 +4523,7 @@ open to a veto.
   size 24),
   from the same pinned commit as the other Settings icons,
   on both platforms.
-  **Written by an agent.**
+  This is **written by an agent**.
   The first builds drew `license` on desktop and `description` on Android;
   the agent unified them on `license` on 2026-10-18,
   which the human has not been asked about and may veto.
@@ -5009,7 +5007,7 @@ The human delegated the layout,
 answering the form `design/questions/readme-presentation.html`:
 "I'm delegating the full creative options to you,
 and don't omit anything."
-**Written by an agent.**
+This is **written by an agent**.
 The session's picks,
 each keeping every view and both colour schemes in sight:
 the hero is the desktop window beside the Fold's cover display,
@@ -5056,7 +5054,7 @@ Asked how people set it,
 the human chose:
 "Minus and plus buttons,
 plus allow putting in a number."
-**Written by Claude.**
+This is **written by Claude**.
 What follows is the implementer's reading of those two lines,
 open to a veto.
 
@@ -5105,7 +5103,7 @@ open to a veto.
 The human asked,
 right after choosing buttons and a typed number for the memory setting:
 "And the fonts - allow putting in a number too."
-**Written by Claude.**
+This is **written by Claude**.
 What follows is the implementer's reading,
 open to a veto.
 
@@ -5148,7 +5146,7 @@ and answered:
 This continues D107,
 D122 and D123.
 
-**Written by Claude.**
+This is **written by Claude**.
 The details are the session's,
 taken from those decisions and open to the owner's veto:
 
@@ -5235,7 +5233,7 @@ About the message over nearly the whole window:
 
 #### Today's messages, sorted
 
-**Written by Claude.**
+This is **written by Claude**.
 The sorting is the session's and open to the owner's veto.
 
 Snackbar:
@@ -5565,7 +5563,7 @@ This is part of the reason I started this monorepo."
 
 ### D155. What the review before the merge of 2026-12-24 settled (2026-12-24)
 
-**Written by Claude.**
+This is **written by Claude**.
 The owner has not decided this and can overrule each point.
 
 An overall review in eight parts,
@@ -5623,7 +5621,7 @@ Known and left:
 
 ### D156. What the desktop window builds of a large library (2026-12-24)
 
-**Written by Claude.**
+This is **written by Claude**.
 The owner has not decided this and can overrule each point.
 
 A library of a million tracks can hold 100,000 folders,
@@ -5652,7 +5650,7 @@ The mends needed choices.
 
 ### D157. What the desktop window shows while a folder is walked for the first time (2026-12-24)
 
-**Written by Claude.**
+This is **written by Claude**.
 The owner has not decided this and can overrule each point.
 
 On a distant share the first songs came 37.7 seconds after the start,
@@ -5684,7 +5682,7 @@ Nobody knows yet why the last one took so long.
 
 ### D158. What a quit leaves behind on the desktop (2026-12-24)
 
-**Written by Claude.**
+This is **written by Claude**.
 The owner has not decided this and can overrule each point.
 
 A quit waits for no drive that does not answer.
@@ -5706,7 +5704,7 @@ What follows was chosen for the least code.
 
 ### D159. When measured levels are written into the music folder (2026-12-24)
 
-**Written by Claude.**
+This is **written by Claude**.
 The owner has not decided this and can overrule each point.
 
 A desktop player that was killed while it measured lost the levels of the whole run,
@@ -6299,7 +6297,7 @@ Both strokes follow the same triangle.
 The light stroke is 2 and the dark one 5 of the icon's 24 units wide,
 chosen from five pairs drawn at real sizes:
 at 16 pixels the dark edge is then a whole pixel wide.
-**Written by Claude.**
+This is **written by Claude**.
 The Android icon stays white on black,
 because the question was about computers.
 
@@ -6317,7 +6315,7 @@ The release goes out once these are on `main` and tested together:
 
 No date was named.
 The answer reached this file through that session's message;
-**Written by Claude:**
+This is **written by Claude**:
 the owner is told once more,
 in this session,
 before the release is started.
@@ -6376,7 +6374,7 @@ because the single file ships either way.
 
 ### D182. What lies between two samples is worked out from forty of them (2026-12-25T22:01:53-05:00)
 
-**Written by Claude.**
+This is **written by Claude**.
 
 A song can be mastered so loud that the line a converter draws through its samples goes above full level
 where no sample does.
@@ -6408,7 +6406,7 @@ you were too vague."
 
 The figure was the moment the app held every row in memory.
 
-**Written by Claude:**
+This is **written by Claude**:
 measurements,
 changelogs and reports name what a person notices
 (the first songs on the screen,
@@ -6446,7 +6444,7 @@ and tests with a time limit had become part of that suite.
   their attestations and the Flatpak from the repository of our own,
   is the last job of the same workflow.
 
-**Written by Claude:**
+This is **written by Claude**:
 the limits themselves stay and hold in a release build;
 the two jobs come with the release after 0.2.0,
 which does not wait for them.
@@ -6473,7 +6471,7 @@ A version without that ending is not covered:
 the owner is told before it starts,
 as for 0.2.0.
 
-**Written by Claude,**
+This is **written by Claude**,
 none of it said by the owner:
 
 - The first sentence was read as the music player and the packages taken out of it.
@@ -6517,7 +6515,7 @@ and not even now."
 So 0.2.0 is built on a Namespace Mac too,
 and no release waits for one of GitHub's again.
 
-**Written by Claude:**
+This is **written by Claude**:
 the run of 0.2.0 that waited was stopped;
 it had published nothing.
 A run keeps the workflow it was started with,
@@ -6539,7 +6537,7 @@ So whoever releases the player puts that release on the owner's phone and on the
 without asking,
 in any session.
 
-**Written by Claude:**
+This is **written by Claude**:
 the latest version is read as the newest published one,
 alphas included.
 A change that is on `main` and in no release is not installed.
@@ -6549,6 +6547,25 @@ A player that runs on the computer is not closed:
 it keeps the old program until the owner quits it.
 The steps are in [the release runbook](../../../doc/runbook/release-the-music-player.md),
 "Cut a release".
+
+Added 2026-12-27T04:12:00-05:00:
+at 04:06 that night the script that put 0.2.1-alpha.4 on the phone played loudly from it and woke the house.
+It had set the volume to 0,
+Android ignored that without an error,
+and the script did not read it back.
+The owner:
+"You should have set system volume of my Android phone to low automatically and deterministically."
+
+So nothing plays on the phone before its volume was brought down **and reads as 0**,
+twice:
+before the app is started and right before it plays.
+When it does not read 0,
+or cannot be read,
+nothing plays,
+and the install is finished without that check.
+The volume is left at 0 afterwards,
+and the owner turns it up
+(how it is checked and that it stays at 0 are **Written by Claude**).
 
 ### D188. File details shows everything there is about a song (2026-12-26T19:48:00-05:00)
 
@@ -6563,7 +6580,7 @@ and "I'm pre-approving this."
 
 So both apps show every tag the file holds and everything that is known about its sound and the file itself.
 
-**Written by Claude:**
+This is **written by Claude**:
 the order,
 the words and how it is built.
 
@@ -6820,3 +6837,100 @@ right?"
   so it already reached `main` and the checks stop further work there
   (how that is built is **Written by Claude**).
 - It goes back to released versions once a release has the setting `loader_function`.
+
+### D192. A wrong song after a hard stop of the Android app is mended only without more code (2026-12-27T04:07:00-05:00)
+
+A trial on an emulator ended the app with `am force-stop` while a song played.
+The next start showed the song chosen before it once,
+and once the right song at its beginning.
+The owner,
+told that the app sometimes resumed the wrong song after a hard stop:
+"that is fine",
+and then:
+"only stays if fixing it would introduce more net LoC."
+
+So the cause is looked for.
+A mend that leaves the app with no more lines of code than before is made;
+one that needs more is not,
+and then it stays as it is.
+Counted are the lines of the app without comments and tests,
+and the right song at its beginning after such a stop is treated the same way
+(both **Written by Claude**).
+What was tried on the owner's phone still holds and stays tested:
+an update,
+an ended process and swiping the app away keep the place (D179).
+
+**Result on 2026-12-27** (**Written by Claude**):
+the mend is made and leaves the app eight lines shorter.
+The chosen song is stored sealed with the key of the level cache.
+While that cache was locked,
+a newly chosen song could not be sealed,
+and the save then kept the older song and its place.
+Now such a save drops the older song and writes its own place,
+and the record in the music folder names the song.
+`LockedCacheLoadTest` holds this and fails with the old code.
+The wrong song was seen once in the running app and did not come back in a later trial of the same version,
+so this is the way the code allows it,
+not one that was watched while it happened.
+
+### D193. The phone's own library lists no films, and one sentence serves every unplayable file (2026-12-27T05:15:00-05:00)
+
+This is **written by Claude**,
+after films were tried on an emulator:
+
+- The library that Android keeps itself (MediaStore) files a WebM or Matroska file with a picture under videos,
+  so the app lists none from there,
+  and that stays.
+  Reading them would need the permission to see videos,
+  which the app does not ask for (D151),
+  and would put every camera video among the songs.
+  A chosen folder lists them.
+- Both players are offered for `.webm` and `.mkv` in a file manager,
+  and for `.mp4` they are not:
+  a phone's camera writes those,
+  and every tap on one would ask which app.
+- On Android a file that cannot be played or measured is told with "No sound could be read from it.",
+  in place of "Its file could not be opened."
+  and "Its file could not be decoded."
+  (D122 and D123).
+  That is true of a damaged file,
+  of an unknown format and of a film without sound alike.
+  Telling a film without sound from the others in both apps was built and taken out again:
+  it took more than a thousand lines for a sentence.
+
+### D194. Settings has a slider for the volume of the app itself (2026-12-27T04:14:00-05:00)
+
+The owner,
+after a trial had played loudly from the phone at night:
+"Add a slider in the settings in "Playback" section,
+setting the volume of the app itself,
+defaults to 100%,
+and can be set to 0% easily."
+
+It is in both apps,
+below "Auto-play on select".
+This takes back D43 for Settings only:
+the deck gets no volume control,
+and the volume keys stay with the system.
+
+This is **written by Claude**:
+
+- At 100% the player sounds as it did before the slider existed,
+  and at 0% it is silent and plays on.
+- Between them a percentage is the third power of itself as a factor on the samples,
+  so that half way sounds clearly quieter and the low end can be set finely.
+- It is heard while the slider moves.
+  The rule that a level changes by one decibel a second is for the levels of songs and does not hold it back.
+- Whoever drags to the left end gets 0%,
+  not 1% or 2%:
+  the last piece of the way counts as the end.
+  It is longer on Android,
+  where the handle stays a little behind the finger,
+  and there the right end counts the same way as 100%:
+  only then does the player sound as it did without the slider.
+  The arrow keys count percentages and not places on the bar;
+  otherwise their small step would end in the same piece again and never leave an end.
+- It is kept on the device where it was set,
+  never in the music folder,
+  so the phone does not make the computer quiet.
+- It holds from the first sound after a start.

@@ -3,8 +3,7 @@
 //!  manual pages,
 //!  git-lfs,
 //!  pnpm,
-//!  Pants,
-//!  the environment launcher and OpenSSH.
+//!  Pants and OpenSSH.
 //! Why:
 //!  Every block checks whether its program is present,
 //!  verifies its archive against a digest and links it where the action scripts find it.
@@ -12,13 +11,11 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // gitManualPagesLinesOf(), gitLfsLinesOf(), pnpmLinesOf(release), pantsLinesOf(release), launcherLinesOf(), opensshLinesOf()
+//! // gitManualPagesLinesOf(), gitLfsLinesOf(), pnpmLinesOf(release), pantsLinesOf(release), opensshLinesOf()
 //! ```
 
 /// What:
-/// imports RENTED_ENVIRONMENT_LAUNCHER_ENTRY,
-/// RENTED_GIT_LFS_PREFIX,
-/// RENTED_GIT_LFS_RELEASE.
+/// imports the device tools folders and the paths and releases the downloaded releases use.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::remote_prepare_dev_tools::{
@@ -28,13 +25,16 @@ use crate::remote_prepare_dev_tools::{
     DEV_TOOLS_PNPM_DIR,
 };
 /// What:
-/// imports RENTED_ENVIRONMENT_LAUNCHER_ENTRY,
-/// RENTED_GIT_LFS_PREFIX,
-/// RENTED_GIT_LFS_RELEASE.
+/// imports the Git,
+/// git-lfs,
+/// manual pages,
+/// OpenSSH,
+/// Pants and pnpm paths,
+/// releases,
+/// addresses and digests this module writes into shell lines.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::remote_prepare_downloaded_release_constants::{
-    RENTED_ENVIRONMENT_LAUNCHER_ENTRY,
     RENTED_GIT_LFS_PREFIX,
     RENTED_GIT_LFS_RELEASE,
     RENTED_GIT_LFS_TARBALL_SHA256,
@@ -43,8 +43,6 @@ use crate::remote_prepare_downloaded_release_constants::{
     RENTED_GIT_MANPAGES_TARBALL_SHA256,
     RENTED_GIT_MANPAGES_TARBALL_URL,
     RENTED_GIT_RELEASE,
-    RENTED_LAUNCHER_PATH,
-    RENTED_MACHINE_ROOT,
     RENTED_OPENSSH_PREFIX,
     RENTED_OPENSSH_PRIVSEP_PATH,
     RENTED_OPENSSH_RELEASE,
@@ -232,28 +230,6 @@ pub fn pants_lines_of(release: &DownloadedRelease) -> Vec<String> {
         String::from("pants --version"),
         String::from("cd /"),
         String::from("rm --recursive --force /root/pants-version-check"),
-    ];
-}
-
-/// What:
-///  `launcher_lines_of` writes the environment launcher command pointing at the unpacked tree's build.
-/// Why:
-///  A tree unpacked from an archive has no `.git` marker,
-///  so the launcher command supplies the package bin folders on its search path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function launcherLinesOf(): string[]
-/// ```
-pub fn launcher_lines_of() -> Vec<String> {
-    return vec![
-        format!("if test ! -x {RENTED_LAUNCHER_PATH}; then"),
-        String::from("  echo \"RENTED-MACHINE: installing the environment launcher\""),
-        format!(
-            "  printf '%s\\n' '#!/bin/sh' 'repository={RENTED_MACHINE_ROOT}/repository' 'if test -e \"$repository/.git\"; then' '  exec node {RENTED_ENVIRONMENT_LAUNCHER_ENTRY} \"$@\"' 'fi' 'PATH=\"$repository/node_modules/.bin:$PATH\" exec \"$@\"' > {RENTED_LAUNCHER_PATH}"
-        ),
-        format!("  chmod 0755 {RENTED_LAUNCHER_PATH}"),
-        String::from("fi"),
     ];
 }
 

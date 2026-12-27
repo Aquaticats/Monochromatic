@@ -821,3 +821,9 @@ gave `echo fixed data ${word}` in `before-enter explain --shell=bash`.
 The program joins the pieces when it reads the rule,
 fills captures for each match and leaves the escaped reference for the shell.
 Using `${word}` for both the saved string and the capture would lose that distinction.
+
+## Held-command tests, 2026-12-27T04:54:34-05:00
+
+The [test report](../../package/before-enter/cli/doc/when-the-shell-tests-time-out-after-a-question.md)
+covers the adopted change and its regression tests.
+Only the test driver waits for a new prompt before checking the command's effects.

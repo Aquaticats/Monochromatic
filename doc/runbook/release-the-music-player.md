@@ -227,7 +227,7 @@ In its first run,
 played a clicked song after 9 ms instead of 19,
 and closed in 39 ms instead of 17,
 which the job refuses.
-**Written by Claude:**
+This is **written by Claude**:
 that stays as it is,
 because closing takes the window off the screen first and then saves.
 
@@ -235,9 +235,7 @@ Run the limits by hand from `package/music-player/desktop-app`:
 
 ```bash
 # package/music-player/desktop-app
-CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
-  SLINT_EMIT_DEBUG_INFO=1 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types \
-  cargo nextest run --profile limits --release --locked --no-capture
+env CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 SLINT_EMIT_DEBUG_INFO=1 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo nextest run --profile limits --release --locked --no-capture
 ```
 
 Or dispatch the workflow on a branch,
@@ -319,9 +317,8 @@ and fails loudly on:
 
     ```bash
     # The newest Alpine stable tag, then the digest of its multi-arch index.
-    skopeo list-tags docker://docker.io/library/alpine | rg --only-matching '"[0-9]+\.[0-9]+\.[0-9]+"' | tr --delete '"' \
-      | sort --version-sort | tail --lines=1
-    skopeo inspect --raw docker://docker.io/library/alpine:<version> | sha256sum
+    skopeo list-tags docker://docker.io/library/alpine | rg --only-matching '"[0-9]+\.[0-9]+\.[0-9]+"' | tr --delete '"' | sort --version-sort | tail --lines=1
+    skopeo inspect --raw 'docker://docker.io/library/alpine:<version>' | sha256sum
     ```
 
     The musl archives' `INSTALL.txt` and the release notes then promise the new release by themselves,
@@ -339,9 +336,7 @@ and fails loudly on:
     ```bash
     # Repository root
     git fetch origin main
-    tree=$(git merge-tree --write-tree origin/main HEAD)
-    git diff --stat HEAD "$tree" -- chromapm.lock.json package/music-player .github/workflows/music-player-release.yml
-    git diff --name-only --diff-filter=AR origin/main "$tree" | rg '[<>:"|?*]'
+    sh -c 'tree=$(git merge-tree --write-tree origin/main HEAD); git diff --stat HEAD "$tree" -- chromapm.lock.json package/music-player .github/workflows/music-player-release.yml; git diff --name-only --diff-filter=AR origin/main "$tree" | rg "[<>:\"|?*]"'
     gh run list --workflow music-player-release.yml
     ```
 
@@ -420,6 +415,17 @@ and fails loudly on:
       that would delete its library and settings.
       When `adb devices` does not list the phone,
       say so in the handover and install it when the phone is plugged in again.
+      Before the app is started,
+      bring the phone's media volume down with `cmd audio set-volume 3 0`,
+      and with `input keyevent 25` when that is not enough,
+      until both `cmd media_session volume --stream 3 --get` and `streamVolume` under `STREAM_MUSIC`
+      in `dumpsys audio` read 0,
+      and read both again right before it plays.
+      When they do not read 0,
+      or nothing can be read,
+      play nothing.
+      `cmd media_session volume --stream 3 --set 0` does nothing and
+      [says nothing](../troubleshooting/android-ignores-a-volume-command-from-adb-without-an-error.md).
     - The computer:
       the steps of `INSTALL.txt` in the `linux-x64.tar.gz`.
       Leave a running player alone and tell the owner to quit it and start it again:
@@ -532,9 +538,8 @@ Check the Alpine files of a dry run in a second new empty directory:
 
 ```bash
 # Extract the x64 Alpine archive, then print the program interpreter of its binary.
-tar --extract --gzip --file <download dir>/asset-linux-musl-x64/music-player-<version>-linux-musl-x64.tar.gz \
-  --directory <extract dir>
-readelf --program-headers <extract dir>/music-player-<version>-linux-musl-x64/bin/music-player
+tar --extract --gzip --file '<download dir>/asset-linux-musl-x64/music-player-<version>-linux-musl-x64.tar.gz' --directory '<extract dir>'
+readelf --program-headers '<extract dir>/music-player-<version>-linux-musl-x64/bin/music-player'
 ```
 
 The interpreter line must read `/lib/ld-musl-x86_64.so.1`,
@@ -1073,7 +1078,7 @@ Where it lives:
   so the backup and its identity are there too,
   behind Kopia's own password.
   Restore the keystore with
-  `SOPS_AGE_KEY_FILE=~/.config/monochromatic-dev/age.txt sops --decrypt --input-type json --output-type binary FILE`
+  `env SOPS_AGE_KEY_FILE="$HOME/.config/monochromatic-dev/age.txt" sops --decrypt --input-type json --output-type binary FILE`
   and write the output to the file name without the `.sops.json` suffix.
   Substitute the encrypted file path for `FILE`.
   The backup is only as safe as that age identity:
@@ -1094,11 +1099,9 @@ create a new key:
     never on the command line.
 
     ```bash
-    keytool -genkeypair -alias music-player-release -keyalg RSA -keysize 4096 -validity 36500 \
-      -dname 'CN=Music Player release, O=Monochromatic' -storetype PKCS12 -keystore <file> \
-      -storepass:file <password file> -keypass:file <password file>
+    keytool -genkeypair -alias music-player-release -keyalg RSA -keysize 4096 -validity 36500 -dname 'CN=Music Player release, O=Monochromatic' -storetype PKCS12 -keystore '<file>' -storepass:file '<password file>' -keypass:file '<password file>'
     ```
-2.  Set the four secrets with `gh secret set <name> --repo Aquaticats/Monochromatic < <file>`
+2.  Set the four secrets with `cat '<file>' | gh secret set '<name>' --repo Aquaticats/Monochromatic`
     (the keystore secret is the base64 of the file).
 3.  Replace `EXPECTED_ANDROID_CERT_SHA256` in the workflow with the new certificate fingerprint.
 4.  Back up the new keystore and passwords as "The Android signing key" describes.
@@ -1504,7 +1507,7 @@ The automatic insertion has yet to run on a new production version.
 ### Published Music Player 0.2.0 (2026-12-26T08:58:43-05:00)
 
 The [production workflow][platforms-0200] published [0.2.0][release-0200] from `f160018bb95`.
-**Written by Claude:**
+This is **written by Claude**:
 the coordinating Claude session started the run,
 checked the files and wrote this record.
 
@@ -1555,7 +1558,7 @@ The first alpha of the player,
 [0.2.1-alpha.1][release-021a1],
 came out by the push of its version (`a033c35d17d`,
 [run][platforms-021a1]).
-**Written by Claude:**
+This is **written by Claude**:
 the coordinating Claude session started it under the owner's standing permission for alphas,
 checked the files and wrote this record.
 
@@ -1591,7 +1594,7 @@ because the player's repository still serves 0.2.0.
 [0.2.1-alpha.2][release-021a2] came out by the merge of its version (`82226990491`,
 [run][platforms-021a2]),
 32 minutes after the push.
-**Written by Claude:**
+This is **written by Claude**:
 the coordinating Claude session started it under the owner's standing permission for alphas,
 checked the files and wrote this record.
 
@@ -1634,7 +1637,7 @@ its packaging and the release workflow are those of the first alpha.
 [0.2.1-alpha.3][release-021a3] came out by the merge of its version (`1be360180f6`,
 [run][platforms-021a3]),
 33 minutes after the push.
-**Written by Claude:**
+This is **written by Claude**:
 the coordinating Claude session started it under the owner's standing permission for alphas,
 checked the files and wrote this record.
 
@@ -1678,7 +1681,7 @@ its packaging and the release workflow are those of the first alpha.
 [0.2.1-alpha.4][release-021a4] came out by the merge of its version (`d0683413d8f`,
 [run][platforms-021a4]),
 36 minutes after the push.
-**Written by Claude:**
+This is **written by Claude**:
 the coordinating Claude session started it under the owner's standing permission for alphas,
 checked the files and wrote this record.
 
@@ -1719,13 +1722,87 @@ It is on the owner's computer since 2026-12-27T02:11-05:00
 ([D187](../../package/music-player/design/decisions.md)),
 installed by the coordinating Claude session over 0.2.1-alpha.3 by the steps of `INSTALL.txt` while the player ran:
 the installed program says its version and equals the published one byte for byte.
-The owner's phone was not plugged in and has not got it yet.
+It is on the owner's phone since 2026-12-27T04:06-05:00,
+installed over the version there by a script of the same session,
+which waited for the phone to be plugged in:
+the phone says 0.2.1-alpha.4 with the code 20104,
+the app came back with its song and place,
+played and paused,
+and the crash log has no line of it.
+That script played it loudly at night,
+because Android had ignored the command that sets the volume;
+step 9 of "Cut a release" says what is read back since then.
 
 The Flatpak file was not tried again:
 its packaging and the release workflow are those of the first alpha.
 
 [platforms-021a4]: https://github.com/Aquaticats/Monochromatic/actions/runs/52069580652
 [release-021a4]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.4
+
+### Published Music Player 0.2.1-alpha.5 (2026-12-27T09:26:41-05:00)
+
+[0.2.1-alpha.5][release-021a5] came out of `6f1ffbdd69c` ([run][platforms-021a5]),
+33 minutes after its dispatch.
+This is **written by Claude**:
+the coordinating Claude session started it under the owner's standing permission for alphas,
+checked the files and wrote this record.
+
+The merge of the version (`a713cd033ab`) had started a [first run][stopped-021a5] at 08:30.
+The session stopped it during its first job:
+a late report from the emulator said that the arrow keys could not leave 0% of the new volume slider on Android,
+and by then the same held for 100%.
+An unchanged version starts no run by itself,
+so the mended one was dispatched once from `main`.
+
+It brings WebM and Matroska files in both apps and the installed FFmpeg for files Symphonia refuses
+([D190](../../package/music-player/design/decisions.md)),
+the song after a hard stop ([D192](../../package/music-player/design/decisions.md)),
+how films are offered and told ([D193](../../package/music-player/design/decisions.md))
+and the volume slider in Settings ([D194](../../package/music-player/design/decisions.md)).
+
+Before the merge these passed:
+
+- a dry run of the whole release with every platform
+  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52103159657));
+- the tests on Windows and the Mac
+  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52103162550));
+- the whole Linux check and the whole Android check on rented machines;
+  after the last whole Android check only the keys of the slider and two comments changed,
+  and the slider's own tests,
+  Android lint and the style check ran again on that state;
+- the checks of `package/music-player/desktop-e2e` on the running desktop app.
+
+Both apps were used by hand while they were built,
+the Android app on an emulator:
+[WebM and FFmpeg on the desktop](../audit/music-player-webm-and-ffmpeg-on-the-desktop-used-like-a-person.md),
+[WebM on Android](../audit/music-player-webm-on-the-android-emulator-used-like-a-person.md)
+and [the sound of the desktop slider](../audit/music-player-the-sound-of-the-desktop-volume-slider.md).
+The steps a screen reader makes on the Android slider were not tried there,
+only in the unit tests.
+
+The files were checked by hand:
+
+- all 17 carry an attestation,
+  and the 16 that `SHA256SUMS` lists match it;
+- the Linux x64 program says `music-player 0.2.1-alpha.5`;
+- the Android file has the certificate of 0.2.1-alpha.4 and the code 20105;
+- the page is marked as a pre-release and shows the changelog,
+  and the READMEs and the changelog answer at the tag.
+
+It is on the owner's computer since 2026-12-27T09:27-05:00
+([D187](../../package/music-player/design/decisions.md)),
+installed by the coordinating Claude session over 0.2.1-alpha.4 by the steps of `INSTALL.txt` while the player ran:
+the installed program says its version and equals the published one byte for byte.
+The owner's phone was not plugged in;
+a script of the same session waits for it.
+
+The Flatpak file was not tried by hand;
+its job ran the desktop tests on the Flatpak runtime,
+installed the file and opened its window.
+
+[platforms-021a5]: https://github.com/Aquaticats/Monochromatic/actions/runs/52118643123
+[release-021a5]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.5
+[stopped-021a5]: https://github.com/Aquaticats/Monochromatic/actions/runs/52115884270
 
 ## Limits of platform testing
 

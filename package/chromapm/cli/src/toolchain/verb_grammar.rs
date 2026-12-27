@@ -68,6 +68,8 @@ pub fn build_command() -> Command {
         .subcommand(outdated_command())
         .subcommand(list_command())
         .subcommand(bin_command())
+        .subcommand(init_command())
+        .subcommand(doctor_command())
         .subcommand(allow_command())
         .subcommand(forbid_command())
         .subcommand(setup_command())
@@ -217,6 +219,66 @@ fn bin_command() -> Command {
 }
 
 /// What:
+/// The `init` verb:
+/// shows the shells to tick,
+/// puts the hook into every shell without a question,
+/// takes every line out,
+/// or prints the hook text for one shell.
+/// Why:
+/// A start file loads the line that runs this verb,
+/// a person ticks the shells once,
+/// and an agent or installation uses `--every-shell`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function initCommand(): Command {
+///   return new Command('init').about('...')
+///     .argument('[shell]', (arg) => arg.choices(['bash', 'fish', 'pwsh', 'zsh']))
+///     .option('--every-shell').option('--no-shell')
+/// }
+/// ```
+fn init_command() -> Command {
+    return Command::new("init")
+        .about("Put chromapm's hook into the start files of the shells, or print it for one shell")
+        .arg(
+            Arg::new("shell")
+                .value_parser(["bash", "fish", "pwsh", "zsh"])
+                .help("Print the hook for this shell instead: bash, fish, pwsh or zsh"),
+        )
+        .arg(
+            Arg::new("every-shell")
+                .long("every-shell")
+                .action(ArgAction::SetTrue)
+                .conflicts_with_all(["shell", "no-shell"])
+                .help("Give every shell the line, without a question"),
+        )
+        .arg(
+            Arg::new("no-shell")
+                .long("no-shell")
+                .action(ArgAction::SetTrue)
+                .conflicts_with_all(["shell", "every-shell"])
+                .help("Take every line out"),
+        );
+}
+
+/// What:
+/// The `doctor` verb:
+/// names a shell whose start file has no line of `chromapm`,
+/// and a line that still loads an old `.cache/path.bash` or `.cache/path.fish` file.
+/// Why:
+/// The hook is what puts a checkout's folders on `PATH` after `cd`,
+/// so those old files are no longer needed,
+/// and a shell without the line gets no folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function doctorCommand(): Command { return new Command('doctor').about('...') }
+/// ```
+fn doctor_command() -> Command {
+    return Command::new("doctor")
+        .about("Report a shell whose start file lacks chromapm's line and a start-file line that loads an old .cache/path file");
+}
+
 /// What:
 /// The `allow` verb:
 /// shows a checkout's folders and asks before recording that this computer allows the list,

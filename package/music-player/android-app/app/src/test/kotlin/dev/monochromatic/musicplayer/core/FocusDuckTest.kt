@@ -24,6 +24,15 @@ class FocusDuckTest {
         assertEquals(1.0f, gainWhileDucked(ducked = false), 0.0f)
     }
 
+    /** The app volume and a duck multiply, and ending the duck returns to the app volume rather than 100%. */
+    @Test
+    fun theAppVolumeAndDuckMultiplyAndDuckEndReturnsToTheAppVolume() {
+        /** A quiet app-volume factor, standing for forty percent through the shared Rust rule. */
+        val appVolumeGain: Float = 0.064f
+        assertEquals(0.0128f, gainWhileDucked(ducked = true, appVolumeGain = appVolumeGain), 1e-6f)
+        assertEquals(appVolumeGain, gainWhileDucked(ducked = false, appVolumeGain = appVolumeGain), 0.0f)
+    }
+
     /** The factor is the framework's duck level, so a change to it fails here and is noticed. */
     @Test
     fun theFactorIsTheFrameworkDuckLevel() {

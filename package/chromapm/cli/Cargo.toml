@@ -1,11 +1,16 @@
 [package]
 name = "monochromatic-chromapm"
-version = "0.3.0-alpha.16"
+version = "0.3.0-alpha.17"
 categories = ["command-line-utilities", "development-tools"]
 edition = "2024"
 homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/chromapm/cli"
 include = [
   "src/**/*.rs",
+  # The shell hook texts `src/toolchain/the_shell_hooks_of_a_checkouts_folder_list.rs` loads with `include_str!`.
+  "src/**/*.bash",
+  "src/**/*.fish",
+  "src/**/*.ps1",
+  "src/**/*.zsh",
   # The rustup target-tuple parts the library reads: `src/toolchain/manager_installs/what_a_rustup_name_names.rs`
   # `include_str!`s it at compile time, so the published crate cannot build without it (`cargo package` verifies by
   # compiling the unpacked tarball, which fails with `couldn't read ...rustup_target_tuple_parts.txt` without this
@@ -84,6 +89,9 @@ hyper-util = { workspace = true, features = ["client-legacy", "http1", "tokio"] 
 # Reads `chromapm.plan.jsonc`: comments and trailing commas are data to this parser, not errors.
 monochromatic-jsonc-edit = { version = "=0.2.1", path = "../../jsonc-edit/core-rust" }
 
+# Puts this tool's hook into the start file of every shell, and takes it out.
+monochromatic-putting-a-hook-into-every-shell = { path = "../../putting-a-hook-into-every-shell/core-rust", version = "=0.1.0-alpha.1" }
+
 # Match literal tool and file names with only * as a wildcard.
 regex = { workspace = true }
 # Launchers borrow the version fields instead of allocating every value of an install plan.
@@ -106,7 +114,7 @@ tower-service = { workspace = true }
 
 [dev-dependencies]
 # Only tests of the notice writer use the pipe API.
-rustix = { workspace = true, features = ["pipe"] }
+rustix = { workspace = true, features = ["pipe", "pty", "system", "termios"] }
 # Disposable directories for the PATH, registry and install-record fixtures.
 tempfile = { workspace = true }
 # The one place a test starts this test binary again on a named test, waits for it with a deadline and checks it ran.

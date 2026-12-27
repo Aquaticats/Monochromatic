@@ -39,12 +39,22 @@ const mainHead = 'c'.repeat(40);
 const releaseRef = 'refs/heads/release/crate-a-0.1.1';
 
 /**
- The paths of the fixture crate that a bump writes.
+ The crate directory of the fixture whose bump writes its files.
  */
 const entry = {
   crateDirectory: 'package/a',
-  pinFiles: ['package/pin/Cargo.toml'],
-  lockDirectories: ['package/a.fuzz'],
+};
+
+/**
+ The repository snapshot whose pin files and lock directories the fixture bump writes.
+ */
+const repositoryFiles = {
+  filesOf: function filesOf() {
+    return {
+      pinFiles: ['package/pin/Cargo.toml'],
+      lockDirectories: ['package/a.fuzz'],
+    };
+  },
 };
 
 /**
@@ -120,6 +130,7 @@ async function guard(over: Run = {}): Promise<{
       rehearsal: over.rehearsal ?? false,
       crate: over.crate ?? 'crate-a',
       entry,
+      repositoryFiles,
       readVersion: async () => over.version ?? '0.1.1',
       defaultBranch: 'main',
     },

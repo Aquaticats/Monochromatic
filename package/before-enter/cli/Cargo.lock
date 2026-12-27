@@ -352,11 +352,12 @@ dependencies = [
 
 [[package]]
 name = "monochromatic-before-enter"
-version = "0.1.0-alpha.13"
+version = "0.1.0-alpha.14"
 dependencies = [
  "clap",
  "monochromatic-desktop-notification",
  "monochromatic-jsonc-edit",
+ "monochromatic-putting-a-hook-into-every-shell",
  "monochromatic-rewrite-template",
  "monochromatic-speed-comparison-in-turns",
  "portable-pty",
@@ -391,6 +392,14 @@ name = "monochromatic-jsonc-edit"
 version = "0.2.1"
 dependencies = [
  "serde",
+]
+
+[[package]]
+name = "monochromatic-putting-a-hook-into-every-shell"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "rustix",
+ "zeroize",
 ]
 
 [[package]]
@@ -1178,6 +1187,12 @@ checksum = "2da34e7164b75d803c3197b86e6cf61b874106fbd472c5082575a8bc5fbd0907"
 dependencies = [
  "serde",
 ]
+
+[[package]]
+name = "zeroize"
+version = "1.9.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
 
 [[package]]
 name = "zocket"

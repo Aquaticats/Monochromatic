@@ -112,6 +112,26 @@ The message and its cause omit the file contents and native parser error;
 the cause retains only the parser error class name,
 because a pre-migration Pi config can contain plaintext keys.
 
+## Credential migration
+
+`pants --no-pantsd export-codegen //:secrets.migrate` runs the one-time move of old provider keys into the encrypted store.
+It reads the old Pi config and legacy file,
+writes and verifies the store values,
+then clears the old key assignments from every existing shell start file in that shell's own syntax:
+`~/.bashrc`,
+`~/.zshrc` (under `ZDOTDIR` when set),
+fish's `config.fish` and every `conf.d/*.fish` under `XDG_CONFIG_HOME` or `~/.config`,
+and PowerShell 7's `profile.ps1` and `Microsoft.PowerShell_profile.ps1` there.
+Each of those files gets a line pinning `ENV_LOCAL_JSON_PATH` to the store path,
+and every file the migration changes is named in its output.
+Files it does not change are not rewritten or named.
+Every existing source file is copied first into `~/temp/agent/env-local-json-migration-<timestamp>` with its original mode,
+and a failure restores them.
+
+The tests use a disposable home per run and start real bash,
+zsh,
+fish and pwsh to check that each shell loads the pinned path and no old key.
+
 ## Tests
 
 - Moved suites cover clients,

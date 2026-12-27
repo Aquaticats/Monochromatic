@@ -4,9 +4,10 @@ name: music-player-release
 # with musl, and a Flatpak) and the Android app, all in one GitHub pre-release. Decision and rationale:
 # doc/decision/music-player-releases.md. How to cut a release: doc/runbook/release-the-music-player.md.
 #
-# - Tests: the release runs itself the Rust tests of the crates the player is built from, in the `tests` job, and the host
-#   checks of the Android app, in the `android-checks` job, both beside the desktop builds. The Android build waits for
-#   both, so no APK is signed with the release key before they passed, and nothing is attested, tagged or published
+# - Tests: the release runs itself the Rust tests of the crates the player is built from, in the `tests` job on x86_64
+#   (ubuntu-latest, Ubuntu 26.04) and ARM64 (ubuntu-26.04-arm) Linux, and the host checks of the Android app, in the
+#   `android-checks` job, both beside the desktop builds. A red leg of either blocks publication. The Android build
+#   waits for both, so no APK is signed with the release key before they passed, and nothing is attested, tagged or published
 #   before. No job waits for another run (owner, 2026-12-26: "Change both" and "No stop there";
 #   doc/decision/a-product-release-runs-its-own-tests.md). An alpha leaves both jobs out (D185).
 # - Trigger: a push to main that changes the product version in
@@ -196,11 +197,21 @@ jobs:
   # signed with the release key. It starts no other run and waits for none. A dry run does the same, so it shows what a
   # real release would do (doc/decision/a-product-release-runs-its-own-tests.md).
   tests:
+    name: tests (${{ matrix.arch }})
     needs: detect
     if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true' }}
-    runs-on: ubuntu-latest
+    # One leg per architecture the release ships. The x64 leg runs on ubuntu-latest, which is Ubuntu 26.04 today. The
+    # arm64 leg runs on ubuntu-26.04-arm: Ubuntu 24.04 has no KDE Frameworks 6, which the desktop notification tests
+    # call (doc/decision/a-product-release-runs-its-own-tests.md).
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - arch: x64
+        - arch: arm64
+    runs-on: ${{ (matrix.arch == 'arm64') && 'ubuntu-26.04-arm' || 'ubuntu-latest' }}
     # The push checks' rust-tests job has 90 minutes: a leg stops starting crates after 50, and a crate's task may hang
-    # to its own limit. The measured release Rust tests took 19 minutes (run 51766589841, 2026-12-25).
+    # to its own limit. The measured release Rust tests took 19 minutes on x64 (run 51766589841, 2026-12-25).
     timeout-minutes: 90
     permissions:
       contents: read

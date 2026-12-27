@@ -214,7 +214,24 @@ The initial install provides Node,
 `file-enforcer`,
 Pants and the managed `chromapm` executable.
 Its checkout link lives in `.cache/chromapm-bin`.
-Put that folder on `PATH` for the checkout's tools.
+
+Let `chromapm` put the checkout's folders on `PATH` whenever you `cd` into it.
+The first command writes one line into the start file of each of your shells
+(fish,
+bash,
+zsh and PowerShell 7),
+and the second one says that this checkout may do it:
+
+```sh
+./.cache/chromapm-bin/chromapm init --every-shell
+./.cache/chromapm-bin/chromapm allow
+```
+
+Then open a new terminal in the checkout.
+Its tools are commands there,
+and they are gone when you leave the folder.
+[How the list of folders works](package/chromapm/cli/README.md#folders-a-checkout-adds-to-path).
+
 In an existing checkout,
 run the following command to install the locked versions.
 
@@ -232,7 +249,6 @@ because the build starts package tools from `node_modules/.bin`:
 
 ```sh
 pants --no-pantsd export-codegen //:prepare.pnpm
-export PATH="$PWD/node_modules/.bin:$PWD/.cache/chromapm-bin:$PATH"
 pants --no-pantsd run //:prepareAndBuild
 ```
 

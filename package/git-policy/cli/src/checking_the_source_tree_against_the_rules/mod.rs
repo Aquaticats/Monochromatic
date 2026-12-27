@@ -113,6 +113,12 @@ mod no_self_invocation_tests;
 #[path = "no_test_changes_the_process_directory_tests.rs"]
 mod no_test_changes_the_process_directory_tests;
 
+/// The ban on a test-only source starting the ZFS root handler without the helper that confines it to the `zed`
+/// AppArmor profile.
+#[cfg(test)]
+#[path = "no_test_starts_the_handler_unconfined_tests.rs"]
+mod no_test_starts_the_handler_unconfined_tests;
+
 /// The ban on a control reading a starter's marker to decide whether its body runs here:
 /// a control hands the starter its body,
 /// which runs in a child of the test binary.
