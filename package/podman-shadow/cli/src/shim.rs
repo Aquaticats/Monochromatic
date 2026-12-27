@@ -55,6 +55,11 @@ use crate::guard::{
     is_meant_for,
     parse_guard,
 };
+/// Import the folder visibility check.
+use crate::invisible_folder::{
+    InvisibleFolderCheck,
+    is_invisible,
+};
 /// Import the proxy decision and its reader.
 use crate::local_proxy::{
     proxy_insertion_index,
@@ -69,6 +74,7 @@ use crate::lost_conmon_pid::{
 };
 /// Import command reading.
 use crate::podman_words::{
+    CommandKind,
     ScannedCommand,
     read_command,
 };
@@ -118,6 +124,22 @@ fn refuse(
     print_notices(notices);
     eprintln!("{OWN_NAME}: {message}");
     return REFUSED_EXIT_CODE;
+}
+
+/// Whether the words after a command ask for help before a literal `--`.
+fn asks_for_help(
+    words: &[&str],
+    start: usize,
+) -> bool {
+    for word in words.iter().skip(start) {
+        if *word == "--" {
+            break;
+        }
+        if *word == "--help" || *word == "-h" {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -188,6 +210,37 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         }
         Ok(_) => {}
         Err(why) => notices.push(format!("could not check the conmon pid files: {why}")),
+    }
+    if let Some(found) = &scanned
+        && matches!(
+            found.kind,
+            CommandKind::Build | CommandKind::Run | CommandKind::Create
+        )
+        && !text_refs
+            .as_ref()
+            .is_some_and(|words| return asks_for_help(words, found.options_start))
+    {
+        let current: PathBuf = match env::current_dir() {
+            Ok(folder) => folder,
+            Err(_) => PathBuf::from("/"),
+        };
+        let invisible_check: InvisibleFolderCheck = InvisibleFolderCheck {
+            proc_root: PathBuf::from("/proc"),
+            runtime_dir: runtime.clone(),
+        };
+        match is_invisible(&invisible_check, &current) {
+            Ok(true) => {
+                let message: String = format!(
+                    "refused `{SHADOWED_NAME}` because folder {} is not visible to Podman's pause process (it was mounted after that process started); run the command from the main checkout, on a machine at Beam, or ask a person to run `podman system migrate` when no container runs",
+                    current.display()
+                );
+                return refuse(&notices, &message);
+            }
+            Ok(false) => {}
+            Err(why) => notices.push(format!(
+                "could not check whether Podman sees the current folder: {why}"
+            )),
+        }
     }
     if let (Some(found), Some(words)) = (&scanned, &text_refs) {
         match refusal_for_system_command(words, found, &real, agent_is_running()) {
