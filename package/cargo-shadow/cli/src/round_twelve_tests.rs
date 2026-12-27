@@ -185,6 +185,10 @@ fn a_wait_that_fails_is_not_a_reap() {
         discovery_bound: bound,
         ..RouteSettings::default()
     };
+    // The control beside the fault arm: the same discovery on the same bound with nothing armed, so the ratio compares two waits on one clock.
+    let control_started = std::time::Instant::now();
+    let _control = detect_route(&settings).expect_err("a silent manager is a missing capability");
+    let control: Duration = control_started.elapsed();
     arm(Point::ReapError);
     let started = std::time::Instant::now();
 
@@ -205,8 +209,8 @@ fn a_wait_that_fails_is_not_a_reap() {
         "the discovery returned after {elapsed:?}, before its deadline of {bound:?}"
     );
     assert!(
-        elapsed < bound + Duration::from_millis(700),
-        "the discovery returned after {elapsed:?}: a fresh budget was spent after a failed wait, past its deadline of {bound:?}"
+        elapsed < control + control / 2,
+        "the discovery with the fault returned after {elapsed:?}, beside a control run of {control:?} on the same bound of {bound:?}: a fresh budget was spent after a failed wait"
     );
 }
 
