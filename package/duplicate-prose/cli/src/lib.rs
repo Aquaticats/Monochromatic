@@ -96,6 +96,18 @@ mod listing;
 /// Why:
 ///     Both the listing and the speed tests extract passages from source text.
 mod passages;
+/// Declare the module that cuts one Markdown document into places.
+/// What:
+///     `pub mod places;` links `src/places.rs` into this crate and exports its places interface.
+/// Why:
+///     Step 1 of the method for places needs places from one document,
+///     and no caller in the binary uses it yet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './places.ts';
+/// ```
+pub mod places;
 /// Declare the module that runs the report command.
 /// What:
 ///     `mod report;` links `src/report.rs` as a private module.
@@ -451,6 +463,20 @@ mod embeddings_speed_tests;
 #[cfg(all(test, unix))]
 #[path = "passages_speed_tests.rs"]
 mod passages_speed_tests;
+/// Declare the speed test of place extraction.
+/// What:
+///     `mod places_speed_tests;` compiles `src/places_speed_tests.rs` only in tests on Unix,
+///     where the helper's processor clock exists.
+/// Why:
+///     Every crate this repository builds has an automatic test of how fast its work is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // places-speed.unit.test.ts
+/// ```
+#[cfg(all(test, unix))]
+#[path = "places_speed_tests.rs"]
+mod places_speed_tests;
 /// Declare the speed test of grouping rerank directions into requests.
 /// What:
 ///     `mod scoring_speed_tests;` compiles `src/scoring_speed_tests.rs` only in tests on Unix,
