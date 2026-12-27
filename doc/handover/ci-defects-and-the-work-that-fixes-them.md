@@ -48,11 +48,6 @@ measurements and `state-so-far.md` lie in `${HOME}/temp/agent/<name>-scratch/kee
 and its run in `${HOME}/temp/agent/pi-runs/<name>-1/`.
 An agent that a restart cut off goes on from the session file its run folder names.
 
-- `feat/push-checks-the-windows-tests-of-more-crates-run-on-a-push`:
-  the Windows tests of three crates on a push,
-  all green on Windows (388 of `forbidden-strings/cli` in run 52151572629);
-  under check in run 52155638981,
-  then to be landed.
 - `feat/package-test-kinds-a-rust-test-declares-the-files-it-reads-elsewhere`
   (`ci-rust-foreign-reads`):
   Rust tests that read a file no `BUILD` declares.
@@ -129,16 +124,13 @@ Being worked on:
 - `main` passed every push check last at 04:27 on 2026-12-27 (run 52086901771).
   Run 52116756598 (13:37 UTC) took 17.5 minutes,
   run 52107348207 before it 57.
-  Red in run 52148198020 (17:53 UTC of that day):
-  `automatic_cleaning_in_a_real_manager` of `podman-shadow`,
-  mended on `main` since 2026-12-27T13:09-05:00
-  (green on Namespace in run 52148217996 and on a machine of GitHub in run 52150487854);
-  `a_leaving_volume_lets_a_half_read_next_go_and_closes_its_file` of the Android music player,
-  a defect of the player that its session mends
-  (`fix/music-player-a-song-let-go-is-not-read-on`);
-  and the owner's new lint rule on the website's pages.
-  The lock check of the Git wrapper no longer calls a lock stale when a package was never downloaded on that machine,
-  since 2026-12-27T13:18-05:00.
+  Runs 52150176323 and 52151552571 (18:09 and 18:20 UTC of that day) were red only for the owner's new lint rule
+  on the website's pages.
+  Run 52153080935 after them was red for three more things,
+  all mended on `main` by 2026-12-27T14:14-05:00:
+  a command chain in the player's Mac step,
+  a package that did not declare the recorder,
+  and two tests of `secret-store/cli` that need user namespaces.
 - The Rust tests and Clippy take two Namespace machines above ten expected minutes since 2026-12-27T08:26-05:00.
   What is open:
   the time of the first long run of `main` against the 813 and 408 seconds measured in run 52087038391.
