@@ -12,8 +12,14 @@ It waits for a new prompt marker in Bash or zsh,
 or for the end of command execution in fish,
 then checks the file.
 A command which finishes without creating the file gets a different failure from a missing prompt.
-The five-second limit covers the delayed replies in the controlled replay.
-A longer stall can still time out.
+The five-second limit covered the delayed replies in the controlled replay,
+and a longer stall still timed out:
+on 2026-12-27 at 07:42 five tests ended there with everything in order,
+while the programs of that computer waited for the disk almost half of the time.
+The limit is a minute now,
+in `SHELL_RESPONSE_LIMIT` of [the test driver](../tests/common/hooks.rs).
+A test goes on as soon as its answer is there,
+so only one whose answer never comes takes that long.
 
 [Sessions observing a reply](../tests/common/foreground.rs#L64) mark a test copy of the generated hook
 after it saves the checker’s result and exit status.

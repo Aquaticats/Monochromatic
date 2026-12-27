@@ -59,6 +59,7 @@ import {
   missingValue,
 } from '../src/lookup.ts';
 import { verifyReleaseRunFromEnvironment } from '../src/release-run-guard-step.ts';
+import { readRepositoryReleaseFiles } from '../src/repository-release-files.ts';
 import {
   planPublish,
   type PublishPlan,
@@ -236,10 +237,15 @@ async function execute(): Promise<number> {
     beforeSha: environment(beforeShaVariable),
     selectedCrate: environment(inputCrateVariable),
   };
+  /**
+   The repository snapshot the guard and the plan both ask.
+   */
+  const repositoryFiles = await readRepositoryReleaseFiles({ root });
   await verifyReleaseRunFromEnvironment({
     root,
     registry: registry.value,
     crate: inputs.selectedCrate,
+    repositoryFiles,
   });
   /**
    The readers and the index query the decision uses.
@@ -278,6 +284,7 @@ async function execute(): Promise<number> {
       registry: registry.value,
       detection,
       dryRun,
+      repositoryFiles,
       tagExists: function tagExists(tag) {
         return releaseTagExists({
           root,

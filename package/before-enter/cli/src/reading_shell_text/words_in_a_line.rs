@@ -14,11 +14,13 @@
 /// What:
 /// Which shell a line belongs to:
 /// bash,
-/// zsh or fish.
+/// zsh,
+/// fish or pwsh.
 /// Why:
 /// In fish,
 /// text between `{` and `}` is one word even with spaces in it,
 /// and in bash and zsh it is not.
+/// PowerShell has quotes and escapes of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -132,6 +134,9 @@ fn after_one_piece(
     bytes: &[u8],
     index: usize,
 ) -> usize {
+    if shell == Shell::Pwsh {
+        return after_one_pwsh_piece(bytes, index);
+    }
     let byte: u8 = bytes[index];
     // What:
     // `get` asks for a byte that may not be there,
@@ -238,6 +243,89 @@ fn after_brackets(
         index += 1;
     }
     return index;
+}
+
+/// What:
+/// Gives the position after one piece of a PowerShell word.
+/// Why:
+/// PowerShell escapes with a backtick,
+/// doubles a quote inside quotes,
+/// and may hold expressions whose blanks are not separators.
+fn after_one_pwsh_piece(
+    bytes: &[u8],
+    index: usize,
+) -> usize {
+    let byte: u8 = bytes[index];
+    if byte == b'`' {
+        return (index + 2).min(bytes.len());
+    }
+    if byte == b'\'' {
+        let mut place: usize = index + 1;
+        while place < bytes.len() {
+            if bytes[place] != b'\'' {
+                place += 1;
+                continue;
+            }
+            if bytes.get(place + 1) == Some(&b'\'') {
+                place += 2;
+                continue;
+            }
+            return place + 1;
+        }
+        return bytes.len();
+    }
+    if byte == b'"' {
+        return after_pwsh_double_quotes(bytes, index + 1);
+    }
+    let starts_expression: bool = matches!(byte, b'$' | b'@')
+        && matches!(bytes.get(index + 1), Some(b'(') | Some(b'{'))
+        || byte == b'(';
+    if byte == b'$' && bytes.get(index + 1) == Some(&b'{') {
+        return after_brackets(bytes, index + 2, b'{', b'}');
+    }
+    if starts_expression {
+        let open: u8 = if byte == b'$' || byte == b'@' {
+            bytes[index + 1]
+        } else {
+            b'('
+        };
+        let close: u8 = if open == b'{' { b'}' } else { b')' };
+        return after_brackets(bytes, index + 2, open, close);
+    }
+    if byte == b'{' {
+        return after_brackets(bytes, index + 1, b'{', b'}');
+    }
+    if byte == b'[' {
+        return after_brackets(bytes, index + 1, b'[', b']');
+    }
+    return index + 1;
+}
+
+/// What:
+/// Gives the position after the closing double quote of PowerShell.
+/// Why:
+/// A backtick protects the byte behind it,
+/// and `$(...)` inside the quotes is stepped over as a piece.
+fn after_pwsh_double_quotes(
+    bytes: &[u8],
+    first_inside: usize,
+) -> usize {
+    let mut place: usize = first_inside;
+    while place < bytes.len() {
+        if bytes[place] == b'`' {
+            place += 2;
+            continue;
+        }
+        if bytes[place] == b'$' && bytes.get(place + 1) == Some(&b'(') {
+            place = after_brackets(bytes, place + 2, b'(', b')');
+            continue;
+        }
+        if bytes[place] == b'"' {
+            return place + 1;
+        }
+        place += 1;
+    }
+    return bytes.len();
 }
 
 /// What:
