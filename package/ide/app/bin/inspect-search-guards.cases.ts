@@ -211,6 +211,7 @@ export const cases: Guard[] = [
     file: 'src/native/navigation/open.rs',
     before: 'if !window.get_search_open() {',
     after: 'if true {',
+    occurrence: 0,
     native: true,
     test: 'pending_file_open_does_not_steal_search_input_focus',
     failure: 'same-file request stole query focus'

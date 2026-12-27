@@ -6,13 +6,15 @@
  */
 
 import {
+  readFile,
   rm,
-  stat,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import { IMAGES_DIR, } from '../../config.ts';
-import { downloadIfMissing, } from '../../image.ts';
+import { renewImageIfChanged, } from '../../image.ts';
+import { pathExists, } from '../../path-exists.ts';
 import { qemuImg, } from '../../qemu-img.ts';
 import { IMAGES, } from '../../registry.ts';
 import { fileDigest, } from '../../verify-image-download.ts';
@@ -30,6 +32,39 @@ const UBUNTU_CLOUD_IMAGE_FILE_NAME = 'noble-server-cloudimg-amd64.img';
  Local file name of the converted dynamic VHDX kept in mvm's image cache.
  */
 const LOCAL_VHDX_FILE_NAME = 'hyper-v-ubuntu-24.04-amd64.vhdx';
+
+/**
+ Suffix of the file naming the cloud image digest a local VHDX was converted from.
+ */
+const LOCAL_VHDX_SOURCE_SUFFIX = '.source';
+
+/**
+ @param cloudImage - address of the cloud image
+
+ @returns current digest Canonical publishes for the image
+
+ @example
+ ```ts
+ await currentUbuntuCloudDigest({ cloudImage });
+ ```
+ */
+export async function currentUbuntuCloudDigest({ cloudImage, }: { readonly cloudImage: string; },): Promise<string> {
+  /**
+   Ubuntu image specification from the registry.
+   */
+  const baseSpec = IMAGES.ubuntu;
+  if ((baseSpec === undefined) || (baseSpec.osFamily !== 'linux'))
+    throw new Error('the image registry has no Ubuntu Linux image entry',);
+  /**
+   Renewal answer naming the publisher's current digest.
+   */
+  const renewal = await renewImageIfChanged({
+    ...baseSpec,
+    url: cloudImage,
+  },);
+  return renewal.digest
+    .hex;
+}
 
 /**
  Block size of the dynamic VHDX conversion, the one the trial converted with
@@ -91,20 +126,25 @@ export function cloudImageUrl(): string {
 export async function convertedBaseHere({ cloudImage, }: { readonly cloudImage: string; },): Promise<{
   readonly localPath: string;
   readonly sha256: string;
+  readonly sourceDigest: string;
 }> {
   /**
-   Checked cloud image in mvm's image cache.
+   Ubuntu image spec naming the publisher's current bytes at this address.
    */
-  const source = await downloadIfMissing({
-    destPath: join(
-      IMAGES_DIR,
-      UBUNTU_CLOUD_IMAGE_FILE_NAME,
-    ),
-    integrity: 'ubuntu-sha256sums',
-    refresh: false,
-    tag: 'hyperVBaseOf',
+  const baseSpec = IMAGES.ubuntu;
+  if ((baseSpec === undefined) || (baseSpec.osFamily !== 'linux'))
+    throw new Error('the image registry has no Ubuntu Linux image entry',);
+  /**
+   Ubuntu image specification naming this cloud image address.
+   */
+  const spec = {
+    ...baseSpec,
     url: cloudImage,
-  },);
+  };
+  /**
+   Publisher check and cached cloud image bytes.
+   */
+  const renewal = await renewImageIfChanged(spec,);
   /**
    Converted dynamic VHDX in mvm's image cache.
    */
@@ -112,69 +152,118 @@ export async function convertedBaseHere({ cloudImage, }: { readonly cloudImage: 
     IMAGES_DIR,
     LOCAL_VHDX_FILE_NAME,
   );
-  await writeCacheFileIntoPlace({
-    destPath: localPath,
-    write: async function convert(temporaryPath,) {
-      /**
-       Raw intermediate of the conversion, beside the temporary VHDX.
-       */
-      const rawPath = `${temporaryPath}.raw`;
+  /**
+   Whether a converted file already stands beside the cloud image.
+   */
+  const localStands = await pathExists(localPath,);
+  /**
+   Cloud image digest the converted file was made from, empty when absent.
+   */
+  const convertedFrom = localStands
+    ? await (async function sourceText(): Promise<string> {
       try {
-        await qemuImg({
-          args: [
-            'convert',
-            '-f',
-            'qcow2',
-            '-O',
-            'raw',
-            '-S',
-            RAW_CONVERT_SPARSE_STEP,
-            source,
-            rawPath,
-          ],
-        },);
+        return await readFile(
+          `${localPath}${LOCAL_VHDX_SOURCE_SUFFIX}`,
+          'utf8',
+        );
       }
       catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
+        return '';
+      }
+    })()
+    : '';
+  /**
+   Whether the local conversion came from the publisher's current image.
+   */
+  /**
+   Digest the publisher offers now.
+   */
+  const { hex: currentHex, } = renewal.digest;
+  /**
+   Whether the local conversion came from the publisher's current image.
+   */
+  const sameSource = convertedFrom.trim() === currentHex;
+  /**
+   Whether the local VHDX must be converted again.
+   */
+  const needsConvert = renewal.downloaded
+    || (!localStands)
+    || (!sameSource);
+  if (needsConvert) {
+    await writeCacheFileIntoPlace({
+      destPath: localPath,
+      write: async function convert(temporaryPath,) {
+        /**
+         Raw intermediate of the conversion, beside the temporary VHDX.
+         */
+        const rawPath = `${temporaryPath}.raw`;
+        try {
+          await qemuImg({
+            args: [
+              'convert',
+              '-f',
+              'qcow2',
+              '-O',
+              'raw',
+              '-S',
+              RAW_CONVERT_SPARSE_STEP,
+              renewal.path,
+              rawPath,
+            ],
+          },);
+        }
+        catch (error: unknown) {
+          await rm(
+            rawPath,
+            { force: true, },
+          );
+          throw error;
+        }
+        try {
+          await qemuImg({
+            args: [
+              'convert',
+              '-f',
+              'raw',
+              '-O',
+              'vhdx',
+              '-o',
+              `subformat=dynamic,block_size=${VHDX_BLOCK_SIZE}`,
+              rawPath,
+              temporaryPath,
+            ],
+          },);
+        }
+        catch (error: unknown) {
+          await rm(
+            rawPath,
+            { force: true, },
+          );
+          throw error;
+        }
         await rm(
           rawPath,
           { force: true, },
         );
-        throw error;
-      }
-      try {
-        await qemuImg({
-          args: [
-            'convert',
-            '-f',
-            'raw',
-            '-O',
-            'vhdx',
-            '-o',
-            `subformat=dynamic,block_size=${VHDX_BLOCK_SIZE}`,
-            rawPath,
-            temporaryPath,
-          ],
-        },);
-      }
-      catch (error: unknown) {
-        await rm(
-          rawPath,
-          { force: true, },
-        );
-        throw error;
-      }
-      await rm(
-        rawPath,
-        { force: true, },
-      );
-    },
-  },);
+      },
+    },);
+  }
+  await writeFile(
+    `${localPath}${LOCAL_VHDX_SOURCE_SUFFIX}`,
+    `${renewal.digest
+      .hex}
+`,
+  );
   return {
     localPath,
     sha256: await fileDigest({
       algorithm: 'sha256',
       path: localPath,
     },),
+    sourceDigest: renewal.digest
+      .hex,
   };
 }
 
