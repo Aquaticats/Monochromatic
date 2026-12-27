@@ -48,7 +48,7 @@ export const cases: Guard[] = [
     before: 'if displayed.revision != stamp.revision {',
     after: 'if false {',
     integration: 'language',
-    test: 'requests::reply_overtaken_by_a_reload_or_file_switch_is_dropped',
+    test: 'requests::request_lifecycle::reply_overtaken_by_a_reload_or_file_switch_is_dropped',
     failure: 'a reply for the previous revision was accepted'
   },
   {
@@ -57,7 +57,7 @@ export const cases: Guard[] = [
     before: 'if displayed.file != stamp.file {',
     after: 'if false {',
     integration: 'language',
-    test: 'requests::reply_overtaken_by_a_reload_or_file_switch_is_dropped',
+    test: 'requests::request_lifecycle::reply_overtaken_by_a_reload_or_file_switch_is_dropped',
     failure: 'a reply for the previous file was accepted'
   },
   {
@@ -66,7 +66,7 @@ export const cases: Guard[] = [
     before: 'if displayed.revision != stamp.revision {',
     after: 'if false {',
     integration: 'language',
-    test: 'requests::superseded_answer_for_reloaded_text_is_dropped_by_the_fence',
+    test: 'requests::request_lifecycle::superseded_answer_for_reloaded_text_is_dropped_by_the_fence',
     failure: 'a superseded answer for reloaded text reached the interface'
   },
   // The readiness gate: without it helix-lsp panics on the worker thread, which the handle reports as a stopped module.
@@ -121,7 +121,7 @@ export const cases: Guard[] = [
   // so the removed guard fails by the test's own wait, without any load.
   {
     name: 'hint-timeout-first',
-    file: 'src/language/request/answer.rs',
+    file: 'src/language/request/answer/inlay_hints.rs',
     before: 'Failure::Failed(RequestFailure::Timeout) => Some(Duration::ZERO),',
     after: 'Failure::Failed(RequestFailure::Timeout) => None,',
     integration: 'language',
@@ -130,7 +130,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'hint-timeout-reload',
-    file: 'src/language/request/answer.rs',
+    file: 'src/language/request/answer/inlay_hints.rs',
     before: 'Failure::Failed(RequestFailure::Timeout) => Some(Duration::ZERO),',
     after: 'Failure::Failed(RequestFailure::Timeout) => None,',
     integration: 'language',
@@ -139,7 +139,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'pull-timeout-reload',
-    file: 'src/language/request/answer.rs',
+    file: 'src/language/request/answer/pull_diagnostics.rs',
     before: '} else if matches!(error, helix_lsp::Error::Timeout(_)) {',
     after: '} else if false {',
     integration: 'language',
@@ -176,7 +176,7 @@ export const cases: Guard[] = [
   // A hint answer for lines the reader no longer shows is dropped; the scripted server answers the older window last.
   {
     name: 'hint-window',
-    file: 'src/language/request/answer.rs',
+    file: 'src/language/request/answer/inlay_hints.rs',
     before: 'if hint_ask(&worker.session) != Some(ticket.ask) {',
     after: 'if false {',
     integration: 'language',
@@ -186,7 +186,7 @@ export const cases: Guard[] = [
   // The diagnostics hold keeps the set pushed during it and shows it when it ends, unless a versioned set arrived first.
   {
     name: 'hold-shows-kept',
-    file: 'src/language/diagnostics/store.rs',
+    file: 'src/language/diagnostics/store/holds.rs',
     before: 'if let Some(kept) = hold.kept {',
     after: 'if let Some(kept) = hold.kept.filter(|_| return false) {',
     test: 'language::diagnostics::tests::set_pushed_during_the_hold_is_shown_when_the_server_answers',
@@ -194,16 +194,16 @@ export const cases: Guard[] = [
   },
   {
     name: 'hold-shows-kept-worker',
-    file: 'src/language/diagnostics/store.rs',
+    file: 'src/language/diagnostics/store/holds.rs',
     before: 'if let Some(kept) = hold.kept {',
     after: 'if let Some(kept) = hold.kept.filter(|_| return false) {',
     integration: 'language',
-    test: 'requests::unversioned_set_pushed_during_the_hold_is_shown_when_the_hold_expires',
+    test: 'requests::hints_and_diagnostics::unversioned_set_pushed_during_the_hold_is_shown_when_the_hold_expires',
     failure: 'timed out waiting for the set pushed during the hold, shown when its fixed delay passed'
   },
   {
     name: 'hold-newer-wins',
-    file: 'src/language/diagnostics/store.rs',
+    file: 'src/language/diagnostics/store/pushes.rs',
     before: 'hold.kept = None;',
     after: 'hold.kept = hold.kept.take();',
     test: 'language::diagnostics::tests::newer_set_replaces_the_one_kept_during_the_hold',
@@ -221,11 +221,11 @@ export const cases: Guard[] = [
   },
   {
     name: 'request-bound',
-    file: 'src/language/request.rs',
+    file: 'src/language/request/sending.rs',
     before: 'return Payload::Hover(bounded(seconds, request).await);',
     after: 'return Payload::Hover(request.await);',
     integration: 'language',
-    test: 'requests::request_keeps_the_request_timeout_while_the_start_allowance_is_longer',
+    test: 'requests::request_lifecycle::request_keeps_the_request_timeout_while_the_start_allowance_is_longer',
     failure: 'a request waited longer than its request timeout'
   },
   // Finding the project's tsrs server from the displayed file's folder upward, and saying why hover and hints are missing.
@@ -291,7 +291,7 @@ export const cases: Guard[] = [
   {
     name: 'cause-reaches-reason',
     file: 'src/language/attach.rs',
-    before: 'record.state = ServerState::FailedToStart { reason: updated };',
+    before: '            record.state = ServerState::FailedToStart {\n                reason: updated,\n            };',
     after: 'tracing::trace!(%updated, "cause removed");',
     integration: 'language',
     test: 'quiet::a_server_that_ends_during_its_start_is_logged_with_its_stderr_lines',
@@ -300,7 +300,7 @@ export const cases: Guard[] = [
   {
     name: 'crash-cause-reaches-reason',
     file: 'src/language/attach.rs',
-    before: 'record.state = ServerState::Crashed { reason: updated };',
+    before: '            record.state = ServerState::Crashed {\n                reason: updated,\n            };',
     after: 'tracing::trace!(%updated, "crash cause removed");',
     integration: 'language',
     test: 'quiet::a_crashed_server_is_logged_with_its_last_stderr_lines',
@@ -319,7 +319,7 @@ export const cases: Guard[] = [
   {
     name: 'scratch-per-process',
     file: 'src/language/launch/scratch.rs',
-    before: '        return format!("{PREFIX}{}-{nanoseconds:x}", std::process::id());',
+    before: '    return format!("{PREFIX}{}-{nanoseconds:x}", std::process::id());',
     after: '        return "tmp".to_string();',
     test: 'language::launch::scratch::tests::a_second_process_does_not_empty_the_scratch_directory_of_a_running_first_one',
     failure: 'two processes were given one scratch directory'

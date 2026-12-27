@@ -1615,7 +1615,7 @@ export const cases: Guard[] = [
   // eight, then twelve, in the code view and in the minimap).
   {
     name: 'hints-asked-lines',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/hints.rs',
     before: '            if !asked.contains(&line) {',
     after: '            if false && !asked.contains(&line) {',
     integration: 'annotation',
@@ -1624,7 +1624,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'hints-asked-lines-window',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/hints.rs',
     before: '            if !asked.contains(&line) {',
     after: '            if false && !asked.contains(&line) {',
     native: true,
@@ -1743,7 +1743,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'hint-skip-noted',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/hints.rs',
     before: '        self.answered.note(snapshot.stamp, asked.clone());',
     after: '        let _ = &self.answered;',
     integration: 'annotation',
@@ -1828,7 +1828,7 @@ export const cases: Guard[] = [
   // a server still loading the project answers with none, and the lines must be asked again.
   {
     name: 'hint-skip-empty-answer',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/hints.rs',
     before: '        if inside > 0 {',
     after: '        if true {',
     integration: 'annotation',
@@ -1837,7 +1837,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'hint-skip-empty-answer-window',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/hints.rs',
     before: '        if inside > 0 {',
     after: '        if true {',
     native: true,
@@ -1846,7 +1846,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'hint-skip-empty-uncover',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/hints.rs',
     before: '            self.answered.uncover(asked.clone());',
     after: '            let _ = &self.answered;',
     integration: 'annotation',
