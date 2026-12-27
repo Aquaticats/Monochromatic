@@ -107,7 +107,7 @@ export function olderVersionsRuleOf({
   /**
    Manifests that pin this crate, which name the crates of the registry that build on it.
    */
-  const pinFiles = crateFiles.pinFiles;
+  const { pinFiles } = crateFiles;
   /**
    Crates of the registry whose manifest is among those that pin this one.
    */

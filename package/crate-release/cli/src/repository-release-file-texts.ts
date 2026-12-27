@@ -73,7 +73,9 @@ const skippedDirectories: ReadonlySet<string> = new Set([
  @returns true for ENOENT and ENOTDIR
  */
 function isMissingPath(error: unknown): boolean {
-  return error instanceof Error && ('code' in error) && ((error.code === 'ENOENT') || (error.code === 'ENOTDIR'));
+  return Error.isError(error)
+    && ('code' in error)
+    && ((error.code === 'ENOENT') || (error.code === 'ENOTDIR'));
 }
 
 /**
@@ -121,25 +123,37 @@ async function readTextEntries({
   readonly root: string;
   readonly paths: readonly string[];
 }): Promise<readonly ReleaseFileTextEntry[]> {
+  /**
+   One entry or none for each path asked.
+   */
   const entries = await Promise.all(paths.map(async function readOne(path): Promise<readonly ReleaseFileTextEntry[]> {
+    /**
+     Absolute path of the file.
+     */
+    const absolute = join(
+      root,
+      ...path.split(posix.sep)
+    );
     try {
       /**
        The file's text.
        */
       const text = await readFile(
-        join(
-          root,
-          ...path.split(posix.sep)
-        ),
+        absolute,
         'utf8'
       );
-      return [[path, text]];
+      return [
+        [
+          path,
+          text,
+        ],
+      ];
     }
     catch (error) {
       if (isMissingPath(error))
         return [];
       throw new CrateReleaseError(
-        `Cannot read ${posix.join(root, path)}: ${caughtValueText(error)}`,
+        `Cannot read ${absolute}: ${caughtValueText(error)}`,
         { cause: error }
       );
     }
@@ -325,7 +339,10 @@ export async function readRepositoryReleaseFileTexts({
   /**
    The listed manifest paths.
    */
-  const { manifests, lockfiles } = listed;
+  const {
+    manifests,
+    lockfiles,
+  } = listed;
   /**
    Text of every manifest and lockfile, read together.
    */

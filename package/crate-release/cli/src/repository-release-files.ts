@@ -256,7 +256,8 @@ export async function readRepositoryReleaseFiles({
        */
       const pinFiles = [...manifests.entries()]
         .filter(function namesTheCrate(entry: ReleaseFileTextEntry) {
-          return entry[1].split('\n')
+          return entry[1]
+            .split('\n')
             .some(function isDependencyLine(line) {
               return namesDependency({
                 line,
