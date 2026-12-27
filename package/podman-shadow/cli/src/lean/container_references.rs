@@ -167,7 +167,7 @@ fn read_text_of_reference_file(path: &Path) -> Result<Option<String>, String> {
 /// list,
 /// with `None` meaning the folder is no longer there.
 /// Why:
-/// One place says what an entry list that cannot be read does to the scan;
+/// One place says what a child folder that cannot be read does to the scan;
 /// a folder that vanished after the listing is passed over,
 /// while one that cannot be read for another reason keeps every named image and volume.
 ///
@@ -206,8 +206,16 @@ pub fn collect_references(
         if deadline.passed() {
             return Ok(None);
         }
-        let Some(entries) = open_folder(&directory)? else {
-            continue;
+        // What: the root is opened directly; a child folder uses `open_folder` and may be gone.
+        // Why: a vanished checkout must keep every named image and volume, not read as empty.
+        let entries = if directory.as_path() == root {
+            fs::read_dir(&directory)
+                .map_err(|error| return format!("{}: {error}", directory.display()))?
+        } else {
+            let Some(found) = open_folder(&directory)? else {
+                continue;
+            };
+            found
         };
         for found_entry in entries {
             let entry =

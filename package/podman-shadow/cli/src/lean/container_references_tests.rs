@@ -76,6 +76,16 @@ fn a_source_file_that_cannot_be_read_another_way_stays_an_error() {
 }
 
 #[test]
+fn a_checkout_folder_that_is_gone_is_an_error() {
+    let root: tempfile::TempDir = scratch();
+    let missing: PathBuf = root.path().join("gone-checkout");
+    assert!(
+        collect_references(&missing, &enough_time()).is_err(),
+        "a checkout that is not there cannot be read and keeps every named image and volume"
+    );
+}
+
+#[test]
 fn a_folder_that_vanished_is_passed_over() {
     let root: tempfile::TempDir = scratch();
     let missing: PathBuf = root.path().join("gone");
