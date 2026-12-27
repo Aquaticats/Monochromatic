@@ -242,7 +242,7 @@ export async function runOnHost({
    */
   const socket = await hostSocketPath({
     alias,
-    folderPath,
+    folder: folderPath,
   },);
   /**
    Options of this call: it only travels the kept connection.
@@ -262,7 +262,7 @@ export async function runOnHost({
         ...words,
       ],
       deadlineMs,
-      folderPath,
+      folder: folderPath,
       ...(input === undefined ? {} : { input, }),
       ...(signal === undefined ? {} : { signal, }),
     },);
@@ -278,7 +278,7 @@ export async function runOnHost({
     return await openHostConnection({
       alias,
       deadlineMs,
-      folderPath,
+      folder: folderPath,
       ...(signal === undefined ? {} : { signal, }),
       socket,
     },);
@@ -310,7 +310,7 @@ export async function runOnHost({
       rl.warn(`the kept SSH connection to host ${alias} broke, so mvm dropped it for the next call to make again`,);
       await dropKeptConnection({
         alias,
-        folderPath,
+        folder: folderPath,
         socket,
       },);
       throw new HostConnectionBrokeError({ alias, },);
@@ -348,7 +348,7 @@ export async function runOnHost({
     rl.warn(`the kept SSH connection to host ${alias} no longer answered, so mvm dropped it and made it again once`,);
     await dropKeptConnection({
       alias,
-      folderPath,
+      folder: folderPath,
       socket,
     },);
     /**
@@ -384,7 +384,7 @@ export async function runOnHost({
     rl.warn(`the kept SSH connection to host ${alias} broke, so mvm dropped it for the next call to make again`,);
     await dropKeptConnection({
       alias,
-      folderPath,
+      folder: folderPath,
       socket,
     },);
     throw new HostConnectionBrokeError({ alias, },);
