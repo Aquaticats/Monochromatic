@@ -117,11 +117,13 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     age,
     remove,
 };
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice;
 use std::cell::RefCell;
 use std::ffi::OsString;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::PathBuf;
+use std::time::Duration;
 
 /// A mount-intent source that answers no clone has an intent set.
 /// Why:
@@ -384,9 +386,12 @@ fn a_rerun_after_an_interrupted_checkout_ends_with_a_whole_worktree() {
         ),
     ] {
         let program: PathBuf = slot.join(relative);
-        let output = std::process::Command::new(program.as_path())
-            .current_dir(slot.as_path())
-            .output()
+        // What: one short copied program runs inside the fixture.
+        // Why:  the wait has a bound of its own, as every child wait of this crate has.
+        const PROGRAM_BOUND: Duration = Duration::from_secs(10);
+        let mut command = std::process::Command::new(program.as_path());
+        command.current_dir(slot.as_path());
+        let output = output_of_within_bound(&mut command, PROGRAM_BOUND)
             .expect("the copied ignored program runs");
         assert!(
             output.status.success(),
