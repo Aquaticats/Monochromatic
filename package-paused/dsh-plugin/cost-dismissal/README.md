@@ -1,5 +1,9 @@
 # cost-dismissal (DeepSeek Harness)
 
+> **Paused** since 2026-12-26.
+> It is out of the workspace and gets no work until the owner brings it back.
+> [What paused means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#paused).
+
 DeepSeek Harness plugin that shadow-records cost dismissals found in session reasoning and visible text blocks,
 at `tools/pre-execute`,
 `tools/result`,

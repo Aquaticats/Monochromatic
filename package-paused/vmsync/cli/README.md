@@ -1,5 +1,9 @@
 # cli-vmsync
 
+> **Paused** since 2026-12-26.
+> It is out of the workspace and gets no work until the owner brings it back.
+> [What paused means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#paused).
+
 Multi-hypervisor VM image manager with incremental block-level sync.
 Manages disk images across KVM (qcow2) and Hyper-V (vhdx) formats,
 automatically syncing changes after each boot session.
@@ -17,40 +21,32 @@ they answer with sample data.
 
 Import an existing disk image as a managed VM:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/vmsync/cli/asset/readme/import-an-image.cast">
 <picture>
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/import-an-image-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/import-an-image-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/import-an-image-still-light.svg">
 <img src="asset/readme/import-an-image-animated-light.svg" width="1024" height="420" alt="Terminal recording: vmsync imports an invented qcow2 disk image as a new VM named alpine, reporting each step and printing the import result.">
 </picture>
-</a>
 
-Each picture opens the recording in a player where you can pause,
-seek and copy the text.
 
 List a VM,
 change its boot settings and show its new status:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/vmsync/cli/asset/readme/update-boot-settings.cast">
 <picture>
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/update-boot-settings-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/update-boot-settings-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/update-boot-settings-still-light.svg">
 <img src="asset/readme/update-boot-settings-animated-light.svg" width="1024" height="442" alt="Terminal recording: vmsync lists the invented alpine VM, updates its memory and CPU count, and shows the updated status.">
 </picture>
-</a>
 
 Sync changed blocks from a KVM boot overlay into the VHDX image:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/vmsync/cli/asset/readme/sync-changed-blocks.cast">
 <picture>
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/sync-changed-blocks-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/sync-changed-blocks-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/sync-changed-blocks-still-light.svg">
 <img src="asset/readme/sync-changed-blocks-animated-light.svg" width="1024" height="398" alt="Terminal recording: vmsync syncs changed blocks from the invented KVM overlay into the VHDX image and commits the overlay to the qcow2 base image.">
 </picture>
-</a>
 
 **Known issue**:
 every subcommand writes tagged `[info]` log lines to standard output before and after its result,

@@ -1,5 +1,9 @@
 # electron-infra
 
+> **Paused** since 2026-12-26.
+> It is out of the workspace and gets no work until the owner brings it back.
+> [What paused means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#paused).
+
 Reusable infrastructure for no-Vite Electron desktop packages in this monorepo.
 
 It centralizes the machinery that should not live in each demo app:

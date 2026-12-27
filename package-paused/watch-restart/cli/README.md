@@ -1,5 +1,9 @@
 # @monochromatic-dev/watch-restart-cli
 
+> **Paused** since 2026-12-26.
+> It is out of the workspace and gets no work until the owner brings it back.
+> [What paused means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#paused).
+
 Ready to publish.
 
 Requires Node.js 24 or newer:
@@ -14,40 +18,32 @@ Watch source files and restart a long-running child process on content change.
 
 Give it the folders to watch and the command to run:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/watch-restart/cli/asset/readme/restart-on-change.cast">
 <picture>
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/restart-on-change-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/restart-on-change-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/restart-on-change-still-light.svg">
 <img src="asset/readme/restart-on-change-animated-light.svg" width="1124" height="464" alt="Terminal recording: watch-restart starts a small server, src/server.js is edited, and watch-restart stops the server and starts the new version.">
 </picture>
-</a>
 
-Each picture opens the recording in a player where you can pause,
-seek and copy the text.
 A line that starts with `[outside the terminal]` is the recording's own note that a file was changed.
 
 A save that changes no byte restarts nothing:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/watch-restart/cli/asset/readme/ignore-unchanged-save.cast">
 <picture>
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/ignore-unchanged-save-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/ignore-unchanged-save-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/ignore-unchanged-save-still-light.svg">
 <img src="asset/readme/ignore-unchanged-save-animated-light.svg" width="1124" height="508" alt="Terminal recording: saving src/server.js with the same text does nothing, and a real edit makes watch-restart restart the server.">
 </picture>
-</a>
 
 `--ext` limits the restarts to the file types you name:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/watch-restart/cli/asset/readme/watch-only-js-files.cast">
 <picture>
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/watch-only-js-files-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/watch-only-js-files-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/watch-only-js-files-still-light.svg">
 <img src="asset/readme/watch-only-js-files-animated-light.svg" width="1124" height="508" alt="Terminal recording: with --ext .js, editing src/notes.txt does nothing, and editing src/server.js makes watch-restart restart the server.">
 </picture>
-</a>
 
 **Known issue**:
 the line that starts with `logger file sink:` is an internal notice.

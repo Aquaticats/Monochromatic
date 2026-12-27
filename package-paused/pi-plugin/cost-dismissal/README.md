@@ -1,5 +1,9 @@
 # pi-plugin-cost-dismissal
 
+> **Paused** since 2026-12-26.
+> It is out of the workspace and gets no work until the owner brings it back.
+> [What paused means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#paused).
+
 **Recording is off.**
 The default Pi extension registers no handlers.
 The [owner decision](../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#the-cost-dismissal-hook-and-the-pi-extension-stay-off)

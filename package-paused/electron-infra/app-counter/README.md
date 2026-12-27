@@ -1,5 +1,9 @@
 # Electron counter
 
+> **Paused** since 2026-12-26.
+> It is out of the workspace and gets no work until the owner brings it back.
+> [What paused means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#paused).
+
 A minimal Electron app proving this repo can ship a no-Vite,
 fully ESM and TypeScript desktop package.
 

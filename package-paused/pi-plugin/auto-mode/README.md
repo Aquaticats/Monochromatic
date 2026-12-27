@@ -1,5 +1,9 @@
 # @monochromatic-dev/pi-plugin-auto-mode
 
+> **Paused** since 2026-12-26.
+> It is out of the workspace and gets no work until the owner brings it back.
+> [What paused means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#paused).
+
 ## Pi dependency trust
 
 PJR:

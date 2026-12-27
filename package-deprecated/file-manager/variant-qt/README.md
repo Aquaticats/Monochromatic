@@ -1,5 +1,10 @@
 # file-manager-qt
 
+> **Deprecated** since 2026-12-26.
+> GTK4 was chosen over Qt for the file manager on 2026-07-08,
+> so nobody expects to come back to this variant.
+> [What deprecated means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#deprecated).
+
 Qt/cxx-qt desktop file-manager.
 Successor to the Slint prototype,
 chosen because a real Qt/QtQuick UI provides native OS drag-and-drop on every target platform,

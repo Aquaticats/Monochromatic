@@ -1,5 +1,10 @@
 # file-manager-electron
 
+> **Deprecated** since 2026-12-26.
+> The file manager's plan leaves stacks with a bundled browser out,
+> so nobody expects to come back to this variant.
+> [What deprecated means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#deprecated).
+
 Sticky-flow prototype of the Niri-like file manager.
 The GTK original (`package/file-manager/app`) positions panes on fixed canvases and
 re-implements scroll-following ("lanes"),

@@ -1,5 +1,9 @@
 # file-manager
 
+> **Paused** since 2026-12-26.
+> It is out of the workspace and gets no work until the owner brings it back.
+> [What paused means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#paused).
+
 Native cross-platform file manager.
 The interaction model is Niri-like:
 an infinite horizontal strip of columns,

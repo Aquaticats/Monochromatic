@@ -345,6 +345,20 @@ ask.
 Drafts stay local;
 read-only research is allowed.
 
+QUI:
+A README that says its package is quiet:
+start no work there unasked,
+such as bug hunts,
+style passes or open issues.
+Repair only what a shared change breaks,
+or what the owner asks for.
+
+PST:
+Only the owner makes a package quiet,
+paused or deprecated,
+or active again.
+[What each state means](doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md).
+
 XSU:
 Delete superseded things unasked,
 wherever they live (branches,

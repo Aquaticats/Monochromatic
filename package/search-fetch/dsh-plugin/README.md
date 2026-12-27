@@ -1,5 +1,11 @@
 # @monochromatic-dev/search-fetch-dsh-plugin
 
+> **Quiet** since 2026-12-26.
+> It works and stays in the workspace,
+> but nobody starts work on it unasked.
+> What a shared change breaks in it is repaired.
+> [What quiet means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#quiet).
+
 A configuration-only DeepSeek Harness bundle that connects
 `@monochromatic-dev/search-fetch-mcp` to a dsh profile over stdio.
 

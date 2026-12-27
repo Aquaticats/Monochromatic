@@ -1,5 +1,9 @@
 # file-manager-gtk-sticky
 
+> **Paused** since 2026-12-26.
+> It is out of the workspace and gets no work until the owner brings it back.
+> [What paused means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#paused).
+
 Sticky-band variant of the GTK file manager (`package/file-manager/app`).
 Same product model,
 reused verbatim from the original crate's public `model`/`fs`/`types`/`window_slot` modules,

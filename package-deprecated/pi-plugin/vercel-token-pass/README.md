@@ -1,13 +1,20 @@
 # pi-plugin-vercel-token-pass
 
+> **Deprecated** since 2026-12-26.
+> The plugin is approved and final.
+> Nobody expects to come back to the Vercel Token Pass
+> unless there are huge changes at Vercel.
+> [What deprecated means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#deprecated).
+
 Pi extension that registers the Vercel Token Pass route as its own provider
 beside Pi's built-in Vercel AI Gateway provider.
 
 Status:
-unapproved and non-final.
+approved and final,
+by the owner on 2026-12-26.
 This page records what the package does,
 what was checked,
-and what stays open.
+and what stayed open.
 
 ## What it does
 
