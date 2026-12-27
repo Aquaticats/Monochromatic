@@ -4419,9 +4419,8 @@ from one list in the code.
   the mount table does not name a file system there,
   and the record names no lock below it,
   so the fifth question above answers "not empty" and the rule says the lock names nothing.
-  The owner chose the smaller of two answers on 2026-11-30
-  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-  "How `chromapm` closes the state of a mounted config folder that is away"):
+  On 2026-11-30 the owner chose this answer
+  ([the owner's answer](../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#how-mpm-shadow-closes-the-state-of-a-mounted-config-folder-that-is-away-the-owners-answer)):
   `install --global` records the lock it writes,
   as one line in the record that already exists,
   so the third question above finds that line and every install the lock may name stays,
@@ -4443,10 +4442,12 @@ from one list in the code.
     and no longer that it has read one,
     because the run that wrote this lock never read it.
     Those words are the owner's to veto.
-- The answer the owner did not take is a record of seen mounts,
+- The other answer was a record of seen mounts,
   as `cargo-shadow` keeps for its build folder:
   a file of its own listing the mount points this tool has seen a file system at,
   so that a folder the mount table does not name and that file does would be read as a file system that is away.
+  The owner chose the answer above instead
+  ([the owner's answer](../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#how-mpm-shadow-closes-the-state-of-a-mounted-config-folder-that-is-away-the-owners-answer)).
   This tool keeps no such file;
   the record it keeps names the locks a run read or wrote,
   and the run that writes the machine-wide lock is the one that adds it.
