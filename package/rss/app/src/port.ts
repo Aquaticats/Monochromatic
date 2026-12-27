@@ -11,8 +11,9 @@ const DEFAULT_PORT = 4_112;
 
 /**
  Lowest TCP port number a server may listen on.
+ Zero asks the operating system to choose a free port.
  */
-const LOWEST_PORT = 1;
+const LOWEST_PORT = 0;
 
 /**
  Highest TCP port number a server may listen on.
