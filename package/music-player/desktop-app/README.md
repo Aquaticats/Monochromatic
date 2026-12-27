@@ -949,6 +949,27 @@ on a release or a manual run of that workflow.
 ## Codecs
 
 Symphonia identifies the container and the first supported audio track.
+The player lists `.flac`,
+`.wav`,
+`.wave`,
+`.mp3`,
+`.ogg`,
+`.oga`,
+`.opus`,
+`.m4a`,
+`.m4b`,
+`.mp4`,
+`.webm`,
+`.mkv`,
+`.mka`,
+`.aac`,
+`.aiff`,
+`.aif` and `.aifc` files,
+in either letter case.
+A WebM,
+Matroska or MP4 file with a picture plays as sound:
+its first audio track plays,
+and a picture-only file is refused as having no audio track.
 
 - symphonia decoders:
    FLAC,
@@ -1074,6 +1095,11 @@ so the drive gives each piece once.
   which is held once.
 - The room is the larger of a quarter of the memory limit and a quarter of the memory that is free
   when the track starts.
+  A file whose container holds a moving picture gets at most a stretch of 6.5 seconds ahead of the place heard,
+  never more than the room:
+  the stretch is the largest measured slow-drive wait (`A folder being read for the first time`),
+  and the next track's film gets the same bound.
+  A song with a still cover keeps the whole room.
   A file that does not fit keeps one piece behind the place heard and what lies ahead of it.
   The next track gets what the playing one leaves.
 - While bytes are still coming,

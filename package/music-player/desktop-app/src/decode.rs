@@ -73,6 +73,7 @@ use symphonia::core::codecs::audio::{
     AudioDecoderOptions,
 };
 
+use symphonia::core::codecs::CodecParameters;
 /// What:
 ///      `use symphonia::core::codecs::audio::well_known::CODEC_ID_OPUS;` imports the
 ///           Opus codec id constant (an `AudioCodecId`,
@@ -89,6 +90,9 @@ use symphonia::core::codecs::audio::{
 /// import { CODEC_ID_OPUS } from "symphonia/codecs/audio/wellKnown";
 /// ```
 use symphonia::core::codecs::audio::well_known::CODEC_ID_OPUS;
+use symphonia::core::codecs::video::VideoCodecId;
+use symphonia::core::codecs::video::well_known::CODEC_ID_MJPEG;
+use symphonia::core::common::FourCc;
 
 /// What:
 ///      `use symphonia::core::errors::Error;` imports symphonia's own error enum
@@ -503,9 +507,29 @@ fn track_duration_secs(
     return container_duration_secs(format);
 }
 
+/// Whether `track` is a video track that shows a moving picture.
+/// A still cover is container metadata,
+/// an attachment,
+/// or a video track of a still-picture codec.
+fn track_shows_moving_picture(track: &Track) -> bool {
+    if track.track_type() != Some(TrackType::Video) {
+        return false;
+    }
+    let Some(CodecParameters::Video(video)) = track.codec_params.as_ref() else {
+        return false;
+    };
+    let still_codes = [
+        CODEC_ID_MJPEG,
+        VideoCodecId::new(FourCc::new(*b"png ")),
+        VideoCodecId::new(FourCc::new(*b"jpeg")),
+        VideoCodecId::new(FourCc::new(*b"jpe ")),
+        VideoCodecId::new(FourCc::new(*b"webp")),
+        VideoCodecId::new(FourCc::new(*b"gif ")),
+    ];
+    return !still_codes.contains(&video.codec);
+}
+
 /// Gives a held file with a moving picture only a stretch ahead of its place.
-/// A still cover is container metadata or an attachment,
-/// not a video track.
 fn limit_held_picture(
     held: Option<&monochromatic_file_read_ahead::HeldFile>,
     format: &dyn FormatReader,
@@ -514,10 +538,7 @@ fn limit_held_picture(
     let Some(held) = held else {
         return;
     };
-    let has_picture = format
-        .tracks()
-        .iter()
-        .any(|other| return other.track_type() == Some(TrackType::Video));
+    let has_picture = format.tracks().iter().any(track_shows_moving_picture);
     let full_room = held.full_room_bytes();
     let duration_secs = track_duration_secs(format, track);
     let stamp = held.stamp();

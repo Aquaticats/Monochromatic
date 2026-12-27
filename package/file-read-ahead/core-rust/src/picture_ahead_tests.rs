@@ -16,10 +16,17 @@ fn a_film_keeps_only_its_stretch_ahead() {
 }
 
 #[test]
-fn a_short_file_or_a_stretch_larger_than_the_room_keeps_the_whole_room() {
+fn a_stretch_larger_than_the_room_keeps_the_whole_room() {
     let room = 4 * 1024 * 1024_usize;
-    assert_eq!(picture_room(40 * 1024, 1.0, room), room);
     assert_eq!(picture_room(100 * 1024 * 1024, 1.0, room), room);
+}
+
+#[test]
+fn a_stretch_under_the_room_keeps_only_its_bytes() {
+    let room = 4 * 1024 * 1024_usize;
+    let file_bytes = 40 * 1024_u64;
+    let expected = (file_bytes as f64 * PICTURE_AHEAD_SECONDS).ceil() as usize;
+    assert_eq!(picture_room(file_bytes, 1.0, room), expected);
 }
 
 #[test]

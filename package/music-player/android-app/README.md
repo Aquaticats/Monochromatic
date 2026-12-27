@@ -45,6 +45,28 @@ release variants.
 
 ## Songs opened from another app
 
+The player lists `.flac`,
+`.wav`,
+`.wave`,
+`.mp3`,
+`.ogg`,
+`.oga`,
+`.opus`,
+`.m4a`,
+`.m4b`,
+`.mp4`,
+`.webm`,
+`.mkv`,
+`.mka`,
+`.aac`,
+`.aiff`,
+`.aif` and `.aifc` files,
+in either letter case.
+A WebM,
+Matroska or MP4 file with a picture plays as sound:
+its first audio track plays,
+and a picture-only file is refused as having no audio track.
+
 A file manager or another app can hand one song or several to the player
 ([D171](../design/decisions.md),
 [the plan](../design/plan-songs-opened-from-a-file-manager.md)):
@@ -263,6 +285,12 @@ and about two thirds of a second lie between its announcement and that.
   The playing track has the room first,
   the next track's file is opened only once the playing one is whole in memory,
   so a card holds no second open file while the first is read;
+  a file with a moving picture in its container gets at most a stretch of 6.5 seconds ahead of the place heard,
+  never more than the room (the largest measured slow-drive wait,
+  the desktop README's
+  `A folder being read for the first time`),
+  and the next film gets the same bound,
+  while a song with a still cover keeps the whole room;
   the next track takes the room the playing one leaves and is refused when memory is short,
   and a track being measured shares what remains;
   a track of a cloud app's folder is thereby downloaded one song early.
