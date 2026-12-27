@@ -5379,9 +5379,10 @@ on `windows-latest`,
 which needs only `plan`.
 It runs `cargo nextest run` in each of its crates the plan selected,
 one crate after another.
-The crates are `package/async-prompt/cli` and `package/putting-a-hook-into-every-shell/core-rust`,
+The crates are `package/async-prompt/cli`,
+`package/forbidden-strings/cli` and `package/putting-a-hook-into-every-shell/core-rust`,
 listed in `src/ci-push-checks-windows-crate-tests-groups.data.ts`,
-where a third crate is one line.
+where another crate is one line.
 Their tests that exist on Windows alone run in no other job.
 
 The job shares its selection and test step with the Windows firewall tests check
@@ -5395,10 +5396,13 @@ the firewall job's step sets it to `true`.
 It selects the same way the Windows firewall tests check does,
 over its own crate list:
 a crate whose own files changed,
+a crate whose tests read a changed file outside it in `CRATE_TEST_EXTRA_READS`,
 every crate that depends on a changed one through the `path` entries of the `Cargo.toml` files,
 every crate when the job itself changed,
 and every crate the record names red.
-Its sparse checkout holds each of its crates and every folder their `Cargo.toml` files reach;
+Its sparse checkout holds each of its crates,
+every folder their `Cargo.toml` files reach,
+and every file `CRATE_TEST_EXTRA_READS` declares their tests read;
 `src/ci-push-checks-windows-crate-tests-selection.unit.test.ts` fails when one is missing.
 The job's own lines of `push-checks.yml` and its shared inputs are in
 `src/ci-push-checks-windows-crate-tests-job-inputs.ts`.
