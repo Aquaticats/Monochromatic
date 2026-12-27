@@ -39,7 +39,6 @@ import {
   ANDROID_APP_RUST_INPUTS_WORKFLOW_PATH,
   uncoveredRustInputsOf,
 } from './ci-push-checks-android-app-rust-inputs.ts';
-import { uncoveredRustToolRowsOf, } from './ci-push-checks-android-app-rust-tool-rows.ts';
 import { androidAppShardTasksOf, } from './ci-push-checks-android-app-shards.ts';
 import {
   ANDROID_APP_RUST_BUILD_DEPENDENT_TASK,
@@ -219,19 +218,6 @@ await runStep(async function androidAppChecks(): Promise<void> {
     }
     failWith({
       message: `::error::ANDROID_APP_RUST_INPUTS in ${ANDROID_APP_RUST_INPUTS_WORKFLOW_PATH} holds ${String(patterns.length,)} patterns and misses ${String(missingPaths.length,)} paths; add them to it.`,
-      status: 1,
-    },);
-  }
-  /**
-   The lock rows the two cached tasks start that the cache keys do not read.
-   */
-  const uncoveredRows = await uncoveredRustToolRowsOf({ repositoryRoot: checkout, },);
-  if (uncoveredRows.length > 0) {
-    for (const row of uncoveredRows) {
-      sayOnStandardError(`::error::ANDROID_APP_RUST_TOOL_LOCK_ROWS does not read ${row}, which the Android app's cached Rust tasks start`,);
-    }
-    failWith({
-      message: `::error::ANDROID_APP_RUST_TOOL_LOCK_ROWS misses ${String(uncoveredRows.length,)} rows the Android app's cached Rust tasks start; add them to it.`,
       status: 1,
     },);
   }

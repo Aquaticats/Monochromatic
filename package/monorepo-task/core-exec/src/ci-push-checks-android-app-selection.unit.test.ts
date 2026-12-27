@@ -46,6 +46,7 @@ const PROGRAM_FOLDER = 'package/monorepo-task/core-exec/src/';
 const JOB_PROGRAMS: readonly string[] = [
   'ci-push-checks-android-app-checks.ts',
   'ci-push-checks-android-app-gradle-build-cache.ts',
+  'ci-push-checks-android-app-rust-key.ts',
   'ci-push-checks-android-app-toolchain.ts',
   'repo-tools-setup.ts',
   'root-unit-test-discovery.ts',

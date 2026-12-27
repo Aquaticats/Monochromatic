@@ -4922,10 +4922,8 @@ because a change of another tool's row must leave the key.
 `src/ci-push-checks-android-app-rust-tool-rows.ts` names the rows the tasks use
 (`rust`,
 `cargo:cargo-ndk`,
-`cmake` and `android-sdk`)
-and reports every locked tool the two tasks start that the list leaves out;
-`src/ci-push-checks-android-app-checks.ts` calls it before its first task,
-and the unit test holds the same check over the repository.
+`cmake` and `android-sdk`),
+and the unit test reads the two tasks' own scripts and fails when a locked tool one starts is missing from the list.
 `src/ci-push-checks-android-app-rust-inputs.ts` follows each crate's `Cargo.toml` and reads every
 `#[path]`,
 `include!`,
