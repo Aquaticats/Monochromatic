@@ -44,7 +44,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'clip-edges',
-    file: 'src/native/viewport.rs',
+    file: 'src/native/viewport/tile_geometry.rs',
     before: 'Some(clip) => (first_top + clip.top, first_top + clip.bottom),',
     after: 'Some(_) => (first_top, current.row_map.block_top(end)),',
     native: true,
@@ -145,7 +145,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'clip-origin',
-    file: 'src/shaped_text.rs',
+    file: 'src/shaped_text/shaper.rs',
     before: 'Some(clip) => (first_top + clip.top, clip.bottom - clip.top),',
     after: 'Some(clip) => (first_top, clip.bottom - clip.top),',
     integration: 'wrap_rows',
@@ -229,7 +229,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'tall-window-edge',
-    file: 'src/native/viewport.rs',
+    file: 'src/native/viewport/tile_geometry.rs',
     before: '    return (RECENTER_EDGE_VIEWS * height).min(room);',
     after: '    return RECENTER_EDGE_VIEWS * height + 0.0 * room;',
     native: true,
@@ -536,7 +536,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'selected-ink-visual-row',
-    file: 'src/tile_scene.rs',
+    file: 'src/tile_scene/layout.rs',
     before: 'if let Some(index) = row.visual_row_holding(rectangle.y, factor) {',
     after: 'if let Some(index) = row.visual_row_holding(rectangle.y, factor).filter(|first| return *first == 0) {',
     integration: 'wrap_rows',
@@ -646,7 +646,7 @@ export const cases: Guard[] = [
   // Overscan tile: a view still inside the tile must not reach render, so it spends no tile, row, or image.
   {
     name: 'overscan-early-return',
-    file: 'src/native/viewport.rs',
+    file: 'src/native/viewport/bindings.rs',
     before: '        if changed {\n            render(&window, &state);\n        } else {',
     after: '        if true {\n            render(&window, &state);\n        } else {',
     native: true,
@@ -946,7 +946,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'view-follows-visual-row',
-    file: 'src/native/viewport.rs',
+    file: 'src/native/viewport/caret_reveal.rs',
     before: 'return row.caret_at(position, affinity, view.viewport.scale).row;',
     after: 'return 0;',
     native: true,
@@ -955,7 +955,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'reveal-measures-its-line',
-    file: 'src/native/viewport.rs',
+    file: 'src/native/viewport/caret_reveal.rs',
     before: '    if down > 0 && has_wrap_width(current.width) {',
     after: '    if false {',
     native: true,
@@ -1207,7 +1207,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'tile-taken-by-the-step',
-    file: 'src/native/viewport.rs',
+    file: 'src/native/viewport/bindings.rs',
     before: '            tile::poll(&window, &state);\n',
     after: '',
     native: true,
@@ -1457,8 +1457,8 @@ export const cases: Guard[] = [
   },
   {
     name: 'minimap-scroll-notes-bands',
-    file: 'src/native/viewport.rs',
-    before: '            super::minimap::note(&window, &state);',
+    file: 'src/native/viewport/bindings.rs',
+    before: '            minimap::note(&window, &state);',
     after: '            let _ = &window;',
     native: true,
     test: 'a_scroll_posts_a_request_only_when_it_names_other_bands',
@@ -1486,8 +1486,8 @@ export const cases: Guard[] = [
   {
     name: 'minimap-lead-down',
     file: 'src/minimap/plan.rs',
-    before: '            Self::Down { .. } => (1, LEAD),',
-    after: '            Self::Down { .. } => (1, 1),',
+    before: '            Self::Down {\n                ..\n            } => (1, LEAD),',
+    after: '            Self::Down {\n                ..\n            } => (1, 1),',
     integration: 'minimap',
     test: 'the_window_of_a_fling_reaches_ahead_on_the_side_it_heads_toward',
     failure: 'heading down holds the lead after the track'
@@ -1495,8 +1495,8 @@ export const cases: Guard[] = [
   {
     name: 'minimap-lead-up',
     file: 'src/minimap/plan.rs',
-    before: '            Self::Up { .. } => (LEAD, 1),',
-    after: '            Self::Up { .. } => (1, 1),',
+    before: '            Self::Up {\n                ..\n            } => (LEAD, 1),',
+    after: '            Self::Up {\n                ..\n            } => (1, 1),',
     integration: 'minimap',
     test: 'the_window_of_a_fling_reaches_ahead_on_the_side_it_heads_toward',
     failure: 'heading up holds the lead before the track'
@@ -2144,7 +2144,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'wheel-flicked-bound',
-    file: 'src/native/viewport.rs',
+    file: 'src/native/viewport/bindings.rs',
     before: '            wheel::flicked(&window, &flick_state);',
     after: '            let _ = (&window, &flick_state);',
     native: true,
