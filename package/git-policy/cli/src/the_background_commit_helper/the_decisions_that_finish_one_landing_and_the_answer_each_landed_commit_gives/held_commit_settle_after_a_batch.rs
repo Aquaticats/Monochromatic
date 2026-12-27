@@ -22,6 +22,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of
 use crate::the_background_commit_helper::landing_commits::held_commit_replay::value_now;
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled;
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_the_intent_of_a_batch::{
+    finished_intent_of,
     finished_of,
     landed_below,
 };
@@ -39,16 +40,21 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const expected = held.reference.isHead() && held.behind.length ? held.behind.at(-1) : intent.old
+/// const expected = held.reference.isHead() ? landedOfLastEarlierBatch(held) ?? held.behind.at(-1) ?? intent.old : intent.old
 /// ```
 pub(super) fn detached_expected(
     held: &Held,
     intent: &Intent,
 ) -> String {
-    if held.reference.is_head()
-        && let Some(landed) = held.behind.last()
-    {
-        return landed.clone();
+    if held.reference.is_head() {
+        if let Some(sequence) = held.behind_seqs.last()
+            && let Some(done) = finished_intent_of(held.journal.as_path(), *sequence)
+        {
+            return done.new.clone();
+        }
+        if let Some(landed) = held.behind.last() {
+            return landed.clone();
+        }
     }
     return intent.old.clone();
 }

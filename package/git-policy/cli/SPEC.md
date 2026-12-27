@@ -20875,7 +20875,8 @@ committer and message,
 each commit of a batch on the one before,
 its one parent the tip
 (`src/the_background_commit_helper/landing_commits/held_commit_replay.rs`).
-A held record names the earlier held commits of its branch whose locks stood when it was held.
+A held record names every earlier held commit of its branch and worktree that still has a record when it was held,
+whether its locks still stand or not.
 For the paths that commit names,
 the base is the latest of those earlier held commits whose tree differs from the old branch there,
 and every other path keeps the old branch as its base,
@@ -20883,7 +20884,9 @@ because a pathspec commit records the worktree file as it stands and already hol
 (`src/the_background_commit_helper/landing_commits/held_commit_base_behind.rs`).
 A second commit whose file took the first commit's change back on purpose lands its own version of the file,
 and another session's commit on the same file combines with or conflicts against the second from that base.
-On a detached HEAD a commit held behind an earlier one expects the commit that earlier batch landed.
+On a detached HEAD a commit held behind an earlier one expects the commit the last earlier batch really landed,
+read from its finished record when one exists,
+and otherwise the commit that batch made.
 The carried intent names the branch value the move starts from,
 so the index entries are compared with the tree the branch really held and the index matches the second commit after both land.
 A path that conflicts is not landed:
@@ -20914,6 +20917,8 @@ red first:
 `a_held_second_commit_that_takes_the_first_change_back_lands_its_own_version`,
 `a_held_second_commit_combines_with_another_commit_that_landed_between`,
 `a_held_second_commit_lands_on_a_detached_head`,
+`a_third_held_commit_lands_on_a_detached_head`,
+`a_second_held_commit_uses_an_earlier_held_commit_whose_lock_went_before_it_was_held`,
 `a_record_reads_back_as_it_was_written`,
 `holding_writes_the_record_the_intent_describes`,
 and the binary controls `a_commit_that_meets_a_lock_nothing_proves_gone_is_held_and_moves_the_branch_when_it_goes`,

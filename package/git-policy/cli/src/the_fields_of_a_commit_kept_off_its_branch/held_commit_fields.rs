@@ -50,6 +50,9 @@ pub struct Held {
     pub locks: Vec<PathBuf>,
     /// The held commits of this branch that stood before this one when it was held.
     pub behind: Vec<String>,
+    /// The batch numbers of the records in `behind`,
+    /// in the same order.
+    pub behind_seqs: Vec<u64>,
     /// When the commit was held,
     /// as ISO 8601.
     pub created: String,

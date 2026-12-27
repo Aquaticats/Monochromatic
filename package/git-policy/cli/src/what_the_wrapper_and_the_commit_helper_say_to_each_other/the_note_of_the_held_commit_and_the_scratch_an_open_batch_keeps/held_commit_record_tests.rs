@@ -96,6 +96,7 @@ fn held_of(
         reflog: b"commit: caf\xc3\xa9 \xff\n".to_vec(),
         locks: vec![git_dir.join("refs/heads/main.lock")],
         behind: Vec::new(),
+        behind_seqs: Vec::new(),
         created: String::from("2026-11-09T18:30:54-05:00"),
     };
 }

@@ -4716,6 +4716,144 @@ fn a_held_second_commit_lands_on_a_detached_head() {
     remove(world.root.as_path());
 }
 
+/// What:
+///  A second held commit still lands after the first when the first's lock went between the second's preparation and the
+///  writing of its held record.
+/// Why:
+///  Every earlier held commit of the branch and worktree that still has a record belongs in the second's base,
+///  whether its lock still stands or not.
+#[test]
+fn a_second_held_commit_uses_an_earlier_held_commit_whose_lock_went_before_it_was_held() {
+    let (world, lock) = base_world("service-land-second-first-lock-went");
+    plant_lock(lock.as_path());
+    let first: CommitRequest = request(&world, "first", "f.txt", "first\none\ntwo\n");
+    let _held = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
+    let second: CommitRequest = request(&world, "second", "f.txt", "first\nsecond\ntwo\n");
+    let held_ahead: Option<Vec<PathBuf>> = locks_held_ahead(&world, first.reference.bytes());
+    std::fs::remove_file(lock.as_path()).expect("the first's lock goes before the second is held");
+    let outcomes = crate::the_background_commit_helper::landing_commits::service_land::land_batch_with_held_ahead(
+        &world.context,
+        2,
+        std::slice::from_ref(&second),
+        held_ahead,
+    )
+    .expect("answered");
+    assert!(
+        matches!(outcomes.as_slice(), [Outcome::Held { .. }]),
+        "the second commit is held: {outcomes:?}"
+    );
+    settle_all(&world);
+    assert_eq!(
+        git_text(world.repo.as_path(), &["log", "--format=%s"]),
+        "message of second\nmessage of first\nbase\ninitial"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["show", "HEAD:f.txt"]),
+        "first\nsecond\ntwo"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["status", "--porcelain=v1"]),
+        "",
+        "the index caught up"
+    );
+    remove(world.root.as_path());
+}
+
+/// What:
+///  Three held commits of a detached HEAD all land in order.
+/// Why:
+///  The second lands as a new commit carried onto the first,
+///  so the third must expect the commit that earlier batch really landed,
+///  read from its finished record,
+///  rather than the commit that batch made.
+#[test]
+fn a_third_held_commit_lands_on_a_detached_head() {
+    let world: World = world("service-land-third-detached");
+    std::fs::write(world.repo.join("f.txt"), b"base\n").expect("base file");
+    std::fs::write(world.repo.join("g.txt"), b"base g\n").expect("g file");
+    std::fs::write(world.repo.join("h.txt"), b"base h\n").expect("h file");
+    git(
+        world.repo.as_path(),
+        &["add", "--", "f.txt", "g.txt", "h.txt"],
+    );
+    git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
+    git(world.repo.as_path(), &["checkout", "--quiet", "--detach"]);
+    let lock: PathBuf = world.repo.join(".git/HEAD.lock");
+    plant_lock(lock.as_path());
+    let mut first: CommitRequest = request(&world, "first", "f.txt", "first\n");
+    first.reference = crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEAD");
+    let held = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
+    assert!(
+        matches!(held.as_slice(), [Outcome::Held { .. }]),
+        "the first detached commit is held: {held:?}"
+    );
+    let mut second: CommitRequest = request(&world, "second", "g.txt", "second g\n");
+    second.reference = crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEAD");
+    let held_ahead: Option<Vec<PathBuf>> = locks_held_ahead(&world, first.reference.bytes());
+    let outcomes = crate::the_background_commit_helper::landing_commits::service_land::land_batch_with_held_ahead(
+        &world.context,
+        2,
+        std::slice::from_ref(&second),
+        held_ahead,
+    )
+    .expect("answered");
+    assert!(
+        matches!(outcomes.as_slice(), [Outcome::Held { .. }]),
+        "the second detached commit waits behind the first: {outcomes:?}"
+    );
+    let mut third: CommitRequest = request(&world, "third", "h.txt", "third h\n");
+    third.reference = crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEAD");
+    let held_ahead: Option<Vec<PathBuf>> = locks_held_ahead(&world, first.reference.bytes());
+    let outcomes = crate::the_background_commit_helper::landing_commits::service_land::land_batch_with_held_ahead(
+        &world.context,
+        3,
+        std::slice::from_ref(&third),
+        held_ahead,
+    )
+    .expect("answered");
+    assert!(
+        matches!(outcomes.as_slice(), [Outcome::Held { .. }]),
+        "the third detached commit waits behind the first: {outcomes:?}"
+    );
+    std::fs::remove_file(lock.as_path()).expect("lock goes");
+    let (settled, damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
+        &world.context.git,
+        world.repo.join(".git").as_path(),
+        crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing::Never,
+    );
+    assert!(damaged.is_empty(), "{damaged:?}");
+    assert!(
+        settled.iter().all(|(_, outcome)| matches!(outcome, crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::Landed { .. } | crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::LandedTheIndexWaits { .. })),
+        "all three detached commits landed: {settled:?}"
+    );
+    assert_eq!(
+        subjects(&world, base.as_str()),
+        vec!["message of first", "message of second", "message of third"]
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["show", "HEAD:f.txt"]),
+        "first"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["show", "HEAD:g.txt"]),
+        "second g"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["show", "HEAD:h.txt"]),
+        "third h"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["status", "--porcelain=v1"]),
+        "",
+        "the index caught up"
+    );
+    remove(world.root.as_path());
+}
+
 /// Plant a reference lock two minutes old,
 /// which nothing proves gone.
 fn plant_lock(path: &std::path::Path) {
