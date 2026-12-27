@@ -36,8 +36,6 @@ zruntime = { workspace = true, default-features = false, features = ["runtime", 
 futures-util = { workspace = true, default-features = false }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
-# The private bus that the tests play FileManager1 and the portal on.
-monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0-alpha.1", features = ["recording-server"] }
 # Times the file address writer at two input sizes in turns.
 monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-input-size/core-rust", version = "=0.1.0" }
 

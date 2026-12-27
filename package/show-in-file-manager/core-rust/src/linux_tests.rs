@@ -10,9 +10,82 @@ use crate::time_limits_for_tests::{
     A_HANG,
     returns_while_held,
 };
-use monochromatic_desktop_notification::linux::recording_server::PrivateBus;
+use std::io::{
+    BufRead,
+    BufReader,
+};
 use std::os::fd::AsRawFd;
-use std::sync::Mutex;
+use std::process::{
+    Child,
+    Command,
+    Stdio,
+};
+use std::sync::{
+    Mutex,
+    mpsc,
+};
+use std::thread;
+
+/// A `dbus-daemon` of the test's own on a private socket,
+/// killed and its socket folder removed on drop.
+struct PrivateBus {
+    child: Child,
+    folder: PathBuf,
+    address: String,
+}
+
+impl PrivateBus {
+    fn start() -> Self {
+        static BUSES: AtomicU32 = AtomicU32::new(0);
+        let runtime = std::env::var_os("XDG_RUNTIME_DIR")
+            .expect("XDG_RUNTIME_DIR holds the short socket folder");
+        let folder = PathBuf::from(runtime).join(format!(
+            "sbus-{}-{}",
+            std::process::id(),
+            BUSES.fetch_add(1, AtomicOrdering::SeqCst)
+        ));
+        std::fs::create_dir_all(&folder).expect("the bus folder is made");
+        let config = folder.join("bus.conf");
+        let text = format!(
+            "<!DOCTYPE busconfig PUBLIC \"-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN\" \
+             \"http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd\">\n\
+             <busconfig><type>session</type><listen>unix:dir={}</listen><auth>EXTERNAL</auth>\
+             <policy context=\"default\"><allow send_destination=\"*\" eavesdrop=\"true\"/>\
+             <allow eavesdrop=\"true\"/><allow own=\"*\"/></policy></busconfig>\n",
+            folder.display()
+        );
+        std::fs::write(&config, text).expect("the bus config is written");
+        let complaints = folder.join("stderr");
+        let mut child = Command::new("dbus-daemon")
+            .arg("--nofork")
+            .arg("--print-address=1")
+            .arg(format!("--config-file={}", config.display()))
+            .stdout(Stdio::piped())
+            .stderr(std::fs::File::create(&complaints).expect("the daemon's stderr file is made"))
+            .spawn()
+            .expect("dbus-daemon must be installed to run the bus tests");
+        let stdout = child.stdout.take().expect("the daemon's stdout is piped");
+        let mut printed = String::new();
+        BufReader::new(stdout)
+            .read_line(&mut printed)
+            .expect("the daemon prints its address");
+        let address = printed.trim().to_string();
+        assert!(address.starts_with("unix:"), "dbus-daemon gave {address:?}");
+        return Self {
+            child,
+            folder,
+            address,
+        };
+    }
+}
+
+impl Drop for PrivateBus {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        let _ = std::fs::remove_dir_all(&self.folder);
+    }
+}
 use std::sync::atomic::{
     AtomicU32,
     Ordering as AtomicOrdering,
@@ -405,7 +478,7 @@ fn the_caller_thread_is_free_while_the_file_manager_holds_the_call() {
     let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
     *release.lock().expect("the release lock is not poisoned") = Some(release_rx);
     let surroundings = stage.surroundings(false, STEP_BOUND);
-    let (answer_tx, answer_rx) = std::sync::mpsc::channel::<Answer>();
+    let (answer_tx, answer_rx) = mpsc::channel::<Answer>();
     let guard_release = release_tx.clone();
     let started = returns_while_held(
         "show_in_file_manager held the caller thread until the file manager answered",
