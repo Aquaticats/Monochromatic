@@ -31,7 +31,7 @@ Give it the words of a song name:
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
-**Known issue**:
+Known issue:
 the line that starts with `logger file sink:` is an internal notice.
 It appears in a folder with no `node_modules` in it or in a parent folder,
 and nothing is wrong when you see it
@@ -49,7 +49,7 @@ and the matched paths are listed:
 </picture>
 </a>
 
-**Known issue**:
+Known issue:
 the `[info]` log lines on standard output,
 the bundled source line and the Node.js stack trace after the refusal are
 tracked in [issue 7219](https://github.com/Aquaticats/Monochromatic/issues/7219).
