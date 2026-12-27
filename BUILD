@@ -6344,9 +6344,13 @@ files(
 files(
     name="external_inputs_package_crate-release_cli",
     sources=[
+        "**/Cargo.lock",
+        ".github/actions/cargo-github-release-crate/**",
         ".github/actions/pants-setup/**",
         ".github/workflows/**",
         ".github/workflows/cargo-publish.yml",
+        "package/**/BUILD",
+        "package/**/Cargo.toml",
     ],
 )
 
@@ -6448,6 +6452,37 @@ files(
         ".github/workflows/playwright-image.yml",
         ".github/workflows/push-checks.yml",
         "package/*/*/package.json",
+        "package/audio-file-facts/**",
+        "package/browser-selector/**",
+        "package/cargo-shadow/**",
+        "package/claude-code-plugin/source/**",
+        "package/config/dprint/**",
+        "package/config/pnpr/**",
+        "package/crate-release/**",
+        "package/desktop-notification/**",
+        "package/forbidden-strings/**",
+        "package/fs-id/**",
+        "package/git-policy/**",
+        "package/gradle/**",
+        "package/ide/**",
+        "package/jsonc-edit/**",
+        "package/kv-store/**",
+        "package/linter/**",
+        "package/music-player/**",
+        "package/nested-wayland-session/**",
+        "package/ownership-marker/**",
+        "package/pi-plugin/bash-poke/**",
+        "package/pi-shared/model-review/**",
+        "package/pnpm-shadow/**",
+        "package/search-shadow/**",
+        "package/starting-and-watching-programs/**",
+        "package/system-monitor/**",
+        "package/terminal-exec/**",
+        "package/terminal-recording/**",
+        "package/test-harness/core-matrix/**",
+        "package/toml-edit/**",
+        "package/wg/**",
+        "package/zfs/**",
         "package/test-fixture/**",
         "package/test-fixture/oxlint-no-restricted-syntax/**",
         "package/test-fixture/toml-edit/**",
@@ -6495,7 +6530,9 @@ files(
     name="external_inputs_package_mvm_cli",
     sources=[
         "doc/troubleshooting/libvirt-undefine-leaves-an-active-domain-running.md",
+        "package/gradle/switch-library-sites/switch-library-sites.gradle.kts",
         "package/monorepo-task/core-exec/src/processor-allowance.ts",
+        "package/zfs/request-to-openzfs-kernel-device/e2e/prepare-the-ubuntu-guest-install.ts",
     ],
 )
 
@@ -6511,6 +6548,14 @@ files(
 files(
     name="external_inputs_package_oxlint-plugin_test-support",
     sources=["package/test-fixture/oxlint-tsdoc/**"],
+)
+
+files(
+    name="external_inputs_package_pi-shared_extension-verification",
+    sources=[
+        "package/pi-plugin/*/src/verify-extension.ts",
+        "package/search-fetch/pi-plugin/src/verify-extension.ts",
+    ],
 )
 
 files(
@@ -6565,6 +6610,15 @@ files(
         ".github/actions/repo-tools-setup/**",
         ".github/actions/pants-setup/**",
         ".github/workflows/site-publish.yml",
+    ],
+)
+
+files(
+    name="external_inputs_package_test-container_core",
+    sources=[
+        "package/git-policy/cli/e2e/concurrent-commits.Containerfile",
+        "package/git-policy/cli/native-test-base.Containerfile",
+        "package/linter/monochromatic-lint.fuzz/bin/*.ts",
     ],
 )
 

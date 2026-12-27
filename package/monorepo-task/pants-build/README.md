@@ -146,6 +146,13 @@ the test file and the line to add.
 A package that cannot run its whole `build` target before its tests
 is listed with its reason in `src/tests-that-read-their-own-build-fixture.ts`.
 
+The root `BUILD`'s `external_inputs_package_<path with / as _>` targets are kept by hand too.
+The push-checks `package-test-kinds` check
+([`package-test-kinds-foreign-reads.ts`](../core-exec/src/package-test-kinds-foreign-reads.ts))
+refuses a TypeScript unit test that names an undeclared tracked file of another package
+and prints the line to add to that package's target;
+a path only named stands in `FOREIGN_READ_EXEMPTIONS` with its reason.
+
 The root `//:check.files` target runs `file-enforcer check --outputs committed`,
 so its gate judges only tracked generated outputs and ignores gitignored local outputs.
 The gitignored files (`.cache/package-bin-dirs.json`,

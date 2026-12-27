@@ -1,0 +1,329 @@
+/**
+ The foreign-read guard on planted checkouts, the exemptions list, this checkout's own reads, and the plan's selection of
+ the recipe pin test when the ZFS guest file changes.
+
+ @module
+ */
+
+import { fileURLToPath, } from 'node:url';
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  OTHER_CHECKS_TASKS,
+  PACKAGE_TEST_EXEMPTIONS,
+  selectTestedPackages,
+  testedPackagesOf,
+} from '../dist/final/node/ci-push-checks-package-testing.mjs';
+import { manifestGraphOf, } from '../dist/final/node/ci-push-checks-testing.mjs';
+import {
+  checkoutTreeOf,
+  FOREIGN_READ_EXEMPTIONS,
+  foreignReadFindingsOf,
+  plantedTreeOf,
+} from '../dist/final/node/package-test-kinds-testing.mjs';
+
+//region Fixtures
+
+/**
+ The repository root, which the suites do not run from.
+ */
+const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url,),);
+
+/**
+ The tree of this checkout, read once for the suites that judge it.
+ */
+const REPOSITORY_TREE = await checkoutTreeOf({ root: REPOSITORY_ROOT, },);
+
+/**
+ The ZFS guest install file whose change started no recipe pin test.
+ */
+const ZFS_GUEST_INSTALL = 'package/zfs/request-to-openzfs-kernel-device/e2e/prepare-the-ubuntu-guest-install.ts';
+
+/**
+ A commit the stand-in range starts at.
+ */
+const BASE = 'a'.repeat(40,);
+
+/**
+ A commit the stand-in range ends at.
+ */
+const HEAD = 'b'.repeat(40,);
+
+/**
+ A root `BUILD` file declaring one package's external inputs.
+
+ @param sources - the target's sources
+
+ @returns the file's text
+
+ @example
+ ```ts
+ rootBuildWith(['package/c/d/src/foreign.txt']);
+ ```
+ */
+function rootBuildWith(sources: readonly string[],): string {
+  return `files(
+    name="external_inputs_package_a_b",
+    sources=[${sources.map(function quoted(source,) {
+      return JSON.stringify(source,);
+    },)
+      .join(', ',)}],
+)
+`;
+}
+
+/**
+ A planted checkout with one test file of `package/a/b` naming one tracked file of `package/c/d`.
+
+ @param rootBuild - the root `BUILD` file's text
+
+ @param testText - the test file's text
+
+ @returns the planted tree
+
+ @example
+ ```ts
+ plantedForeignRead({ rootBuild: rootBuildWith([]), testText: "const p = 'package/c/d/src/foreign.txt';" });
+ ```
+ */
+function plantedForeignRead({
+  rootBuild,
+  testText,
+}: {
+  readonly rootBuild: string;
+  readonly testText: string;
+},) {
+  return plantedTreeOf({
+    files: {
+      'doc/a.md': '',
+      BUILD: rootBuild,
+      'package/a/b/src/probe.unit.test.ts': testText,
+      'package/c/d/src/foreign.txt': '',
+    },
+  },);
+}
+
+//endregion Fixtures
+
+await describe({
+  name: 'foreign test file reads',
+  children: [
+    describe({
+      name: foreignReadFindingsOf.name,
+      children: [
+        it({
+          name: 'names the test, the file and the exact line to add when no declaration covers a read',
+          fn: async () => {
+            expect(await foreignReadFindingsOf({
+              tree: plantedForeignRead({
+                rootBuild: rootBuildWith(['doc/a.md',],),
+                testText: "const where = 'package/c/d/src/foreign.txt';\n",
+              },),
+            },),).toStrictEqual([
+              'package/a/b/src/probe.unit.test.ts reads package/c/d/src/foreign.txt outside package/a/b, which no declaration names; add "package/c/d/src/foreign.txt", to the sources of files(name="external_inputs_package_a_b", ...) in the root BUILD, creating that target when the package has none',
+            ],);
+          },
+        },),
+        it({
+          name: 'passes a path the package external inputs declare',
+          fn: async () => {
+            expect(await foreignReadFindingsOf({
+              tree: plantedForeignRead({
+                rootBuild: rootBuildWith(['package/c/d/src/foreign.txt',],),
+                testText: "const where = 'package/c/d/src/foreign.txt';\n",
+              },),
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'passes a path a workspace dependency source block declares',
+          fn: async () => {
+            expect(await foreignReadFindingsOf({
+              tree: plantedForeignRead({
+                rootBuild: 'files(name="workspace_sources_package_a_b", sources=["package/c/d/**"])\n',
+                testText: "const where = 'package/c/d/src/foreign.txt';\n",
+              },),
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'passes a path a shared root input declares',
+          fn: async () => {
+            expect(await foreignReadFindingsOf({
+              tree: plantedForeignRead({
+                rootBuild: 'files(name="sandbox_root_inputs", sources=["package/c/d/src/foreign.txt"])\n',
+                testText: "const where = 'package/c/d/src/foreign.txt';\n",
+              },),
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'ignores a citation in a comment, a compared string, an own-package file and a missing file',
+          fn: async () => {
+            expect(await foreignReadFindingsOf({
+              tree: plantedTreeOf({
+                files: {
+                  BUILD: rootBuildWith([],),
+                  'package/a/b/src/own.txt': '',
+                  'package/a/b/src/probe.unit.test.ts': [
+                    "// 'package/c/d/src/foreign.txt'",
+                    '/* "package/c/d/src/foreign.txt" */',
+                    "expect(path).toBe('package/c/d/src/missing.txt');",
+                    "const own = 'package/a/b/src/own.txt';",
+                    "const missing = 'package/c/d/src/missing.txt';",
+                    '',
+                  ].join('\n',),
+                  'package/c/d/src/foreign.txt': '',
+                },
+              },),
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'passes a named-only path an exemption lists with its reason',
+          fn: async () => {
+            expect(await foreignReadFindingsOf({
+              tree: plantedForeignRead({
+                rootBuild: rootBuildWith([],),
+                testText: "const where = 'package/c/d/src/foreign.txt';\n",
+              },),
+              exemptions: [{
+                folder: 'package/a/b',
+                pattern: 'package/c/d/src/foreign.txt',
+                reason: 'only named in a message',
+              },],
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'refuses an exemption that no longer matches a literal the package\'s tests hold',
+          fn: async () => {
+            expect(await foreignReadFindingsOf({
+              tree: plantedForeignRead({
+                rootBuild: rootBuildWith([],),
+                testText: 'export {};\n',
+              },),
+              exemptions: [{
+                folder: 'package/a/b',
+                pattern: 'package/c/d/src/foreign.txt',
+                reason: 'only named in a message',
+              },],
+            },),).toStrictEqual([
+              'package/a/b: the foreign read exemption for package/c/d/src/foreign.txt no longer holds (only named in a message); remove its entry from FOREIGN_READ_EXEMPTIONS in package-test-kinds-foreign-reads.ts',
+            ],);
+          },
+        },),
+        it({
+          name: 'states a reason for every exemption of this repository',
+          fn: async () => {
+            for (const exemption of FOREIGN_READ_EXEMPTIONS) {
+              expect(exemption.reason.trim(),).not.toBe('',);
+            }
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'this checkout',
+      children: [
+        it({
+          name: 'names no undeclared foreign file read over the whole repository',
+          fn: async () => {
+            expect(await foreignReadFindingsOf({ tree: REPOSITORY_TREE, },),).toStrictEqual([],);
+          },
+          timeout: 120_000,
+        },),
+        it({
+          name: 'starts package/mvm/cli for a change of the ZFS guest install file',
+          fn: async () => {
+            /**
+             Each package's `BUILD` file path, by package folder.
+             */
+            const buildPaths = new Map<string, string>();
+            /**
+             Each package's `tsconfig.json` path, by package folder.
+             */
+            const tsconfigPaths = new Map<string, string>();
+            /**
+             Each package's manifests, for the dependency graph.
+             */
+            const manifestPaths: string[] = [];
+            for (const path of REPOSITORY_TREE.paths) {
+              /**
+               The path's package folder, when it sits at the fixed package depth.
+               */
+              const parts = path.split('/',);
+              if ((parts[0] !== 'package') || (parts.length < 4)) continue;
+              /**
+               The package folder of the path.
+               */
+              const folder = parts.slice(0, 3,)
+                .join('/',);
+              if (path === `${folder}/BUILD`) buildPaths.set(folder, path,);
+              else if (path === `${folder}/tsconfig.json`) tsconfigPaths.set(folder, path,);
+              else if ((path === `${folder}/package.json`) || (path === `${folder}/Cargo.toml`)) manifestPaths.push(path,);
+            }
+            /**
+             Each package's `BUILD` file text.
+             */
+            const buildFiles = new Map(await Promise.all([...buildPaths,].map(async function textOf([folder, path,]) {
+              return [folder, await REPOSITORY_TREE.textOf(path,),] as const;
+            },),),);
+            /**
+             Each package's `tsconfig.json` text.
+             */
+            const tsconfigTexts = new Map(await Promise.all([...tsconfigPaths,].map(async function textOf([folder, path,]) {
+              return [folder, await REPOSITORY_TREE.textOf(path,),] as const;
+            },),),);
+            /**
+             What can be tested, with no job files needed for a path outside them.
+             */
+            const declared = testedPackagesOf({
+              buildFiles,
+              tsconfigTexts,
+              rootBuildText: await REPOSITORY_TREE.textOf('BUILD',),
+              otherChecksTasks: OTHER_CHECKS_TASKS,
+              exemptions: PACKAGE_TEST_EXEMPTIONS,
+            },);
+            /**
+             The manifests' dependency graph.
+             */
+            const graph = manifestGraphOf(await Promise.all(manifestPaths.map(async function manifestOf(path,) {
+              return {
+                path,
+                text: await REPOSITORY_TREE.textOf(path,),
+              };
+            },),),);
+            /**
+             What a change of the ZFS guest install file alone selects.
+             */
+            const selection = await selectTestedPackages({
+              changed: {
+                start: BASE,
+                paths: new Set([ZFS_GUEST_INSTALL,],),
+              },
+              redPackages: [],
+              graph,
+              testable: {
+                ...declared,
+                jobFiles: [],
+              },
+              headCommit: HEAD,
+              textAt: async function nothing() {
+                return '';
+              },
+            },);
+            expect(selection.all,).toBe(false,);
+            expect(selection.packages,).toContain('package/mvm/cli',);
+          },
+          timeout: 120_000,
+        },),
+      ],
+    },),
+  ],
+},);

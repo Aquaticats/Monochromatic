@@ -3377,10 +3377,23 @@ and the root files the root `BUILD` gives every test.
 
 The declared inputs are not complete:
 they were written by a generator that was removed and are kept by hand since.
-A test that reads a file no entry names is started for that file only by the daily run.
-The check also cannot see a file read by a path composed at run time,
+A change to a file no entry names starts the tests that read it only when another change selects their package.
+The `package-test-kinds` check (`src/package-test-kinds-foreign-reads.ts`) runs on every push over the whole checkout:
+it refuses a TypeScript unit test that names a tracked file outside its package in a string literal and no declaration
+covers,
+naming the test,
+the file and the line to add to the root `BUILD`'s
+`external_inputs_package_<path with / as _>` target.
+A path a test only names,
+such as a citation in a message or a fixture list,
+stands in `FOREIGN_READ_EXEMPTIONS` with
+its reason,
+and an exemption that no longer matches a literal fails the check.
+The check reads the text,
+not what a test process opens:
+a path composed at run time from a variable,
 a file loaded through a registry package's own entry,
-or a file a program opens without an import or a declared input;
+or a file a program opens without an import or a declared input stays invisible;
 any of those is tested only when a change to a file the check does see selects that package.
 
 #### What counts as a pass
@@ -5838,6 +5851,8 @@ It fails for a package without a kind of test it needs,
 for a package without a speed test and no entry that says why (`HFM`),
 for an entry of the excuse list that no longer holds,
 for a test file no task runs,
+for a TypeScript unit test that names a tracked file of another package and no declaration covers it
+("The declared inputs are not complete" below),
 for a Rust crate without a format check,
 for a test,
 lint or inspection task no job runs that no list names
@@ -5846,7 +5861,9 @@ and for `BUILD` files Pants cannot read
 (["BUILD files Pants cannot read"](#build-files-pants-cannot-read)).
 Its program is `src/package-test-kinds.ts`,
 and its parts are the `src/package-test-kinds-*.ts`,
-`src/ci-push-checks-test-tasks*.ts` and `src/ci-push-checks-pants-reads-build-files.ts` siblings.
+`src/ci-push-checks-test-tasks*.ts`,
+`src/ci-push-checks-pants-reads-build-files.ts` and
+`src/package-test-kinds-foreign-reads.ts` siblings.
 It imports Node builtins only,
 so the step runs before any dependency is installed.
 Run it on a checkout with:

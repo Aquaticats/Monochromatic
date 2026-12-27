@@ -63,6 +63,12 @@ export {
   type Finding,
 } from './package-test-kinds-check.ts';
 export {
+  FOREIGN_READ_EXEMPTIONS,
+  foreignReadFindingsOf,
+  reportForeignFileReads,
+  type ForeignReadExemption,
+} from './package-test-kinds-foreign-reads.ts';
+export {
   EXCUSE_LIST,
   excuseListOf,
   ownTestsExcuseOf,
