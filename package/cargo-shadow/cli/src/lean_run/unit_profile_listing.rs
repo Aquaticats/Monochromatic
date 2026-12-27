@@ -168,35 +168,13 @@ pub fn unit_profiles(
         }
     }
     if let Some(found) = base {
-        for tree in list_trees_with_the_folders_not_listed(found, deadline)?.trees {
-            // What: `profile_dirs_of(&tree.path, deadline)` answers why the walk did not finish, and a cut stops the whole listing.
-            // Why: the tree's directories are the ones this pass would judge, so a cut here is the same answer as a cut of the tree
-            // listing itself.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const found = profileDirsOf(tree.path, deadline); if (found.kind === 'deadline-passed') return undefined; if (found.kind === 'folder-not-read') continue;
-            // ```
-            match profile_dirs_of(&tree.path, deadline) {
-                Ok(inside_the_tree) => {
-                    for profile in inside_the_tree {
-                        listing.profiles.push((
-                            profile,
-                            HOST_PROFILE_CAP_BYTES,
-                            ProfilePlace::Shared,
-                        ));
-                    }
-                }
-                Err(WalkUnknown::DeadlinePassed) => return None,
-                // What: a folder nothing could list leaves this tree out of the sweep and the cap.
-                // Why: a directory whose profile directories were not all found is one nothing may be removed from, and the trees
-                // pass names it in its own line.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // Err(FolderNotRead): continue;
-                // ```
-                Err(WalkUnknown::FolderNotRead(_)) => continue,
+        for (_tree, inside_the_tree) in
+            list_trees_with_the_folders_not_listed(found, deadline)?.tree_profiles
+        {
+            for profile in inside_the_tree {
+                listing
+                    .profiles
+                    .push((profile, HOST_PROFILE_CAP_BYTES, ProfilePlace::Shared));
             }
         }
     }

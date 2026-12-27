@@ -223,6 +223,8 @@ When the plan declares at least one tool,
 chromapm's own command folder,
 `.cache/chromapm-bin`,
 stands first in the list without the plan naming it.
+A plan that names it among its `folders` says itself where it stands,
+for a checkout with commands that must win over the locked programs.
 A folder named literally is left out while it does not exist;
 a `*` matches only existing folders.
 

@@ -131,7 +131,8 @@ await runHookPlugin({
 ```
 
 The standard rolldown build bundles the shim with the source package contents
-inlined via `alwaysBundle: [/^@monochromatic-dev\//]` in `@monochromatic-dev/config-rolldown/.node.ts`.
+inlined through the shared config's `alwaysBundle` pattern `'@monochromatic-dev/**'`
+in `@monochromatic-dev/config-rolldown/.node.ts`.
 The bundled output goes to `bundle/node/index.mjs` (a tracked directory,
 unlike gitignored `dist/`;
 see `doc/decision/gitignore-negations.md`),
@@ -319,8 +320,8 @@ tests colocated with handlers) is achieved without any of the trade-offs of opti
    `BUILD`,
    and `package.json`.
    New plugins follow the pattern documented above.
-- Each plugin's standard rolldown build produces a self-contained bundle with
-  source-package contents inlined via `alwaysBundle: [/^@monochromatic-dev\//]`.
+- Each plugin's standard rolldown build produces a self-contained bundle;
+  [How a plugin is structured](#how-a-plugin-is-structured) gives the build's `alwaysBundle` pattern.
 - Future architecture reviews that suggest "consolidate the per-plugin
   packages into one" should be referred to this ADR.
    The logical consolidation has already happened in the source package;

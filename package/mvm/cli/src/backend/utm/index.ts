@@ -163,6 +163,10 @@ export { describeWindowsGuestSshFailure, } from './windows-guest-ssh-failure.ts'
 export { captureWindowsGuestScreen, } from './windows-guest-screendump.ts';
 export { screenshot as utmScreenshot, } from './utm-screenshot.ts';
 export {
+  MACOS_SCREENSHOT_WAIT_ENV,
+  saveMacosGuestScreenshot,
+} from './macos-guest-screenshot.ts';
+export {
   macStarterProcessPath,
   macosHelperProcessPath,
   readMacStarterProcess,
