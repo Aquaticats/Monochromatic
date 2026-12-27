@@ -151,6 +151,7 @@ pub fn run_the_world(folder_text: &str) {
     check_in_the_rules(&folder, &service, first.pid, port);
     check_found_by_hosts(&folder, first.pid, port);
     check_found_by_names(&folder, first.pid, port);
+    check_a_bracketed_address(&folder, first.pid, port);
     check_a_hanging_site_does_not_hold_another(&folder, first.pid, port);
     check_other_names_refused(&folder, first.pid, port);
     check_service_refused(&folder, first.pid, port);
@@ -509,6 +510,29 @@ fn check_found_by_names(
     let (head, body) = split_an_answer(&answer);
     assert_eq!(status_of(&head), 200, "{answer:?}");
     assert_eq!(body, "from-container\nping\n", "{answer:?}");
+}
+
+/// What:
+/// Checks an address in brackets outside of the rules.
+/// Why:
+/// The address must be given to the resolver without its brackets.
+fn check_a_bracketed_address(
+    folder: &std::path::Path,
+    pid: u32,
+    port: u16,
+) {
+    let answer = run_a_client(
+        pid,
+        folder,
+        "bracketed-address",
+        port,
+        b"CONNECT [::1]:18080 HTTP/1.1\r\nHost: [::1]:18080\r\n\r\n",
+        "tunnel",
+        b"ping\n",
+    );
+    let (head, body) = split_an_answer(&answer);
+    assert_eq!(status_of(&head), 200, "{answer:?}");
+    assert_eq!(body, "from-ipv6\nping\n", "{answer:?}");
 }
 
 /// What:

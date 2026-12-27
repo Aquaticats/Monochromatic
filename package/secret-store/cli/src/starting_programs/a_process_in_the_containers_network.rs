@@ -106,13 +106,17 @@ use std::time::Duration;
 /// What:
 /// The parser of a site's name and port.
 /// Why:
-/// A line from the other helper names the site and port.
+/// A line from the other helper names the site and port,
+/// and its checked parts keep the brackets out of the address.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: `new URL('http://' + authority)`.
+/// import { parseSite } from './a_site_at_the_door.ts';
 /// ```
-use hyper::http::uri::Authority;
+use crate::starting_programs::a_site_at_the_door::{
+    SiteAtTheDoor,
+    parse_site,
+};
 
 /// What:
 /// Calls to the system about mounts and namespaces.
@@ -619,16 +623,17 @@ fn connect_inside(
     waiting: Duration,
 ) -> Result<TcpStream, String> {
     // What:
-    // The site and port as an authority.
+    // The site and port checked in the door's own form.
     // Why:
-    // Name lookup needs the name and the port apart.
+    // Its host is already without brackets,
+    // which name lookup needs for an address.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const authority = parseAuthority(authorityText);
+    // const site = parseSite(authorityText);
     // ```
-    let authority: Authority = Authority::try_from(authority_text).map_err(|_| {
-        return format!("the site {authority_text} is not a valid name and port");
+    let site: SiteAtTheDoor = parse_site(authority_text).map_err(|problem| {
+        return format!("the site {authority_text} is not a valid name and port: {problem}");
     })?;
     // What:
     // The port to reach.
@@ -637,21 +642,20 @@ fn connect_inside(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const port = authority.port;
+    // const port = site.port;
     // ```
-    let Some(port): Option<u16> = authority.port_u16() else {
-        return Err(format!("the site {authority_text} names no port"));
-    };
+    let port: u16 = site.port();
     // What:
-    // The name to look up.
+    // The name or address to look up.
     // Why:
-    // The container's name files answer for this name.
+    // The container's name files answer for this name,
+    // and an address in brackets is given without them.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const host = authority.hostname;
+    // const host = site.host;
     // ```
-    let host: &str = authority.host();
+    let host: &str = site.host();
     // What:
     // The addresses that name lookup gave.
     // Why:

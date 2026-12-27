@@ -48,6 +48,7 @@ use std::io::{
 /// ```
 use std::net::{
     Ipv4Addr,
+    Ipv6Addr,
     TcpListener,
     TcpStream,
     UdpSocket,
@@ -231,6 +232,18 @@ fn serves_as_the_container_fixture() {
             };
             std::thread::spawn(move || {
                 send_a_banner_and_echo(&mut stream, b"from-container\n");
+            });
+        }
+    });
+    let target_six = TcpListener::bind((Ipv6Addr::LOCALHOST, CONTAINER_TARGET_PORT))
+        .expect("the container target listens on the address in brackets");
+    std::thread::spawn(move || {
+        for incoming in target_six.incoming() {
+            let Ok(mut stream) = incoming else {
+                return;
+            };
+            std::thread::spawn(move || {
+                send_a_banner_and_echo(&mut stream, b"from-ipv6\n");
             });
         }
     });

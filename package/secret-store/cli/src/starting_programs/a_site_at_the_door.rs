@@ -63,6 +63,22 @@ impl SiteAtTheDoor {
         }
         return format!("{}:{}", self.host, self.port);
     }
+
+    /// What:
+    /// The checked name or address without brackets.
+    /// Why:
+    /// Name lookup takes an address without brackets.
+    pub fn host(&self) -> &str {
+        return &self.host;
+    }
+
+    /// What:
+    /// The checked port number.
+    /// Why:
+    /// A connection needs the port beside the name or address.
+    pub fn port(&self) -> u16 {
+        return self.port;
+    }
 }
 
 /// What:
