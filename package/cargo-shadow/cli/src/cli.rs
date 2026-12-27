@@ -169,7 +169,7 @@ pub enum LeanAction {
     },
     /// Install the systemd user service that keeps `lean run` running:
     /// each pass ends on its own deadline and the next starts after a pause that follows the pass's cost,
-    /// at least a minute.
+    /// at least a minute and at most fifteen minutes.
     /// It stops and disables `cargo-shadow-lean.timer`,
     /// the once-a-day timer the old install wrote,
     /// and removes its file.

@@ -16,6 +16,7 @@ use std::{
 use crate::lean_clock::Judgement;
 use crate::lean_identity::Deadline;
 use crate::lean_policy::{
+    MAX_PAUSE_BETWEEN_PASSES_SECONDS,
     PAUSE_BETWEEN_PASSES_SECONDS,
     UNIT_AGE_BAR_SECONDS,
     pause_after_pass_seconds,
@@ -413,6 +414,11 @@ fn the_service_pause_follows_the_pass_cost_and_stays_minimum_when_room_is_short(
     );
     assert_eq!(pause_after_pass_seconds(600, false), 9 * 600);
     assert_eq!(
+        pause_after_pass_seconds(1_800, false),
+        MAX_PAUSE_BETWEEN_PASSES_SECONDS,
+        "a half-hour pass must not pause longer than the quarter-hour bound"
+    );
+    assert_eq!(
         pause_after_pass_seconds(600, true),
         PAUSE_BETWEEN_PASSES_SECONDS
     );
@@ -420,6 +426,7 @@ fn the_service_pause_follows_the_pass_cost_and_stays_minimum_when_room_is_short(
         service_sleep_after_pass_seconds(600, false),
         9 * 600 - PAUSE_BETWEEN_PASSES_SECONDS
     );
+    assert_eq!(service_sleep_after_pass_seconds(1_800, false), 14 * 60);
     assert_eq!(service_sleep_after_pass_seconds(600, true), 0);
 }
 

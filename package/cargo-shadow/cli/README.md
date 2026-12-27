@@ -3416,9 +3416,11 @@ The mechanisms
   under which `lean run` sleeps after the pass for `pause_after_pass_seconds` less the unit's `RestartSec`
   (`src/lean_policy.rs`):
   while free room is ample that is nine times the pass's own duration,
-  at least sixty seconds,
-  so the cleanup works at most a tenth of the time,
-  and while room is short the pause stays the sixty seconds so a step short of room is never put off.
+  at least sixty seconds and at most fifteen minutes (`MAX_PAUSE_BETWEEN_PASSES_SECONDS`),
+  so the cleanup works at most a tenth of the time and a quarter-hour pass over unchanged folders costs under three percent
+  (a pass over unchanged folders took 21 s for its useful part on 2026-12-27),
+  and an ended build waits no longer than that;
+  while room is short the pause stays the sixty seconds so a step short of room is never put off.
   A manual `lean run` without that variable sleeps nothing.
   Measured on the owner's computer on 2026-12-26 and 27
   (journal of `cargo-shadow-lean.service`):

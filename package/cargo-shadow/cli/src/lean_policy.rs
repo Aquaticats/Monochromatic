@@ -161,16 +161,26 @@ pub const HOST_PROFILE_CAP_BYTES: u64 = 24 * GIB;
 /// so the pause is a minute rather than the hours between the timer's passes it replaced.
 pub const PAUSE_BETWEEN_PASSES_SECONDS: u64 = 60;
 
+/// The longest pause between two passes while room is ample:
+/// fifteen minutes.
+/// A pass over unchanged profile directories took 21 s for its useful part on 2026-12-27,
+/// so one pass each quarter of an hour costs under three percent,
+/// and an ended build waits no longer than that before the whole-folder step sees it.
+/// Without the bound a half-hour pass would leave the service blind to every build folder that ends in the next
+/// four and a half hours,
+/// which is slower than the cleanup this repository asks for.
+pub const MAX_PAUSE_BETWEEN_PASSES_SECONDS: u64 = 15 * 60;
+
 /// What:
 /// `pub fn pause_after_pass_seconds(pass_seconds: u64, room_short: bool) -> u64` is the pause the service keeps after a pass.
 /// Why:
 /// While room is ample the cleanup works at most a tenth of the time,
-/// so a pass that took 10 to 44 minutes is followed by one of 1.5 to 6.6 hours;
+/// bounded at `MAX_PAUSE_BETWEEN_PASSES_SECONDS` so an ended build waits at most a quarter of an hour;
 /// when room is short a step is never put off and the pause stays the minimum.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const pauseAfterPassSeconds = (passSeconds: number, roomShort: boolean): number => roomShort ? PAUSE_BETWEEN_PASSES_SECONDS : Math.max(PAUSE_BETWEEN_PASSES_SECONDS, passSeconds * 9);
+/// export const pauseAfterPassSeconds = (passSeconds: number, roomShort: boolean): number => roomShort ? PAUSE_BETWEEN_PASSES_SECONDS : Math.min(MAX_PAUSE_BETWEEN_PASSES_SECONDS, Math.max(PAUSE_BETWEEN_PASSES_SECONDS, passSeconds * 9));
 /// ```
 pub fn pause_after_pass_seconds(
     pass_seconds: u64,
@@ -179,7 +189,9 @@ pub fn pause_after_pass_seconds(
     if room_short {
         return PAUSE_BETWEEN_PASSES_SECONDS;
     }
-    return PAUSE_BETWEEN_PASSES_SECONDS.max(pass_seconds.saturating_mul(9));
+    return PAUSE_BETWEEN_PASSES_SECONDS
+        .max(pass_seconds.saturating_mul(9))
+        .min(MAX_PAUSE_BETWEEN_PASSES_SECONDS);
 }
 
 /// What:
