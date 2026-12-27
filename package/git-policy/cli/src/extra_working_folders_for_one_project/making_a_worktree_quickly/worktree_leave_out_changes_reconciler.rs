@@ -58,6 +58,21 @@ pub trait TreeOfTheSnapshot {
         relative: &[u8],
     ) -> Result<ObjectIdentity, String>;
 
+    /// Give the object identities of many folders,
+    /// in the order asked.
+    /// Why:
+    ///  a whole walk's list needs one pool request per left-out folder,
+    ///  so a mounted tree asks them several at once.
+    fn identities_of(
+        &mut self,
+        relatives: &[&[u8]],
+    ) -> Vec<Result<ObjectIdentity, String>> {
+        return relatives
+            .iter()
+            .map(|relative| self.identity_of(relative))
+            .collect();
+    }
+
     /// Whether a folder at this relative path is still in the snapshot.
     /// A folder the clone no longer has was left out before the list was read.
     fn contains_folder(

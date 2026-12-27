@@ -169,4 +169,49 @@ impl TreeOfTheSnapshot for MountedSnapshotTree<'_> {
             mode,
         });
     }
+
+    fn identities_of(
+        &mut self,
+        relatives: &[&[u8]],
+    ) -> Vec<Result<ObjectIdentity, String>> {
+        let mut results: Vec<Result<ObjectIdentity, String>> = Vec::with_capacity(relatives.len());
+        let mut local: Vec<(usize, ObjectIdentity)> = Vec::new();
+        for (index, relative) in relatives.iter().enumerate() {
+            let path: PathBuf = self.path_of(relative);
+            match std::fs::symlink_metadata(path.as_path()) {
+                Ok(metadata) => {
+                    let found: ObjectIdentity = ObjectIdentity {
+                        object: metadata.ino(),
+                        generation: 0,
+                        mode: metadata.mode(),
+                    };
+                    local.push((index, found));
+                    results.push(Ok(found));
+                }
+                Err(error) => results.push(Err(format!(
+                    "the folder {} cannot be examined ({error})",
+                    path.display()
+                ))),
+            }
+        }
+        if self.live.is_none() {
+            self.live = LiveTwoSnapshots::open(self.snapshot, self.snapshot).ok();
+        }
+        let Some(live) = self.live.as_mut() else {
+            return results;
+        };
+        let asks: Vec<(bool, u64)> = local
+            .iter()
+            .map(|(_index, found)| (false, found.object))
+            .collect();
+        let answers = live.facts_many(asks.as_slice());
+        for ((index, found), answer) in local.into_iter().zip(answers) {
+            if let Ok(Some(asked)) = answer {
+                results[index] = Ok(asked.identity);
+            } else {
+                results[index] = Ok(found);
+            }
+        }
+        return results;
+    }
 }

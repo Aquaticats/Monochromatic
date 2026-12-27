@@ -37,6 +37,8 @@ struct FakeFacts {
     later: HashMap<u64, PoolObjectFacts>,
     /// How many facts were asked for.
     asked: usize,
+    /// How many batches of facts were asked for.
+    batch_calls: usize,
 }
 
 impl ObjectsOfTwoSnapshots for FakeFacts {
@@ -48,6 +50,17 @@ impl ObjectsOfTwoSnapshots for FakeFacts {
         self.asked += 1;
         let table: &HashMap<u64, PoolObjectFacts> = if later { &self.later } else { &self.earlier };
         return Ok(table.get(&object).cloned());
+    }
+
+    fn facts_many(
+        &mut self,
+        asks: &[(bool, u64)],
+    ) -> Vec<Result<Option<PoolObjectFacts>, String>> {
+        self.batch_calls += 1;
+        return asks
+            .iter()
+            .map(|&(later, object)| self.facts(later, object))
+            .collect();
     }
 
     fn next_object(
@@ -118,6 +131,7 @@ fn no_change_reads_nothing_and_asks_no_object() {
         earlier: HashMap::new(),
         later: HashMap::new(),
         asked: 0,
+        batch_calls: 0,
     };
     let answer: PoolDifference = changes_from_pool_records(
         records.as_slice(),
@@ -160,6 +174,7 @@ fn one_changed_file_costs_one_diff_and_two_object_answers() {
         earlier,
         later,
         asked: 0,
+        batch_calls: 0,
     };
     let answer: PoolDifference = changes_from_pool_records(
         records.as_slice(),
@@ -187,6 +202,7 @@ fn one_changed_file_costs_one_diff_and_two_object_answers() {
             assert_eq!(snapshot.work.pool_requests, 3);
             assert_eq!(snapshot.work.objects_asked, 2);
             assert_eq!(fake.asked, 2);
+            assert_eq!(fake.batch_calls, 2);
         }
     }
 }
@@ -206,6 +222,7 @@ fn a_renamed_folder_carries_its_old_path() {
         earlier,
         later,
         asked: 0,
+        batch_calls: 0,
     };
     let records_answer: PoolDifference = changes_from_pool_records(
         records.as_slice(),
@@ -241,6 +258,7 @@ fn a_removed_folder_comes_from_its_free_range() {
         earlier,
         later: HashMap::new(),
         asked: 0,
+        batch_calls: 0,
     };
     let answer: PoolDifference = changes_from_pool_records(
         records.as_slice(),
@@ -281,6 +299,7 @@ fn asking_past_the_share_of_the_walk_time_chooses_the_walk_without_asking_one_ob
         earlier: HashMap::new(),
         later: HashMap::new(),
         asked: 0,
+        batch_calls: 0,
     };
     let mut elapsed = || return 250u64;
     let answer: PoolDifference = changes_from_pool_records_until(

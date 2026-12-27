@@ -137,8 +137,13 @@ pub(crate) fn list_from_whole_walk(
     tree: &mut dyn TreeOfTheSnapshot,
 ) -> Option<KeptList> {
     let mut entries: Vec<KeptLeftOut> = Vec::with_capacity(left_out.len());
-    for (relative, checkout) in left_out {
-        let identity = match tree.identity_of(relative.as_slice()) {
+    let relatives: Vec<&[u8]> = left_out
+        .iter()
+        .map(|(relative, _checkout)| relative.as_slice())
+        .collect();
+    let identities = tree.identities_of(relatives.as_slice());
+    for ((relative, checkout), identity) in left_out.iter().zip(identities) {
+        let identity = match identity {
             Ok(found) => found,
             Err(reason) => {
                 debug(

@@ -139,4 +139,21 @@ impl ObjectsOfTwoSnapshots for LiveEarlierListPool<'_> {
         };
         return live.next_object(later, after);
     }
+
+    fn facts_many(
+        &mut self,
+        asks: &[(bool, u64)],
+    ) -> Vec<Result<Option<PoolObjectFacts>, String>> {
+        let Some(live) = self.live.as_mut() else {
+            return asks
+                .iter()
+                .map(|_| {
+                    Err(String::from(
+                        "no snapshot pair is open for the kept-list route",
+                    ))
+                })
+                .collect();
+        };
+        return live.facts_many(asks);
+    }
 }

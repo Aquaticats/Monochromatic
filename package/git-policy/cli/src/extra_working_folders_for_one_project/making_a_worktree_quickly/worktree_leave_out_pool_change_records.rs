@@ -17,6 +17,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     DifferenceWork,
     SnapshotChanges,
 };
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_changes::POOL_ASK_WORKERS;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_types::{
     ASKING_SHARE_DENOMINATOR,
     ASKING_SHARE_NUMERATOR,
@@ -151,14 +152,25 @@ pub(crate) fn changes_from_pool_records_until(
         }
         in_use_ranges.push(*record);
     }
+    let mut objects: Vec<u64> = Vec::new();
     for record in &in_use_ranges {
-        for object in record.first..=record.last {
-            if let Some(answer) = over_budget(allowed_ms, work, elapsed_ms) {
-                return answer;
-            }
-            work.pool_requests += 1;
-            work.objects_asked += 1;
-            let later: Option<PoolObjectFacts> = match facts.facts(true, object) {
+        objects.extend(record.first..=record.last);
+    }
+    let mut at: usize = 0;
+    while at < objects.len() {
+        if let Some(answer) = over_budget(allowed_ms, work, elapsed_ms) {
+            return answer;
+        }
+        let end: usize = (at + POOL_ASK_WORKERS).min(objects.len());
+        let batch: &[u64] = &objects[at..end];
+        at = end;
+        let asks_later: Vec<(bool, u64)> = batch.iter().map(|&object| (true, object)).collect();
+        work.pool_requests += asks_later.len() as u64;
+        work.objects_asked += asks_later.len() as u64;
+        let later_answers = facts.facts_many(asks_later.as_slice());
+        let mut later_facts_of: Vec<Option<PoolObjectFacts>> = Vec::with_capacity(batch.len());
+        for answer in later_answers {
+            let later: Option<PoolObjectFacts> = match answer {
                 Ok(found) => found,
                 Err(reason) => {
                     return PoolDifference::Walk {
@@ -167,32 +179,55 @@ pub(crate) fn changes_from_pool_records_until(
                     };
                 }
             };
-            let Some(later_facts) = later else {
+            if let Some(found) = later.as_ref() {
+                work.path_bytes_read += found.path.len();
+            }
+            later_facts_of.push(later);
+        }
+        let present: Vec<usize> = later_facts_of
+            .iter()
+            .enumerate()
+            .filter(|(_index, later)| later.is_some())
+            .map(|(index, _later)| index)
+            .collect();
+        if present.is_empty() {
+            continue;
+        }
+        if let Some(answer) = over_budget(allowed_ms, work, elapsed_ms) {
+            return answer;
+        }
+        let asks_earlier: Vec<(bool, u64)> =
+            present.iter().map(|&index| (false, batch[index])).collect();
+        work.pool_requests += asks_earlier.len() as u64;
+        work.objects_asked += asks_earlier.len() as u64;
+        let earlier_answers = facts.facts_many(asks_earlier.as_slice());
+        let mut earlier_of: Vec<Option<PoolObjectFacts>> = Vec::with_capacity(present.len());
+        for answer in earlier_answers {
+            let earlier: Option<PoolObjectFacts> = match answer {
+                Ok(found) => found,
+                Err(reason) => {
+                    return PoolDifference::Walk {
+                        work,
+                        reason,
+                    };
+                }
+            };
+            if let Some(found) = earlier.as_ref() {
+                work.path_bytes_read += found.path.len();
+            }
+            earlier_of.push(earlier);
+        }
+        for (position, &index) in present.iter().enumerate() {
+            let Some(later_facts) = later_facts_of[index].as_ref() else {
                 continue;
             };
-            work.path_bytes_read += later_facts.path.len();
-            if let Some(answer) = over_budget(allowed_ms, work, elapsed_ms) {
-                return answer;
-            }
-            work.pool_requests += 1;
-            work.objects_asked += 1;
-            let earlier: Option<PoolObjectFacts> = match facts.facts(false, object) {
-                Ok(found) => found,
-                Err(reason) => {
-                    return PoolDifference::Walk {
-                        work,
-                        reason,
-                    };
-                }
-            };
-            if let Some(earlier_facts) = earlier.as_ref() {
-                work.path_bytes_read += earlier_facts.path.len();
-                if earlier_facts.path == later_facts.path
-                    && earlier_facts.changed_at == later_facts.changed_at
-                    && earlier_facts.identity == later_facts.identity
-                {
-                    continue;
-                }
+            let earlier: Option<&PoolObjectFacts> = earlier_of[position].as_ref();
+            if let Some(earlier_facts) = earlier
+                && earlier_facts.path == later_facts.path
+                && earlier_facts.changed_at == later_facts.changed_at
+                && earlier_facts.identity == later_facts.identity
+            {
+                continue;
             }
             let path: Vec<u8> = match later_facts.path.strip_prefix(b"/") {
                 Some(stripped) => stripped.to_vec(),
@@ -203,7 +238,7 @@ pub(crate) fn changes_from_pool_records_until(
                 // a repository path is below the root and the child's own record names that change.
                 continue;
             }
-            let kind_and_from: (ChangeKind, Option<Vec<u8>>) = match earlier.as_ref() {
+            let kind_and_from: (ChangeKind, Option<Vec<u8>>) = match earlier {
                 None => (ChangeKind::Created, None),
                 Some(earlier_facts) => {
                     let old: Vec<u8> = match earlier_facts.path.strip_prefix(b"/") {

@@ -53,6 +53,13 @@ const ZFS_IOC_OBJ_TO_STATS: libc::c_ulong = 0x5a38;
 /// The request that finds the next allocated object after `zc_obj` in a snapshot.
 const ZFS_IOC_NEXT_OBJ: libc::c_ulong = 0x5a35;
 
+/// How many object-fact requests one live pool sends at once.
+/// Why:
+///  the walk reads folders with eight workers (`WALK_MAX_WORKERS`),
+///  and one request on a busy pool cost 2.2 ms at the median on 2026-12-26;
+///  eight requests overlap that wait without adding more threads than the walk itself uses.
+pub(crate) const POOL_ASK_WORKERS: usize = 8;
+
 /// The milliseconds of asking allowed for a list whose walk took `walk_ms`.
 pub(crate) fn asking_budget_ms(walk_ms: u64) -> u64 {
     let product: u128 = u128::from(walk_ms).saturating_mul(u128::from(ASKING_SHARE_NUMERATOR));
@@ -102,6 +109,47 @@ fn send(
         return Err(std::io::Error::last_os_error());
     }
     return Ok(());
+}
+
+/// Ask one object's facts through one opened device.
+fn ask_facts(
+    device: &File,
+    snapshot: &str,
+    object: u64,
+) -> Result<Option<PoolObjectFacts>, String> {
+    let mut command: CommandBuffer = CommandBuffer::new();
+    put_name(&mut command.command_mut().zc_name, snapshot)?;
+    command.command_mut().zc_obj = object;
+    let answered: Result<(), std::io::Error> = send(device, ZFS_IOC_OBJ_TO_STATS, &mut command);
+    let changed_at: [u64; 2] = command.command().zc_stat.zs_ctime;
+    if changed_at == [0, 0] {
+        return match answered {
+            Err(error) if matches!(error.raw_os_error(), Some(libc::ENOENT | libc::EOPNOTSUPP)) => {
+                Ok(None)
+            }
+            Err(error) => Err(format!(
+                "the pool cannot say what object {object} is ({error})"
+            )),
+            Ok(()) => Err(format!(
+                "the pool answered no change time for object {object}"
+            )),
+        };
+    }
+    if let Err(error) = answered {
+        return Err(format!(
+            "the pool cannot say what object {object} is ({error})"
+        ));
+    }
+    let path: Vec<u8> = command.command().value().into_bytes();
+    return Ok(Some(PoolObjectFacts {
+        path,
+        changed_at,
+        identity: ObjectIdentity {
+            object,
+            generation: command.command().zc_stat.zs_gen,
+            mode: u32::try_from(command.command().zc_stat.zs_mode).unwrap_or(u32::MAX),
+        },
+    }));
 }
 
 /// The live answers of two snapshots through `/dev/zfs`.
@@ -244,42 +292,59 @@ impl ObjectsOfTwoSnapshots for LiveTwoSnapshots {
         } else {
             self.earlier.as_str()
         };
-        let mut command: CommandBuffer = CommandBuffer::new();
-        put_name(&mut command.command_mut().zc_name, snapshot)?;
-        command.command_mut().zc_obj = object;
-        let answered: Result<(), std::io::Error> =
-            send(&self.device, ZFS_IOC_OBJ_TO_STATS, &mut command);
-        let changed_at: [u64; 2] = command.command().zc_stat.zs_ctime;
-        if changed_at == [0, 0] {
-            return match answered {
-                Err(error)
-                    if matches!(error.raw_os_error(), Some(libc::ENOENT | libc::EOPNOTSUPP)) =>
-                {
-                    Ok(None)
+        return ask_facts(&self.device, snapshot, object);
+    }
+
+    fn facts_many(
+        &mut self,
+        asks: &[(bool, u64)],
+    ) -> Vec<Result<Option<PoolObjectFacts>, String>> {
+        if asks.len() <= 1 {
+            return asks
+                .iter()
+                .map(|&(later, object)| self.facts(later, object))
+                .collect();
+        }
+        let workers: usize = POOL_ASK_WORKERS.min(asks.len());
+        let chunk: usize = asks.len().div_ceil(workers);
+        let mut answers: Vec<Result<Option<PoolObjectFacts>, String>> = Vec::new();
+        std::thread::scope(|scope| {
+            let mut handles = Vec::new();
+            for part in asks.chunks(chunk) {
+                let device: Result<File, String> = self.device.try_clone().map_err(|error| {
+                    format!("the ZFS device cannot be asked from a worker ({error})")
+                });
+                let earlier: &str = self.earlier.as_str();
+                let later_name: &str = self.later.as_str();
+                handles.push(scope.spawn(move || {
+                    let device: File = match device {
+                        Ok(file) => file,
+                        Err(reason) => {
+                            return part.iter().map(|_| Err(reason.clone())).collect::<Vec<_>>();
+                        }
+                    };
+                    return part
+                        .iter()
+                        .map(|&(later, object)| {
+                            let snapshot: &str = if later { later_name } else { earlier };
+                            return ask_facts(&device, snapshot, object);
+                        })
+                        .collect::<Vec<_>>();
+                }));
+            }
+            for handle in handles {
+                match handle.join() {
+                    Ok(part_answers) => answers.extend(part_answers),
+                    Err(_panicked) => {
+                        answers.push(Err(String::from(
+                            "a worker asking the pool ended without an answer",
+                        )));
+                        break;
+                    }
                 }
-                Err(error) => Err(format!(
-                    "the pool cannot say what object {object} is ({error})"
-                )),
-                Ok(()) => Err(format!(
-                    "the pool answered no change time for object {object}"
-                )),
-            };
-        }
-        if let Err(error) = answered {
-            return Err(format!(
-                "the pool cannot say what object {object} is ({error})"
-            ));
-        }
-        let path: Vec<u8> = command.command().value().into_bytes();
-        return Ok(Some(PoolObjectFacts {
-            path,
-            changed_at,
-            identity: ObjectIdentity {
-                object,
-                generation: command.command().zc_stat.zs_gen,
-                mode: u32::try_from(command.command().zc_stat.zs_mode).unwrap_or(u32::MAX),
-            },
-        }));
+            }
+        });
+        return answers;
     }
 }
 

@@ -105,6 +105,22 @@ pub trait ObjectsOfTwoSnapshots {
         later: bool,
         after: u64,
     ) -> Result<Option<u64>, String>;
+
+    /// Many object-fact requests,
+    /// answered in the order asked.
+    /// Why:
+    ///  On a busy pool one request waits 2.2 ms at the median,
+    ///  so a live pool asks several at once;
+    ///  a stand-in keeps the one-by-one loop.
+    fn facts_many(
+        &mut self,
+        asks: &[(bool, u64)],
+    ) -> Vec<Result<Option<PoolObjectFacts>, String>> {
+        return asks
+            .iter()
+            .map(|&(later, object)| self.facts(later, object))
+            .collect();
+    }
 }
 
 /// The answer the pool's ranges come to.
