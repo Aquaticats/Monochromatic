@@ -134,7 +134,7 @@ const FIRST_CASE_SECONDS = 1_600;
 const CASE_SECONDS = 40;
 /**
  Seconds one leg aims to take. Nobody waits for the night, and each further leg costs the preparation again, so four legs,
- which is what the job runs at once, take all 580 cases of 2026-12-27; the job's own limit is three hours.
+ which is what the job runs at once, take all 580 cases of 2026-12-27.
  */
 const LEG_TARGET_SECONDS = 7_500;
 

@@ -4584,14 +4584,16 @@ Before its cases a leg runs `//package/ide/app:image`,
 `:fetch`,
 `:runtime` and `:notices`,
 then runs each script's selected cases in one Pants call,
-which builds the package copy once.
+which builds the package copy once and goes on after a red case.
 The shared runner uses the hardware Vulkan driver only when `/dev/dri/renderD128` exists;
 the job sets `MONOCHROMATIC_GUARD_RENDER_MODE=cpu-vulkan-for-tests` on GitHub's hosted runner,
 whose virtual display has no usable hardware renderer,
 so the guard scripts build and render on Mesa's CPU Vulkan adapter.
-When a case does not hold,
-the leg names that case and the line the script said about it,
-and runs the script again with its later cases.
+Each script ends with one line for each case,
+`{"guardCase":"theme-repaint","verdict":"red","reason":"its test stays green without the safeguard"}`,
+and the leg takes its verdicts from those lines alone:
+a case without one is red,
+and so is every case of a script that ended red without a red verdict.
 A red case is an `::error::` annotation and a line of the leg's summary.
 
 #### The record and a manual run

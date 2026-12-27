@@ -1486,9 +1486,10 @@ jobs:
     needs: plan
 # The guard inspections of the source navigator, at night and in a manual run that names them. The plan sizes
 # the legs from the measured time until the first case and the time of one case, so that few legs build for long.
+# Each script builds the package for itself, 11 minutes in run 52076219147, so a leg with six scripts takes about 165.
     if: ${{ !cancelled() && needs.plan.outputs.check-guard-inspections-runs == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     strategy:
       fail-fast: false
 # The night is not in a hurry, and the other workflows of the account wait for the same runners.

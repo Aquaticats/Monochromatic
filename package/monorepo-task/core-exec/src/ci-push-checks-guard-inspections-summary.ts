@@ -7,6 +7,7 @@
  */
 
 import { guardResultOf, } from './ci-push-checks-guard-inspections-load.ts';
+import type { PackageTestRun, } from './ci-push-checks-package-tests-task.ts';
 
 /**
  How many lines of one red script's output the leg's summary repeats.
@@ -82,25 +83,36 @@ export function guardFailingLinesOf({ output, }: { readonly output: string; },):
 }
 
 /**
- How many of a script invocation's selected cases completed, read from the JSON result lines it printed.
+ What a guard script said about one of its cases.
+ */
+type GuardVerdict = {
+  /**
+   Whether the case held.
+   */
+  readonly passed: boolean;
+  /**
+   Why it did not, in the script's words.
+   */
+  readonly reason: string;
+};
 
- A case is complete after its restored run passed, which every script prints as one JSON line with `accepted: true`
- and either phase `restored` or a name ending `-restored`.
+/**
+ What a guard script said about each case it judged, read from the verdict lines it prints after its last run.
 
  @param output - everything the script printed
 
- @returns how many cases completed before the script stopped
+ @returns each verdict, by case name
 
  @example
  ```ts
- completedGuardCasesIn('{"name":"a","phase":"restored","accepted":true}'); // 1
+ guardVerdictsIn('{"guardCase":"theme-repaint","verdict":"passed","reason":""}'); // holds 'theme-repaint'
  ```
  */
-export function completedGuardCasesIn(output: string,): number {
+export function guardVerdictsIn(output: string,): ReadonlyMap<string, GuardVerdict> {
   /**
-   The completed cases counted.
+   The verdicts found.
    */
-  let completed = 0;
+  const verdicts = new Map<string, GuardVerdict>();
   for (const line of output.split('\n',)) {
     /**
      The line without its indentation.
@@ -108,44 +120,104 @@ export function completedGuardCasesIn(output: string,): number {
     const trimmed = line.trim();
     if (!trimmed.startsWith('{',)) continue;
     /**
-     The line parsed as the script's JSON result, or nothing when it is no such line.
+     The line parsed as one of the script's records, or nothing when it is none.
      */
     const parsed = guardResultOf(trimmed,);
     if (!parsed.present) continue;
     /**
-     The result's accepted field.
+     The record's fields that make it a verdict.
      */
-    const {accepted} = parsed.value;
-    if (accepted !== true) continue;
-    /**
-     The result's phase field.
-     */
-    const {phase} = parsed.value;
-    /**
-     The result's name field.
-     */
-    const {name} = parsed.value;
-    if ((phase === 'restored') || (((typeof name) === 'string') && name.endsWith('-restored',))) completed += 1;
+    const {
+      guardCase,
+      verdict,
+      reason,
+    } = parsed.value;
+    if (((typeof guardCase) !== 'string') || ((typeof verdict) !== 'string')) continue;
+    verdicts.set(
+      guardCase,
+      {
+        passed: verdict === 'passed',
+        reason: (typeof reason) === 'string' ? reason : '',
+      },
+    );
   }
-  return completed;
+  return verdicts;
 }
 
 /**
- Whether a red script invocation's message names a case failure rather than a build or setup failure.
+ What became of the cases one guard script was started for.
 
- @param output - everything the script printed
+ A case the script gave no verdict is red, so a script that judged nothing is never green. When the script ended red
+ without a red verdict, something outside its cases failed, and none of its verdicts counts.
 
- @returns whether it reached a case and rejected its result
+ @param task - the script's Pants task
+
+ @param names - the cases it was started for
+
+ @param run - its exit status and everything it printed
+
+ @param milliseconds - how long it took
+
+ @returns what became of each case, in the given order
 
  @example
  ```ts
- isCaseFailure('Error: Unexpected removed result for a; inspect /tmp/x'); // true
+ guardCaseOutcomesOf({ task, names: ['theme-repaint'], run: { status: 0, output }, milliseconds: 1 });
  ```
  */
-export function isCaseFailure(output: string,): boolean {
-  return output.includes('Unexpected',)
-    || output.includes('Mutation',)
-    || output.includes('names no native, library, or integration test',);
+export function guardCaseOutcomesOf({
+  task,
+  names,
+  run,
+  milliseconds,
+}: {
+  readonly task: string;
+  readonly names: readonly string[];
+  readonly run: PackageTestRun;
+  readonly milliseconds: number;
+},): readonly GuardCaseOutcome[] {
+  /**
+   What the script said about each case.
+   */
+  const verdicts = guardVerdictsIn(run.output,);
+  /**
+   Whether the script's exit status is explained by its verdicts.
+   */
+  const explained = (run.status === 0) || [...verdicts.values(),].some(function isRed(verdict: GuardVerdict,): boolean {
+    return !verdict.passed;
+  },);
+  /**
+   What the script said when it ended without judging a case.
+   */
+  const failingLines = guardFailingLinesOf({ output: run.output, },);
+  return names.map(function outcomeOf(name: string,): GuardCaseOutcome {
+    /**
+     The case's token.
+     */
+    const token = `${task}#${name}`;
+    /**
+     What the script said about this case, or nothing when it did not judge it.
+     */
+    const verdict = verdicts.get(name,);
+    if ((verdict === undefined) || (!explained)) {
+      return {
+        token,
+        verdict: 'failed',
+        reason: `its script ended with exit status ${String(run.status,)} and ${
+          verdict === undefined ? 'no verdict on this case' : 'no red verdict that explains it'
+        }`,
+        failingLines,
+        milliseconds,
+      };
+    }
+    return {
+      token,
+      verdict: verdict.passed ? 'passed' : 'failed',
+      reason: verdict.reason,
+      failingLines: [],
+      milliseconds,
+    };
+  },);
 }
 
 /**

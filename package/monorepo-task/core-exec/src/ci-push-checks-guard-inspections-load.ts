@@ -160,22 +160,6 @@ function canonicalCaseOf(entry: Readonly<Record<string, unknown>>,): string {
 }
 
 /**
- The cases one case-list module text holds.
-
- @param inspection - the script the list belongs to
-
- @param text - the module text
-
- @returns each case, by its name
-
- @throws {@link SelectionError} when the text does not load or holds no case list
-
- @example
- ```ts
- await casesOfListText({ inspection, text });
- ```
- */
-/**
  The module a case list's text loads as, with its types stripped.
 
  @param inspection - the script the list belongs to
@@ -425,24 +409,6 @@ export function functionNamesIn(text: string,): ReadonlySet<string> {
   return names;
 }
 
-/**
- The cases whose entries a changed case list selected.
-
- @param inspection - the script whose list changed
-
- @param cases - every current case
-
- @param before - the list at the range's start
-
- @param after - the list at the commit under test
-
- @returns the changed cases' tokens
-
- @example
- ```ts
- await changedCaseTokensOfList({ inspection, cases, before, after });
- ```
- */
 /**
  The cases an earlier list text holds, or nothing when it cannot be read.
 

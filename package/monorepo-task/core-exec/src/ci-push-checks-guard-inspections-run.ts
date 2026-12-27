@@ -3,7 +3,7 @@
  matrix leg's part of them run.
 
  The work: prepare the source navigator's image, runtime and notice files, run each script's selected cases in one
- invocation, and when a case fails go on with the script's later cases, naming each red case and what the script said.
+ invocation, and read the verdict the script prints on each of them, naming each red case and why it is red.
  The record step carries the red cases by token.
 
  @example
@@ -23,10 +23,9 @@ import {
   parseGuardInspectionCaseToken,
 } from './ci-push-checks-guard-inspections-load.ts';
 import {
-  completedGuardCasesIn,
+  guardCaseOutcomesOf,
   guardFailingLinesOf,
   guardInspectionsSummaryLinesOf,
-  isCaseFailure,
   type GuardCaseOutcome,
 } from './ci-push-checks-guard-inspections-summary.ts';
 import { guardInspectionsShardTasksOf, } from './ci-push-checks-guard-inspections-shards.ts';
@@ -68,9 +67,11 @@ export const GUARD_INSPECTION_SETUP_TASKS: readonly string[] = [
 ];
 
 /**
- How long one script invocation of its selected cases may run before it is stopped: one hour and five minutes.
+ How long one script may run before it is stopped. The largest, `inspect.source-guards`, needs about 90 minutes for a leg
+ full of its cases: 635 seconds for its build and 13 for each run in run 52076219147, with two to three runs a case.
+ Twice that long it no longer gets anywhere.
  */
-const BATCH_LIMIT_MILLISECONDS = 3_900_000;
+const SCRIPT_LIMIT_MILLISECONDS = 10_800_000;
 
 /**
  The mode of the private scratch folder every guard script requires.
@@ -91,7 +92,7 @@ export type GuardTaskRunner = (request: {
 },) => Promise<PackageTestRun>;
 
 /**
- Runs one guard task through Pants, stopping it at one batch limit.
+ Runs one guard task through Pants, stopping it at its limit.
 
  @param task - the guard script or setup task
 
@@ -130,12 +131,12 @@ async function runGuardTask({
     args: pantsTaskInvocationOf({ words, },)
       .args,
     cwd,
-    limitMilliseconds: BATCH_LIMIT_MILLISECONDS,
+    limitMilliseconds: SCRIPT_LIMIT_MILLISECONDS,
   },);
 }
 
 /**
- Runs the cases of one leg, the setup tasks first, naming each case that did not hold and going on with the rest.
+ Runs the cases of one leg, the setup tasks first, naming each case that did not hold.
 
  @param tokens - the leg's case tokens
 
@@ -235,101 +236,31 @@ export async function runGuardInspectionsLeg({
   /* oxlint-disable eslint/no-await-in-loop -- the scripts share the runner's images, build cache and disk, so they run one after another. */
   for (const [task, names,] of byTask) {
     /**
-     The cases of this script still to run.
+     When the script started.
      */
-    let remaining = [...names,];
-    while (remaining.length > 0) {
-      /**
-       When this script invocation started.
-       */
-      const startedAt = now();
-      print(`Running ${task}: ${remaining.join(' ',)}`,);
-      /**
-       What the invocation left.
-       */
-      const run = await runTask({
-        task,
-        only: remaining.join(',',),
-        cwd,
-      },);
-      /**
-       How long it took.
-       */
-      const milliseconds = now() - startedAt;
-      if (run.status === 0) {
-        for (const name of remaining) {
-          outcomes.push({
-            token: `${task}#${name}`,
-            verdict: 'passed',
-            reason: '',
-            failingLines: [],
-            milliseconds,
-          },);
-        }
-        remaining = [];
-        continue;
-      }
-      /**
-       What the script said.
-       */
-      const failingLines = guardFailingLinesOf({ output: run.output, },);
-      /**
-       How many cases completed before the script stopped.
-       */
-      const completed = Math.min(
-        completedGuardCasesIn(run.output,),
-        remaining.length - 1,
-      );
-      for (const name of remaining.slice(
-        0,
-        completed,
-      )) {
-        outcomes.push({
-          token: `${task}#${name}`,
-          verdict: 'passed',
-          reason: '',
-          failingLines: [],
-          milliseconds,
-        },);
-      }
-      /**
-       The cases not yet run, or not known to have passed.
-       */
-      const rest = remaining.slice(completed,);
-      if (!isCaseFailure(run.output,)) {
-        /**
-         Why every remaining case is red.
-         */
-        const reason = `its script ended with exit status ${String(run.status,)}`;
-        for (const name of rest) {
-          outcomes.push({
-            token: `${task}#${name}`,
-            verdict: 'failed',
-            reason,
-            failingLines,
-            milliseconds,
-          },);
-        }
-        break;
-      }
-      /**
-       The case the script stopped at.
-       */
-      const name = rest[0] ?? '';
-      /**
-       Why it is red.
-       */
-      const reason = `its script ended with exit status ${String(run.status,)}`;
-      printError(`::error::${task}#${name} is red: ${reason}`,);
-      outcomes.push({
-        token: `${task}#${name}`,
-        verdict: 'failed',
-        reason,
-        failingLines,
-        milliseconds,
-      },);
-      remaining = rest.slice(1,);
+    const startedAt = now();
+    print(`Running ${task}: ${names.join(' ',)}`,);
+    /**
+     What the script left.
+     */
+    const run = await runTask({
+      task,
+      only: names.join(',',),
+      cwd,
+    },);
+    /**
+     What became of its cases.
+     */
+    const judged = guardCaseOutcomesOf({
+      task,
+      names,
+      run,
+      milliseconds: now() - startedAt,
+    },);
+    for (const outcome of judged) {
+      if (outcome.verdict !== 'passed') printError(`::error::${outcome.token} is red: ${outcome.reason}`,);
     }
+    outcomes.push(...judged,);
   }
   /* oxlint-enable eslint/no-await-in-loop */
   return outcomes;

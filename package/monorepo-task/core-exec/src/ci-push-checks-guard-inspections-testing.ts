@@ -36,7 +36,7 @@ export {
   guardInspectionsShardTasksOf,
 } from './ci-push-checks-guard-inspections-shards.ts';
 export {
-  completedGuardCasesIn,
+  guardCaseOutcomesOf,
   guardFailingLinesOf,
   guardInspectionsSummaryLinesOf,
   type GuardCaseOutcome,

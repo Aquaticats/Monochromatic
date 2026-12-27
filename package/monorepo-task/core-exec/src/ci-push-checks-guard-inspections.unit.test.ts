@@ -15,8 +15,8 @@ import {
   GUARD_INSPECTION_SETUP_TASKS,
   GUARD_INSPECTIONS_CASES_PER_LEG,
   GUARD_INSPECTIONS_SHARED_INPUT_PATTERNS,
-  completedGuardCasesIn,
   decideGuardInspectionsCheck,
+  guardCaseOutcomesOf,
   guardFailingLinesOf,
   guardInspectionsShardMatrixOf,
   guardInspectionsShardTasksOf,
@@ -400,28 +400,56 @@ await describe({
           },
         },),
         it({
-          name: 'reads what the script said and how many cases completed',
+          name: 'takes from a red script the lines that say why',
           fn: async () => {
             expect(guardFailingLinesOf({
               output: 'noise\nError: Unexpected removed result for a; inspect /tmp/x\nmore noise\n',
             },),).toStrictEqual(['Error: Unexpected removed result for a; inspect /tmp/x',],);
-            expect(
-              completedGuardCasesIn([
-                '{"name":"unmodified","phase":"baseline","accepted":true}',
-                '{"name":"a","phase":"restored","accepted":true}',
-                '{"name":"b-removed","accepted":false}',
-                '{"name":"c-restored","accepted":true}',
-              ].join('\n',),),
-            ).toBe(2,);
           },
         },),
         it({
-          name: 'names a red case, goes on with later cases, and stops a broken setup for all of them',
+          name: 'counts a case as red when its script gave it no verdict, or ended red without a red verdict',
+          fn: async () => {
+            /**
+             The verdict line of a case that held.
+             */
+            const passedLine = '{"guardCase":"a","verdict":"passed","reason":""}';
+            /**
+             What became of two cases after a script printed a text and ended with a status.
+             */
+            const verdictsAfter = ({ status, output, }: { readonly status: number; readonly output: string; },): readonly string[] =>
+              guardCaseOutcomesOf({
+                task: THEME_TASK,
+                names: ['a', 'b',],
+                run: { status, output, },
+                milliseconds: 1,
+              },).map(function wordsOf(outcome) {
+                return `${outcome.verdict} ${outcome.reason}`;
+              },);
+            expect(verdictsAfter({ status: 0, output: passedLine, },),).toStrictEqual([
+              'passed ',
+              'failed its script ended with exit status 0 and no verdict on this case',
+            ],);
+            expect(verdictsAfter({
+              status: 1,
+              output: `${passedLine}\n{"guardCase":"b","verdict":"passed","reason":""}\n`,
+            },),).toStrictEqual([
+              'failed its script ended with exit status 1 and no red verdict that explains it',
+              'failed its script ended with exit status 1 and no red verdict that explains it',
+            ],);
+          },
+        },),
+        it({
+          name: 'starts a script once, names the red case with the script\'s reason, and stops for all when the setup breaks',
           fn: async () => {
             /**
              Every task the stand-in runner was asked for.
              */
             const asked: string[] = [];
+            /**
+             What the leg said about red cases.
+             */
+            const errors: string[] = [];
             /**
              What became of the leg.
              */
@@ -431,19 +459,21 @@ await describe({
               runTask: async function standIn({ task, only, }) {
                 asked.push(`${task}:${only ?? ''}`,);
                 if (GUARD_INSPECTION_SETUP_TASKS.includes(task,)) return { status: 0, output: '', };
-                if ((only ?? '').includes('b',)) {
-                  return {
-                    status: 1,
-                    output: [
-                      '{"name":"a","phase":"restored","accepted":true}',
-                      'Error: Unexpected removed result for b; inspect /tmp/artifact',
-                    ].join('\n',),
-                  };
-                }
-                return { status: 0, output: '', };
+                return {
+                  status: 1,
+                  output: [
+                    '{"name":"restored-x","phase":"restored","accepted":true}',
+                    '{"guardCase":"a","verdict":"passed","reason":""}',
+                    '{"guardCase":"b","verdict":"red","reason":"its test stays green without the safeguard"}',
+                    '{"guardCase":"c","verdict":"passed","reason":""}',
+                    'Error: 1 of 3 guard cases is red',
+                  ].join('\n',),
+                };
               },
               print: function ignore(): void {},
-              printError: function ignore(): void {},
+              printError: function keep(line: string,): void {
+                errors.push(line,);
+              },
             },);
             expect(outcomes.map(function verdictOf(outcome) {
               return `${outcome.token}:${outcome.verdict}`;
@@ -454,14 +484,14 @@ await describe({
             ],);
             expect(asked.filter(function isScript(task: string,): boolean {
               return task.startsWith(THEME_TASK,);
-            },),).toStrictEqual([
-              `${THEME_TASK}:a,b,c`,
-              `${THEME_TASK}:c`,
+            },),).toStrictEqual([`${THEME_TASK}:a,b,c`,],);
+            expect(errors,).toStrictEqual([
+              `::error::${THEME_TASK}#b is red: its test stays green without the safeguard`,
             ],);
-            expect(guardInspectionsSummaryLinesOf({ outcomes, },),).toContain(
-              'red //package/ide/app:inspect.theme-guards#b: its script ended with exit status 1',
-            );
-            expect(outcomes[1]?.failingLines,).toContain('Error: Unexpected removed result for b; inspect /tmp/artifact');
+            expect(guardInspectionsSummaryLinesOf({ outcomes, },),).toStrictEqual([
+              '2 guard case(s) passed, 1 red',
+              `red ${THEME_TASK}#b: its test stays green without the safeguard`,
+            ],);
             /**
              A broken setup task marks every case red with its line.
              */
