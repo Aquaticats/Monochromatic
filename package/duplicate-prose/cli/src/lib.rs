@@ -249,6 +249,19 @@ mod scoring_writer;
 ///     The listing calls its loader,
 /// matcher and pair validation.
 mod settings;
+/// Declare the module that cuts a place's text into statements with word counts.
+/// What:
+///     `pub mod statements;` links `src/statements.rs` into this crate as a public module,
+///     so its `Statement` record and `statements_of_place` function are reachable before another command calls them.
+/// Why:
+///     Step 5 of "The method for places" will ask each statement against the other place,
+///     and the worked examples must be testable now.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './statements.ts';
+/// ```
+pub mod statements;
 /// Declare the module that lists tracked paths and recognizes Markdown files.
 /// What:
 ///     `mod tracked_files;` links `src/tracked_files.rs` as a private module.
@@ -504,3 +517,17 @@ mod places_speed_tests;
 #[cfg(all(test, unix))]
 #[path = "scoring_speed_tests.rs"]
 mod scoring_speed_tests;
+/// Declare the speed test of cutting a place into statements.
+/// What:
+///     `mod statements_speed_tests;` compiles `src/statements_speed_tests.rs` only in tests on Unix,
+///     where the helper's processor clock exists.
+/// Why:
+///     Every crate this repository builds has an automatic test of how fast its work is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // statements-speed.unit.test.ts
+/// ```
+#[cfg(all(test, unix))]
+#[path = "statements_speed_tests.rs"]
+mod statements_speed_tests;
