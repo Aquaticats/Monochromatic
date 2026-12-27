@@ -1341,8 +1341,8 @@ await describe({
             // No active package has a window test here or asks for Rust while the Electron packages are paused.
             expect(result.missing,).toStrictEqual([
               'window-test',
-              'rust',
               'android-sdk',
+              'rust',
             ],);
             expect(allRunnerNeedWays()
               .every(function chosenOrMissing(way: string,): boolean {
