@@ -351,6 +351,32 @@ fn assert_one_set_aside(
     );
 }
 
+/// Writes the cut half of the repository's real index as `index.lock`,
+/// and answers its path,
+/// inode and bytes.
+fn write_cut_lock(repo: &Path) -> (PathBuf, u64, Vec<u8>) {
+    let whole: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the whole index");
+    let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
+    let lock: PathBuf = repo.join(".git/index.lock");
+    std::fs::write(&lock, cut.as_slice()).expect("the cut lock");
+    let metadata: std::fs::Metadata =
+        std::fs::symlink_metadata(&lock).expect("the lock's metadata");
+    let inode: u64 = metadata.ino();
+    let created_ms: f64 = (metadata.ctime() * 1000 + metadata.ctime_nsec() / 1_000_000) as f64;
+    wait_for_event(
+        "the cut lock stands older than any process a request starts after it",
+        PATIENCE,
+        &|| return now_ms() - created_ms > LOCK_OLDER_THAN_A_NEW_PROCESS_MS,
+        &|| {
+            return format!(
+                "the lock was made at {created_ms} ms and now is {} ms",
+                now_ms()
+            );
+        },
+    );
+    return (lock, inode, cut);
+}
+
 /// The held-commit records of `repo`,
 /// oldest batch first.
 fn held_records(repo: &Path) -> Vec<PathBuf> {
@@ -605,6 +631,74 @@ fn a_commit_meeting_a_dead_lock_lands_and_the_journal_names_the_set_aside_lock()
         service_log(fixture.root.as_path()).contains("no live Git process started at or before it"),
         "the journal states the proof of disuse: {}",
         service_log(fixture.root.as_path())
+    );
+    drop(service);
+    remove_settled(&fixture);
+}
+
+/// A `git commit` that meets a cut index lock through the real service lands,
+/// sets the cut lock aside once with its own bytes,
+/// and the journal names it as not a whole index.
+#[test]
+fn a_commit_meeting_a_dead_cut_lock_lands_and_keeps_the_cut_bytes_aside() {
+    let fixture: Fixture = fixture("dead-cut-lock-service-commit");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("a.txt"), "base\n").expect("a.txt");
+    git(&fixture, repo.as_path(), &["add", "--", "a.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    std::fs::write(repo.join("a.txt"), "mine\n").expect("a.txt");
+    let (lock, inode, cut): (PathBuf, u64, Vec<u8>) = write_cut_lock(repo.as_path());
+    let (service, runtime): (FixtureService, PathBuf) =
+        start_service(&fixture, "dead-cut-lock-service-commit", &[], &[]);
+    let observed: Observed = observe(
+        &mut wrapped_on(
+            &fixture,
+            repo.as_path(),
+            runtime.as_path(),
+            &["commit", "--message", "mine", "--", "a.txt"],
+        ),
+        b"",
+    );
+    let said: String = said_by(&observed);
+    assert_eq!(observed.code, Some(0), "{said}");
+    assert!(!lock.exists(), "the cut lock is gone: {said}");
+    assert!(
+        said.contains("removed the index lock") && said.contains("not a whole index"),
+        "the person is told: {said}"
+    );
+    let files: Vec<PathBuf> = set_aside_files(repo.as_path());
+    assert_eq!(files.len(), 1, "exactly one file is set aside: {files:?}");
+    assert_eq!(
+        files[0].file_name().expect("the set-aside name"),
+        format!("index.lock-inode-{inode}").as_str()
+    );
+    assert_eq!(
+        std::fs::read(&files[0]).expect("the set-aside cut bytes"),
+        cut,
+        "the cut bytes are kept in the set-aside file"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["log", "-1", "--format=%s"]).trim(),
+        "mine",
+        "the commit landed: {said}"
+    );
+    wait_for_event(
+        "the service journal names the removed cut lock",
+        PATIENCE,
+        &|| {
+            return service_log(fixture.root.as_path()).contains(
+                format!(
+                    "removing the index lock {} whose content is not a whole index",
+                    lock.display()
+                )
+                .as_str(),
+            );
+        },
+        &|| return service_log(fixture.root.as_path()),
     );
     drop(service);
     remove_settled(&fixture);

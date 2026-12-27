@@ -334,7 +334,7 @@ run the real Git unchanged.
   so a commit lands there as it does with plain Git.
   A kill between the two steps leaves a lock without its marker,
   as plain Git leaves one:
-  and it is judged like any other empty `index.lock` without a marker (the removal described under this list's
+  and it is judged like any other `index.lock` that holds no whole index and carries no marker (the removal described under this list's
   entry about locks that cannot be proven stale):
   a commit,
   a merge or a `git add` in the computer's first process and user namespaces that finds no living record naming it and
@@ -362,7 +362,8 @@ run the real Git unchanged.
   or one held by a process of another PID namespace),
   with one exception the owner chose (2026-11-07,
   "Service removes it"):
-  an empty `index.lock` with no marker,
+  an `index.lock` that holds no whole index (empty,
+  or content that is not a whole index) with no marker,
   no Git lock PID file naming a living process
   (one that names nobody does not keep the lock),
   no process that a complete scan of every readable process finds holding it open for writing,
@@ -424,14 +425,32 @@ run the real Git unchanged.
   and where it cannot read which namespaces it runs in,
   it leaves the lock.
   The service's removal for a commit does not ask this,
-  so a service inside a container can remove the empty lock of a Git outside it that wrote no PID file naming a living process.
-  A lock with content is left,
+  so a service inside a container can remove a lock holding no whole index left by a Git outside it that wrote no PID file naming a living process.
+  A lock with content is proof that its writer died when nobody has it open for writing:
+  Git closes the lock's descriptor only after the last byte,
+  so a cut file with no descriptor open is what a killed writer leaves.
+  Whole index is judged from the lock file alone,
+  in one linear pass and with bounded memory:
+  its trailing hash of everything before it verifies (SHA-1,
+  or SHA-256 after the repository's object format),
+  or with `index.skipHash` its last hash-length bytes are all zero and its header,
+  entry count,
+  entries,
+  extensions and trailer parse to the end.
+  What cannot be judged (an unknown index version,
+  a read error,
+  or a split index the reader is not sure of) keeps the lock as before,
+  and the waiting notice says why.
+  A lock that is a whole index is left,
   because a native `git commit --all`,
-  `--only` or with paths keeps `index.lock` with the index written into it through its editor,
+  `--only` or with paths keeps `index.lock` with the whole index written into it through its editor,
   with no descriptor open and no PID file unless `core.lockfilePid` is on
   (measured with Git 2.56.0,
   `src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_index_unheld_removal.rs`);
-  widening the removal to such locks is the owner's to decide.
+  a lock whose content is not a whole index is removed on the same proof as an empty one,
+  by the service and by a forwarded command that writes the index,
+  and a lock that changed in size,
+  time or inode between the two looks is kept.
 - A record from another PID namespace that is older than two minutes (`FOREIGN_OWNER_PATIENCE`) is never taken over (the owner,
   2026-11-04:
   "Refuse and name it (Recommended)").
@@ -7944,7 +7963,8 @@ no live Git using this very index,
 and an unreadable process keeps nothing) and goes on,
 and when another step removed the lock first the merge finds the name gone and goes on too;
 a lock that proof does not cover stays where it is,
-and so does one whose content is not empty.
+and so does one whose content is a whole index or cannot be judged as one;
+a lock whose content is not a whole index is removed on the same proof and the merge goes on.
 The removed lock and any PID file that named nobody are set aside in the common Git directory's
 `monochromatic-git-policy-cli/discarded/<stamp>` folder.
 A lock whose holder the wrapper's own record proves gone is cleared before the merge looks at it,

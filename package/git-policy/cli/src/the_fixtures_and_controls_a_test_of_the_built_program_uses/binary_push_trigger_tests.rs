@@ -1083,7 +1083,9 @@ fn a_parked_merge_landed_on_a_branch_without_an_upstream_is_pushed() {
 fn a_merge_saved_behind_a_held_index_is_pushed_by_the_command_that_finishes_it() {
     let world: World = world("trigger-saved");
     let lock: PathBuf = world.repo.join(".git/index.lock");
-    std::fs::write(&lock, b"an index").expect("another program's lock");
+    let whole: Vec<u8> =
+        std::fs::read(world.repo.join(".git/index")).expect("the whole index");
+    std::fs::write(&lock, whole).expect("another program's lock");
     let saved: Observed = run(&world, &["merge", "--no-ff", "--no-edit", "topic"]);
     let text: String = String::from_utf8_lossy(saved.stderr.as_slice()).into_owned();
     assert_eq!(saved.code, Some(0), "{text}");
@@ -1111,7 +1113,9 @@ fn a_merge_saved_behind_a_held_index_is_pushed_by_the_command_that_finishes_it()
 fn a_saved_merge_the_branch_already_names_is_pushed_by_the_command_that_settles_it() {
     let world: World = world("trigger-saved-landed");
     let lock: PathBuf = world.repo.join(".git/index.lock");
-    std::fs::write(&lock, b"an index").expect("another program's lock");
+    let whole: Vec<u8> =
+        std::fs::read(world.repo.join(".git/index")).expect("the whole index");
+    std::fs::write(&lock, whole).expect("another program's lock");
     let saved: Observed = run(&world, &["merge", "--no-ff", "--no-edit", "topic"]);
     assert_eq!(saved.code, Some(0));
     settle_service_work(world.repo.as_path());

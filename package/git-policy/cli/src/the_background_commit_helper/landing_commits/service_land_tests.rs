@@ -91,6 +91,17 @@ pub(crate) fn world(name: &str) -> World {
     };
 }
 
+/// Writes a foreign lock holding the repository's whole index at `lock`,
+/// as a person's editor-phase commit leaves it.
+fn write_a_foreign_whole_index_lock(
+    world: &World,
+    lock: &Path,
+) {
+    git(world.repo.as_path(), &["read-tree", "HEAD"]);
+    let whole: Vec<u8> = std::fs::read(world.repo.join(".git/index")).expect("the whole index");
+    std::fs::write(lock, whole).expect("foreign lock");
+}
+
 /// Lands `requests` as batch `seq` with the index build made to fail after the branch moved:
 /// the commits are on the branch,
 /// the lock is given up,
@@ -941,7 +952,7 @@ fn a_landing_waits_for_a_foreign_index_lock_and_builds_on_what_the_holder_left()
     let request: CommitRequest = request(&world, "mine", "mine.txt", "mine\n");
     let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
     let lock: PathBuf = world.repo.join(".git/index.lock");
-    std::fs::write(&lock, "foreign").expect("foreign lock");
+    write_a_foreign_whole_index_lock(&world, lock.as_path());
     // The holder moves the branch and lets go when the landing first says that it waits: the landing has then found the lock
     //  held and has not read the branch, whatever the host's speed, with no clock deciding it.
     let held: std::cell::Cell<bool> = std::cell::Cell::new(true);
@@ -1014,7 +1025,7 @@ fn a_foreign_holder_is_waited_for_after_the_objects_are_made_not_before() {
     let mut world: World = world("service-land-wait-after-objects");
     let request: CommitRequest = request(&world, "mine", "mine.txt", "mine\n");
     let lock: PathBuf = world.repo.join(".git/index.lock");
-    std::fs::write(&lock, "foreign").expect("foreign lock");
+    write_a_foreign_whole_index_lock(&world, lock.as_path());
     let watched: PathBuf = lock.clone();
     world.context.on_objects_written = Some(std::sync::Arc::new(move || {
         std::fs::remove_file(&watched).expect("the holder lets go while the objects are made");
@@ -1055,7 +1066,7 @@ fn an_absent_pid_number_is_waited_for_and_changes_nothing() {
     let request: CommitRequest = request(&world, "mine", "mine.txt", "mine\n");
     let head: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
     let lock: PathBuf = world.repo.join(".git/index.lock");
-    std::fs::write(&lock, "foreign").expect("foreign lock");
+    write_a_foreign_whole_index_lock(&world, lock.as_path());
     let gone =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut std::process::Command::new("true"))
             .expect("a short process");
@@ -1428,7 +1439,7 @@ fn a_foreign_index_lock_at_the_ceiling_withdraws_the_commit_and_keeps_it_on_a_si
     let request: CommitRequest = request(&world, "mine", "mine.txt", "mine\n");
     let head: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
     let lock: PathBuf = world.repo.join(".git/index.lock");
-    std::fs::write(&lock, "foreign").expect("foreign lock");
+    write_a_foreign_whole_index_lock(&world, lock.as_path());
     let (answered, said) = land_at_the_ceiling(&world, vec![request]);
     assert!(
         matches!(&answered, Ok(outcomes) if matches!(outcomes.as_slice(), [Outcome::Held { .. }])),
@@ -1503,7 +1514,7 @@ fn a_proven_holder_at_the_ceiling_is_named_in_the_withdrawal() {
     let world: World = world("service-land-ceiling-proven");
     let request: CommitRequest = request(&world, "mine", "mine.txt", "mine\n");
     let lock: PathBuf = world.repo.join(".git/index.lock");
-    std::fs::write(&lock, "foreign").expect("foreign lock");
+    write_a_foreign_whole_index_lock(&world, lock.as_path());
     let program_dir: PathBuf = world.root.join("live-holder");
     std::fs::create_dir_all(program_dir.as_path()).expect("holder folder");
     let program: PathBuf = program_dir.join("git");
@@ -3114,7 +3125,7 @@ fn a_restart_leaves_the_batch_open_while_a_foreign_lock_is_held() {
     land_with_failed_index(&world, 1, &[landed]);
     let open: PathBuf = batch_path(world.context.journal.as_path(), 1, OPEN_EXTENSION);
     let lock: PathBuf = world.repo.join(".git/index.lock");
-    std::fs::write(&lock, "foreign").expect("foreign lock");
+    write_a_foreign_whole_index_lock(&world, lock.as_path());
     let before: Vec<u8> = std::fs::read(world.repo.join(".git/index")).expect("index");
     let first = recover(&world.context);
     assert!(first.iter().any(|report| {
@@ -3650,7 +3661,7 @@ fn a_repository_that_names_the_index_in_core_fsync_gets_it_flushed_as_git_does()
 fn a_withdrawal_forces_the_records_it_wrote() {
     let world: World = world("service-land-withdrawal-syncs");
     let request: CommitRequest = request(&world, "mine", "mine.txt", "mine\n");
-    std::fs::write(world.repo.join(".git/index.lock"), "foreign").expect("foreign lock");
+    write_a_foreign_whole_index_lock(&world, world.repo.join(".git/index.lock").as_path());
     let context: LandContext = LandContext {
         git: git_context(),
         journal: world.context.journal.clone(),

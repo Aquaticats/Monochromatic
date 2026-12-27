@@ -519,8 +519,9 @@ fn a_pull_whose_fetch_moved_the_branch_waits_for_a_held_index_lock() {
     let fixture: Fixture = fixture("pull-moved-head-lock");
     let repo: PathBuf = behind_with_mirror_refspec(&fixture);
     let lock: PathBuf = repo.join(".git/index.lock");
-    // Content in the lock keeps it: an empty one that nothing holds is removed without a wait.
-    std::fs::write(&lock, b"an index").expect("another program holds the lock");
+    // A whole index in the lock keeps it: an empty or cut one that nothing holds is removed without a wait.
+    let whole: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the whole index");
+    std::fs::write(&lock, whole).expect("another program holds the lock");
     let mut command = wrapped_commit(
         &fixture,
         repo.as_path(),

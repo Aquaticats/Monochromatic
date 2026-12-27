@@ -1,0 +1,8 @@
+{
+  "native/reading_what_git_saved_on_disk/reading_and_writing_the_index_file_of_git/whole_index_judged_from_the_file.rs": {
+    "crate": "cli",
+    "folder": "reading_and_writing_the_index_file_of_git",
+    "file": "whole_index_judged_from_the_file",
+    "why": "It judges whether an index lock's file holds a whole index, a cut one or one this reader cannot judge, for the removal and the waiting notice."
+  }
+}

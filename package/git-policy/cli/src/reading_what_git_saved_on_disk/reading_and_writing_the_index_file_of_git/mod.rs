@@ -126,3 +126,9 @@ pub mod file_system_monitor_extension;
 /// In-process index update:
 /// a whole index file read into entries and kept extensions.
 pub mod the_whole_index_in_memory;
+
+/// Judging whether an index file is whole,
+/// cut or cannot be judged,
+/// in one linear pass.
+#[cfg(target_os = "linux")]
+pub mod whole_index_judged_from_the_file;

@@ -1106,7 +1106,8 @@ fn a_record_no_writer_has_written_a_holder_into_yet_survives_a_pass() {
 fn a_fifo_at_a_pid_file_name_does_not_hold_the_command() {
     let (fixture, repo): (Fixture, PathBuf) = staged_fixture("fifo-pid-file");
     let lock: PathBuf = repo.join(".git/index.lock");
-    std::fs::write(lock.as_path(), b"a half-written index\n").expect("the lock");
+    let whole: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the whole index");
+    std::fs::write(lock.as_path(), whole).expect("the lock");
     let fifo: PathBuf = pid_file_of(lock.as_path());
     let mut mkfifo: Command = Command::new("mkfifo");
     mkfifo.arg(fifo.as_path());
@@ -1719,11 +1720,8 @@ fn a_lock_whose_pid_file_is_another_programs_is_kept() {
     )
     .expect("the other program's PID file");
     std::thread::sleep(Duration::from_millis(50));
-    std::fs::write(
-        lock.as_path(),
-        b"a half-written index the holder never renamed\n",
-    )
-    .expect("the lock");
+    let whole: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the whole index");
+    std::fs::write(lock.as_path(), whole).expect("the lock");
     let (after, _elapsed) = after_running(
         &fixture,
         repo.as_path(),
