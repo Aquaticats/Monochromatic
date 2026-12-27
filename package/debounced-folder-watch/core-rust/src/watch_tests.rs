@@ -369,9 +369,7 @@ fn a_file_written_in_place_is_reported_by_its_own_path() {
     let named = loop {
         std::fs::write(&target, b"second, longer").expect("the file is replaced");
         let left = deadline.saturating_duration_since(Instant::now());
-        let change = rx
-            .recv_timeout(left)
-            .expect("a change is reported");
+        let change = rx.recv_timeout(left).expect("a change is reported");
         let Change::Paths(set) = change else {
             panic!("a write is not everything: {change:?}")
         };
@@ -396,9 +394,7 @@ fn a_file_replaced_by_a_rename_is_reported_by_the_target_path() {
     let (dir, watcher, rx) = watched("rename", &["a.flac"]);
     std::fs::write(dir.join("a.flac.tmp"), b"replacement").expect("the temporary file is written");
     std::fs::rename(dir.join("a.flac.tmp"), dir.join("a.flac")).expect("renamed over the target");
-    let change = rx
-        .recv_timeout(A_HANG)
-        .expect("a change is reported");
+    let change = rx.recv_timeout(A_HANG).expect("a change is reported");
     let Change::Paths(set) = change else {
         panic!("a rename is not everything: {change:?}")
     };
@@ -419,9 +415,7 @@ fn a_new_folder_and_a_removed_file_are_reported_as_entries_that_appeared_and_wen
     std::fs::create_dir_all(dir.join("album")).expect("the folder is created");
     std::fs::write(dir.join("album").join("x.flac"), b"x").expect("the file is written");
     std::fs::remove_file(dir.join("b.flac")).expect("the file is removed");
-    let change = rx
-        .recv_timeout(A_HANG)
-        .expect("a change is reported");
+    let change = rx.recv_timeout(A_HANG).expect("a change is reported");
     let Change::Paths(set) = change else {
         panic!("not everything: {change:?}")
     };
@@ -466,10 +460,7 @@ fn reads_report_no_change_but_the_write_after_them_does() {
         "reads are not changes, but this arrived: {during_reads:?}"
     );
     std::fs::write(dir.join("sub").join("a.flac"), b"changed").expect("the file is written");
-    assert!(matches!(
-        rx.recv_timeout(A_HANG),
-        Ok(Change::Paths(_))
-    ));
+    assert!(matches!(rx.recv_timeout(A_HANG), Ok(Change::Paths(_))));
     drop(watcher);
     std::fs::remove_dir_all(&dir).ok();
 }
@@ -558,10 +549,7 @@ fn the_running_watcher_reports_nothing_of_an_ignored_folder() {
         .expect("OS watcher should start");
         watcher.watch(&dir);
         assert!(watcher.wait_until_handled(1, A_HANG));
-        assert_eq!(
-            rx.recv_timeout(A_HANG),
-            Ok(Change::Everything)
-        );
+        assert_eq!(rx.recv_timeout(A_HANG), Ok(Change::Everything));
         std::fs::write(dir.join(".own").join("a"), b"x").expect("the file is written");
         let ignored_write = rx.recv_timeout(Duration::from_millis(2 * DEBOUNCE_MS + 500));
         assert!(
@@ -569,9 +557,7 @@ fn the_running_watcher_reports_nothing_of_an_ignored_folder() {
             "a write into an ignored folder is no change, but this arrived: {ignored_write:?}"
         );
         std::fs::write(dir.join("b"), b"y").expect("the file is written");
-        let change = rx
-            .recv_timeout(A_HANG)
-            .expect("a change is reported");
+        let change = rx.recv_timeout(A_HANG).expect("a change is reported");
         let Change::Paths(set) = change else {
             panic!("a write is not everything: {change:?}")
         };
@@ -789,10 +775,7 @@ fn a_folder_appearing_later_adds_no_watch_when_only_named_folders_are_watched() 
     // The report is sent after the watcher dealt with the appearing folder.
     // Naming the watched root reaches the registration thread after that,
     // so the count below is taken once the appearing folder was handled.
-    assert!(
-        known.about_to_list(&dir),
-        "the watched root is named first"
-    );
+    assert!(known.about_to_list(&dir), "the watched root is named first");
     let after = inotify_watches_of_this_process();
     assert_eq!(
         after, before,
@@ -809,8 +792,7 @@ fn a_renamed_folder_is_told_under_its_new_name_only() {
     known.about_to_list(&dir);
     known.about_to_list(&dir.join("album"));
     let renamed = dir.join("renamed");
-    std::fs::rename(dir.join("album"), &renamed)
-        .expect("fixture folder should be renamed");
+    std::fs::rename(dir.join("album"), &renamed).expect("fixture folder should be renamed");
     // The rename report follows the request to watch the renamed folder.
     // Naming the renamed folder to the walk waits on the registration thread for that request,
     // so the song written below cannot slip in before the folder is watched.
@@ -846,10 +828,7 @@ fn a_renamed_folder_is_told_under_its_new_name_only() {
     {
         told.extend(paths.sorted().into_iter().map(|(path, _)| return path));
     }
-    assert!(
-        told.contains(&song),
-        "told under the new name: {told:?}"
-    );
+    assert!(told.contains(&song), "told under the new name: {told:?}");
     assert!(
         !told
             .iter()

@@ -31,9 +31,7 @@ use crate::output_notice::{
 };
 
 /// The one hang limit of this package.
-#[path = "time_limits_for_tests.rs"]
-mod time_limits_for_tests;
-use self::time_limits_for_tests::A_HANG;
+use crate::time_limits_for_tests::A_HANG;
 
 /// What the fake output's shared state holds.
 #[derive(Default)]

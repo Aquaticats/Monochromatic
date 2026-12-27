@@ -18,9 +18,7 @@
 use super::mounted_volumes;
 
 /// The one hang limit of this package.
-#[path = "time_limits_for_tests.rs"]
-mod time_limits_for_tests;
-use self::time_limits_for_tests::A_HANG;
+use crate::time_limits_for_tests::A_HANG;
 
 /// Some volume holds this package's folder,
 /// whatever the system is.

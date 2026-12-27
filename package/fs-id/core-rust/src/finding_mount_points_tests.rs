@@ -148,9 +148,7 @@ use std::time::{
 };
 
 /// The one hang limit of this package.
-#[path = "time_limits_for_tests.rs"]
-mod time_limits_for_tests;
-use self::time_limits_for_tests::A_HANG;
+use crate::time_limits_for_tests::A_HANG;
 
 /// A mount table:
 /// a ZFS root,
@@ -504,8 +502,7 @@ fn the_identity_of_this_folder_leads_back_to_a_mount_point_above_it() {
         .expect("the package folder");
     let resolution = crate::resolve_fs_id(&folder).expect("an identity");
     // A computer whose checkout has no lasting identity can only check the refusal.
-    let answer: Result<MountPoints, MountPointsError> =
-        mount_points_of(&resolution.value, A_HANG);
+    let answer: Result<MountPoints, MountPointsError> = mount_points_of(&resolution.value, A_HANG);
     if !resolution.is_stable() {
         assert!(answer.is_err());
         return;

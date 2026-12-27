@@ -27,9 +27,7 @@ use super::answers_within;
 use std::time::Duration;
 
 /// The one hang limit of this package.
-#[path = "time_limits_for_tests.rs"]
-mod time_limits_for_tests;
-use self::time_limits_for_tests::A_HANG;
+use crate::time_limits_for_tests::A_HANG;
 
 /// How long the questions that must be given up are told to wait.
 /// Why:
@@ -147,12 +145,10 @@ fn a_question_that_never_ends_is_given_up_at_the_deadline() {
 fn a_program_that_never_ends_is_stopped_and_one_that_ends_is_read() {
     let (error_out, error_rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
-        let error = super::output_within(
-            std::process::Command::new("sleep").arg("600"),
-            A_DEADLINE,
-        )
-        // `expect_err` takes the error or fails the test.
-        .expect_err("sleep outlasts the deadline");
+        let error =
+            super::output_within(std::process::Command::new("sleep").arg("600"), A_DEADLINE)
+                // `expect_err` takes the error or fails the test.
+                .expect_err("sleep outlasts the deadline");
         let _ignored = error_out.send(error);
     });
     let error = error_rx
@@ -160,11 +156,8 @@ fn a_program_that_never_ends_is_stopped_and_one_that_ends_is_read() {
         .expect("the deadline ends the wait for the program that never ends");
     assert_eq!(error.kind(), std::io::ErrorKind::TimedOut);
     assert!(error.to_string().contains("300ms"), "{error}");
-    let printed = super::output_within(
-        std::process::Command::new("printf").arg("a b\\n"),
-        A_HANG,
-    )
-    .expect("printf runs");
+    let printed = super::output_within(std::process::Command::new("printf").arg("a b\\n"), A_HANG)
+        .expect("printf runs");
     assert_eq!(printed.stdout, b"a b\n");
     assert!(printed.status.success());
 }

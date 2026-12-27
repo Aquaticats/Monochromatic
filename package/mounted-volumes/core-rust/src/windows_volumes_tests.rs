@@ -77,11 +77,11 @@ use std::sync::{
     Arc,
     Condvar,
     Mutex,
-    mpsc,
     atomic::{
         AtomicUsize,
         Ordering,
     },
+    mpsc,
 };
 /// What:
 ///     `Duration`:
@@ -96,9 +96,7 @@ use std::sync::{
 use std::time::Duration;
 
 /// The one hang limit of this package.
-#[path = "time_limits_for_tests.rs"]
-mod time_limits_for_tests;
-use self::time_limits_for_tests::A_HANG;
+use crate::time_limits_for_tests::A_HANG;
 
 /// The two captures.
 const MOUNTVOL: &str = include_str!("captured/windows-mountvol.txt");
@@ -183,7 +181,10 @@ impl Laptop {
     /// Tell the test,
     /// when one waits,
     /// that the volume at `root` answered.
-    fn answer(&self, root: &OsString) {
+    fn answer(
+        &self,
+        root: &OsString,
+    ) {
         if let Some(answered) = &self.answered {
             let _ignored = answered.lock().expect("answered").send(root.clone());
         }
@@ -310,8 +311,8 @@ fn a_silent_network_drive_does_not_hold_the_others() {
     };
     let questions = Arc::new(laptop);
     let asking = {
-        let questions = Arc::clone(&questions);
-        std::thread::spawn(move || return windows_volumes(questions, A_HANG))
+        let asking_questions = Arc::clone(&questions);
+        std::thread::spawn(move || return windows_volumes(asking_questions, A_HANG))
     };
     // Wait until the two volumes that answer have answered while `Z:` is still closed.
     let mut roots: Vec<OsString> = Vec::new();
