@@ -180,7 +180,22 @@ pub(crate) fn rank_members<V: TrackView + ?Sized>(
 ) -> Vec<Ranked> {
     // Collect the bucket members that match every term, in bucket order.
     let mut ranked: Vec<Ranked> = Vec::with_capacity(members.len());
-    for member in members {
+    for (position, member) in members.iter().enumerate() {
+        // TRIAL: re-rank every earlier member for each member so the count grows quadratically.
+        let mut repeated: Vec<Ranked> = Vec::new();
+        for earlier in &members[..position] {
+            // Count one repeated track title test in a test build.
+            #[cfg(test)]
+            crate::search_counted_work::note_track_title_tested();
+            if let Some(tier) = fast_tier(view.norm(*earlier as usize), terms, joined) {
+                repeated.push(Ranked {
+                    tier,
+                    nlen: view.nlen(*earlier as usize),
+                    id: *earlier,
+                });
+            }
+        }
+        std::hint::black_box(repeated);
         // Count one track title tested in a test build before testing it.
         #[cfg(test)]
         crate::search_counted_work::note_track_title_tested();
