@@ -157,23 +157,23 @@ await describe({
              The slot numbers of every single-machine job that can run at night.
              */
             const singleSlots = new Set<number>();
-            for (const [id, job,] of Object.entries(JOBS,)) {
+            for (const job of Object.values(JOBS,)) {
               if (!isNightlyRunnerJob({ job, },)) continue;
-              expect(job.concurrency, `${id} has no concurrency block`,).toBeDefined();
-              expect(job.concurrency?.['cancel-in-progress'], `${id} cancels a running job`,).toBe(false,);
-              expect(job.concurrency?.queue, `${id} does not queue all pending jobs`,).toBe('max',);
+              expect(job.concurrency,).toBeDefined();
+              expect(job.concurrency?.['cancel-in-progress'],).toBe(false,);
+              expect(job.concurrency?.queue,).toBe('max',);
               /**
                The job's concurrency group.
                */
               const group = job.concurrency?.group ?? '';
-              expect(group, `${id} carries no nightly slot group`,).toContain(`github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'`,);
+              expect(group,).toContain(`github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'`,);
               if (group.includes('matrix.slot',)) continue;
               /**
                The literal slot this single-machine job holds.
                */
               const slot = singleSlotOf({ job, },);
-              expect(slot, `${id} holds slot ${String(slot,)}`).toBeGreaterThanOrEqual(0,);
-              expect(slot, `${id} holds slot ${String(slot,)}`).toBeLessThan(NIGHTLY_SLOTS,);
+              expect(slot,).toBeGreaterThanOrEqual(0,);
+              expect(slot,).toBeLessThan(NIGHTLY_SLOTS,);
               singleSlots.add(slot,);
             }
             for (const desktopRuns of [true, false,]) {
@@ -208,20 +208,20 @@ await describe({
                 const line = lines.find(function isMatrix(candidate: string,): boolean {
                   return candidate.startsWith(`check-${decision.id}-matrix=`,);
                 },);
-                expect(line, `${decision.id} has no matrix line`,).toBeDefined();
+                expect(line,).toBeDefined();
                 /**
                  The legs the line holds.
                  */
                 const legs: unknown = JSON.parse((line ?? '').slice(`check-${decision.id}-matrix=`.length,),);
-                expect(Array.isArray(legs,), `${decision.id} matrix is not an array`,).toBe(true,);
+                expect(Array.isArray(legs,),).toBe(true,);
                 for (const leg of legs as readonly Record<string, unknown>[]) {
                   /**
                    The slot number of this leg.
                    */
                   const slot = leg.slot;
-                  expect(typeof slot, `${decision.id} leg has no numeric slot`,).toBe('number',);
-                  expect(slot as number, `${decision.id} leg slot is outside the slots`,).toBeGreaterThanOrEqual(0,);
-                  expect(slot as number, `${decision.id} leg slot is outside the slots`,).toBeLessThan(slotCount,);
+                  expect(typeof slot,).toBe('number',);
+                  expect(slot as number,).toBeGreaterThanOrEqual(0,);
+                  expect(slot as number,).toBeLessThan(slotCount,);
                   busySlots.add(slot as number,);
                 }
               }
@@ -229,8 +229,8 @@ await describe({
                The greatest number of GitHub machines this whole run can hold at once.
                */
               const greatest = busySlots.size + (desktopRuns ? NIGHTLY_MACHINES_OUTSIDE_SLOTS : 0);
-              expect(greatest, `the whole run holds ${String(greatest,)} machines`).toBeLessThanOrEqual(NIGHTLY_GITHUB_MACHINES,);
-              expect(greatest, `the whole run holds ${String(greatest,)} machines`).toBe(NIGHTLY_GITHUB_MACHINES,);
+              expect(greatest,).toBeLessThanOrEqual(NIGHTLY_GITHUB_MACHINES,);
+              expect(greatest,).toBe(NIGHTLY_GITHUB_MACHINES,);
             }
           },
         },),
