@@ -997,10 +997,8 @@ run `git remote set-url --push origin DISABLED`;
 never in any `git worktree add` folder of this repo.
 
 WTU:
-Keep every worktree of this repository,
-Git's own or a Btrfs or ZFS clone,
-under `.claude/worktrees/` in the main checkout,
-and name that place in designs and briefs.
+Designs and briefs put Git worktrees and Btrfs or ZFS clones of this repository
+under `.claude/worktrees/` in the main checkout.
 
 BOP:
 The `bash-output-filter` hook alters command output,
@@ -1131,17 +1129,11 @@ test those with moderately dangerous ones.
 FDL:
 `find` deletions:
 list matches with `-print`,
-then delete exactly those paths in a separate command;
-never combine `-delete` with `-prune`.
+then delete exactly those paths in a separate command.
 
 RLW:
-Deletions as issued (`rm`,
-`rmdir`,
-`unlink`,
-`shred`,
-`find -delete`) never contain variables (`$HOME`,
-`${DIR}`):
-write every path literally.
+In shells without a deletion guard,
+write every deletion path literally.
 
 VKI:
 Synthetic key input:
@@ -1158,9 +1150,8 @@ Add one if none fits;
 tests may use `node`.
 
 RSC:
-A `BUILD` target of kind `run_shell_command` or `system_binary` runs with `pants --no-pantsd run <target>`.
-`export-codegen` runs nothing for it,
-so the `pants` on the search path refuses it.
+When selecting targets through globs or macros,
+run each `run_shell_command` or `system_binary` with `pants --no-pantsd run <target>`.
 
 CM5:
 Find tasks in `BUILD` files.
@@ -2144,10 +2135,7 @@ never the commit that writes the label.
 
 CLG:
 Never bypass `git-policy-cli` guards preemptively.
-Stage only explicit,
-task-scoped paths,
-never in bulk,
-and never commit without paths.
+Stage only paths belonging to the task.
 Use `--no-enforce-*` only when no scoped pathspec fits.
 
 CPN:
