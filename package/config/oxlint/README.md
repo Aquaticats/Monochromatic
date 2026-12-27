@@ -78,30 +78,29 @@ Rule comments and migration pages must not describe `warn` as non-blocking.
 ## Type-aware options
 
 The shared config enables `options.typeAware` and `options.typeCheck`.
-The repository's `task-oxlint` wrapper sets `OXLINT_TSGOLINT_PATH` to `tsrs-lint`
-from the root `tsrs` dependency,
+The repository's `task-oxlint` wrapper sets `OXLINT_TSGOLINT_PATH` to `tsrs-lint` from the root `tsrs` dependency,
 so type-aware rules and type checks run on `tsrs-lint`.
 Consumers inherit both options through the root config import,
 so Pants targets do not need equivalent CLI flags.
 
 ## Related packages
 
-- **@monochromatic-dev/oxlint-plugin-tsdoc**:
+- @monochromatic-dev/oxlint-plugin-tsdoc:
    jsPlugin providing TSDoc validation rules
-- **@monochromatic-dev/oxlint-plugin-no-restricted-syntax**:
+- @monochromatic-dev/oxlint-plugin-no-restricted-syntax:
    jsPlugin for banned syntax patterns
-- **@monochromatic-dev/oxlint-plugin-prefer-readonly-parameter-type**:
+- @monochromatic-dev/oxlint-plugin-prefer-readonly-parameter-type:
    jsPlugin for semantic readonly types and mutation contracts
-- **@monochromatic-dev/oxlint-plugin-stylistic**:
+- @monochromatic-dev/oxlint-plugin-stylistic:
    jsPlugin for TSDoc asterisk-prefix,
    one-item-per-line,
    semicolon,
    and expression-structure formatting
-- **@monochromatic-dev/oxlint-plugin-test-import**:
+- @monochromatic-dev/oxlint-plugin-test-import:
    jsPlugin requiring test files to import their package's built artifact instead of its source
-- **@monochromatic-dev/oxlint-plugin-shared**:
+- @monochromatic-dev/oxlint-plugin-shared:
    shipped runtime helpers imported by plugin rules
-- **@monochromatic-dev/oxlint-plugin-test-support**:
+- @monochromatic-dev/oxlint-plugin-test-support:
    private fixture-test helpers for plugin unit tests
 
 The first five packages are JS plugins (`jsPlugins`),
