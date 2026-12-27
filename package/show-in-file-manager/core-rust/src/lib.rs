@@ -149,8 +149,8 @@ pub fn show_in_file_manager(
     activation_token: Option<&str>,
     answer: impl FnOnce(Answer) + Send + 'static,
 ) -> Result<(), ShowError> {
-    return in_background(path, activation_token, answer, |path, token| {
-        return system::show(&path, token.as_deref());
+    return in_background(path, activation_token, answer, |copied_path, token| {
+        return system::show(&copied_path, token.as_deref());
     });
 }
 
@@ -166,12 +166,12 @@ pub(crate) fn in_background(
     answer: impl FnOnce(Answer) + Send + 'static,
     work: impl FnOnce(PathBuf, Option<String>) -> Answer + Send + 'static,
 ) -> Result<(), ShowError> {
-    let path: PathBuf = path.to_path_buf();
+    let owned_path: PathBuf = path.to_path_buf();
     let token: Option<String> = activation_token.map(str::to_owned);
     let started = std::thread::Builder::new()
         .name("show-in-file-manager".to_owned())
         .spawn(move || {
-            answer(work(path, token));
+            answer(work(owned_path, token));
         });
     return match started {
         Ok(_thread) => Ok(()),

@@ -231,7 +231,7 @@ fn announce_selected_item(
             .await?;
         return Ok(());
     })
-    .map_err(|error| error.to_string());
+    .map_err(|error| return error.to_string());
 }
 
 /// What:
@@ -279,7 +279,7 @@ fn open_directory_through_portal(
             let path_matches: bool = message
                 .header()
                 .path()
-                .is_some_and(|path| path.as_str() == handle.as_str());
+                .is_some_and(|signal_path| return signal_path.as_str() == handle.as_str());
             if !path_matches {
                 continue;
             }
@@ -296,7 +296,7 @@ fn open_directory_through_portal(
             "the portal's response stream ended without an answer".to_string(),
         ));
     })
-    .map_err(|error| error.to_string());
+    .map_err(|error| return error.to_string());
 }
 
 /// What:
@@ -342,7 +342,7 @@ fn next_handle_token() -> String {
     let counter: u64 = NEXT.fetch_add(1, Ordering::SeqCst);
     let nanos: u128 = SystemTime::now()
         .duration_since(SystemTime::UNIX_EPOCH)
-        .map_or(0, |elapsed| elapsed.as_nanos());
+        .map_or(0, |elapsed| return elapsed.as_nanos());
     return format!(
         "monochromatic_show_{}_{}_{}",
         std::process::id(),
