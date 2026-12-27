@@ -7,11 +7,8 @@ use std::os::windows::ffi::OsStrExt;
 /// Imports the borrowed path type.
 use std::path::Path;
 
-/// Imports the Win32 boolean and shell result handle.
-use windows::Win32::Foundation::{
-    BOOL,
-    HINSTANCE,
-};
+/// Imports the shell result handle.
+use windows::Win32::Foundation::HINSTANCE;
 /// Imports the COM apartment calls.
 use windows::Win32::System::Com::{
     COINIT_APARTMENTTHREADED,
@@ -37,8 +34,10 @@ use windows::Win32::UI::Shell::{
 };
 /// Imports the window-show command that ShellExecuteW takes.
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
-/// Imports the HRESULT result type and wide string pointer.
+/// Imports the HRESULT result type,
+/// the Win32 boolean and wide string pointer.
 use windows::core::{
+    BOOL,
     Error,
     HRESULT,
     PCWSTR,
