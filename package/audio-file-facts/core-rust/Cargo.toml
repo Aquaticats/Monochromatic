@@ -16,6 +16,10 @@ path = "src/lib.rs"
 # The demuxers, tag readers, and header parsers for every container and tag kind the players read.
 symphonia = { workspace = true, features = ["all"] }
 
+# Lets the tests compare the speed of full row building against reading alone in turns.
+[dev-dependencies]
+monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
+
 # Canonical lint policy, enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }

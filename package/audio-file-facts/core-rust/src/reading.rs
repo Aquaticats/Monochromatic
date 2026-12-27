@@ -90,36 +90,53 @@ pub fn read_facts(source: Box<dyn MediaSource>, extension: Option<&str>) -> Opti
 
     let audio_track = tracks
         .iter()
-        .find(|track| track.track_type() == Some(TrackType::Audio));
-    let audio_params = audio_track.and_then(|track| match &track.codec_params {
-        Some(CodecParameters::Audio(params)) => Some(params),
-        _ => None,
+        .find(|track| {
+            return track.track_type() == Some(TrackType::Audio);
+        });
+    let audio_params = audio_track.and_then(|track| {
+        return match &track.codec_params {
+            Some(CodecParameters::Audio(params)) => Some(params),
+            _ => None,
+        };
     });
     let codec_name = audio_params
-        .map(|params| codec_display_name(params.codec))
-        .filter(|name| !name.is_empty());
-    let bits_per_sample =
-        audio_params.and_then(|params| params.bits_per_sample.or(params.bits_per_coded_sample));
-    let sample_rate = audio_params.and_then(|params| params.sample_rate);
-    let channels = audio_params.and_then(|params| params.channels.as_ref().map(|c| c.count()));
+        .map(|params| {
+            return codec_display_name(params.codec);
+        })
+        .filter(|name| {
+            return !name.is_empty();
+        });
+    let bits_per_sample = audio_params.and_then(|params| {
+        return params.bits_per_sample.or(params.bits_per_coded_sample);
+    });
+    let sample_rate = audio_params.and_then(|params| {
+        return params.sample_rate;
+    });
+    let channels = audio_params.and_then(|params| {
+        return params.channels.as_ref().map(|c| {
+            return c.count();
+        });
+    });
     let mut duration_secs = duration_of(media_info.time_base, media_info.duration);
-    if duration_secs.is_none() {
-        if let Some(track) = audio_track {
-            duration_secs = duration_of(track.time_base, track.duration);
-            if duration_secs.is_none() {
-                duration_secs = match (track.num_frames, sample_rate) {
-                    (Some(frames), Some(rate)) if rate != 0 => {
-                        Some(frames as f64 / f64::from(rate))
-                    }
-                    _ => None,
-                };
-            }
+    if duration_secs.is_none()
+        && let Some(track) = audio_track
+    {
+        duration_secs = duration_of(track.time_base, track.duration);
+        if duration_secs.is_none() {
+            duration_secs = match (track.num_frames, sample_rate) {
+                (Some(frames), Some(rate)) if rate != 0 => {
+                    Some(frames as f64 / f64::from(rate))
+                }
+                _ => None,
+            };
         }
     }
 
     let format_name = format_display_name(format_info.short_name, codec_name.as_deref());
     let mut tag_records: Vec<TagRecord> = Vec::new();
-    let audio_id = audio_track.map(|track| u64::from(track.id));
+    let audio_id = audio_track.map(|track| {
+        return u64::from(track.id);
+    });
     for revision in revisions.iter() {
         collect_tags(&revision.media.tags, &mut tag_records);
         collect_pictures(&revision.media.visuals, &mut pictures);
@@ -135,7 +152,9 @@ pub fn read_facts(source: Box<dyn MediaSource>, extension: Option<&str>) -> Opti
     if let Some(group) = chapters.as_ref() {
         collect_chapters(group, &mut chapter_facts);
     }
-    chapter_facts.sort_by(|left, right| left.start_secs.total_cmp(&right.start_secs));
+    chapter_facts.sort_by(|left, right| {
+        return left.start_secs.total_cmp(&right.start_secs);
+    });
 
     return Some(AudioFileFacts {
         format_name,
