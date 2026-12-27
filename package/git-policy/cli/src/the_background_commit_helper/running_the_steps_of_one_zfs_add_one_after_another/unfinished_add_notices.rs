@@ -269,7 +269,8 @@ pub(super) fn what_a_command_elsewhere_says(
     // if (attempt !== undefined) { ... }
     // ```
     if let Some(attempt) = read_attempt(home.as_path(), slot, Some(nonce)) {
-        if attempt.state == AttemptState::Asked {
+        // An asking command that has ended asked for a try that nothing made: the next command asks again.
+        if attempt.state == AttemptState::Asked && a_process_runs(attempt.pid) {
             return None;
         }
         if attempt.state == AttemptState::Running && a_process_runs(attempt.pid) {
