@@ -37,16 +37,13 @@ use std::fs;
 /// What:
 /// The standard library's part for reading and writing.
 /// Why:
-/// A list to tick needs a person at a terminal.
+/// Removing a line can fail and is told beside the answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: `process.stdin.isTTY`.
+/// // Built in: `Error`.
 /// ```
-use std::io::{
-    self,
-    IsTerminal,
-};
+use std::io;
 
 /// What:
 /// The types for paths.
@@ -57,10 +54,7 @@ use std::io::{
 /// ```ts
 /// // Built in: a path is a string.
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::Path;
 
 /// What:
 /// The tool whose hooks are offered.
@@ -101,33 +95,17 @@ use crate::the_shells::Shell;
 /// what was offered,
 /// and the changes of a list.
 /// Why:
-/// Those steps are shared by the list and by the modes without a question.
+/// Those steps are shared by the modes without a question.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { change, filesOfInstalledShells, recordOfOffers, rememberTheOffer, sentenceRecord, shellWords } from './installed_shells_and_their_offers.ts';
+/// import { filesOfInstalledShells, recordOfOffers, sentenceRecord, shellWords } from './installed_shells_and_their_offers.ts';
 /// ```
 use crate::installed_shells_and_their_offers::{
-    change,
     files_of_installed_shells,
     record_of_offers,
-    remember_the_offer,
     sentence_record,
     shell_words,
-};
-
-/// What:
-/// The interactive list.
-/// Why:
-/// A person ticks the shells there.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Entry, choose } from './choosing_from_a_list.ts';
-/// ```
-use crate::choosing_from_a_list::{
-    Entry,
-    choose,
 };
 
 /// What:
@@ -143,100 +121,6 @@ use crate::lines_for_a_person::{
     remark,
     say,
 };
-
-/// What:
-/// Whether a person sits at a terminal and can tick something.
-/// Why:
-/// An installation or an agent must not wait for anybody.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const somebodyIsThere = () => process.stdin.isTTY && process.stderr.isTTY;
-/// ```
-pub fn somebody_is_there() -> bool {
-    return io::stdin().is_terminal() && io::stderr().is_terminal();
-}
-
-/// What:
-/// Lets the person tick the shells that get the tool's hook in every new terminal.
-/// Every shell is ticked at the start,
-/// except one that was in this list before and has no line now.
-/// Why:
-/// Most people want it everywhere.
-/// What somebody turned down is not suggested again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function offerToEveryShell(tool: Tool, home: string, variable: (name: string) => string | undefined): number
-/// ```
-pub fn offer_to_every_shell(
-    tool: &Tool,
-    home: &Path,
-    variable: &impl Fn(&str) -> Option<OsString>,
-) -> Result<i32, String> {
-    if !somebody_is_there() {
-        return Err(format!(
-            "this list needs a person at a terminal; without one, type: {} init --every-shell",
-            tool.name
-        ));
-    }
-    let record: PathBuf = record_of_offers(tool, home, variable);
-    let offered: String = fs::read_to_string(&record).unwrap_or_default();
-    let mut files: Vec<(SettingsFile, bool)> = Vec::new();
-    let mut entries: Vec<Entry> = Vec::new();
-    for file in files_of_installed_shells(tool, home, variable) {
-        let has_it: bool = match file.has_the_line(tool) {
-            Ok(answer) => answer,
-            Err(problem) => {
-                remark(&format!(
-                    "{}: {} is left out: {problem}",
-                    tool.name,
-                    file.shown(home)
-                ));
-                continue;
-            }
-        };
-        let has_any: bool = match file.has_any_line(tool) {
-            Ok(answer) => answer,
-            Err(problem) => {
-                remark(&format!(
-                    "{}: {} is left out: {problem}",
-                    tool.name,
-                    file.shown(home)
-                ));
-                continue;
-            }
-        };
-        let was_offered: bool = offered.lines().any(|line| return line == file.shell.name());
-        entries.push(Entry {
-            name: file.shell.name().to_owned(),
-            about: file.shown(home),
-            ticked: has_it || has_any || !was_offered,
-        });
-        files.push((file, has_it));
-    }
-    if files.is_empty() {
-        return Err(format!(
-            "there is no {} here whose settings could be changed",
-            shell_words(tool)
-        ));
-    }
-    remark(&format!(
-        "Every new terminal can load the hook of {}.",
-        tool.name
-    ));
-    remark("Tick the shells that should have it:");
-    let chosen: Vec<Entry> = match choose(entries) {
-        Ok(Some(chosen)) => chosen,
-        Ok(None) => {
-            say("Your shells stay as they were.");
-            return Ok(0);
-        }
-        Err(problem) => return Err(format!("the terminal cannot be read: {problem}")),
-    };
-    remember_the_offer(tool, &record, &offered, &files);
-    return change(tool, &files, &chosen, home);
-}
 
 /// What:
 /// Adds the line to every shell of this computer that has a hook for the tool,
@@ -419,6 +303,23 @@ pub fn take_the_lines_back(
         }
     }
 }
+
+/// What:
+/// The shells without the line,
+/// the sentence for an agent,
+/// and the one offer when none has it,
+/// re-exported so every caller names this module.
+/// Why:
+/// They share the tool and the start files of this file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { offerWhenNoShellHasIt, sentenceWhenNoShellHasIt, shellsWhoseFileHasNoLine } from './offering_to_a_tool_without_a_hooked_shell.ts';
+/// ```
+pub use crate::offering_the_list_of_shells::{
+    offer_to_every_shell,
+    somebody_is_there,
+};
 
 /// What:
 /// The shells without the line,

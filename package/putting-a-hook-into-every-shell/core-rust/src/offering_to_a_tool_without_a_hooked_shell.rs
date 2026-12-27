@@ -104,7 +104,7 @@ use crate::installed_shells_and_their_offers::{
 /// ```ts
 /// import { offerToEveryShell, somebodyIsThere } from './offering_to_every_shell.ts';
 /// ```
-use crate::offering_to_every_shell::{
+use crate::offering_the_list_of_shells::{
     offer_to_every_shell,
     somebody_is_there,
 };
