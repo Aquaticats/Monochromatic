@@ -179,6 +179,17 @@ fn foreign_commit_with_editor(
     repo: &Path,
     editor_body: &str,
 ) -> Child {
+    return foreign_commit_with_editor_and_pid(fixture, repo, editor_body, true);
+}
+
+/// `foreign_commit_with_editor` with `core.lockfilePid` on or off:
+/// off leaves a whole index in `index.lock` with no PID file beside it.
+fn foreign_commit_with_editor_and_pid(
+    fixture: &Fixture,
+    repo: &Path,
+    editor_body: &str,
+    lockfile_pid: bool,
+) -> Child {
     let editor: PathBuf = fixture.root.join("holding-editor");
     executable(
         editor.as_path(),
@@ -190,7 +201,15 @@ fn foreign_commit_with_editor(
         &["config", "core.editor", editor.to_str().expect("UTF-8")],
     );
     // Git 2.54 can leave its process number beside the lock, which is what lets the service name the holder.
-    git(fixture, repo, &["config", "core.lockfilePid", "true"]);
+    git(
+        fixture,
+        repo,
+        &[
+            "config",
+            "core.lockfilePid",
+            if lockfile_pid { "true" } else { "false" },
+        ],
+    );
     std::fs::write(repo.join("b.txt"), "foreign edit\n").expect("b.txt");
     // No `timeout` in front: the control holds this commit open itself and lets it go when the control says so.
     let child: Child = spawn_owned(
@@ -332,6 +351,68 @@ fn a_commit_waits_for_a_foreign_commit_that_holds_the_index_and_lands_on_top_of_
         "the index shows both commits"
     );
     assert!(!repo.join(".git/index.lock").exists(), "no lock is left");
+    remove_settled(&fixture);
+}
+
+/// A real `git commit` without a message whose editor is open keeps its whole index in `index.lock`
+/// with no PID file beside it,
+/// and a second command waits for it and lands on top of it.
+#[test]
+fn a_commit_waits_for_a_foreign_editor_commit_whose_whole_index_lock_names_no_pid() {
+    let fixture: Fixture = fixture("landing-lock-holder-no-pid");
+    let repo: PathBuf = base_repository(&fixture);
+    let name: String = format!("landing-lock-nopid-{}", std::process::id());
+    let _service: Held = service_for(&fixture, name.as_str(), "1");
+    let base: String = git_text(&fixture, &repo, &["rev-parse", "HEAD"])
+        .trim()
+        .to_string();
+    let holder: Child = foreign_commit_with_editor_and_pid(&fixture, &repo, "sleep 2\n", false);
+    let lock: PathBuf = repo.join(".git/index.lock");
+    assert!(lock.exists(), "the foreign commit holds its lock");
+    assert!(
+        !repo.join(".git/index~pid.lock").exists(),
+        "core.lockfilePid is off, so no PID file names the holder"
+    );
+    let whole: Vec<u8> = std::fs::read(&lock).expect("the held lock is readable");
+    assert!(whole.len() > 12, "the lock holds the whole index");
+    assert_eq!(&whole[..4], b"DIRC", "the lock starts as an index");
+    std::fs::write(repo.join("a.txt"), "mine\n").expect("a.txt");
+    let mut command: Command =
+        wrapped_commit(&fixture, &repo, &["commit", "-m", "mine", "--", "a.txt"]);
+    command.env("XDG_RUNTIME_DIR", runtime_for(name.as_str()));
+    let served = observe(&mut command, b"");
+    let held: Output = output_within_patience(holder);
+    assert!(
+        held.status.success(),
+        "the holder's own commit succeeds: {}",
+        String::from_utf8_lossy(&held.stderr)
+    );
+    assert_the_holder_changed_only_its_own_file(&fixture, &repo);
+    assert_eq!(
+        served.code,
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&served.stderr)
+    );
+    assert_eq!(
+        git_text(
+            &fixture,
+            &repo,
+            &[
+                "log",
+                "--reverse",
+                "--format=%s",
+                format!("{base}..HEAD").as_str()
+            ]
+        ),
+        "foreign\nmine\n"
+    );
+    assert_eq!(
+        git_text(&fixture, &repo, &["status", "--short"]),
+        "",
+        "the index shows both commits"
+    );
+    assert!(!lock.exists(), "no lock is left");
     remove_settled(&fixture);
 }
 

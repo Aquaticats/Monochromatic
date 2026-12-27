@@ -156,6 +156,7 @@ fn evidence_with(
         lock: lock_changed_at_1000(),
         pid_file,
         holders,
+        content: None,
     };
 }
 
@@ -1059,5 +1060,37 @@ fn an_unheld_lock_has_no_holders() {
     let evidence: HolderEvidence =
         the_holder_scan_where_only_a_writer_counts(lock.as_path(), device, inode);
     assert!(evidence.holders.is_empty());
+    remove(root.as_path());
+}
+
+/// An index lock whose content cannot be judged is said so in the waiting notice,
+/// naming the reason.
+#[test]
+fn an_unjudged_lock_content_is_named_in_the_waiting_notice() {
+    let root: PathBuf = fixture("evidence-unjudged-content");
+    let index: PathBuf = root.join("index");
+    let lock: PathBuf = root.join("index.lock");
+    let mut bytes: Vec<u8> = b"DIRC".to_vec();
+    bytes.extend_from_slice(&9u32.to_be_bytes());
+    bytes.extend_from_slice(&0u32.to_be_bytes());
+    bytes.extend_from_slice(&[0u8; 20]);
+    std::fs::write(&lock, bytes.as_slice()).expect("an unknown-version lock");
+    let gathered: Option<Evidence> =
+        gather_with(index.as_path(), start_missing, no_holders).expect("the lock is gathered");
+    let evidence: Evidence = gathered.expect("the lock exists");
+    let line: String = unproven_wait_line(
+        lock.as_path(),
+        Some(&evidence),
+        WaitEnd {
+            within: MERGE_LOCK_CEILING,
+            ending: "git merge meets Git's own refusal",
+        },
+    );
+    assert!(
+        line.contains(
+            "its content cannot be judged as a whole index (the index version is not 2, 3 or 4)"
+        ),
+        "the notice names why the content cannot be judged: {line}"
+    );
     remove(root.as_path());
 }

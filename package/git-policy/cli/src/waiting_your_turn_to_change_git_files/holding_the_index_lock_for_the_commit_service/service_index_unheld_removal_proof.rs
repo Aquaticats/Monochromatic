@@ -91,10 +91,17 @@ pub(crate) enum Disuse {
 /// `removing ${lock} (device ${device}, inode ${inode}, ${size} bytes): ...`
 /// ```
 pub(crate) fn journal_words(proof: &Proof) -> String {
+    let what: String = if proof.size == 0 {
+        format!("removing the empty index lock {}", proof.lock.display())
+    } else {
+        format!(
+            "removing the index lock {} whose content is not a whole index",
+            proof.lock.display()
+        )
+    };
     return format!(
-        "removing the empty index lock {} (device {}, inode {}, {} bytes): it carries no marker of the service, {} and the scan of every process \
+        "{what} (device {}, inode {}, {} bytes): it carries no marker of the service, {} and the scan of every process \
          this service could read found no process with it open (unreadable processes: {}); the owner chose this removal on 2026-11-07 (\"Service removes it\")",
-        proof.lock.display(),
         proof.device,
         proof.inode,
         proof.size,
@@ -139,11 +146,18 @@ fn disuse_words(proof: &Proof) -> String {
 /// `monochromatic-git-policy-cli: removed the index lock ${lock}, ...`
 /// ```
 pub(crate) fn told_words(proof: &Proof) -> String {
+    let what: String = if proof.size == 0 {
+        format!("removed the empty index lock {},", proof.lock.display())
+    } else {
+        format!(
+            "removed the index lock {}, whose content is not a whole index,",
+            proof.lock.display()
+        )
+    };
     return format!(
-        "monochromatic-git-policy-cli: removed the empty index lock {}, because no process this service could read had it open and {}, \
+        "monochromatic-git-policy-cli: {what} because no process this service could read had it open and {}, \
          so nothing proved a program was still using it; the command goes on. It was set aside at {}; the scan cannot see a process in another user namespace or one it may not read; \
          if a Git there was starting a command in this repository, run its command again.\n",
-        proof.lock.display(),
         told_disuse_words(proof),
         proof
             .set_aside

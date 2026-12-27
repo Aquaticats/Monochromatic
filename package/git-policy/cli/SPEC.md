@@ -544,7 +544,8 @@ and the value is checked and ignored.
   declaring the owner dead:
   that holder may be alive,
   so the wait is the one a live holder gets),
-  except an empty lock with no marker,
+  except a lock holding no whole index (empty,
+  or content that is not a whole index) with no marker,
   no PID file naming a living process
   (one that names nobody does not keep the lock),
   no holder a complete scan finds,
@@ -17835,7 +17836,9 @@ now inside these bounds:
   with the line saying which number was read and what a person can do.
   When the lock is already gone by the time the merge removes it,
   the merge goes on whoever removed it.
-- An empty `index.lock` with no service marker,
+- An `index.lock` that holds no whole index (empty,
+  or a writer stopped before the last byte)
+  with no service marker,
   no Git lock PID file naming a living process
   (one that names nobody does not keep the lock),
   that no process of a complete scan (Linux,
@@ -17845,6 +17848,21 @@ now inside these bounds:
   and no live Git using this very index is removed and the commit lands (owner,
   2026-11-07,
   "Service removes it").
+  A lock with content is proof that its writer died when nobody has it open for writing:
+  Git closes the lock's descriptor only after the last byte,
+  so a cut file with no descriptor open is what a killed writer leaves.
+  Whole index is judged from the lock file alone,
+  in one linear pass and with bounded memory:
+  the trailing hash of everything before it verifies (SHA-1,
+  or SHA-256 after the repository's object format),
+  or with `index.skipHash` its last hash-length bytes are all zero and its header,
+  entry count,
+  entries,
+  extensions and trailer parse to the end.
+  What cannot be judged (an unknown index version,
+  a read error,
+  or a split index this reader is not sure of) keeps the lock as before,
+  and the waiting notice says why.
   Only a live Git that uses this very index keeps the lock:
   one whose nearest `.git` entry upwards from its working directory or path options resolves to this Git directory,
   or that holds the lock or a file directly in this Git directory open;
@@ -17874,9 +17892,10 @@ now inside these bounds:
   In a sandbox or a container,
   and where a namespace link cannot be read,
   the command leaves the lock,
-  because an empty `index.lock` is what a live Git holds from its first moment until it writes.
+  because a live Git holds `index.lock` open for writing while it is empty or part of an index,
+  until its last byte.
   The service's removal for a commit does not ask this:
-  a service inside a container finds no holder for the empty lock of a Git outside it,
+  a service inside a container finds no holder for a lock holding no whole index left by a Git outside it,
   and removes it when that Git wrote no PID file naming a living process,
   no holder the scan sees exists,
   and no live Git using this index is seen.
@@ -17885,11 +17904,13 @@ now inside these bounds:
   (`doc/troubleshooting/git-policy-cli-descriptor-record-memory.md`,
   issue 6287).
   The file is opened first and judged through that descriptor,
-  it is judged empty again after the scan and immediately before the rename
-  (a Git that writes its index into the lock and closes its descriptor during the scan is the editor-phase
+  it is judged empty or not a whole index again after the scan and immediately before the rename
+  (a Git that writes a whole index into the lock and closes its descriptor during the scan is the editor-phase
   holder the module measured,
   cross-vendor review of 2026-11-09,
   finding 1),
+  and a lock that changed in size,
+  time or inode between the two looks is kept,
   the name is looked at again before the rename,
   the moved file is compared with the judged file by device,
   inode,
@@ -17910,11 +17931,13 @@ now inside these bounds:
   so a holder that reached it through a bind mount is seen,
   and a file of another btrfs subvolume that shares the inode number is not a holder (audit of 2026-11-09,
   finding 4).
-  A lock with content is not removed:
+  A lock that is a whole index is not removed:
   a native `git commit --all`,
-  `--only` or with paths keeps `index.lock` with the index written into it,
+  `--only` or with paths keeps `index.lock` with the whole index written into it,
   with no descriptor open,
   through its editor.
+  A lock whose content is not a whole index is removed on the same proof as an empty one,
+  by the service and by a forwarded command that writes the index.
   Limit:
   processes in other user namespaces cannot be seen,
   and a process which cannot be read keeps nothing.

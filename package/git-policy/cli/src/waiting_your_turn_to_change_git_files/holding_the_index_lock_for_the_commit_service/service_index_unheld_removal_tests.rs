@@ -43,6 +43,7 @@ use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use crate::the_background_commit_helper::landing_commits::index_reset_support_probe::index_with_extensions;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
@@ -56,6 +57,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use std::io::Write;
 use std::sync::Mutex;
 use std::sync::atomic::{
     AtomicI64,
@@ -998,11 +1000,11 @@ fn a_lock_a_process_this_table_does_not_have_left_is_removed_and_one_a_live_proc
     remove(root.as_path());
 }
 
-/// A lock with content,
+/// A lock holding a whole index,
 /// a lock carrying the service's marker,
 /// and a lock a scan saw a holder of are all left where they are,
 /// whatever the PID file says:
-/// only an empty lock nothing holds and nothing stands behind is removed.
+/// only an empty lock or one holding no whole index that nothing stands behind is removed.
 #[test]
 fn a_killed_processes_lock_is_kept_when_anything_may_still_use_it() {
     let (root, index) = index_in("unheld-gone-owner-kept");
@@ -1011,7 +1013,8 @@ fn a_killed_processes_lock_is_kept_when_anything_may_still_use_it() {
     std::fs::write(pid_file.as_path(), format!("pid {}\n", dead_pid()))
         .expect("the PID file of a process that is gone");
     // A Git's editor-phase lock holds the whole index; removing it would make that commit fail when the editor closes.
-    std::fs::write(&lock, "a written index").expect("a lock with content");
+    let whole: Vec<u8> = index_with_extensions("unheld-gone-owner-index", "2");
+    std::fs::write(&lock, whole).expect("a lock with the whole index");
     assert_eq!(
         remove_if_unowned(&SYSTEM, &index, &complete_and_empty),
         Unheld::Kept
@@ -1564,4 +1567,181 @@ fn an_empty_or_damaged_pid_file_is_set_aside_with_the_lock_it_says_nothing_about
         );
         remove(root.as_path());
     }
+}
+
+/// A cut real index in the lock is removed on the same proof as an empty one,
+/// and the set-aside file keeps the cut bytes.
+#[test]
+fn a_cut_index_lock_is_removed_on_the_proof_of_an_empty_one() {
+    let (root, index) = index_in("cut-index-removed");
+    let lock: PathBuf = lock_path_of(&index);
+    let whole: Vec<u8> = index_with_extensions("cut-index-removed-source", "2");
+    let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
+    std::fs::write(&lock, cut.as_slice()).expect("a cut index lock");
+    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &complete_and_empty);
+    let Unheld::Removed(proof) = outcome else {
+        panic!("a cut index lock was not removed: {outcome:?}");
+    };
+    assert_eq!(proof.size, cut.len() as u64);
+    assert!(!lock.exists(), "the cut lock is gone");
+    let aside: &PathBuf = proof.set_aside.first().expect("the lock is set aside");
+    assert_eq!(
+        std::fs::read(aside).expect("the set-aside bytes"),
+        cut,
+        "the cut bytes are kept in the set-aside file"
+    );
+    remove(root.as_path());
+}
+
+/// A whole index in each real Git variant is kept by the removal.
+#[test]
+fn a_whole_index_lock_of_every_kind_is_kept() {
+    for version in ["2", "3", "4"] {
+        let (root, index) = index_in(format!("whole-index-kept-{version}").as_str());
+        let lock: PathBuf = lock_path_of(&index);
+        let whole: Vec<u8> = index_with_extensions(
+            format!("whole-index-kept-source-{version}").as_str(),
+            version,
+        );
+        std::fs::write(&lock, whole.as_slice()).expect("the whole index lock");
+        assert_eq!(
+            remove_if_unowned(&SYSTEM, &index, &complete_and_empty),
+            Unheld::Kept,
+            "version {version}"
+        );
+        assert_eq!(std::fs::read(&lock).expect("the lock stays"), whole);
+        remove(root.as_path());
+    }
+    let sha_root: PathBuf = fixture("whole-index-kept-sha256");
+    let repo: PathBuf = sha_root.join("repo");
+    std::fs::create_dir_all(repo.as_path()).expect("the repository folder");
+    fixture_git(
+        repo.as_path(),
+        &[
+            "init",
+            "--quiet",
+            "--object-format=sha256",
+            "--initial-branch=main",
+        ],
+    );
+    std::fs::write(repo.join("a.txt"), b"one\n").expect("a.txt");
+    fixture_git(repo.as_path(), &["add", "a.txt"]);
+    fixture_git(repo.as_path(), &["commit", "--quiet", "--message=one"]);
+    let sha_index: PathBuf = repo.join(".git").join("index");
+    let lock: PathBuf = lock_path_of(&sha_index);
+    let sha_whole: Vec<u8> = std::fs::read(&sha_index).expect("the sha256 index");
+    std::fs::write(&lock, sha_whole.as_slice()).expect("a sha256 lock");
+    assert_eq!(
+        remove_if_unowned(&SYSTEM, &sha_index, &complete_and_empty),
+        Unheld::Kept,
+        "SHA-256 index"
+    );
+    remove(sha_root.as_path());
+    let skip_root: PathBuf = fixture("whole-index-kept-skip-hash");
+    let skip_repo: PathBuf = repository(skip_root.as_path(), "repo");
+    fixture_git(skip_repo.as_path(), &["config", "index.skipHash", "true"]);
+    std::fs::write(skip_repo.join("a.txt"), b"one\n").expect("a.txt");
+    fixture_git(skip_repo.as_path(), &["add", "a.txt"]);
+    fixture_git(skip_repo.as_path(), &["commit", "--quiet", "--message=one"]);
+    let skip_index: PathBuf = skip_repo.join(".git").join("index");
+    let skip_lock: PathBuf = lock_path_of(&skip_index);
+    let skip_whole: Vec<u8> = std::fs::read(&skip_index).expect("the skipHash index");
+    std::fs::write(&skip_lock, skip_whole.as_slice()).expect("a skipHash lock");
+    assert_eq!(
+        remove_if_unowned(&SYSTEM, &skip_index, &complete_and_empty),
+        Unheld::Kept,
+        "skipHash index"
+    );
+    remove(skip_root.as_path());
+}
+
+/// A cut index lock that a process holds open for writing is kept.
+#[test]
+fn a_cut_index_lock_open_for_writing_is_kept() {
+    let (root, index) = index_in("cut-index-held");
+    let lock: PathBuf = lock_path_of(&index);
+    let whole: Vec<u8> = index_with_extensions("cut-index-held-source", "2");
+    let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
+    std::fs::write(&lock, cut.as_slice()).expect("a cut index lock");
+    let child: std::process::Child = holder_of(&lock);
+    let outcome: Unheld = remove_if_unowned(
+        &SYSTEM,
+        &index,
+        &the_bounded_holder_scan_where_only_a_writer_counts,
+    );
+    release(child);
+    assert_eq!(outcome, Unheld::Kept);
+    assert_eq!(
+        std::fs::read(&lock).expect("the lock stays"),
+        cut,
+        "the held cut lock keeps its bytes"
+    );
+    remove(root.as_path());
+}
+
+/// A cut index lock that grows between the two looks is kept.
+#[test]
+fn a_cut_index_lock_that_grows_between_the_looks_is_kept() {
+    let (root, index) = index_in("cut-index-grows");
+    let lock: PathBuf = lock_path_of(&index);
+    let whole: Vec<u8> = index_with_extensions("cut-index-grows-source", "2");
+    let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
+    std::fs::write(&lock, cut.as_slice()).expect("a cut index lock");
+    let growing_lock: PathBuf = lock.clone();
+    let scan = move |given_lock: &Path, device: u64, inode: u64| -> HolderEvidence {
+        let mut file: std::fs::File = std::fs::OpenOptions::new()
+            .append(true)
+            .open(growing_lock.as_path())
+            .expect("the lock opens to grow");
+        file.write_all(b"more bytes").expect("the lock grows");
+        return complete_and_empty(given_lock, device, inode);
+    };
+    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &scan);
+    assert_eq!(outcome, Unheld::Kept);
+    assert!(
+        std::fs::metadata(&lock).expect("the lock stays").len() > cut.len() as u64,
+        "the grown lock is left where it is"
+    );
+    remove(root.as_path());
+}
+
+/// A cut index lock that becomes a whole index between the two looks is kept.
+#[test]
+fn a_cut_index_lock_that_becomes_whole_between_the_looks_is_kept() {
+    let (root, index) = index_in("cut-index-becomes-whole");
+    let lock: PathBuf = lock_path_of(&index);
+    let whole: Vec<u8> = index_with_extensions("cut-index-becomes-whole-source", "2");
+    let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
+    std::fs::write(&lock, cut.as_slice()).expect("a cut index lock");
+    let changing_lock: PathBuf = lock.clone();
+    let complete_whole: Vec<u8> = whole.clone();
+    let scan = move |given_lock: &Path, device: u64, inode: u64| -> HolderEvidence {
+        std::fs::write(changing_lock.as_path(), complete_whole.as_slice())
+            .expect("the lock becomes whole");
+        return complete_and_empty(given_lock, device, inode);
+    };
+    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &scan);
+    assert_eq!(outcome, Unheld::Kept);
+    assert_eq!(
+        std::fs::read(&lock).expect("the whole lock stays"),
+        whole,
+        "the whole index is not removed"
+    );
+    remove(root.as_path());
+}
+
+/// An index lock whose version cannot be judged is kept.
+#[test]
+fn an_unjudged_index_version_keeps_the_lock() {
+    let (root, index) = index_in("unjudged-index-version");
+    let lock: PathBuf = lock_path_of(&index);
+    let mut changed: Vec<u8> = index_with_extensions("unjudged-index-version-source", "2");
+    changed[4..8].copy_from_slice(&9u32.to_be_bytes());
+    std::fs::write(&lock, changed.as_slice()).expect("an unjudged index version");
+    assert_eq!(
+        remove_if_unowned(&SYSTEM, &index, &complete_and_empty),
+        Unheld::Kept
+    );
+    assert!(lock.exists(), "an unjudged index version keeps the lock");
+    remove(root.as_path());
 }

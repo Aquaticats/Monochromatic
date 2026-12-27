@@ -242,7 +242,12 @@ fn an_add_leaves_every_lock_the_proof_does_not_cover() {
         let repo: PathBuf = diverged(&fixture, "repo");
         std::fs::write(repo.join("added.txt"), b"added\n").expect("a file to add");
         let lock: PathBuf = repo.join(".git/index.lock");
-        let content: &[u8] = if kind == "content" { b"an index" } else { b"" };
+        let whole: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the whole index");
+        let content: &[u8] = if kind == "content" {
+            whole.as_slice()
+        } else {
+            b""
+        };
         std::fs::write(&lock, content).expect("the lock");
         let older_git: Option<std::process::Child> = (kind == "pid-file").then(|| {
             let root: PathBuf = repo.parent().expect("fixture root").join("older-git");
@@ -294,6 +299,37 @@ fn an_add_leaves_every_lock_the_proof_does_not_cover() {
         );
         remove_settled(&fixture);
     }
+}
+
+/// A cut real index in the lock is not a whole index,
+/// so a forwarded `git add` removes it on the same proof and stages its path.
+#[test]
+fn an_add_removes_a_dead_cut_index_lock_and_stages() {
+    let fixture: Fixture = fixture("dead-lock-add-cut");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    std::fs::write(repo.join("added.txt"), b"added\n").expect("a file to add");
+    let lock: PathBuf = repo.join(".git/index.lock");
+    let whole: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the whole index");
+    let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
+    std::fs::write(&lock, cut.as_slice()).expect("the cut lock a killed Git left");
+    let added =
+        run_in_the_first_process_namespace(&fixture, repo.as_path(), &["add", "--", "added.txt"]);
+    let said: String = String::from_utf8_lossy(&added.stderr).into_owned();
+    assert_eq!(added.code, Some(0), "{said}");
+    assert!(
+        said.contains("removed the index lock") && said.contains("not a whole index"),
+        "the removal is told: {said}"
+    );
+    assert!(!lock.exists(), "the cut lock is gone");
+    assert_eq!(
+        git_text(
+            &fixture,
+            repo.as_path(),
+            &["diff", "--cached", "--name-only"]
+        ),
+        "added.txt\n"
+    );
+    remove_settled(&fixture);
 }
 
 /// The state of 2026-12-25:

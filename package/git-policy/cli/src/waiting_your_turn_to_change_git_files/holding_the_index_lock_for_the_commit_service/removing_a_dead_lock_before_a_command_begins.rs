@@ -1,6 +1,6 @@
 //! What:
 //!  The one look a forwarded command takes at an `index.lock` that stands before it begins:
-//!  a lock that passes the commit service's proof of disuse is removed and the person is told,
+//!  a lock that holds no whole index and passes the commit service's proof of disuse is removed and the person is told,
 //!  and every other lock is left for the command to wait on or for Git to refuse.
 //! Why:
 //!  On 2026-12-24 one empty `index.lock` with no Git lock PID file stood in a checkout for four minutes:
@@ -84,7 +84,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
 /// Import the proof and the removal.
 /// What:
-///     `remove_if_unowned` removes the empty lock only when no living record or live Git using this index stands behind it.
+///     `remove_if_unowned` removes a lock empty or not a whole index only when no living record or live Git using this index stands behind it.
 /// Why:
 ///     This is the proof a landing commit asks,
 ///     so there is no second one.
@@ -253,7 +253,7 @@ pub(crate) fn remove_a_dead_lock_and_say_so<W: Write + ?Sized>(
             let gone: bool = std::fs::symlink_metadata(lock.as_path()).is_err();
             if gone {
                 let line: String = format!(
-                    "monochromatic-git-policy-cli: another step removed the empty index lock {}; the command goes on.\n",
+                    "monochromatic-git-policy-cli: another step removed the index lock {}; the command goes on.\n",
                     lock.display()
                 );
                 let _noted = out.write_all(line.as_bytes());
@@ -272,7 +272,7 @@ pub(crate) fn remove_a_dead_lock_and_say_so<W: Write + ?Sized>(
 ///     or to hand it to a Git that would refuse,
 ///     goes on instead.
 ///     No lock,
-///     a lock with content,
+///     a lock with a whole index in it,
 ///     a PID file beside it,
 ///     a lock a process holds open and a command outside the first process namespace or the first user namespace all change nothing.
 ///

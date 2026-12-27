@@ -40,6 +40,12 @@ use monochromatic_starting_and_watching_programs::which_programs_are_running_and
 };
 /// Git's PID file path.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path;
+/// Opening only a plain file and judging the index content it holds.
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::whole_index_judged_from_the_file::{
+    IndexContent,
+    judge_index_at,
+};
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,
@@ -189,7 +195,7 @@ pub enum PidFile {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type IndexLockEvidence = { lockPath; lock; pidFile; holders? };
+/// type IndexLockEvidence = { lockPath; lock; pidFile; holders?; content? };
 /// ```
 #[derive(Clone, Debug, PartialEq)]
 pub struct Evidence {
@@ -202,6 +208,28 @@ pub struct Evidence {
     /// Open-holder scan,
     ///  absent when the PID file proved a live owner.
     pub holders: Option<HolderEvidence>,
+    /// What the lock's content is,
+    ///  when it was judged:
+    ///  absent when another proof already showed a live owner.
+    pub content: Option<IndexContent>,
+}
+
+/// Judges the lock file at `lock_path`,
+/// or says why it could not be opened.
+fn judge_lock_content(
+    lock_path: &Path,
+    real_index: &Path,
+) -> Option<IndexContent> {
+    let mut file: std::fs::File = match open_plain_file(lock_path) {
+        Ok(opened) => opened,
+        Err(error) if is_missing(&error) => return None,
+        Err(error) => {
+            return Some(IndexContent::Unjudged(format!(
+                "the lock could not be opened: {error}"
+            )));
+        }
+    };
+    return Some(judge_index_at(&mut file, real_index));
 }
 
 /// What:
@@ -698,8 +726,12 @@ fn gather_when(
             lock,
             pid_file,
             holders: None,
+            content: None,
         }));
     }
+    let Some(content) = judge_lock_content(lock_path.as_path(), real_index) else {
+        return Ok(None);
+    };
     // What: the walk this lock already had, where it was made for this very file.
     // Why: a walk of another device or inode is another file's, and its holders say nothing about this one,
     //  so the lock is walked again rather than answered for by an earlier walk.
@@ -719,6 +751,7 @@ fn gather_when(
         lock,
         pid_file,
         holders: Some(holders),
+        content: Some(content),
     }));
 }
 

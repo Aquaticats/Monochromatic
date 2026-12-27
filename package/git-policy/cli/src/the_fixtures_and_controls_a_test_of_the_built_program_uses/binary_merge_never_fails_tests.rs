@@ -141,7 +141,8 @@ fn a_merge_that_meets_a_lock_no_process_proves_saves_itself_and_the_next_command
         }
         let before = snapshot(&fixture, repo.as_path());
         let lock: PathBuf = repo.join(".git/index.lock");
-        std::fs::write(&lock, b"an index").expect("a lock nothing proves the owner of");
+        let whole: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the whole index");
+        std::fs::write(&lock, whole).expect("a lock nothing proves the owner of");
         let saved =
             super::commit::run_commit(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
         let said: String = String::from_utf8_lossy(&saved.stderr).into_owned();
@@ -1117,11 +1118,8 @@ fn a_merge_that_may_not_clear_the_lock_saves_itself_and_the_next_command_finishe
         .trim()
         .to_owned();
     let lock: PathBuf = repo.join(".git/index.lock");
-    std::fs::write(
-        lock.as_path(),
-        b"an index a person's editor-phase commit wrote into the lock",
-    )
-    .expect("a lock with content");
+    let whole: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the whole index");
+    std::fs::write(lock.as_path(), whole).expect("a lock with a whole index");
     std::fs::write(repo.join(".git/index~pid.lock"), b"pid 4294967\n")
         .expect("the PID file of a process that is gone");
     let saved =

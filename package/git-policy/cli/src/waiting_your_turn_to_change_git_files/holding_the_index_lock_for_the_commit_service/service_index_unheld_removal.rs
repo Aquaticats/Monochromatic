@@ -1,5 +1,5 @@
 //! What:
-//!  The removal of an empty `index.lock` that no living record names and no live Git using this index stands behind,
+//!  The removal of an `index.lock` that holds no whole index and that no living record names and no live Git using this index stands behind,
 //! by the service that is waiting for it or by a forwarded command it stands in the way of
 //!  (`removing_a_dead_lock_before_a_command_begins.rs`),
 //! with the proof it acted on written to the journal and told to the person.
@@ -17,25 +17,27 @@
 //! or in the same one but not readable,
 //! cannot be seen,
 //! so the removal can take a lock that is in fact held.
-//! This release removes only an empty lock,
-//! which is narrower than the answer and open to the owner's widening.
-//! Measured on 2026-11-07 with Git 2.56.0 in a throwaway repository:
+//!  Measured on 2026-11-07 with Git 2.56.0 in a throwaway repository:
 //! `git commit --all`,
 //! `git commit --only <path>` and `git commit <path>` keep `index.lock` through their editor with the whole index written into it
 //! (193 bytes there) and no process holding it open (`/proc/<pid>/fd` of every process named it in none),
 //! and write no PID file unless `core.lockfilePid` is on;
 //! a plain `git commit` of the staged index holds no lock then.
-//! So a non-empty lock with no holder is what a person's editor-phase commit looks like,
+//! So a lock that holds a whole index with no holder is what a person's editor-phase commit looks like,
 //! and removing it would make that commit fail when the editor closes
 //! (the end-to-end scenario `foreign-index-lock-unproven` is exactly that holder).
-//! A Git holds the lock's descriptor from its creation until it has written the index into it,
-//! so an empty lock that no readable process has open for writing is one a Git left when it was killed between creating and writing.
+//! A Git holds the lock's descriptor from its creation until it has written the index into it and closed it,
+//! so an empty lock,
+//! or one whose content is not a whole index,
+//! that no readable process has open for writing is one a Git left when it was killed before the last byte.
+//! A whole index stays as before,
+//! waited for to the ceiling and then refused with the way to clear it,
+//! and so does content whose index cannot be judged (unknown version,
+//!  read error,
+//!  split index).
 //! A descriptor without write access is no holder:
 //! whoever makes a lock opens it for writing,
 //!  while a judge opens it read-only.
-//! A non-empty lock stays as before:
-//! waited for to the ceiling,
-//! then refused with the way to clear it.
 //! The removal is one action:
 //! the file is opened first and judged through that descriptor (its device,
 //! inode and size are the identity the proof names),
@@ -52,7 +54,7 @@
 //!  so a merge repairs what a commit repairs
 //!  (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`,
 //!  finding 3).
-//!  Only an empty lock is removed,
+//!  Only a lock that is empty or whose content is not a whole index is removed,
 //!  so a live Git's editor-phase lock (the whole index written into it) is out of reach of both.
 //! A lock that carries a marker of the service is not judged here:
 //! `service_index_reclaim.rs` removes a dead service's lock and waits for a live one's.
@@ -62,7 +64,7 @@
 //! removeIfUnowned(platform, index, scan) // open; empty and unmarked? no living record? no live Git using this index? scan complete and empty; no own descriptor open for writing; same file; set aside
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_of_file;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_content::lock_content_is_removable;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::Platform;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::rename_that_never_replaces::rename_unsupported;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::removing_a_stale_index_lock::{
@@ -208,7 +210,7 @@ fn remove_when(
         return Unheld::Kept;
     }
     let lock: PathBuf = lock_path_of(index);
-    let file: std::fs::File = match open_to_judge(lock.as_path()) {
+    let mut file: std::fs::File = match open_to_judge(lock.as_path()) {
         Ok(opened) => opened,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Unheld::Changed,
         Err(_) => return Unheld::Kept,
@@ -216,8 +218,7 @@ fn remove_when(
     let Ok(opened) = file.metadata() else {
         return Unheld::Kept;
     };
-    // A lock with content is a Git's editor-phase or hook-phase lock as readily as a dead one's (see the module's measurement).
-    if !opened.is_file() || opened.len() != 0 || marker_of_file(&file).is_some() {
+    if !opened.is_file() || !lock_content_is_removable(&mut file, index) {
         return Unheld::Kept;
     }
     let identity: LockMetadata = LockMetadata {
@@ -310,7 +311,7 @@ fn remove_when(
     let Ok(filled) = file.metadata() else {
         return Unheld::Kept;
     };
-    if !filled.is_file() || filled.len() != 0 || marker_of_file(&file).is_some() {
+    if !filled.is_file() || !lock_content_is_removable(&mut file, index) {
         return Unheld::Kept;
     }
     match same_file(lock.as_path(), &file) {
