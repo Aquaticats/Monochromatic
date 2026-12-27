@@ -739,11 +739,11 @@ fn a_thousand_next_presses_each_open_the_asked_song() {
         select: Some(a.clone()),
         play: true,
     });
-    wait_wait_until("the first song opens", || {
+    wait_until("the first song opens", || {
         return hung_a.arrivals() >= 1;
     });
     hung_a.release();
-    wait_wait_until("the first song plays", || {
+    wait_until("the first song plays", || {
         return std::iter::from_fn(|| return updates.try_recv().ok()).any(|update| {
             return matches!(update, Update::NowPlaying { ref name, .. } if name.ends_with("01-a.wav"));
         });
@@ -764,7 +764,7 @@ fn a_thousand_next_presses_each_open_the_asked_song() {
         }
         let next_hung = if round % 2 == 0 { &hung_b } else { &hung_a };
         engine.send(Command::Next);
-        wait_wait_until("the next song's read reaches the drive", || {
+        wait_until("the next song's read reaches the drive", || {
             return next_hung.arrivals() >= 1;
         });
         assert!(
