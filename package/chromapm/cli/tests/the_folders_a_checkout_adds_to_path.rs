@@ -33,8 +33,16 @@ use std::process::{
 
 /// Imports the SHA-256 helper the test uses to state the hash it expects in the state folder.
 use chromapm::toolchain::hash::sha256_hex;
+/// Imports the lock reader and writer,
+/// so the fixture signs its lock the way the program signs one.
+use chromapm::toolchain::lock::{
+    parse_lock,
+    render_lock,
+};
 /// Imports the plan file name the root search reads.
 use chromapm::toolchain::scope::PLAN_FILE_NAME;
+/// Imports the scope kind a lock is parsed for.
+use chromapm::toolchain::scope::ScopeKind;
 
 /// What:
 /// The list file's path relative to a checkout.
@@ -311,11 +319,14 @@ fn install_lists_the_command_folder_of_chromapm_before_the_plans_folders() {
 "#;
     let fixture = fixture(plan);
     fs::create_dir_all(fixture.root.join("scripts")).expect("make the planned folder");
+    let unsigned_lock = r#"{"schemaVersion":1,"generatedFrom":"chromapm.plan.jsonc","tools":{"win":{"request":"github:example/win@1.2.3","version":"1.2.3","route":"archive","bins":["win"],"os":["windows"],"artifacts":{}}}}"#;
+    let parsed = parse_lock(ScopeKind::Repo, unsigned_lock, "fixture lock")
+        .expect("the unsigned win lock parses");
     fs::write(
         fixture.root.join("chromapm.lock.json"),
-        r#"{"schemaVersion":1,"generatedFrom":"chromapm.plan.jsonc","tools":{"win":{"request":"github:example/win@1.2.3","version":"1.2.3","route":"archive","bins":["win"],"os":["windows"],"artifacts":{}}}}"#,
+        render_lock(&parsed.lock),
     )
-    .expect("write the lock that names only a Windows row");
+    .expect("write the signed lock that names only a Windows row");
     let installed = run(&fixture, &["install"], "");
     assert!(installed.status.success(), "{}", said(&installed));
     let list = fs::read_to_string(fixture.root.join(LIST_RELATIVE_PATH)).expect("the list");
@@ -449,8 +460,8 @@ fn install_refuses_a_folder_outside_the_checkout_a_colon_a_line_break_and_a_part
             "the refusal is about the folder, not about the field: {message}"
         );
         assert!(
-            message.contains("folders"),
-            "the refusal names the folders field or list: {message}"
+            message.contains("folder"),
+            "the refusal names the folder or folders field: {message}"
         );
         assert!(
             !fixture.root.join(LIST_RELATIVE_PATH).exists(),

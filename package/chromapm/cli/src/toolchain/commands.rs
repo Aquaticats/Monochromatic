@@ -14,6 +14,8 @@ use super::scope::{
 /// Expose the parser alongside its handlers for callers that need help or parsing alone.
 pub use super::verb_grammar::build_command;
 
+/// The `allow` and `forbid` verbs.
+mod the_allow_and_forbid_verbs;
 /// The `bin` verb.
 mod the_bin_verb;
 /// The `install` verb.
@@ -32,6 +34,11 @@ mod the_verify_archive_verb;
 /// and the directory the root search starts in.
 mod what_every_verb_prints;
 
+/// Imports the `allow` and `forbid` verbs.
+use self::the_allow_and_forbid_verbs::{
+    allow_verb,
+    forbid_verb,
+};
 /// Imports the `bin` verb.
 use self::the_bin_verb::bin_verb;
 /// Imports the `install` verb.
@@ -74,6 +81,8 @@ pub fn dispatch(
         "status" => Some(verify_archive_verb(matches, &scope)),
         "list" => Some(list_verb(&scope, &env)),
         "bin" => Some(bin_verb(matches, &scope, &env)),
+        "allow" => Some(allow_verb(matches, &scope, &env)),
+        "forbid" => Some(forbid_verb(matches, &scope, &env)),
         "setup" => Some(service_install_verb(matches, &scope, &env)),
         _ => None,
     };
