@@ -171,7 +171,7 @@ impl Page {
         self.doing = match under {
             Under::Corner(_) => Doing::Resizing {
                 id,
-                size: self.size_in_tenths(id),
+                size: self.size_in_twelfths(id),
             },
             _ => Doing::Pressed {
                 at: spot,
@@ -183,7 +183,7 @@ impl Page {
     }
 
     /// The width and height of a graph as they are now.
-    fn size_in_tenths(
+    fn size_in_twelfths(
         &self,
         id: i32,
     ) -> (u8, u8) {
@@ -236,7 +236,7 @@ impl Page {
             } => Doing::Resizing {
                 id,
                 size: match self.area_of(id) {
-                    Some(area) => self.size.tenths(spot.x - area.x, spot.y - area.y),
+                    Some(area) => self.size.twelfths(spot.x - area.x, spot.y - area.y),
                     None => size,
                 },
             },

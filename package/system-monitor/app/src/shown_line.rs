@@ -94,7 +94,7 @@ pub struct Part {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ShownLine = { parts: Part[]; name: string; about: string; isCounted: boolean };
+/// type ShownLine = { parts: Part[]; name: string; about: string; isCounted: boolean; limit?: number };
 /// ```
 #[derive(Clone, Debug, PartialEq)]
 pub struct ShownLine {
@@ -113,6 +113,9 @@ pub struct ShownLine {
     ///     Such a line is drawn from zero,
     ///     also when the others are on top of each other.
     pub is_counted: bool,
+    /// The highest value it can have as this graph shows it,
+    /// or `None` when nobody tells one.
+    pub limit: Option<f64>,
 }
 
 /// What:
@@ -302,6 +305,19 @@ impl Factors<'_> {
         return Some(ends);
     }
 
+    /// The highest value of a drawn line,
+    /// or `None` when one of its parts has no end.
+    fn end_of_a_line(
+        &self,
+        drawn: &Drawn,
+    ) -> Option<f64> {
+        let ends: Vec<Ended> = self.ends_of(drawn)?;
+        return Some(match &ends[..] {
+            [only] => only.end,
+            _ => end_of_a_sum(&ends),
+        });
+    }
+
     /// The natural end of the scale of a whole graph.
     fn end_of(
         &self,
@@ -311,12 +327,8 @@ impl Factors<'_> {
         let mut all: Vec<Ended> = Vec::new();
         let mut highest: f64 = 0.0;
         for one in drawn {
-            let ends: Vec<Ended> = self.ends_of(one)?;
-            highest = highest.max(match &ends[..] {
-                [only] => only.end,
-                _ => end_of_a_sum(&ends),
-            });
-            all.extend(ends);
+            highest = highest.max(self.end_of_a_line(one)?);
+            all.extend(self.ends_of(one)?);
         }
         return Some(if is_stacked {
             end_of_a_sum(&all)
@@ -410,6 +422,7 @@ pub fn shown(
             name: name_of(one, &drawn, known),
             about: about(one, factors.is_a_stack_of_shares),
             is_counted: one.first().adds_up_to.is_some(),
+            limit: factors.end_of_a_line(one),
         });
     }
     return Some(Shown {

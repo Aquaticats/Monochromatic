@@ -45,7 +45,7 @@ use std::time::{
     Instant,
 };
 
-use crate::time_limits_for_tests::hold_to_the_limit;
+use monochromatic_waiting_in_tests::hold_to_the_limit;
 
 /// The weight of one sample for a point,
 /// before scaling,

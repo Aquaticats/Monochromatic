@@ -13,7 +13,10 @@ import {
   IapTunnelProtocolError,
   reconnectUrl,
 } from './iap-tunnel-protocol.ts';
-import { IapTunnelRefusedError, } from './iap-tunnel-types.ts';
+import {
+  IapTunnelRefusedError,
+  type IapTunnelOptions,
+} from './iap-tunnel-types.ts';
 import { IapWebSocketHandshakeError, } from './iap-tunnel-websocket.ts';
 
 //region Constants
@@ -118,6 +121,46 @@ export type TunnelReconnectContext = {
    */
   readonly openReconnect: (request: { readonly url: string; },) => Promise<void>;
 };
+
+/**
+ Builds the reconnect context of one tunnel.
+
+ @param failAll - ends the tunnel after a failure that ends it
+
+ @param openReconnect - opens one reconnect socket and waits for its answer
+
+ @param options - tunnel settings and addressing
+
+ @param state - state shared with the tunnel's callbacks
+
+ @returns the reconnect context
+
+ @example
+ ```ts
+ reconnectContextOf({ failAll() {}, openReconnect: async () => {}, options, state });
+ ```
+ */
+export function reconnectContextOf({
+  failAll,
+  openReconnect,
+  options,
+  state,
+}: {
+  readonly failAll: (error: unknown,) => void;
+  readonly openReconnect: (request: { readonly url: string; },) => Promise<void>;
+  readonly options: IapTunnelOptions;
+  readonly state: TunnelReconnectState;
+},): TunnelReconnectContext {
+  return {
+    ...(options.baseUrl === undefined ? {} : { baseUrl: options.baseUrl, }),
+    ...(options.reconnectInitialDelayMs === undefined ? {} : { reconnectInitialDelayMs: options.reconnectInitialDelayMs, }),
+    ...(options.reconnectWindowMs === undefined ? {} : { reconnectWindowMs: options.reconnectWindowMs, }),
+    failAll,
+    openReconnect,
+    state,
+    zone: options.zone,
+  };
+}
 
 /**
  Reconnects with the session id until the window ends.

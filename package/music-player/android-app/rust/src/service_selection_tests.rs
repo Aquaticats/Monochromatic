@@ -201,7 +201,7 @@ fn a_locked_selection_waits_and_opens_when_the_keystore_answers() {
     );
     feed_initial_answer(&mut actor, KeystoreAnswer::Opened(SEED_SECRET));
     let opened = open_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the unlock answers the waiting open request");
     match opened {
         SelectedOpenState::Opened(plaintext) => assert_eq!(plaintext, SEALED_PLAINTEXT),
@@ -212,7 +212,7 @@ fn a_locked_selection_waits_and_opens_when_the_keystore_answers() {
     }
     assert!(
         unlock_rx
-            .recv_timeout(crate::time_limits_for_tests::A_HANG)
+            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
             .expect("the unlock waiter is answered"),
         "the unlock waiter learns the cache is unlocked"
     );
@@ -255,7 +255,7 @@ fn a_keystore_that_settles_lost_answers_waiting_requests_locked() {
     actor.await_unlocked_request(unlock_tx);
     feed_initial_answer(&mut actor, KeystoreAnswer::Lost);
     let reason = open_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("a final keystore answer releases the waiting open request");
     assert!(
         matches!(reason, SelectedOpenState::Locked),
@@ -263,7 +263,7 @@ fn a_keystore_that_settles_lost_answers_waiting_requests_locked() {
     );
     assert!(
         !unlock_rx
-            .recv_timeout(crate::time_limits_for_tests::A_HANG)
+            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
             .expect("the unlock waiter is answered"),
         "the open waiter's unlock answer is false after the final lost answer"
     );
@@ -311,14 +311,14 @@ fn an_exhausted_retry_window_answers_waiting_requests_locked() {
     clock.set_manual(KEYSTORE_RETRY_WINDOW);
     actor.poll_keystore_retry();
     let reason = open_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the exhausted window releases the waiting open request");
     assert!(
         matches!(reason, SelectedOpenState::Locked),
         "the cache stayed locked when the retry window ended"
     );
     let later_reason = later_open_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the exhausted window releases the later open request too");
     assert!(
         matches!(later_reason, SelectedOpenState::Locked),
@@ -326,7 +326,7 @@ fn an_exhausted_retry_window_answers_waiting_requests_locked() {
     );
     assert!(
         !unlock_rx
-            .recv_timeout(crate::time_limits_for_tests::A_HANG)
+            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
             .expect("the unlock waiter is answered"),
         "the open waiter's unlock answer is false after the retry window ends"
     );
@@ -367,7 +367,7 @@ fn a_gain_lookup_before_any_view_finds_the_cached_gain_after_unlock() {
     feed_initial_answer(&mut actor, KeystoreAnswer::Opened(SEED_SECRET));
     assert!(
         wait_rx
-            .recv_timeout(crate::time_limits_for_tests::A_HANG)
+            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
             .expect("the keystore answer releases the gain lookup"),
         "the gain lookup learns the cache unlocked"
     );
@@ -495,7 +495,7 @@ fn a_first_keystore_call_that_never_returns_answers_both_waiting_requests_locked
     clock.set_manual(KEYSTORE_RETRY_WINDOW);
     actor.poll_keystore_retry();
     let reason = open_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the open request answers locked at its own window end");
     assert!(
         matches!(reason, SelectedOpenState::Locked),
@@ -503,7 +503,7 @@ fn a_first_keystore_call_that_never_returns_answers_both_waiting_requests_locked
     );
     assert!(
         !unlock_rx
-            .recv_timeout(crate::time_limits_for_tests::A_HANG)
+            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
             .expect("the unlock waiter answers false at its own window end"),
         "the unlock waiter reports the cache is still locked"
     );
@@ -550,7 +550,7 @@ fn a_retry_call_that_never_returns_answers_both_waiting_requests_locked_at_the_w
     clock.set_manual(KEYSTORE_RETRY_WINDOW);
     actor.poll_keystore_retry();
     let reason = open_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the open request answers locked at its own window end");
     assert!(
         matches!(reason, SelectedOpenState::Locked),
@@ -558,7 +558,7 @@ fn a_retry_call_that_never_returns_answers_both_waiting_requests_locked_at_the_w
     );
     assert!(
         !unlock_rx
-            .recv_timeout(crate::time_limits_for_tests::A_HANG)
+            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
             .expect("the unlock waiter answers false at its own window end"),
         "the unlock waiter answers false while the retry call never returns"
     );
@@ -604,7 +604,7 @@ fn two_waiters_that_began_at_different_times_get_their_own_windows() {
     clock.set_manual(KEYSTORE_RETRY_WINDOW);
     actor.poll_keystore_retry();
     let first_reason = first_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the first request answers locked at its own window end");
     assert!(
         matches!(first_reason, SelectedOpenState::Locked),
@@ -629,7 +629,7 @@ fn two_waiters_that_began_at_different_times_get_their_own_windows() {
     actor.poll_keystore_retry();
     assert!(
         !second_rx
-            .recv_timeout(crate::time_limits_for_tests::A_HANG)
+            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
             .expect("the late request answers false at its own window end"),
         "the late request reports the cache stayed locked after its whole window"
     );
@@ -672,7 +672,7 @@ fn a_late_open_selected_request_gets_its_own_whole_window() {
     actor.poll_keystore_retry();
     assert!(
         !first_rx
-            .recv_timeout(crate::time_limits_for_tests::A_HANG)
+            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
             .expect("the first waiter answers false at its own window end"),
         "the first waiter reports the cache stayed locked"
     );
@@ -694,7 +694,7 @@ fn a_late_open_selected_request_gets_its_own_whole_window() {
     clock.set_manual(late_deadline);
     actor.poll_keystore_retry();
     let late_reason = late_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the late open request answers locked at its own window end");
     assert!(
         matches!(late_reason, SelectedOpenState::Locked),
@@ -729,7 +729,7 @@ fn an_unlock_just_before_the_window_ends_answers_waiters_unlocked() {
     clock.set_manual(KEYSTORE_RETRY_WINDOW - Duration::from_millis(1));
     feed_initial_answer(&mut actor, KeystoreAnswer::Opened(SEED_SECRET));
     let opened = open_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the early unlock answers the open request");
     match opened {
         SelectedOpenState::Opened(plaintext) => assert_eq!(plaintext, SEALED_PLAINTEXT),
@@ -740,7 +740,7 @@ fn an_unlock_just_before_the_window_ends_answers_waiters_unlocked() {
     }
     assert!(
         unlock_rx
-            .recv_timeout(crate::time_limits_for_tests::A_HANG)
+            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
             .expect("the early unlock answers the unlock waiter"),
         "the unlock waiter learns the cache unlocked before its deadline"
     );
@@ -788,7 +788,7 @@ fn an_unlock_after_the_window_ends_still_unlocks_and_later_requests_answer_at_on
     assert!(
         matches!(
             open_rx
-                .recv_timeout(crate::time_limits_for_tests::A_HANG)
+                .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
                 .expect("the open request answered locked at the window"),
             SelectedOpenState::Locked
         ),
@@ -796,7 +796,7 @@ fn an_unlock_after_the_window_ends_still_unlocks_and_later_requests_answer_at_on
     );
     assert!(
         !unlock_rx
-            .recv_timeout(crate::time_limits_for_tests::A_HANG)
+            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
             .expect("the unlock waiter answered false at the window"),
         "the first unlock waiter answered false before the late answer"
     );
@@ -899,7 +899,7 @@ fn a_slow_keystore_call_keeps_the_selection_waiting_and_opens_it_when_answered()
     clock.set_manual(KEYSTORE_RETRY_SPACING);
     actor.poll_keystore_retry();
     let retry = answer_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the retry call ran");
     match retry {
         KeystoreWorkerAnswer::Retry {
@@ -928,7 +928,7 @@ fn a_slow_keystore_call_keeps_the_selection_waiting_and_opens_it_when_answered()
     );
     actor.poll_keystore_retry();
     let late = answer_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the late call ran");
     match late {
         KeystoreWorkerAnswer::Late {
@@ -944,7 +944,7 @@ fn a_slow_keystore_call_keeps_the_selection_waiting_and_opens_it_when_answered()
     );
     assert_eq!(generation_count(&cache_root), 1, "nothing was rolled");
     let opened = open_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the late answer answers the waiting saved-track request");
     match opened {
         SelectedOpenState::Opened(plaintext) => assert_eq!(plaintext, SEALED_PLAINTEXT),
@@ -976,7 +976,7 @@ fn a_retry_answer_after_the_window_still_unlocks_the_cache() {
     assert!(
         matches!(
             open_rx
-                .recv_timeout(crate::time_limits_for_tests::A_HANG)
+                .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
                 .expect("the open request answered locked at the window"),
             SelectedOpenState::Locked
         ),
@@ -984,7 +984,7 @@ fn a_retry_answer_after_the_window_still_unlocks_the_cache() {
     );
     assert!(
         !unlock_rx
-            .recv_timeout(crate::time_limits_for_tests::A_HANG)
+            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
             .expect("the unlock waiter answered false at the window"),
         "the unlock waiter answered false before the retry answer returned"
     );

@@ -8,7 +8,7 @@ export global Theme {
     // Tooltips and panels lie on top of the page.
     out property <brush> raised: self.is-dark ? #171717 : #ffffff;
     out property <brush> border: self.is-dark ? #2e2e2e : #c6c6c6;
-    out property <brush> grid-line: self.is-dark ? #262626 : #d6d6d6;
+    out property <color> grid-line: self.is-dark ? #262626 : #d6d6d6;
     out property <color> text: self.is-dark ? #ececec : #171717;
     out property <color> quiet-text: self.is-dark ? #a6a6a6 : #525252;
 
@@ -20,10 +20,24 @@ export global Theme {
     // Text that says what is wrong. At least 4.5:1 contrast with `raised`.
     out property <color> mistake: self.is-dark ? #ff8a80 : #b3261e;
 
+    // A reading at its limit: the brightest red a screen has.
+    out property <color> limit: #ff0000;
+
+    // The line at a limit on its way from the grey of the grid to red. Its first steps are larger, so they can be seen.
+    // The grey has no colour to turn from, so only its lightness and the strength of the red change.
+    pure public function limit-color(turned: float) -> color {
+        return turned <= 0 ? self.grid-line
+            : oklch(
+                self.grid-line.to-oklch().lightness * (1 - turned) + self.limit.to-oklch().lightness * turned,
+                self.limit.to-oklch().chroma * turned.pow(0.75),
+                self.limit.to-oklch().hue);
+    }
+
     // Eight line colours in a fixed order, checked for people who see fewer colours: neighbours stay apart, and each has
-    // at least 3:1 contrast with the background it is drawn on.
-    property <[color]> dark-lines: [#338ced, #e76624, #00a888, #d28e05, #e24d8b, #0aac23, #9887ef, #eb6263];
-    property <[color]> light-lines: [#1f6fcb, #d4520c, #008a6e, #a87000, #d13f7f, #0a7d1e, #6a4ce2, #cf3031];
+    // at least 3:1 contrast with the background it is drawn on. None comes close to the red of a limit.
+    // How they were found: design/README.md.
+    property <[color]> dark-lines: [#338ced, #c6951a, #00b993, #b05ea6, #01940c, #ac8dd6, #807f0f, #00879e];
+    property <[color]> light-lines: [#1f6fcb, #a27527, #00633e, #b5228d, #009300, #6e4683, #647600, #008aa4];
 
     // After the eighth line the colours repeat, mixed half with the text colour. Names tell the lines apart by then.
     pure public function line-color(line: int) -> color {

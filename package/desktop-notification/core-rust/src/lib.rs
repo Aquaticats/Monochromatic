@@ -28,11 +28,6 @@
 /// What is the same on every system.
 mod what_every_system_shares;
 
-/// Holds the one hang limit and the one place a time counts,
-/// for the tests.
-#[cfg(test)]
-pub(crate) mod time_limits_for_tests;
-
 // The one place where a system is chosen: `#[cfg(...)]` compiles the next item for that system only,
 // and `as this_system` gives the chosen folder one name.
 

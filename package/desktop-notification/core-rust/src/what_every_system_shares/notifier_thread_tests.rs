@@ -4,8 +4,8 @@ use std::sync::mpsc;
 use std::time::Instant;
 
 use super::*;
-use crate::time_limits_for_tests::A_HANG;
 use crate::what_every_system_shares::joining_no_longer_than::NOTIFIER_END_WAIT;
+use monochromatic_waiting_in_tests::A_HANG;
 
 #[test]
 fn a_shutdown_delivers_what_was_sent_and_the_stop_message() {

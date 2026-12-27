@@ -13,7 +13,6 @@ use crate::linux::recording_server::{
     Calls,
     PrivateBus,
 };
-use crate::time_limits_for_tests::A_HANG;
 use crate::what_every_system_shares::notice::{
     AfterPress,
     AppIdentity,
@@ -29,6 +28,7 @@ use crate::what_every_system_shares::progress_view::{
     ProgressLook,
     ProgressView,
 };
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// A server that reads markup in the body and draws buttons,
 /// as Plasma lists it.

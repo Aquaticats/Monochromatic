@@ -11,10 +11,10 @@ use crate::command::{
 };
 /// Import the engine.
 use crate::engine::Engine;
-/// Import the hang limit a wait for another thread gives up after.
-use crate::time_limits_for_tests::A_HANG;
 /// Import the speed bar helper for the one test whose point is how fast a quit is.
 use crate::time_limits_for_tests::hold_to_the_limit;
+/// Import the hang limit a wait for another thread gives up after.
+use monochromatic_waiting_in_tests::A_HANG;
 /// Import the shared flag the engine's callback sets when it leaves.
 use std::sync::Arc;
 /// Import the flag the window sets.

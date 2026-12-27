@@ -839,6 +839,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-waiting-in-tests"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "musicplayer-native"
 version = "0.2.1-alpha.3"
 dependencies = [
@@ -846,6 +850,7 @@ dependencies = [
  "libc",
  "monochromatic-file-read-ahead",
  "monochromatic-sound-engine",
+ "monochromatic-waiting-in-tests",
  "ndk",
  "opus",
  "paired-text",

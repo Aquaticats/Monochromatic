@@ -13,9 +13,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Moment } from './monitor.ts';
+/// import { type Moment } from './what_was_read.ts';
 /// ```
-use crate::monitor::Moment;
+use crate::what_was_read::Moment;
 /// The reader of everything.
 ///
 /// In TS you'd write (pseudocode):

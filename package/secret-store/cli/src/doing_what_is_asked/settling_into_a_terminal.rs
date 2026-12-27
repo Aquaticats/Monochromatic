@@ -13,6 +13,18 @@
 //! ```
 
 /// What:
+/// A text of the system that belongs to this program.
+/// Its sibling `String` holds only readable text.
+/// Why:
+/// A variable of the terminal can hold a path that is no readable text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: every text is a string.
+/// ```
+use std::ffi::OsString;
+
+/// What:
 /// The description of everything that can be typed,
 /// and words to choose from.
 /// Why:
@@ -60,6 +72,18 @@ use crate::doing_what_is_asked::{
         this_folder,
     },
 };
+
+/// What:
+/// The name of the variable that names settings to Podman.
+/// Why:
+/// A terminal may already name some of its own,
+/// and those stay.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SETTINGS_OF_PODMAN } from '../starting_programs/settings_for_programs.ts';
+/// ```
+use crate::starting_programs::settings_for_programs::SETTINGS_OF_PODMAN;
 
 /// What:
 /// The question,
@@ -247,7 +271,10 @@ fn lines_for(
     };
     let mut lines: Vec<String> = Vec::new();
     if !variables.is_empty() || for_ssh.is_some() {
-        let mut all: Vec<Variable> = settings_of_a_shell(&go_between, for_ssh);
+        // The script has put everything back before it asks, so this is the person's own.
+        let settings_of_podman: Option<OsString> = std::env::var_os(SETTINGS_OF_PODMAN);
+        let mut all: Vec<Variable> =
+            settings_of_a_shell(&go_between, for_ssh, settings_of_podman.as_deref());
         all.extend(variables);
         for one in all {
             lines.push(format!(

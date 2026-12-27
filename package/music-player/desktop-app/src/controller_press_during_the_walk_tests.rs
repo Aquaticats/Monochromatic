@@ -5,7 +5,7 @@ use super::*;
 use crate::command::Command;
 use crate::peakcache::CacheHandle;
 use crate::refresh_test_support::TempTree;
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
 use std::sync::Mutex;
 use std::sync::mpsc::Sender;
 use std::time::{
