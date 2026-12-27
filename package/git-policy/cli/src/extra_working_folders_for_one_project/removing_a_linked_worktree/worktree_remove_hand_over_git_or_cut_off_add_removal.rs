@@ -271,8 +271,7 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
     arguments.push(target.to_path_buf().into_os_string());
     // The record of the folder is written before Git can end the registration, so a kill leaves something to finish.
     let handed: Option<HandedToGit> = before_git_removes(item.git_dir.as_path(), target);
-    let mut removal: GitRequest =
-        GitRequest::new(item.repository.as_path(), arguments.as_slice());
+    let mut removal: GitRequest = GitRequest::new(item.repository.as_path(), arguments.as_slice());
     if !force {
         // A clean worktree must not be refused by Git's stale untracked cache.
         removal.environment.push((

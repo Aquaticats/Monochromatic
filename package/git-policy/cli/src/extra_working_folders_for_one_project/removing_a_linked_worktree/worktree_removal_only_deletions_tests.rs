@@ -256,7 +256,10 @@ fn an_empty_report_is_told_apart_from_a_report_of_deletions() {
 #[test]
 fn a_stale_untracked_folder_keeps_nothing_and_a_real_file_keeps_the_worktree() {
     let (root, _repo, worktree) = a_repository_with_a_worktree("only-deletions-stale-cache");
-    git(worktree.as_path(), &["config", "core.untrackedCache", "true"]);
+    git(
+        worktree.as_path(),
+        &["config", "core.untrackedCache", "true"],
+    );
     let folder: PathBuf = worktree.join("pkg/b");
     std::fs::create_dir_all(folder.join("ignored")).expect("the ignored folder");
     std::fs::write(folder.join("ignored/out"), b"x\n").expect("an ignored file");
