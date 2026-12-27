@@ -45,6 +45,7 @@ import {
 } from './ci-push-checks-package-tests-runner-needs.ts';
 import type {
   PackageTaskRunner,
+  PackageTasksRunner,
 } from './ci-push-checks-package-tests-other-task.ts';
 import type {
   PackageTestRun,
@@ -115,6 +116,10 @@ export type ShardToolsOptions = {
    */
   readonly runTestTask: PackageTaskRunner;
   /**
+   Runs several of a package's other test or lint tasks together in one Pants call.
+   */
+  readonly runTestTasks: PackageTasksRunner;
+  /**
    Where the step's lines go.
    */
   readonly print: (line: string,) => void;
@@ -129,7 +134,7 @@ export type ShardToolsOptions = {
 
  @example
  ```ts
- shardToolsOf({ cwd: process.cwd(), now: Date.now, needsOf: oxlintBuildNeeds, runBuild: runBuildTask, targetsOf: packageTargetsOf, needs: PACKAGE_TEST_RUNNER_NEEDS, ownBuilds: PACKAGE_TEST_OWN_BUILDS, runNeeded: runNeededStep, leftOutAddresses: new Set(), runTypeCheck: runNeededStep, runTest: runPackageTest, runTestFiles: runPackageTestFiles, runWindowTest: runNeededStep, runTestTask: runPackageTask, print: say });
+ shardToolsOf({ cwd: process.cwd(), now: Date.now, needsOf: oxlintBuildNeeds, runBuild: runBuildTask, targetsOf: packageTargetsOf, needs: PACKAGE_TEST_RUNNER_NEEDS, ownBuilds: PACKAGE_TEST_OWN_BUILDS, runNeeded: runNeededStep, leftOutAddresses: new Set(), runTypeCheck: runNeededStep, runTest: runPackageTest, runTestFiles: runPackageTestFiles, runWindowTest: runNeededStep, runTestTask: runPackageTask, runTestTasks: runPackageTasks, print: say });
  ```
  */
 export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
@@ -151,6 +156,7 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
     runTestFiles,
     runWindowTest,
     runTestTask,
+    runTestTasks,
     print,
   } = options;
   /**
@@ -194,6 +200,23 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
     },): Promise<PackageTestRun> {
       return await runTestTask({
         task,
+        cwd,
+        environment: environmentNeededBy({
+          folder,
+          needs,
+        },),
+      },);
+    },
+    runTestTasks: async function runningTestTasks({
+      folder,
+      tasks,
+    }: {
+      readonly folder: string;
+      readonly tasks: readonly string[];
+      readonly cwd: string;
+    },): Promise<PackageTestRun> {
+      return await runTestTasks({
+        tasks,
         cwd,
         environment: environmentNeededBy({
           folder,
