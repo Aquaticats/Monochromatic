@@ -4183,6 +4183,9 @@ fn a_saved_merge_lands_beside_a_kept_conflicting_held_commit() {
     if let Ok(mut service) = fixture.service.lock() {
         drop(service.take());
     }
+    let (held_then, _damaged) =
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(repo.join(".git").as_path());
+    assert_eq!(held_then.len(), 1, "the commit is held as a record");
     std::fs::remove_file(lock.as_path()).expect("the lock goes");
     let base: String = git_text(
         &fixture,
@@ -4259,7 +4262,11 @@ fn a_saved_merge_lands_beside_a_kept_conflicting_held_commit() {
     assert_eq!(
         git_text(&fixture, repo.as_path(), &["rev-parse", "main"]).trim(),
         merged,
-        "the saved merge lands beside the kept conflict: {said}"
+        "the saved merge lands beside the kept conflict: {said}; merge records {:?}; held {:?}; status {}; log {}",
+        records_in(repo.join(".git/monochromatic-git-policy-cli-merges").as_path()),
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(repo.join(".git").as_path()).0,
+        git_text(&fixture, repo.as_path(), &["status", "--porcelain=v1"]),
+        git_text(&fixture, repo.as_path(), &["log", "--oneline", "-5"])
     );
     let (records, damaged) =
         git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(repo.join(".git").as_path());
