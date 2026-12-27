@@ -44,13 +44,30 @@ export {
   utmBaseBuildScript,
 } from './utm-base-build-script.ts';
 export {
+  bakeUtmBase,
+  bakeUtmBaseFromEnvironment,
   ensureUtmBase,
+  UTM_BASE_BUILD_ESTIMATE,
   type UtmBaseRecord,
 } from './utm-base.ts';
 export {
+  UTM_BASE_BAKE_HOST_ENV,
+  UTM_BASE_BAKE_START_ENV,
+  UTM_BASE_BAKE_UNIT,
+  startUtmBaseBake,
+} from './utm-base-bake-start.ts';
+export {
+  chooseUtmBase,
   UTM_BASE_MAX_AGE_MS,
   utmBaseNeedsRebuild,
+  type UtmBaseChoice,
+  type UtmBaseForChoice,
 } from './utm-base-freshness.ts';
+export {
+  BASE_RECORD_FILE,
+  deleteBaseRows,
+  UTM_BASE_DISPLAY_NAME,
+} from './utm-base-record.ts';
 export {
   makeUtmMachine,
   UTM_COPY_RESIZE_COMMAND,

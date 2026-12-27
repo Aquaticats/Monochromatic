@@ -156,7 +156,7 @@ async function pathStands({
 
  @returns the record, or {@link NO_READY_BASE} when no finished base stands
  */
-async function readReadyBaseRecord({
+export async function readReadyBaseRecord({
   alias,
   bundle,
   folder,

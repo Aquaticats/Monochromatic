@@ -94,6 +94,8 @@ const BASE_QUESTION_PAUSE_MS = 2_000;
 
  @param bundle - base bundle path
 
+ @param displayName - name UTM lists this base under
+
  @param recipe - dev-tools recipe the base guest runs before it shuts down
 
  @returns the finished base record
@@ -108,6 +110,7 @@ const BASE_QUESTION_PAUSE_MS = 2_000;
 export async function buildBase({
   alias,
   bundle,
+  displayName,
   efiSourceSha256,
   folder,
   note,
@@ -117,6 +120,7 @@ export async function buildBase({
 }: {
   readonly alias: string;
   readonly bundle: string;
+  readonly displayName: string;
   readonly efiSourceSha256: string;
   readonly folder: string;
   readonly note: HostNoteMaking;
@@ -170,7 +174,7 @@ package_update: false
       alias,
       os: 'macos',
       path: `${folder}/seed/meta-data`,
-      text: 'instance-id: mvm-base\nlocal-hostname: mvm-base\n',
+      text: `instance-id: ${displayName}\nlocal-hostname: ${displayName}\n`,
     },);
     await writeHostText({
       alias,
@@ -182,7 +186,7 @@ package_update: false
         efiVariableStorePath: 'efi_vars.fd',
         macAddress: '02:6d:76:6d:00:01',
         memoryMiB: 2_048,
-        name: 'mvm-base',
+        name: displayName,
         network: 'shared',
         seedIsoPath: 'seed.iso',
         uuid,

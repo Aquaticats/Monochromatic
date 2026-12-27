@@ -13,6 +13,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  chooseUtmBase,
   UTM_BASE_MAX_AGE_MS,
   utmBaseNeedsRebuild,
 } from '../../../dist/final/node/index.mjs';
@@ -72,6 +73,53 @@ await describe({
           nowMs: 0,
           recipeDigest: 'recipe-a',
         },),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'uses an old base of this recipe while the fresh one is made',
+      fn: async () => {
+        expect(chooseUtmBase({
+          bases: [{ madeAt: MADE_AT, recipeDigest: 'recipe-a', },],
+          nowMs: MADE_AT_MS + UTM_BASE_MAX_AGE_MS,
+          recipeDigest: 'recipe-a',
+        },).kind,).toBe('stale',);
+      },
+    },),
+    it({
+      name: 'prefers a fresh base of this recipe over an older one',
+      fn: async () => {
+        /**
+         Fresh base fixture.
+         */
+        const fresh = { madeAt: '2026-12-27T00:00:00.000Z', recipeDigest: 'recipe-a', };
+        expect(chooseUtmBase({
+          bases: [
+            { madeAt: MADE_AT, recipeDigest: 'recipe-a', },
+            fresh,
+          ],
+          nowMs: MADE_AT_MS + UTM_BASE_MAX_AGE_MS + 1,
+          recipeDigest: 'recipe-a',
+        },),).toEqual({ base: fresh, kind: 'fresh', },);
+      },
+    },),
+    it({
+      name: 'waits for another recipe, not a base of this recipe that is only old',
+      fn: async () => {
+        expect(chooseUtmBase({
+          bases: [{ madeAt: MADE_AT, recipeDigest: 'recipe-old', },],
+          nowMs: MADE_AT_MS + UTM_BASE_MAX_AGE_MS,
+          recipeDigest: 'recipe-new',
+        },).kind,).toBe('other-recipe',);
+      },
+    },),
+    it({
+      name: 'answers missing when no base stands',
+      fn: async () => {
+        expect(chooseUtmBase({
+          bases: [],
+          nowMs: MADE_AT_MS,
+          recipeDigest: 'recipe-a',
+        },),).toEqual({ kind: 'missing', },);
       },
     },),
   ],

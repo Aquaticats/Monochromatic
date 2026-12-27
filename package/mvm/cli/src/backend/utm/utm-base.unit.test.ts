@@ -28,6 +28,7 @@ import {
 
 import {
   computerMark,
+  deleteBaseRows,
   devToolsLockRoot,
   devToolsRecipeOf,
   ensureUtmBase,
@@ -512,6 +513,60 @@ await describe({
         },);
       },
       timeout: 60_000,
+    },),
+    it({
+      name: 'deleteBaseRows removes only the exact mvm-base row, never a longer name or another row',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await writeUtm({
+            rows: [
+              { name: 'mvm-base', status: 'stopped', uuid: 'UUID-BASE', },
+              { name: 'mvm-base-copy', status: 'started', uuid: 'UUID-COPY', },
+              { name: 'mvm-owner', status: 'started', uuid: 'UUID-OWNER', },
+            ],
+            state: world.state,
+          },);
+          await deleteBaseRows({ alias: world.alias, },);
+          const after = JSON.parse(await readFile(join(world.state, 'utm.json',), 'utf8',),) as {
+            readonly rows: readonly { readonly uuid: string; }[];
+          };
+          expect(after.rows.map(function id(row,) {
+            return row.uuid;
+          },),).toEqual(['UUID-COPY', 'UUID-OWNER',],);
+        },);
+      },
+    },),
+    it({
+      name: 'deleteBaseRows refuses with UTM\'s answer when a delete fails, leaving the row',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await writeFile(
+            join(world.state, 'utm.json',),
+            JSON.stringify({
+              failDelete: true,
+              rows: [{ name: 'mvm-base', status: 'stopped', uuid: 'UUID-BASE', },],
+              silent: false,
+            },),
+          );
+          let refused: unknown;
+          try {
+            await deleteBaseRows({ alias: world.alias, },);
+          }
+          catch (error: unknown) {
+            refused = error;
+          }
+          expect(String(refused,),).toContain('deleting the stale base row UUID-BASE in UTM failed');
+          expect(String(refused,),).toContain('delete refused by stand-in');
+          const after = JSON.parse(await readFile(join(world.state, 'utm.json',), 'utf8',),) as {
+            readonly rows: readonly { readonly uuid: string; }[];
+          };
+          expect(after.rows.map(function id(row,) {
+            return row.uuid;
+          },),).toEqual(['UUID-BASE',],);
+        },);
+      },
     },),
   ],
 },);
