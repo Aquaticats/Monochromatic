@@ -48,7 +48,7 @@ export const cases: Guard[] = [
     before: 'if displayed.revision != stamp.revision {',
     after: 'if false {',
     integration: 'language',
-    test: 'requests::request_lifecycle::reply_overtaken_by_a_reload_or_file_switch_is_dropped',
+    test: 'requests::reply_overtaken_by_a_reload_or_file_switch_is_dropped',
     failure: 'a reply for the previous revision was accepted'
   },
   {
@@ -57,7 +57,7 @@ export const cases: Guard[] = [
     before: 'if displayed.file != stamp.file {',
     after: 'if false {',
     integration: 'language',
-    test: 'requests::request_lifecycle::reply_overtaken_by_a_reload_or_file_switch_is_dropped',
+    test: 'requests::reply_overtaken_by_a_reload_or_file_switch_is_dropped',
     failure: 'a reply for the previous file was accepted'
   },
   {
@@ -66,7 +66,7 @@ export const cases: Guard[] = [
     before: 'if displayed.revision != stamp.revision {',
     after: 'if false {',
     integration: 'language',
-    test: 'requests::request_lifecycle::superseded_answer_for_reloaded_text_is_dropped_by_the_fence',
+    test: 'requests::superseded_answer_for_reloaded_text_is_dropped_by_the_fence',
     failure: 'a superseded answer for reloaded text reached the interface'
   },
   // The readiness gate: without it helix-lsp panics on the worker thread, which the handle reports as a stopped module.
@@ -194,11 +194,11 @@ export const cases: Guard[] = [
   },
   {
     name: 'hold-shows-kept-worker',
-    file: 'src/language/diagnostics/store/holds.rs',
+    file: 'src/language/diagnostics/store.rs',
     before: 'if let Some(kept) = hold.kept {',
     after: 'if let Some(kept) = hold.kept.filter(|_| return false) {',
     integration: 'language',
-    test: 'requests::hints_and_diagnostics::unversioned_set_pushed_during_the_hold_is_shown_when_the_hold_expires',
+    test: 'requests::unversioned_set_pushed_during_the_hold_is_shown_when_the_hold_expires',
     failure: 'timed out waiting for the set pushed during the hold, shown when its fixed delay passed'
   },
   {
@@ -221,11 +221,11 @@ export const cases: Guard[] = [
   },
   {
     name: 'request-bound',
-    file: 'src/language/request/sending.rs',
+    file: 'src/language/request.rs',
     before: 'return Payload::Hover(bounded(seconds, request).await);',
     after: 'return Payload::Hover(request.await);',
     integration: 'language',
-    test: 'requests::request_lifecycle::request_keeps_the_request_timeout_while_the_start_allowance_is_longer',
+    test: 'requests::request_keeps_the_request_timeout_while_the_start_allowance_is_longer',
     failure: 'a request waited longer than its request timeout'
   },
   // Finding the project's tsrs server from the displayed file's folder upward, and saying why hover and hints are missing.
