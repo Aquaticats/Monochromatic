@@ -27,9 +27,8 @@ OdyTTY 0.17.5 moves that character to the first column of the next row.
 The blank cell is what DEC STD 070 and xterm specify for `CSI K` after a full-width row,
 so that loss is async-prompt 0.1.0-alpha.7's defect.
 The pending wrap that survives `CSI K` is OdyTTY 0.17.5's separate defect against those references.
-`alacritty_terminal` 0.26.0 departs from them on both points:
-its `CSI K` at a pending wrap does nothing,
-so the cell stays and the wrap stays pending.
+`alacritty_terminal` 0.26.0 departs from them on both points,
+as [its root cause][alacritty-root-cause] in the Alacritty note records.
 
 ## Root cause
 
@@ -66,12 +65,11 @@ On a full-width row,
 the last glyph leaves the cursor on the right edge with the pending wrap set,
 and the trailing `\x1b[K` runs at that column.
 
-Current `main` has moved past the reported state.
-Commit `295c9bffe52` (2026-12-21T15:40:15-05:00),
-released in `0.1.0-alpha.8`,
-writes carriage return,
-`\x1b[K`,
-then the row's text at `package/async-prompt/cli/src/running_a_prompt_worker/painting_the_reserved_rows.rs:401-438`:
+Current `main` has moved past the reported state:
+the Alacritty note's section [Erase the row before writing its text][alacritty-row-erase] records the commit,
+its release,
+and the order it writes,
+at `package/async-prompt/cli/src/running_a_prompt_worker/painting_the_reserved_rows.rs:401-438`:
 
 ```rust
 // package/async-prompt/cli/src/running_a_prompt_worker/painting_the_reserved_rows.rs:401-438, comments elided
@@ -317,24 +315,11 @@ The next printable then goes to the last column instead of wrapping.
 
 ### `alacritty_terminal` 0.26.0
 
-`alacritty_terminal` sets `input_needs_wrap` when input reaches the right column
-([`src/term/mod.rs:1133-1136`][alacritty-needs-wrap])
-and returns from `clear_line` with no change for a right-mode erase while that flag is set
-([`src/term/mod.rs:1635-1646`][alacritty-clear-line]):
-
-```rust
-// alacritty_terminal src/term/mod.rs:1642-1646 at commit 94e7c887
-let (left, right) = match mode {
-    ansi::LineClearMode::Right if cursor.input_needs_wrap => return,
-    ansi::LineClearMode::Right => (point.column, Column(self.columns())),
-    ansi::LineClearMode::Left => (Column(0), point.column + 1),
-    ansi::LineClearMode::All => (Column(0), Column(self.columns())),
-};
-```
-
-At a pending wrap,
-`CSI K` therefore leaves the last cell and keeps the flag.
-The probe output in section `Verification` shows row 0 intact and `X` on row 1.
+`alacritty_terminal` 0.26.0 sets `input_needs_wrap` at the right column
+and returns from `clear_line` for a right-mode erase while that flag is set,
+so `CSI K` at a pending wrap leaves the last cell and keeps the flag.
+The Alacritty note's [section on the pending wrap][alacritty-root-cause] has the source excerpts,
+and the probe output in section `Verification` shows row 0 intact and `X` on row 1.
 
 ### Whose behaviour departs, and whose defect the symptom is
 
@@ -345,9 +330,8 @@ The probe output in section `Verification` shows row 0 intact and `X` on row 1.
   it keeps `pending_wrap` set across `CSI K`,
   so a printable directly after the erase wraps to the next row.
   `erase_line` has no assignment to `pending_wrap`.
-- `alacritty_terminal` 0.26.0 departs on both points:
-  its `CSI K` at a pending wrap leaves the cell and leaves the flag set,
-  and its next printable wraps like OdyTTY's.
+- `alacritty_terminal` 0.26.0 departs on both points,
+  as the Alacritty note's [section on the pending wrap][alacritty-root-cause] records.
 
 ## Verification
 
@@ -658,10 +642,9 @@ The full OdyTTY test suite was not run.
 The worker now writes carriage return,
 erase to end of row,
 then the row's text.
-That is the order on current `main` at
-`package/async-prompt/cli/src/running_a_prompt_worker/painting_the_reserved_rows.rs:401-438`,
-from commit `295c9bffe52`,
-released in `0.1.0-alpha.8`.
+The Alacritty note's section [Erase the row before writing its text][alacritty-row-erase] records the commit,
+its release,
+and the source lines.
 The harness test `erase_line_before_write_keeps_full_row` runs on tag `v0.17.5` and passes:
 row 0 holds `"123456789012345678901234"` and the cursor is restored to row 0,
 column 0.
@@ -672,11 +655,9 @@ Tradeoffs:
   OdyTTY's blank cell is `Cell::blank_with_bg(self.current_attrs.background)`
   at [`ops.rs:728-730`][odytty-current-blank],
   so the leading erase paints a short row's tail with the background active before the row.
-  The old trailing erase ran after the row's text,
-  whose styled spans call `painted.push_str("\x1b[0m");`
-  at `package/async-prompt/cli/src/rendering_the_prompt/styles_of_text_and_colours.rs:607-612`,
-  so a tail after styled text took the reset background instead.
-  A non-default background active before the row now fills that tail.
+  The old trailing erase took the reset background after styled text,
+  as [Erase the row before writing its text][alacritty-row-erase] records;
+  a non-default background active before the row now fills that tail.
 - The change avoids erasing after a full-width row in this worker,
   but it does not change OdyTTY.
   A different program that sends `CSI K` after a full-width row still blanks the last cell,
@@ -694,7 +675,7 @@ Tradeoffs:
 - **Waiting for OdyTTY to clear `pending_wrap` alone to keep the clock digit.**
   The prototype in section `Minimal fix prototype for OdyTTY` passes `erase_line_clears_pending_wrap`,
   and `async_prompt_sequence_blanks_last_cell` still sees row 0 end `"12345678901234567890123 "`.
-  The erase still blanks the last cell because DEC STD 070 and xterm erase it.
+  The erase still blanks the last cell because DEC STD 070 and xterm erase from the cursor column through the end of the line.
 - **Changing OdyTTY's `CSI K` at a pending wrap into a no-op like `alacritty_terminal`.**
   That would keep the cell,
   but it departs from DEC STD 070 and xterm on both the cell and the flag,
@@ -1279,5 +1260,5 @@ The full OdyTTY suite was not run.
 [xterm-do-erase-line]: https://github.com/ThomasDickey/xterm-snapshots/blob/fe8ad111b0c8da7193a055341890a4703d49cd2f/util.c#L2411-L2434
 [xterm-write-wrap]: https://github.com/ThomasDickey/xterm-snapshots/blob/fe8ad111b0c8da7193a055341890a4703d49cd2f/charproc.c#L7291-L7310
 [xterm-maxcols]: https://github.com/ThomasDickey/xterm-snapshots/blob/fe8ad111b0c8da7193a055341890a4703d49cd2f/ptyx.h#L301
-[alacritty-clear-line]: https://github.com/alacritty/alacritty/blob/94e7c8874e526b1e67b349d9ba30ddf81669119e/alacritty_terminal/src/term/mod.rs#L1635-L1646
-[alacritty-needs-wrap]: https://github.com/alacritty/alacritty/blob/94e7c8874e526b1e67b349d9ba30ddf81669119e/alacritty_terminal/src/term/mod.rs#L1133-L1137
+[alacritty-root-cause]: alacritty-terminal-erase-in-line-after-a-full-width-row-keeps-last-cell-and-pending-wrap.md#alacritty_terminal-0260-at-a-pending-wrap
+[alacritty-row-erase]: alacritty-terminal-erase-in-line-after-a-full-width-row-keeps-last-cell-and-pending-wrap.md#erase-the-row-before-writing-its-text
