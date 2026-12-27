@@ -231,7 +231,9 @@ The first command writes one line into the start file of each of your shells
 (fish,
 bash,
 zsh and PowerShell 7),
-and the second one says that this checkout may do it:
+and links `~/.local/bin/chromapm` to the newest installed copy when no `chromapm` is on your `PATH`,
+so a new terminal finds the program the line starts.
+The second one says that this checkout may do it:
 
 ```sh
 ./.cache/chromapm-bin/chromapm init --every-shell
@@ -241,6 +243,8 @@ and the second one says that this checkout may do it:
 Then open a new terminal in the checkout.
 Its tools are commands there,
 and they are gone when you leave the folder.
+When your `PATH` lacks `~/.local/bin`,
+the answer says so and names the start-file lines that put it there in each shell.
 [How the list of folders works](package/chromapm/cli/README.md#folders-a-checkout-adds-to-path).
 
 In an existing checkout,

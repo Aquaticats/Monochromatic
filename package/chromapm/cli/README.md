@@ -32,7 +32,9 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
   while `forbid` takes that allowance back.
 - `init` puts the hook that follows a checkout's folders on `PATH` into the shells' start files,
   or prints it for one shell,
-  and `doctor` reports a shell without that line or a start-file line that loads an old `.cache/path` file.
+  and `doctor` reports a shell without that line,
+  a line whose `chromapm` a new terminal cannot find,
+  or a start-file block that loads an old `.cache/path` file.
 - `setup` writes the two user units that start one store's cleanup pass.
 
 Every command that reads a plan,
@@ -292,10 +294,37 @@ Other commands stay quiet,
 including `chromapm allow`,
 `chromapm forbid` and `chromapm install`.
 
+Every form of `chromapm init` that adds a line also links `~/.local/bin/chromapm`
+to the newest installed copy,
+`<data home>/monochromatic-dev/toolchain/chromapm/current/chromapm`,
+when no `chromapm` is found among the folders a new terminal begins with.
+Folders of a checkout do not count there,
+even when the process that runs `init` already has them.
+A file at `~/.local/bin/chromapm` that is not this link is never replaced;
+it is named instead.
+Running it a second time changes nothing.
+When `~/.local/bin` is not among the folders a new terminal begins with either,
+the start-file line puts it at the end of `PATH`,
+so no program in it takes the place of one you have already,
+and the answer names the start files that add it.
+Where the folder is on `PATH`,
+the line stays without that part.
+`chromapm init --no-shell` leaves the link in place,
+because the program may be used without the hook,
+and says so when the link is there.
+On Windows this link is not built yet;
+the code names that place.
+
+`chromapm doctor` also reports a shell whose start file has `chromapm`'s line
+while `chromapm` is not found on the `PATH` that shell begins with,
+and says what to type.
+
 `chromapm doctor` also names a start-file line that loads `.cache/path.bash`
 or `.cache/path.fish`,
 the files `file-enforcer` no longer writes,
-and says that the line is no longer needed.
+and says that the line can be taken out,
+naming the file and the lines of its block.
+It names `chromapm init` only for a shell that has no line of `chromapm` yet.
 
 The hook walks up from the current folder to the nearest folder that holds `.chromapm/environment.list`,
 and stops at a folder holding `.git`.
