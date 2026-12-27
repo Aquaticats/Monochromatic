@@ -3199,8 +3199,7 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
    says that the command continues,
    and runs the command as usual.
   Only a Git whose release cannot be read stops the command.
-  [Compatibility and degradation](SPEC.md#compatibility-and-degradation) in `SPEC.md`
-  gives the exact check,
+  [Compatibility and degradation](SPEC.md#compatibility-and-degradation) gives the exact check,
   the owner decision of 2026-11-04 and what the constant follows.
   The wrapper finds the real Git by walking `PATH`,
    skipping itself and anything that leads back to it:
