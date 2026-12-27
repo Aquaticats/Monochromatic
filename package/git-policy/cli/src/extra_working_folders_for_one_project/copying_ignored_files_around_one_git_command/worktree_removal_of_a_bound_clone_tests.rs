@@ -607,7 +607,7 @@ fn a_slot_a_destruction_plan_names_is_the_removals_own() {
     );
     let before: Vec<(String, Option<Vec<u8>>)> = the_tree(fixture.common());
     let mounts: ScriptedMountTable = nothing_is_mounted();
-    let intents: ScriptedIntent = no_intent_asked();
+    let intents: ScriptedIntent = an_intent_request(MountOperation::Unmount);
     let sources: SlotReadingSources<'_> = SlotReadingSources {
         mounts: &mounts,
         intents: &intents,
@@ -1866,7 +1866,7 @@ fn a_plan_that_cannot_be_read_refuses_the_removal_naming_its_file_and_the_comman
     std::fs::write(plan.as_path(), b"not a plan\n").expect("the unreadable plan writes");
     let before: Vec<(String, Option<Vec<u8>>)> = the_tree(fixture.common());
     let mounts: ScriptedMountTable = nothing_is_mounted();
-    let intents: ScriptedIntent = no_intent_asked();
+    let intents: ScriptedIntent = an_intent_request(MountOperation::Unmount);
     let sources: SlotReadingSources<'_> = SlotReadingSources {
         mounts: &mounts,
         intents: &intents,
@@ -2302,7 +2302,7 @@ fn a_removal_that_resumes_its_own_plan_reads_no_cleanliness_and_goes_on() {
     let plan: PathBuf = fixture.plant_a_plan(HeadWord::Present, Vec::new());
     assert!(plan.exists(), "the plan a control plants is published");
     let mounts: ScriptedMountTable = nothing_is_mounted();
-    let intents: ScriptedIntent = no_intent_asked();
+    let intents: ScriptedIntent = an_intent_request(MountOperation::Unmount);
     let sources: SlotReadingSources<'_> = SlotReadingSources {
         mounts: &mounts,
         intents: &intents,
