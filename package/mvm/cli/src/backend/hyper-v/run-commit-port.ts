@@ -16,6 +16,13 @@ import {
   VM_PREFIX,
 } from '../../config.ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  mkdir,
+  mkdtemp,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
 
 import { createHostRunCommitPort, } from '../host-run-commit/port.ts';
 import type { RunCommitPort, } from '../run-commit/port.ts';
@@ -26,9 +33,12 @@ import {
 } from './windows-run-commit-base.ts';
 import {
   WINDOWS_RUN_COMMIT_REPOSITORY_DIR,
+  WINDOWS_RUN_COMMIT_SETUP_PATH,
   windowsRunCommitCommand,
   windowsRunCommitSetupScript,
 } from './windows-run-commit-scripts.ts';
+import { hyperVDataDir, } from './local-paths.ts';
+import { hyperVPushFile, } from './run-command.ts';
 import { endOneNotedMachine, } from './destroy.ts';
 import {
   hyperVHostAlias,
@@ -266,13 +276,42 @@ export function createHyperVRunCommitWindowsPort({
       },) {
         try {
           /**
+           Words the guest runs, with the setup script pushed as a file so it
+           stays under Windows' command line limit.
+           */
+          let runWords = words;
+          if ((words.length === 1) && words[0]?.startsWith('# mvm-windows-run-commit-setup')) {
+            await mkdir(join(hyperVDataDir(), 'run-commit-scripts',), { mode: 0o700, recursive: true, },);
+            /**
+             Local scratch folder holding the setup script for its push.
+             */
+            const folder = await mkdtemp(join(hyperVDataDir(), 'run-commit-scripts', 'setup-',),);
+            await using _cleanup = {
+              async [Symbol.asyncDispose](): Promise<void> {
+                await rm(folder, { force: true, recursive: true, },);
+              },
+            };
+            /**
+             Local file holding the setup script.
+             */
+            const scriptPath = join(folder, 'setup.ps1',);
+            await writeFile(scriptPath, words[0], 'utf8',);
+            await hyperVPushFile({
+              guestPath: WINDOWS_RUN_COMMIT_SETUP_PATH,
+              ...(host === undefined ? {} : { host, }),
+              hostPath: scriptPath,
+              name,
+            },);
+            runWords = [`# mvm-windows-run-commit-setup\n& '${WINDOWS_RUN_COMMIT_SETUP_PATH}'`,];
+          }
+          /**
            Exit code the streamed guest script answered.
            */
           const code = await hyperVStreamExec({
             ...(host === undefined ? {} : { host, }),
             name,
             ...(signal === undefined ? {} : { signal, }),
-            words,
+            words: runWords,
           },);
           return {
             code,

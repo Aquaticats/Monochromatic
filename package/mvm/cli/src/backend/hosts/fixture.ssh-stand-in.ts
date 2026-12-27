@@ -33,6 +33,7 @@ import { changeJsonStateFile, } from '../../fixture.json-state-file.ts';
 import {
   WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH,
   WINDOWS_DEV_TOOLS_MANIFEST_PATH,
+  WINDOWS_RUN_COMMIT_SETUP_PATH,
 } from '../../../dist/final/node/index.mjs';
 
 /**
@@ -1968,6 +1969,16 @@ async function recordWindowsRunCommitStep({
   const alias = process.env
     .MVM_FAKE_HOST_ALIAS
     ?? '';
+  let recorded = script;
+  if (kind === 'setup') {
+    try {
+      recorded = await readFile(standInGuestFile(WINDOWS_RUN_COMMIT_SETUP_PATH,), 'utf8',);
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+    }
+  }
   await appendFile(
     join(
       state,
@@ -1976,7 +1987,7 @@ async function recordWindowsRunCommitStep({
     ),
     `${JSON.stringify({
       kind,
-      script,
+      script: recorded,
     },)}\n`,
   );
 }
