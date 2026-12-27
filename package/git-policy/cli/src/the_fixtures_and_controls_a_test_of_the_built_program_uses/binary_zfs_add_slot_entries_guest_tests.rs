@@ -50,19 +50,30 @@ fn an_unmounted_clone_with_a_file(name: &str) -> (Fixture, PathBuf, PathBuf) {
     return (fixture, slot, kept_file);
 }
 
-/// The one kept folder the wrapper made under the checkout's trash parent.
-fn the_one_kept_folder(fixture: &Fixture) -> PathBuf {
+/// The one kept folder the message names under the checkout's trash parent.
+/// Why:
+///  the tests of this part share one checkout and its trash parent,
+/// so another test's kept folder also stands there.
+fn the_kept_folder_named_in(
+    fixture: &Fixture,
+    said: &str,
+) -> PathBuf {
     let parent: PathBuf = fixture.root.join(".claude").join("cli-git-trash");
     let mut folders: Vec<PathBuf> = Vec::new();
     for entry in std::fs::read_dir(parent.as_path())
         .expect("the trash parent is there")
         .flatten()
     {
-        if entry.path().is_dir() {
-            folders.push(entry.path());
+        let path: PathBuf = entry.path();
+        if path.is_dir() && said.contains(path.to_string_lossy().as_ref()) {
+            folders.push(path);
         }
     }
-    assert_eq!(folders.len(), 1, "one kept folder stands: {folders:?}");
+    assert_eq!(
+        folders.len(),
+        1,
+        "one kept folder the message names: {folders:?}"
+    );
     return folders.remove(0);
 }
 
@@ -78,11 +89,7 @@ fn a_removal_moves_the_files_aside_mounts_the_clone_and_removes_it() {
     );
     let said: String = String::from_utf8_lossy(removed.stderr.as_slice()).into_owned();
     assert!(removed.status.success(), "{said}");
-    let kept: PathBuf = the_one_kept_folder(&fixture);
-    assert!(
-        said.contains(kept.to_string_lossy().as_ref()),
-        "the message names where the files are now: {said}"
-    );
+    let kept: PathBuf = the_kept_folder_named_in(&fixture, &said);
     assert_eq!(
         std::fs::read(kept.join("notes.txt").as_path()).expect("the file is kept"),
         b"keep these words"
@@ -232,9 +239,10 @@ fn a_resumed_plan_with_new_work_in_a_remounted_clone_refuses_without_force() {
     let said: String = String::from_utf8_lossy(removed.stderr.as_slice()).into_owned();
     assert_eq!(removed.status.code(), Some(1), "{said}");
     assert!(
-        said.contains("modified or untracked files"),
+        said.contains("holds an untracked file that no ignore rule covers"),
         "the refusal is the cleanliness one: {said}"
     );
+    assert!(said.contains("new-work.txt"), "{said}");
     assert_eq!(
         std::fs::read(slot.join("new-work.txt").as_path()).expect("the file stands"),
         b"work after mount"
@@ -274,11 +282,7 @@ fn a_removal_refusing_after_moving_files_aside_names_the_kept_folder() {
     );
     let said: String = String::from_utf8_lossy(removed.stderr.as_slice()).into_owned();
     assert_eq!(removed.status.code(), Some(1), "{said}");
-    let kept: PathBuf = the_one_kept_folder(&fixture);
-    assert!(
-        said.contains(kept.to_string_lossy().as_ref()),
-        "the refusal names the kept folder: {said}"
-    );
+    let kept: PathBuf = the_kept_folder_named_in(&fixture, &said);
     assert_eq!(
         std::fs::read(kept.join("notes.txt").as_path()).expect("the moved file is kept"),
         b"bare folder file"
@@ -406,11 +410,7 @@ fn a_second_cancellation_moves_the_files_aside_and_mounts_the_clone_again() {
     );
     let said: String = String::from_utf8_lossy(cancelled.stderr.as_slice()).into_owned();
     assert!(cancelled.status.success(), "{said}");
-    let kept: PathBuf = the_one_kept_folder(&fixture);
-    assert!(
-        said.contains(kept.to_string_lossy().as_ref()),
-        "the message names where the files are now: {said}"
-    );
+    let kept: PathBuf = the_kept_folder_named_in(&fixture, &said);
     assert_eq!(
         std::fs::read(kept.join("notes.txt").as_path()).expect("the file is kept"),
         b"keep these words"

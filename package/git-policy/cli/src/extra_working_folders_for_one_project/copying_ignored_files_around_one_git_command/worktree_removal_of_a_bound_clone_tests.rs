@@ -667,6 +667,59 @@ fn a_slot_a_destruction_plan_names_is_the_removals_own() {
 }
 
 /// What:
+///  A pending removal whose plan records a loss and whose clone carries no mount request resumes
+///  rather than refusing as unmounted.
+/// Why:
+///  A removal killed after its first snapshot leaves the plan's standing unmount record and no request on the clone,
+///  and a later mount-back would have written a mount request the rule refuses.
+#[test]
+fn a_pending_removal_whose_clone_carries_no_request_resumes_on_the_standing_plan() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("resumed-plan-no-request");
+    let line: PlanAttempt = fixture.a_line_of_the_plan(
+        OWN_SNAPSHOT,
+        OWN_GUID,
+        OWN_CREATETXG,
+        0,
+        SnapshotOutcome::Destroyed,
+    );
+    let _plan: PathBuf = fixture.plant_a_plan(HeadWord::Present, vec![line]);
+    let mounts: ScriptedMountTable = nothing_is_mounted();
+    let intents: ScriptedIntent = no_intent_asked();
+    let sources: SlotReadingSources<'_> = SlotReadingSources {
+        mounts: &mounts,
+        intents: &intents,
+    };
+    let answer: BoundSlotRemovalAnswer = the_removal_with(
+        &TheSlotRemoval {
+            target: fixture.slot_path.as_path(),
+            common_dir: fixture.common_dir.as_path(),
+            force: RemovalForce::none(),
+            cleanliness: &AWorktreeNoControlMayRead,
+            forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
+        },
+        &TheRemovalsReadings {
+            reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
+            sources: &sources,
+        },
+    )
+    .expect("a standing plan with no mount request resumes the removal");
+    assert!(
+        !answer.stderr.contains("is unmounted from its slot"),
+        "the standing plan is not refused as unmounted: {}",
+        answer.stderr
+    );
+    assert!(
+        answer
+            .stderr
+            .contains("a whole managed clone is bound to this slot"),
+        "the removal runs rather than refusing at the slot gate: {}",
+        answer.stderr
+    );
+    remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// What:
 ///  A pending removal whose plan head is requested or unknown and whose clone the pool proves gone
 ///  goes on to the removal rather than refusing as unmounted.
 /// Why:
