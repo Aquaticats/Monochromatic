@@ -25,6 +25,9 @@ import {
   FOREIGN_READ_EXEMPTIONS,
   foreignReadFindingsOf,
   plantedTreeOf,
+  QUICK_CHECK_TEST_FILES,
+  WIDE_READ_NOTICED_MEANWHILE,
+  WIDE_REPOSITORY_READ_TESTS,
 } from '../dist/final/node/package-test-kinds-testing.mjs';
 
 //region Fixtures
@@ -43,6 +46,11 @@ const REPOSITORY_TREE = await checkoutTreeOf({ root: REPOSITORY_ROOT, },);
  The ZFS guest install file whose change started no recipe pin test.
  */
 const ZFS_GUEST_INSTALL = 'package/zfs/request-to-openzfs-kernel-device/e2e/prepare-the-ubuntu-guest-install.ts';
+
+/**
+ The crate-release planner source the step tests start by a relative folder URL.
+ */
+const CRATE_RELEASE_PLANNER_SOURCE = 'package/crate-release/cli/src/publish-plan.ts';
 
 /**
  A commit the stand-in range starts at.
@@ -271,6 +279,54 @@ await describe({
             }
           },
         },),
+        it({
+          name: 'refuses a relative folder URL unless one declaration fully names its tracked files',
+          fn: async () => {
+            /**
+             A planted checkout whose test names another package's folder through a relative URL.
+             */
+            const planted = plantedTreeOf({
+              files: {
+                BUILD: rootBuildWith([],),
+                'package/a/b/src/probe.unit.test.ts': "const sources = new URL('../../../c/src/', import.meta.url);\n",
+                'package/a/c/src/foreign.txt': '',
+              },
+            },);
+            expect(await foreignReadFindingsOf({ tree: planted, },),).toStrictEqual([
+              'package/a/b/src/probe.unit.test.ts reads package/a/c/src outside package/a/b, whose files no declaration fully names; add "package/a/c/src/**", to the sources of files(name="external_inputs_package_a_b", ...) in the root BUILD, creating that target when the package has none',
+            ],);
+            expect(await foreignReadFindingsOf({
+              tree: plantedTreeOf({
+                files: {
+                  BUILD: rootBuildWith(['package/a/c/src/**',],),
+                  'package/a/b/src/probe.unit.test.ts': "const sources = new URL('../../../c/src/', import.meta.url);\n",
+                  'package/a/c/src/foreign.txt': '',
+                },
+              },),
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'runs only the documentation claims test in the quick check',
+          fn: async () => {
+            expect(QUICK_CHECK_TEST_FILES,).toStrictEqual([
+              'package/monorepo-task/core-exec/src/repository-document-claims.unit.test.ts',
+            ],);
+          },
+        },),
+        it({
+          name: 'names every wide-reading test with what it reads and who notices meanwhile',
+          fn: async () => {
+            const named = new Set<string>();
+            for (const entry of WIDE_REPOSITORY_READ_TESTS) {
+              expect(named.has(entry.test,),).toBe(false,);
+              named.add(entry.test,);
+              expect(entry.reads.length,).toBeGreaterThan(0,);
+              expect(entry.noticedMeanwhile,).toBe(WIDE_READ_NOTICED_MEANWHILE,);
+              expect(REPOSITORY_TREE.paths,).toContain(entry.test,);
+            }
+          },
+        },),
       ],
     },),
     describe({
@@ -370,6 +426,27 @@ await describe({
             },);
             expect(selection.all,).toBe(false,);
             expect(selection.packages,).toContain('package/mvm/cli',);
+            /**
+             What a change of the crate-release planner source alone selects.
+             */
+            const plannerSelection = await selectTestedPackages({
+              changed: {
+                start: BASE,
+                paths: new Set([CRATE_RELEASE_PLANNER_SOURCE,],),
+              },
+              redPackages: [],
+              graph,
+              testable: {
+                ...declared,
+                jobFiles: [],
+              },
+              headCommit: HEAD,
+              textAt: async function nothingPlanner() {
+                return '';
+              },
+            },);
+            expect(plannerSelection.all,).toBe(false,);
+            expect(plannerSelection.packages,).toContain('package/monorepo-task/core-exec',);
           },
           timeout: 120_000,
         },),

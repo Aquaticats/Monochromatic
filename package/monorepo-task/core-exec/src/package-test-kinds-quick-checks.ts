@@ -1,9 +1,10 @@
 /**
- Tests that read much of this repository, run by the `package-test-kinds` quick check on every push instead of the
- package's unit test task.
+ Tests run by the `package-test-kinds` quick check on every push instead of the package's unit test task.
 
- A test here reads whole trees (every package file, every BUILD file, documentation folders or tracked files), so a
- declaration of what it opens would select the whole package test task on almost every push. They run from source with
+ Only a test that takes under a second in the quick job, and together with the others under three seconds, runs here.
+ `repository-document-claims` is the one that earns its place: nothing else notices a document that says something
+ false. Tests that read much of the repository and are slower stay in the unit suite, declared nowhere for their wide
+ reads and named in `WIDE_REPOSITORY_READ_TESTS` in `package-test-kinds-foreign-reads.ts`. Tests run from source with
  the repository's installed dependencies, which the quick job has before its checks.
 
  @module
@@ -17,16 +18,7 @@ import { resolve, } from 'node:path';
  The repository-relative paths of the tests the quick check runs, each once.
  */
 export const QUICK_CHECK_TEST_FILES: readonly string[] = [
-  'package/monorepo-task/core-exec/src/every-checkout-before-pants-setup-holds-its-programs.unit.test.ts',
-  'package/monorepo-task/core-exec/src/every-command-of-the-repository-runs-its-own-source.unit.test.ts',
-  'package/monorepo-task/core-exec/src/idea-config-paths.unit.test.ts',
-  'package/monorepo-task/core-exec/src/package-declared-dependencies-have-references.unit.test.ts',
-  'package/monorepo-task/core-exec/src/package-declared-imports.unit.test.ts',
-  'package/monorepo-task/core-exec/src/pants-goal-target-compatibility.unit.test.ts',
   'package/monorepo-task/core-exec/src/repository-document-claims.unit.test.ts',
-  'package/monorepo-task/core-exec/src/throwaway-repository-git-environment-guard.unit.test.ts',
-  'package/monorepo-task/core-exec/src/typescript-compiler-callers.unit.test.ts',
-  'package/monorepo-task/core-exec/src/workspace-import-built-output-sites.unit.test.ts',
 ].filter(function isATestFile(path: string,): boolean {
   return path.endsWith('.unit.test.ts',);
 },);
