@@ -244,7 +244,7 @@ delivery after a lost signal,
 crash recovery,
 acknowledgments or concurrent-reader behavior.
 The test used Node's SQLite binding in a disposable fixture.
-The Rust implementation remains unbuilt.
+At that stage the Rust implementation had not been built.
 
 All 61 embedded recordings matched the standalone files.
 At desktop and phone widths the sandbox requested one wake for `@everyone @fern @c7`
@@ -370,7 +370,10 @@ They did not change live agent settings.
 The proposed fallback for an unavailable wake is to retain the notice for the next supported event
 and tell the sender that the recipient has not been woken.
 Do not submit a message as a human or imply that queueing proves delivery.
-No production implementation or live installation has taken place.
+That was the state before implementation.
+The [Rust CLI and host adapters](../../../package/agent-wall/cli/README.md)
+now implement the [confirmed choices](../../decision/agent-wall.md).
+No live installation was performed.
 
 [server]: ../../../package/claude-code-plugin/source/src/runtime/hook-deadline-probe-stand-in.ts
 [start]: https://code.claude.com/docs/en/hooks#sessionstart-decision-control
