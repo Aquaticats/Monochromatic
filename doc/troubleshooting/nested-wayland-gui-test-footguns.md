@@ -91,21 +91,19 @@ Wayland host session.
    every keyboard-driven GUI under test needs such a fact;
    a bare "process started" or "state file exists" signal is NOT sufficient.
 - Short socket paths:
-   create sockets under `~/temp/agent/`
-  (`mkdir --parents "${HOME}/temp/agent"; chmod 700 "${HOME}/temp/agent"`).
+   create sockets in a short private folder under the runtime folder the machine already has,
+  such as `mktemp --directory "${XDG_RUNTIME_DIR:?}/sl.XXXXXX"`,
+  so the whole socket path stays under 108 characters and D-Bus under 99 bytes.
    Tradeoff:
-   current account home makes the prefix longer;
-  use unique short basenames and verify the complete socket path remains within `SUN_LEN`.
+   the folder is emptied at logout;
+  copy lasting files out.
 - Process cleanup while driving manually:
    prefer asking the compositor to exit over signals
   (`quit` on the control socket);
-   if a signal is unavoidable,
-   match on the exact binary path
-  with `pkill -f '/target/release/monochromatic-nested-wayland-session'` from a command line
-  that does not itself contain that string,
-   or use `pgrep` first and `kill` by pid.
+   otherwise record each process number when starting it and end only those numbers with `kill`.
+   Never use `pkill` or `killall` by name.
   Tradeoff:
-   none beyond care.
+   none beyond keeping the recorded numbers.
 
 ## What does not work
 
@@ -270,6 +268,31 @@ The line was in the file up to 2.75 s late (20 of 3,350 later than 1.5 s).
   no `source pointer press`).
   Both were seen in 8 of 8 sessions,
   and neither line appeared in the file within 20 s.
+
+## A cleared or empty D-Bus address reaches the owner's bus (2026-12-26)
+
+A program under test that uses D-Bus or a window gets its own addresses,
+set and never unset:
+`XDG_RUNTIME_DIR`,
+`HOME`,
+`WAYLAND_DISPLAY` and `DBUS_SESSION_BUS_ADDRESS`.
+This holds for every program the run starts,
+including `dbus-send` and tools that may open a window.
+
+On 2026-12-26 a Dolphin opened on the owner's screen because a program under test ran with
+`DBUS_SESSION_BUS_ADDRESS` cleared or empty.
+Libdbus treats a cleared or empty session bus address as a request for the owner's bus,
+found through `/run/user/1000/bus`.
+The same fallback reaches the owner's session when `XDG_RUNTIME_DIR` is the owner's folder and no
+private address is set.
+
+- A script that starts a private bus or compositor ends at once when that process did not start;
+  it never continues with the owner's bus or display as fallback.
+- A socket path stays under 108 characters.
+  D-Bus refuses paths over 99 bytes,
+  so keep the runtime folder name short and put sockets in it.
+- End processes only by the process numbers recorded when they were started.
+  Never use `pkill` or `killall` by name.
 
 ## Upstream filing decision
 
