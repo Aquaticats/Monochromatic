@@ -969,11 +969,18 @@ Symphonia identifies the container and the first supported audio track.
   even when video comes first.
 - If Symphonia refuses a Matroska or WebM file for a missing element that no player needs,
   the player looks for an installed FFmpeg too.
-  Only the exact answers on the proven list in `src/decode_refusals.rs` fall back;
+  The proven list in `src/decode_refusals.rs` holds two kinds:
+  exact Symphonia answer words such as these Matroska answers,
+  and facts a file states about itself where Symphonia decodes wrongly without an error,
+  such as FLAC declaring 32 bits per sample.
+  Only entries on that list fall back;
   any other error stays a refusal,
   and a file that opens normally pays no look-up.
-  The proof for each entry is in
-  [`doc/troubleshooting/symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md`](../../../doc/troubleshooting/symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md).
+  Each entry names its proof page:
+  the Matroska missing-element entries use
+  [`doc/troubleshooting/symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md`](../../../doc/troubleshooting/symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md),
+  and the FLAC 32-bit entry uses
+  [`doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md`](../../../doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md).
 
 ### Play an HE-AAC file or a file Symphonia refuses without good reason
 
@@ -989,8 +996,11 @@ For HE-AAC the player knows the sound track from Symphonia.
 For a refused Matroska or WebM file nothing is known from Symphonia:
 the player takes the first sound track,
 and FFmpeg reports the file's length in its own `Duration:` line.
+For a FLAC file declaring 32 bits per sample the player also takes the first sound track,
+so the file reaches FFmpeg before Symphonia decodes it.
 The fallback happens without a setting and without a message.
-Without an installed FFmpeg the file stays refused with Symphonia's error,
+Without an installed FFmpeg a refused file stays refused with Symphonia's error,
+a 32-bit FLAC plays as Symphonia decodes it today,
 and the log names the executable and directories that were searched.
 
 The player pipes floating-point audio from FFmpeg and reads the output's sample rate and channel layout.
@@ -1018,11 +1028,15 @@ It checks playback,
 both peak paths and seeks when FFmpeg is installed and the unsupported result otherwise.
 The refusal tests use `fixture/invented-matroska.mka`,
 a synthetic Matroska tone carrying every listed element.
-Each entry is refused by Symphonia with its exact words,
+Each answer entry is refused by Symphonia with its exact words,
 plays and seeks through FFmpeg,
 and measures the same peak as the fixture without the fault.
 When a later Symphonia reads one of the invented files,
 that test fails and the entry leaves the list.
+The 32-bit FLAC test uses `fixture/loud-32-bit-mid-side.flac`,
+a loud synthetic mid-side stereo tone whose decode through FFmpeg differs from Symphonia's,
+and checks playback,
+seeking and both peak paths.
 ADPCM and AIFF have no committed fixture or decode test.
 
 ## Background measuring and what is heard

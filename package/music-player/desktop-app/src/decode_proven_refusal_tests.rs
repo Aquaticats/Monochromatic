@@ -9,7 +9,6 @@ use std::path::PathBuf;
 use super::{
     FileFact,
     PROVEN_REFUSALS,
-    Proof,
     ProvenRefusal,
     RefusalFormat,
     RefusalKind,
@@ -20,6 +19,7 @@ use crate::decode::{
     Error,
     PlayerError,
     Source,
+    SymphoniaSource,
     ffmpeg,
     open,
 };
@@ -29,6 +29,7 @@ use symphonia::core::formats::well_known::{
 };
 use symphonia::core::formats::{
     FormatOptions,
+    TrackType,
     probe::Hint,
 };
 use symphonia::core::io::MediaSourceStream;
@@ -361,31 +362,41 @@ fn rest(source: &mut dyn Source) -> Vec<f32> {
 /// Every answer is on the proof page under the heading the list names.
 #[test]
 fn proof_page_holds_each_listed_refusal_and_its_heading() {
+    let answer_entries: Vec<&ProvenRefusal> = PROVEN_REFUSALS
+        .iter()
+        .filter(|entry| return entry.listed_answer().is_some())
+        .collect();
     assert_eq!(
-        PROVEN_REFUSALS.len(),
+        answer_entries.len(),
         CASES.len(),
-        "every proven refusal has one invented fixture case"
+        "every proven answer refusal has one invented fixture case"
     );
-    for (entry, case) in PROVEN_REFUSALS.iter().zip(CASES) {
+    for (entry, case) in answer_entries.iter().zip(CASES) {
         assert_eq!(entry.listed_answer(), Some(case.answer));
         assert_eq!(entry.format, RefusalFormat::Matroska);
     }
     assert!(
-        !PROVEN_REFUSALS.iter().any(|entry| return entry
+        PROVEN_REFUSALS
+            .iter()
+            .any(|entry| return entry.format == RefusalFormat::Flac
+                && entry.listed_answer().is_none()),
+        "the FLAC 32-bit file-fact entry is on the list"
+    );
+    assert!(
+        !answer_entries.iter().any(|entry| return entry
             .listed_answer()
             .is_some_and(|answer| return answer.contains("missing track number")
                 || answer.contains("missing codec id"))),
         "an element a player needs is not a proven refusal"
     );
     for entry in PROVEN_REFUSALS {
-        let Some(answer) = entry.listed_answer() else {
-            continue;
-        };
         let page_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../..")
             .join(entry.proof.page);
         let page = std::fs::read_to_string(&page_path).expect("the proof page is readable");
-        assert!(page.contains(answer), "the proof page lacks `{answer}`");
+        if let Some(answer) = entry.listed_answer() {
+            assert!(page.contains(answer), "the proof page lacks `{answer}`");
+        }
         let heading = proof_heading(entry.proof);
         assert!(
             page.contains(heading),
@@ -405,25 +416,29 @@ fn proof_page_holds_each_listed_refusal_and_its_heading() {
 /// A file-fact entry of the second kind matches only its declared format and facts.
 #[test]
 fn a_file_fact_entry_matches_the_declared_format_and_facts() {
-    let entry = ProvenRefusal {
-        format: RefusalFormat::Flac,
-        kind: RefusalKind::FileSaysWronglyDecoded {
-            file_says: FileFact {
-                bits_per_sample: Some(32),
-                sample_rate: None,
-            },
-            decodes_wrongly: FileFact {
-                bits_per_sample: Some(32),
-                sample_rate: None,
-            },
-        },
-        proof: Proof {
-            page: "doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md",
-            heading: "### 32-bit: predictor arithmetic in `i32`",
-        },
+    let entry = PROVEN_REFUSALS
+        .iter()
+        .find(|entry| return entry.format == RefusalFormat::Flac && entry.listed_answer().is_none())
+        .expect("the FLAC 32-bit file-fact entry is on the list");
+    let RefusalKind::FileSaysWronglyDecoded {
+        file_says,
+        decodes_wrongly,
+    } = entry.kind
+    else {
+        panic!("the FLAC entry is a file-fact entry");
     };
+    assert_eq!(
+        file_says,
+        FileFact {
+            bits_per_sample: Some(32),
+            sample_rate: None,
+        }
+    );
+    assert_eq!(decodes_wrongly, file_says);
     assert!(entry.matches_file_facts(FORMAT_ID_FLAC, Some(32), Some(44_100)));
+    assert!(entry.matches_file_facts(FORMAT_ID_FLAC, Some(32), Some(96_000)));
     assert!(!entry.matches_file_facts(FORMAT_ID_FLAC, Some(16), Some(44_100)));
+    assert!(!entry.matches_file_facts(FORMAT_ID_FLAC, None, Some(44_100)));
     assert!(!entry.matches_file_facts(FORMAT_ID_MKV, Some(32), Some(44_100)));
     assert!(!entry.names_answer("mkv: missing info muxing app"));
     assert_eq!(entry.listed_answer(), None);
@@ -603,4 +618,93 @@ fn refused_file_names_with_dash_quotes_and_japanese_letters_open() {
             "`{name}` plays through FFmpeg"
         );
     }
+}
+
+/// The committed loud 32-bit mid-side stereo FLAC fixture.
+fn flac_32_bit_fixture() -> PathBuf {
+    return crate::test_fixture::fixture("loud-32-bit-mid-side.flac");
+}
+
+/// Decode the FLAC fixture with Symphonia alone,
+/// without the player's FFmpeg fallback.
+fn symphonias_own_flac_peak(path: &PathBuf) -> f32 {
+    let file = std::fs::File::open(path).expect("the 32-bit FLAC fixture opens");
+    let stream = MediaSourceStream::new(Box::new(file), Default::default());
+    let mut hint = Hint::new();
+    hint.with_extension("flac");
+    let format = symphonia::default::get_probe()
+        .probe(
+            &hint,
+            stream,
+            FormatOptions::default(),
+            MetadataOptions::default(),
+        )
+        .expect("Symphonia probes the 32-bit FLAC fixture");
+    let (track, track_id) = {
+        let track = format
+            .first_track_known_codec(TrackType::Audio)
+            .expect("the FLAC fixture has an audio track");
+        (track.clone(), track.id)
+    };
+    let mut source =
+        SymphoniaSource::new(format, track, track_id).expect("Symphonia starts its FLAC decoder");
+    return decode_peak(&mut source);
+}
+
+/// A 32-bit FLAC goes to the installed FFmpeg for playing and measuring;
+/// without FFmpeg it plays as Symphonia does today.
+#[test]
+fn flac_32_bit_plays_and_measures_through_ffmpeg_as_proven() {
+    let path = flac_32_bit_fixture();
+    let installed = ffmpeg::installed_ffmpeg().is_some();
+    let mut source = open(&path).expect("the 32-bit FLAC fixture opens");
+    let spec = source.spec();
+    assert_eq!(spec.rate, 48_000);
+    assert_eq!(spec.channels, 2);
+    assert!(
+        (spec.duration_secs - 0.25).abs() < 0.05,
+        "the fixture reports its quarter second, got {}",
+        spec.duration_secs
+    );
+    if !installed {
+        tracing::warn!("no FFmpeg is installed, so the 32-bit FLAC keeps Symphonia's decode");
+        assert!(!source.prefers_sequential_analysis());
+        assert!(decode_peak(source.as_mut()) > 0.0);
+        return;
+    }
+    assert!(
+        source.prefers_sequential_analysis(),
+        "the 32-bit FLAC fixture goes to the installed FFmpeg"
+    );
+    let peak = decode_peak(source.as_mut());
+    assert!(
+        peak > 0.9 && peak <= 1.0,
+        "the loud fixture decodes near full scale, got {peak}"
+    );
+    source.seek(0.1).expect("the 32-bit FLAC seeks");
+    let after_seek = rest(source.as_mut());
+    assert!(
+        !after_seek.is_empty(),
+        "the 32-bit FLAC has sound after a seek"
+    );
+    assert!(
+        after_seek.iter().all(|sample| return sample.is_finite()),
+        "the 32-bit FLAC gives finite sound after a seek"
+    );
+    drop(source);
+    let full = crate::truepeak::resolve_full(&path).expect("full peak measurement");
+    let current = crate::truepeak::resolve_current(&path).expect("current peak measurement");
+    assert!(full.measured_peak > 0.9 && full.measured_peak <= 1.0);
+    assert!(current.measured_peak > 0.9 && current.measured_peak <= 1.0);
+    assert!(
+        (full.measured_peak - current.measured_peak).abs() < 1e-4,
+        "full peak {} and current peak {} agree",
+        full.measured_peak,
+        current.measured_peak
+    );
+    let symphonia_peak = symphonias_own_flac_peak(&path);
+    assert!(
+        (symphonia_peak - peak).abs() > 0.01,
+        "Symphonia's wrong 32-bit decode gives peak {symphonia_peak} against FFmpeg's {peak}"
+    );
 }

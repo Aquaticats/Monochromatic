@@ -49,7 +49,7 @@ use process::Process;
 mod duration;
 /// Import the lookup of the installed FFmpeg executable.
 #[path = "decode_ffmpeg_lookup.rs"]
-mod lookup;
+pub(crate) mod lookup;
 /// Import Symphonia's error enum for the pipe's clean end.
 use symphonia::core::errors::Error;
 /// Import the read-only source wrapping FFmpeg's standard output.

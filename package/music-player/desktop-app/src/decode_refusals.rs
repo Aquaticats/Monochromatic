@@ -13,14 +13,6 @@
 //! and the proof page and heading that prove it.
 //! Adding another entry of either kind needs no other code.
 
-/// Import the player's error type.
-use super::PlayerError;
-/// Import the decoder source handed back to the caller.
-use super::Source;
-/// Import the shared installed FFmpeg decoder.
-use super::ffmpeg;
-/// Import the path type of the file.
-use std::path::Path;
 /// Import the audio codec parameters a file says its own facts through.
 use symphonia::core::codecs::audio::AudioCodecParameters;
 /// Import the Symphonia error to match against the exact words of an answer entry.
@@ -61,6 +53,11 @@ const PROOF_EDITION_UID: Proof = Proof {
 const PROOF_MISSING_ELEMENT_LIST: Proof = Proof {
     page: PROOF_PAGE,
     heading: "- Element carrying nothing a player needs and refused while `ffprobe` stays silent:",
+};
+/// The FLAC 32-bit wrong-decode proof.
+const PROOF_FLAC_32_BIT: Proof = Proof {
+    page: "doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md",
+    heading: "### 32-bit: predictor arithmetic in `i32`",
 };
 
 /// The section heading of an entry's proof page.
@@ -104,9 +101,9 @@ pub(crate) struct FileFact {
 /// The two kinds of proven reason.
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum RefusalKind {
-    /// Exact words of Symphonia's `DecodeError` during probing.
+    /// Exact words of a Symphonia refusal during probing.
     Answer {
-        /// Exact `DecodeError` text Symphonia answers with.
+        /// Exact refusal text Symphonia answers with.
         words: &'static str,
     },
     /// The file states `file_says`,
@@ -144,6 +141,7 @@ fn fact_admits(
 /// Matching entries against probe answers and file facts.
 impl ProvenRefusal {
     /// The exact answer words of an answer entry.
+    #[cfg(test)]
     pub(crate) fn listed_answer(&self) -> Option<&'static str> {
         return match self.kind {
             RefusalKind::Answer {
@@ -306,13 +304,28 @@ pub(crate) const PROVEN_REFUSALS: &[ProvenRefusal] = &[
         },
         proof: PROOF_MISSING_ELEMENT_LIST,
     },
+    ProvenRefusal {
+        format: RefusalFormat::Flac,
+        kind: RefusalKind::FileSaysWronglyDecoded {
+            file_says: FileFact {
+                bits_per_sample: Some(32),
+                sample_rate: None,
+            },
+            decodes_wrongly: FileFact {
+                bits_per_sample: Some(32),
+                sample_rate: None,
+            },
+        },
+        proof: PROOF_FLAC_32_BIT,
+    },
 ];
 
 /// The answer entry that matches Symphonia's error,
 /// or `None` when the error is not on the list.
 pub(crate) fn proven_refusal(error: &Error) -> Option<&'static ProvenRefusal> {
-    let Error::DecodeError(answer) = error else {
-        return None;
+    let answer = match error {
+        Error::DecodeError(words) | Error::Unsupported(words) => *words,
+        _ => return None,
     };
     return PROVEN_REFUSALS
         .iter()
@@ -329,47 +342,15 @@ pub(crate) fn file_says_wrongly_decoded(
         .find(|entry| return entry.matches_file(format, audio));
 }
 
-/// Open a file through the installed FFmpeg when Symphonia's answer is on the list,
-/// and otherwise return that answer unchanged.
-pub(crate) fn open_if_refused(
-    path: &Path,
-    error: Error,
-) -> Result<Box<dyn Source>, PlayerError> {
-    let Some(entry) = proven_refusal(&error) else {
-        return Err(error.into());
-    };
-    let native_error = PlayerError::Decode(error);
-    tracing::info!(
-        path = %path.display(),
-        format = ?entry.format,
-        cause = %native_error,
-        page = %entry.proof.page,
-        proof = %proof_heading(entry.proof),
-        "Symphonia refused a file for a listed missing element; using installed FFmpeg"
-    );
-    return ffmpeg::open(path, ffmpeg::Selection::first_sound_track(), native_error);
-}
-
-/// Open a file through the installed FFmpeg when its own declared facts match a listed wrong decode.
-pub(crate) fn open_decoded_wrongly(
-    path: &Path,
-    entry: &ProvenRefusal,
-) -> Result<Box<dyn Source>, PlayerError> {
-    let native_error = PlayerError::Unsupported(
-        "Symphonia decodes this file wrongly and no installed FFmpeg was found".to_string(),
-    );
-    tracing::info!(
-        path = %path.display(),
-        format = ?entry.format,
-        kind = ?entry.kind,
-        page = %entry.proof.page,
-        proof = %proof_heading(entry.proof),
-        "a file fact is on the proven list; using installed FFmpeg"
-    );
-    return ffmpeg::open(path, ffmpeg::Selection::first_sound_track(), native_error);
-}
-
+/// The FFmpeg opening steps for proven refusals and wrongly decoded files.
+#[path = "decode_refusals_open.rs"]
+mod open;
 /// Checks that each proven refusal reaches the installed FFmpeg.
 #[cfg(test)]
 #[path = "decode_proven_refusal_tests.rs"]
 mod tests;
+/// Pass the opening functions on at this module's path.
+pub(crate) use open::{
+    open_decoded_wrongly,
+    open_if_refused,
+};

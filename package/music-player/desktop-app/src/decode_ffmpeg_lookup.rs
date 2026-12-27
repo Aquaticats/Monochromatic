@@ -60,7 +60,7 @@ fn is_usable_executable(program: &Path) -> bool {
 /// Every executable path the search tries,
 /// in order,
 /// whether it exists or not.
-pub(super) fn candidate_paths() -> Vec<PathBuf> {
+pub(crate) fn candidate_paths() -> Vec<PathBuf> {
     return search_directories()
         .into_iter()
         .map(|directory| return program_path(&directory))
