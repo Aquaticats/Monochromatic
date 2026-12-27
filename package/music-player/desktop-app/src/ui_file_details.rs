@@ -342,7 +342,9 @@ pub(super) fn show_details(
     wait_timer().stop();
     let (reader, wait) = {
         let mut state = state_cell().borrow_mut();
-        state.pending = None;
+        if let Some(previous) = state.pending.take() {
+            previous.stop.cancel();
+        }
         state.loaded = None;
         (Arc::clone(&state.reader), state.wait)
     };
@@ -400,7 +402,9 @@ fn replace_reader(
     let mut state = state_cell().borrow_mut();
     state.reader = reader;
     state.wait = wait;
-    state.pending = None;
+    if let Some(previous) = state.pending.take() {
+        previous.stop.cancel();
+    }
     state.loaded = None;
 }
 

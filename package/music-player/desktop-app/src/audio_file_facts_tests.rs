@@ -101,6 +101,10 @@ fn refused_invented_files_read_their_facts_from_ffmpeg() {
     ];
     for (name, format, rate, channels) in cases {
         let path = fixture(name);
+        assert!(
+            read_from_file(&path).is_some(),
+            "{name} reads its facts through the public reader"
+        );
         let read = read_with_stop(&path, &FactsStop::new());
         let facts = read
             .facts
