@@ -43,10 +43,10 @@ import { RUN_COMMIT_RUN_LABEL, } from './run-commit-disk-owner.ts';
 import { maskGcloudText, } from './masking.ts';
 import {
   resolveGcloudProject,
-  runGcloud,
   type GcloudAnswer,
   type GcloudProject,
 } from './runner.ts';
+import { sendGcloudWriteUntilItAnswers, } from './gcloud-write-until-it-answers.ts';
 import type { GcloudMachine, } from './types.ts';
 import { resolveGcloudZones, } from './zones.ts';
 
@@ -117,9 +117,11 @@ function deleteFailureOf({
    */
   const how = answer.timedOut
     ? 'did not finish before its deadline'
-    : ((answer.status === undefined)
-      ? 'ended by a signal'
-      : `exited ${String(answer.status,)}`);
+    : ((answer.apiUnanswered === true)
+      ? 'got no answer'
+      : ((answer.status === undefined)
+        ? 'ended by a signal'
+        : `exited ${String(answer.status,)}`));
   return `gcloud compute instances delete ${how}${(said === '') ? '' : `: ${said}`}`;
 }
 
@@ -130,6 +132,8 @@ function deleteFailureOf({
  @param project - the project the command runs in
 
  @param fullName - full machine name to delete
+
+ @param signal - abort signal that ends the wait at once, when any
 
  @param zone - zone the instance stands in
 
@@ -144,17 +148,20 @@ export async function deleteGcloudInstance({
   deletesDisks = false,
   fullName,
   project,
+  signal,
   zone,
 }: {
   readonly deletesDisks?: boolean;
   readonly fullName: string;
   readonly project: GcloudProject;
+  readonly signal?: AbortSignal;
   readonly zone: string;
 },): Promise<GcloudAnswer> {
   /**
-   What the delete answered.
+   What the delete answered, asked again with the same request id when Google
+   gave no answer and settled by the listing at the bound.
    */
-  const answer = await runGcloud({
+  const answer = await sendGcloudWriteUntilItAnswers({
     args: [
       'compute',
       'instances',
@@ -167,9 +174,17 @@ export async function deleteGcloudInstance({
       ...(deletesDisks ? ['--delete-disks=all',] : []),
       ...project.projectArgs,
     ],
+    confirmGone: {
+      kind: 'instances',
+      name: fullName,
+    },
     deadlineMs: DELETE_TIMEOUT_MS,
+    project,
+    ...((signal === undefined) ? {} : { signal, }),
+    what: `deleting Google Cloud instance ${fullName} in ${zone}`,
+    zone,
   },);
-  if (answer.status === 0) {
+  if ((!answer.timedOut) && (answer.status === 0)) {
     await closeGcloudConnections({
       name: fullName.slice(VM_PREFIX.length,),
     },);
