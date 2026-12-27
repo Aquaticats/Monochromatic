@@ -39,6 +39,7 @@ import {
 import { NO_LOCK_ROOT, } from '../run-commit/run-commit-work-needs.ts';
 import {
   isStaleBase,
+  isStalePlainBase,
   isWholeBase,
   listBaseCandidates,
 } from './base-image-host.ts';
@@ -226,13 +227,34 @@ export async function hyperVBaseOf({
     folder,
   },),);
   /**
-   Newest whole base, when one stands.
-   */
-  const newest = whole.at(0,);
-  /**
    Recipe digest this checkout's lock names, absent without a lock.
    */
   const digest = await hyperVBaseDigestOf();
+  /**
+   Picks the base a call uses: a base with this recipe's tools when one stands,
+   else the newest whole base.
+
+   @param candidates - whole bases, newest first
+
+   @returns the base to use, when any stands
+   */
+  function baseForUse(candidates: readonly FoundBase[],): FoundBase | undefined {
+    if (digest !== NO_LOCK_ROOT) {
+      /**
+       Bases carrying this recipe's dev tools.
+       */
+      const tools = candidates.filter(function sameRecipe(candidate,) {
+        return candidate.record?.digest === digest;
+      },);
+      if (tools.length > 0)
+        return tools.at(0,);
+    }
+    return candidates.at(0,);
+  }
+  /**
+   Newest base this call may use.
+   */
+  const newest = baseForUse(whole,);
   /**
    Starts the background dev-tools base bake when one is needed and says so.
 
@@ -257,10 +279,15 @@ export async function hyperVBaseOf({
       /**
        Whether the base is young enough to use.
        */
-      const freshBase = !isStaleBase({
-        now,
-        record,
-      },);
+      const freshBase = (record.digest === undefined)
+        ? !isStalePlainBase({
+          now,
+          record,
+        },)
+        : !isStaleBase({
+          now,
+          record,
+        },);
       if (sameRecipe && freshBase)
         return;
     }
@@ -281,11 +308,20 @@ export async function hyperVBaseOf({
       started,
     },),);
   }
-  if ((newest?.record !== undefined)
-    && (!isStaleBase({
-      now,
-      record: newest.record,
-    },))) {
+  /**
+   Whether the newest usable base is young enough to answer at once.
+   */
+  const newestFresh = newest?.record !== undefined
+    && ((newest.record.digest === undefined)
+      ? !isStalePlainBase({
+        now,
+        record: newest.record,
+      },)
+      : !isStaleBase({
+        now,
+        record: newest.record,
+      },));
+  if (newestFresh) {
     await startBakeWhenNeeded(newest,);
     /**
      Recipe digest the newest base names.
@@ -332,13 +368,21 @@ export async function hyperVBaseOf({
       /**
        Newest whole base after clearing.
        */
-      const fresh = newestWholeFirst(remaining,)
-        .at(0,);
-      if ((fresh?.record !== undefined)
-        && (!isStaleBase({
-          now,
-          record: fresh.record,
-        },))) {
+      const fresh = baseForUse(newestWholeFirst(remaining,),);
+      /**
+       Whether the remaining base is young enough to use.
+       */
+      const freshEnough = fresh?.record !== undefined
+        && ((fresh.record.digest === undefined)
+          ? !isStalePlainBase({
+            now,
+            record: fresh.record,
+          },)
+          : !isStaleBase({
+            now,
+            record: fresh.record,
+          },));
+      if (freshEnough) {
         await startBakeWhenNeeded(fresh,);
         return fresh.path;
       }

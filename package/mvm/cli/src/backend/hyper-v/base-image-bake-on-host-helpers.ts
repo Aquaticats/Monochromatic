@@ -124,12 +124,30 @@ export async function removeOldBasesForBake({
     readonly fileName: string;
     readonly path: string;
     readonly recordPath: string;
+    readonly record?: {
+      readonly digest?: string;
+      readonly madeAt: string;
+    };
   }[];
   readonly onLine: (line: string,) => void;
   readonly root: string;
 },): Promise<void> {
   if (older.length === 0)
     return;
+  /**
+   Newest plain base among the older bases, spared for the next bake.
+   */
+  const newestPlain = older
+    .filter(function plainOnly(old,) {
+      return old.record?.digest === undefined;
+    },)
+    .toSorted(function newestFirst(
+      left,
+      right,
+    ) {
+      return Date.parse(right.record?.madeAt ?? '',) - Date.parse(left.record?.madeAt ?? '',);
+    },)
+    .at(0,);
   /**
    Parent paths child disks name.
    */
@@ -140,6 +158,10 @@ export async function removeOldBasesForBake({
   for (const old of older) {
     if (old.fileName === fresh)
       continue;
+    if (old.fileName === newestPlain?.fileName) {
+      onLine(`kept the newest plain Hyper-V base ${old.fileName} on host ${alias}`,);
+      continue;
+    }
     if (parents.includes(old.path,)) {
       onLine(`kept the old Hyper-V base ${old.fileName} on host ${alias}: a child disk still stands on it`,);
       continue;

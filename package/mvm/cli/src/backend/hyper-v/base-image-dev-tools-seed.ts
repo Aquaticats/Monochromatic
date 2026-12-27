@@ -76,6 +76,28 @@ export function baseBakeUserData({
         },)
         .join(' && ',)
     } && umount /mnt/mvm-seed && `;
+  /**
+   Shell script the guest runs: installs the recipe, reports success or the
+   recipe log's last lines on the serial console, clears traces and powers off.
+   */
+  const runScript = [
+    '#!/bin/sh',
+    'status=0',
+    `${copySteps}/bin/sh ${DEV_TOOLS_GUEST_SCRIPT_PATH} > /root/mvm-dev-tools-bake.log 2>&1 || status=$?`,
+    'if [ "$status" -eq 0 ]; then',
+    `  /bin/sh ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} || status=$?`,
+    'fi',
+    'if [ "$status" -ne 0 ]; then',
+    '  echo MVM_BAKE_FAILED > /dev/ttyS0',
+    '  tail -n 20 /root/mvm-dev-tools-bake.log 2>/dev/null | while IFS= read -r line; do echo "MVM_BAKE_LOG $line" > /dev/ttyS0; done',
+    'else',
+    '  (fstrim --all 2>/dev/null || true)',
+    '  echo MVM_BAKE_OK > /dev/ttyS0',
+    'fi',
+    'sync',
+    'poweroff || systemctl poweroff',
+    '',
+  ].join('\n',);
   return `#cloud-config
 hostname: ${hostname}
 users:
@@ -93,8 +115,13 @@ ${yamlIndent(recipe.script,)}
     permissions: '0755'
     content: |
 ${yamlIndent(machineTracesRemovalScript(),)}
+  - path: /root/mvm-bake-run.sh
+    owner: root:root
+    permissions: '0755'
+    content: |
+${yamlIndent(runScript,)}
 runcmd:
-  - /bin/sh -c '${copySteps}/bin/sh ${DEV_TOOLS_GUEST_SCRIPT_PATH} > /root/mvm-dev-tools-bake.log 2>&1 && /bin/sh ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && (fstrim --all 2>/dev/null || true) && sync && (poweroff || systemctl poweroff)'
+  - /bin/sh /root/mvm-bake-run.sh
 `;
 }
 

@@ -24,6 +24,7 @@ import {
 import {
   HYPERV_BASE_FILE_SUFFIX,
   HYPERV_BASE_LIFETIME_HOURS,
+  HYPERV_BASE_MAX_AGE_DAYS,
   hostPath,
   inspectPartsOf,
   MILLISECONDS_PER_DAY,
@@ -471,6 +472,33 @@ export async function markReadOnlyOnHost({
   },);
 }
 
+
+/**
+ Whether a plain base is older than the plain renewal age of 30 days.
+
+ @param now - moment to judge age at
+
+ @param record - record of the plain base
+
+ @returns whether it is older than {@link HYPERV_BASE_MAX_AGE_DAYS}
+
+ @example
+ ```ts
+ isStalePlainBase({ now: Date.now(), record });
+ ```
+ */
+export function isStalePlainBase({
+  now,
+  record,
+}: {
+  readonly now: number;
+  readonly record: HyperVBaseRecord;
+},): boolean {
+  return (now - Date.parse(record.madeAt,))
+    > (HYPERV_BASE_MAX_AGE_DAYS * MILLISECONDS_PER_DAY);
+}
+
 //endregion Host commands
+
 
 export { uploadBaseFile, } from './base-image-upload.ts';

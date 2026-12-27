@@ -69,11 +69,14 @@ export {
 export {
   bakeMachineCreateScript,
   bakeMachineStateScript,
+  bakeMachineWatchScript,
   baseLengthScript,
+  parseBakeWatchAnswer,
 } from './base-image-dev-tools-scripts.ts';
 export {
   hashBaseOnHost,
   isStaleBase,
+  isStalePlainBase,
   markReadOnlyOnHost,
 } from './base-image-host.ts';
 export {

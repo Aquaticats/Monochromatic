@@ -14,10 +14,12 @@ import {
 import {
   bakeMachineCreateScript,
   bakeMachineStateScript,
+  bakeMachineWatchScript,
   baseBakeUserData,
   baseFileNameAt,
   baseLengthScript,
   isStaleBase,
+  parseBakeWatchAnswer,
 } from '../../../dist/final/node/index.mjs';
 
 //region Fixtures
@@ -94,6 +96,10 @@ await describe({
         expect(userData,).toContain('/root/mvm-machine-traces-removal.sh',);
         expect(userData,).toContain('mvm_git_tar_gz',);
         expect(userData,).toContain('poweroff',);
+        expect(userData,).toContain('/root/mvm-bake-run.sh',);
+        expect(userData,).toContain('MVM_BAKE_FAILED',);
+        expect(userData,).toContain('MVM_BAKE_OK',);
+        expect(userData,).toContain('/dev/ttyS0',);
       },
     },),
     it({
@@ -120,6 +126,27 @@ await describe({
       fn: async () => {
         expect(bakeMachineStateScript({ machineId: 'id', },),).toContain('OFF',);
         expect(baseLengthScript({ file: String.raw`C:\b\a.vhdx`, },),).toContain('Length',);
+      },
+    },),
+    it({
+      name: 'watches the serial console for the guest bake result and parses its log lines',
+      fn: async () => {
+        const script = bakeMachineWatchScript({
+          machineId: 'id',
+          pipeName: 'mvm-bake-id',
+          timeoutMs: 60_000,
+        },);
+        expect(script,).toContain('NamedPipeServerStream',);
+        expect(script,).toContain('Set-VMComPort',);
+        expect(script,).toContain('Start-VM',);
+        expect(parseBakeWatchAnswer('LOG last line\nRESULT FAILED\n'),).toEqual({
+          lines: ['last line',],
+          result: 'FAILED',
+        },);
+        expect(parseBakeWatchAnswer('RESULT TIMEOUT\n'),).toEqual({
+          lines: [],
+          result: 'TIMEOUT',
+        },);
       },
     },),
   ],

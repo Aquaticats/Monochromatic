@@ -28,14 +28,20 @@ import {
 import { writeHostBytes, } from './base-image-upload.ts';
 import { hyperVBaseRecipeOf, } from './base-image-dev-tools-recipe.ts';
 import { baseBakeSeedBytes, } from './base-image-dev-tools-seed.ts';
-import { bakeMachineCreateScript, } from './base-image-dev-tools-scripts.ts';
 import {
+  bakeMachineCreateScript,
+  bakeMachineWatchScript,
+  parseBakeWatchAnswer,
+} from './base-image-dev-tools-scripts.ts';
+import {
+  BASE_BAKE_TIMEOUT_HOURS,
   ignoreLine,
   oneHyperVHost,
   removeHostText,
   removeOldBasesForBake,
-  waitBakeMachineOff,
 } from './base-image-bake-on-host-helpers.ts';
+import { cloudImageUrl, currentUbuntuCloudDigest, } from './base-image-conversion.ts';
+import { makeBase, } from './base-image-making.ts';
 import {
   clearFailedBake,
   finishBakedBase,
@@ -44,7 +50,6 @@ import { registerDeadlineTaskScript, } from './scheduled-task.ts';
 import {
   deadlineDestroyScript,
   parseCreatedMachineId,
-  startMachineScript,
 } from './create-scripts.ts';
 
 //region Bake
@@ -106,41 +111,68 @@ export async function bakeHyperVDevToolsBase({
       return isWholeBase(candidate,);
     },);
   /**
-   Newest whole base to copy, when one stands.
+   Cloud image address Canonical publishes now.
    */
-  const source = whole.toSorted(function newestFirst(
-    left,
-    right,
-  ) {
-    /**
-     Record of the left base, when one stands.
-     */
-    const leftRecord = left.record;
-    /**
-     Moment the left base was made, as text.
-     */
-    const leftSaved = (leftRecord === undefined) ? '' : leftRecord.madeAt;
-    /**
-     Moment the left base was made.
-     */
-    const leftAt = Date.parse(leftSaved,);
-    /**
-     Record of the right base, when one stands.
-     */
-    const rightRecord = right.record;
-    /**
-     Moment the right base was made, as text.
-     */
-    const rightSaved = (rightRecord === undefined) ? '' : rightRecord.madeAt;
-    /**
-     Moment the right base was made.
-     */
-    const rightAt = Date.parse(rightSaved,);
-    return rightAt - leftAt;
-  },)
+  const cloudImage = cloudImageUrl();
+  /**
+   Digest of the current Ubuntu cloud image.
+   */
+  const cloudDigest = await currentUbuntuCloudDigest({ cloudImage, },);
+  /**
+   Newest plain base standing, matched against the current cloud image below.
+   */
+  const plainSource = whole
+    .filter(function plainOnly(candidate,) {
+      return candidate.record?.digest === undefined;
+    },)
+    .toSorted(function newestFirst(
+      left,
+      right,
+    ) {
+      /**
+       Record of the left base, when one stands.
+       */
+      const leftRecord = left.record;
+      /**
+       Moment the left base was made, as text.
+       */
+      const leftSaved = (leftRecord === undefined) ? '' : leftRecord.madeAt;
+      /**
+       Moment the left base was made.
+       */
+      const leftAt = Date.parse(leftSaved,);
+      /**
+       Record of the right base, when one stands.
+       */
+      const rightRecord = right.record;
+      /**
+       Moment the right base was made, as text.
+       */
+      const rightSaved = (rightRecord === undefined) ? '' : rightRecord.madeAt;
+      /**
+       Moment the right base was made.
+       */
+      const rightAt = Date.parse(rightSaved,);
+      return rightAt - leftAt;
+    },)
     .at(0,);
-  if (source === undefined)
-    throw new Error(`no whole Hyper-V base stands on host ${alias} to bake dev tools into`,);
+  /**
+   Whether the newest plain base matches the cloud image Canonical offers now.
+   */
+  const plainCurrent = plainSource !== undefined
+    && plainSource.record?.sourceDigest === cloudDigest;
+  /**
+   Path of the plain base the bake copies.
+   */
+  const sourcePlainPath = plainCurrent
+    ? plainSource.path
+    : await makeBase({
+      alias,
+      cloudImage,
+      folder,
+      now,
+      onLine,
+    },);
   /**
    File name of the new base with its recipe digest.
    */
@@ -220,7 +252,7 @@ export async function bakeHyperVDevToolsBase({
         folder: bakeFolder,
         machineName,
         seedPath,
-        sourceBase: source.path,
+        sourceBase: sourcePlainPath,
       },),
     },);
     if (created.status !== 0) {
@@ -275,30 +307,29 @@ export async function bakeHyperVDevToolsBase({
       throw new Error(`registering the base bake deadline task on host ${alias} failed: ${output}`,);
     }
     /**
-     What starting the temporary machine answered.
+     What the serial watch of the bake machine answered.
      */
-    const started = await runPowerShell({
+    const watched = await runPowerShell({
       alias,
-      deadlineMs: MS_PER_MINUTE,
-      script: startMachineScript({ machineId, },),
+      deadlineMs: (BASE_BAKE_TIMEOUT_HOURS * MS_PER_HOUR) + MS_PER_MINUTE,
+      script: bakeMachineWatchScript({
+        machineId,
+        pipeName: `mvm-bake-${machineId}`,
+        timeoutMs: BASE_BAKE_TIMEOUT_HOURS * MS_PER_HOUR,
+      },),
     },);
-    if (started.status !== 0) {
-      /**
-       Trimmed start output for the failure sentence.
-       */
-      const output = started.stdout
-        .trim();
-      throw new Error(`starting the Hyper-V base bake machine on host ${alias} failed with status ${String(started.status,)}: ${output}`,);
-    }
-    if (!await waitBakeMachineOff({
-      alias,
-      machineId,
-    },))
-      throw new Error(`the Hyper-V base bake machine on host ${alias} vanished before it powered off`,);
     await runPowerShell({
       alias,
       script: destroyScript,
     },);
+    /**
+     Parsed serial result and last log lines.
+     */
+    const outcome = parseBakeWatchAnswer(watched.stdout,);
+    if (watched.status !== 0 || outcome.result === 'TIMEOUT')
+      throw new Error(`the Hyper-V base bake machine on host ${alias} did not report a bake result: ${watched.stdout.trim()}`,);
+    if (outcome.result === 'FAILED')
+      throw new Error(`the dev-tools recipe failed in the Hyper-V base bake on host ${alias}: ${outcome.lines.join(' | ')}`,);
     await finishBakedBase({
       alias,
       basePath,
@@ -312,10 +343,21 @@ export async function bakeHyperVDevToolsBase({
       alias,
       path: makingPathOf(folder,),
     },);
+    /**
+     Whole bases standing after this bake, without the new one.
+     */
+    const olderNow = (await listBaseCandidates({
+      alias,
+      filePrefix: 'ubuntu-24.04-amd64',
+      folder,
+    },))
+      .filter(function otherBase(candidate,) {
+        return isWholeBase(candidate,) && candidate.fileName !== fileName;
+      },);
     await removeOldBasesForBake({
       alias,
       fresh: fileName,
-      older: whole,
+      older: olderNow,
       onLine,
       root,
     },);

@@ -301,6 +301,7 @@ type AliasWorld = {
   readonly windowsStartFails?: string;
   readonly windowsCorruptTransfer?: boolean;
   readonly buildFailAt?: string;
+  readonly bakeFailLines?: readonly string[];
 };
 
 /**
@@ -453,6 +454,7 @@ async function readWorld({
       ...((typeof parsed.windowsStartFails) === 'string' ? { windowsStartFails: parsed.windowsStartFails, } : {}),
       ...(parsed.windowsCorruptTransfer === true ? { windowsCorruptTransfer: true, } : {}),
       ...((typeof parsed.buildFailAt) === 'string' ? { buildFailAt: parsed.buildFailAt, } : {}),
+      ...((Array.isArray(parsed.bakeFailLines,) && parsed.bakeFailLines.length > 0) ? { bakeFailLines: stringArrayOf(parsed.bakeFailLines,), } : {}),
       ...((typeof parsed.execStatus) === 'number' ? { execStatus: parsed.execStatus, } : {}),
       ...((typeof parsed.execStderr) === 'string' ? { execStderr: parsed.execStderr, } : {}),
       ...((typeof parsed.execStderrBase64) === 'string' ? { execStderrBase64: parsed.execStderrBase64, } : {}),
@@ -2120,6 +2122,63 @@ async function runPowerShellScript({
       ...guestAnswer,
       stderr: (script.startsWith('$ProgressPreference = \'SilentlyContinue\'\n',) ? '' : WINDOWS_GUEST_PROGRESS_TEXT)
         + guestAnswer.stderr,
+    };
+  }
+  if (script.includes('# mvm-hyper-v-bake-watch')) {
+    /**
+     Alias this call reaches.
+     */
+    const alias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Machine identifier the script watches.
+     */
+    const machineId = quotedAfter({
+      marker: '$mvmVm = Get-VM -Id ',
+      script,
+    },);
+    /**
+     Machine records of this alias.
+     */
+    const vms = await readHyperVVms(alias,);
+    await writeHyperVVms({
+      alias,
+      vms: vms.map(function finished(entry,) {
+        return (entry.id === machineId)
+          ? {
+            ...entry,
+            state: 'Off',
+          }
+          : entry;
+      },),
+    },);
+    /**
+     World this call runs in.
+     */
+    const world = await readWorld({
+      alias,
+      root: state,
+    },);
+    if (world.bakeFailLines !== undefined) {
+      /**
+       Lines the failed recipe log reports.
+       */
+      const lines = world.bakeFailLines
+        .map(function logLine(line,) {
+          return `LOG ${line}`;
+        },)
+        .join('\n',);
+      return {
+        status: 0,
+        stderr: '',
+        stdout: `${lines}\nRESULT FAILED\n`,
+      };
+    }
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'RESULT OK\n',
     };
   }
   if (script.includes('# mvm-hyper-v-bake-create')) {

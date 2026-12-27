@@ -100,6 +100,10 @@ export type HyperVBaseRecord = {
    Recipe digest of the dev tools baked in, absent on a plain base.
    */
   readonly digest?: string;
+  /**
+   Digest of the Ubuntu cloud image a plain base was made from, when known.
+   */
+  readonly sourceDigest?: string;
 };
 
 /**
@@ -371,6 +375,8 @@ export function parseHyperVBaseRecord(text: string,): HyperVBaseRecord | typeof 
     return NOT_HYPERV_BASE_RECORD;
   if (('digest' in parsed) && ((typeof parsed.digest) !== 'string'))
     return NOT_HYPERV_BASE_RECORD;
+  if (('sourceDigest' in parsed) && ((typeof parsed.sourceDigest) !== 'string'))
+    return NOT_HYPERV_BASE_RECORD;
   /**
    Recipe digest the record names, when it is non-empty text.
    */
@@ -379,12 +385,21 @@ export function parseHyperVBaseRecord(text: string,): HyperVBaseRecord | typeof 
     && (parsed.digest !== ''))
     ? parsed.digest
     : undefined;
+  /**
+   Cloud image digest the record names, when it is non-empty text.
+   */
+  const sourceDigest = (('sourceDigest' in parsed)
+    && ((typeof parsed.sourceDigest) === 'string')
+    && (parsed.sourceDigest !== ''))
+    ? parsed.sourceDigest
+    : undefined;
   return {
     fileName: parsed.fileName,
     madeAt: parsed.madeAt,
     sha256: parsed.sha256,
     size: parsed.size,
     ...((digest === undefined) ? {} : { digest, }),
+    ...((sourceDigest === undefined) ? {} : { sourceDigest, }),
   };
 }
 

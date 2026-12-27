@@ -197,6 +197,7 @@ export async function makeBase({
       .toISOString(),
     sha256: converted.sha256,
     size,
+    sourceDigest: converted.sourceDigest,
   };
   await writeHostText({
     alias,
@@ -374,6 +375,20 @@ export async function removeOldBases({
   if (older.length === 0)
     return;
   /**
+   Newest plain base among the older bases, spared for the next bake.
+   */
+  const newestPlain = older
+    .filter(function plainOnly(old,) {
+      return old.record?.digest === undefined;
+    },)
+    .toSorted(function newestFirst(
+      left,
+      right,
+    ) {
+      return Date.parse(right.record?.madeAt ?? '',) - Date.parse(left.record?.madeAt ?? '',);
+    },)
+    .at(0,);
+  /**
    Parent paths every child disk under mvm's folder names.
    */
   const parents = await childParentPaths({
@@ -383,6 +398,10 @@ export async function removeOldBases({
   for (const old of older) {
     if (old.fileName === fresh)
       continue;
+    if (old.fileName === newestPlain?.fileName) {
+      onLine(`kept the newest plain Hyper-V base ${old.fileName} on host ${alias}`,);
+      continue;
+    }
     if (parents.includes(old.path,)) {
       onLine(`kept the old Hyper-V base ${old.fileName} on host ${alias}: a child disk still stands on it`,);
       continue;

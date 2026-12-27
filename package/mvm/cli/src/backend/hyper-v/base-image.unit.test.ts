@@ -667,7 +667,7 @@ await describe({
       timeout: 60_000,
     },),
     it({
-      name: 'removes an old base once a fresh base of the current recipe stands and no child does',
+      name: 'spares the newest plain base and removes older plain and tool bases when no child stands',
       fn: async () => {
         const { root, state, } = await worldOf();
         await withEnv(envOf({ root, state, },), async () => {
@@ -682,17 +682,42 @@ await describe({
            */
           const folder = baseFolderOf(root,);
           /**
-           Old base file name.
+           Old plain base file name.
            */
-          const oldName = 'ubuntu-24.04-amd64-20251101T000000Z.vhdx';
-          await seedBase({
-            bytes: 'old base bytes',
-            fileName: oldName,
+          const oldPlain = 'ubuntu-24.04-amd64-20251101T000000Z.vhdx';
+          const oldPlainPath = await seedBase({
+            bytes: 'old plain bytes',
+            fileName: oldPlain,
             folder,
-            madeAt: new Date(
-              Date.now() - (31 * 86_400_000),
-            ).toISOString(),
+            madeAt: new Date(Date.now() - (31 * 86_400_000)).toISOString(),
           },);
+          /**
+           Newest plain base file name.
+           */
+          const newPlain = 'ubuntu-24.04-amd64-20251220T000000Z.vhdx';
+          await seedBase({
+            bytes: 'new plain bytes',
+            fileName: newPlain,
+            folder,
+            madeAt: new Date(Date.now() - (86_400_000)).toISOString(),
+          },);
+          /**
+           Old tool base file name.
+           */
+          const oldTool = 'ubuntu-24.04-amd64-20251226T000000Z-aaaaaaaaaaaa.vhdx';
+          const oldToolPath = await seedBase({
+            bytes: 'old tool bytes',
+            fileName: oldTool,
+            folder,
+            madeAt: new Date(Date.now() - 3_600_000).toISOString(),
+          },);
+          await writeFile(`${oldToolPath}.json`, JSON.stringify({
+            digest: 'b'.repeat(32,),
+            fileName: oldTool,
+            madeAt: new Date(Date.now() - 3_600_000).toISOString(),
+            sha256: sha256Of('old tool bytes',),
+            size: Buffer.byteLength('old tool bytes',),
+          },),);
           /**
            Fresh base of the current recipe.
            */
@@ -703,23 +728,14 @@ await describe({
             folder,
             madeAt: new Date().toISOString(),
           },);
-          await writeFile(
-            `${newPath}.json`,
-            JSON.stringify({
-              digest,
-              fileName: newName,
-              madeAt: new Date().toISOString(),
-              sha256: sha256Of('new base bytes',),
-              size: Buffer.byteLength('new base bytes',),
-            },),
-          );
-          /**
-           Lines the call printed.
-           */
+          await writeFile(`${newPath}.json`, JSON.stringify({
+            digest,
+            fileName: newName,
+            madeAt: new Date().toISOString(),
+            sha256: sha256Of('new base bytes',),
+            size: Buffer.byteLength('new base bytes',),
+          },),);
           const lines: string[] = [];
-          /**
-           Path the call answered.
-           */
           const path = await hyperVBaseOf({
             host: await hostEntry(),
             onLine: function collect(line,) {
@@ -727,11 +743,58 @@ await describe({
             },
           },);
           expect(path,).toBe(newPath,);
-          expect((await readdir(folder,)).includes(oldName,),).toBe(false,);
+          const names = await readdir(folder,);
+          expect(names.includes(newPlain,),).toBe(true,);
+          expect(names.includes(oldPlain,),).toBe(false,);
+          expect(names.includes(oldTool,),).toBe(false,);
+          expect(oldPlainPath,).not.toBe(newPlain,);
+          expect(lines.some(function kept(line,) {
+            return line.includes('kept the newest plain Hyper-V base',)
+              && line.includes(newPlain,);
+          },),).toBe(true,);
           expect(lines.some(function removed(line,) {
             return line.includes('removed the old Hyper-V base',)
-              && line.includes(oldName,);
+              && line.includes(oldPlain,);
           },),).toBe(true,);
+        },);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'hands out the recipe tools base when one stands even beside a younger plain base',
+      fn: async () => {
+        const { root, state, } = await worldOf();
+        await withEnv(envOf({ root, state, },), async () => {
+          const digest = await hyperVBaseDigestOf();
+          if ((typeof digest) === 'symbol')
+            throw new Error('the worktree holds no lock digest',);
+          const folder = baseFolderOf(root,);
+          const plainName = 'ubuntu-24.04-amd64-20261227T000000Z.vhdx';
+          await seedBase({
+            bytes: 'plain bytes',
+            fileName: plainName,
+            folder,
+            madeAt: new Date().toISOString(),
+          },);
+          const toolName = 'ubuntu-24.04-amd64-20261226T000000Z-0123456789ab.vhdx';
+          const toolPath = await seedBase({
+            bytes: 'tool bytes',
+            fileName: toolName,
+            folder,
+            madeAt: new Date(Date.now() - 3_600_000).toISOString(),
+          },);
+          await writeFile(`${toolPath}.json`, JSON.stringify({
+            digest,
+            fileName: toolName,
+            madeAt: new Date(Date.now() - 3_600_000).toISOString(),
+            sha256: sha256Of('tool bytes',),
+            size: Buffer.byteLength('tool bytes',),
+          },),);
+          const path = await hyperVBaseOf({
+            host: await hostEntry(),
+            onLine: function ignore() {},
+          },);
+          expect(path,).toBe(toolPath,);
         },);
       },
       timeout: 60_000,
@@ -752,9 +815,9 @@ await describe({
            */
           const folder = baseFolderOf(root,);
           /**
-           Old base file name.
+           Old tool base file name.
            */
-          const oldName = 'ubuntu-24.04-amd64-20251101T000000Z.vhdx';
+          const oldName = 'ubuntu-24.04-amd64-20251220T000000Z-aaaaaaaaaaaa.vhdx';
           /**
            Old base path a child disk stands on.
            */
@@ -763,9 +826,16 @@ await describe({
             fileName: oldName,
             folder,
             madeAt: new Date(
-              Date.now() - (31 * 86_400_000),
+              Date.now() - (86_400_000),
             ).toISOString(),
           },);
+          await writeFile(`${oldPath}.json`, JSON.stringify({
+            digest: 'b'.repeat(32,),
+            fileName: oldName,
+            madeAt: new Date(Date.now() - 86_400_000).toISOString(),
+            sha256: sha256Of('old base bytes',),
+            size: Buffer.byteLength('old base bytes',),
+          },),);
           /**
            Fresh base of the current recipe.
            */
