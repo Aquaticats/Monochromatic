@@ -1,8 +1,9 @@
 //! What:
-//! Measures one ordinary `podman --version` through the shadow against the same fake podman without it,
+//! Measures one ordinary `podman --version` and one `podman run` that can leave something behind through the shadow
+//! against the same fake podman without it,
 //! in turns of the processor time each run and its waited-for children use.
 //! Why:
-//! The brief asks how much longer an ordinary `podman --version` gets;
+//! The brief asks how much longer an ordinary call gets;
 //! the comparison takes turns so host load moves both arms together.
 
 #[path = "support/world.rs"]
@@ -39,6 +40,15 @@ const MOST_SPREAD_OF_CONTROL: f64 = 1.25;
 /// 1.680,
 /// 1.817 and 1.738 for the shadowed `podman --version` against the same fake podman without it.
 const MOST_TIMES_WITH_SHADOW: f64 = 2.73;
+/// One and a half times the highest ratio measured on unchanged code for a call that can leave something behind,
+/// rounded up to a hundredth.
+/// Measured 2026-12-27 on this machine under host load,
+/// in turns of processor time:
+/// 2.896,
+/// 3.163 and 2.997 for the shadowed `podman run` against the same fake podman without it.
+const MOST_TIMES_WITH_SHADOW_FOR_A_RUN: f64 = 4.75;
+/// The arguments of a `podman` call that can leave a container behind.
+const RUN_ARGUMENTS: [&str; 3] = ["run", "alpine", "true"];
 
 /// Starts one program,
 /// waits for it and answers the processor time it used.
@@ -72,6 +82,7 @@ fn processor_time_of_a_turn(command: &mut Command) -> Duration {
 /// the shadowed call and the fake podman itself.
 struct WithAndWithoutShadow {
     world: World,
+    arguments: &'static [&'static str],
 }
 
 impl TimeASide for WithAndWithoutShadow {
@@ -80,11 +91,11 @@ impl TimeASide for WithAndWithoutShadow {
         side: Side,
     ) -> Duration {
         if side == Side::Subject {
-            let mut command: Command = shadow_command(&self.world, &["--version"]);
+            let mut command: Command = shadow_command(&self.world, self.arguments);
             return processor_time_of_a_turn(&mut command);
         }
         let mut command: Command = Command::new(self.world.fake_directory.join("podman"));
-        command.arg("--version");
+        command.args(self.arguments);
         command.current_dir(&self.world.workspace);
         command.env_clear();
         command.env("PATH", world::search_path(&self.world));
@@ -107,6 +118,7 @@ fn an_ordinary_podman_version_costs_little_beside_the_real_program() {
     );
     let mut programs: WithAndWithoutShadow = WithAndWithoutShadow {
         world,
+        arguments: &["--version"],
     };
     compare_two_programs(
         &mut programs,
@@ -122,4 +134,35 @@ fn an_ordinary_podman_version_costs_little_beside_the_real_program() {
         },
     )
     .expect_within("speed: podman --version through the shadow against podman without it");
+}
+
+#[test]
+fn a_podman_run_that_can_leave_something_behind_costs_little_beside_the_real_program() {
+    let world: World = make_world();
+    let positive = shadow_command(&world, &RUN_ARGUMENTS)
+        .output()
+        .expect("start the shadow once");
+    assert_eq!(positive.status.code(), Some(0));
+    assert!(
+        String::from_utf8_lossy(&positive.stdout).starts_with(world::FAKE_MARKER),
+        "positive control did not reach the fake podman"
+    );
+    let mut programs: WithAndWithoutShadow = WithAndWithoutShadow {
+        world,
+        arguments: &RUN_ARGUMENTS,
+    };
+    compare_two_programs(
+        &mut programs,
+        Rounds {
+            warm_up: 2,
+            at_least: TURNS,
+            at_most: TURNS_AT_MOST,
+        },
+        Bounds {
+            figure: Figure::NearFastest,
+            most_times: MOST_TIMES_WITH_SHADOW_FOR_A_RUN,
+            most_control_spread: MOST_SPREAD_OF_CONTROL,
+        },
+    )
+    .expect_within("speed: podman run through the shadow against podman without it");
 }

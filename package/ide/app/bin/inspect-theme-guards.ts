@@ -1,12 +1,11 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-await-in-loop -- Each case changes one shared fixture or records into one results list in order, so the cases run one after another. */
 // Observe the committed live color-scheme and accent regressions failing after guard removal in a disposable package copy.
+// A red case does not stop the script; each selected case gets one JSON verdict line and changed files are restored.
 import { spawnProcess } from './async-child-process.ts';
 import {
   cp,
   mkdir,
   mkdtemp,
-  readFile,
   realpath,
   stat,
   writeFile
@@ -26,8 +25,13 @@ import {
   hostHasGraphicsCard,
   resolveGuardCache
 } from './guard-inspection-container.ts';
-import { replaceGuardCaseAnchor } from './guard-case-anchor.ts';
-import { ranOneTest } from './nextest-run-summary.ts';
+import {
+  nextestObservation,
+  runGuardCases,
+  type GuardCaseRunRecord,
+  type GuardTestObservation,
+  type GuardTestRunRequest
+} from './run-guard-cases.ts';
 import {
   cases,
   type Guard,
@@ -142,15 +146,6 @@ console.log(`THEME_GUARD_ARTIFACT=${  artifact}`);
 
 
 /**
- What a run needs of a guard; the baseline and restored runs of a test have no edit and no expected failure.
- */
-type RunItem = {
-  readonly name: string;
-  readonly test: string;
-  readonly failure?: string;
-};
-
-/**
  A container run recorded in `results.json` and echoed as one JSON line.
  */
 type RunResult = {
@@ -177,37 +172,57 @@ const only = ((process.env
  The selected value.
  */
 const selected = only ? cases.filter(function filterItem(item) {
-  return only.has(item.name); 
+  return only.has(item.name);
 }) : cases;
-if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${  process.env
-  .usage_only}`);
+if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${
+   process.env
+     .usage_only}`);
+
 /**
  The results value.
  */
 const results: RunResult[] = [];
 
 /**
- Runs one guard test in the disposable copy, records the result, and stops the script when it is not the expected one.
-
-
-
- @throws when the run is not the expected result
+ Records one run and writes the aggregate result list.
  
- @param item - guard whose test runs
- 
- @param phase - baseline (unmodified), removed (guard removed, must fail), or restored (must pass again)
+ @param record - run record to append
  */
-async function run({
+async function recordRun(record: GuardCaseRunRecord<Guard>): Promise< void > {
+  results.push({
+    name: record.runName,
+    phase: record.phase,
+    test: record.test,
+    status: record.observation
+      .status,
+    accepted: record.accepted
+  });
+  (await writeFile(
+    join(
+      artifact,
+      'results.json'
+    ),
+    JSON.stringify(
+      results,
+      null,
+      2
+    )
+  ));
+  console.log(
+    JSON.stringify(results.at(-1)),
+  );
+}
+
+/**
+ Runs one test in the disposable copy and reports what came out.
+ 
+ @returns what the test run reported
+ */
+async function executeGuardTest({
   item,
-  phase
-}: {
-  readonly item: RunItem;
-  readonly phase: string;
-}): Promise< void > {
-  /**
-   The anonymous value.
-   */
-  const {test} = item;
+  phase,
+  runName
+}: GuardTestRunRequest<Guard>): Promise<GuardTestObservation> {
   /**
    The result value.
    */
@@ -229,7 +244,7 @@ async function run({
         '--bin',
         'monochromatic-ide',
         '--filter-expr',
-        `test(${  test  })`,
+        `test(${  item.test  })`,
       ],
     }),
     options: {
@@ -245,114 +260,45 @@ async function run({
   (await writeFile(
     join(
       artifact,
-      `${item.name  }-${  phase  }.log`
+      `${runName}-${phase}.log`
     ),
     output
   ));
   if (result.error) throw result.error;
-  /**
-   The failed as expected value.
-   */
-  const failedAsExpected = (result.status !== 0) && output.includes(test)
-    && output.includes(item.failure ?? '');
-  /**
-   The passed as expected value.
-   */
-  const passedAsExpected = (result.status === 0) && output.includes(test)
-    && ranOneTest(output);
-  /**
-   The accepted value.
-   */
-  const accepted = phase === 'removed' ? failedAsExpected : passedAsExpected;
-  results.push({
-    name: item.name,
-    phase,
-    test,
+  return nextestObservation({
     status: result.status,
-    accepted
+    output,
+    test: item.test
   });
-  (await writeFile(
-    join(
-      artifact,
-      'results.json'
-    ),
-    JSON.stringify(
-      results,
-      null,
-      2
-    )
-  ));
-  if (!accepted) throw new Error(`Unexpected ${  phase
-     } result for ${
-     item.name
-     }; inspect ${
-     artifact}`);
-  console.log(
-    JSON.stringify(results.at(-1)),
-  );
 }
-// One unmodified run per test is the baseline for every guard of that test.
-for (const test of new Set(selected.map(function mapItem(item) {
-  return item.test; 
-}))) (await run({
-  item: {
-    name: `unmodified-${  test}`,
-    test
-  },
-  phase: 'baseline'
-}));
-for (const item of selected) {
-  /**
-   The path value.
-   */
-  const path = join(
-    source,
-    item.file
-  );
-  /**
-   The original value.
-   */
-  const original = (await readFile(
-    path,
-    'utf8'
-  ));
-  {
-    /**
-     The  finally cleanup value.
-     */
-    await using _finallyCleanup = {
-      async [Symbol.asyncDispose](): Promise<void> {
-        (await writeFile(
-          path,
-          original
-        )); 
-      }
-    };
 
-    (await writeFile(
-      path,
-      replaceGuardCaseAnchor({
-        text: original,
-        before: item.before,
-        after: item.after
-      })
-    ));
-    (await run({
-      item,
-      phase: 'removed'
-    }));
-  
-  }
-}
-// One restored run per test after the last guard shows the copy builds and passes again with every guard back.
-for (const test of new Set(selected.map(function mapItem(item) {
-  return item.test; 
-}))) (await run({
-  item: {
-    name: `restored-${  test}`,
+/**
+ The result value.
+ */
+const result = await runGuardCases({
+  cases: selected,
+  source,
+  runTest: executeGuardTest,
+  onRun: recordRun,
+  baselineOrder: 'all-first',
+  restoredOrder: 'all-last',
+  runNameOf: function guardRunName({
+    item,
+    phase,
     test
+  }: {
+    readonly item: Guard;
+    readonly phase: 'baseline' | 'removed' | 'restored';
+    readonly test: string;
+  }): string {
+    return phase === 'baseline'
+      ? `unmodified-${test}`
+      : phase === 'restored'
+        ? `restored-${test}`
+        : item.name;
   },
-  phase: 'restored'
-}));
-console.log(`Theme guard controls passed: ${  artifact  } (${  selected.length  } of ${  cases.length  } guards)`);
-/* oxlint-enable eslint/no-await-in-loop */
+  summary: function guardControlsSummary(): string {
+    return `Theme guard controls passed: ${artifact} (${selected.length} of ${cases.length} guards)`;
+  }
+});
+process.exitCode = result.exitStatus;

@@ -1,0 +1,13 @@
+{
+  "agent-wall": {
+    "SessionStart": [
+      { "type": "command", "command": "aw hook agy SessionStart" }
+    ],
+    "PreInvocation": [
+      { "type": "command", "command": "aw hook agy PreInvocation" }
+    ],
+    "Stop": [
+      { "type": "command", "command": "aw hook agy Stop" }
+    ]
+  }
+}

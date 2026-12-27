@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "aw hook codex SessionStart" }] }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [{ "type": "command", "command": "aw hook codex UserPromptSubmit" }] }
+    ],
+    "PostToolUse": [
+      { "hooks": [{ "type": "command", "command": "aw hook codex PostToolUse" }] }
+    ],
+    "SessionEnd": [
+      { "hooks": [{ "type": "command", "command": "aw hook codex SessionEnd" }] }
+    ]
+  }
+}

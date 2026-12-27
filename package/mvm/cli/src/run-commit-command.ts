@@ -11,7 +11,10 @@
  @module
  */
 
-import type { Backend, } from './backend/types.ts';
+import type {
+  Backend,
+  BackendKind,
+} from './backend/types.ts';
 import { MACHINE_MAY_STILL_STAND_EXIT_STATUS, } from './machine-may-still-stand.ts';
 import type { MvmArgs, } from './index-parsers.ts';
 
@@ -23,28 +26,40 @@ type RunCommitArgs = Extract<MvmArgs, { cmd: 'runCommit'; }>;
 /**
  Runs one command line on the selected backend and sets the process exit code.
 
- @param args - parsed command: optional machine name, floors and words
+ @param args - parsed command: optional image, machine name, floors and words
 
  @param backend - selected backend, which must implement `runCommit`
 
  @param host - host alias the command named, when any
 
- @throws Error when the selected backend does not implement `runCommit`
+ @param kind - backend kind the command line named
+
+ @throws Error when the selected backend does not implement `runCommit`, names an unsupported image, or asks another backend for a Windows machine
 
  @example
  ```ts
- await runCommitInAMachine({ args: { cmd: 'runCommit', words: ['true'] }, backend, host: 'x13-win' });
+ await runCommitInAMachine({ args: { cmd: 'runCommit', words: ['true'] }, backend, host: 'x13-win', kind: 'hyper-v' });
  ```
  */
 export async function runCommitInAMachine({
   args,
   backend,
   host,
+  kind,
 }: {
   readonly args: RunCommitArgs;
   readonly backend: Backend;
   readonly host?: string;
+  readonly kind: BackendKind;
 },): Promise<void> {
+  if (args.image !== undefined) {
+    if (args.image !== 'windows') {
+      throw new Error(`mvm run-commit does not support --image "${args.image}": leave out --image for a Linux machine, or use --image windows on --backend hyper-v`,);
+    }
+    if (kind !== 'hyper-v') {
+      throw new Error(`mvm run-commit --image windows runs only on the hyper-v backend: select one with --backend hyper-v; the ${kind} backend has no Windows run-commit machine`,);
+    }
+  }
   if (backend.runCommit === undefined) {
     throw new Error(
       'mvm run-commit runs on the aws, beam, gcloud, hyper-v, libvirt, utm and auto backends: select one with --backend aws, --backend beam, --backend gcloud, --backend hyper-v, --backend libvirt, --backend utm, --backend auto or MVM_BACKEND naming one of them',
@@ -54,6 +69,7 @@ export async function runCommitInAMachine({
    The command's own exit status and whether its ephemeral machine is confirmed gone.
    */
   const outcome = await backend.runCommit({
+    ...(args.image === undefined ? {} : { image: args.image, }),
     ...(args.name === undefined ? {} : { name: args.name, }),
     ...((host === undefined) || (host === '') ? {} : { host, }),
     ...(args.location === undefined ? {} : { location: args.location, }),

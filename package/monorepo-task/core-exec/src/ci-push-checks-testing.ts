@@ -287,6 +287,7 @@ export {
 export * from './ci-push-checks-workflow-rules-testing.ts';
 export * from './ci-push-checks-container-tests-testing.ts';
 export * from './ci-push-checks-fuzz-testing.ts';
+export * from './ci-push-checks-guard-inspections-testing.ts';
 export * from './ci-push-checks-plugin-bundles-testing.ts';
 export {
   type Absence,

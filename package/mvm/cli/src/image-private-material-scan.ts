@@ -13,6 +13,8 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { SHELL_HISTORY_LOCATIONS, } from './shell-history-locations.ts';
+
 //region Shapes
 
 /**
@@ -37,6 +39,15 @@ export type PrivateMaterialFinding = {
 //endregion Shapes
 
 //region Checks
+
+/**
+ Account-relative paths of the known shell histories.
+ */
+const SHELL_HISTORY_ACCOUNT_PATHS: ReadonlySet<string> = new Set(SHELL_HISTORY_LOCATIONS.map(
+  function accountPathOf(location,) {
+    return location.accountRelativePath;
+  },
+),);
 
 /**
  Sentinel returned for an image path that sits under no account home.
@@ -236,9 +247,8 @@ async function findingsForPath({
         path,
       },);
     if (
-      (accountTail === '.bash_history')
-        || (accountTail === '.zsh_history')
-        || (accountTail === '.python_history')
+      (accountTail === '.python_history')
+        || SHELL_HISTORY_ACCOUNT_PATHS.has(accountTail,)
     )
       findings.push({
         kind: 'shell-history',

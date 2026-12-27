@@ -12,6 +12,7 @@ import { readFile, } from 'node:fs/promises';
 import { setTimeout as delay, } from 'node:timers/promises';
 
 import type { ExecResult, } from '../../exec.ts';
+import { hostCommandFailureDetail, } from '../hosts/host-command-failure-detail.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import { runMacGuestSsh, } from './mac-guest-ssh-transport.ts';
 import {
@@ -145,7 +146,7 @@ export async function installMacosMachineKey({
   },);
   if ((result.exitCode !== 0) || (!result.stdout
     .includes('KEY_INSTALLED',))) {
-    throw new Error(`installing the machine's key in its macOS guest on host ${alias} failed with status ${String(result.exitCode,)}`,);
+    throw new Error(`installing the machine's key in its macOS guest on host ${alias} failed with status ${String(result.exitCode,)}${hostCommandFailureDetail(result,)}`,);
   }
   return publicKey;
 }
