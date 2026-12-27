@@ -150,6 +150,27 @@ fn there_and_back(
         "first",
         "the track is back under its old name"
     );
+    let music = image.volume.join("music");
+    let names: Vec<PathBuf> = std::fs::read_dir(&music)
+        .expect("the music folder is listed")
+        .map(|entry| return entry.expect("an entry is read").path())
+        .collect();
+    assert_eq!(
+        names.len(),
+        1,
+        "the old folder holds exactly the track again: {names:?}"
+    );
+    if kind == "MS-DOS" {
+        for name in &names {
+            println!(
+                "read_dir on FAT gives {:?} ({:02x?})",
+                name.file_name().expect("the entry has a name"),
+                name.file_name()
+                    .expect("the entry has a name")
+                    .as_encoded_bytes()
+            );
+        }
+    }
     assert_eq!(put_back(&trashed), Err(PutBackFailure::NotInTrash));
 }
 

@@ -40,6 +40,7 @@ use std::path::{
 /// the flag and the channels.
 use std::sync::{
     Arc,
+    OnceLock,
     atomic::{
         AtomicBool,
         Ordering,
@@ -175,11 +176,10 @@ impl FolderWatcher {
             appeared,
             refused: Arc::clone(&refused),
         });
-        // `Arc::default()` is a shared flag that is not set.
         return KnownFolders {
             requests: self.requests.clone(),
             opening: self.openings,
-            registered: Arc::default(),
+            root_watched: Arc::new(OnceLock::new()),
             refused,
         };
     }
@@ -199,8 +199,9 @@ pub struct KnownFolders {
     /// Which `watch_as_read` this belongs to;
     /// a later watch makes it say nothing.
     pub(crate) opening: u64,
-    /// Set once the registration of a whole tree has been waited for.
-    pub(crate) registered: Arc<AtomicBool>,
+    /// The answer whether the one root watch stands,
+    /// kept after the first question on macOS and Windows.
+    pub(crate) root_watched: Arc<OnceLock<bool>>,
     /// Set when this watch or a watch below its root was refused.
     pub(crate) refused: Arc<AtomicBool>,
 }
@@ -218,11 +219,20 @@ impl KnownFolders {
         &self,
         folder: &Path,
     ) -> bool {
-        // `.load(Ordering::Acquire)` reads the flag.
-        if !ONE_FOLDER_AT_A_TIME && self.registered.load(Ordering::Acquire) {
-            return true;
+        if !ONE_FOLDER_AT_A_TIME {
+            return *self.root_watched.get_or_init(|| {
+                // `mpsc::channel` makes a sender and a receiver; the thread answers whether the root watch stands.
+                let (done_in, done) = mpsc::channel::<bool>();
+                let _sent = self.requests.send(WatchRequest::AboutToList {
+                    opening: self.opening,
+                    folder: folder.to_path_buf(),
+                    done: done_in,
+                });
+                // `recv` fails only when the watcher is gone, and then no folder is watched.
+                return done.recv().unwrap_or(false);
+            });
         }
-        // `mpsc::channel` makes a sender and a receiver; the thread answers on it with whether the watch stands.
+        // `mpsc::channel` makes a sender and a receiver; the thread answers whether the folder's watch stands.
         let (done_in, done) = mpsc::channel::<bool>();
         let _sent = self.requests.send(WatchRequest::AboutToList {
             opening: self.opening,
@@ -233,9 +243,6 @@ impl KnownFolders {
         let Ok(watched) = done.recv() else {
             return false;
         };
-        if watched {
-            self.registered.store(true, Ordering::Release);
-        }
         return watched;
     }
 
@@ -296,9 +303,6 @@ impl Watched {
         &self,
         folder: &Path,
     ) -> bool {
-        if !self.root_watched {
-            return false;
-        }
         // `.ancestors()` gives the path and every folder above it.
         for above in folder.ancestors() {
             if self.trees.contains(above) {
@@ -307,10 +311,13 @@ impl Watched {
         }
         // Windows (`ReadDirectoryChangesW`) and the Mac (FSEvents) take the whole tree in one registration,
         // so the root's watch covers every folder below it while its registration stands.
-        if !ONE_FOLDER_AT_A_TIME && folder.starts_with(&self.root) {
+        if !ONE_FOLDER_AT_A_TIME && self.root_watched && folder.starts_with(&self.root) {
             return true;
         }
-        return folder == self.root || self.folders.contains(folder);
+        if folder == self.root {
+            return self.root_watched;
+        }
+        return self.folders.contains(folder);
     }
 
     /// Watch one folder that is about to be listed;
@@ -320,6 +327,9 @@ impl Watched {
         watcher: &mut RecommendedWatcher,
         folder: PathBuf,
     ) -> bool {
+        if !ONE_FOLDER_AT_A_TIME {
+            return self.root_watched;
+        }
         if self.covers(&folder) {
             return true;
         }
