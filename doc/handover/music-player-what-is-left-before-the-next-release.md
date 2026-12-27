@@ -80,12 +80,18 @@ and 4 lost their mend in a later change.
   3759,
   5178,
   5175 and 5222 (**Written by Claude**).
-- Being worked on (D184,
-  **Written by Claude**):
-  tests of the player and of the packages it is built from no longer fail because a machine is busy.
-  Seven branches named `fix/…-judge-by-state-not-by-time`;
-  the desktop ones run once on Windows and the Mac together before they land.
+- The tests of the player and of ten packages it is built from no longer fail because a machine is busy
+  (D184,
+  `a84bb32c485`).
   The package that starts and watches programs is left to the Git tool's session (7329).
+- Being worked on (**Written by Claude**):
+  the run on Windows and the Mac tests only the app,
+  so the changed Windows and Mac tests of those packages are on `main` and have run on neither system.
+  `ci/music-player-tests-on-windows-and-mac-the-packages-of-the-app-too` lets that run test the packages too;
+  its first green run proves them.
+- Being worked on (**Written by Claude**):
+  the helpers those tests wait with move from their copies into one package for tests,
+  on `refactor/waiting-in-tests-one-package-for-the-waits-of-rust-tests`.
 - Being worked on:
   File details shows every tag and every fact of a song
   ([D188](../../package/music-player/design/decisions.md)).
@@ -96,7 +102,18 @@ and 4 lost their mend in a later change.
   made from it,
   on `feat/music-player-desktop-app-file-details-shows-every-fact-of-a-song`
   and `feat/music-player-android-app-file-details-shows-every-fact-of-a-song`.
-  Then an alpha.
+  The code of all three was read on 2026-12-26 and is being mended in a second round;
+  the owner then asked for columns,
+  a larger dialog and nothing on a hinge,
+  which D188 holds.
+- Being worked on:
+  "Show in file manager" opens the file manager with the song selected
+  ([D189](../../package/music-player/design/decisions.md)),
+  on `fix/music-player-desktop-show-in-file-manager-opens-it-with-the-song-selected`,
+  with a new package `package/show-in-file-manager/core-rust`.
+- When both are on `main`:
+  release 0.2.1-alpha.4,
+  then the owner's phone and computer (D187).
 - With the CI session:
   the checks of the Android app at GitHub
   ([what was measured](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).

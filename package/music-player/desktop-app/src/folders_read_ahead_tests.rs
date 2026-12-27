@@ -22,6 +22,7 @@ use crate::scan_stream::{
     scan_streaming,
 };
 use crate::what_is_heard_goes_first::HeardFirst;
+use monochromatic_waiting_in_tests::wait_until;
 use std::collections::HashMap;
 use std::path::{
     Path,
@@ -237,7 +238,7 @@ impl BatchListener for OnTheHeldDrive {
             silent_after: if self.drive.holds_a_folder() {
                 Duration::from_millis(50)
             } else {
-                Duration::from_secs(60)
+                monochromatic_waiting_in_tests::A_HANG
             },
         };
     }
@@ -287,23 +288,6 @@ fn walk_on_a_thread(mut listener: OnTheHeldDrive) -> std::sync::mpsc::Receiver<V
     return found;
 }
 
-/// Wait until `condition` holds,
-/// until the wait counts as a hang.
-fn wait_until(
-    what: &str,
-    condition: impl Fn() -> bool,
-) {
-    let deadline: std::time::Instant =
-        std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
-    while !condition() {
-        assert!(
-            std::time::Instant::now() < deadline,
-            "never happened: {what}"
-        );
-        std::thread::sleep(Duration::from_millis(5));
-    }
-}
-
 #[test]
 fn a_silent_folder_holds_up_no_other_folder() {
     // The first subfolder is the silent one, so the walk itself waits for it.
@@ -326,7 +310,7 @@ fn a_silent_folder_holds_up_no_other_folder() {
     );
     drive.release();
     let found: Vec<PathBuf> = answer
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the walk ends");
     assert_eq!(found, rows_in_walk_order(&drive.tree));
 }
@@ -345,7 +329,7 @@ fn a_closed_folder_is_asked_nothing_more_and_leaves_no_asker() {
     wait_until("the silent folder is asked", || return drive.asked() == 1);
     abandoned.store(true, Ordering::Release);
     let found: Vec<PathBuf> = answer
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the walk ends while the drive is silent");
     assert!(found.is_empty());
     drive.release();
@@ -395,7 +379,7 @@ fn nothing_is_read_ahead_while_what_is_heard_goes_first() {
     // The rest of the walk need not be read one folder at a time.
     drop(click);
     let found: Vec<PathBuf> = answer
-        .recv_timeout(Duration::from_secs(60))
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the walk ends");
     assert_eq!(found, rows_in_walk_order(&drive.tree));
 }
@@ -432,7 +416,7 @@ fn a_trial_of_four_waits_while_a_song_file_is_open() {
         || return most() >= 4,
     );
     let found: Vec<PathBuf> = answer
-        .recv_timeout(Duration::from_secs(60))
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the walk ends");
     assert_eq!(found, rows_in_walk_order(&drive.tree));
 }
@@ -471,7 +455,7 @@ fn songs_found_before_a_folder_that_does_not_answer_are_listed() {
     assert_eq!(rows_reported(&batches), all[..3]);
     drive.release();
     let found: Vec<PathBuf> = answer
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the walk ends");
     assert_eq!(found, all);
     assert_eq!(
@@ -498,7 +482,7 @@ fn songs_found_after_a_batch_are_listed_while_a_later_folder_does_not_answer() {
     assert_eq!(rows_reported(&batches), all[..7]);
     drive.release();
     let found: Vec<PathBuf> = answer
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the walk ends");
     assert_eq!(found, all);
     assert_eq!(rows_reported(&batches), all);
@@ -551,7 +535,7 @@ fn a_walk_that_waits_for_every_folder_reports_few_batches() {
     };
     let started: std::time::Instant = std::time::Instant::now();
     let found: Vec<PathBuf> = walk_on_a_thread(listener)
-        .recv_timeout(Duration::from_secs(60))
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the walk ends");
     let took: Duration = started.elapsed();
     assert_eq!(rows_reported(&batches), found);
@@ -606,7 +590,7 @@ fn a_folder_no_listing_named_leaves_every_other_folder_its_place() {
         }
     });
     for answered in 0..7 {
-        let songs = done.recv_timeout(Duration::from_secs(20));
+        let songs = done.recv_timeout(monochromatic_waiting_in_tests::A_HANG);
         assert_eq!(songs, Ok(1), "answers before this one: {answered}");
     }
 }
@@ -787,7 +771,7 @@ fn a_quit_while_folders_are_walked_starts_no_next_folder() {
     crate::sweep_gate::SweepGate::shared().close();
     asked_drive.release();
     let _found: Vec<PathBuf> = done
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the walk ends after the quit");
     assert_eq!(
         asked_drive.asked(),

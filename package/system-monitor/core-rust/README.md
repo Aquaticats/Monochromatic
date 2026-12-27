@@ -39,6 +39,17 @@ and the graph it starts in.
   Clock speeds come from `sysinfo`.
 - Load and pressure:
   `/proc/loadavg` and `/proc/pressure`.
+  Only the load of the last minute:
+  the longer averages are its past.
+- Limits:
+  `temp*_crit`,
+  `fan*_max` and `power*_cap` of `/sys/class/hwmon`,
+  `pp_dpm_sclk` and `pp_dpm_mclk` of AMD graphics cards,
+  and `cpuinfo_max_freq` of each thread.
+  The kernel hides the highest temperature of AMD processors since Zen,
+  so it comes from [the list AMD publishes](https://www.amd.com/en/products/specifications/processors.html),
+  which `bin/highest-temperatures-amd-publishes.ts` writes into the program.
+  A sensor nobody gives a limit for has none.
 - Memory,
   swap and swap traffic:
   `/proc/meminfo` and `/proc/vmstat`.

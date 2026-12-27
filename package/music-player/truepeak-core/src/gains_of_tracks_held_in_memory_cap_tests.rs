@@ -70,17 +70,8 @@ use std::sync::mpsc;
 /// ```
 use std::thread;
 
-/// Import the duration type used for a bounded channel receive.
-/// What:
-///     `Duration` is a non-negative time span used as a wait bound.
-/// Why:
-///     A reader that wrongly blocked fails the test at the timeout instead of hanging it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const timeoutMs = 10_000;
-/// ```
-use std::time::Duration;
+/// Import the one hang limit every test waits under.
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// Build a distinct sorted test key from an index.
 /// What:
@@ -505,7 +496,7 @@ fn readers_on_another_thread_stay_valid_during_a_budget_change() {
     // await withTimeout(doneRx.receive(), 10_000);
     // ```
     done_rx
-        .recv_timeout(Duration::from_secs(10))
+        .recv_timeout(A_HANG)
         .expect("writer finishes the budget changes");
     // What:     Join the writer thread and recover the table.
     // Why:      Joining makes the final snapshot happen-before the test's assertions.

@@ -15,6 +15,13 @@
 /// import * as underTest from './drawing.ts';
 /// ```
 use super::*;
+/// How far a line stays away from the edge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { HALF_A_LINE } from './scale.ts';
+/// ```
+use crate::scale::HALF_A_LINE;
 /// One line as it is drawn.
 ///
 /// In TS you'd write (pseudocode):
@@ -24,6 +31,16 @@ use super::*;
 use crate::shown_line::{
     Part,
     ShownLine,
+};
+/// The answers that have to agree with what is drawn.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { momentUnder, topOfTheScale } from './values_of_a_graph.ts';
+/// ```
+use crate::values_of_a_graph::{
+    moment_under,
+    top_of_the_scale,
 };
 /// What a number counts.
 ///
@@ -77,6 +94,7 @@ fn lines(
                     name: String::new(),
                     about: String::new(),
                     is_counted: true,
+                    limit: top,
                 };
             })
             .collect(),
@@ -97,7 +115,7 @@ fn two_lines() -> History {
 }
 
 /// A graph 100 dots wide with room for a little more than 100 dots of height,
-/// so that no place falls exactly between two tenths,
+/// so that no place falls exactly between two twelfths,
 /// over the last two seconds.
 const FRAME: Frame = Frame {
     width: 100.0,
@@ -105,12 +123,21 @@ const FRAME: Frame = Frame {
     span: 2,
 };
 
+/// A drawing without anything from the second before.
+fn draw_once(
+    shown: &Shown,
+    history: &History,
+    frame: Frame,
+) -> Drawing {
+    return draw(shown, history, frame, &mut Dashes::default());
+}
+
 /// `#[test]` marks a test.
 /// `assert_eq!` fails when the two differ,
 /// like `expect(a).toEqual(b)`.
 #[test]
 fn the_newest_moment_is_at_the_right_edge() {
-    let drawing: Drawing = draw(&lines(1, false, Some(100.0)), &two_lines(), FRAME);
+    let drawing: Drawing = draw_once(&lines(1, false, Some(100.0)), &two_lines(), FRAME);
     assert_eq!(drawing.lines[0].line, "M0 100.8L50 50.8L100 0.8");
     assert_eq!(drawing.lines[0].band, "");
     assert_eq!(drawing.top, 100.0);
@@ -122,13 +149,13 @@ fn a_program_that_just_started_fills_the_graph_from_the_right() {
         span: 4,
         ..FRAME
     };
-    let drawing: Drawing = draw(&lines(1, false, Some(100.0)), &two_lines(), frame);
+    let drawing: Drawing = draw_once(&lines(1, false, Some(100.0)), &two_lines(), frame);
     assert_eq!(drawing.lines[0].line, "M50 100.8L75 50.8L100 0.8");
 }
 
 #[test]
 fn a_stacked_line_stands_on_the_ones_below_it() {
-    let drawing: Drawing = draw(&lines(2, true, Some(200.0)), &two_lines(), FRAME);
+    let drawing: Drawing = draw_once(&lines(2, true, Some(200.0)), &two_lines(), FRAME);
     // 0 + 100, 50 + nothing, 100 + 20 of 200.
     assert_eq!(drawing.lines[1].line, "M0 50.8L50 75.8L100 40.8");
     assert_eq!(
@@ -147,7 +174,7 @@ fn a_moment_without_any_reading_is_a_gap_in_a_stack_too() {
     let mut history: History = two_lines();
     history.skip(1);
     assert!(sum_at(&lines(2, true, None), &history, 2, 3).is_nan());
-    let drawing: Drawing = draw(&lines(2, true, Some(200.0)), &history, FRAME);
+    let drawing: Drawing = draw_once(&lines(2, true, Some(200.0)), &history, FRAME);
     assert_eq!(drawing.lines[0].line, "M0 75.8L50 50.8");
 }
 
@@ -162,7 +189,7 @@ fn a_moment_without_any_reading_is_a_gap_in_a_stack_too() {
 fn a_line_beside_a_stack_is_drawn_from_zero() {
     let mut both: Shown = lines(2, true, Some(100.0));
     both.lines[1].is_counted = false;
-    let drawing: Drawing = draw(&both, &two_lines(), FRAME);
+    let drawing: Drawing = draw_once(&both, &two_lines(), FRAME);
     assert_eq!(drawing.lines[1].line, "M0 0.8M100 80.8");
     assert_eq!(drawing.lines[1].band, "");
     assert_eq!(sum_at(&both, &two_lines(), 2, 2), 100.0);
@@ -170,15 +197,39 @@ fn a_line_beside_a_stack_is_drawn_from_zero() {
     let mut history: History = two_lines();
     history.push([Some(1_000.0), Some(2_500.0)]);
     both.top = None;
-    assert_eq!(draw(&both, &history, FRAME).top, 3_000.0);
+    assert_eq!(draw_once(&both, &history, FRAME).top, 2_500.0);
 }
 
 #[test]
 fn without_a_natural_end_the_highest_reading_decides() {
     let mut history: History = two_lines();
     history.push([Some(1_500.0), Some(1_000.0)]);
-    assert_eq!(draw(&lines(2, false, None), &history, FRAME).top, 2_000.0);
-    assert_eq!(draw(&lines(2, true, None), &history, FRAME).top, 3_000.0);
+    assert_eq!(
+        draw_once(&lines(2, false, None), &history, FRAME).top,
+        1_500.0
+    );
+    assert_eq!(
+        draw_once(&lines(2, true, None), &history, FRAME).top,
+        2_500.0
+    );
+}
+
+#[test]
+fn a_reading_above_its_limit_is_seen_above_it() {
+    let mut history: History = two_lines();
+    history.push([Some(1_300.0), None]);
+    let drawing: Drawing = draw_once(&lines(1, false, Some(1_100.0)), &history, FRAME);
+    assert_eq!(drawing.top, 1_500.0);
+    // Numbers of half the size make a whole out of parts that is a hair too large, and that is no reading above it.
+    history.push([Some(1_100.05), None]);
+    let short: Frame = Frame {
+        span: 0,
+        ..FRAME
+    };
+    assert_eq!(
+        top_of_the_scale(&lines(1, false, Some(1_100.0)), &history, short.span),
+        1_100.0
+    );
 }
 
 #[test]
@@ -228,7 +279,7 @@ fn all_graphs_of_a_large_computer_are_drawn_in_time() {
     let start: Instant = Instant::now();
     for _ in 0..100 {
         // `black_box` keeps the compiler from leaving out work whose result nobody uses.
-        std::hint::black_box(draw(&shown_lines, &history, frame));
+        std::hint::black_box(draw_once(&shown_lines, &history, frame));
     }
     let taken: Duration = start.elapsed();
     // `println!` shows the time when the test fails or is run with `--no-capture`.
@@ -266,6 +317,7 @@ fn a_total_adds_its_parts_up() {
             name: String::new(),
             about: String::new(),
             is_counted: true,
+            limit: None,
         }],
         headline: None,
         unit: Unit::Percent,
@@ -296,7 +348,11 @@ fn the_top_of_the_scale_is_known_before_anything_is_drawn() {
                     height: 90.0,
                     span,
                 };
-                assert_eq!(draw(&shown, &history, frame).top, top, "{stacked} {span}");
+                assert_eq!(
+                    draw_once(&shown, &history, frame).top,
+                    top,
+                    "{stacked} {span}"
+                );
             }
         }
     }
@@ -328,7 +384,7 @@ fn drawing_a_stack_grows_with_the_time_it_shows() {
         },
         |(shown, history, frame): &mut (Shown, History, Frame)| {
             // `black_box` keeps the compiler from leaving out work whose result nobody uses.
-            std::hint::black_box(draw(shown, history, *frame));
+            std::hint::black_box(draw_once(shown, history, *frame));
         },
     );
 }

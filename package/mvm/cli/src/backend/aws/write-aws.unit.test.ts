@@ -17,6 +17,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  ensureAwsRoles,
   writeAws,
 } from '../../../dist/final/node/index.mjs';
 import {
@@ -679,6 +680,28 @@ await describe({
               server,
             },),).toBe(1,);
             expect(Error.isError(caught,) ? caught.name : '',).toBe('TypeError',);
+          },
+        },);
+      },
+    },),
+    it({
+      name: 'a lost answer to an IAM create-role makes no second role and the look finds the one Amazon made',
+      fn: async () => {
+        await withDirectCase({
+          world: awsWorldOf({ machines: { loses: 'iam create-role', }, },),
+          run: async function run({ programs, server, },) {
+            const roles = await ensureAwsRoles();
+            expect(roles.made,).toBe(true,);
+            expect(roles.schedulerRoleArn.endsWith(':role/mvm-scheduler',),).toBe(true,);
+            expect(server.requests.filter(function isCreate(request,) {
+              return (request.service === 'iam') && (request.action === 'CreateRole');
+            },).length,).toBe(2,);
+            expect(server.requests.filter(function isLook(request,) {
+              return (request.service === 'iam') && (request.action === 'GetRole');
+            },).length,).toBe(2,);
+            expect((await programs()).filter(function isIamOrSts(args,) {
+              return (args[0] === 'iam') || (args[0] === 'sts');
+            },),).toEqual([],);
           },
         },);
       },

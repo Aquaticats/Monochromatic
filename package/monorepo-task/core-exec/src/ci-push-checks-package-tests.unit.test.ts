@@ -34,6 +34,10 @@ import {
   PACKAGE_TEST_RUNNER_NEEDS,
   PACKAGE_TESTS_CHECK_ID,
   PACKAGE_TESTS_MARKER,
+  PACKAGE_TESTS_SETUP_MILLISECONDS,
+  PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS,
+  PACKAGE_TESTS_SHARDS_WHILE_MACHINES_ARE_FREE,
+  PACKAGE_TESTS_SHORT_SHARD_TARGET_MILLISECONDS,
   packageTestsShardCountOf,
   packageTestsShardFoldersOf,
   packageTestsShardWorksOf,
@@ -2196,6 +2200,70 @@ await describe({
     describe({
       name: packageTestsShardCountOf.name,
       children: [
+        it({
+          name: 'aims for the shorter time up to the shards that find a free machine, and for the longer time beyond them',
+          fn: async () => {
+            /**
+             The work one shard of the shorter time holds.
+             */
+            const shortShard = PACKAGE_TESTS_SHORT_SHARD_TARGET_MILLISECONDS - PACKAGE_TESTS_SETUP_MILLISECONDS;
+            /**
+             The work one shard of the longer time holds.
+             */
+            const longShard = PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS - PACKAGE_TESTS_SETUP_MILLISECONDS;
+            /**
+             The shards of a run whose work fills some count of shards, in items of a tenth of one each.
+
+             @param count - how many shards the work fills
+
+             @param shard - the work one of them holds
+
+             @returns the shards the plan starts
+             */
+            function shardsOf({
+              count,
+              shard,
+            }: {
+              readonly count: number;
+              readonly shard: number;
+            },): number {
+              return packageTestsShardCountOf({
+                packages: 'package/a/core',
+                cwd: REPOSITORY_ROOT,
+                works: Array.from(
+                  { length: count * 10, },
+                  function workAt(
+                    _value: unknown,
+                    at: number,
+                  ) {
+                    return {
+                      folder: `package/a/${String(at,)}`,
+                      partIndex: 1,
+                      partCount: 1,
+                      files: [],
+                      includesOtherWork: true,
+                      milliseconds: shard / 10,
+                      longestFileMilliseconds: 0,
+                    };
+                  },
+                ),
+              },);
+            }
+            expect(shardsOf({
+              count: PACKAGE_TESTS_SHARDS_WHILE_MACHINES_ARE_FREE - 1,
+              shard: shortShard,
+            },),).toBe(PACKAGE_TESTS_SHARDS_WHILE_MACHINES_ARE_FREE - 1,);
+            // Work for one more shard of the shorter time than find a machine stays at those that do.
+            expect(shardsOf({
+              count: PACKAGE_TESTS_SHARDS_WHILE_MACHINES_ARE_FREE + 1,
+              shard: shortShard,
+            },),).toBe(PACKAGE_TESTS_SHARDS_WHILE_MACHINES_ARE_FREE,);
+            expect(shardsOf({
+              count: PACKAGE_TESTS_SHARDS_WHILE_MACHINES_ARE_FREE * 2,
+              shard: longShard,
+            },),).toBe(PACKAGE_TESTS_SHARDS_WHILE_MACHINES_ARE_FREE * 2,);
+          },
+        },),
         it({
           name: 'starts no more shards than work items, and gives every package or part to exactly one shard',
           fn: async () => {

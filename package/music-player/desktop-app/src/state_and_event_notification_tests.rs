@@ -8,10 +8,7 @@ use std::sync::atomic::{
     AtomicUsize,
     Ordering,
 };
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Duration;
 
 use zbus::Connection;
 
@@ -29,9 +26,11 @@ use crate::unplayable_notification_bus_support::{
     Closed,
     PrivateBus,
 };
+use monochromatic_waiting_in_tests::returns_within_a_hang;
+use monochromatic_waiting_in_tests::wait_until;
 
 /// Waits this long at most for something a thread does.
-const PATIENCE: Duration = crate::time_limits_for_tests::A_HANG;
+const PATIENCE: Duration = monochromatic_waiting_in_tests::A_HANG;
 
 fn identity() -> Identity {
     return Identity {
@@ -49,6 +48,15 @@ fn notifier_on(
     bus: &PrivateBus,
     pressed: &Arc<AtomicUsize>,
 ) -> StateAndEventNotifier {
+    return notifier_on_within(bus, pressed, Duration::from_secs(1));
+}
+
+/// A notifier on `bus` that counts the Unlock presses and gives its connection `timeout` for a step.
+fn notifier_on_within(
+    bus: &PrivateBus,
+    pressed: &Arc<AtomicUsize>,
+    timeout: Duration,
+) -> StateAndEventNotifier {
     let address = bus.address.clone();
     let counted = Arc::clone(pressed);
     return StateAndEventNotifier::spawn(StateAndEventNotificationConfig {
@@ -56,7 +64,7 @@ fn notifier_on(
         connect: Box::new(move || {
             return crate::dbus_step_bound::connect(
                 zbus::connection::Builder::address(address.as_str()),
-                Duration::from_secs(1),
+                timeout,
             );
         }),
         unlock: Arc::new(move || {
@@ -136,17 +144,6 @@ fn words(
     };
 }
 
-fn wait_until(holds: impl Fn() -> bool) {
-    let started = Instant::now();
-    while !holds() {
-        assert!(
-            started.elapsed() < PATIENCE,
-            "the awaited state did not come"
-        );
-        std::thread::sleep(Duration::from_millis(10));
-    }
-}
-
 #[test]
 fn a_state_is_posted_once_when_it_begins_and_taken_back_when_it_ends() {
     let rig = Rig::new(&["actions", "persistence"]);
@@ -201,7 +198,9 @@ fn a_dismissed_state_stays_away_until_it_ended_and_began_anew() {
         LastingState::MeasuringAgain,
         words("Measuring again", false),
     );
-    wait_until(|| return rig.calls.lock().expect("not poisoned").len() == 1);
+    wait_until("the notification is posted", || {
+        return rig.calls.lock().expect("not poisoned").len() == 1;
+    });
     rig.emit("NotificationClosed", &(1_u32, 2_u32));
     rig.notifier.began(
         LastingState::MeasuringAgain,
@@ -238,7 +237,9 @@ fn the_unlock_button_unlocks_and_foreign_signals_do_not() {
     let rig = Rig::new(&["actions", "persistence"]);
     rig.notifier
         .began(LastingState::KeyringWaiting, words("Waiting", true));
-    wait_until(|| return rig.calls.lock().expect("not poisoned").len() == 1);
+    wait_until("the notification is posted", || {
+        return rig.calls.lock().expect("not poisoned").len() == 1;
+    });
     assert_eq!(
         rig.calls.lock().expect("not poisoned")[0].actions,
         vec![ACTION_UNLOCK.to_string(), "Unlock".to_string()]
@@ -246,7 +247,9 @@ fn the_unlock_button_unlocks_and_foreign_signals_do_not() {
     // Another notification's button, then this one's.
     rig.emit("ActionInvoked", &(7_u32, ACTION_UNLOCK));
     rig.emit("ActionInvoked", &(1_u32, ACTION_UNLOCK));
-    wait_until(|| return rig.pressed.load(Ordering::SeqCst) > 0);
+    wait_until("the unlock press is heard", || {
+        return rig.pressed.load(Ordering::SeqCst) > 0;
+    });
     std::thread::sleep(Duration::from_millis(100));
     assert_eq!(rig.pressed.load(Ordering::SeqCst), 1);
     rig.finish();
@@ -274,18 +277,18 @@ fn a_silent_server_holds_neither_the_caller_nor_the_quit() {
     )
     .expect("the silent service starts");
     let pressed = Arc::new(AtomicUsize::new(0));
-    let notifier = notifier_on(&bus, &pressed);
-    let started = Instant::now();
-    notifier.began(LastingState::NoSoundOutput, words("No sound output", false));
-    notifier.ended(LastingState::NoSoundOutput);
-    assert!(
-        started.elapsed() < Duration::from_millis(500),
-        "the caller does not wait for the server"
-    );
-    notifier.shutdown();
-    assert!(
-        started.elapsed()
-            < crate::joining_no_longer_than::NOTIFIER_END_WAIT + Duration::from_secs(1),
-        "the quit ends within its bound"
+    // Longer than the hang limit, so a caller that waits for the server answers past the limit.
+    let notifier = Arc::new(notifier_on_within(&bus, &pressed, PATIENCE + PATIENCE));
+    let calling = Arc::clone(&notifier);
+    returns_within_a_hang("the caller does not wait for the server", move || {
+        calling.began(LastingState::NoSoundOutput, words("No sound output", false));
+        calling.ended(LastingState::NoSoundOutput);
+    });
+    let shutting = Arc::clone(&notifier);
+    returns_within_a_hang(
+        "the quit ends within its bound, not the server's",
+        move || {
+            shutting.shutdown();
+        },
     );
 }

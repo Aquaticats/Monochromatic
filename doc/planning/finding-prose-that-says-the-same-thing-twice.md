@@ -400,6 +400,221 @@ each alone
   weighed by a small model that was tested on pairs it had not seen,
   are no better.
 
+The owner then decided three things on 2026-12-26:
+
+- The same sentence about two different things is a repeat,
+  "but we shouldn't really count sentence by sentence?
+  This question reveals a bigger problem."
+- "Voyage only,
+  Voyage offers a lot of stuff."
+- "Minimum:
+  At least 40 words."
+  Of the reported groups with a paragraph of 12 to 15 words 60 percent were right,
+  and 93 percent of those with 40 words or more.
+
+So whole places were compared:
+the text below one heading,
+at least 40 words,
+cut near 400.
+`rerank-3` was asked whether a person who looks after both would write them only once,
+in both directions,
+and the higher score counts.
+The judges chose between "mostly" the same,
+one whole "point" in common,
+and "no".
+On 281 pairs of a first sample they never said "mostly" and "no" about the same pair
+([all judged pairs](finding-prose-that-says-the-same-thing-twice-evidence/judged-places-2026-12-26.jsonl)).
+
+- The cut-off 0.69 came from the first sample,
+  where it was 95 percent right and found 83 percent.
+  That sample held only pairs already matched,
+  so it flattered the result.
+- On 300 of 5000 random candidates,
+  judged afterwards,
+  0.69 was 66 percent right and found 73 percent.
+  Held to 95 percent right,
+  the score finds 60 percent by Sonnet's answers,
+  and 68 percent of the pairs where both judges agree.
+- On those agreed pairs a cut-off of 0.75 shows 32 of the 38 repeats and none of the 111 others,
+  and 0.60 shows all 38 repeats with 27 of the others.
+  Weighed by how common such pairs are,
+  that is 68 percent found,
+  and 36 percent right.
+- Combining all scores finds 64 to 68 percent at 95 percent right,
+  which is no clear gain.
+- Pairs with only one point in common count as neither right nor wrong here.
+- `rerank-3-lite` with the same question picks nearly the same pairs for less than half the price.
+
+The owner was then asked whether to build a strict report with a cut-off of 0.75,
+and chose "B:
+Keep researching first".
+
+What helped most is measuring the overlap itself.
+Each statement of the shorter place is put to `rerank-3` and `rerank-2.5` with the whole other place,
+and the question is whether that place says it.
+The average,
+weighed by words,
+is the share of the shorter place that the other one says.
+A small rule weighs it together with the scores for the whole places,
+the overlap the other way round,
+the lengths and the share of common words.
+
+- Frozen with its cut-off before a third sample was drawn,
+  it showed 112 of 1200 new candidates.
+  Sonnet called 75 of them mostly the same,
+  35 one whole point in common,
+  and 2 no repeat.
+  It found 59 percent of the places that are mostly the same.
+- Trained on all three samples,
+  848 judged pairs,
+  and always tested on files it had not seen,
+  it does better at a lower cut-off.
+  "Wrong" is the share of shown pairs that say nothing twice,
+  and "found" the share of the places that are mostly the same.
+  - By Sonnet's answers on the third sample:
+    80 percent found with 6.2 percent wrong,
+    95 percent found with 13.0 percent wrong.
+  - Where both judges agree on the third sample:
+    95 percent found with 5.6 percent wrong.
+  - Where both agree on the second and third sample:
+    85 percent found with 4.3 percent wrong,
+    95 percent found with 8.9 percent wrong.
+
+So the two limits are nearly reached on the clear cases and not on the doubtful ones.
+[The rule and its cut-off](finding-prose-that-says-the-same-thing-twice-evidence/rule-frozen-before-the-fourth-sample.json)
+were frozen for a fourth sample of 1000 new candidates,
+320 of them judged.
+It missed none of the 49 places that both judges call mostly the same,
+and 7.6 percent of what it showed was wrong.
+
+"Mostly the same" means that about half of the shorter place is repeated,
+but the rule averaged over all its statements.
+With the best matching half of the statements instead,
+every variant tried stays within both limits on the clear cases,
+always tested on files it had not seen:
+887 judged pairs of the samples two to four,
+161 clear repeats and 188 clear others.
+That idea came after the samples were read,
+so a fifth sample had to confirm it.
+
+### The method for places
+
+1.  A place is the text below one heading,
+    made of its paragraphs of at least 12 words,
+    cut before it passes 400 words,
+    and left out under 40 words.
+2.  `voyage-4-large` gives each place a vector.
+    Its ten nearest places in other files with a similarity of 0.5 or more are candidates.
+3.  `rerank-3-lite` is asked in both directions whether the other place says it again:
+    the instruction `once`.
+    Pairs whose higher score is 0.62 or more go on.
+    The query is this sentence,
+    a line break,
+    `Text: ` and the place:
+    "Relevant means that the document says again what the text says,
+    in any wording,
+    so that a person who looks after both would write it only once."
+4.  `rerank-2.5` is asked the same.
+    Pairs from 0.54 up go on.
+5.  Each statement of the shorter place is put to `rerank-3-lite` with the whole longer place,
+    and each statement of the longer one with the whole shorter place:
+    the instruction `says`.
+    The query is built the same way from
+    "Relevant means that the document says what the text says,
+    in any wording.
+    The document may say much more.
+    A document that only has the same subject,
+    or says something else about it,
+    is not relevant."
+    The signal is the word-weighted average of the best matching half of the shorter place,
+    and of as many words of the longer one.
+6.  [The rule](finding-prose-that-says-the-same-thing-twice-evidence/rule-for-places.json)
+    weighs these with the ratio of the lengths,
+    the logarithm of the shorter length and the share of common words.
+    Pairs from -0.25 up are shown.
+    [Worked examples](finding-prose-that-says-the-same-thing-twice-evidence/rule-for-places-worked-examples.json)
+    hold every number of 40 pairs.
+7.  The report is one list,
+    the strongest result first,
+    and each hit shows the statement of each place that the other one repeats most clearly.
+
+The rule was fitted on all 1524 judged pairs.
+The earlier fit,
+with the cut-off -0.2,
+stands in the Git history of its file,
+and the next paragraphs measure that one.
+
+On the clear cases of samples two to four this is 4.3 percent wrong and 96.7 percent found.
+By Sonnet's answers alone,
+doubtful pairs included,
+it is 9.4 percent wrong and 93.4 percent found.
+Any cut-off from -0.1 to -0.3 stays within both limits on the clear cases.
+
+The fifth sample did not confirm it.
+The rule and its cut-offs were committed before the sample was drawn:
+1000 new candidates,
+356 of them judged by both judges.
+
+- On the clear cases 5.9 percent of what it showed was wrong,
+  and it found 94.7 percent.
+  Drawing the judged pairs again puts the wrong share between 3.4 and 8.6 percent,
+  and the found share between 86.5 and 100 percent.
+- By Sonnet's answers alone it is 9.4 percent wrong and 90.8 percent found,
+  by DeepSeek's alone 9.1 and 87.0.
+- All but one of the 17 clearly wrong pairs have a result under 0.25,
+  close to the cut-off.
+
+So the rule was near both limits and held neither for certain.
+
+Refitted on all 1524 judged pairs,
+the same signals do better than the fifth sample alone suggests.
+Each of the samples two to five was tested with a rule and a cut-off that came from the other samples only.
+
+- On the clear cases 4.0 percent is wrong,
+  between 2.4 and 5.7 when the pairs are drawn again,
+  and 96.0 percent is found,
+  between 92.0 and 99.0.
+- By Sonnet's answers alone it is 8.4 percent wrong and 92.0 percent found,
+  by DeepSeek's alone 6.9 and 89.1.
+- `rerank-3` and `rerank-2.5` for the statements,
+  shared rare words,
+  shared runs of three words and the distance to other neighbours change these numbers by less than that spread.
+
+The clear cases leave out most of what is shown.
+Of the shown pairs,
+weighed by how common they are:
+
+- 23 percent are mostly the same for both judges,
+  and 16 percent for one of them.
+- 50 percent share one point only for both judges.
+- 7 percent are no repeat for one judge,
+  and 4 percent for both.
+
+Where both judges see at least one shared point,
+51 percent of the pairs are shown.
+So the limits hold only while a pair with one shared point is neither wrong when shown nor missed when not.
+The rule shows 11.3 percent of the candidates,
+about 23,000 pairs of places in the repository.
+The owner was asked on 2026-12-26 whether two places that share one point and otherwise say different things are a repeat,
+and chose "A:
+Show it,
+but don't score it".
+The option also said that the tool would then be built and that the first full run costs about 17 US dollars.
+
+What these numbers leave out:
+
+- Two places that share one point only count as neither wrong nor missed.
+- Repeats beyond the ten nearest places are not measured.
+- The first run over the repository costs about 17 US dollars at list price:
+  5.0 for the first pass,
+  4.2 for the second,
+  7.3 for the statements and 0.8 for the vectors.
+  Asking `rerank-3` for the statements as well would make it about 45,
+  for 3.0 instead of 4.0 percent wrong at 95 percent found.
+
+Nothing of this is in the tool yet;
+only the minimum of 40 words is.
+
 ### Whether another Voyage model finds more
 
 The owner asked on 2026-12-26 whether

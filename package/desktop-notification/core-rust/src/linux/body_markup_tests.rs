@@ -6,7 +6,6 @@
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use crate::linux::dbus_step_bound::METHOD_TIMEOUT;
 use crate::linux::poster::Poster;
 use crate::linux::progress::ProgressNotification;
 use crate::linux::recording_server::{
@@ -29,6 +28,7 @@ use crate::what_every_system_shares::progress_view::{
     ProgressLook,
     ProgressView,
 };
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// A server that reads markup in the body and draws buttons,
 /// as Plasma lists it.
@@ -118,7 +118,7 @@ fn a_server_that_reads_markup_gets_the_body_encoded_and_the_title_as_it_is() {
     let bus = PrivateBus::start();
     let (_service, calls, _questions) =
         bus.serve_counting_questions(Behavior::default(), Some(READS_MARKUP));
-    poster(&bus, METHOD_TIMEOUT)
+    poster(&bus, A_HANG)
         .post(&notice(GIVEN, Vec::new()), None)
         .expect("posted");
     assert_eq!(bodies(&calls), vec![ENCODED]);
@@ -130,7 +130,7 @@ fn a_server_that_does_not_read_markup_gets_the_body_as_it_is() {
     let bus = PrivateBus::start();
     let (_service, calls, _questions) =
         bus.serve_counting_questions(Behavior::default(), Some(SHOWS_TEXT));
-    poster(&bus, METHOD_TIMEOUT)
+    poster(&bus, A_HANG)
         .post(&notice(GIVEN, Vec::new()), None)
         .expect("posted");
     assert_eq!(bodies(&calls), vec![GIVEN]);
@@ -145,7 +145,7 @@ fn characters_that_markup_cannot_hold_are_left_out() {
     let (_service, calls, _questions) =
         bus.serve_counting_questions(Behavior::default(), Some(READS_MARKUP));
     let body = "\u{1b}[31mred\u{1b}[0m bell\u{7} form\u{c} \u{fffe}\u{ffff}end\ttab\r\nnext é🎵";
-    poster(&bus, METHOD_TIMEOUT)
+    poster(&bus, A_HANG)
         .post(&notice(body, Vec::new()), None)
         .expect("posted");
     assert_eq!(
@@ -160,7 +160,7 @@ fn a_body_without_markup_characters_asks_the_server_nothing() {
     let bus = PrivateBus::start();
     let (_service, calls, questions) =
         bus.serve_counting_questions(Behavior::default(), Some(READS_MARKUP));
-    poster(&bus, METHOD_TIMEOUT)
+    poster(&bus, A_HANG)
         .post(
             &notice("A text.\nIts second line, \"quoted\".", Vec::new()),
             None,
@@ -185,7 +185,7 @@ fn the_server_is_asked_once_for_each_connection() {
     };
     let (_service, calls, questions) =
         bus.serve_counting_questions(refuses_the_first, Some(READS_MARKUP));
-    let mut line = poster(&bus, METHOD_TIMEOUT);
+    let mut line = poster(&bus, A_HANG);
     let button = Button {
         key: "open".to_string(),
         label: "Open".to_string(),
@@ -217,7 +217,7 @@ fn the_server_is_asked_once_for_each_connection() {
 fn a_server_that_does_not_answer_the_question_still_gets_the_text() {
     let bus = PrivateBus::start();
     let (_service, calls, questions) = bus.serve_counting_questions(Behavior::default(), None);
-    let mut line = poster(&bus, Duration::from_secs(1));
+    let mut line = poster(&bus, A_HANG);
     line.post(&notice("<file>", Vec::new()), None)
         .expect("posted");
     line.post(&notice("a & b", Vec::new()), None)
@@ -234,7 +234,7 @@ fn a_progress_notification_and_its_failure_are_encoded_for_a_server_that_reads_m
     let bus = PrivateBus::start();
     let (_service, calls, questions) =
         bus.serve_counting_questions(Behavior::default(), Some(READS_MARKUP));
-    let client = bus.connect(METHOD_TIMEOUT).expect("the client connects");
+    let client = bus.connect(A_HANG).expect("the client connects");
     let look = ProgressLook {
         identity: identity(),
         title: TITLE.to_string(),

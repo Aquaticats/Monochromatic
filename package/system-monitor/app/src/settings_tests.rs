@@ -43,16 +43,16 @@ used_space = "amount"
 
 [[graph]]
 lines = ["memory/programs", "memory/zfs-cache"]
-width_percent = 40
-height_percent = 20
+width_twelfths = 4
+height_twelfths = 2
 stacked = true
 hidden = true
 span_seconds = 3600
 
 [[graph]]
 lines = ["load/one"]
-width_percent = 100
-height_percent = 10
+width_twelfths = 10
+height_twelfths = 1
 "#;
     assert_eq!(
         read_settings(text),
@@ -91,12 +91,14 @@ height_percent = 10
 }
 
 #[test]
-fn a_size_between_two_steps_goes_to_the_nearer_one() {
-    for (percent, tenths) in [(1, 1), (14, 1), (15, 2), (24, 2), (25, 3), (100, 10)] {
-        let text: String =
-            format!("[[graph]]\nlines = [\"a\"]\nwidth_percent = {percent}\nheight_percent = 10\n");
+fn every_step_of_the_page_is_a_size() {
+    for size in 1..=WHOLE_PAGE {
+        let text: String = format!(
+            "[[graph]]\nlines = [\"a\"]\nwidth_twelfths = {size}\nheight_twelfths = {size}\n"
+        );
         let settings: Settings = read_settings(&text).expect("the text is right");
-        assert_eq!(settings.graphs[0].width, tenths, "{percent}");
+        assert_eq!(settings.graphs[0].width, size);
+        assert_eq!(settings.graphs[0].height, size);
     }
 }
 
@@ -112,14 +114,14 @@ fn a_mistake_is_named_with_its_line() {
         ("span_seconds = \"5m\"", 1, "expected a whole number"),
         ("used_space = \"bytes\"", 1, "unknown value `bytes`"),
         (
-            "[[graph]]\nlines = [\"a\"]\nwidth_percent = 200\nheight_percent = 10",
+            "[[graph]]\nlines = [\"a\"]\nwidth_twelfths = 13\nheight_twelfths = 1",
             3,
-            "between 10 and 100 percent",
+            "between 1 and 12 twelfths",
         ),
         (
-            "[[graph]]\nlines = [\"a\"]\nheight_percent = 10",
+            "[[graph]]\nlines = [\"a\"]\nheight_twelfths = 1",
             1,
-            "missing name `width_percent`",
+            "missing name `width_twelfths`",
         ),
         ("span_seconds = 300\nused_space", 2, "expected"),
     ] {
@@ -131,7 +133,7 @@ fn a_mistake_is_named_with_its_line() {
 
 #[test]
 fn a_line_can_be_in_several_graphs_but_once_in_each() {
-    let graph: &str = "[[graph]]\nlines = [\"a\"]\nwidth_percent = 10\nheight_percent = 10\n";
+    let graph: &str = "[[graph]]\nlines = [\"a\"]\nwidth_twelfths = 1\nheight_twelfths = 1\n";
     let copies: Settings = read_settings(&graph.repeat(2)).expect("a graph can have a copy");
     assert_eq!(copies.graphs.len(), 2);
     assert_eq!(copies.graphs[0].lines, copies.graphs[1].lines);
@@ -147,8 +149,8 @@ fn a_line_can_be_in_several_graphs_but_once_in_each() {
 
 #[test]
 fn a_graph_has_lines_or_merged_graphs() {
-    let size: &str = "width_percent = 10\nheight_percent = 10\n";
-    let part: &str = "[[graph.merged]]\nlines = [\"b\"]\nwidth_percent = 10\nheight_percent = 10\n";
+    let size: &str = "width_twelfths = 1\nheight_twelfths = 1\n";
+    let part: &str = "[[graph.merged]]\nlines = [\"b\"]\nwidth_twelfths = 1\nheight_twelfths = 1\n";
     assert_eq!(
         mistake_in(&format!("[[graph]]\n{size}lines = [\"a\"]\n{part}")),
         "A [[graph]] has either lines or merged graphs."

@@ -33,6 +33,10 @@ uniffi = ["dep:uniffi"]
 [package.metadata.rust-catalog.catalogs]
 uniffi = "pinned"
 
+[dev-dependencies]
+# The hang limit and waits every test uses (package/waiting-in-tests/core-rust).
+monochromatic-waiting-in-tests = { path = "../../waiting-in-tests/core-rust", version = "=0.1.0-alpha.1" }
+
 [dependencies]
 # Atomic snapshot pointer that publishes a new part list without a concurrency lock (src/search_index_parts.rs).
 arc-swap = { workspace = true }

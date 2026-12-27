@@ -68,6 +68,8 @@ use super::parts::*;
 /// import * as cacheBudget from "./cache_budget.ts";
 /// ```
 use crate::cache_budget;
+/// Import the one hang limit every test waits under.
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// Import the standard memory-size query for the entry layout test.
 /// What:
@@ -365,7 +367,7 @@ fn reads_return_while_the_writer_is_midway_through_a_long_fill() {
     // await withTimeout(atMiddleRx.receive(), 30_000);
     // ```
     at_middle_rx
-        .recv_timeout(Duration::from_secs(30))
+        .recv_timeout(A_HANG)
         .expect("writer reaches the middle of the fill");
     // What:     Create a channel the reader thread uses to send back its two read answers.
     // Why:      Receiving with a timeout proves the read finished while the writer is paused.
@@ -418,7 +420,7 @@ fn reads_return_while_the_writer_is_midway_through_a_long_fill() {
     // const [first, last] = await withTimeout(readDoneRx.receive(), 10_000);
     // ```
     let (first, last): (Option<f32>, Option<f32>) = read_done_rx
-        .recv_timeout(Duration::from_secs(10))
+        .recv_timeout(A_HANG)
         .expect("mid-fill read returns while the writer waits midway");
     // What:     Assert the first slice's key is known and the second slice's key is not yet known.
     // Why:      These two answers prove the reader saw the published midpoint snapshot.

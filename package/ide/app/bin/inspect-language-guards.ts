@@ -27,6 +27,13 @@ import {
 } from 'node:path';
 import { containerBounds } from './container-bounds.ts';
 import {
+  guardPodmanArguments,
+  guardRenderModeLine,
+  guardRenderModeOf,
+  hostHasGraphicsCard,
+  resolveGuardCache
+} from './guard-inspection-container.ts';
+import {
   cases,
   type Guard
 } from './inspect-language-guards.cases.data.ts';
@@ -60,18 +67,24 @@ const privateRoot = join(
 if (((await stat(privateRoot))
   .mode
   & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
-if (((process.env
-  .usage_cache
-  === undefined) || (process.env
-    .usage_cache
-    === ''))) throw new Error('Provide the disposable Cargo target-cache directory');
 /**
- The cache value.
+ The cache value, defaulting to a folder under the package's target folder.
  */
-const cache = (await realpath(process.env
-  .usage_cache));
-if ((!cache.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cache))
-  .isDirectory())) throw new Error(`Target cache must be a disposable directory below ${  privateRoot}`);
+const cache = (await resolveGuardCache({
+  value: process.env
+    .usage_cache
+    ?? '',
+  privateRoot,
+  packageFolder: process.cwd()
+}));
+/**
+ The render mode this script has no window test for.
+ */
+const renderMode = guardRenderModeOf({
+  hasGraphicsCard: await hostHasGraphicsCard(),
+  needsGraphics: false
+});
+console.log(guardRenderModeLine(renderMode));
 /**
  A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
  */
@@ -251,27 +264,15 @@ async function run({
    */
   const result = (await spawnProcess({
     program: 'podman',
-    args: [
-      'run',
-      '--rm',
-      '--network=none',
-      ...containerLimits.limitArguments,
-      '--security-opt',
-      'label=disable',
-      '--volume',
-      `${source  }:/work`,
-      '--volume',
-      `${cache  }:/work/target`,
-      '--volume',
-      `${cargoHome  }:/cargo`,
-      '--workdir',
-      '/work',
-      ...containerLimits.environmentArguments,
-      '--env',
-      'HELIX_RUNTIME=/work/target/debug/runtime',
-      'localhost/monochromatic/ide',
-      ...command,
-    ],
+    args: guardPodmanArguments({
+      source,
+      cache,
+      cargoHome,
+      packageFolder: origin,
+      containerLimits,
+      renderMode,
+      command,
+    }),
     options: {
       encoding: 'utf8',
       maxBuffer: VALUE_64 * BYTES_PER_KIBIBYTE

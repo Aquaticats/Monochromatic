@@ -1994,7 +1994,7 @@ adhoc_tool(
     args=[
         "--input-type=module-typescript",
         "-e",
-        "\nconst { mkdtempSync, writeFileSync } = await import('node:fs')\nconst { homedir } = await import('node:os')\nconst { join } = await import('node:path')\nconst { spawnSync } = await import('node:child_process')\nconst directory = mkdtempSync(join(homedir(), 'temp', 'agent', 'ide-layout-constraints-'))\nconst cases = [\n  { name: 'fixed-plus-min', body: 'HorizontalLayout { Rectangle { width: 256px; min-width: 256px; } }', diagnostic: \"Cannot specify both 'width' and 'min-width'\" },\n  { name: 'touch-fixed-plus-min', body: 'TouchArea { width: 48px; min-width: 48px; }', diagnostic: \"Cannot specify both 'width' and 'min-width'\" },\n  { name: 'equal-min-max', body: 'HorizontalLayout { Rectangle { min-width: 256px; max-width: 256px; } }' },\n  { name: 'bounded-row-touch', body: 'HorizontalLayout { Rectangle { min-width: 48px; min-height: 48px; TouchArea { width: parent.width; height: parent.height; } } }' },\n]\nconst results = []\nfor (const item of cases) {\n  const file = join(directory, item.name + '.slint')\n  writeFileSync(file, 'export component Case inherits Window { ' + item.body + ' }')\n  const result = spawnSync('slint-viewer', ['--check', file], { encoding: 'utf8' })\n  if (result.error) throw result.error\n  const stderr = result.stderr ?? ''\n  const matches = item.diagnostic ? result.status !== 0 && stderr.includes(item.diagnostic) : result.status === 0\n  if (!matches) throw new Error('Unexpected Slint result for ' + item.name + ': ' + stderr)\n  results.push({ name: item.name, exit: result.status, stderr })\n}\nwriteFileSync(join(directory, 'results.json'), JSON.stringify(results, null, 2))\nconsole.log(JSON.stringify({ directory, results }, null, 2))",
+        "\nconst { chmodSync, mkdirSync, mkdtempSync, writeFileSync } = await import('node:fs')\nconst { homedir } = await import('node:os')\nconst { join } = await import('node:path')\nconst { spawnSync } = await import('node:child_process')\nconst scratchRoot = join(homedir(), 'temp', 'agent')\nmkdirSync(scratchRoot, { recursive: true, mode: 0o700 })\nchmodSync(scratchRoot, 0o700)\nconst directory = mkdtempSync(join(homedir(), 'temp', 'agent', 'ide-layout-constraints-'))\nconst cases = [\n  { name: 'fixed-plus-min', body: 'HorizontalLayout { Rectangle { width: 256px; min-width: 256px; } }', diagnostic: \"Cannot specify both 'width' and 'min-width'\" },\n  { name: 'touch-fixed-plus-min', body: 'TouchArea { width: 48px; min-width: 48px; }', diagnostic: \"Cannot specify both 'width' and 'min-width'\" },\n  { name: 'equal-min-max', body: 'HorizontalLayout { Rectangle { min-width: 256px; max-width: 256px; } }' },\n  { name: 'bounded-row-touch', body: 'HorizontalLayout { Rectangle { min-width: 48px; min-height: 48px; TouchArea { width: parent.width; height: parent.height; } } }' },\n]\nconst results = []\nfor (const item of cases) {\n  const file = join(directory, item.name + '.slint')\n  writeFileSync(file, 'export component Case inherits Window { ' + item.body + ' }')\n  const result = spawnSync('slint-viewer', ['--check', file], { encoding: 'utf8' })\n  if (result.error) throw result.error\n  const stderr = result.stderr ?? ''\n  const matches = item.diagnostic ? result.status !== 0 && stderr.includes(item.diagnostic) : result.status === 0\n  if (!matches) throw new Error('Unexpected Slint result for ' + item.name + ': ' + stderr)\n  results.push({ name: item.name, exit: result.status, stderr })\n}\nwriteFileSync(join(directory, 'results.json'), JSON.stringify(results, null, 2))\nconsole.log(JSON.stringify({ directory, results }, null, 2))",
     ],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
@@ -2367,7 +2367,7 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="inspect.search-guards",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlfSx7Im5hbWUiOiJjYXJnbyIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfSx7Im5hbWUiOiJvbmx5IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgImJpbi9pbnNwZWN0LXNlYXJjaC1ndWFyZHMudHMiXQ== \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LXNlYXJjaC1ndWFyZHMudHMiXQ== \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
@@ -2376,7 +2376,7 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="inspect.find-guards",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlfSx7Im5hbWUiOiJjYXJnbyIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfSx7Im5hbWUiOiJvbmx5IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgImJpbi9pbnNwZWN0LWZpbmQtZ3VhcmRzLnRzIl0= \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LWZpbmQtZ3VhcmRzLnRzIl0= \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
@@ -2385,7 +2385,7 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="inspect.source-guards",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlfSx7Im5hbWUiOiJjYXJnbyIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfSx7Im5hbWUiOiJvbmx5IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgImJpbi9pbnNwZWN0LXNvdXJjZS1ndWFyZHMudHMiXQ== \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LXNvdXJjZS1ndWFyZHMudHMiXQ== \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
@@ -2394,7 +2394,7 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="inspect.sidebar-guards",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlfSx7Im5hbWUiOiJjYXJnbyIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfSx7Im5hbWUiOiJvbmx5IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgImJpbi9pbnNwZWN0LXNpZGViYXItZ3VhcmRzLnRzIl0= \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LXNpZGViYXItZ3VhcmRzLnRzIl0= \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
@@ -2403,7 +2403,7 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="inspect.theme-guards",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlfSx7Im5hbWUiOiJjYXJnbyIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfSx7Im5hbWUiOiJvbmx5IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgImJpbi9pbnNwZWN0LXRoZW1lLWd1YXJkcy50cyJd \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LXRoZW1lLWd1YXJkcy50cyJd \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
@@ -2412,7 +2412,7 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="inspect.annotation-guards",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlfSx7Im5hbWUiOiJjYXJnbyIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfSx7Im5hbWUiOiJvbmx5IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgImJpbi9pbnNwZWN0LWFubm90YXRpb24tZ3VhcmRzLnRzIl0= \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LWFubm90YXRpb24tZ3VhcmRzLnRzIl0= \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
@@ -2421,7 +2421,7 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="inspect.ignored-guards",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlfSx7Im5hbWUiOiJjYXJnbyIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfSx7Im5hbWUiOiJvbmx5IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgImJpbi9pbnNwZWN0LWlnbm9yZWQtZ3VhcmRzLnRzIl0= \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LWlnbm9yZWQtZ3VhcmRzLnRzIl0= \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
@@ -2430,7 +2430,7 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="inspect.watch-guards",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlfSx7Im5hbWUiOiJjYXJnbyIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfSx7Im5hbWUiOiJvbmx5IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgImJpbi9pbnNwZWN0LXdhdGNoLWd1YXJkcy50cyJd \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LXdhdGNoLWd1YXJkcy50cyJd \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
@@ -2539,7 +2539,7 @@ adhoc_tool(
     args=[
         "--input-type=module-typescript",
         "-e",
-        "\nconst { mkdtempSync, writeFileSync } = await import('node:fs')\nconst { homedir } = await import('node:os')\nconst { join } = await import('node:path')\nconst { spawnSync } = await import('node:child_process')\nconst directory = mkdtempSync(join(homedir(), 'temp', 'agent', 'ide-search-accessibility-'))\nconst version = spawnSync('slint-viewer', ['--version'], { encoding: 'utf8' })\nif (version.error || version.status !== 0) throw version.error ?? new Error(version.stderr)\nconst results = []\nfor (const role of ['search', 'region', 'dialog']) {\n  const path = join(directory, role + '.slint')\n  writeFileSync(path, 'export component Case inherits Window { Rectangle { accessible-role: ' + role + '; } }')\n  const result = spawnSync('slint-viewer', ['--check', path], { encoding: 'utf8' })\n  if (result.error) throw result.error\n  const expected = role === 'dialog' ? result.status !== 0 && result.stderr.includes(\"Unknown unqualified identifier 'dialog'\") : result.status === 0\n  if (!expected) throw new Error('Unexpected accessible role result: ' + role + ': ' + result.stderr)\n  results.push({ role, status: result.status, stderr: result.stderr })\n}\nconst record = { directory, version: version.stdout.trim(), results }\nwriteFileSync(join(directory, 'results.json'), JSON.stringify(record, null, 2))\nconsole.log(JSON.stringify(record, null, 2))",
+        "\nconst { chmodSync, mkdirSync, mkdtempSync, writeFileSync } = await import('node:fs')\nconst { homedir } = await import('node:os')\nconst { join } = await import('node:path')\nconst { spawnSync } = await import('node:child_process')\nconst scratchRoot = join(homedir(), 'temp', 'agent')\nmkdirSync(scratchRoot, { recursive: true, mode: 0o700 })\nchmodSync(scratchRoot, 0o700)\nconst directory = mkdtempSync(join(homedir(), 'temp', 'agent', 'ide-search-accessibility-'))\nconst version = spawnSync('slint-viewer', ['--version'], { encoding: 'utf8' })\nif (version.error || version.status !== 0) throw version.error ?? new Error(version.stderr)\nconst results = []\nfor (const role of ['search', 'region', 'dialog']) {\n  const path = join(directory, role + '.slint')\n  writeFileSync(path, 'export component Case inherits Window { Rectangle { accessible-role: ' + role + '; } }')\n  const result = spawnSync('slint-viewer', ['--check', path], { encoding: 'utf8' })\n  if (result.error) throw result.error\n  const expected = role === 'dialog' ? result.status !== 0 && result.stderr.includes(\"Unknown unqualified identifier 'dialog'\") : result.status === 0\n  if (!expected) throw new Error('Unexpected accessible role result: ' + role + ': ' + result.stderr)\n  results.push({ role, status: result.status, stderr: result.stderr })\n}\nconst record = { directory, version: version.stdout.trim(), results }\nwriteFileSync(join(directory, 'results.json'), JSON.stringify(record, null, 2))\nconsole.log(JSON.stringify(record, null, 2))",
     ],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
@@ -4116,7 +4116,7 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="inspect.language-guards",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlfSx7Im5hbWUiOiJjYXJnbyIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfSx7Im5hbWUiOiJvbmx5IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgImJpbi9pbnNwZWN0LWxhbmd1YWdlLWd1YXJkcy50cyJd \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LWxhbmd1YWdlLWd1YXJkcy50cyJd \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
@@ -4125,7 +4125,7 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="inspect.language-lifecycle-guards",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlfSx7Im5hbWUiOiJjYXJnbyIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfSx7Im5hbWUiOiJvbmx5IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgImJpbi9pbnNwZWN0LWxhbmd1YWdlLWxpZmVjeWNsZS1ndWFyZHMudHMiXQ== \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LWxhbmd1YWdlLWxpZmVjeWNsZS1ndWFyZHMudHMiXQ== \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
@@ -4152,7 +4152,7 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="inspect.language-navigation-guards",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlfSx7Im5hbWUiOiJjYXJnbyIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfSx7Im5hbWUiOiJvbmx5IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgImJpbi9pbnNwZWN0LWxhbmd1YWdlLW5hdmlnYXRpb24tZ3VhcmRzLnRzIl0= \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2FjaGUiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoiY2FyZ28iLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjpmYWxzZX0seyJuYW1lIjoib25seSIsInZhcmlhZGljIjpmYWxzZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgImJpbi9pbnNwZWN0LWxhbmd1YWdlLW5hdmlnYXRpb24tZ3VhcmRzLnRzIl0= \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )

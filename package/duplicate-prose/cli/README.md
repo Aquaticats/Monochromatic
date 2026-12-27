@@ -91,7 +91,7 @@ In the last two recordings `duplicate-prose score` ran before the first prompt.
   with glibc 2.39 or newer.
 
 **Your prose leaves the computer.**
-Every paragraph of at least twelve words is sent to Voyage,
+Every paragraph of at least 40 words is sent to Voyage,
 with `<address>` in place of each mail address.
 Nothing else is taken out,
 so leave out files with secrets through `excludedPatterns`.
@@ -152,7 +152,7 @@ How the models and cut-offs were chosen is in
 
 ## Its commands
 
-- `duplicate-prose passages` prints every paragraph of at least twelve words as one JSON line.
+- `duplicate-prose passages` prints every paragraph of at least 40 words as one JSON line.
 - `duplicate-prose embed` stores a Voyage vector for each paragraph in one SQLite file.
 - `duplicate-prose score` does that too,
   then scores the five nearest neighbours of each paragraph with `rerank-3-lite`,
@@ -193,7 +193,8 @@ Headings,
 fenced and indented code,
 HTML comments,
 front matter and link definitions are not passages.
-Passages under twelve words are dropped;
+Passages under 40 words are dropped,
+because short ones are mostly labels and standard answers;
 the count is the named setting `MINIMUM_PASSAGE_WORDS` in `src/passages.rs`.
 
 Only Git-tracked `.md` and `.mdx` files are read,
