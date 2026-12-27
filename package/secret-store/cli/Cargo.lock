@@ -1407,6 +1407,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-pattern-for-the-whole-text"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "psl",
+ "regex",
+ "regex-syntax",
+]
+
+[[package]]
 name = "monochromatic-secret-store"
 version = "0.1.0-alpha.1"
 dependencies = [
@@ -1424,12 +1433,11 @@ dependencies = [
  "listenfd",
  "monochromatic-disposable-test-folders",
  "monochromatic-jsonc-edit",
+ "monochromatic-pattern-for-the-whole-text",
  "percent-encoding",
- "psl",
  "quinn",
  "rcgen",
  "regex",
- "regex-syntax",
  "rustix",
  "rustls",
  "rustls-native-certs",
