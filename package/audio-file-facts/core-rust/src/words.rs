@@ -166,15 +166,13 @@ pub(crate) fn raw_value_text(value: &RawValue) -> String {
         RawValue::UnsignedInt(number) => number.to_string(),
         RawValue::String(text) => clean_text(text),
         RawValue::StringList(list) => {
-            let parts: Vec<String> = list
-                .iter()
-                .map(|item| {
-                    return clean_text(item);
-                })
-                .filter(|item| {
-                    return !item.is_empty();
-                })
-                .collect();
+            let mut parts: Vec<String> = Vec::new();
+            for item in list.iter() {
+                let text = clean_text(item);
+                if !text.is_empty() {
+                    parts.push(text);
+                }
+            }
             parts.join("; ")
         }
         _ => clean_text(&value.to_string()),
@@ -195,9 +193,10 @@ pub(crate) fn format_display_name(
     codec_name: Option<&str>,
 ) -> String {
     let container = container_name(container_short);
-    let codec = codec_name.filter(|name| {
-        return !name.is_empty();
-    });
+    let codec = match codec_name {
+        Some(name) if !name.is_empty() => Some(name),
+        _ => None,
+    };
     return match codec {
         Some(name) if name.eq_ignore_ascii_case(&container) => container,
         Some(_)

@@ -5,6 +5,7 @@ use crate::standard_tag_entry::{
     StandardEntry,
     plain,
 };
+/// Import the standard tag type from symphonia.
 use symphonia::core::meta::StandardTag;
 /// Standard tags whose home is the links part;
 /// others return `None`.

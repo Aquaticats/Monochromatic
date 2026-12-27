@@ -37,13 +37,10 @@ pub(crate) fn collect_pictures(
             .map(visual_usage_name)
             .unwrap_or("Picture")
             .to_string();
-        let format = visual
-            .media_type
-            .as_deref()
-            .map(media_type_name)
-            .unwrap_or_else(|| {
-                return "Unknown format".to_string();
-            });
+        let format = match visual.media_type.as_deref() {
+            Some(media_type) => media_type_name(media_type),
+            None => "Unknown format".to_string(),
+        };
         let (width, height) = match visual.dimensions {
             Some(size) => (Some(size.width), Some(size.height)),
             None => (None, None),

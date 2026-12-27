@@ -7,6 +7,7 @@ use crate::standard_tag_entry::{
     entry,
     plain,
 };
+/// Import the standard tag type from symphonia.
 use symphonia::core::meta::StandardTag;
 /// Standard tags whose home is the recording part;
 /// others return `None`.
@@ -35,42 +36,54 @@ pub(crate) fn standard_tag_in_recording(standard: &StandardTag) -> Option<Standa
             "Date",
             v.to_string(),
             false,
-            Part::Date(3),
+            Part::Date {
+                rank: 3,
+            },
         )),
         StandardTag::RecordingTime(v) => Some(entry(
             Section::Recording,
             "Date",
             v.to_string(),
             false,
-            Part::Date(4),
+            Part::Date {
+                rank: 4,
+            },
         )),
         StandardTag::RecordingYear(v) => Some(entry(
             Section::Recording,
             "Date",
             v.to_string(),
             false,
-            Part::Date(1),
+            Part::Date {
+                rank: 1,
+            },
         )),
         StandardTag::ReleaseDate(v) => Some(entry(
             Section::Recording,
             "Date",
             v.to_string(),
             false,
-            Part::Date(5),
+            Part::Date {
+                rank: 5,
+            },
         )),
         StandardTag::ReleaseTime(v) => Some(entry(
             Section::Recording,
             "Date",
             v.to_string(),
             false,
-            Part::Date(6),
+            Part::Date {
+                rank: 6,
+            },
         )),
         StandardTag::ReleaseYear(v) => Some(entry(
             Section::Recording,
             "Date",
             v.to_string(),
             false,
-            Part::Date(2),
+            Part::Date {
+                rank: 2,
+            },
         )),
         StandardTag::TrackNumber(v) => Some(entry(
             Section::Recording,
