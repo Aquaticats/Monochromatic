@@ -119,6 +119,18 @@ pub(super) fn format_of(
     };
 }
 
+/// [`format_of`] for a reader that is moved.
+pub(super) fn format_mut_of(
+    format: &mut Option<Box<dyn FormatReader>>
+) -> Result<&mut dyn FormatReader, PlayerError> {
+    return match format.as_deref_mut() {
+        Some(reader) => Ok(reader),
+        None => Err(PlayerError::Unsupported(
+            "seek: the file is not open".to_string(),
+        )),
+    };
+}
+
 /// What:
 ///     `place_of` turns seconds from the first sound into the frame number of that place,
 ///     with the sample rate.

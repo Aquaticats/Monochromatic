@@ -71,8 +71,11 @@ use crate::decode::{
     AudioSpec,
     Source,
     container_duration_secs,
+    format_mut_of,
+    format_of,
     frames_from_ticks,
     place_of,
+    reopen_after_the_end,
     seek_format,
 };
 
@@ -187,7 +190,7 @@ pub struct OpusSource {
     /// ```ts
     /// format: FormatReader;
     /// ```
-    format: Box<dyn FormatReader>,
+    format: Option<Box<dyn FormatReader>>,
     /// What:
     ///      `decoder: opus::Decoder`.
     ///  The libopus decoder VALUE (owned by this struct,
@@ -294,6 +297,8 @@ pub struct OpusSource {
     /// pending?: number[];
     /// ```
     pending: Option<Vec<f32>>,
+    /// Whether the reader has answered that there are no more packets.
+    ended: bool,
     /// What:
     ///     `last: LastSound` is the sound handed out last.
     /// Why:
@@ -347,7 +352,12 @@ impl OpusSource {
             // ```ts
             // const p = format.nextPacket(); // null at EOF
             // ```
-            let packet = match self.format.next_packet() {
+            let Some(format) = self.format.as_mut() else {
+                return Err(PlayerError::Unsupported(
+                    "opus: the file is not open".to_string(),
+                ));
+            };
+            let packet = match format.next_packet() {
                 // What:     `Ok(Some(p)) => p`. A packet was produced; unwrap it.
                 // Why:      We have something to decode.
                 //
@@ -364,7 +374,10 @@ impl OpusSource {
                 // ```ts
                 // return [];
                 // ```
-                Ok(None) => return Ok(Vec::new()),
+                Ok(None) => {
+                    self.ended = true;
+                    return Ok(Vec::new());
+                }
                 // What:     `Err(Error::ResetRequired) => return Ok(Vec::new())`. Treat
                 //           reset-required as end-of-track.
                 // Why:      Simple player: end instead of resetting.
@@ -696,7 +709,7 @@ impl OpusSource {
         // ```
         let time_base = track.time_base;
         let mut source = OpusSource {
-            format,
+            format: Some(format),
             decoder,
             track_id,
             channels,
@@ -705,6 +718,7 @@ impl OpusSource {
             pre_skip,
             time_base,
             origin: None,
+            ended: false,
             place: None,
             pending: None,
             last: LastSound::default(),
@@ -832,7 +846,11 @@ impl Source for OpusSource {
         // const tail = this.last.from(place, rate);
         // if (tail) { this.place = tail.length ? undefined : place; this.pending = tail.length ? tail : undefined; return; }
         // ```
-        let (place, rate) = place_of(self.format.as_ref(), self.track_id, secs, self.origin)?;
+        if self.ended {
+            reopen_after_the_end(&mut self.format)?;
+            self.ended = false;
+        }
+        let (place, rate) = place_of(format_of(&self.format)?, self.track_id, secs, self.origin)?;
         if let Some(tail) = self.last.from(place, rate) {
             self.place = tail.is_empty().then_some(place);
             self.pending = (!tail.is_empty()).then_some(tail);
@@ -847,7 +865,7 @@ impl Source for OpusSource {
         // ```ts
         // seekFormat(this.format, this.trackId, place);
         // ```
-        seek_format(self.format.as_mut(), self.track_id, place)?;
+        seek_format(format_mut_of(&mut self.format)?, self.track_id, place)?;
         self.place = Some(place);
         // The chunk decoded by `new` belongs to the start of the track.
         self.pending = None;

@@ -276,23 +276,12 @@ mod seeking;
 /// export { placeOf, seekFormat } from "./decode_seek";
 /// ```
 pub(crate) use seeking::{
+    format_mut_of,
+    format_of,
     frames_from_ticks,
     place_of,
-    seek_format,
-};
-
-/// What:
-///     Import the two functions only this module uses.
-/// Why:
-///     The `seek` method of `SymphoniaSource` needs them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { formatOf, reopenAfterTheEnd } from "./decode_seek";
-/// ```
-use seeking::{
-    format_of,
     reopen_after_the_end,
+    seek_format,
 };
 
 /// What:

@@ -16,8 +16,6 @@ const TRACKS: &[(&str, f32)] = &[
     ("seek.alac.m4a", 0.0),
     ("seek.mp3", 0.001),
     ("seek.aac.m4a", 0.001),
-    ("seek.mka", 0.002),
-    ("seek.webm", 0.1),
     ("seek.ogg", 0.001),
     ("seek.opus", 0.1),
     ("offset.opus", 0.1),
@@ -250,4 +248,46 @@ fn silence_and_a_partly_damaged_file_play() {
     bytes[middle..middle + 600].fill(0xFF);
     let mut damaged = opened("partly-damaged.mp3", &bytes).expect("a partly damaged track opens");
     assert!(rest(damaged.as_mut()).len() > 10_000);
+}
+
+/// A Matroska track that reached its end seeks to its start again.
+#[test]
+fn matroska_tracks_seek_again_after_their_end() {
+    for name in ["seek.mka", "seek.webm"] {
+        let mut source = track(name);
+        let _ = rest(source.as_mut());
+        source
+            .seek(0.0)
+            .expect("a Matroska track seeks back after its end");
+        assert!(
+            !source.next_chunk().expect("the track decodes").is_empty(),
+            "{name} plays again from its start"
+        );
+    }
+}
+
+/// A Matroska AAC seek that passes a later cue lands on the tone at the place.
+#[test]
+fn a_matroska_aac_seek_after_a_later_cue_lands_at_the_place() {
+    let mut source = track("cues-aac.mka");
+    let rate = f64::from(source.spec().rate);
+    source.seek(3.004).expect("the tone file seeks");
+    let target = (0.4 * rate) as usize;
+    let mut samples: Vec<f32> = Vec::new();
+    while samples.len() < target {
+        let chunk = source.next_chunk().expect("the tone file decodes");
+        if chunk.is_empty() {
+            break;
+        }
+        samples.extend(chunk);
+    }
+    let crossings = samples
+        .windows(2)
+        .filter(|pair| return (pair[0] <= 0.0) != (pair[1] <= 0.0))
+        .count();
+    let hz = crossings as f64 * rate / samples.len() as f64 / 2.0;
+    assert!(
+        (1200.0..2400.0).contains(&hz),
+        "the seek to 3.004 s landed at {hz:.1} Hz instead of 1760 Hz"
+    );
 }
