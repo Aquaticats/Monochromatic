@@ -282,7 +282,8 @@ export function createHyperVRunCommitWindowsPort({
          long script or command stays under Windows' command line limit.
          */
         let runWords = words;
-        if ((phase !== undefined) && (words.length === 1)) {
+        const scriptText = words[0];
+        if ((phase !== undefined) && (words.length === 1) && (scriptText !== undefined)) {
           /**
            Guest file path this phase's script is pushed to and run from.
            */
@@ -303,7 +304,7 @@ export function createHyperVRunCommitWindowsPort({
            Local file holding the script.
            */
           const scriptPath = join(folder, 'script.ps1',);
-          await writeFile(scriptPath, words[0], 'utf8',);
+          await writeFile(scriptPath, scriptText, 'utf8',);
           await hyperVPushFile({
             guestPath,
             ...(host === undefined ? {} : { host, }),
