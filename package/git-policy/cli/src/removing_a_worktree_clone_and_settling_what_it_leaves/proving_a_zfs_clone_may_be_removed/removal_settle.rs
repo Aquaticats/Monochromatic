@@ -239,6 +239,17 @@ impl RegistrationSettle for TheLiveSettle {
             removed_the_underlay: false,
             lines: Vec::new(),
         };
+        // What: whether the underlay may be removed, checked before the lock, registration and pointer are touched.
+        // Why:  a refusal here after the registration went leaves a slot a repeat cannot settle, because the
+        //  registration it must open is already gone.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const underlayStands = checkTheUnderlay(request);
+        // answer.removedTheRegistration = clearTheRegistration(...);
+        // answer.removedTheUnderlay = underlayStands ? removeTheUnderlay(request) : false;
+        // ```
+        let underlay_stands: bool = check_the_underlay(request)?;
         match write_the_lost_lock(registration_path.as_path(), request.slot, &facts.nonce) {
             InstallAnswer::Wrote {
                 line,
@@ -273,17 +284,6 @@ impl RegistrationSettle for TheLiveSettle {
                 });
             }
         }
-        // What: whether the underlay may be removed, checked before the registration and pointer are taken.
-        // Why:  a refusal here after the registration went leaves a slot a repeat cannot settle, because the
-        //  registration it must open is already gone.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const underlayStands = checkTheUnderlay(request);
-        // answer.removedTheRegistration = clearTheRegistration(...);
-        // answer.removedTheUnderlay = underlayStands ? removeTheUnderlay(request) : false;
-        // ```
-        let underlay_stands: bool = check_the_underlay(request)?;
         answer.removed_the_registration =
             clear_the_registration(request, &worktrees, registration_name.as_str())?;
         answer.removed_the_underlay = if underlay_stands {
@@ -355,7 +355,7 @@ fn clear_the_registration(
 /// const underlayStands = checkTheUnderlay(request); // refuses a filled or foreign folder
 /// ```
 fn check_the_underlay(request: &SettleRequest<'_>) -> Result<bool, RemovalStop> {
-    let Some((_slot_name, _parent, _folder)) = checked_underlay(request)? else {
+    let Some((_slot_name, _parent, _folder)) = checked_underlay(request, true)? else {
         return Ok(false);
     };
     return Ok(true);
@@ -379,7 +379,8 @@ fn check_the_underlay(request: &SettleRequest<'_>) -> Result<bool, RemovalStop> 
 /// const open = checkedUnderlay(request); // null when absent, throws when foreign or filled
 /// ```
 fn checked_underlay<'slot>(
-    request: &'slot SettleRequest<'_>
+    request: &'slot SettleRequest<'_>,
+    pointer_may_stand: bool,
 ) -> Result<Option<(&'slot OsStr, std::fs::File, std::fs::File)>, RemovalStop> {
     let Some(slot_name) = request.slot_path.file_name() else {
         return Err(RemovalStop::TheSettleRefused {
@@ -418,8 +419,11 @@ fn checked_underlay<'slot>(
             ),
         });
     }
-    let entries: Vec<std::ffi::OsString> =
+    let mut entries: Vec<std::ffi::OsString> =
         a_settle_text_refusal(entry_names(&folder), "the underlay's entries")?;
+    if pointer_may_stand {
+        entries.retain(|name| return name.as_os_str() != OsStr::new(".git"));
+    }
     if !entries.is_empty() {
         return Err(RemovalStop::TheSettleRefused {
             step: String::from("the underlay's entries"),
@@ -439,7 +443,7 @@ fn checked_underlay<'slot>(
 /// one that still holds an entry,
 /// or a call the system refused.
 fn remove_the_underlay(request: &SettleRequest<'_>) -> Result<bool, RemovalStop> {
-    let Some((slot_name, parent, _folder)) = checked_underlay(request)? else {
+    let Some((slot_name, parent, _folder)) = checked_underlay(request, false)? else {
         return Ok(false);
     };
     return match remove_at(&parent, slot_name, true) {
