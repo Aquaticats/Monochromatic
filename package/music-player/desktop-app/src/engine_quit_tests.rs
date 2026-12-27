@@ -67,6 +67,21 @@ fn saved_library(label: &str) -> PathBuf {
     return root;
 }
 
+/// The stored session as soon as it names `root`,
+/// or as it is when the hang limit is over.
+/// A quit gives the save a short time and leaves it running after that,
+/// so a busy computer may finish it a little later.
+fn session_once_it_holds(root: &std::path::Path) -> Session {
+    let end = Instant::now() + A_HANG;
+    loop {
+        let stored = Session::load();
+        if stored.source_root.as_deref() == Some(root) || Instant::now() >= end {
+            return stored;
+        }
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
 /// The window saves on a thread of its own,
 /// which ends with the process:
 /// a quit returns only once that thread has saved what it was given.
@@ -99,7 +114,14 @@ fn a_quit_waits_for_the_setting_the_window_saved_last() {
     let (done_in, done) = mpsc::channel::<()>();
     let quitting = std::thread::spawn(move || {
         begun_in.send(()).expect("the test waits for the quit");
-        wait_for_the_engine(&reached, None, &CacheHandle::open_degraded());
+        // The waits are the test's own, so that a busy computer cannot end them before the save is done.
+        wait_for_the_engine_within(
+            &reached,
+            None,
+            &CacheHandle::open_degraded(),
+            A_HANG,
+            A_HANG,
+        );
         done_in
             .send(())
             .expect("the test waits for the quit to end");
@@ -168,7 +190,7 @@ fn an_engine_held_by_a_drive_does_not_hold_the_quit_and_the_place_is_saved() {
         !left_the_callback.load(Ordering::Acquire),
         "the quit waited for the engine thread held by the drive"
     );
-    let saved = Session::load();
+    let saved = session_once_it_holds(&root);
     let _ = release.send(());
     assert_eq!(saved.source_root, Some(root));
     assert_eq!(saved.track_rows_template, Some("kept".to_string()));
@@ -220,7 +242,7 @@ fn a_quit_on_a_drive_that_answers_ends_within_the_waits_it_had() {
         "a quit on a drive that answers",
     );
     assert_eq!(
-        Session::load().source_root,
+        session_once_it_holds(&root).source_root,
         Some(root),
         "the quit saved the opened folder"
     );

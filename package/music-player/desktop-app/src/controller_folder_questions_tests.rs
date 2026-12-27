@@ -749,6 +749,13 @@ fn many_unreadable_files_are_sorted_out_away_from_the_controller_and_told_once()
         0,
         "the controller went through the files again"
     );
+    // A short wait for what must not come:
+    // whatever the second report brings back is applied, and it tells nobody anything.
+    std::thread::sleep(Duration::from_millis(500));
+    let back_again = std::mem::take(&mut *reports.lock().expect("reports"));
+    for report in back_again {
+        rig.send(Command::SweepReport(report));
+    }
     assert_eq!(told(&rig), [files.len()]);
 }
 
