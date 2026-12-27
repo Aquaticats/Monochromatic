@@ -360,6 +360,46 @@ took 10.6 seconds and cost 0.017 US dollars.
 A second run took 3.7 seconds and cost nothing.
 The most memory seen was 190 MB.
 
+### How often the report is right, and how much it misses
+
+The owner asked on 2026-12-26 for at most 5 percent wrong and at most 5 percent missed,
+and said "Voyage provides enough".
+That goal is not reached.
+
+Claude Sonnet read 500 items without seeing a score:
+300 random groups of the report and 200 pairs from below its cut-off.
+Asked twice about the same 100 items,
+it gave the same yes or no each time.
+
+- In 38 of the 300 reported groups the whole paragraphs say the same,
+  and in 204 more they share one full statement and add others.
+- Of the 200 pairs from below the cut-off one says wholly the same,
+  but 66 of the 120 between 0.55 and 0.72 have a full statement in common.
+  So the report misses most of those.
+
+A paragraph is therefore too coarse,
+and single sentences were tried:
+296 pairs of sentences,
+judged by Claude Sonnet and by DeepSeek,
+each alone
+([the pairs with both answers](finding-prose-that-says-the-same-thing-twice-evidence/judged-sentence-pairs-2026-12-26.jsonl)).
+
+- The two judges agree on 239 of the 296.
+  Most of the rest is one kind:
+  the same sentence about two different things,
+  such as "No issue was filed" in the notes on two defects.
+- Six questions were put to both `rerank-2.5` and `rerank-3`,
+  with and without the surrounding paragraph,
+  beside two embeddings.
+  `rerank-3` follows such a question although Voyage documents that for `rerank-2.5` only,
+  and does best when asked whether the two are paraphrases.
+- On the 239 clear pairs that single score is 75 percent right while it finds 75 percent.
+  Held to 95 percent right it finds 34 percent;
+  held to 95 percent found it is 52 percent right.
+- All Voyage scores together,
+  weighed by a small model that was tested on pairs it had not seen,
+  are no better.
+
 ### Whether another Voyage model finds more
 
 The owner asked on 2026-12-26 whether

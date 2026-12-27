@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>File details: what the dialog could show</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --surface: #f4f5f8;
+  --card: #ffffff;
+  --text: #1b1c22;
+  --muted: #4f5360;
+  --line: #c5c8d2;
+  --accent: #3d4f86;
+  --focus: #2f4380;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --surface: #121318;
+    --card: #171920;
+    --text: #e6e7ee;
+    --muted: #b3b7c4;
+    --line: #3b3f4b;
+    --accent: #b8c4f0;
+    --focus: #d6e0ff;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+main { max-inline-size: 1120px; margin-inline: auto; padding: 1.5rem; }
+h1 { font-size: 1.7rem; line-height: 1.2; }
+h2 { font-size: 1.35rem; margin-block-start: 2.5rem; line-height: 1.3; }
+h3 { font-size: 1.08rem; margin-block-end: 0.35rem; }
+p, li { max-inline-size: 78ch; }
+.muted { color: var(--muted); }
+.note { border-inline-start: 4px solid var(--accent); padding-inline-start: 0.85rem; }
+.option { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 1rem; margin-block: 1rem; }
+.option.recommended { border: 2px solid var(--accent); }
+.badge { display: inline-block; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 0.1rem 0.55rem; font-size: 0.85rem; font-weight: 700; vertical-align: middle; margin-inline-start: 0.4rem; }
+.how { margin-block: 0.4rem 0.8rem; }
+.proscons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 0.8rem; margin-block: 0.6rem; }
+.proscons section { border: 1px solid var(--line); border-radius: 10px; padding: 0.7rem 0.9rem; background: var(--card); }
+.proscons h4 { margin: 0 0 0.3rem; font-size: 0.95rem; }
+.proscons ul { margin: 0; padding-inline-start: 1.2rem; }
+.proscons li { margin-block: 0.25rem; }
+.shots { display: grid; gap: 0.8rem; margin-block: 0.9rem; }
+.desktop-shots { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+.phone-shots { grid-template-columns: repeat(auto-fit, minmax(150px, 210px)); align-items: start; }
+figure { margin: 0; min-inline-size: 0; }
+figure img { display: block; inline-size: 100%; block-size: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+figcaption { margin-block-start: 0.35rem; font-size: 0.85rem; color: var(--muted); }
+button.zoom { display: block; inline-size: 100%; min-inline-size: 0; min-block-size: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: zoom-in; }
+button.zoom:hover { background: transparent; }
+.ranking { border-inline-start: 4px solid var(--accent); padding-inline-start: 0.85rem; }
+fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 1rem; margin-block: 1rem; min-inline-size: 0; }
+legend { font-weight: 700; padding-inline: 0.35rem; }
+label.choice { display: block; min-block-size: 48px; padding-block: 0.45rem; padding-inline: 0.35rem; cursor: pointer; }
+label.choice input { inline-size: 1.25rem; block-size: 1.25rem; vertical-align: middle; margin-inline-end: 0.4rem; }
+label.choice span { display: inline; }
+label.choice small { display: block; margin-inline-start: 1.9rem; color: var(--muted); }
+textarea { display: block; inline-size: 100%; min-block-size: 8rem; font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem; }
+button { font: inherit; min-block-size: 48px; min-inline-size: 48px; padding-inline: 1.2rem; border-radius: 999px; border: 2px solid var(--accent); background: var(--card); color: var(--text); cursor: pointer; }
+button:hover { background: var(--surface); }
+:where(button, input, textarea, a):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+#reply { display: block; inline-size: 100%; min-block-size: 9rem; margin-block-start: 0.5rem; }
+#lightbox { position: fixed; inset: 0; z-index: 10; display: block; overflow: auto; padding: 0; background: rgba(0, 0, 0, 0.84); cursor: zoom-out; text-align: center; }
+#lightbox:focus { outline: none; }
+#lightbox[hidden] { display: none; }
+#lightbox img { display: block; margin: 0 auto; max-inline-size: 100vw; max-block-size: none; inline-size: auto; block-size: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+#lightbox p { margin: 0.75rem auto; color: #f0f0f0; font-size: 0.85rem; }
+[hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>File details: what the dialog could show</h1>
+<p><strong>Answered on 2026-12-26.</strong> The owner: "Everything and the kitchen sink, just order smartly." None of these versions is built as it stands; decision D188 in <code>decisions.md</code> says what the dialog shows and in which order. The page stays as the record of what was compared.</p>
+<p><strong>What this is.</strong> The owner asked whether the app shows too little in the File details dialog. Both apps today show the file name, folder, file size, duration, sample rate, channels and true peak. This page shows six built versions of the dialog over the player window so the owner can compare them before anything is decided.</p>
+<p><strong>Invented, and nothing changes yet.</strong> Every picture is a real drawing of the dialog design in the app's own look. All names, folder paths, dates and numbers are invented. Nothing changes in either app yet.</p>
+<p><strong>How to respond.</strong> Pick one answer per question if you have one, add any notes in the free text box, and press Prepare answers. Every question can stay unanswered. Nothing is sent or saved by this page. Click a picture or focus it and press Enter to see it full size; click it or press Escape to close it.</p>
+</header>
+
+<section aria-labelledby="ranking-title">
+<h2 id="ranking-title">Recommendation and ranking</h2>
+<p class="ranking"><strong>Written by Claude.</strong> Ranking: F &gt; E &gt; D &gt; C &gt; B &gt; A. F beats E because F keeps every tag in one place and adds no extra heading, at the cost of two rows more above the sound facts. E beats D because E puts title, artist and album directly under the file name with no heading between, and keeps year and track number at the bottom so the sound facts stay higher. D beats C because D puts title, artist and album next to the file name, where someone checking what recording this is looks first, while C places all tags below nine sound rows. C beats B because C adds the recording's own names, while B still tells only what the audio file is. B beats A because B adds format, bit rate, playback level and the modified date, which A lacks.</p>
+<p>The order inside the sound rows was chosen to read from the encoding to the file to the loudness: Format, Bit rate, Sample rate, Channels, Duration, File size, True peak, Playback level, Modified. Format and bit rate name the encoding first; sample rate, channels and duration describe the stream; file size and the modified date are facts about the file; true peak and playback level sit next to each other because the second explains what the player does about the first. The playback level is the amount the player turns a track down to stay under its peak ceiling; the app never turns a track up.</p>
+</section>
+
+<section aria-labelledby="options-title">
+<h2 id="options-title">The six versions</h2>
+<p class="note" id="fit-note"><strong>Facts the choices rest on.</strong> At 200 percent dialog text on the folded screen, A, B, C, D and F fit all their rows without scrolling. E's rows are taller than the space for them, so the middle of the dialog scrolls with a scrollbar beside it. In every version the File details heading and the Close button stay in view while the rows scroll. In the tag rows only fields the file actually has are shown, and a file with no tags gets no tag rows at all. The 200 percent pictures enlarge the dialog text to test fit; the sample player behind it stays at normal size.</p>
+
+<article class="option" aria-labelledby="option-a">
+<h3 id="option-a">A. Today's dialog</h3>
+<p class="how">Shows the file name and folder, then file size, duration, sample rate, channels and true peak.</p>
+<div class="shots desktop-shots">
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/today-desktop-light.png" width="1280" height="800" alt="Today's File details dialog on an ordinary desktop window in light mode"></button><figcaption>Ordinary desktop window, light</figcaption></figure>
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/today-desktop-dark.png" width="1280" height="800" alt="Today's File details dialog on an ordinary desktop window in dark mode"></button><figcaption>Ordinary desktop window, dark</figcaption></figure>
+</div>
+<div class="shots phone-shots">
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/today-folded-light.png" width="443" height="994" alt="Today's File details dialog on the folded phone screen in light mode"></button><figcaption>Folded screen, light</figcaption></figure>
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/today-folded-dark.png" width="443" height="994" alt="Today's File details dialog on the folded phone screen in dark mode"></button><figcaption>Folded screen, dark</figcaption></figure>
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/today-text-200.png" width="443" height="994" alt="Today's File details dialog at 200 percent dialog text"></button><figcaption>200 percent text</figcaption></figure>
+</div>
+<div class="proscons">
+<section><h4>Pros</h4><ul><li>Shortest version, with the fewest rows to scan.</li><li>Familiar from today, so nothing new to learn.</li></ul></section>
+<section><h4>Cons</h4><ul><li>No format or bit depth, bit rate, playback level or modified date.</li><li>No title, artist, album, year or track number from the file itself.</li></ul></section>
+</div>
+</article>
+
+<article class="option" aria-labelledby="option-b">
+<h3 id="option-b">B. More about the sound</h3>
+<p class="how">Today's dialog plus Format, Bit rate, Playback level and Modified, in the order explained above.</p>
+<div class="shots desktop-shots">
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/sound-desktop-light.png" width="1280" height="800" alt="Option B, sound facts dialog on an ordinary desktop window in light mode"></button><figcaption>Ordinary desktop window, light</figcaption></figure>
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/sound-desktop-dark.png" width="1280" height="800" alt="Option B, sound facts dialog on an ordinary desktop window in dark mode"></button><figcaption>Ordinary desktop window, dark</figcaption></figure>
+</div>
+<div class="shots phone-shots">
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/sound-folded-light.png" width="443" height="994" alt="Option B on the folded phone screen in light mode"></button><figcaption>Folded screen, light</figcaption></figure>
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/sound-folded-dark.png" width="443" height="994" alt="Option B on the folded phone screen in dark mode"></button><figcaption>Folded screen, dark</figcaption></figure>
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/sound-text-200.png" width="443" height="994" alt="Option B at 200 percent dialog text"></button><figcaption>200 percent text</figcaption></figure>
+</div>
+<div class="proscons">
+<section><h4>Pros</h4><ul><li>All the sound facts are in one place, including format and bit depth, average bit rate and playback level.</li><li>Playback level sits right under true peak, so the consequence of the measurement is clear.</li><li>Stays compact and fits comfortably at normal text size.</li></ul></section>
+<section><h4>Cons</h4><ul><li>Still shows nothing the file says about the recording itself: no title, artist or album.</li><li>A date among sound facts at the bottom can feel out of place.</li></ul></section>
+</div>
+</article>
+
+<article class="option" aria-labelledby="option-c">
+<h3 id="option-c">C. Sound, then tags</h3>
+<p class="how">B, then below a divider a small Tags heading with only the tags the file has: Title, Artist, Album, Year and Track number.</p>
+<div class="shots desktop-shots">
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/sound-then-tags-desktop-light.png" width="1280" height="800" alt="Option C, sound facts then tags, on an ordinary desktop window in light mode"></button><figcaption>Ordinary desktop window, light</figcaption></figure>
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/sound-then-tags-desktop-dark.png" width="1280" height="800" alt="Option C, sound facts then tags, on an ordinary desktop window in dark mode"></button><figcaption>Ordinary desktop window, dark</figcaption></figure>
+</div>
+<div class="shots phone-shots">
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/sound-then-tags-folded-light.png" width="443" height="994" alt="Option C on the folded phone screen in light mode"></button><figcaption>Folded screen, light</figcaption></figure>
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/sound-then-tags-folded-dark.png" width="443" height="994" alt="Option C on the folded phone screen in dark mode"></button><figcaption>Folded screen, dark</figcaption></figure>
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/sound-then-tags-text-200.png" width="443" height="994" alt="Option C at 200 percent dialog text"></button><figcaption>200 percent text</figcaption></figure>
+</div>
+<div class="proscons">
+<section><h4>Pros</h4><ul><li>Keeps today's sound-first reading order and adds the recording's own names below it.</li><li>Missing tags leave no empty rows, so an untagged file looks like B.</li></ul></section>
+<section><h4>Cons</h4><ul><li>Title, artist and album sit below nine sound rows, far from the file name when someone only wants to know what recording this is.</li><li>At 200 percent text the tag group sits at the bottom, so someone checking a tag scans past every sound row.</li></ul></section>
+</div>
+</article>
+
+<article class="option" aria-labelledby="option-d">
+<h3 id="option-d">D. Tags first</h3>
+<p class="how">The same rows as C, with the Tags group above the sound rows: Title, Artist, Album, Year and Track number sit under the file name and folder, then a divider, then the sound facts.</p>
+<div class="shots desktop-shots">
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/tags-first-desktop-light.png" width="1280" height="800" alt="Option D, tags first, on an ordinary desktop window in light mode"></button><figcaption>Ordinary desktop window, light</figcaption></figure>
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/tags-first-desktop-dark.png" width="1280" height="800" alt="Option D, tags first, on an ordinary desktop window in dark mode"></button><figcaption>Ordinary desktop window, dark</figcaption></figure>
+</div>
+<div class="shots phone-shots">
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/tags-first-folded-light.png" width="443" height="994" alt="Option D on the folded phone screen in light mode"></button><figcaption>Folded screen, light</figcaption></figure>
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/tags-first-folded-dark.png" width="443" height="994" alt="Option D on the folded phone screen in dark mode"></button><figcaption>Folded screen, dark</figcaption></figure>
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/tags-first-text-200.png" width="443" height="994" alt="Option D at 200 percent dialog text"></button><figcaption>200 percent text</figcaption></figure>
+</div>
+<div class="proscons">
+<section><h4>Pros</h4><ul><li>Title, artist and album are next to the file name, where identity is checked first.</li><li>All five tags stay together in one group and the sound facts still follow.</li></ul></section>
+<section><h4>Cons</h4><ul><li>The Tags heading sits between the file name and its own title.</li><li>Year and Track number push the sound facts down, so they sit lower than in E or F.</li></ul></section>
+</div>
+</article>
+
+<article class="option" aria-labelledby="option-e">
+<h3 id="option-e">E. Name, main tags, sound, then extra tags</h3>
+<p class="how">File name and folder, then Title, Artist and Album directly when the file has them, with no heading. A divider follows, then the same nine sound rows as B, then a small More tags heading with Year and Track number when the file has them.</p>
+<div class="shots desktop-shots">
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/name-sound-extra-tags-desktop-light.png" width="1280" height="800" alt="Option E on an ordinary desktop window in light mode"></button><figcaption>Ordinary desktop window, light</figcaption></figure>
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/name-sound-extra-tags-desktop-dark.png" width="1280" height="800" alt="Option E on an ordinary desktop window in dark mode"></button><figcaption>Ordinary desktop window, dark</figcaption></figure>
+</div>
+<div class="shots phone-shots">
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/name-sound-extra-tags-folded-light.png" width="443" height="994" alt="Option E on the folded phone screen in light mode"></button><figcaption>Folded screen, light</figcaption></figure>
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/name-sound-extra-tags-folded-dark.png" width="443" height="994" alt="Option E on the folded phone screen in dark mode"></button><figcaption>Folded screen, dark</figcaption></figure>
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/name-sound-extra-tags-text-200.png" width="443" height="994" alt="Option E at 200 percent dialog text"></button><figcaption>200 percent text</figcaption></figure>
+</div>
+<div class="proscons">
+<section><h4>Pros</h4><ul><li>Title, artist and album follow the file name directly, with no heading in between.</li><li>Year and Track number wait at the bottom, so the sound facts stay higher than in F.</li><li>Every tag row appears only when the file has that value, so an untagged file becomes B.</li></ul></section>
+<section><h4>Cons</h4><ul><li>Tag information is in two places, so a missing year or track number is checked at the bottom.</li><li>More tags adds one small heading that F does not need.</li><li>At 200 percent text its rows are taller than the space for them, so the dialog scrolls.</li></ul></section>
+</div>
+</article>
+
+<article class="option recommended" aria-labelledby="option-f">
+<h3 id="option-f">F. Name, all tags, sound <span class="badge">Recommended, Written by Claude</span></h3>
+<p class="how">File name and folder, then Title, Artist, Album, Year and Track number directly under them with no heading, when the file has them. A divider follows, then the same nine sound rows as B.</p>
+<div class="shots desktop-shots">
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/name-tags-sound-desktop-light.png" width="1280" height="800" alt="Recommended option F on an ordinary desktop window in light mode"></button><figcaption>Ordinary desktop window, light</figcaption></figure>
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/name-tags-sound-desktop-dark.png" width="1280" height="800" alt="Recommended option F on an ordinary desktop window in dark mode"></button><figcaption>Ordinary desktop window, dark</figcaption></figure>
+</div>
+<div class="shots phone-shots">
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/name-tags-sound-folded-light.png" width="443" height="994" alt="Recommended option F on the folded phone screen in light mode"></button><figcaption>Folded screen, light</figcaption></figure>
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/name-tags-sound-folded-dark.png" width="443" height="994" alt="Recommended option F on the folded phone screen in dark mode"></button><figcaption>Folded screen, dark</figcaption></figure>
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/name-tags-sound-text-200.png" width="443" height="994" alt="Recommended option F at 200 percent dialog text"></button><figcaption>200 percent text</figcaption></figure>
+</div>
+<div class="proscons">
+<section><h4>Pros</h4><ul><li>Every tag sits in one place directly under the file name, with no heading between them and the file name.</li><li>A missing year or track number is found with the other tags, not in a second place.</li><li>Every tag row appears only when the file has that value, so an untagged file becomes B.</li></ul></section>
+<section><h4>Cons</h4><ul><li>Two rows more than E sit above the sound facts, so the sound facts appear lower at normal text size.</li><li>Year and Track number no longer sit near the bottom for someone who wants to check them after the sound facts.</li></ul></section>
+</div>
+
+<h4>Edge cases for F</h4>
+<p>The recommended version is also shown with the states most likely to break a dialog layout: a file with no tags, a very long folder path, a file whose header cannot be read, and a file that has not been measured yet. All are on the folded screen in light mode.</p>
+<div class="shots phone-shots">
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/name-tags-sound-no-tags-light.png" width="443" height="994" alt="Recommended option F for a file with no tags"></button><figcaption>No tags</figcaption></figure>
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/name-tags-sound-long-folder-light.png" width="443" height="994" alt="Recommended option F with a very long folder path wrapping across lines"></button><figcaption>Very long folder path</figcaption></figure>
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/name-tags-sound-unknown-header-light.png" width="443" height="994" alt="Recommended option F for a file whose header cannot be read, with Unknown values"></button><figcaption>Header cannot be read</figcaption></figure>
+<figure><button type="button" class="zoom"><img src="render/file-details-shows-more/name-tags-sound-not-measured-light.png" width="443" height="994" alt="Recommended option F for a file whose peak is not measured yet"></button><figcaption>Not measured yet</figcaption></figure>
+</div>
+<p class="muted">For the unreadable header, the file name, folder, file size and modified date still show, while every header or measurement field reads Unknown and no tag rows appear. For the unmeasured file, the header and tags show and only true peak and playback level read Not measured yet. The long path wraps inside the dialog rather than running off the edge.</p>
+</article>
+</section>
+
+<form id="review-form">
+<section aria-labelledby="questions-title">
+<h2 id="questions-title">Questions</h2>
+
+<fieldset>
+<legend>1. Which version should the dialog show?</legend>
+<label class="choice"><input type="radio" name="version" value="F"><span><strong>F. Name, all tags, sound (Recommended, Written by Claude)</strong></span><small>File name and folder, all five tags with no heading, then the sound facts.</small></label>
+<label class="choice"><input type="radio" name="version" value="E"><span><strong>E. Name, main tags, sound, then extra tags</strong></span><small>Title, artist and album right under the file name; sound facts next; year and track number last.</small></label>
+<label class="choice"><input type="radio" name="version" value="D"><span><strong>D. Tags first</strong></span><small>All five tags under a Tags heading right under the file name, then the sound facts.</small></label>
+<label class="choice"><input type="radio" name="version" value="C"><span><strong>C. Sound, then tags</strong></span><small>Sound facts first, then all five tags under a Tags heading below them.</small></label>
+<label class="choice"><input type="radio" name="version" value="B"><span><strong>B. More about the sound</strong></span><small>Sound facts only, with no tag rows.</small></label>
+<label class="choice"><input type="radio" name="version" value="A"><span><strong>A. Today's dialog</strong></span><small>Keep the current rows and add nothing.</small></label>
+</fieldset>
+
+<fieldset>
+<legend>2. Should the Modified date stay in the new versions?</legend>
+<label class="choice"><input type="radio" name="modified" value="keep"><span><strong>Keep it (Recommended, Written by Claude)</strong></span><small>It tells when the file last changed and costs one row.</small></label>
+<label class="choice"><input type="radio" name="modified" value="remove"><span><strong>Remove it</strong></span><small>Shortens the dialog and keeps only sound facts and tags.</small></label>
+<label class="choice"><input type="radio" name="modified" value="unsure"><span><strong>Not sure yet</strong></span><small>Leave this open for a later round.</small></label>
+</fieldset>
+
+<fieldset>
+<legend>Free text</legend>
+<label for="notes">Anything else you want to say about these versions, their rows, their order or their fit:</label>
+<textarea id="notes" name="notes" placeholder="Optional notes. Say what you like, dislike, or want changed."></textarea>
+</fieldset>
+
+<button type="submit">Prepare answers</button>
+<section id="response" hidden aria-labelledby="response-title">
+<h2 id="response-title">Answers to paste into the session</h2>
+<p id="response-status" role="status">Nothing has been sent or saved by this page.</p>
+<label for="reply">Prepared answers</label>
+<textarea id="reply" readonly></textarea>
+</section>
+</section>
+</form>
+</main>
+<div id="lightbox" role="dialog" aria-modal="true" aria-label="Picture full size" tabindex="-1" hidden>
+  <img id="lightbox-image" alt="">
+  <p>Click anywhere or press Escape to close.</p>
+</div>
+<script>
+const form = document.getElementById('review-form');
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const data = new FormData(form);
+  const names = {
+    version: '1 Which version to show',
+    modified: '2 Whether Modified stays',
+  };
+  const lines = ['Answers to the File details review:'];
+  for (const [key, label] of Object.entries(names)) {
+    const value = data.get(key);
+    lines.push(label + ': ' + (value === null || value === '' ? 'unanswered' : String(value)));
+  }
+  const notes = String(data.get('notes') ?? '').trim();
+  lines.push('Free text: ' + (notes === '' ? 'none' : notes));
+  const reply = document.getElementById('reply');
+  reply.value = lines.join('\n');
+  document.getElementById('response').hidden = false;
+  document.getElementById('response-status').textContent = 'Answers prepared below. Nothing was sent or saved.';
+  reply.focus();
+  reply.select();
+});
+
+const lightbox = document.getElementById('lightbox');
+const lightboxImage = document.getElementById('lightbox-image');
+let lastOpener = null;
+function closeLightbox() {
+  lightbox.hidden = true;
+  document.body.style.overflow = '';
+  if (lastOpener !== null) {
+    lastOpener.focus();
+    lastOpener = null;
+  }
+}
+for (const button of document.querySelectorAll('button.zoom')) {
+  button.addEventListener('click', () => {
+    const img = button.querySelector('img');
+    lastOpener = button;
+    lightboxImage.src = img.src;
+    lightboxImage.alt = img.alt;
+    lightbox.hidden = false;
+    document.body.style.overflow = 'hidden';
+    lightbox.focus();
+  });
+}
+lightbox.addEventListener('click', closeLightbox);
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !lightbox.hidden) {
+    event.preventDefault();
+    closeLightbox();
+  }
+});
+</script>
+</body>
+</html>
