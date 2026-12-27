@@ -58,6 +58,20 @@ as the check `music-player-desktop-tests` of `push-checks`.
 That finds what landed without a run by hand;
 it does not replace the run before landing.
 
+## Rented machines
+
+A run on a rented machine takes one of the names `mp-android-1`,
+`mp-android-2`,
+`mp-apk`,
+`mp-engine` and `mp-desktop-1` to `mp-desktop-5`,
+never a new one:
+the name is the prepared disk.
+A new name starts without one
+(on 2026-12-27 thirteen tests of the app took 16.5 minutes and an app build 10,
+against 3 to 4 with a prepared disk),
+and because all sessions share one disk quota,
+it pushes out the oldest prepared disk of another.
+
 ## The open issues at GitHub
 
 On 2026-12-26 every open issue about the player was read against the code of that day,
@@ -127,7 +141,9 @@ and 4 lost their mend in a later change.
     install the release on the computer and the phone,
     and write its record into the release runbook.
 - After that alpha,
-  each on a branch of its own:
+  each on a branch of its own.
+  What is finished is brought together on `feat/music-player-what-follows-0.2.1-alpha.5`,
+  so that one check of each system serves all:
   - File details for a file only FFmpeg reads,
     `fix/music-player-desktop-app-file-details-name-what-ffmpeg-plays`;
     read and found good,
