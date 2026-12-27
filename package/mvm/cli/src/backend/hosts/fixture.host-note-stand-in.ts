@@ -402,7 +402,12 @@ export async function hostCallCount({ state, }: { readonly state: string; },): P
     const keptLines = callLines.filter(function carriedCommand(line,) {
       if (line === '')
         return false;
-      const parsed: unknown = JSON.parse(line,);
+      /**
+       Parsed call log line.
+       */
+      const parsed: unknown = JSON.parse(
+        line,
+      );
       return !(((typeof parsed) === 'object') && (parsed !== null) && ('opensConnection' in parsed));
     },);
     return keptLines.length;

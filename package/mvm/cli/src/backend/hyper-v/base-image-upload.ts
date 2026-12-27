@@ -129,7 +129,8 @@ export async function uploadBaseFile({
       /**
        What the opener said without surrounding spaces.
        */
-      const detail = opened.stderr.trim();
+      const detail = opened.stderr
+        .trim();
       throw new Error(
         `copying the Hyper-V base to host ${alias} failed with status ${String(opened.status ?? 'none',)}${detail === '' ? '' : `: ${detail}`}`,
       );

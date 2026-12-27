@@ -152,7 +152,7 @@ export async function openHostConnection({
    What starts it: `systemd-run` for a scope of its own where one can be made,
    which then becomes `ssh` in the same process, else `ssh` itself.
    */
-  const [starter = executable, ...words] = [
+  const [starter, ...words] = [
     ...await ownScopeWords({
       environment,
       unitPrefix: 'mvm-host-ssh',
@@ -249,65 +249,64 @@ export async function openHostConnection({
     onAbort,
     { once: true, },
   );
+  /**
+   Forgets the listeners and the timer when this scope ends.
+   */
+  using _forgotten = { [Symbol.dispose]: forget, };
   try {
-    try {
-      await once(
-        child,
-        'spawn',
-      );
-    }
-    catch (error: unknown) {
-      tagged({
-        tag: openHostConnection.name,
-        l,
-      },)
-        .debug(`the connection opener could not be started: ${caughtValueText(error,)}`,);
-      return {
-        messages: '',
-        stderr: '',
-        stdout: '',
-        timedOut: false,
-      };
-    }
-    /**
-     What the exit event carried: the status, or `null` when a signal ended
-     the opener.
-     */
-    const exit: unknown[] = await once(
+    await once(
       child,
-      'exit',
+      'spawn',
     );
-    /**
-     Exit status of the opener.
-     */
-    const [code,] = exit;
-    /**
-     What the file holds now.
-     */
-    const { size, } = await file.stat();
-    /**
-     Bytes of standard error.
-     */
-    const bytes = Buffer.alloc(size,);
-    await file.read(
-      bytes,
-      0,
-      size,
-      0,
-    );
-    /**
-     Messages the opener wrote.
-     */
-    const stderr = bytes.toString('utf8',);
+  }
+  catch (error: unknown) {
+    tagged({
+      tag: openHostConnection.name,
+      l,
+    },)
+      .debug(`the connection opener could not be started: ${caughtValueText(error,)}`,);
     return {
-      ...((typeof code) === 'number' ? { status: code, } : {}),
-      messages: stderr,
-      stderr,
+      messages: '',
+      stderr: '',
       stdout: '',
-      timedOut: state.timedOut,
+      timedOut: false,
     };
   }
-  finally {
-    forget();
-  }
+  /**
+   What the exit event carried: the status, or `null` when a signal ended
+   the opener.
+   */
+  const exit: unknown[] = await once(
+    child,
+    'exit',
+  );
+  /**
+   Exit status of the opener.
+   */
+  const [code,] = exit;
+  /**
+   What the file holds now.
+   */
+  const { size, } = await file.stat();
+  /**
+   Bytes of standard error.
+   */
+  const bytes = Buffer.alloc(size,);
+  await file.read(
+    bytes,
+    0,
+    size,
+    0,
+  );
+  /**
+   Messages the opener wrote.
+   */
+  const stderr = bytes.toString('utf8',);
+  return {
+    ...((typeof code) === 'number' ? { status: code, } : {}),
+    messages: stderr,
+    stderr,
+    stdout: '',
+    timedOut: state.timedOut,
+  };
 }

@@ -5223,7 +5223,16 @@ async function runShellScript({
  */
 async function holderPidOf(socket: string,): Promise<number> {
   try {
-    return Number((await readFile(`${socket}.holder`, 'utf8')).trim(),);
+    /**
+     Recorded process number as text.
+     */
+    const text = await readFile(
+      `${socket}.holder`,
+      'utf8',
+    );
+    return Number(
+      text.trim(),
+    );
   }
   catch (error: unknown) {
     if (!Error.isError(error,))
@@ -5252,7 +5261,10 @@ async function holderRuns(socket: string,): Promise<boolean> {
   if (pid <= 0)
     return false;
   try {
-    process.kill(pid, 0,);
+    process.kill(
+      pid,
+      0,
+    );
     return true;
   }
   catch (error: unknown) {
@@ -5286,6 +5298,7 @@ async function main(): Promise<number> {
      When this idle life ends.
      */
     const deadline = Date.now() + idleMs;
+    // oxlint-disable-next-line no-await-in-loop -- one look at the socket per wait step
     while ((Date.now() < deadline) && (await pathStands(socket,)))
       // oxlint-disable-next-line no-await-in-loop -- one look at the socket per wait step
       await delay(25,);
@@ -5714,7 +5727,12 @@ async function main(): Promise<number> {
       home,
       script,
     },);
-    if ((world.holder === true) && hasControlPath && (!await holderRuns(parsed.controlPath,))) {
+    /**
+     Whether the holder ended while the remote script ran.
+     */
+    const holderEnded = (world.holder === true) && hasControlPath
+      && (!await holderRuns(parsed.controlPath,));
+    if (holderEnded) {
       await writeMessage({
         message: parsed.messagesFile,
         messagesFile: 'client_loop: send disconnect: Broken pipe',

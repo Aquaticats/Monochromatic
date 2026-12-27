@@ -295,7 +295,10 @@ async function runConnectionOpener({
    which then becomes `ssh` in the same process, else `ssh` itself.
    */
   const [starter = executable, ...words] = [
-    ...await ownScopeWords({ environment, unitPrefix: 'mvm-gcloud-ssh', }),
+    ...await ownScopeWords({
+      environment,
+      unitPrefix: 'mvm-gcloud-ssh',
+    },),
     executable,
     ...leading,
     ...args,

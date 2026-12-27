@@ -40,6 +40,17 @@ import {
 const l = tagged({ tag: 'mvm', },);
 
 /**
+ Returned when no socket stands, so the call may travel the connection without
+ opening it.
+ */
+const NO_OPEN_NEEDED: unique symbol = Symbol('a socket stands for the kept connection',);
+
+/**
+ Returned when the call may go on over the kept connection.
+ */
+const CALL_GOES_ON: unique symbol = Symbol('the call may travel the kept connection',);
+
+/**
  Runs one long-lived command on a host with no deadline, handing each line its
  standard output writes to a sink as it arrives. A call the kept connection
  never handed over is tried once on a fresh connection, because nothing ran;
@@ -143,9 +154,9 @@ export async function runOnHostLines({
 
    @returns what the opener answered, or undefined when a socket stands
    */
-  async function openWhenAbsent(): Promise<HostSshAnswer | undefined> {
+  async function openWhenAbsent(): Promise<HostSshAnswer | typeof NO_OPEN_NEEDED> {
     if (await hostConnectionStands(socket,))
-      return undefined;
+      return NO_OPEN_NEEDED;
     return await openHostConnection({
       alias,
       deadlineMs: hostCommandTimeoutMs(),
@@ -163,14 +174,17 @@ export async function runOnHostLines({
    @param retried - whether this opener followed a connection that was never
    sent this call
 
-   @returns the call's answer, or undefined to go on
+   @returns the call's answer, or {@link CALL_GOES_ON} to go on
    */
-  async function openedAnswer(
-    opened: HostSshAnswer | undefined,
-    retried: boolean,
-  ): Promise<Awaited<ReturnType<typeof runOnHostLines>> | undefined> {
-    if (opened === undefined)
-      return undefined;
+  async function openedAnswer({
+    opened,
+    retried,
+  }: {
+    readonly opened: HostSshAnswer | typeof NO_OPEN_NEEDED;
+    readonly retried: boolean;
+  },): Promise<Awaited<ReturnType<typeof runOnHostLines>> | typeof CALL_GOES_ON> {
+    if (typeof opened === 'symbol')
+      return CALL_GOES_ON;
     if ((opened.status === undefined) || hostConnectionBroke(opened.messages,)) {
       rl.warn(`the kept SSH connection to host ${alias} broke, so mvm dropped it for the next call to make again`,);
       await dropKeptConnection({
@@ -189,16 +203,16 @@ export async function runOnHostLines({
         stderr: opened.stderr,
       };
     }
-    return undefined;
+    return CALL_GOES_ON;
   }
   /**
    Answer of the first opener, when one ran.
    */
-  const firstOpened = await openedAnswer(
-    await openWhenAbsent(),
-    false,
-  );
-  if (firstOpened !== undefined)
+  const firstOpened = await openedAnswer({
+    opened: await openWhenAbsent(),
+    retried: false,
+  },);
+  if (firstOpened !== CALL_GOES_ON)
     return firstOpened;
   /**
    What the call over the kept connection answered.
@@ -223,11 +237,11 @@ export async function runOnHostLines({
     /**
      Answer of the opener that made the connection anew, when one ran.
      */
-    const reopenedAnswer = await openedAnswer(
-      await openWhenAbsent(),
-      true,
-    );
-    if (reopenedAnswer !== undefined)
+    const reopenedAnswer = await openedAnswer({
+      opened: await openWhenAbsent(),
+      retried: true,
+    },);
+    if (reopenedAnswer !== CALL_GOES_ON)
       return reopenedAnswer;
     /**
      What the call on the connection made again answered.
