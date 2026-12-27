@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-27 08:32 (UTC-05:00).
+State of 2026-12-27 08:39 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -94,7 +94,15 @@ and 4 lost their mend in a later change.
 - The next alpha,
   0.2.1-alpha.5,
   landed on `main` on 2026-12-27 at 08:30 (`a713cd033ab`);
-  its release run started with it.
+  its release run (52115884270) was stopped before it built anything:
+  on Android the arrow keys could not leave 0% or 100% of the volume slider.
+  The keys count whole percentages since `f0ab70033bb` on that branch.
+  - Before the release starts again:
+    the slider's tests with and without that change,
+    the style checks and a round with the keys on the emulator.
+    Then merge the branch and dispatch once from `main`
+    ("Dispatch once" in the [release runbook](../runbook/release-the-music-player.md)),
+    because an unchanged version starts no run by itself.
   - It holds WebM and Matroska in both apps and the installed FFmpeg for files Symphonia refuses
     ([D190](../../package/music-player/design/decisions.md)),
     the song after a hard stop (D192),
