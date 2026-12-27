@@ -109,8 +109,7 @@ The service:
   starts a copied `wfwc-svc run` from a trusted folder under Program Files
   until it answers its first `ReadState` question,
   and holds it to 18.0255 times the processor cycles of an empty Rust program.
-  Five measurements on GitHub's `windows-latest` runner (run `51879793218`) gave ratios
-  12.017,
+  Five measurements on GitHub's `windows-latest` runner (run `51879793218`) gave ratios 12.017,
   11.770,
   11.533,
   11.737 and 11.581,
@@ -194,8 +193,7 @@ which took 3.4 s for 58 folders.
 
 ## What Windows does
 
-- `BootId` under
-  `HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management\PrefetchParameters`
+- `BootId` under `HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management\PrefetchParameters`
   grows by one with each start and does not change when the clock is moved.
   "Until the PC restarts" is recognised by it.
 - A refusal names the program by its real path,

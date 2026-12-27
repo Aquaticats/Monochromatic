@@ -458,8 +458,7 @@ const COUNTED_ROUNDS_AT_MOST: usize = 15;
 ///     with half the digits,
 ///     and the whole-number types).
 /// Why:
-///     Five measurements in one GitHub run (run 51879793218) gave control spreads
-///     1.004,
+///     Five measurements in one GitHub run (run 51879793218) gave control spreads 1.004,
 ///     1.018,
 ///     1.020,
 ///     1.015 and 1.013.
@@ -475,8 +474,7 @@ const MOST_SPREAD_OF_THE_EMPTY_PROGRAM: f64 = 1.25;
 ///     Most processor cycles a service answer may use,
 ///     as a multiple of what the empty Rust program uses.
 /// Why:
-///     Five measurements in one GitHub run (run 51879793218) gave ratios
-///     12.017,
+///     Five measurements in one GitHub run (run 51879793218) gave ratios 12.017,
 ///     11.770,
 ///     11.533,
 ///     11.737 and 11.581.
@@ -810,8 +808,7 @@ fn stop_and_errors_of(child: &mut Child) -> String {
 ///     No word list is needed because `run` is its only word.
 /// Why:
 ///     The service is the program a person waits for,
-///     and its processor cycles from its start until the answer
-///     are what the test holds to a bound.
+///     and its processor cycles from its start until the answer are what the test holds to a bound.
 ///     The cycles are read from the child's still-open handle before it is stopped,
 ///     and one cycle is passed as one nanosecond to the shared comparison,
 ///     which reads only ratios and spreads.

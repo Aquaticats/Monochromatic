@@ -1,12 +1,10 @@
 //! Controls for the pipe first-instance rule and silent-client limits.
 
 /// What:
-///     `super::*` brings the pipe server and first-instance helpers of `pipe.rs`
-///     into this test file,
+///     `super::*` brings the pipe server and first-instance helpers of `pipe.rs` into this test file,
 ///     private names included.
 /// Why:
-///     The controls start the test pipe server through them and check the first-instance
-///     rule and connection limits.
+///     The controls start the test pipe server through them and check the first-instance rule and connection limits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -17,8 +15,7 @@ use super::*;
 ///     `create_pipe_instance` creates one local named-pipe instance with an SDDL permission
 ///     list and an optional first-instance flag.
 /// Why:
-///     The control creates the same pipe name twice with the flag set and checks the second
-///     creation is refused.
+///     The control creates the same pipe name twice with the flag set and checks the second creation is refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -69,8 +66,7 @@ use std::time::Instant as PipeInstant;
 ///     and `write_frame` writes one length-prefixed frame to a stream.
 /// Why:
 ///     The controls open `READ_PIPE_NAME` as a client,
-///     send one `ClientMessage`
-///     with `Request::ReadState` encoded by `encode_client_message` through `write_frame`,
+///     send one `ClientMessage` with `Request::ReadState` encoded by `encode_client_message` through `write_frame`,
 ///     and call the honest read request.
 ///
 /// In TS you'd write (pseudocode):
@@ -323,8 +319,7 @@ fn hidden_identity_flood_leaves_room_for_honest_client() {
 /// Opens one ordinary identified client on one pipe and sends one read-state request.
 fn honest_call_on_pipe(name: &str) -> Result<wfwc_service_messages::Reply, String> {
     /// What:
-    ///     `FromRawHandle` is the Windows trait that turns a raw Win32 handle into an owned
-    ///     `std::fs::File`,
+    ///     `FromRawHandle` is the Windows trait that turns a raw Win32 handle into an owned `std::fs::File`,
     ///     which closes the handle when dropped.
     /// Why:
     ///     `honest_call_on_pipe` wraps the handle `CreateFileW` returned so the file
