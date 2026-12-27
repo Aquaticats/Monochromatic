@@ -212,9 +212,12 @@ async function runRecipeChild({
   /**
    The child's standard error read to its end.
    */
+  /**
+   Every chunk of standard error.
+   */
   const errorText = (async function readError(): Promise<string> {
     /**
-     Every chunk of standard error.
+     Chunks read so far.
      */
     const chunks: Buffer[] = [];
     for await (const chunk of child.stderr)
