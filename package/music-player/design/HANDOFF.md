@@ -12,8 +12,8 @@ a shorter top,
 and edge cases for F.
 The [review](questions/file-details-shows-more.html) at `e26d98de1c5` holds the six built versions.
 Version A uses the production dialog;
-versions B to F use
-[the preview definitions](../desktop-app/ui/preview/file_details_variants_preview.slint).
+versions B to F were drawn from definitions that are in the history of the branch only
+(`file_details_variants_preview.slint` at `e26d98de1c5`).
 The 34 pictures sit under `questions/render/file-details-shows-more/`.
 Each version appears in light and dark,
 at 1280 by 800 and at the 443 by 994 folded outer screen,
@@ -36,7 +36,11 @@ Claude built and checked the page.
 The recommendation and ranking are Written by Claude.
 The page ranks F > E > D > C > B > A and asks which version
 and whether Modified stays.
-No production change is authorized and the owner has not answered.
+The owner answered on 2026-12-26:
+"Everything and the kitchen sink,
+just order smartly."
+So none of the six is built as it stands:
+[D188](decisions.md) says what is.
 
 Claude also measured the row costs without changing app code.
 Desktop's existing header probe in `src/duration_probe.rs` can carry codec,
