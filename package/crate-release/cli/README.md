@@ -1200,11 +1200,13 @@ cargo-publish.yml run <run>: GitHub had no machine for job build-binary (monochr
 
 When a cancelled build job leaves its archive missing,
 the release job also runs and fails,
-because `create-release` and `create-release-alpha` both run with `!cancelled()` and without a condition on the build job's result.
+because `create-release` and `create-release-alpha` both run with `!cancelled()`
+and without a condition on the build job's result.
 That failure follows from the missing machine:
 the release action's annotation says `The archive <name> is missing from <folder>, so the release is not made. Its build job failed or uploaded nothing; run the failed jobs again.`
 (`package/monorepo-task/core-exec/src/crate-github-release-step.ts:160`),
-and the await command starts that release job again with the cancelled build job when the named archive belongs to a build job of the same run that got no machine.
+and the await command starts that release job again with the cancelled build job
+when the named archive belongs to a build job of the same run that got no machine.
 The command is where this is decided,
 not a condition on the release job in the workflow,
 because GitHub Actions cannot skip one matrix entry of a release job on a `needs` result:
