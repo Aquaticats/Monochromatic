@@ -1,5 +1,11 @@
 # @monochromatic-dev/open-code-review-issue-cli
 
+> **Quiet** since 2026-12-26.
+> It works and stays in the workspace,
+> but nobody starts work on it unasked.
+> What a shared change breaks in it is repaired.
+> [What quiet means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#quiet).
+
 Create GitHub Issues from validated OpenCodeReview structured output.
 The command ingests review output only;
 it never launches OpenCodeReview.

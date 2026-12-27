@@ -38,6 +38,11 @@ const CHILD: &str = "IDE_SYNTAX_SHADOWING_CHILD";
 ///  and punctuation for the SQL rules to color.
 const SQL: &str = "SELECT name FROM cats WHERE age > 3;\n";
 
+/// The libtest line that proves the child ran its one requested test.
+/// Why:
+/// a name that matches no test ends successfully and runs nothing.
+const ONE_TEST_PASSED: &str = "test result: ok. 1 passed; 0 failed";
+
 #[test]
 fn a_user_helix_runtime_query_does_not_replace_the_bundled_one() {
     if std::env::var_os(CHILD).is_some() {
@@ -60,7 +65,7 @@ fn a_user_helix_runtime_query_does_not_replace_the_bundled_one() {
     let queries = directory.path().join("helix/runtime/queries/sql");
     fs::create_dir_all(&queries).expect("user Helix query folder");
     fs::write(queries.join("highlights.scm"), "").expect("empty shadowing query");
-    let status = Command::new(std::env::current_exe().expect("test executable"))
+    let output = Command::new(std::env::current_exe().expect("test executable"))
         .args([
             "a_user_helix_runtime_query_does_not_replace_the_bundled_one",
             "--exact",
@@ -69,10 +74,17 @@ fn a_user_helix_runtime_query_does_not_replace_the_bundled_one() {
         ])
         .env(CHILD, "1")
         .env("XDG_CONFIG_HOME", directory.path())
-        .status()
+        .output()
         .expect("child test process");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
-        status.success(),
-        "the shadowing check failed in its child process: {status}"
+        output.status.success(),
+        "the shadowing check failed in its child process: {}\nstdout:\n{stdout}\nstderr:\n{stderr}",
+        output.status
+    );
+    assert!(
+        stdout.contains(ONE_TEST_PASSED),
+        "the child process ran no test: the name it asked for is no test\nstdout:\n{stdout}\nstderr:\n{stderr}"
     );
 }

@@ -1,5 +1,11 @@
 # `@monochromatic-dev/dependency-catalog-cli-cube`
 
+> **Quiet** since 2026-12-26.
+> It works and stays in the workspace,
+> but nobody starts work on it unasked.
+> What a shared change breaks in it is repaired.
+> [What quiet means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#quiet).
+
 Renders an interactive 3D scatter of every entry in the `pnpm-workspace.yaml` catalog.
 Each catalog package becomes a glyph positioned in a 6-dimensional feature space (3 spatial + color + shape + size);
 the audit-target octant,

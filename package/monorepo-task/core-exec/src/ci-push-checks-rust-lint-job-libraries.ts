@@ -12,7 +12,7 @@
 
  @example
  ```bash
- PACKAGES='package/terminal/app' SHARD='1/1' node package/monorepo-task/core-exec/src/ci-push-checks-rust-lint-job-libraries.ts
+ PACKAGES='package/ide/app' SHARD='1/1' node package/monorepo-task/core-exec/src/ci-push-checks-rust-lint-job-libraries.ts
  ```
  */
 

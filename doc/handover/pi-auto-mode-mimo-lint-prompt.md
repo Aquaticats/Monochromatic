@@ -41,8 +41,8 @@ The exact diagnostics and per-file error index are private:
 
 ## Starting point
 
-1.  Read the [package architecture](../../package/pi-plugin/auto-mode/doc/architecture.md)
-    and the [implemented compact design](../../package/pi-plugin/auto-mode/doc/compact-review-design.md).
+1.  Read the [package architecture](../../package-paused/pi-plugin/auto-mode/doc/architecture.md)
+    and the [implemented compact design](../../package-paused/pi-plugin/auto-mode/doc/compact-review-design.md).
     Each major responsibility links to its callers,
     invariants,
     alternatives,
@@ -163,7 +163,7 @@ the fixed program guard,
 and issued-work drain remain required.
 
 The root `TCV` rule is unchanged by the user's decision.
-The package-local [review-input lesson](../../package/pi-plugin/auto-mode/native/review-input-verification.md)
+The package-local [review-input lesson](../../package-paused/pi-plugin/auto-mode/native/review-input-verification.md)
 records actual provider-payload verification.
 
 ## Storage and adjacent change

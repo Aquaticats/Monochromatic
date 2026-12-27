@@ -5632,7 +5632,7 @@ The temporary entry in `/etc/apparmor.d/local/git` was the following.
 This allowed listing only the directory.
 It added no file read or write.
 The repeated dry run under enforcement added no event for the path.
-The [builder documentation](../../package/vm-builder/cli/README.md) identifies the old location.
+The [builder documentation](../../package-paused/vm-builder/cli/README.md) identifies the old location.
 The live mount was the home dataset,
 the directory contained no entry,
 and the cache already held the image and both records.

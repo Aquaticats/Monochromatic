@@ -75,8 +75,8 @@ const scenario: Scenario = {
     },
     {
       kind: 'waitFor',
-      text: 'the blue book.',
-      label: 'last line of the repeat',
+      text: '"Loaves nobody bought by then',
+      label: 'statement the other document repeats',
     },
     {
       kind: 'waitFor',

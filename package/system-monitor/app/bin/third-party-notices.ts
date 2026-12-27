@@ -114,12 +114,29 @@ const slintText = await readFile(
   'utf8',
 );
 
+/**
+ License text that travels with Roboto Flex.
+ */
+const robotoFlexLicense = await readTextFile({ path: join(
+  appDirectory,
+  'font',
+  'roboto-flex-license.txt',
+), },);
+/**
+ License text that travels with Roboto Mono.
+ */
+const robotoMonoLicense = await readTextFile({ path: join(
+  appDirectory,
+  'font',
+  'roboto-mono-license.txt',
+), },);
+
 await writeThirdPartyNotices({
   programName: 'Monochromatic System Monitor',
   programVersion,
   platforms: 'Linux',
   intro: [
-    "This file lists the licenses of Monochromatic System Monitor and of every third-party component built into the program: the program's own license, the Rust standard library, and every Rust crate (library) compiled into it.",
+    "This file lists the licenses of Monochromatic System Monitor and of every third-party component built into the program: the program's own license, the two typefaces it draws with, the Rust standard library, and every Rust crate (library) compiled into it.",
     '',
     `Monochromatic System Monitor is licensed under the GNU Lesser General Public License, version 3 or later. The program is built with the Slint user interface toolkit, which this project uses under the Slint Royalty-free Desktop, Mobile, and Web Applications License, version 2.0, one of the three licenses Slint offers. Its text, and the crates it covers, are in the Slint section below. The complete source code of each release is the repository tree at its tag (https://github.com/Aquaticats/Monochromatic, tag system-monitor-v${programVersion}), and the source of every crate below is published on crates.io under the name and version given.`,
     '',
@@ -141,7 +158,21 @@ await writeThirdPartyNotices({
       },
     ],
   },
-  extraNotices: [],
+  extraNotices: [
+    {
+      heading: 'Typefaces built into the program',
+      entries: [
+        {
+          heading: 'Roboto Flex (font/roboto-flex-variable.ttf), SIL Open Font License 1.1',
+          text: robotoFlexLicense,
+        },
+        {
+          heading: 'Roboto Mono (font/roboto-mono-variable.ttf), SIL Open Font License 1.1',
+          text: robotoMonoLicense,
+        },
+      ],
+    },
+  ],
   slintLicense: {
     id: 'LicenseRef-Slint-Royalty-free-2.0',
     name: 'Slint Royalty-free Desktop, Mobile, and Web Applications License 2.0',
