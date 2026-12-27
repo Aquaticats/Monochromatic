@@ -1111,19 +1111,21 @@ fn a_put_back_leaves_an_index_entry_staged_after_it_planned_its_writes() {
     );
     let lock: PathBuf = world.git_dir.join("refs/heads/main.lock");
     let lock_for_hook: PathBuf = lock.clone();
+    let repo_for_hook: PathBuf = world.repo.clone();
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
         "before-the-branch-write",
         std::rc::Rc::new(move || {
             std::fs::write(lock_for_hook.as_path(), b"").expect("the branch lock stands");
-        }),
-    );
-    let repo_for_hook: PathBuf = world.repo.clone();
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
-        "put-back-before-index-write",
-        std::rc::Rc::new(move || {
-            std::fs::write(repo_for_hook.join("f.txt"), b"staged during putback\n")
-                .expect("the staged bytes");
-            git(repo_for_hook.as_path(), &["add", "--", "f.txt"]);
+            let repo = repo_for_hook.clone();
+            let stage: std::rc::Rc<dyn Fn()> = std::rc::Rc::new(move || {
+                std::fs::write(repo.join("f.txt"), b"staged during putback\n")
+                    .expect("the staged bytes");
+                git(repo.as_path(), &["add", "--", "f.txt"]);
+            });
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+                "put-back-before-index-write",
+                stage,
+            );
         }),
     );
     let mut said: Vec<u8> = Vec::new();
