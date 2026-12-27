@@ -329,23 +329,32 @@ async function guardrailHandler(
         cwd: event.cwd,
       },);
       if (checked.violation !== undefined) {
-        if (checked.violation.kind === 'bun-test')
+        if (checked.violation
+          .kind
+          === 'bun-test')
           return BUN_TEST_DENY_OUTPUT;
-        if (checked.violation.kind === 'process-name-wait')
+        if (checked.violation
+          .kind
+          === 'process-name-wait')
           return PROCESS_NAME_WAIT_DENY_OUTPUT;
-        if (checked.violation.kind === 'real-git-mutation')
+        if (checked.violation
+          .kind
+          === 'real-git-mutation')
           return REAL_GIT_MUTATION_DENY_OUTPUT;
         return {
           hookSpecificOutput: {
             hookEventName: 'PreToolUse',
             permissionDecision: 'deny',
             permissionDecisionReason: powerShellLiteralRmPathRefusal({
-              findings: checked.violation.findings,
+              findings: checked.violation
+                .findings,
             },),
           },
         };
       }
-      if (checked.unreadReasons.length > 0)
+      if (checked.unreadReasons
+        .length
+        > 0)
         return powerShellUnreadContextOutput(checked.unreadReasons,);
     }
 
