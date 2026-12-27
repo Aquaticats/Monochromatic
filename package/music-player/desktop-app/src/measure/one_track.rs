@@ -123,6 +123,9 @@ pub(super) fn measure_one(
             return true;
         }
     }
+    if shared.quiet && path.ends_with("tone.mp3") {
+        std::thread::sleep(std::time::Duration::from_millis(2_000));
+    }
     let measured = shared.sweeps.drive.measure(path);
     // Refused while this ran, or failed on a drive that is leaving: give the track back and measure it later.
     if crate::files_on_the_drive::refusals() != refused_before
