@@ -73,7 +73,7 @@ impl FindIdentity {
         &self,
         wanted: &FindIdentity,
     ) -> bool {
-        return self.file  == wanted.file
+        return self.file == wanted.file
             && self.revision == wanted.revision
             && self.query == wanted.query;
     }
