@@ -5455,8 +5455,9 @@ which stopping gives back;
 the lock is read before the unmount,
 the plan and every destroy on every path,
 the resumed one whose clone is already gone included.
-The lock is released only by the removal's registration-cleanup step,
-after the clone's destruction is proven.
+The removal releases the lock in its registration-cleanup step only once the clone's destruction is proven
+(the proof and its checks are in
+[the add that registers a ZFS clone before it fills the slot](SPEC.md#the-add-that-registers-a-zfs-clone-before-it-fills-the-slot) in `SPEC.md`).
 
 ### Converting the checkout to a btrfs subvolume
 
