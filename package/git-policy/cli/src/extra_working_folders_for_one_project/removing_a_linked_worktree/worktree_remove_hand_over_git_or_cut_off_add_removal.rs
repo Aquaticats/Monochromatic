@@ -327,9 +327,9 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
                 crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::without_stale_untracked_folders(
                     listed.stdout.as_slice(),
                     false,
-                    |arguments: &[OsString]| {
+                    |query_arguments: &[OsString]| {
                         let question: GitRequest =
-                            GitRequest::new(target, arguments).own_pathspecs();
+                            GitRequest::new(target, query_arguments).own_pathspecs();
                         let answer: std::io::Result<GitOutput> = run_git(context, &question);
                         let Ok(finished) = answer else {
                             return None;
@@ -342,7 +342,7 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
                         );
                     },
                 );
-            if cleaned.iter().all(|byte| *byte == b'\n') {
+            if cleaned.iter().all(|byte| return *byte == b'\n') {
                 let mut retry: GitRequest =
                     GitRequest::new(item.repository.as_path(), arguments.as_slice());
                 retry.environment.push((

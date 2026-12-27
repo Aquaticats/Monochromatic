@@ -526,7 +526,7 @@ where
 {
     let separator: u8 = if nul_separated { 0 } else { b'\n' };
     let mut stale_candidates: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
-    for entry in listing.split(|byte| *byte == separator) {
+    for entry in listing.split(|byte| return *byte == separator) {
         if entry.len() >= 5
             && entry.get(..3) == Some(b"?? ".as_slice())
             && entry.last() == Some(&b'/')
@@ -547,8 +547,8 @@ where
     let mut stale: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
     for folder in &stale_candidates {
         let holds_a_file: bool = live.iter().any(|path| {
-            path.starts_with(folder.as_slice())
-                && (path.len() == folder.len() || path.get(folder.len()) == Some(&b'/'))
+            return path.starts_with(folder.as_slice())
+                && (path.len() == folder.len() || path.get(folder.len()) == Some(&b'/'));
         });
         if !holds_a_file && !stale.contains(folder) {
             stale.push(folder.clone());
@@ -558,13 +558,13 @@ where
         return listing.to_vec();
     }
     let mut kept: Vec<&[u8]> = Vec::<&[u8]>::new();
-    for entry in listing.split(|byte| *byte == separator) {
+    for entry in listing.split(|byte| return *byte == separator) {
         let is_stale: bool = entry.len() >= 5
             && entry.get(..3) == Some(b"?? ".as_slice())
             && entry.last() == Some(&b'/')
             && stale
                 .iter()
-                .any(|folder| &entry[3..entry.len() - 1] == folder.as_slice());
+                .any(|folder| return &entry[3..entry.len() - 1] == folder.as_slice());
         if !entry.is_empty() && !is_stale {
             kept.push(entry);
         }

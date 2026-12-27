@@ -499,15 +499,15 @@ fn a_stale_folder_entry_is_dropped_and_a_real_file_keeps_its_answer() {
                 ":(top,literal)pkg/b"
             ])
         );
-        Some(Vec::new())
+        return Some(Vec::new());
     });
     assert_eq!(cleaned, b" M tracked.txt\n");
     let with_file = b"?? pkg/b/\n";
     let kept = without_stale_untracked_folders(with_file, false, |_| {
-        Some(vec![b"pkg/b/new.txt".to_vec()])
+        return Some(vec![b"pkg/b/new.txt".to_vec()]);
     });
     assert_eq!(kept, b"?? pkg/b/\n");
-    let failed = without_stale_untracked_folders(listing, false, |_| None);
+    let failed = without_stale_untracked_folders(listing, false, |_| return None);
     assert_eq!(failed, listing);
     let no_folders = b"?? plain.txt\n";
     let untouched =

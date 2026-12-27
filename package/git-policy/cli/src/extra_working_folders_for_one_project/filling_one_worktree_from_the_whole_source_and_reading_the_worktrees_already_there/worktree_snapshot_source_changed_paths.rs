@@ -302,7 +302,7 @@ pub fn changed_paths(
             "--no-renames",
         ],
     )?;
-    let listing: Vec<u8> =
+    let filtered_listing: Vec<u8> =
         crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::without_stale_untracked_folders(
             listing.as_slice(),
             true,
@@ -331,7 +331,7 @@ pub fn changed_paths(
     let mut paths: Vec<&[u8]> = Vec::new();
     let mut untracked: Vec<Vec<u8>> = Vec::new();
     let mut tracked: usize = 0;
-    for entry in listing.split(is_nul_byte) {
+    for entry in filtered_listing.split(is_nul_byte) {
         if entry.is_empty() {
             continue;
         }
