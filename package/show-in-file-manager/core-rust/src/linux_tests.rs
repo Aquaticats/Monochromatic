@@ -11,6 +11,8 @@ use monochromatic_waiting_in_tests::{
     returns_while_held,
     wait_until,
 };
+/// Imports the map the played portal answers with.
+use std::collections::HashMap;
 use std::io::{
     BufRead,
     BufReader,
@@ -29,6 +31,8 @@ use std::sync::{
     Mutex,
     mpsc,
 };
+/// Imports the dictionary value type the played portal answers with.
+use zbus::OwnedVariant;
 
 /// A `dbus-daemon` of the test's own on a private socket,
 /// killed and its socket folder removed on drop.
@@ -113,6 +117,7 @@ struct PlayedFileManager {
     behaviour: FileManagerBehaviour,
     calls: Arc<Mutex<Vec<(Vec<String>, String)>>>,
     release: Arc<Mutex<Option<std::sync::mpsc::Receiver<()>>>>,
+    finished: Arc<Mutex<Option<std::sync::mpsc::Sender<()>>>>,
 }
 
 /// How the played portal answers a call.
@@ -162,6 +167,10 @@ mod served {
             uri_list: Vec<String>,
             startup_id: String,
         ) -> zbus::fdo::Result<()> {
+            self.calls
+                .lock()
+                .expect("the call lock is not poisoned")
+                .push((uri_list, startup_id));
             match self.behaviour {
                 FileManagerBehaviour::Silent => {
                     std::future::pending::<()>().await;
@@ -175,13 +184,17 @@ mod served {
                     if let Some(held) = receiver {
                         let _ = held.recv_timeout(A_HANG);
                     }
+                    if let Some(done) = self
+                        .finished
+                        .lock()
+                        .expect("the finished lock is not poisoned")
+                        .take()
+                    {
+                        let _ = done.send(());
+                    }
                 }
                 FileManagerBehaviour::Answers | FileManagerBehaviour::Refuses => {}
             }
-            self.calls
-                .lock()
-                .expect("the call lock is not poisoned")
-                .push((uri_list, startup_id));
             if self.behaviour == FileManagerBehaviour::Refuses {
                 return Err(zbus::fdo::Error::Failed("refused on purpose".to_string()));
             }
@@ -201,9 +214,6 @@ mod served {
             #[zbus(header)] header: zbus::message::Header<'_>,
             #[zbus(connection)] connection: &zbus::Connection,
         ) -> zbus::fdo::Result<zbus::OwnedObjectPath> {
-            if self.behaviour == PortalBehaviour::Hangs {
-                std::future::pending::<()>().await;
-            }
             if self.behaviour == PortalBehaviour::Refuses {
                 return Err(zbus::fdo::Error::Failed("refused on purpose".to_string()));
             }
@@ -227,6 +237,9 @@ mod served {
                     activation_token,
                     handle_token: handle_token.clone(),
                 });
+            if self.behaviour == PortalBehaviour::Hangs {
+                std::future::pending::<()>().await;
+            }
             let sender = header
                 .sender()
                 .map(|name| return name.to_string())
@@ -295,6 +308,24 @@ impl Stage {
         in_flatpak: bool,
         bound: Duration,
     ) -> Surroundings {
+        return self.surroundings_with_bound(in_flatpak, Bound::After(bound));
+    }
+
+    /// The surroundings whose bus step the test's gate ends.
+    fn gated_surroundings(
+        &self,
+        in_flatpak: bool,
+        gate: Arc<Gate>,
+    ) -> Surroundings {
+        return self.surroundings_with_bound(in_flatpak, Bound::Gate(gate));
+    }
+
+    /// The surroundings with the bound named.
+    fn surroundings_with_bound(
+        &self,
+        in_flatpak: bool,
+        bound: Bound,
+    ) -> Surroundings {
         let opened = Arc::clone(&self.opened);
         return Surroundings {
             bus: Some(self.bus.address.clone()),
@@ -334,13 +365,18 @@ fn serve_file_manager(
     zbus::Connection,
     Arc<Mutex<Vec<(Vec<String>, String)>>>,
     Arc<Mutex<Option<std::sync::mpsc::Receiver<()>>>>,
+    std::sync::mpsc::Receiver<()>,
 ) {
     let calls = Arc::new(Mutex::new(Vec::new()));
     let release = Arc::new(Mutex::new(None));
+    let finished = Arc::new(Mutex::new(None));
+    let (finished_tx, finished_rx) = std::sync::mpsc::channel::<()>();
+    *finished.lock().expect("the finished lock is not poisoned") = Some(finished_tx);
     let played = PlayedFileManager {
         behaviour,
         calls: Arc::clone(&calls),
         release: Arc::clone(&release),
+        finished: Arc::clone(&finished),
     };
     let connection = zbus::block_on(async {
         return zbus::connection::Builder::address(stage.bus.address.as_str())
@@ -350,7 +386,7 @@ fn serve_file_manager(
             .await;
     })
     .expect("the played file manager starts");
-    return (connection, calls, release);
+    return (connection, calls, release, finished_rx);
 }
 
 /// Starts a played portal on this stage's bus.
@@ -426,10 +462,22 @@ fn a_file_manager_error_opens_the_folder() {
 #[test]
 fn a_file_manager_that_never_answers_opens_nothing_more() {
     let stage = Stage::new("silent.flac");
-    let _service = serve_file_manager(&stage, FileManagerBehaviour::Silent);
-    let surroundings = stage.surroundings(false, Duration::from_millis(200));
-    let answer = show_in_surroundings(&stage.song, None, &surroundings);
-    assert_eq!(answer, Err(ShowError::NoAnswer("within 200ms".to_string())));
+    let (_service, calls, _release, _finished) =
+        serve_file_manager(&stage, FileManagerBehaviour::Silent);
+    let gate = Gate::new();
+    let song = stage.song.clone();
+    let surroundings = stage.gated_surroundings(false, Arc::clone(&gate));
+    let worker =
+        std::thread::spawn(move || return show_in_surroundings(&song, None, &surroundings));
+    wait_until("the played file manager has the call", || {
+        return calls.lock().expect("the call lock is not poisoned").len() == 1;
+    });
+    gate.close();
+    let answer = worker.join().expect("the worker thread ends");
+    assert_eq!(
+        answer,
+        Err(ShowError::NoAnswer("within its bound".to_string()))
+    );
     assert!(
         stage.opened_folders().is_empty(),
         "a call that ran out of time opens no second window"
@@ -439,20 +487,32 @@ fn a_file_manager_that_never_answers_opens_nothing_more() {
 #[test]
 fn a_file_manager_that_answers_after_the_bound_opens_no_second_window() {
     let stage = Stage::new("late.flac");
-    let (_service, calls, release) = serve_file_manager(&stage, FileManagerBehaviour::Held);
+    let (_service, calls, release, finished) =
+        serve_file_manager(&stage, FileManagerBehaviour::Held);
     let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
     *release.lock().expect("the release lock is not poisoned") = Some(release_rx);
-    let surroundings = stage.surroundings(false, Duration::from_secs(2));
-    let answer = show_in_surroundings(&stage.song, None, &surroundings);
-    assert_eq!(answer, Err(ShowError::NoAnswer("within 2s".to_string())));
+    let gate = Gate::new();
+    let song = stage.song.clone();
+    let surroundings = stage.gated_surroundings(false, Arc::clone(&gate));
+    let worker =
+        std::thread::spawn(move || return show_in_surroundings(&song, None, &surroundings));
+    wait_until("the played file manager has the call", || {
+        return calls.lock().expect("the call lock is not poisoned").len() == 1;
+    });
+    gate.close();
+    let answer = worker.join().expect("the worker thread ends");
+    assert_eq!(
+        answer,
+        Err(ShowError::NoAnswer("within its bound".to_string()))
+    );
     assert!(
         stage.opened_folders().is_empty(),
         "the held file manager answers late, so no folder-only opening runs"
     );
     release_tx.send(()).expect("the held service is released");
-    wait_until("the late answer reached the played file manager", || {
-        return calls.lock().expect("the call lock is not poisoned").len() == 1;
-    });
+    finished
+        .recv_timeout(A_HANG)
+        .expect("the held service answered after the bound");
     assert_eq!(stage.opened_folders().len(), 0);
 }
 
@@ -501,27 +561,50 @@ fn a_portal_error_opens_the_folder() {
 #[test]
 fn a_portal_that_never_answers_opens_nothing_more() {
     let stage = Stage::new("portal-silent.flac");
-    let _service = serve_portal(&stage, PortalBehaviour::Silent);
-    let surroundings = stage.surroundings(true, Duration::from_millis(200));
-    let answer = show_in_surroundings(&stage.song, None, &surroundings);
-    assert_eq!(answer, Err(ShowError::NoAnswer("within 200ms".to_string())));
+    let (_service, calls) = serve_portal(&stage, PortalBehaviour::Silent);
+    let gate = Gate::new();
+    let song = stage.song.clone();
+    let surroundings = stage.gated_surroundings(true, Arc::clone(&gate));
+    let worker =
+        std::thread::spawn(move || return show_in_surroundings(&song, None, &surroundings));
+    wait_until("the played portal has the call", || {
+        return calls.lock().expect("the call lock is not poisoned").len() == 1;
+    });
+    gate.close();
+    let answer = worker.join().expect("the worker thread ends");
+    assert_eq!(
+        answer,
+        Err(ShowError::NoAnswer("within its bound".to_string()))
+    );
     assert!(stage.opened_folders().is_empty());
 }
 
 #[test]
 fn a_portal_call_that_never_answers_opens_nothing_more() {
     let stage = Stage::new("portal-hangs.flac");
-    let _service = serve_portal(&stage, PortalBehaviour::Hangs);
-    let surroundings = stage.surroundings(true, Duration::from_millis(200));
-    let answer = show_in_surroundings(&stage.song, None, &surroundings);
-    assert_eq!(answer, Err(ShowError::NoAnswer("within 200ms".to_string())));
+    let (_service, calls) = serve_portal(&stage, PortalBehaviour::Hangs);
+    let gate = Gate::new();
+    let song = stage.song.clone();
+    let surroundings = stage.gated_surroundings(true, Arc::clone(&gate));
+    let worker =
+        std::thread::spawn(move || return show_in_surroundings(&song, None, &surroundings));
+    wait_until("the played portal has the call", || {
+        return calls.lock().expect("the call lock is not poisoned").len() == 1;
+    });
+    gate.close();
+    let answer = worker.join().expect("the worker thread ends");
+    assert_eq!(
+        answer,
+        Err(ShowError::NoAnswer("within its bound".to_string()))
+    );
     assert!(stage.opened_folders().is_empty());
 }
 
 #[test]
 fn the_caller_thread_is_free_while_the_file_manager_holds_the_call() {
     let stage = Stage::new("held.flac");
-    let (_service, _calls, release) = serve_file_manager(&stage, FileManagerBehaviour::Held);
+    let (_service, _calls, release, _finished) =
+        serve_file_manager(&stage, FileManagerBehaviour::Held);
     let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
     *release.lock().expect("the release lock is not poisoned") = Some(release_rx);
     let surroundings = stage.surroundings(false, STEP_BOUND);
@@ -612,21 +695,29 @@ fn a_folder_opener_that_stays_in_the_foreground_counts_as_opened_and_is_reaped_l
         &stage,
         "echo $$ > \"$1/pid.txt\"\nwhile [ ! -f \"$1/release\" ]; do sleep 0.01; done",
     );
-    let opener_path = opener.to_str().expect("the path is UTF-8");
-    let bound = Duration::from_millis(200);
-    let started = std::time::Instant::now();
-    let answer = open_with_program(opener_path, folder, None);
-    let waited: Duration = started.elapsed();
-    assert_eq!(answer, Ok(()));
-    assert!(waited >= bound, "the opener returned after {waited:?}");
+    let opener_path = opener.to_str().expect("the path is UTF-8").to_string();
+    let folder_owned: PathBuf = folder.to_path_buf();
+    let gate = Gate::new();
+    let waiting_gate = Arc::clone(&gate);
+    let worker_folder = folder_owned.clone();
+    let started = std::thread::spawn(move || {
+        let bound = Bound::Gate(waiting_gate);
+        return opens_with_program_and_waits(&opener_path, &worker_folder, &bound);
+    });
+    wait_until("the foreground opener wrote its process id", || {
+        return folder_owned.join("pid.txt").exists();
+    });
     let pid_text: String =
         std::fs::read_to_string(folder.join("pid.txt")).expect("the opener wrote its process id");
     let pid: &str = pid_text.trim();
     let process = format!("/proc/{pid}");
     assert!(
         Path::new(&process).exists(),
-        "the opener still runs when the answer came"
+        "the opener still runs while the gate is open"
     );
+    gate.close();
+    let answer = started.join().expect("the opener thread ends");
+    assert_eq!(answer, Ok(()));
     std::fs::write(folder.join("release"), b"done").expect("the release file is written");
     wait_until("the waiting thread reaped the foreground opener", || {
         return !Path::new(&process).exists();
@@ -640,7 +731,7 @@ fn the_folder_opener_failure_is_reported() {
         bus: Some(stage.bus.address.clone()),
         in_flatpak: false,
         open_folder: Arc::new(|_folder, _token| return Err("xdg-open: not found".to_string())),
-        bound: Duration::from_millis(200),
+        bound: Bound::After(STEP_BOUND),
     };
     let answer = show_in_surroundings(&stage.song, None, &surroundings);
     assert_eq!(
@@ -658,7 +749,7 @@ fn a_root_path_has_no_folder() {
             bus: None,
             in_flatpak: false,
             open_folder: Arc::new(|_folder, _token| return Ok(())),
-            bound: Duration::from_millis(10),
+            bound: Bound::After(STEP_BOUND),
         },
     );
     assert_eq!(answer, Err(ShowError::NoFolder(PathBuf::from("/"))));

@@ -8,8 +8,7 @@
 
 /// Import winit's re-export of the raw window handle types.
 /// What:
-///     `HasDisplayHandle` and `HasWindowHandle` are traits that hand out the
-///     platform's display and window pointers;
+///     `HasDisplayHandle` and `HasWindowHandle` are traits that hand out the platform's display and window pointers;
 ///     `RawDisplayHandle` and `RawWindowHandle` are enums of every platform's pair.
 ///     They come from winit's re-export of `raw-window-handle` 0.6,
 ///     the sibling of the older handle versions that winit also re-exports.
@@ -88,6 +87,26 @@ use wayland_client::{
         wl_surface::WlSurface,
     },
 };
+/// Import the generated xdg_activation_token_v1 client object and its done event.
+/// What:
+///     `XdgActivationTokenV1` is the token request object;
+///     its `done` event carries the token text back from the compositor;
+///     `Event` is that event enum,
+/// named `TokenEvent` here.
+///     The sibling activation global is in `xdg_activation_v1` in the same crate.
+/// Why:
+///     the request is created,
+/// named and committed on the activation global,
+///     and its done event is the only answer the compositor sends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { XdgActivationTokenV1, Event as TokenEvent } from 'wayland-protocols/xdg-activation';
+/// ```
+use wayland_protocols::xdg::activation::v1::client::xdg_activation_token_v1::{
+    Event as TokenEvent,
+    XdgActivationTokenV1,
+};
 /// Import the generated client protocol for asking the compositor to activate a surface.
 /// What:
 ///     `XdgActivationV1` is the `xdg_activation_v1` global;
@@ -101,10 +120,6 @@ use wayland_client::{
 /// ```ts
 /// import { XdgActivationV1 } from 'wayland-protocols/xdg-activation';
 /// ```
-use wayland_protocols::xdg::activation::v1::client::xdg_activation_token_v1::{
-    Event as TokenEvent,
-    XdgActivationTokenV1,
-};
 use wayland_protocols::xdg::activation::v1::client::xdg_activation_v1::XdgActivationV1;
 
 /// The handler of events on the connection that only binds `xdg_activation_v1`.
@@ -113,8 +128,7 @@ use wayland_protocols::xdg::activation::v1::client::xdg_activation_v1::XdgActiva
 ///     `struct QueueState;` is an empty type,
 ///     a unit struct with no fields.
 /// Why:
-///     `wayland-client` demands a `Dispatch` implementation for the registry and
-///     activation objects,
+///     `wayland-client` demands a `Dispatch` implementation for the registry and activation objects,
 ///     and this connection needs no state in its event loop.
 ///
 /// In TS you'd write (pseudocode):
@@ -168,8 +182,7 @@ impl Dispatch<WlRegistry, GlobalListContents> for QueueState {
 
 /// Handle activation events by ignoring them.
 /// What:
-///     `impl Dispatch<XdgActivationV1, ()> for QueueState` implements the trait for the
-///     activation global;
+///     `impl Dispatch<XdgActivationV1, ()> for QueueState` implements the trait for the activation global;
 /// `()` is the empty Rust tuple,
 /// the unit type.
 /// Why:
@@ -407,5 +420,17 @@ pub(crate) fn activation_token(window: &Window) -> Option<String> {
     request.destroy();
     activation.destroy();
     let _ = connection.flush();
-    return state.token.filter(|token| return !token.trim().is_empty());
+    return state.token.and_then(non_blank_token);
+}
+
+/// What:
+///     `non_blank_token` keeps `token` when it holds visible text and answers `None` when blank.
+/// Why:
+///     a compositor without activation answers an empty token,
+///     which the file manager would read as no token at all.
+fn non_blank_token(token: String) -> Option<String> {
+    if token.trim().is_empty() {
+        return None;
+    }
+    return Some(token);
 }

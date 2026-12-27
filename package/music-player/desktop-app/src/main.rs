@@ -295,6 +295,10 @@ pub(crate) use test_modules::{
 /// and runs the chosen action.
 mod ui_menu;
 
+/// Window side of the show-in-file-manager package:
+/// its wording of the two answers and the Wayland activation token.
+mod ui_show_in_file_manager;
+
 /// The file details dialog:
 /// shows a track's placeholders at once and fills in its size and header when read.
 mod ui_file_details;

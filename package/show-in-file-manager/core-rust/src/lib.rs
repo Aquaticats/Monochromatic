@@ -135,8 +135,18 @@ impl std::error::Error for ShowError {}
 pub type Answer = Result<Shown, ShowError>;
 
 /// What:
-///     `show_in_file_manager` asks the system to open the folder holding `path`
-///     with `path` selected,
+///     `show_on_this_system` runs this target's selection call on the worker thread.
+/// Why:
+///     `in_background` takes a named function instead of a closure with no captures.
+fn show_on_this_system(
+    path: PathBuf,
+    token: Option<String>,
+) -> Answer {
+    return system::show(&path, token.as_deref());
+}
+
+/// What:
+///     `show_in_file_manager` asks the system to open the folder holding `path` with `path` selected,
 ///     and returns at once.
 ///     `activation_token` is the Wayland token that lets the file manager's window come to the front.
 ///     `answer` runs once on the worker thread when the answer is known.
@@ -156,9 +166,7 @@ pub fn show_in_file_manager(
     activation_token: Option<&str>,
     answer: impl FnOnce(Answer) + Send + 'static,
 ) -> Result<(), ShowError> {
-    return in_background(path, activation_token, answer, |copied_path, token| {
-        return system::show(&copied_path, token.as_deref());
-    });
+    return in_background(path, activation_token, answer, show_on_this_system);
 }
 
 /// What:

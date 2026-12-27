@@ -44,8 +44,6 @@ use crate::ui_menu_model::{
     copied_text,
     menu_items_for_actions,
     moved_to_trash_text,
-    opened_folder_in_file_manager_text,
-    shown_in_file_manager_text,
 };
 /// Imports the overlays that report the outcome of an action.
 use crate::ui_overlays::{
@@ -60,6 +58,13 @@ use crate::ui_screen::{
     read_screen,
     write_screen,
 };
+/// Imports the window side of the package's answer and activation token.
+use crate::ui_show_in_file_manager::{
+    activation_token_for_the_file_manager,
+    file_action_error_of_show,
+    said_of,
+    show_answer,
+};
 /// Imports the window and the generated menu row type.
 use crate::{
     AppWindow,
@@ -68,8 +73,6 @@ use crate::{
 /// Imports the package that opens the file manager with the file selected.
 use monochromatic_show_in_file_manager::{
     Answer as ShowInFileManagerAnswer,
-    ShowError as ShowInFileManagerError,
-    Shown as ShowInFileManagerShown,
     show_in_file_manager as package_show_in_file_manager,
 };
 
@@ -358,21 +361,15 @@ pub(crate) fn run_action_with(
             let file_name = file_name_of(&name);
             let weak = window.as_weak();
             let activation_token = activation_token_for_the_file_manager(window);
-            let answer = Box::new(move |outcome: ShowInFileManagerAnswer| {
-                let said: Result<String, FileActionError> = match outcome {
-                    Ok(ShowInFileManagerShown::Selected) => {
-                        Ok(shown_in_file_manager_text(&file_name))
-                    }
-                    Ok(ShowInFileManagerShown::FolderOpened) => {
-                        Ok(opened_folder_in_file_manager_text(&file_name))
-                    }
-                    Err(error) => Err(file_action_error_of_show(error)),
-                };
-                show_file_manager_answer(&weak, said);
-            });
-            if let Err(error) =
-                effects.show_in_file_manager(&path, activation_token.as_deref(), answer)
-            {
+            let started = effects.show_in_file_manager(
+                &path,
+                activation_token.as_deref(),
+                Box::new(move |outcome: ShowInFileManagerAnswer| {
+                    let said = said_of(outcome, &file_name);
+                    show_answer(&weak, said);
+                }),
+            );
+            if let Err(error) = started {
                 show_file_error(window, &error);
             }
         }
@@ -386,70 +383,6 @@ pub(crate) fn run_action_with(
         // The trash is asked on its own thread, and the message comes with its answer.
         TrackMenuAction::MoveToTrash => crate::ui_trash::ask_to_move(window, &name, &path),
     }
-}
-
-/// What:
-/// `show_file_manager_answer` shows in the window what the file manager did.
-/// Why:
-/// the answer can come from the package's worker thread,
-/// and on the window's own thread it is shown at once without waiting for an event loop turn.
-fn show_file_manager_answer(
-    weak: &slint::Weak<AppWindow>,
-    said: Result<String, FileActionError>,
-) {
-    if let Some(shown_window) = weak.upgrade() {
-        show_said(&shown_window, said);
-        return;
-    }
-    if let Err(error) = weak.upgrade_in_event_loop(move |queued_window| {
-        show_said(&queued_window, said);
-    }) {
-        tracing::debug!(%error, "the window was gone when the file manager answered");
-    }
-}
-
-/// What:
-/// `show_said` puts a file manager answer on screen as its notice or its error.
-fn show_said(
-    window: &AppWindow,
-    said: Result<String, FileActionError>,
-) {
-    match said {
-        Ok(text) => show_notice(window, &text),
-        Err(error) => show_file_error(window, &error),
-    }
-}
-
-/// What:
-/// `file_action_error_of_show` words a package failure as this window's file action error.
-/// Why:
-/// the window keeps its own plain sentences for failures.
-fn file_action_error_of_show(error: ShowInFileManagerError) -> FileActionError {
-    return match error {
-        ShowInFileManagerError::NoFolder(path) => FileActionError::NoParent(path),
-        ShowInFileManagerError::CouldNotStart(detail) => FileActionError::Spawn(detail),
-        ShowInFileManagerError::NoAnswer(detail) => FileActionError::NoAnswer(detail),
-    };
-}
-
-/// What:
-/// `activation_token_for_the_file_manager` asks Wayland for a token for this window,
-/// or answers `None` on a system or session without Wayland activation.
-/// Why:
-/// the token lets the file manager's window come to the front.
-#[cfg(target_os = "linux")]
-fn activation_token_for_the_file_manager(window: &AppWindow) -> Option<String> {
-    use i_slint_backend_winit::WinitWindowAccessor;
-    return window
-        .window()
-        .with_winit_window(crate::wayland_activation::activation_token)
-        .flatten();
-}
-
-/// Other systems raise their file manager without an activation token.
-#[cfg(not(target_os = "linux"))]
-fn activation_token_for_the_file_manager(_window: &AppWindow) -> Option<String> {
-    return None;
 }
 
 /// What:
