@@ -41,15 +41,19 @@ and never run a part first when the whole runs anyway.
 
 `.github/workflows/ide-release.yml` and `.github/workflows/music-player-release.yml`
 have a `tests` job beside their builds.
-The music player's runs on `ubuntu-latest`.
-The IDE's is a two-entry matrix,
-one leg per architecture the release ships.
-Its `x64` leg runs on a 16-processor,
+Each `tests` job is a two-entry matrix,
+one leg per architecture the release ships,
+because both releases ship ARM64 Linux files as well as x86-64 ones.
+The IDE's `x64` leg runs on a 16-processor,
 32 GiB Namespace Ubuntu 24.04 machine,
 prepared by `.github/actions/namespace-machine-setup` with no cache volume and the privileged container feature
 (while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`,
 it uses `ubuntu-latest` too).
-Its `arm64` leg always runs on GitHub's `ubuntu-24.04-arm`.
+The music player's `x64` leg runs on `ubuntu-latest`,
+which is Ubuntu 26.04 today.
+The IDE's `arm64` leg always runs on GitHub's `ubuntu-24.04-arm`.
+The music player's `arm64` leg runs on GitHub's `ubuntu-26.04-arm`,
+because Ubuntu 24.04 has no KDE Frameworks 6 that the desktop notification tests call.
 Both legs must pass for publication;
 `strategy.fail-fast` is `false`,
 so a dry run still shows both.
@@ -393,7 +397,5 @@ so no release has them:
 - The Android app's tests on a device or emulator,
   which are built and not run.
 - Tests marked `#[ignore]`.
-- Anything of the player on ARM64 Linux with glibc,
-  although its release ships such files.
-- Anything of the IDE on ARM64 in the push checks:
-  its release tests it there.
+- Anything of the IDE or the player on ARM64 in the push checks.
+  Their releases' `tests` jobs test both products on ARM64 Linux with glibc.
