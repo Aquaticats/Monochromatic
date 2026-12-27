@@ -891,10 +891,8 @@ with the backend table in `package/git-policy/cli.container-tests/src/guest_opti
 the TypeScript step-19 driver still takes it from `bin/mvm-guest-backend.ts`.
 A run that names no backend is refused there,
 before any step reaches a guest.
-The owner decided on 2026-11-28 that a guest starts only when its backend is named,
-after a round whose own script had not set the variable made a guest on the project's machine
-(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-"The guest recipe refuses to start when no backend is named"),
+The owner decided on 2026-11-28 that a guest starts only when its backend is named
+([the record](../../../../doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md#the-guest-recipe-refuses-to-start-when-no-backend-is-named-refuse-to-start-recommended)),
 so neither a local guest nor a rented machine can start by omission.
 
 A run names its backend in one of two ways,
@@ -947,8 +945,7 @@ drives the local guest.
 The one definition of the variable is `package/mvm/cli/src/backend/registry.ts`
 (`BACKEND_ENV_VAR`),
 and `mvm` itself refuses a command that names no backend
-(`resolveBackendKind`),
-so neither the command nor a driver nor a recipe of this repository makes a machine by omission.
+(`resolveBackendKind`).
 The guest recipe's own module reads the same two inputs the same way
 (`package/zfs/request-to-openzfs-kernel-device/e2e/guest-backend.ts`,
 which the recipe's own `e2e/guest-backend.check.ts` holds against `mvm`'s source).

@@ -52,14 +52,22 @@ const SCOPE_OPTIONS: readonly string[] = [
 
  @param environment - environment the command will run in
 
+ @param unitPrefix - name of what the scope holds, first part of its unit name
+
  @returns `systemd-run` and its words, or an empty list
 
  @example
  ```ts
- const [executable, ...args] = [...await ownScopeWords(process.env), 'ssh', '-V'];
+ const [executable, ...args] = [...await ownScopeWords({ environment: process.env, unitPrefix: 'mvm-host-ssh' }), 'ssh', '-V'];
  ```
  */
-export async function ownScopeWords(environment: Readonly<NodeJS.ProcessEnv>,): Promise<readonly string[]> {
+export async function ownScopeWords({
+  environment,
+  unitPrefix,
+}: {
+  readonly environment: Readonly<NodeJS.ProcessEnv>;
+  readonly unitPrefix: string;
+},): Promise<readonly string[]> {
   try {
     await nanoSpawn(
       'systemd-run',
@@ -88,7 +96,7 @@ export async function ownScopeWords(environment: Readonly<NodeJS.ProcessEnv>,): 
     'systemd-run',
     ...SCOPE_OPTIONS,
     // A name that says what it holds in `systemctl --user`.
-    `--unit=mvm-gcloud-ssh-${randomUUID()}`,
+    `--unit=${unitPrefix}-${randomUUID()}`,
     '--',
   ];
 }

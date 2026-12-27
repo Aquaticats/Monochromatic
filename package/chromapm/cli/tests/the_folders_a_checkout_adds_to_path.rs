@@ -465,6 +465,45 @@ fn install_lists_the_command_folder_of_chromapm_before_the_plans_folders() {
 }
 
 /// What:
+/// A plan that names chromapm's own command folder decides where it stands.
+/// Why:
+/// This repository has folders that must win over the locked programs:
+/// the shadow commands,
+/// and the guard that stands in front of `pants`.
+#[test]
+fn a_plan_says_where_the_command_folder_of_chromapm_stands() {
+    let plan = r#"{
+  "schemaVersion": 1,
+  "tools": {
+    "win": {
+      "request": "github:example/win@1.2.3",
+      "route": "archive",
+      "bins": ["win"],
+      "os": ["windows"],
+    },
+  },
+  "environment": { "folders": ["guard", ".cache/chromapm-bin", "scripts"] },
+}
+"#;
+    let fixture = fixture(plan);
+    for folder in ["guard", "scripts"] {
+        fs::create_dir_all(fixture.root.join(folder)).expect("make a planned folder");
+    }
+    let unsigned_lock = r#"{"schemaVersion":1,"generatedFrom":"chromapm.plan.jsonc","tools":{"win":{"request":"github:example/win@1.2.3","version":"1.2.3","route":"archive","bins":["win"],"os":["windows"],"artifacts":{}}}}"#;
+    let parsed = parse_lock(ScopeKind::Repo, unsigned_lock, "fixture lock")
+        .expect("the unsigned win lock parses");
+    fs::write(
+        fixture.root.join("chromapm.lock.json"),
+        render_lock(&parsed.lock),
+    )
+    .expect("write the signed lock that names only a Windows row");
+    let installed = run(&fixture, &["install"], "");
+    assert!(installed.status.success(), "{}", said(&installed));
+    let list = fs::read_to_string(fixture.root.join(LIST_RELATIVE_PATH)).expect("the list");
+    assert_eq!(list, "guard\n.cache/chromapm-bin\nscripts\n");
+}
+
+/// What:
 /// `chromapm allow` shows the folders,
 /// asks,
 /// copies the allowed list on a yes,

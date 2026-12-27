@@ -6820,3 +6820,25 @@ right?"
   so it already reached `main` and the checks stop further work there
   (how that is built is **Written by Claude**).
 - It goes back to released versions once a release has the setting `loader_function`.
+
+### D192. A wrong song after a hard stop of the Android app is mended only without more code (2026-12-27T04:07:00-05:00)
+
+A trial on an emulator ended the app with `am force-stop` while a song played.
+The next start showed the song chosen before it once,
+and once the right song at its beginning.
+The owner,
+told that the app sometimes resumed the wrong song after a hard stop:
+"that is fine",
+and then:
+"only stays if fixing it would introduce more net LoC."
+
+So the cause is looked for.
+A mend that leaves the app with no more lines of code than before is made;
+one that needs more is not,
+and then it stays as it is.
+Counted are the lines of the app without comments and tests,
+and the right song at its beginning after such a stop is treated the same way
+(both **Written by Claude**).
+What was tried on the owner's phone still holds and stays tested:
+an update,
+an ended process and swiping the app away keep the place (D179).

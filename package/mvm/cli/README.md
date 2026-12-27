@@ -133,6 +133,21 @@ so two creates of one name cannot both pass that check.
 `leftovers` names what lies in that folder without a note and removes nothing.
 Everything else on the host is somebody's and is never listed,
 counted or ended.
+One kept SSH connection carries every call to a host,
+its socket under `$XDG_RUNTIME_DIR/mvm-host-ssh`,
+and it ends by itself after its idle time (`ControlPersist`).
+When no connection stands,
+a call of its own opens it in a transient user scope of its own (`systemd-run --user --scope`)
+where the account's user manager answers,
+so the connection outlives the program that asked for it and keeps carrying
+other programs' calls when that program's service ends;
+where no scope can be made
+(no `systemd-run`,
+no user manager,
+or macOS)
+the opener starts as it did before.
+Commands and copies only travel the connection,
+never opening one themselves.
 The `windows-sandbox` backend makes one sandbox at a time on the Windows host:
 `create` starts it under an identity mvm chose through a temporary scheduled task in the signed-in session,
 `exec`,
@@ -5182,12 +5197,15 @@ which is why `mvm --backend libvirt exec dev-01 -- uname -a` needs no second tho
 - A command a signal ended reports exit status 128 plus the signal number.
 - On a systemd guest a command runs as a child of the guest agent,
   in the agent's unit `qemu-guest-agent.service`,
-  so the guest kernel's out-of-memory killer ends it there when the guest runs out of memory.
-  systemd's default `OOMPolicy=stop` then stops that unit,
-  which kills the agent and the command with it,
-  and the agent holds every started command's process ID and captured output in memory only,
-  so every command started before the stop loses its result,
+  so a guest out-of-memory kill ends the agent and the command with it,
+  and every command started before that loses its result:
+  the agent holds every started command's process ID and captured output in memory only,
   and `guest-exec-status` answers that the process ID does not exist.
+  [The troubleshooting record](../../../doc/troubleshooting/mvm-guest-agent-forgets-a-long-commands-result.md)
+  gives the cause,
+  the source lines,
+  the readings,
+  and what the setting cannot do.
   mvm's systemd Linux guests carry `/etc/systemd/system/qemu-guest-agent.service.d/mvm-command-oom.conf`,
   which sets `OOMPolicy=continue`:
   the kernel's kill ends the one process and not the agent,
@@ -5198,9 +5216,6 @@ which is why `mvm --backend libvirt exec dev-01 -- uname -a` needs no second tho
   until a newer dated template is baked with `mvm update`,
   which new guests use,
   or an old template file is deleted once no running guest's disk is backed by it.
-  `doc/troubleshooting/mvm-guest-agent-forgets-a-long-commands-result.md` in the repository root holds the readings,
-  the source lines,
-  and what the setting cannot do.
 - One result may hold about 3 MiB of standard output and standard error together,
   because libvirt hands over at most 4194304 characters per answer.
   A command with more output fails with an error saying so,
