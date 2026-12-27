@@ -763,6 +763,7 @@ impl Controller {
         path: &Path,
         spec: AudioSpec,
     ) {
+        let _ = self.peaks.get_path(Path::new("a.flac"));
         self.peak_generation = self.peak_generation.wrapping_add(1);
         let generation = self.peak_generation;
         self.retire_pending_peak();
