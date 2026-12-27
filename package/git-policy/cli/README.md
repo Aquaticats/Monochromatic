@@ -3147,15 +3147,9 @@ but they narrow the window and do not close it.
 A command that can change or delete files states the risk in its own `--help`,
 where it has one,
 and says it once on standard error;
-a command whose own line already states it never prints a second one:
-`git monochromatic-git-policy-cli migrate-to-subvolume` before it first writes,
-keeps,
-swaps or deletes anything (a `--dry-run` and a refusal change nothing and say nothing);
-`git monochromatic-git-policy-cli convert-worktree-to-subvolume` before it touches the first worktree
-(a `--dry-run`,
-an `--abandon` and a run that names no worktree say nothing);
-and `git worktree remove` once it has destroyed the worktree's subvolume in one step
-(its `--help` is Git's own).
+a command whose own line already states it never prints a second one.
+[The specification](SPEC.md#other-processes-changing-files) lists each command and when its notice prints,
+including which options say nothing.
 
 ## Requirements
 
@@ -6257,26 +6251,15 @@ The rejections that already carry their own alternatives (`require-root`,
 `branch-worktree-only` and the commit-only rules) keep them in the message.
 The `final-newline` finding says what corrects the file where the finding is made:
 an `add` and a direct check name `git monochromatic-git-policy-cli fix -- <path>` and the `git add -- <path>` staging after it,
-which are the steps that work where the add is refused at `error` severity,
-and which also correct an index that already holds the bytes;
-the same two places name a commit's own correction for a commit that names the file,
-as in `git commit -- <path>`,
-because a commit whose selection is read-only (`-p`,
+which work where the add is refused at `error` severity and also correct an index that already holds the bytes.
+For a commit that names the file they name `git commit -- <path>`;
+a commit whose selection is read-only (`-p`,
 `-i`,
-`--include`) records the bytes it takes as they are;
-a commit whose selection is read-only says to edit the file and stage it again;
-and a landed commit and a pushed commit say to edit the file and commit the correction,
-because nothing corrects bytes that are already recorded.
-A commit that goes on to land reports the bytes it holds,
-not the index the pass read before it:
-the staged-lifecycle sentence is dropped once the commit lands,
-and the landed sentence follows from the post-commit gate,
-so the person reads one sentence about the file and it is still true.
-`src/running_every_check_in_order/the_repository_facts_the_transforms_and_the_events_of_a_check/hints_after_a_finding.rs` holds the texts,
-and its tests fail when a finding code or an engine failure code has no hint.
-The hint never says that a commit which may correct the bytes corrects them,
-because a lifecycle that corrects applies its correction in a pass of its own and reports no finding at all:
-the run prints a `fix-summary` instead.
+`--include`) says to edit the file and stage it again,
+and a landed commit or a pushed commit says to edit the file and commit the correction.
+The hint never says that a commit which may correct the bytes corrects them:
+a lifecycle that corrects prints a `fix-summary` instead.
+[The specification](SPEC.md#final-newline) has the exact rule for each finding and for a commit that goes on to land.
 
 ### Discarding commands
 
@@ -7491,66 +7474,50 @@ A merge killed while it runs is finished or discarded by the next invocation (se
 
 #### The editor a carried merge opens
 
-A merge started from a terminal opens the person's editor for its message
-(`default_edit_option` in Git's `builtin/merge.c`).
-Native Git performs the merge before the editor opens,
-so over the person's own work it refuses before anything is edited;
-this wrapper opens the editor itself:
-
-- The message is written to `<git-dir>/MERGE_MSG`,
-  with the help lines Git writes under it.
-  A comment character other than `#` (`core.commentChar`,
-  `core.commentString`) opens the message alone,
-  because those help lines would not be stripped then.
-- The program is the one `git var GIT_EDITOR` names,
-  and its arguments are the words of that command line,
-  made here as a shell makes them:
-  blanks separate them,
-  single quotes hold their bytes,
-  double quotes hold theirs,
-  and a backslash escapes the next byte (`merge_isolation_editor_words.rs`).
-  No shell is started,
-  since the wrapper writes no shell text,
-  so `code --wait` and `emacsclient -nw` work as under Git.
-  A line that asks for an expansion,
-  a tilde,
-  a glob,
-  a control operator or a comment is not guessed:
-  that merge is native Git's whole.
-  The editor gets this command's terminal,
-  and no ceiling.
-- What it leaves is cleaned the way a commit that opens an editor cleans it
-  (`git stripspace --strip-comments`),
-  and it is the merge's message.
-  `--no-edit` and `-m` keep the merge away from the editor,
-  as under Git.
-- The message is written once,
-  so a round made again because the branch moved never asks the person to type it twice.
-
+A merge started from a terminal opens the person's editor for its message.
+Over the person's own work the wrapper opens the editor itself,
+since native Git performs the merge before the editor opens.
+The message is written to `<git-dir>/MERGE_MSG` with Git's help lines under it,
+and the program `git var GIT_EDITOR` names runs on it with this command's terminal and no ceiling,
+its arguments made as a shell makes them with no shell started.
+A line that asks for an expansion,
+a tilde,
+a glob,
+a control operator or a comment is not guessed:
+that merge is native Git's whole.
+What the editor leaves is cleaned with `git stripspace --strip-comments`
+and becomes the merge's message.
+`--no-edit` and `-m` keep the merge away from the editor,
+as under Git.
+The message is written once,
+so a round made again because the branch moved never asks the person to type it twice.
 A merge whose editor left nothing,
 or one whose editor failed,
 exits 1 with the reason and changes nothing;
 the message file goes either way.
+[The specification](SPEC.md#a-merge-in-conflict-is-parked) has the exact rule,
+including the comment character that opens the message alone
+and the forms of command line that stay native Git's.
 
 #### A merge in conflict is parked
 
 In the main checkout a merge that no resolver settles changes neither the branch,
 nor the index,
 nor a file:
-it is kept on a side ref,
-ends with status `1`,
-and says,
-word for word:
-
-```text
-monochromatic-git-policy-cli: git merge <reference>: merging it into <target> conflicts in <paths>, so this merge is parked on <side_ref> and this command exits 1. <target> has not moved and nothing of this merge is in the checkout. Resolve it in <where>: merge <target> into <typed> there, resolve the conflict, and commit. Once <typed> merges cleanly into <target>, the next git command in this worktree lands it by itself.
-```
-
-`<where>` is the worktree of the typed branch at `<path>` when one has it checked out,
-or `a worktree of <typed>: run` followed by the command in backticks,
-where `<command>` is `git worktree add <path> <branch>` for a local branch
-and `git worktree add --detach <path> <ref>` for any other ref,
-quoted for a shell where needed.
+it is kept on a side ref with a record of the conflicting paths and the typed branch,
+and the command ends with status `1`.
+Its message names the conflicting paths,
+the side ref,
+and where to resolve the conflict:
+the worktree of the typed branch at its path,
+or,
+when none has it checked out,
+a `git worktree add <path> <branch>` command
+(or `git worktree add --detach <path> <ref>` for any other ref).
+There you merge the target into the typed branch,
+resolve the conflict and commit;
+once the typed branch merges cleanly into the target,
+the next git command in this worktree lands the parked merge by itself.
 A linked worktree keeps Git's way:
 a conflict stays open with Git's `MERGE_HEAD` and markers.
 
@@ -7562,19 +7529,10 @@ and the parking line names only the files still in conflict.
 A second merge of the same branch into the same target replaces the parked one:
 one record and its side ref remain,
 the newer ones.
-A parked merge whose branch is gone or that the target already contains is dropped,
-and the command says,
-word for word,
-
-```text
-monochromatic-git-policy-cli: the parked merge of <typed> into <target> is dropped because <typed> no longer exists, so it cannot land; <target>, its files and its index are as they were, and the side reference <side_ref> is gone.
-```
-
-or
-
-```text
-monochromatic-git-policy-cli: the parked merge of <typed> into <target> is dropped because <target> already contains <typed>, so there is nothing to land; <target>, its files and its index are as they were, and the side reference <side_ref> is gone.
-```
+A parked merge whose branch is gone or that the target already contains is dropped.
+[The specification](SPEC.md#a-merge-in-conflict-is-parked)
+has the word-for-word lines the command prints when it parks,
+drops or lands a parked merge.
 
 The next git command in the worktree lands the parked merge once the typed branch merges cleanly into the target,
 with the message the merge would have carried,
@@ -7633,14 +7591,8 @@ the wrapper runs the pull's fetch,
 then the merge of `FETCH_HEAD` through the path of a typed `git merge`
 that carries the pull's own merge options,
 so the editor opens on a terminal exactly where `git pull` opens it.
-Whether a setting says false is Git's own reading of it:
-the wrapper asks `git config --bool --get` for the branch's setting and then for `pull.rebase`,
-so the last of several values decides,
-and every spelling Git reads as false (`00`,
-`0x0`,
-`0k`,
-the empty value) takes this path.
-A value Git reads as a rebase,
+A setting Git reads as false takes this path;
+a value Git reads as a rebase,
 or refuses,
 leaves the pull whole to Git.
 When the pull the wrapper completes cannot move the working tree along,
@@ -7667,6 +7619,7 @@ the staged index,
 the late ref update);
 run `git fetch`,
 then `git merge --no-edit origin/<branch>`.
+[The specification](SPEC.md#a-merge-in-conflict-is-parked) has the exact rule for reading the settings and the options.
 
 #### A merge asked for while another merge is open
 

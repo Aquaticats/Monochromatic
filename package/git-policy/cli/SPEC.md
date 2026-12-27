@@ -200,11 +200,9 @@ Disposable tests replace those adapters without production environment overrides
 
 ## Other processes changing files
 
-No check or lock the wrapper takes excludes another program from changing the same files in the same moment,
-and the wrapper builds nothing further against it:
-a rename or a replacement of a path,
-a write through an open file or a shared mapping,
-and an edit between a check and the step that relies on it are accepted risk in every command and in the commit service.
+No check or lock the wrapper takes excludes another program from changing the same files in the same moment;
+[the README](README.md#other-processes-changing-files) states the accepted risk once for the whole program,
+including that the wrapper builds nothing further against it.
 The owner's decision of 2026-11-03T00:15:33-05:00 is that a race another program causes is not the wrapper's to close,
 and that using a command or the program means accepting the risk;
 the wrapper states the risk plainly and keeps fixing its own
@@ -3008,14 +3006,10 @@ which is the accepted risk of other processes changing files,
 and neither is a defect of this command alone.
 
 Other processes:
-nothing in the command or the program excludes another process from changing the worktree while a command works on it.
-A rename or replacement mid-operation,
-a write through an open file or a shared mapping,
-and an edit between a check and the step that relies on it are accepted risk,
-stated in the help text,
-in one notice on standard error before the conversion runs,
-and in the README;
-"Other processes changing files" states it for the whole program.
+the accepted risk of another process changing the worktree while a command works on it is stated in
+[the README's "Other processes changing files"](README.md#other-processes-changing-files),
+in this command's help text,
+and in one notice on standard error before the conversion runs.
 The guards that cost little stay:
 the claim,
 the identity checks,
@@ -15019,26 +15013,38 @@ which is never the merge's entry.
 A merge over that work that would open an editor opens it here
 (`default_edit_option`,
 `builtin/merge.c`;
-`src/merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/merge_isolation_editor.rs`):
+`src/merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/merge_isolation_editor.rs`).
+Native Git performs the merge before the editor opens,
+so over the person's own work it refuses before anything is edited;
+this wrapper opens the editor itself:
 the message Git writes is put in `<git-dir>/MERGE_MSG` with the help lines Git adds under it,
 the program `git var GIT_EDITOR` names runs on it with this command's terminal and no ceiling,
-and its arguments are the words of that command line made here as a shell makes them,
-because the wrapper starts no shell and writes no shell text (`merge_isolation_editor_words.rs`);
+and its arguments are the words of that command line made here as a shell makes them:
+blanks separate them,
+single quotes hold their bytes,
+double quotes hold theirs,
+and a backslash escapes the next byte,
+because the wrapper starts no shell and writes no shell text (`merge_isolation_editor_words.rs`),
+so `code --wait` and `emacsclient -nw` work as under Git;
 a line that asks for an expansion,
 a tilde,
 a glob,
 a control operator or a comment is not guessed and stays native Git's whole,
 and what it leaves is cleaned with `git stripspace --strip-comments`,
 which is `COMMIT_MSG_CLEANUP_ALL`.
-A comment character other than `#` opens the message alone,
+A comment character other than `#` (`core.commentChar`,
+`core.commentString`) opens the message alone,
 because the help lines would not be stripped then.
 The message is written once per command,
-so a round made again on a moved branch keeps what the person typed.
+so a round made again on a moved branch keeps what the person typed
+and never asks the person to type it twice.
 `--no-edit` and `-m` keep the editor shut,
 as in Git,
 and a merge over a checkout whose own paths are clean that would open an editor stays native Git's whole,
 as does one started with `--edit`.
-A message left empty and an editor that fails are refusals that change nothing and exit 1.
+A message left empty and an editor that fails are refusals that change nothing and exit 1,
+with the reason,
+and the message file goes either way.
 
 A path whose worktree entry is a directory,
 and an index that holds unmerged entries,
@@ -28567,11 +28573,9 @@ from the Git 2.56.0 source:
   when the rebase ends (`sequencer.c` lines 4980 and 5330).
 - `pull` runs `git merge` or `git rebase` as a child of Git (`builtin/pull.c` lines 525 and 750),
   out of the wrapper's reach,
-  except
-  for a pull that is stated to merge and read exactly,
-  which the wrapper splits into its fetch
+  except a pull the wrapper splits into its fetch
   and a `git merge FETCH_HEAD` of its own
-  (see "Merges and commits never fail");
+  (see [A merge in conflict is parked](#a-merge-in-conflict-is-parked));
   for every other pull the wrapper sees the pull's exit and its state files:
   `rebase-merge` or `rebase-apply` means the rebase,
   `MERGE_HEAD` (or `--squash`) the merge.
@@ -31105,25 +31109,12 @@ it never changes `message`,
 Every finding code of a policy whose message has no alternative of its own,
 and every engine failure code,
 has a hint,
-and the test suite fails when one is added without it.
+and the test suite fails when one is added without it;
+`src/running_every_check_in_order/the_repository_facts_the_transforms_and_the_events_of_a_check/hints_after_a_finding.rs` holds the texts.
 A finding's hint says what corrects the bytes it names where the finding is made.
-The `final-newline` finding of an `add` and of a direct check names
-`git monochromatic-git-policy-cli fix -- <path>` and the `git add -- <path>` staging after it,
-which are the steps that work where the add is refused at `error` severity,
-and which also correct an index that already holds the bytes;
-the same two places name a commit's own correction for a commit that names the file,
-as in `git commit -- <path>`,
-because a commit whose selection is read-only (`-p`,
-`-i`,
-`--include`) records the bytes it takes as they are.
-The same finding of a commit whose selection is read-only says to edit the file and stage it again,
-because the index holds the bytes as they are and no commit corrects them.
-The same finding of a landed commit and of a pushed tree says to edit the file and commit the correction,
-because a commit already records those bytes as they are.
-A commit that lands reports the bytes it holds and not the index the pass read before it:
-the staged-lifecycle sentence of a read-only selection is dropped once the commit lands,
-and only the landed sentence of the post-commit gate is left.
-No finding a run prints offers a patch,
+The `final-newline` finding's hint is ruled in [Final newline](#final-newline).
+The hint never says that a commit which may correct the bytes corrects them,
+and no finding a run prints offers a patch,
 because a lifecycle that may correct the bytes applies its correction in a pass of its own and reports that pass's
 `fix-summary` alone.
 Plain stderr notices that report a divergence from real Git's behavior end with a hint in the same voice.
@@ -33021,6 +33012,7 @@ and an index keeps the bytes it already holds,
 so its hint leads with `git monochromatic-git-policy-cli fix -- <path>`
 and the `git add -- <path>` staging after it,
 and names a commit's correction for a commit that names the file,
+as in `git commit -- <path>`,
 because `-p`,
 `-i` and `--include` record the bytes they take as they are.
 A commit whose selection is read-only (`-p`,
@@ -33029,6 +33021,10 @@ A commit whose selection is read-only (`-p`,
 and its hint tells the person to edit the file and stage it again.
 A landed commit and a pushed tree name bytes a commit already records,
 and their hint tells the person to edit the file and commit the correction.
+A commit that lands reports the bytes it holds and not the index the pass read before it:
+the staged-lifecycle sentence of a read-only selection is dropped once the commit lands,
+and only the landed sentence of the post-commit gate is left,
+so the person reads one sentence about the file and it is still true.
 Direct fix affects selected worktree bytes only.
 Every real index entry remains exact during direct fix.
 
