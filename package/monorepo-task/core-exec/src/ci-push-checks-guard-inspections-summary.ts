@@ -111,20 +111,20 @@ export function completedGuardCasesIn(output: string,): number {
      The line parsed as the script's JSON result, or nothing when it is no such line.
      */
     const parsed = guardResultOf(trimmed,);
-    if (parsed === undefined) continue;
+    if (!parsed.present) continue;
     /**
      The result's accepted field.
      */
-    const {accepted} = parsed;
+    const {accepted} = parsed.value;
     if (accepted !== true) continue;
     /**
      The result's phase field.
      */
-    const {phase} = parsed;
+    const {phase} = parsed.value;
     /**
      The result's name field.
      */
-    const {name} = parsed;
+    const {name} = parsed.value;
     if ((phase === 'restored') || (((typeof name) === 'string') && name.endsWith('-restored',))) completed += 1;
   }
   return completed;

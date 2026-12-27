@@ -18,6 +18,11 @@ import {
   type GuardInspection,
   type GuardInspectionCase,
 } from './ci-push-checks-guard-inspections-cases.ts';
+import {
+  NOTHING_FOUND,
+  present,
+  type Absence,
+} from './ci-push-checks-types.ts';
 
 //region Reading the cases
 
@@ -458,16 +463,16 @@ async function earlierCasesOfListText({
 }: {
   readonly inspection: GuardInspection;
   readonly text: string;
-},): Promise<ReadonlyMap<string, GuardInspectionCase> | undefined> {
+},): Promise<Absence<ReadonlyMap<string, GuardInspectionCase>>> {
   try {
-    return await casesOfListText({
+    return present(await casesOfListText({
       inspection,
       text,
-    },);
+    },),);
   }
   catch (error) {
     void String(error,);
-    return undefined;
+    return NOTHING_FOUND;
   }
 }
 
@@ -518,13 +523,13 @@ export async function changedCaseTokensOfList({
     inspection,
     text: before,
   },);
-  if (earlier === undefined) {
+  if (!earlier.present) {
     return own.map(function tokenOf(item: GuardInspectionCase,): string {
       return item.token;
     },);
   }
   return own.filter(function changed(item: GuardInspectionCase,): boolean {
-    return earlier.get(item.name,)
+    return earlier.value.get(item.name,)
       ?.canonical
       !== item.canonical;
   },)
@@ -547,16 +552,16 @@ export async function changedCaseTokensOfList({
  guardResultOf('{"name":"a","accepted":true}');
  ```
  */
-export function guardResultOf(text: string,): Readonly<Record<string, unknown>> | undefined {
+export function guardResultOf(text: string,): Absence<Readonly<Record<string, unknown>>> {
   try {
     /**
      The parsed JSON value.
      */
     const parsed: unknown = JSON.parse(text,);
-    return isRecord(parsed,) ? parsed : undefined;
+    return isRecord(parsed,) ? present(parsed,) : NOTHING_FOUND;
   }
   catch (error) {
     void String(error,);
-    return undefined;
+    return NOTHING_FOUND;
   }
 }
