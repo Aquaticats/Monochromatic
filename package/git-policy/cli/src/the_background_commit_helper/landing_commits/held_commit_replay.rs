@@ -265,6 +265,11 @@ pub fn onto(
             };
         };
         let is_amend: bool = old_parents.as_ref() == Some(&parents);
+        let is_merge_conclusion: bool = parents.len() == 2
+            && !is_amend
+            && old_is_a_commit
+            && parents.first().map(String::as_str) == Some(held.old.as_str())
+            && base == held.old;
         match parents.len() {
             1 => {}
             0 if !old_is_a_commit || is_amend => {}
@@ -276,6 +281,7 @@ pub fn onto(
                 };
             }
             _ if is_amend => {}
+            _ if is_merge_conclusion => {}
             many => {
                 return Replay::Cannot {
                     because: format!(
@@ -325,13 +331,18 @@ pub fn onto(
                 ),
             };
         }
+        // A merge conclusion keeps the branch it merged as its further parent.
+        let mut new_parents: Vec<&str> = vec![head.as_str()];
+        if is_merge_conclusion {
+            new_parents.extend(parents.iter().skip(1).map(String::as_str));
+        }
         match crate::the_background_commit_helper::landing_commits::held_commit_replay_member::write_carried_commit(
             git,
             held,
             &fields,
             prepared.as_str(),
             merged.as_str(),
-            head.as_str(),
+            new_parents.as_slice(),
             message_folder.path(),
         ) {
             Ok(rebuilt) => {

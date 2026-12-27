@@ -8615,7 +8615,8 @@ held behind the earlier one or landed,
 and a settlement that lands a held commit releases its push the same way the service's own look does.
 An amend of a merge tip lands after the earlier commit as a new commit,
 a second commit of an unborn branch lands from the first,
-and a merge conclusion says it stays kept and names the `git cherry-pick --mainline 1` command that lands it.
+a merge conclusion with two parents lands on the moved branch with its other parent as the second parent,
+and one that cannot be carried says it stays kept and names `git merge` of its kept ref.
 A held request sent again is answered from its held record and lands once,
 and a push left held after the record went is released by the next look or command.
 

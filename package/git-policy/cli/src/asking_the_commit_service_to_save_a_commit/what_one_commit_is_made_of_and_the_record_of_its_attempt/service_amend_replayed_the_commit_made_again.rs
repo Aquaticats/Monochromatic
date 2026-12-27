@@ -140,6 +140,29 @@ pub(crate) fn rebuilt_onto(
     tree: &str,
     parent: &str,
 ) -> Result<String, TransactionStop> {
+    return rebuilt_onto_parents(amended, site, tree, &[parent]);
+}
+
+/// What:
+///  The commit made on the branch as it is now with the given parent lines.
+/// Why:
+///   A carried merge conclusion keeps its second parent beside the moved tip,
+///  while an amend and an ordinary commit have one parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await amended.rebuiltOntoParents(site, tree, [parent1, parent2])
+/// ```
+///
+/// # Errors
+///
+/// `TransactionStop::Message` when the message cannot be written or Git cannot write the commit.
+pub(crate) fn rebuilt_onto_parents(
+    amended: &AmendedCommit,
+    site: &BuildSite<'_>,
+    tree: &str,
+    parents: &[&str],
+) -> Result<String, TransactionStop> {
     let message_file = site.scratch.join(MESSAGE_FILE_NAME);
     if let Err(error) = write_private_file(message_file.as_path(), amended.message.as_slice()) {
         return Err(failed(format!(
@@ -147,9 +170,9 @@ pub(crate) fn rebuilt_onto(
         )));
     }
     if amended.signed {
-        return signed_commit(amended, site, tree, parent, message_file.as_path());
+        return signed_commit(amended, site, tree, parents, message_file.as_path());
     }
-    return whole_commit(amended, site, tree, parent);
+    return whole_commit(amended, site, tree, parents);
 }
 
 /// The object name in a Git reply,
@@ -173,11 +196,13 @@ fn whole_commit(
     amended: &AmendedCommit,
     site: &BuildSite<'_>,
     tree: &str,
-    parent: &str,
+    parents: &[&str],
 ) -> Result<String, TransactionStop> {
     let mut raw: String = String::new();
     raw.push_str(format!("tree {tree}\n").as_str());
-    raw.push_str(format!("parent {parent}\n").as_str());
+    for parent in parents {
+        raw.push_str(format!("parent {parent}\n").as_str());
+    }
     raw.push_str(format!("author {}\n", amended.author).as_str());
     raw.push_str(format!("committer {}\n", amended.committer).as_str());
     for line in &amended.extra_headers {
@@ -211,7 +236,7 @@ fn signed_commit(
     amended: &AmendedCommit,
     site: &BuildSite<'_>,
     tree: &str,
-    parent: &str,
+    parents: &[&str],
     message_file: &Path,
 ) -> Result<String, TransactionStop> {
     if !amended.extra_headers.is_empty() {
@@ -228,8 +253,10 @@ fn signed_commit(
     request
         .arguments
         .push(OsString::from(site.signing.unwrap_or("-S")));
-    request.arguments.push(OsString::from("-p"));
-    request.arguments.push(OsString::from(parent));
+    for parent in parents {
+        request.arguments.push(OsString::from("-p"));
+        request.arguments.push(OsString::from(parent));
+    }
     request.arguments.push(OsString::from("-F"));
     request
         .arguments

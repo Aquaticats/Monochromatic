@@ -136,7 +136,11 @@ pub(crate) fn cannot_be_carried(
             return true;
         };
         let is_amend: bool = old_parents.as_ref() == Some(&parents);
-        if parents.len() > 1 && !is_amend {
+        let is_merge_conclusion: bool = parents.len() == 2
+            && !is_amend
+            && old_is_a_commit
+            && parents.first().map(String::as_str) == Some(held.old.as_str());
+        if parents.len() > 1 && !is_amend && !is_merge_conclusion {
             return true;
         }
         if parents.is_empty() && old_is_a_commit && !is_amend {
