@@ -55,8 +55,10 @@ import { fixtureBeamPriceListRead, fixtureCloudRunPriceListRead, fixtureGcloudPr
 type Place = {
   readonly backend: Backend;
   readonly created: Parameters<Backend['create']>[0][];
+  readonly destroys: Parameters<Backend['destroy']>[0][];
   readonly execs: Parameters<Backend['exec']>[0][];
   readonly machines: Map<string, VmInfo>;
+  readonly screenshots: Parameters<NonNullable<Backend['screenshot']>>[0][];
   failCreate?: Error;
 };
 
@@ -77,6 +79,14 @@ function placeOf(kind: ProviderName | 'hyper-v' | 'utm',): Place {
    */
   const execs: Parameters<Backend['exec']>[0][] = [];
   /**
+   Destroy calls recorded.
+   */
+  const destroys: Parameters<Backend['destroy']>[0][] = [];
+  /**
+   Screenshot calls recorded.
+   */
+  const screenshots: Parameters<NonNullable<Backend['screenshot']>>[0][] = [];
+  /**
    The stand-in when a test sets a create failure.
    */
   const place: Place = {
@@ -94,6 +104,7 @@ function placeOf(kind: ProviderName | 'hyper-v' | 'utm',): Place {
         };
       },
       destroy: async function destroy(args,): Promise<void> {
+        destroys.push(args,);
         machines.delete(args.word,);
       },
       destroyAll: async function destroyAll(): Promise<void> {
@@ -118,6 +129,10 @@ function placeOf(kind: ProviderName | 'hyper-v' | 'utm',): Place {
       run: async function run() {
         throw new Error('a stand-in runs nothing',);
       },
+      screenshot: async function screenshot(args,) {
+        screenshots.push(args,);
+        return args.file;
+      },
       shell: async function shell(): Promise<void> {},
       sizes: async function sizes() {
         return { lines: [], };
@@ -125,8 +140,10 @@ function placeOf(kind: ProviderName | 'hyper-v' | 'utm',): Place {
       update: async function update(): Promise<void> {},
     },
     created,
+    destroys,
     execs,
     machines,
+    screenshots,
   };
   return place;
 }
@@ -213,19 +230,22 @@ async function backendOf({
   chain,
   dir,
   hostPlaces,
+  toolchain: givenToolchain,
 }: {
   readonly chain: Record<ProviderName | 'hyper-v' | 'utm', Place>;
   readonly dir: string;
   readonly hostPlaces: HostPlaces;
+  readonly toolchain?: LocalToolchainCheck;
 },): Promise<{ readonly backend: Backend; readonly records: ReturnType<typeof createProviderRecordStore>; }> {
   /**
    Record store in the disposable folder.
    */
   const records = createProviderRecordStore({ dir, },);
   /**
-   Local toolchain answer that sends every job away from this workstation.
+   Local toolchain answer that sends every job away from this workstation,
+   unless a case hands in a usable one.
    */
-  const toolchain: LocalToolchainCheck = {
+  const toolchain: LocalToolchainCheck = givenToolchain ?? {
     kvm: false,
     platform: 'linux',
     qemuImg: false,
@@ -294,6 +314,18 @@ async function backendOf({
   },);
   return { backend, records, };
 }
+
+/**
+ One way a Windows screen host can be passed over before this workstation takes
+ the job.
+ */
+type FallbackCase = {
+  readonly label: string;
+  readonly expected: string;
+  readonly boundMs?: number;
+  readonly memoryBytes?: number;
+  readonly notesNamed?: (place: HostPlace, name: string,) => Promise<readonly HostNote[]>;
+};
 
 /**
  Makes a cleanup disposable for the temporary folder of one case.
@@ -1291,6 +1323,286 @@ await describe({
         await backend.list();
         expect(asked.hyperV,).toBe(1,);
         expect(asked.utm,).toBe(0,);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'sends a Windows image job with --screen on to the Hyper-V host first, names the place and reason, and routes exec, screenshot, list and destroy through the record',
+      fn: async () => {
+        const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
+        await using _clean = cleanupOf(dir,);
+        const chain = chainOf();
+        const hosts = hostSeamOf({
+          create: async function createOnWindows(place, args,) {
+            chain['hyper-v'].machines.set(
+              args.name,
+              {
+                name: args.name,
+                provider: 'hyper-v',
+                region: place.alias,
+                state: 'running',
+              },
+            );
+            return {
+              osFamily: 'windows',
+              provider: place.backend,
+              providerName: `mvm-${args.name}`,
+              sizeLine: 'hyper-v size',
+            };
+          },
+          memoryBytes: 64 * 1_073_741_824,
+          places: [
+            { alias: 'win-host', backend: 'hyper-v', },
+            { alias: 'mac-host', backend: 'utm', },
+          ],
+        },);
+        const { backend, records, } = await backendOf({
+          chain,
+          dir,
+          hostPlaces: hosts.seam,
+        },);
+        const made = await backend.create({
+          image: 'windows',
+          memoryGiB: 2,
+          name: 'win-screen-1',
+          screen: 'on',
+          vcpus: 2,
+        },);
+        expect(made.provider,).toBe('hyper-v',);
+        expect(made.notes?.join(' ',),).toContain('host win-host (hyper-v)',);
+        expect(made.notes?.join(' ',),).toContain('the job needs a Windows screen, which only this host offers',);
+        expect(hosts.creates,).toEqual([{ alias: 'win-host', backend: 'hyper-v', },],);
+        expect(hosts.namesAsked,).toEqual(['win-host',],);
+        expect(chain.libvirt.created,).toHaveLength(0,);
+        expect(chain.aws.created,).toHaveLength(0,);
+        expect(chain.beam.created,).toHaveLength(0,);
+        expect(chain.gcloud.created,).toHaveLength(0,);
+        const record = await records.read('win-screen-1',);
+        const absent = (typeof record) === 'symbol';
+        expect(absent ? undefined : {
+          host: record.host,
+          provider: record.provider,
+          state: record.state,
+        },).toEqual({
+          host: 'win-host',
+          provider: 'hyper-v',
+          state: 'ready',
+        },);
+        await backend.exec({
+          name: 'win-screen-1',
+          words: ['ver',],
+        },);
+        expect(chain['hyper-v'].execs,).toHaveLength(1,);
+        expect(chain['hyper-v'].execs[0]?.host,).toBe('win-host',);
+        const pictureFile = join(dir, 'screen.png',);
+        const picture = await backend.screenshot?.({ file: pictureFile, name: 'win-screen-1', },);
+        expect(picture,).toBe(pictureFile,);
+        expect(chain['hyper-v'].screenshots,).toHaveLength(1,);
+        expect(chain['hyper-v'].screenshots[0]?.host,).toBe('win-host',);
+        const rows = await backend.list();
+        expect(rows.map(function nameOf(row,) {
+          return row.name;
+        },),).toContain('win-screen-1',);
+        await backend.destroy({ word: 'win-screen-1', },);
+        expect(chain['hyper-v'].destroys,).toHaveLength(1,);
+        expect(chain['hyper-v'].destroys[0]?.host,).toBe('win-host',);
+        expect(chain['hyper-v'].machines.has('win-screen-1',),).toBe(false,);
+        expect(typeof (await records.read('win-screen-1',)),).toBe('symbol',);
+      },
+      timeout: 60_000,
+    },),
+    ...([
+      {
+        label: 'a host that does not answer',
+        notesNamed: async function off() {
+          throw new Error('ssh: connect to host win-off port 22: No route to host',);
+        },
+        expected: 'No route to host',
+      },
+      {
+        label: 'a host that runs out its question bound',
+        notesNamed: async function slow() {
+          return await Promise.race([],);
+        },
+        expected: 'did not answer within 20 ms',
+        boundMs: 20,
+      },
+      {
+        label: 'a host without memory for the size',
+        memoryBytes: 2 * 1_073_741_824,
+        expected: 'more than half of it',
+      },
+      {
+        label: 'a host already holding the name',
+        expected: 'already lists mvm-fall-1',
+        notesNamed: async function named() {
+          return [{
+            attempt: 'old-attempt',
+            backend: 'hyper-v',
+            computer: 'other-computer',
+            createdAt: '2026-12-25T19:00:00.000Z',
+            folder: String.raw`C:\ProgramData\mvm\windows-fall-1-old`,
+            machineId: 'old-machine',
+            name: 'fall-1',
+            pid: 4_242,
+            processStart: 'old-start',
+            state: 'ready',
+          },];
+        },
+      },
+    ] as readonly FallbackCase[]).map(function fallbackCase(testCase,) {
+      return it({
+        name: `falls back to this workstation with a line when the Windows screen host is ${testCase.label}`,
+        fn: async () => {
+          const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
+          await using _clean = cleanupOf(dir,);
+          const chain = chainOf();
+          const hosts = hostSeamOf({
+            create: async function never() {
+              throw new Error('no host should be created on',);
+            },
+            memoryBytes: testCase.memoryBytes ?? (64 * 1_073_741_824),
+            places: [{ alias: 'win-host', backend: 'hyper-v', },],
+            ...(testCase.notesNamed === undefined ? {} : { notesNamed: testCase.notesNamed, }),
+          },);
+          const { backend, } = await backendOf({
+            chain,
+            dir,
+            hostPlaces: {
+              ...hosts.seam,
+              ...(testCase.boundMs === undefined ? {} : { questionBoundMs: testCase.boundMs, }),
+            },
+            toolchain: {
+              kvm: true,
+              platform: 'linux',
+              qemuImg: true,
+              reason: '',
+              usable: true,
+              virsh: true,
+            },
+          },);
+          const made = await backend.create({
+            image: 'windows',
+            memoryGiB: 2,
+            name: 'fall-1',
+            screen: 'on',
+            vcpus: 2,
+          },);
+          expect(made.provider,).toBe('libvirt',);
+          expect(chain.libvirt.created,).toHaveLength(1,);
+          expect(chain.libvirt.created[0]?.screen,).toBe('on',);
+          expect(chain.libvirt.created[0]?.image,).toBe('windows',);
+          expect(made.notes?.join(' ',),).toContain(testCase.expected,);
+          expect(made.notes?.join(' ',),).toContain('so it goes on to this workstation',);
+          expect(hosts.creates,).toHaveLength(0,);
+          expect(chain.aws.created,).toHaveLength(0,);
+          expect(chain.beam.created,).toHaveLength(0,);
+          expect(chain['beam-container'].created,).toHaveLength(0,);
+          expect(chain.gcloud.created,).toHaveLength(0,);
+          expect(chain['gcloud-run'].created,).toHaveLength(0,);
+        },
+        timeout: 60_000,
+      },);
+    },),
+    it({
+      name: 'sends a Windows image without --screen on where it went before, asking no host',
+      fn: async () => {
+        const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
+        await using _clean = cleanupOf(dir,);
+        const chain = chainOf();
+        const hosts = hostSeamOf({
+          create: async function never() {
+            throw new Error('no host should be created on',);
+          },
+          memoryBytes: 64 * 1_073_741_824,
+          places: [{ alias: 'win-host', backend: 'hyper-v', },],
+        },);
+        const { backend, } = await backendOf({
+          chain,
+          dir,
+          hostPlaces: hosts.seam,
+          toolchain: {
+            kvm: true,
+            platform: 'linux',
+            qemuImg: true,
+            reason: '',
+            usable: true,
+            virsh: true,
+          },
+        },);
+        const made = await backend.create({
+          image: 'windows',
+          memoryGiB: 2,
+          name: 'win-plain-1',
+          vcpus: 2,
+        },);
+        expect(made.provider,).toBe('libvirt',);
+        expect(chain.libvirt.created,).toHaveLength(1,);
+        expect(hosts.namesAsked,).toHaveLength(0,);
+        expect(hosts.creates,).toHaveLength(0,);
+        expect(chain.aws.created,).toHaveLength(0,);
+        expect(chain.beam.created,).toHaveLength(0,);
+        expect(chain.gcloud.created,).toHaveLength(0,);
+        expect(hostJobReason({ image: 'windows', },),).toBe('',);
+        expect(hostJobReason({ image: 'windows', screen: 'on', },),).toBe('a Windows screen',);
+        expect(hostJobReason({ image: 'windows-desktop', screen: 'on', },),).toBe('a Windows screen',);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'never asks a cloud for a Windows screen job when the host is off and this workstation fails',
+      fn: async () => {
+        const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
+        await using _clean = cleanupOf(dir,);
+        const chain = chainOf();
+        chain.libvirt.failCreate = new Error('failed to start the session daemon: /dev/kvm unusable',);
+        const hosts = hostSeamOf({
+          create: async function never() {
+            throw new Error('no host should be created on',);
+          },
+          memoryBytes: 64 * 1_073_741_824,
+          notesNamed: async function off() {
+            throw new Error('ssh: connect to host win-off port 22: No route to host',);
+          },
+          places: [{ alias: 'win-host', backend: 'hyper-v', },],
+        },);
+        const { backend, } = await backendOf({
+          chain,
+          dir,
+          hostPlaces: hosts.seam,
+          toolchain: {
+            kvm: true,
+            platform: 'linux',
+            qemuImg: true,
+            reason: '',
+            usable: true,
+            virsh: true,
+          },
+        },);
+        const NOT_REFUSED = Symbol('the create did not throw');
+        const refused = await (async function refusal(): Promise<unknown> {
+          try {
+            await backend.create({
+              image: 'windows',
+              memoryGiB: 2,
+              name: 'win-cloud-1',
+              screen: 'on',
+              vcpus: 2,
+            },);
+            return NOT_REFUSED;
+          }
+          catch (error: unknown) {
+            return error;
+          }
+        })();
+        expect(String(refused,),).toContain('needs this machine',);
+        expect(hosts.namesAsked,).toEqual(['win-host',],);
+        expect(hosts.creates,).toHaveLength(0,);
+        expect(chain.aws.created,).toHaveLength(0,);
+        expect(chain.beam.created,).toHaveLength(0,);
+        expect(chain['beam-container'].created,).toHaveLength(0,);
+        expect(chain.gcloud.created,).toHaveLength(0,);
+        expect(chain['gcloud-run'].created,).toHaveLength(0,);
       },
       timeout: 60_000,
     },),

@@ -19,7 +19,7 @@ import type {
 /**
  Why a host may take one job: what only a host offers, or overflow.
  */
-export type HostPlaceReason = 'macOS' | 'Arm' | 'overflow';
+export type HostPlaceReason = 'macOS' | 'Arm' | 'a Windows screen' | 'overflow';
 
 /**
  One host place `auto` may ask.
