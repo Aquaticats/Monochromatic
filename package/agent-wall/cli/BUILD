@@ -132,7 +132,7 @@ execFileSync('podman', [...container, 'cargo', 'clippy', '--offline', '--locked'
     cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=["src/**", "tests/**", "hosts/**", "../../container-limit/core/src/**"],
-    extra_env_vars=["PATH", "HOME", "XDG_RUNTIME_DIR"],
+    extra_env_vars=["PATH", "HOME", "XDG_RUNTIME_DIR", "CONTAINER_LIMIT_DISK_WEIGHT"],
     log_output=True,
 )
 
@@ -176,6 +176,6 @@ execFileSync('podman', container, { stdio: 'inherit' });
     cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=["src/**", "tests/**", "hosts/**", "Containerfile", "../../container-limit/core/src/**"],
-    extra_env_vars=["PATH", "HOME", "XDG_RUNTIME_DIR"],
+    extra_env_vars=["PATH", "HOME", "XDG_RUNTIME_DIR", "CONTAINER_LIMIT_DISK_WEIGHT"],
     log_output=True,
 )
