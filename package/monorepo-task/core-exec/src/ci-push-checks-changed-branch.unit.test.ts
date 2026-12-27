@@ -20,6 +20,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { fixtureGitEnvironment, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import {
   CHECK_CATALOGUE,
@@ -86,9 +87,11 @@ async function createFixture(): Promise<Fixture & AsyncDisposable> {
   await mkdir(checkout,);
   await mkdir(join(folder, 'home',),);
   await mkdir(join(folder, 'runtime',),);
-  await gitIn({
-    folder,
-    checkout,
+  await gitInFixture({
+    fixture: {
+      folder,
+      checkout,
+    },
     args: ['init', '--quiet', '--initial-branch=main', '.',],
   },);
   return {
@@ -101,7 +104,39 @@ async function createFixture(): Promise<Fixture & AsyncDisposable> {
 }
 
 /**
- Makes one commit whose tree is the parent's tree with the given files written, and points a ref at it.
+ Runs one Git command in a fixture with the shared fixture environment.
+
+ @param fixture - the fixture repository
+
+ @param args - the Git arguments after the program's own name
+
+ @returns the Git command's answer
+
+ @example
+ ```ts
+ await gitInFixture({ fixture, args: ['status'] });
+ ```
+ */
+function gitInFixture({
+  fixture,
+  args,
+}: {
+  readonly fixture: Fixture;
+  readonly args: readonly string[];
+},): ReturnType<typeof gitIn> {
+  return gitIn({
+    folder: fixture.folder,
+    checkout: fixture.checkout,
+    args,
+    environment: {
+      ...fixtureGitEnvironment({ runtimeDirectory: join(fixture.folder, 'runtime',), },),
+      HOME: join(fixture.folder, 'home',),
+    },
+  },);
+}
+
+/**
+ Makes one commit whose tree is the parent's tree with the given files written.
 
  @param fixture - the fixture repository
 
@@ -129,9 +164,8 @@ async function commitFiles({
   readonly files: Readonly<Record<string, string>>;
   readonly ref: string;
 },): Promise<string> {
-  await gitIn({
-    folder: fixture.folder,
-    checkout: fixture.checkout,
+  await gitInFixture({
+    fixture,
     args: parent === ''
       ? ['read-tree', '--empty',]
       : ['read-tree', parent,],
@@ -142,22 +176,19 @@ async function commitFiles({
     await writeFile(join(fixture.checkout, path,), text, 'utf8',);
   },),);
   if (entries.length > 0) {
-    await gitIn({
-      folder: fixture.folder,
-      checkout: fixture.checkout,
+    await gitInFixture({
+      fixture,
       args: ['add', '--', ...entries.map(function pathOf([path,],): string {
         return path;
       },),],
     },);
   }
-  const tree = (await gitIn({
-    folder: fixture.folder,
-    checkout: fixture.checkout,
+  const tree = (await gitInFixture({
+    fixture,
     args: ['write-tree',],
   },)).stdout.trim();
-  const commit = (await gitIn({
-    folder: fixture.folder,
-    checkout: fixture.checkout,
+  const commit = (await gitInFixture({
+    fixture,
     args: [
       'commit-tree',
       tree,
@@ -166,9 +197,8 @@ async function commitFiles({
       'fixture',
     ],
   },)).stdout.trim();
-  await gitIn({
-    folder: fixture.folder,
-    checkout: fixture.checkout,
+  await gitInFixture({
+    fixture,
     args: ['update-ref', ref, commit,],
   },);
   return commit;
@@ -189,9 +219,8 @@ async function commitFiles({
 function runnerIn(fixture: Fixture,): ProgramRunner {
   return async function run(request: Parameters<ProgramRunner>[0],) {
     if (request.program !== 'git') throw new Error(`unexpected program ${request.program}`,);
-    const result = await gitIn({
-      folder: fixture.folder,
-      checkout: fixture.checkout,
+    const result = await gitInFixture({
+      fixture,
       args: request.args,
     },);
     return {
