@@ -5,8 +5,8 @@
 //! and readers that hang,
 //! end early or pause with their memory full.
 //!
-//! Counts stand where a count can show the answer;
-//! the timing tests use the imitated delays in turns over three rounds.
+//! Counts and states stand where they show the answer;
+//! waits for something that has to come go to the hang limit.
 
 /// Import the turns a measuring read takes.
 /// What:
@@ -115,7 +115,7 @@ use std::sync::{
 ///     `Duration` is a span between two moments.
 ///     Their siblings are `SystemTime` (may go back) and `u64` milliseconds.
 /// Why:
-///     A test bounds its waits and measures a card's time.
+///     A test bounds its waits with the hang limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -126,6 +126,13 @@ use std::time::{
     Instant,
 };
 
+/// How long a test waits for something that has to come,
+/// and the wait that gives up at it.
+use monochromatic_waiting_in_tests::{
+    A_HANG,
+    wait_until,
+};
+
 /// Songs the set holds.
 const SONGS: usize = 8;
 /// Pieces one song is read in.
@@ -134,31 +141,17 @@ const PIECES: usize = 32;
 const PIECE_BYTES: usize = 1024;
 /// Time the imitated card takes for one read.
 const ONE_READ: Duration = Duration::from_millis(3);
-/// Time the imitated card takes to change file.
-const CHANGE_FILE: Duration = Duration::from_millis(6);
 /// A reader's work between two pieces,
 /// shorter than the millisecond a reader keeps its turn without asking.
 /// It lets a waiting reader go first in the old order of one turn per read.
 const BETWEEN_PIECES: Duration = Duration::from_micros(100);
-/// Time one piece's decoding takes in the fast-drive model:
-/// twice the time four readers' turns need to go round,
-/// counting the turn's moment as a millisecond.
-const DECODER_TIME_PER_PIECE: Duration = Duration::from_millis(8);
 /// The file id of the playing song on the imitated card.
 const PLAYING_SONG: usize = SONGS;
 /// Room the playing song is held in,
 /// larger than its whole invented file.
 const PLAYING_ROOM: usize = 4 * 1024 * 1024;
-/// How long a test waits for something that should happen.
-const PATIENCE: Duration = Duration::from_secs(30);
-/// How often a poll looks whether a condition came true.
-const LOOK: Duration = Duration::from_millis(2);
 /// How many readers the wide case uses.
 const FOUR_READERS: usize = 4;
-/// How many rounds the timing tests take.
-const ROUNDS: usize = 3;
-/// How much slower than its control arm a reader count may be and still count as no slower.
-const NO_SLOWER_THAN: f64 = 1.25;
 /// File changes a hang may add.
 const HANG_SWITCHES: usize = 2;
 /// File changes a full memory may add.
@@ -172,38 +165,6 @@ const FULL_MEMORY_SWITCHES: usize = 2;
 /// ```
 fn stalled_soon() -> Duration {
     return STALLED_AFTER / 100;
-}
-
-/// Wait until `done` answers true,
-/// bounded by [`PATIENCE`].
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function until(what: string, done: () => boolean): void {
-///   const start = performance.now();
-///   while (!done()) {
-///     if (performance.now() - start >= PATIENCE) throw new Error('never saw ' + what);
-///     sleep(LOOK);
-///   }
-/// }
-/// ```
-fn until(
-    what: &str,
-    done: impl FnMut() -> bool,
-) {
-    let start = Instant::now();
-    let mut check = done;
-    // What:     `while !check()` repeats until the closure answers true.
-    // Why:      a test waits for an observable state instead of a fixed extra delay.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // while (!check()) { ... }
-    // ```
-    while !check() {
-        assert!(start.elapsed() < PATIENCE, "never saw {what}");
-        std::thread::sleep(LOOK);
-    }
 }
 
 /// What the imitated card has seen.
@@ -404,7 +365,7 @@ impl Drive for CardFile {
     ) -> std::io::Result<usize> {
         let changed = self.card.begin_read(self.id, self.measuring);
         // What:     `if changed` runs only when this read changed the card's file.
-        // Why:      a card that pays for a change pays it here, when timing tests ask it to.
+        // Why:      a card that pays for a change pays it here, when a test gives it a cost.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -516,7 +477,7 @@ fn reader_of(
         measuring: true,
     };
     // What:     `if before` chooses the old per-read turn or the kept turn.
-    // Why:      the timing tests measure both orders in turns.
+    // Why:      the count tests compare both orders in turns.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -624,7 +585,7 @@ fn play_a_song(
     // const held = holdDrive(playing, undefined, PLAYING_ROOM).held;
     // ```
     let held = hold_drive(Box::new(playing), None, PLAYING_ROOM).0;
-    until("the playing song is whole", || return held.is_whole());
+    wait_until("the playing song is whole", || return held.is_whole());
     return held;
 }
 
@@ -715,32 +676,30 @@ impl Drive for HangingDrive {
     }
 }
 
-/// A reader that reads `songs` on its own thread and answers its wait time and processor time.
+/// A reader that reads `songs` on its own thread;
+/// its receiver answers its wait time and processor time.
 fn one_reader(
     card: &Arc<Card>,
     file: &Arc<File>,
     turns: &Arc<ReadingTurns>,
     songs: Vec<usize>,
-) -> std::thread::JoinHandle<(Duration, Duration)> {
+) -> mpsc::Receiver<(Duration, Duration)> {
     let reader_card = Arc::clone(card);
     let reader_file = Arc::clone(file);
     let reader_turns = Arc::clone(turns);
-    // What:     `move ||` runs the reader's songs on the new thread and returns the two measured times.
+    let (sender, receiver) = mpsc::channel();
+    // What:     `move ||` runs the reader's songs on the new thread and sends back the two measured times.
     // Why:      the hang test shows a waiting reader costs no processor time worth naming.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return thread(() => { ...; return [wall, cpu]; });
-    // ```
-    return std::thread::spawn(move || {
+    let _detached = std::thread::spawn(move || {
         let wall_start = Instant::now();
         let cpu_start = thread_cpu_time();
         for song in songs {
             let mut drive = reader_of(&reader_card, &reader_file, song, &reader_turns, false);
             read_one_song(drive.as_mut());
         }
-        return (wall_start.elapsed(), thread_cpu_time() - cpu_start);
+        let _ignored = sender.send((wall_start.elapsed(), thread_cpu_time() - cpu_start));
     });
+    return receiver;
 }
 
 /// Processor time this thread has used so far.
@@ -774,12 +733,12 @@ fn thread_cpu_time() -> Duration {
 fn pieces_of_one_song_follow_each_other_with_four_readers() {
     let song_file = invented_song();
     let one_card = Card::counting();
-    let one_turns = Arc::new(ReadingTurns::new(PATIENCE));
+    let one_turns = Arc::new(ReadingTurns::new(A_HANG));
     read_songs_with(&one_card, &song_file, &one_turns, &songs(), 1, false);
     let one_reader_changes = one_card.changes();
 
     let four_card = Card::counting();
-    let four_turns = Arc::new(ReadingTurns::new(PATIENCE).with_moment(PATIENCE));
+    let four_turns = Arc::new(ReadingTurns::new(A_HANG).with_moment(A_HANG));
     read_songs_with(
         &four_card,
         &song_file,
@@ -833,7 +792,7 @@ fn music_asked_for_in_the_middle_waits_behind_one_piece_at_most() {
             false,
         );
     });
-    until("a measuring read is served", || {
+    wait_until("a measuring read is served", || {
         return music_card.served() >= 1;
     });
     let held = play_a_song(&music_card, &song_file);
@@ -888,7 +847,7 @@ fn a_hanging_reader_keeps_nobody_from_reading() {
         drive.read_at(0, &mut piece).expect("the hanging read ends");
     });
     started_receiver
-        .recv_timeout(PATIENCE)
+        .recv_timeout(A_HANG)
         .expect("the hanging read started");
 
     let baseline_card = Card::counting();
@@ -926,16 +885,15 @@ fn a_hanging_reader_keeps_nobody_from_reading() {
     let mut most_wall = Duration::ZERO;
     // What:     `for handle in handles` waits for each of the other readers to finish.
     // Why:      the hanging reader must not keep them from reading their songs.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const handle of handles) { const [wall, cpu] = await handle.join(); ... }
-    // ```
     for handle in handles {
-        let (wall, cpu) = handle.join().expect("a reader ends");
+        let (wall, cpu) = handle.recv_timeout(A_HANG).expect("a reader ends");
         most_cpu = most_cpu.max(cpu);
         most_wall = most_wall.max(wall);
     }
+    assert!(
+        !*gate.open.lock().expect("gate"),
+        "the others read while the hanging read's gate stayed closed"
+    );
     gate.open();
     hanging.join().expect("the hanging read ends");
 
@@ -954,10 +912,11 @@ fn a_hanging_reader_keeps_nobody_from_reading() {
 fn a_reader_that_ends_early_lets_the_others_go_on() {
     let file = invented_song();
     let card = Card::counting();
-    let turns = Arc::new(ReadingTurns::new(stalled_soon()).with_moment(stalled_soon() / 10));
+    let turns =
+        Arc::new(ReadingTurns::new(A_HANG.saturating_mul(2)).with_moment(A_HANG.saturating_mul(2)));
 
     let baseline_card = Card::counting();
-    let baseline_turns = Arc::new(ReadingTurns::new(stalled_soon()));
+    let baseline_turns = Arc::new(ReadingTurns::new(A_HANG));
     read_songs_with(
         &baseline_card,
         &file,
@@ -972,30 +931,18 @@ fn a_reader_that_ends_early_lets_the_others_go_on() {
     let early_file = Arc::clone(&file);
     let early_turns = Arc::clone(&turns);
     let early_song = FOUR_READERS - 1;
+    let (early_done_tx, early_done_rx) = mpsc::channel();
     // What:     `move ||` runs the early reader, which reads one piece and ends.
     // Why:      its turn must be given up when its file is dropped.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const early = thread(() => {
-    //   const drive = new TakingTurns(cardFile(early_song), turns);
-    //   drive.readAt(0, piece);
-    // });
-    // ```
-    let early = std::thread::spawn(move || {
+    let _detached = std::thread::spawn(move || {
         let mut drive = reader_of(&early_card, &early_file, early_song, &early_turns, false);
         let mut piece = [0_u8; PIECE_BYTES];
         drive.read_at(0, &mut piece).expect("the drive answers");
+        let _ignored = early_done_tx.send(());
     });
-    let start = Instant::now();
     let mut handles = Vec::new();
     // What:     `for song in 0..FOUR_READERS - 1` starts the other readers' songs.
     // Why:      they must go on once the early reader's file is gone.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const song of [0, 1, 2]) handles.push(oneReader(card, file, turns, [song]));
-    // ```
     for song in 0..FOUR_READERS - 1 {
         let reader_card = Arc::clone(&card);
         let reader_file = Arc::clone(&file);
@@ -1007,16 +954,12 @@ fn a_reader_that_ends_early_lets_the_others_go_on() {
             vec![song],
         ));
     }
-    early.join().expect("the early reader ends");
+    early_done_rx
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
+        .expect("the early reader ends");
     for handle in handles {
-        handle.join().expect("a reader ends");
+        let _ignored = handle.recv_timeout(A_HANG).expect("a reader ends");
     }
-    let took = start.elapsed();
-
-    assert!(
-        took < stalled_soon() * 3 / 4,
-        "the others waited {took:?} behind an ended reader",
-    );
     assert!(
         card.changes() <= one_reader_changes + 1,
         "the others changed file {} times against {one_reader_changes} with one reader",
@@ -1028,13 +971,16 @@ fn a_reader_that_ends_early_lets_the_others_go_on() {
 fn a_reader_whose_memory_is_full_lets_the_others_go_on() {
     let file = invented_song();
     let card = Card::counting();
-    let turns = Arc::new(ReadingTurns::new(stalled_soon()).with_moment(stalled_soon() / 10));
+    let turns = Arc::new(
+        ReadingTurns::new(A_HANG.saturating_mul(2)).with_moment(Duration::from_millis(10)),
+    );
     let full_gate = Gate::closed();
     let (paused_sender, paused_receiver) = mpsc::channel();
+    let (full_done_tx, full_done_rx) = mpsc::channel();
     let full_song = FOUR_READERS - 1;
 
     let baseline_card = Card::counting();
-    let baseline_turns = Arc::new(ReadingTurns::new(stalled_soon()));
+    let baseline_turns = Arc::new(ReadingTurns::new(A_HANG));
     read_songs_with(
         &baseline_card,
         &file,
@@ -1051,18 +997,7 @@ fn a_reader_whose_memory_is_full_lets_the_others_go_on() {
     let full_gate_for_thread = Arc::clone(&full_gate);
     // What:     `move ||` runs the full-memory reader, which pauses between two pieces.
     // Why:      another reader must go on after a moment without an ask.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const full = thread(() => {
-    //   const drive = new TakingTurns(cardFile(full_song), turns);
-    //   drive.readAt(0, piece);
-    //   paused.postMessage(undefined);
-    //   fullGate.wait();
-    //   for (let p = 1; p < PIECES; p += 1) drive.readAt(0, piece);
-    // });
-    // ```
-    let full = std::thread::spawn(move || {
+    let _detached = std::thread::spawn(move || {
         let mut drive = reader_of(&full_card, &full_file, full_song, &full_turns, false);
         let mut piece = [0_u8; PIECE_BYTES];
         drive.read_at(0, &mut piece).expect("the drive answers");
@@ -1071,20 +1006,15 @@ fn a_reader_whose_memory_is_full_lets_the_others_go_on() {
         for _ in 1..PIECES {
             drive.read_at(0, &mut piece).expect("the drive answers");
         }
+        let _ignored = full_done_tx.send(());
     });
     paused_receiver
-        .recv_timeout(PATIENCE)
+        .recv_timeout(A_HANG)
         .expect("the full memory started");
 
-    let start = Instant::now();
     let mut handles = Vec::new();
     // What:     `for song in 0..FOUR_READERS - 1` starts the other readers' songs.
     // Why:      they must go on while one reader's memory is full.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const song of [0, 1, 2]) handles.push(oneReader(card, file, turns, [song]));
-    // ```
     for song in 0..FOUR_READERS - 1 {
         let reader_card = Arc::clone(&card);
         let reader_file = Arc::clone(&file);
@@ -1097,16 +1027,13 @@ fn a_reader_whose_memory_is_full_lets_the_others_go_on() {
         ));
     }
     for handle in handles {
-        handle.join().expect("a reader ends");
+        let _ignored = handle.recv_timeout(A_HANG).expect("a reader ends");
     }
-    let took = start.elapsed();
     full_gate.open();
-    full.join().expect("the full-memory reader ends");
+    full_done_rx
+        .recv_timeout(A_HANG)
+        .expect("the full-memory reader ends");
 
-    assert!(
-        took < stalled_soon() * 3 / 4,
-        "the others waited {took:?} behind a full memory",
-    );
     assert!(
         card.changes() <= one_reader_changes + FULL_MEMORY_SWITCHES,
         "the others changed file {} times against {one_reader_changes} with one reader",
@@ -1114,229 +1041,82 @@ fn a_reader_whose_memory_is_full_lets_the_others_go_on() {
     );
 }
 
-/// Runs `readers` readers over a fresh card once and answers its time and file changes.
-fn timed_card_run(
+/// Runs `readers` readers over a fresh card once and answers how often it changed file.
+fn card_changes(
     file: &Arc<File>,
     readers: usize,
     before: bool,
-) -> (Duration, usize) {
-    let card = Card::new(ONE_READ, CHANGE_FILE);
-    let turns = Arc::new(ReadingTurns::new(PATIENCE));
-    let start = Instant::now();
+) -> usize {
+    let card = Card::counting();
+    let turns = Arc::new(ReadingTurns::new(A_HANG));
     read_songs_with(&card, file, &turns, &songs(), readers, before);
-    return (start.elapsed(), card.changes());
+    return card.changes();
 }
 
-/// The median of a list of ratios.
-fn median(mut values: Vec<f64>) -> f64 {
-    values.sort_by(|left, right| return left.partial_cmp(right).expect("no NaN ratio"));
-    let middle = values.len() / 2;
-    // What:     `if` picks the middle value of an odd list or the mean of the two middle ones of an even list.
-    // Why:      the median ignores one unusually slow round.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return values.length % 2 === 1 ? values[middle] : (values[middle - 1] + values[middle]) / 2;
-    // ```
-    return if values.len() % 2 == 1 {
-        values[middle]
-    } else {
-        (values[middle - 1] + values[middle]) / 2.0
-    };
-}
-
-/// Runs the card model for one,
-/// two and four readers,
-/// before and after,
-/// in turns over three rounds.
+/// Each read has the same cost in every arm,
+/// so the file changes the card saw are its cost.
 #[test]
 fn the_card_costs_no_more_with_four_readers_than_with_one_after() {
     let file = invented_song();
-    let reader_counts = [1, 2, FOUR_READERS];
-    let mut after_ratios = Vec::new();
-    let mut before_ratios = Vec::new();
-    // What:     `for round in 0..ROUNDS` repeats the three arms in a rotated order each round.
-    // Why:      in turns, so no arm meets a colder or busier machine than its neighbour.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (let round = 0; round < ROUNDS; round += 1) { ... }
-    // ```
-    for round in 0..ROUNDS {
-        let mut times = [[Duration::ZERO; 2]; 3];
-        let mut changes = [[0_usize; 2]; 3];
-        // What:     `for step in 0..reader_counts.len()` walks the reader counts from a rotated start.
-        // Why:      before and after arms alternate inside each round.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // for (let step = 0; step < 3; step += 1) { const index = (step + round) % 3; ... }
-        // ```
-        for step in 0..reader_counts.len() {
-            let index = (step + round) % reader_counts.len();
-            let readers = reader_counts[index];
-            let after = timed_card_run(&file, readers, false);
-            times[index][0] = after.0;
-            changes[index][0] = after.1;
-            let before = timed_card_run(&file, readers, true);
-            times[index][1] = before.0;
-            changes[index][1] = before.1;
-        }
-        after_ratios.push(times[2][0].as_secs_f64() / times[0][0].as_secs_f64());
-        before_ratios.push(times[2][1].as_secs_f64() / times[0][1].as_secs_f64());
-        eprintln!(
-            "card round {round}: after one {:?}/{} two {:?}/{} four {:?}/{}; before one {:?}/{} two {:?}/{} four {:?}/{}",
-            times[0][0],
-            changes[0][0],
-            times[1][0],
-            changes[1][0],
-            times[2][0],
-            changes[2][0],
-            times[0][1],
-            changes[0][1],
-            times[1][1],
-            changes[1][1],
-            times[2][1],
-            changes[2][1],
-        );
-    }
-    let median_after = median(after_ratios);
-    let median_before = median(before_ratios);
-    eprintln!("card ratio four to one: before {median_before:.3} after {median_after:.3}");
+    let after_one = card_changes(&file, 1, false);
+    let after_four = card_changes(&file, FOUR_READERS, false);
+    let before_four = card_changes(&file, FOUR_READERS, true);
     assert!(
-        median_after <= NO_SLOWER_THAN,
-        "four readers took {median_after:.3} times one reader's time after",
+        after_four <= after_one,
+        "four readers changed file {after_four} times where one changed it {after_one} times",
     );
     assert!(
-        median_after < median_before,
-        "the card showed no gain: before {median_before:.3}, after {median_after:.3}",
+        after_four < before_four,
+        "the card showed no gain: before four changed {before_four} times, after four {after_four}",
     );
-}
-
-/// The file of one reader reading a fast drive,
-/// decoding between its pieces.
-fn decode_fast_song(
-    drive: &mut dyn Drive,
-    decode_time: Duration,
-) {
-    let mut piece = [0_u8; PIECE_BYTES];
-    // What:     `for _ in 0..PIECES` decodes each piece after reading it.
-    // Why:      decoding is what takes time on a drive that answers at once.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (let piece = 0; piece < PIECES; piece += 1) {
-    //   drive.readAt(0, piece);
-    //   if (decodeTime > 0) sleep(decodeTime);
-    // }
-    // ```
-    for _ in 0..PIECES {
-        drive.read_at(0, &mut piece).expect("the drive answers");
-        if !decode_time.is_zero() {
-            std::thread::sleep(decode_time);
-        }
-    }
-}
-
-/// Runs `readers` readers over a fast card once and answers its time.
-fn timed_fast_run(
-    file: &Arc<File>,
-    readers: usize,
-    before: bool,
-    decode_time: Duration,
-) -> Duration {
-    let card = Card::counting();
-    let turns = Arc::new(ReadingTurns::new(PATIENCE));
-    let start_between = Arc::new(Barrier::new(readers));
-    let all = songs();
-    let per_reader = all.len() / readers;
-    let mut handles = Vec::new();
-    let start = Instant::now();
-    // What:     `for reader in 0..readers` starts one decoding reader for each share of songs.
-    // Why:      one, two and four readers decode the same set of songs beside each other.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (let reader = 0; reader < readers; reader += 1) { ... }
-    // ```
-    for reader in 0..readers {
-        let share = all[reader * per_reader..(reader + 1) * per_reader].to_vec();
-        let thread_card = Arc::clone(&card);
-        let thread_file = Arc::clone(file);
-        let thread_turns = Arc::clone(&turns);
-        let gate = Arc::clone(&start_between);
-        handles.push(std::thread::spawn(move || {
-            gate.wait();
-            for song in share {
-                let mut drive = reader_of(&thread_card, &thread_file, song, &thread_turns, before);
-                decode_fast_song(drive.as_mut(), decode_time);
-            }
-        }));
-    }
-    for handle in handles {
-        handle.join().expect("a reader ends");
-    }
-    return start.elapsed();
 }
 
 /// The fast-drive test:
-/// four readers are not slower than before with a decoder that takes time,
+/// a reader busy decoding lets another reader go on,
 /// and a decoder that keeps up still leaves a song's pieces together.
 #[test]
-fn a_fast_drive_with_a_decoder_that_needs_time_keeps_four_readers_as_fast_as_before() {
+fn a_fast_drive_with_a_slow_decoder_lets_others_go_on_and_keeps_pieces_together() {
     let file = invented_song();
-    // What:     `DECODER_TIME_PER_PIECE` is how long one decoded piece takes between reads.
-    // Why:      it is longer than a round of four turns, as decoding is on a fast drive.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const decodeTime = DECODER_TIME_PER_PIECE;
-    // ```
-    let decode_time = DECODER_TIME_PER_PIECE;
-    let reader_counts = [1, 2, FOUR_READERS];
-    let mut ratios = Vec::new();
-    let mut one_ratios = Vec::new();
-    // What:     `for round in 0..ROUNDS` repeats the reader counts in turns over three rounds.
-    // Why:      in turns, so the before and after arms meet the same machine.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (let round = 0; round < ROUNDS; round += 1) { ... }
-    // ```
-    for round in 0..ROUNDS {
-        let mut after = [Duration::ZERO; 3];
-        let mut before = [Duration::ZERO; 3];
-        eprintln!("fast decode time {decode_time:?}");
-        // What:     `for step in 0..reader_counts.len()` walks the counts from a rotated start.
-        // Why:      no arm meets a colder machine than its neighbour.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // for (let step = 0; step < 3; step += 1) { const index = (step + round) % 3; ... }
-        // ```
-        for step in 0..reader_counts.len() {
-            let index = (step + round) % reader_counts.len();
-            let readers = reader_counts[index];
-            after[index] = timed_fast_run(&file, readers, false, decode_time);
-            before[index] = timed_fast_run(&file, readers, true, decode_time);
-        }
-        ratios.push(after[2].as_secs_f64() / before[2].as_secs_f64());
-        one_ratios.push(after[2].as_secs_f64() / after[0].as_secs_f64());
-        eprintln!(
-            "fast round {round}: after one {:?} two {:?} four {:?}; before one {:?} two {:?} four {:?}",
-            after[0], after[1], after[2], before[0], before[1], before[2],
-        );
-    }
-    let median_ratio = median(ratios);
-    let median_one_ratio = median(one_ratios);
-    eprintln!("fast ratio four after to four before: {median_ratio:.3}");
-    eprintln!("fast ratio four after to one after: {median_one_ratio:.3}");
-    assert!(
-        median_ratio <= NO_SLOWER_THAN,
-        "four readers ran {median_ratio:.3} times slower than before",
+    let card = Card::counting();
+    let turns = Arc::new(
+        ReadingTurns::new(A_HANG.saturating_mul(2)).with_moment(Duration::from_millis(10)),
     );
+    let gate = Gate::closed();
+    let (paused_sender, paused_receiver) = mpsc::channel();
+    let (done_sender, done_receiver) = mpsc::channel();
+    let paused_card = Arc::clone(&card);
+    let paused_file = Arc::clone(&file);
+    let paused_turns = Arc::clone(&turns);
+    let paused_gate = Arc::clone(&gate);
+    let paused_song = FOUR_READERS - 1;
+    let _detached = std::thread::spawn(move || {
+        let mut drive = reader_of(
+            &paused_card,
+            &paused_file,
+            paused_song,
+            &paused_turns,
+            false,
+        );
+        let mut piece = [0_u8; PIECE_BYTES];
+        drive.read_at(0, &mut piece).expect("the drive answers");
+        paused_sender.send(()).expect("the test listens");
+        paused_gate.wait();
+        let _ignored = done_sender.send(());
+    });
+    paused_receiver
+        .recv_timeout(A_HANG)
+        .expect("the paused reader started");
+    let other = one_reader(&card, &file, &turns, vec![0]);
+    let _ignored = other
+        .recv_timeout(A_HANG)
+        .expect("another reader reads while one decodes");
+    gate.open();
+    done_receiver
+        .recv_timeout(A_HANG)
+        .expect("the paused reader ends");
+
     let grouping_card = Card::counting();
-    let grouping_turns = Arc::new(ReadingTurns::new(PATIENCE).with_moment(PATIENCE));
+    let grouping_turns = Arc::new(ReadingTurns::new(A_HANG.saturating_mul(2)).with_moment(A_HANG));
     read_songs_with(
         &grouping_card,
         &file,

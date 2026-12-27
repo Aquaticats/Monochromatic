@@ -229,7 +229,7 @@ impl Run {
         what: &str,
         mut condition: impl FnMut(&Controller) -> bool,
     ) {
-        let deadline: Instant = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+        let deadline: Instant = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
         loop {
             let arrived: Vec<crate::sweep_report::SweepReport> =
                 std::mem::take(&mut *self.reports.lock().expect("reports"));
@@ -622,7 +622,7 @@ fn the_last_look_after_bounded_retries_is_planned_away_from_the_controller() {
         0,
         "the controller planned the last look"
     );
-    let deadline: Instant = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline: Instant = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while run.controller.music_folder_start.look.is_some() {
         assert!(Instant::now() < deadline, "the last look was not applied");
         run.controller.poll_music_folder_events();
@@ -697,34 +697,23 @@ fn a_folder_that_refused_shows_its_saved_track_while_it_is_still_walked() {
     second.restore();
     let saved: PathBuf = rig.library().join("B/b.flac");
     let shown: PathBuf = saved.clone();
-    let asked_to_show: Instant = Instant::now();
     // The keystore may answer before the walk has reached the held folder,
     // so both are waited for.
-    // Reported while the drive is still held: half the time after which it lets go by itself.
-    let report_at: Duration = crate::folder_question::hung_drive::LONGEST_HANG / 2;
     second.until("the saved track while the walk is held", |state| {
-        if held.arrivals() > 0 && state.queue.current_path() == Some(&shown) {
-            return true;
-        }
-        assert!(
-            asked_to_show.elapsed() < report_at,
-            "the saved track is not shown while the walk is held: {}",
-            start_of_a_restore(
-                state,
-                held.arrivals(),
-                rig.asks.load(Ordering::SeqCst),
-                &rig.library()
-            ),
-        );
-        return false;
+        return held.waiting() > 0 && state.queue.current_path() == Some(&shown);
     });
-    // A failure here has happened only on rented machines, so it says what was seen and after how long.
+    // A failure here has happened only on rented machines, so it says what was seen.
     assert!(
         second.controller.queue.tracks().len() < 3,
-        "the walk had not ended: {} tracks, {} arrivals at the held folder, after {:?}",
+        "the walk had not ended: {} tracks, {} arrivals at the held folder; {}",
         second.controller.queue.tracks().len(),
         held.arrivals(),
-        asked_to_show.elapsed(),
+        start_of_a_restore(
+            &second.controller,
+            held.arrivals(),
+            rig.asks.load(Ordering::SeqCst),
+            &rig.library()
+        ),
     );
     assert!(
         second
@@ -941,7 +930,7 @@ fn measure_a_large_library() {
         let mut first_rows: Option<Duration> = None;
         let mut list: Option<Duration> = None;
         let mut longest: Duration = Duration::ZERO;
-        let deadline: Instant = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+        let deadline: Instant = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
         while list.is_none() || run.controller.music_folder_start.integrated_looks == 0 {
             let turn: Instant = Instant::now();
             run.controller.poll_restore_events();

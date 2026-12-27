@@ -430,11 +430,11 @@ const QUICK_CHECKS: readonly PushCheck[] = [
   },
   {
     id: 'oxlint-packages',
-    title: 'lint the changed TypeScript packages with Oxlint',
+    title: 'lint the changed TypeScript packages and root files with Oxlint',
     tier: 'quick',
     platform: 'linux',
     job: 'oxlint-packages',
-    marker: `${MARKER_MASTHEAD}-oxlint-packages-v5`,
+    marker: `${MARKER_MASTHEAD}-oxlint-packages-v6`,
     reads: [
       'package/',
     ],

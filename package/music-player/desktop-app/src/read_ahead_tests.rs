@@ -15,6 +15,7 @@ use crate::decode::{
 use crate::error::PlayerError;
 use crate::peakcache::CacheHandle;
 use monochromatic_file_read_ahead::Readiness;
+use monochromatic_waiting_in_tests::wait_until;
 use ringbuf::HeapRb;
 use ringbuf::traits::{
     Producer,
@@ -31,16 +32,6 @@ use std::time::{
     Duration,
     Instant,
 };
-
-/// Waits until `done` answers true;
-/// a test that would hang fails instead.
-fn until(done: &mut dyn FnMut() -> bool) {
-    let end = Instant::now() + crate::time_limits_for_tests::A_HANG;
-    while !done() {
-        assert!(Instant::now() < end, "waited too long");
-        std::thread::sleep(Duration::from_millis(2));
-    }
-}
 
 /// A committed fixture.
 fn fixture(name: &str) -> PathBuf {
@@ -164,12 +155,12 @@ fn the_next_track_is_whole_before_it_is_asked_for_and_needs_no_drive_then() {
     let second = copy("tone.mp3", "next");
     let mut player = ReadAhead::default();
     let playing = player.play(&first);
-    until(&mut || return playing.is_whole());
+    wait_until("the playing track is whole", || return playing.is_whole());
     player.fetch_next(&second);
     let [_, next] = player.held();
     let (path, file) = next.expect("the next track is held");
     assert_eq!(path, second);
-    until(&mut || return file.is_whole());
+    wait_until("the next track is whole", || return file.is_whole());
     std::fs::remove_file(&second).expect("take the file away");
     let held = player.play(&second);
     let mut source = open_heard(&second, held).expect("from memory alone");
@@ -203,16 +194,20 @@ fn a_quit_starts_no_next_song_read_ahead() {
     let control_next = copy("tone.wav", "quit-read-ahead-control-next");
     let mut control = ReadAhead::default();
     let playing_control = control.play(&control_playing);
-    until(&mut || return playing_control.is_whole());
+    wait_until("the control playing track is whole", || {
+        return playing_control.is_whole();
+    });
     control.fetch_next(&control_next);
     let [_, next_control] = control.held();
     let (_path, control_file) = next_control.expect("the control holds its next track");
-    until(&mut || return control_file.is_whole());
+    wait_until("the control next track is whole", || {
+        return control_file.is_whole();
+    });
     let first = copy("tone.flac", "quit-read-ahead-playing");
     let second = copy("tone.mp3", "quit-read-ahead-next");
     let mut player = ReadAhead::default();
     let playing = player.play(&first);
-    until(&mut || return playing.is_whole());
+    wait_until("the playing track is whole", || return playing.is_whole());
     // What: close the shared gate, the quit sign every drive read checks.
     // Why: the next track's opener and pieces must see it before touching the drive.
     //
@@ -226,7 +221,7 @@ fn a_quit_starts_no_next_song_read_ahead() {
     let [_, next] = player.held();
     let (path, file) = next.expect("the next track is listed as held");
     assert_eq!(path, second);
-    until(&mut || return file.is_spent());
+    wait_until("the next track is spent", || return file.is_spent());
     assert!(!file.is_whole(), "a byte was read after the quit");
     assert_eq!(
         crate::files_on_the_drive::counted_so_far(),
@@ -241,7 +236,7 @@ fn nothing_is_fetched_while_the_playing_file_is_not_whole() {
     let mut player = ReadAhead::default();
     // A file that does not open is never whole.
     let playing = player.play(&second.with_extension("gone"));
-    until(&mut || return playing.is_spent());
+    wait_until("the playing track is spent", || return playing.is_spent());
     player.fetch_next(&second);
     let [_, next] = player.held();
     assert!(next.is_none());
@@ -252,13 +247,15 @@ fn a_replaced_file_is_read_anew() {
     let path = copy("tone.wav", "replaced");
     let mut player = ReadAhead::default();
     let before = player.play(&path);
-    until(&mut || return before.is_whole());
+    wait_until("the replaced old file is whole", || {
+        return before.is_whole();
+    });
     let mut bytes = std::fs::read(&path).expect("read");
     bytes.extend_from_slice(&[0, 0, 0, 0]);
     std::fs::write(&path, &bytes).expect("replace");
     assert!(join(&path).is_none(), "the old bytes are not joined");
     let after = player.play(&path);
-    until(&mut || return after.is_whole());
+    wait_until("the replaced new file is whole", || return after.is_whole());
     assert_eq!(after.held_bytes(), bytes.len());
 }
 
@@ -359,7 +356,7 @@ fn the_player_holds_the_playing_track_and_fetches_the_next_and_lets_both_go() {
     let [playing, _] = controller.read_ahead.held();
     let (path, file) = playing.expect("the playing track is held");
     assert_eq!(path, first);
-    until(&mut || return file.is_whole());
+    wait_until("the next track is whole", || return file.is_whole());
     let _changed = controller.tick_playback();
     let [_, next] = controller.read_ahead.held();
     assert_eq!(next.expect("the next track is fetched").0, second);
@@ -373,7 +370,7 @@ fn a_measurement_finds_the_held_bytes() {
     let path = copy("seek.mp3", "measure");
     let mut player = ReadAhead::default();
     let held = player.play(&path);
-    until(&mut || return held.is_whole());
+    wait_until("the held file is whole", || return held.is_whole());
     let expected = crate::truepeak::resolve_current(&path).expect("estimate");
     // Without the file on the drive both measurements still answer: they use the held bytes.
     std::fs::remove_file(&path).expect("take the file away");
@@ -398,7 +395,7 @@ fn a_track_on_repeat_is_held_once_and_stays_the_listed_one() {
     let other = copy("tone.wav", "repeat");
     let mut player = ReadAhead::default();
     let playing = player.play(&path);
-    until(&mut || return playing.is_whole());
+    wait_until("the playing track is whole", || return playing.is_whole());
     // The track that a press on Next reaches.
     player.fetch_next(&other);
     let staged = player.keep_next(&path);
@@ -432,7 +429,7 @@ fn a_track_on_repeat_is_staged_over_the_held_bytes_and_is_ready_at_once() {
     let (_, playing) = controller.read_ahead.held()[0]
         .clone()
         .expect("the track is held");
-    until(&mut || return playing.is_whole());
+    wait_until("the playing track is whole", || return playing.is_whole());
     let spec = controller.audio.spec().expect("a loaded track");
     let (producer, _consumer) =
         HeapRb::<f32>::new(spec.rate as usize * usize::from(spec.channels)).split();
@@ -485,7 +482,7 @@ impl monochromatic_file_read_ahead::Drive for HeldBack {
         let piece = monochromatic_file_read_ahead::PIECE_BYTES as u64;
         if offset >= 2 * piece {
             // A read that is never let go fails the test instead of hanging it.
-            let end = Instant::now() + crate::time_limits_for_tests::A_HANG;
+            let end = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
             while !self.released.load(Ordering::Acquire) {
                 if Instant::now() > end {
                     return Err(std::io::Error::other("the piece was never let go"));
@@ -534,7 +531,9 @@ fn what_is_held_is_heard_while_the_next_piece_is_slow() {
         Box::new(|| return Box::new(())),
     );
     let mut source = open_heard(Path::new("slow.wav"), held.clone()).expect("open");
-    until(&mut || return held.held_bytes() == 2 * piece);
+    wait_until("the held bytes reach two pieces", || {
+        return held.held_bytes() == 2 * piece;
+    });
     let mut heard_bytes = 0;
     while source.readiness() == Readiness::Ready {
         let chunk = source.next_chunk().expect("sound that is held");
@@ -633,7 +632,7 @@ fn a_sweep_that_comes_to_a_held_song_reads_it_from_memory() {
     let path = copy("tone.flac", "swept");
     let mut player = ReadAhead::default();
     let held = player.play(&path);
-    until(&mut || return held.is_whole());
+    wait_until("the held file is whole", || return held.is_whole());
     std::fs::remove_file(&path).expect("take the file away");
     let measured = crate::truepeak::resolve_full(&path).expect("measured from the held bytes");
     assert!(measured.measured_peak > 0.0);
@@ -676,17 +675,20 @@ fn a_large_packet_is_not_asked_of_the_drive_on_the_players_thread() {
         Box::new(|| return Box::new(())),
     );
     let mut source = open_heard(Path::new("wide.wav"), held.clone()).expect("open");
-    until(&mut || return held.held_bytes() == 2 * piece);
-    let started = Instant::now();
+    wait_until("the held bytes reach two pieces", || {
+        return held.held_bytes() == 2 * piece;
+    });
     while source.readiness() == Readiness::Ready {
         assert!(!source.next_chunk().expect("sound that is held").is_empty());
     }
-    let taken = started.elapsed();
-    released.store(true, Ordering::Release);
-    assert!(
-        taken < Duration::from_secs(5),
-        "a chunk waited for the drive: {taken:?}"
+    // The drive is still closed: the loop ended because readiness said wait, not because the drive answered.
+    assert!(!released.load(Ordering::Acquire), "the drive stayed closed");
+    assert_eq!(
+        source.readiness(),
+        Readiness::Waiting,
+        "the player says it would wait for the next piece"
     );
+    released.store(true, Ordering::Release);
 }
 
 /// A FLAC file states its largest packet in its header,
@@ -735,13 +737,13 @@ fn the_track_that_next_reaches_is_held_while_one_repeats() {
     let (playing_path, playing) = controller.read_ahead.held()[0]
         .clone()
         .expect("the track is held");
-    until(&mut || return playing.is_whole());
+    wait_until("the playing track is whole", || return playing.is_whole());
     controller.fetch_next_ahead();
     let (next_path, next) = controller.read_ahead.held()[1]
         .clone()
         .expect("the track that Next reaches is held");
     assert_ne!(next_path, playing_path);
-    until(&mut || return next.is_whole());
+    wait_until("the next track is whole", || return next.is_whole());
     let spec = controller.audio.spec().expect("a loaded track");
     let (producer, _consumer) =
         HeapRb::<f32>::new(spec.rate as usize * usize::from(spec.channels)).split();
@@ -762,7 +764,7 @@ fn a_file_shorter_than_two_pieces_is_ready_once_whole() {
     let path = copy("tone.wav", "small-ready");
     let mut player = ReadAhead::default();
     let held = player.play(&path);
-    until(&mut || return held.is_whole());
+    wait_until("the held file is whole", || return held.is_whole());
     assert_eq!(
         held.readiness(2 * monochromatic_file_read_ahead::PIECE_BYTES),
         Readiness::Ready

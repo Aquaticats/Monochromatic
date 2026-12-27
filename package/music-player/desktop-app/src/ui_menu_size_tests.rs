@@ -42,9 +42,9 @@ use crate::ui_test_support::{
     tap,
 };
 
-/// Longer than any step of these tests takes on a loaded host;
-/// a read held this long means the window thread waited for it.
-const PATIENCE: Duration = crate::time_limits_for_tests::A_HANG;
+/// The longest a held read waits for its answer;
+/// only a test whose stand-in was never let go reaches it.
+const PATIENCE: Duration = monochromatic_waiting_in_tests::A_HANG;
 
 /// A drive whose every read waits until the test lets it go,
 /// in the order the reads started.
@@ -95,6 +95,11 @@ impl HeldDrive {
         self.gates.lock().expect("not poisoned")[at]
             .send(())
             .expect("the read is waiting");
+    }
+
+    /// How many reads have started and are held until answered.
+    fn started(&self) -> usize {
+        return self.gates.lock().expect("not poisoned").len();
     }
 }
 
@@ -158,11 +163,17 @@ fn deliver_until_filled(app: &AppWindow) -> String {
 fn the_menu_opens_while_the_drive_does_not_answer_and_the_size_fills_its_place_later() {
     let app = window();
     let drive = HeldDrive::install(Duration::from_millis(1));
-    let started = Instant::now();
     open_menu(&app);
-    assert!(
-        started.elapsed() < PATIENCE,
-        "the menu did not wait for the drive"
+    // The read may start after the menu opened; it cannot answer until let go.
+    let end = Instant::now() + PATIENCE;
+    while drive.started() == 0 {
+        assert!(Instant::now() < end, "the size read never started");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert_eq!(
+        drive.started(),
+        1,
+        "the size read stayed held while the menu opened"
     );
     assert_eq!(value(&app), "", "no size is known yet");
     let before = places(&app);

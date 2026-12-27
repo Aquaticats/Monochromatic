@@ -168,6 +168,7 @@ version = "0.1.0"
 dependencies = [
  "monochromatic-speed-comparison-in-turns",
  "monochromatic-time-growth-with-input-size",
+ "monochromatic-waiting-in-tests",
  "objc2",
  "objc2-app-kit",
  "objc2-foundation",
@@ -188,6 +189,10 @@ version = "0.1.0"
 dependencies = [
  "rustix",
 ]
+
+[[package]]
+name = "monochromatic-waiting-in-tests"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "objc2"

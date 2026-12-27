@@ -1,6 +1,7 @@
 //! The Linux side on a `dbus-daemon` of the test's own:
 //! what a panel reads and can press.
 
+use monochromatic_waiting_in_tests::wait_for;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::sync::mpsc;
@@ -18,9 +19,9 @@ use zbus::Variant;
 use super::linux_player_in_a_child_process_tests::APP_ID;
 use super::linux_player_in_a_child_process_tests::APP_NAME;
 use super::linux_player_in_a_child_process_tests::DURATION;
-use super::linux_player_in_a_child_process_tests::PATIENCE;
 use super::linux_player_in_a_child_process_tests::Player;
 use crate::Request;
+use monochromatic_waiting_in_tests::A_HANG;
 
 const PLAYER_PATH: &str = "/org/mpris/MediaPlayer2";
 const ROOT: &str = "org.mpris.MediaPlayer2";
@@ -40,7 +41,7 @@ impl Panel {
     fn start() -> Panel {
         let bus = PrivateBus::start();
         let connection = bus
-            .connect(PATIENCE)
+            .connect(A_HANG)
             .expect("the panel connects to the private bus");
         return Panel {
             bus,
@@ -129,7 +130,7 @@ impl Panel {
     /// The names of the signals players send,
     /// from now on.
     fn signals(&self) -> Receiver<String> {
-        let listener = self.bus.connect(PATIENCE).expect("the listener connects");
+        let listener = self.bus.connect(A_HANG).expect("the listener connects");
         let mut stream = zbus::MessageStream::from(listener.clone());
         zbus::block_on(listener.call_method(
             Some("org.freedesktop.DBus"),
@@ -158,21 +159,6 @@ impl Panel {
     }
 }
 
-/// Looks until there is an answer.
-fn wait_for<Found>(
-    what: &str,
-    mut look: impl FnMut() -> Option<Found>,
-) -> Found {
-    let start = Instant::now();
-    loop {
-        if let Some(found) = look() {
-            return found;
-        }
-        assert!(start.elapsed() < PATIENCE, "not seen in time: {what}");
-        std::thread::sleep(Duration::from_millis(20));
-    }
-}
-
 /// The signals until none came for a while.
 fn settled(signals: &Receiver<String>) -> Vec<String> {
     let mut seen = Vec::new();
@@ -180,6 +166,25 @@ fn settled(signals: &Receiver<String>) -> Vec<String> {
         seen.push(signal);
     }
     return seen;
+}
+
+/// Waits for one named signal,
+/// ending the test by the hang limit if it never arrives.
+fn wait_for_signal(
+    signals: &Receiver<String>,
+    wanted: &str,
+    what: &str,
+) {
+    let deadline = Instant::now() + A_HANG;
+    while Instant::now() < deadline {
+        let member = signals
+            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+            .unwrap_or_else(|_| panic!("{what} never arrived"));
+        if member == wanted {
+            return;
+        }
+    }
+    panic!("{what} never arrived");
 }
 
 fn micros(span: Duration) -> i64 {
@@ -320,59 +325,67 @@ fn plain_refreshes_move_the_position_and_send_no_signal() {
     let signals = panel.signals();
     let mut player = Player::start(&panel.bus.address);
     let from = Duration::from_secs(50);
-    let start = Instant::now();
-    player.publish(1, "Title", from, true);
+    player.publish_at(1, "Title", from, true, Duration::ZERO);
     let name = panel.name_of(player.id());
-    let at_the_start = settled(&signals);
+    wait_for("it plays", || {
+        return (panel.property(&name, PLAYER, "PlaybackStatus") == text("Playing")).then_some(());
+    });
     // Positive control: the listener hears this player.
-    assert!(
-        at_the_start
-            .iter()
-            .any(|member| return member == "PropertiesChanged"),
-        "{at_the_start:?}"
+    wait_for_signal(
+        &signals,
+        "PropertiesChanged",
+        "the player's first PropertiesChanged",
     );
+    let _ = settled(&signals);
 
-    // Updates more often than the music player makes them, for longer than two refreshes.
-    while start.elapsed() < Duration::from_millis(3500) {
-        player.publish(1, "Title", from + start.elapsed(), true);
-        std::thread::sleep(Duration::from_millis(100));
+    // Updates more often than the music player makes them, up to three refreshes,
+    // at moments the test gives the child's clock.
+    for step in 1..=30_u64 {
+        let offset = Duration::from_millis(step * 100);
+        player.publish_at(1, "Title", from + offset, true, offset);
     }
+    wait_for("the position was refreshed", || {
+        let stored = panel
+            .properties(&name, PLAYER)
+            .remove("Position")
+            .expect("a position");
+        let value = i64::try_from(stored).ok()?;
+        return (value >= micros(from + Duration::from_secs(3))).then_some(());
+    });
     assert_eq!(settled(&signals), Vec::<String>::new());
-    let told = panel.property(&name, PLAYER, "Position");
-    let stored = panel
-        .properties(&name, PLAYER)
-        .remove("Position")
-        .expect("a position");
-    let value = i64::try_from(stored).expect("a whole number");
-    assert!(
-        value >= micros(from + Duration::from_secs(2)),
-        "the position was not refreshed: {told}"
-    );
 
     // A jump back that leaves the position near the one told last is still announced:
     // the position is where it was told about a second ago, and playing would have brought it further.
     let told_last = from + Duration::from_secs(100);
-    player.publish(1, "Title", told_last, true);
-    assert!(
-        settled(&signals)
-            .iter()
-            .any(|member| return member == "Seeked"),
-        "the jump forward was not announced"
+    player.publish_at(1, "Title", told_last, true, Duration::from_secs(4));
+    wait_for_signal(&signals, "Seeked", "the jump forward");
+    let _ = settled(&signals);
+    player.publish_at(
+        1,
+        "Title",
+        told_last + Duration::from_secs(50),
+        true,
+        Duration::from_secs(5),
     );
-    player.publish(1, "Title", told_last + Duration::from_secs(50), true);
+    wait_for_signal(&signals, "Seeked", "the jump forward by fifty seconds");
     let _ = settled(&signals);
     let again = told_last + Duration::from_secs(20);
-    player.publish(1, "Title", again, true);
-    std::thread::sleep(Duration::from_millis(900));
-    player.publish(1, "Title", again - Duration::from_millis(1200), true);
-    let seen = settled(&signals);
+    player.publish_at(1, "Title", again, true, Duration::from_secs(6));
+    wait_for_signal(&signals, "Seeked", "the jump to again");
+    let _ = settled(&signals);
+    player.publish_at(
+        1,
+        "Title",
+        again - Duration::from_millis(1200),
+        true,
+        Duration::from_secs(7),
+    );
     // One for the jump to `again`, one for the jump back.
-    assert_eq!(
-        seen.iter()
-            .filter(|member| return *member == "Seeked")
-            .count(),
-        2,
-        "{seen:?}"
+    wait_for_signal(&signals, "Seeked", "the jump back");
+    let rest = settled(&signals);
+    assert!(
+        !rest.iter().any(|member| return member == "Seeked"),
+        "{rest:?}"
     );
     player.end();
 }
@@ -411,8 +424,7 @@ fn without_a_bus_there_is_one_warning_and_no_panic() {
     player.publish(2, "Other", Duration::ZERO, true);
     player.publish_nothing();
     player.publish(3, "Third", Duration::ZERO, true);
-    // The thread is another one than the one that answers: give it time to fail twice.
-    std::thread::sleep(Duration::from_secs(1));
+    player.wait_for_complaint("could not start");
     player.ping();
     let complaints = player.end();
     assert!(!complaints.contains("panicked"), "{complaints}");

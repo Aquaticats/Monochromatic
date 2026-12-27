@@ -38,7 +38,7 @@ fn what_windows_answers_is_told_at_once_and_at_every_change() {
     let system = Arc::new(AtomicBool::new(true));
     let answered = Arc::clone(&system);
     let (told, heard) = mpsc::channel::<bool>();
-    let wait = crate::time_limits_for_tests::A_HANG;
+    let wait = monochromatic_waiting_in_tests::A_HANG;
     let number = listen_on_a_thread(
         move || return answered.load(Ordering::SeqCst),
         move |less| {

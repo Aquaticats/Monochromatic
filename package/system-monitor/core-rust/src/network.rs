@@ -9,17 +9,19 @@
 //! export class Network { read({ folders, seconds, sheet }): void }
 //! ```
 
-/// The description of a line and the places of the groups.
+/// The description of a line and the place of its first graph.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type FirstGraph, type Line, type Unit, place } from './a_line.ts';
+/// import { type FirstGraph, FirstPlace, type Line, Part, Shows, type Unit } from './a_line.ts';
 /// ```
 use crate::a_line::{
     FirstGraph,
+    FirstPlace,
     Line,
+    Part,
+    Shows,
     Unit,
-    place,
 };
 /// Where the kernel's files are,
 /// the reader of a small file and the order of names.
@@ -185,17 +187,22 @@ impl Network {
     ) {
         let is_loopback: bool = name == LOOPBACK;
         let title: &str = if is_loopback { "Loopback" } else { name };
+        let part: Part = if is_loopback {
+            Part::Loopback
+        } else {
+            Part::Network
+        };
         let speed = FirstGraph {
             key: format!("network/{name}/speed"),
             title: title.to_string(),
             stacked: false,
-            place: place::NETWORK_SPEED + u32::from(is_loopback),
+            place: FirstPlace::of(part, name, Shows::Speed),
         };
         let errors = FirstGraph {
             key: format!("network/{name}/errors"),
             title: format!("{title} errors"),
             stacked: false,
-            place: place::NETWORK_ERRORS + u32::from(is_loopback),
+            place: FirstPlace::of(part, name, Shows::Errors),
         };
         let about: &str = kind_of(folders, name);
         for (what, label, count, unit, sum, graph) in [

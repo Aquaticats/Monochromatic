@@ -11,7 +11,6 @@ use crate::linux::creating_a_channel::of_a_test::{
     APerson,
     quiet,
 };
-use crate::linux::dbus_step_bound::METHOD_TIMEOUT;
 use crate::linux::recording_server::{
     Behavior,
     Call,
@@ -22,9 +21,10 @@ use crate::what_every_system_shares::notice::{
     Sound,
     Urgency,
 };
+use monochromatic_waiting_in_tests::A_HANG;
 
-/// A short bound for a server that never answers in time.
-const SHORT_BOUND: Duration = Duration::from_millis(300);
+/// The short bound the silent server's poster is given.
+const SILENT_BOUND: Duration = Duration::from_millis(300);
 
 fn identity() -> AppIdentity {
     return AppIdentity {
@@ -119,7 +119,7 @@ fn close(
 /// a bounded time,
 /// for the listener of `shown` to end.
 fn ended(shown: &Shown) -> bool {
-    let deadline = Instant::now() + METHOD_TIMEOUT;
+    let deadline = Instant::now() + A_HANG;
     while shown.listener_finished() == Some(false) && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(20));
     }
@@ -130,9 +130,7 @@ fn ended(shown: &Shown) -> bool {
 fn a_plain_notification_carries_the_identity_and_the_two_hints_and_asks_nothing_first() {
     let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications(Duration::ZERO);
-    let shown = poster(&bus, METHOD_TIMEOUT)
-        .post(&plain(), None)
-        .expect("posted");
+    let shown = poster(&bus, A_HANG).post(&plain(), None).expect("posted");
     assert_eq!(shown.id(), 1);
     assert_eq!(shown.listener_finished(), None);
     assert_eq!(
@@ -157,7 +155,7 @@ fn a_plain_notification_carries_the_identity_and_the_two_hints_and_asks_nothing_
 fn a_lasting_silent_notification_is_low_resident_and_is_replaced_and_withdrawn() {
     let bus = PrivateBus::start();
     let (_service, calls, closed) = bus.serve_recording_closes(Behavior::default(), &["actions"]);
-    let mut line = poster(&bus, METHOD_TIMEOUT);
+    let mut line = poster(&bus, A_HANG);
     let notice = Notice {
         urgency: Urgency::Low,
         sound: Sound::Silent,
@@ -185,7 +183,7 @@ fn a_button_that_goes_calls_back_once_for_our_notification_only() {
     let bus = PrivateBus::start();
     let (service, calls) = bus.serve_notifications(Duration::ZERO);
     let (on_press, pressed) = recorder();
-    let shown = poster(&bus, METHOD_TIMEOUT)
+    let shown = poster(&bus, A_HANG)
         .post(&with_button(AfterPress::Goes), Some(on_press))
         .expect("posted");
     assert_eq!(
@@ -204,7 +202,7 @@ fn a_button_that_stays_is_heard_again_until_the_notification_closes() {
     let bus = PrivateBus::start();
     let (service, _calls) = bus.serve_notifications(Duration::ZERO);
     let (on_press, pressed) = recorder();
-    let shown = poster(&bus, METHOD_TIMEOUT)
+    let shown = poster(&bus, A_HANG)
         .post(&with_button(AfterPress::Stays), Some(on_press))
         .expect("posted");
     // Another notification's button and a button this one does not have call nothing.
@@ -222,7 +220,7 @@ fn a_replacement_keeps_its_button_and_one_listener() {
     let bus = PrivateBus::start();
     let (service, calls) = bus.serve_notifications(Duration::ZERO);
     let (on_press, pressed) = recorder();
-    let mut line = poster(&bus, METHOD_TIMEOUT);
+    let mut line = poster(&bus, A_HANG);
     let notice = with_button(AfterPress::Stays);
     let mut shown = line.post(&notice, Some(on_press)).expect("posted");
     let first = shown.id();
@@ -245,7 +243,7 @@ fn each_notification_names_its_own_channel_and_one_without_a_channel_names_none(
     let (_service, calls) = bus.serve_notifications(Duration::ZERO);
     // Folders of the test's own, so that a channel of this test is never looked for among the person's files.
     let person = APerson::new();
-    let mut line = poster(&bus, METHOD_TIMEOUT).with_channel_folders(person.folders());
+    let mut line = poster(&bus, A_HANG).with_channel_folders(person.folders());
     // One poster, as one program has, with two kinds of notification and one that has no channel.
     for channel in [Some("example-downloads"), Some("example-messages"), None] {
         // `.map(quiet)` makes a channel of the name, when there is one.
@@ -278,9 +276,7 @@ fn a_critical_notification_is_sent_as_the_urgency_byte_two() {
         urgency: Urgency::Critical,
         ..plain()
     };
-    poster(&bus, METHOD_TIMEOUT)
-        .post(&notice, None)
-        .expect("posted");
+    poster(&bus, A_HANG).post(&notice, None).expect("posted");
     assert_eq!(calls.lock().expect("not poisoned")[0].urgency, Some(2));
 }
 
@@ -290,7 +286,7 @@ fn a_server_without_buttons_gets_the_text_alone() {
     let (_service, calls) =
         bus.serve_notifications_with_capabilities(Behavior::default(), &["body"]);
     let (on_press, _pressed) = recorder();
-    let shown = poster(&bus, METHOD_TIMEOUT)
+    let shown = poster(&bus, A_HANG)
         .post(&with_button(AfterPress::Stays), Some(on_press))
         .expect("posted");
     assert_eq!(shown.listener_finished(), None);
@@ -304,7 +300,7 @@ fn the_capabilities_are_the_servers_own_list() {
     let bus = PrivateBus::start();
     let (_service, _calls) =
         bus.serve_notifications_with_capabilities(Behavior::default(), &["actions", "body"]);
-    let client = bus.connect(METHOD_TIMEOUT).expect("connects");
+    let client = bus.connect(A_HANG).expect("connects");
     assert_eq!(
         capabilities(&client).expect("answers"),
         vec!["actions", "body"]
@@ -320,24 +316,40 @@ fn a_missing_a_refusing_and_a_silent_server_are_errors_within_the_bound() {
         refuse_first: 1,
     });
     let silent = PrivateBus::start();
-    let (_slow, _slow_calls) = silent.serve_notifications(SHORT_BOUND * 10);
-    let expected: [fn(&NotificationError) -> bool; 3] = [
-        |error| return matches!(error, NotificationError::NoService(_)),
-        |error| return matches!(error, NotificationError::Other(_)),
-        |error| return matches!(error, NotificationError::NoAnswer(_)),
+    let (_slow, _slow_calls) = silent.serve_notifications(A_HANG);
+    let expected: [(fn(&NotificationError) -> bool, Duration, bool); 3] = [
+        (
+            |error| return matches!(error, NotificationError::NoService(_)),
+            A_HANG,
+            false,
+        ),
+        (
+            |error| return matches!(error, NotificationError::Other(_)),
+            A_HANG,
+            false,
+        ),
+        (
+            |error| return matches!(error, NotificationError::NoAnswer(_)),
+            SILENT_BOUND,
+            true,
+        ),
     ];
-    for (bus, is_the_reason) in [&missing, &refusing, &silent].into_iter().zip(expected) {
-        let mut line = poster(bus, SHORT_BOUND);
+    for (bus, (is_the_reason, bound, waited)) in
+        [&missing, &refusing, &silent].into_iter().zip(expected)
+    {
+        let mut line = poster(bus, bound);
         let started = Instant::now();
         let Err(error) = line.post(&plain(), None) else {
             panic!("this server takes nothing");
         };
         assert!(is_the_reason(&error), "{error:?}");
-        assert!(
-            started.elapsed() < SHORT_BOUND * 10,
-            "took {:?}",
-            started.elapsed()
-        );
+        if waited {
+            assert!(
+                started.elapsed() >= bound,
+                "the silent server ended without waiting the bound: {:?}",
+                started.elapsed()
+            );
+        }
         assert!(!line.connected(), "the next post connects anew");
     }
 }

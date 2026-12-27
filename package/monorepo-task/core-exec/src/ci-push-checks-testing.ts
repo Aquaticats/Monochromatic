@@ -60,6 +60,7 @@ export {
   PATH_SEPARATOR,
   pathMatches,
 } from './ci-push-checks-paths.ts';
+export * from './ci-push-checks-oxlint-root-files.ts';
 export {
   changedTypeScriptFiles,
   isCleanOxlintRun,

@@ -12,6 +12,10 @@ description = "Says which volumes are mounted on Linux, macOS and Windows: path,
 name = "monochromatic_mounted_volumes"
 path = "src/lib.rs"
 
+[dev-dependencies]
+# The hang limit and waits every test uses (package/waiting-in-tests/core-rust).
+monochromatic-waiting-in-tests = { path = "../../waiting-in-tests/core-rust", version = "=0.1.0-alpha.1" }
+
 [dependencies]
 
 [target.'cfg(target_os = "macos")'.dependencies]
