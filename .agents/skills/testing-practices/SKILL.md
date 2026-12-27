@@ -448,13 +448,10 @@ before choosing a fixture.
 
 Await the async operation first,
 then assert on the caught error.
-`.rejects` and `.resolves` are legacy APIs -- avoid them in new test code.
-
-`.rejects.toThrow()` passes the rejected value to chai's `.throw()`,
-which expects a function to call.
-The harness patches around this mismatch,
-but the indirection obscures stack traces and is inherently fragile.
-`.resolves.toBe(x)` adds nothing over `const v = await p; expect(v).toBe(x)`.
+`.rejects` and `.resolves` are legacy APIs.
+Avoid them in new test code.
+[Async error assertions](../../../package/test-harness/core/README.md#async-error-assertions)
+in the harness README explains the indirection and the harness patch.
 
 ```ts
 // Preferred: await first, assert on the error
@@ -568,8 +565,9 @@ The `expect` function provides Jest-compatible matchers backed by chai:
 avoid in new code):
 `expect(promise).rejects.toThrow()`,
 `expect(promise).resolves.toBe(42)`.
-Prefer awaiting the promise first,
-then asserting on the result or caught error directly.
+Await the promise first,
+then assert on its result or caught error directly;
+[Async error assertions](#async-error-assertions) explains why.
 
 **Asymmetric matchers** (for use inside `toHaveBeenCalledWith`):
 `expect.stringContaining`,
