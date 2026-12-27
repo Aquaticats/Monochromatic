@@ -4202,7 +4202,12 @@ fn a_saved_merge_settles_beside_a_fast_forward_between_its_record_and_its_move()
     git(&s.local, &["switch", "--quiet", "main"]);
     let tree = text_of(
         &s.local,
-        &["merge-tree", "--write-tree", old.as_str(), feature.as_str()],
+        &[
+            "merge-tree",
+            "--write-tree",
+            target.as_str(),
+            feature.as_str(),
+        ],
     );
     let merged = text_of(
         &s.local,
@@ -4210,7 +4215,7 @@ fn a_saved_merge_settles_beside_a_fast_forward_between_its_record_and_its_move()
             "commit-tree",
             tree.as_str(),
             "-p",
-            old.as_str(),
+            target.as_str(),
             "-p",
             feature.as_str(),
             "-m",
@@ -4229,7 +4234,7 @@ fn a_saved_merge_settles_beside_a_fast_forward_between_its_record_and_its_move()
         owner: dead_owner,
         repository_root: s.local.clone(),
         target_ref: Some(String::from("refs/heads/main")),
-        old_oid: old.clone(),
+        old_oid: target.clone(),
         new_oid: merged.clone(),
         side_ref: Some(String::from(side_ref)),
         carried: None,
