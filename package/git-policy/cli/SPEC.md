@@ -22925,7 +22925,8 @@ or fetch in a clone or a scratch repository;
 `--no-enforce-shallow-fetch` directly after `fetch` or `pull` lets one command through.
 `--unshallow`,
 a repository that is shallow already,
-and one without linked worktrees pass.
+and one without linked worktrees pass,
+as does an option its `--no-` form takes back.
 The finding code is `cuts-shared-history`,
 and its message names the options found,
 the shared Git directory,
@@ -32536,7 +32537,8 @@ never a finding that blocks and never an engine failure that exits `2`:
   or any other input the planner cannot use;
 - a real index that could not be listed,
   which leaves out every dependent whose copies that listing would have proved,
-  each named with the reason Git gave.
+  each named with the reason Git gave,
+  so a failed lookup never reads as an index that holds nothing.
 
 A note prints as an engine-failure event with code `policy-incomplete` whose chosen hint says the command
 is not stopped and nothing was discarded,

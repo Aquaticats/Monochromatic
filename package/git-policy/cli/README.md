@@ -9178,8 +9178,8 @@ and a configuration that does not name a policy behaves exactly as it did before
    how the destination refs are resolved,
    the ways forward,
    what it does not reach and the cases where it cannot tell.
-  It is off unless a repository lists it (issue 7009,
-   `doc/decision/the-git-wrapper-refuses-a-forced-push-to-main.md`).
+  The decision is issue 7009;
+   `doc/decision/the-git-wrapper-refuses-a-forced-push-to-main.md`.
 - `shallow-fetch`:
    default `error`,
    no options,
@@ -9332,6 +9332,7 @@ A policy whose protection `warn` would remove produces a configuration warning e
    safe integer of at least 1 (bytes) or a string such as `"256m"`
    (`k`,
   `m` and `g`,
+  any case,
   powers of 1024,
   as Git's integer settings),
    default `"1g"`.
