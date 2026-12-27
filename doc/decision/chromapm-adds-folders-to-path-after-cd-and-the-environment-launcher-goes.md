@@ -50,30 +50,52 @@ and only what was added is taken away.
 What is asked about is a project that was downloaded,
 never the person.
 
-## How Pants gets the variables
+## Where every other variable belongs
 
-Measured on 2026-12-27 with Pants 2.34.0:
+The owner wrote on 2026-12-27:
+"On Pants and env vars that aren't PATH:
+Most of these are 1 secrets or 2 should be global to my user account anyway 3 only apply to some Pants tasks".
+
+All `BUILD` files were read that day.
+Their tasks ask for 142 names,
+and the ones that the launcher had to do with fall into these groups:
+
+1.  **Secrets**,
+    such as `GITHUB_TOKEN`,
+    `HCLOUD_TOKEN` and the passwords for signing:
+    `secret`,
+    or the program reads them itself.
+    The launcher never had them.
+2.  **The account**:
+    `JAVA_HOME`,
+    `ANDROID_HOME` and `ANDROID_SDK_ROOT` go into `~/.config/environment.d`.
+    They name a link that chromapm keeps on the installed version,
+    so the settings of the account do not change with each version.
+    `RUSTUP_TOOLCHAIN` is not needed:
+    the default of `rustup` is set for the account already.
+3.  **Some tasks**:
+    `SLINT_EMIT_DEBUG_INFO` and `SLINT_ENABLE_EXPERIMENTAL_FEATURES` stand with their value in the `BUILD` file of the tasks that need them.
+    For the second one that was so in 88 places already.
+
+So nothing of ours fills in variables for Pants.
+The first plan of that day,
+that the repository's own `pants` adds them,
+was stopped.
+
+Measured with Pants 2.34.0:
 a task gets only what its `BUILD` file says and what `pants` was started with.
 It got nothing from `.pants.bootstrap` and nothing from `[subprocess-environment]` in `pants.toml`.
-So the repository's own `pants`,
-which stands in front of the locked one already,
-adds the values from `.cache/chromapm.env.json` that are not set yet.
-No `BUILD` file changes.
-
-## Who else used the variables
 
 - The steps of the daily update are `pnpm`,
   `cargo-shadow`,
   `node` and `pants`.
-  Only the tasks of `pants` need them,
-  so the daily update has to start our own `pants`.
+  It runs under the manager of the account,
+  which reads `~/.config/environment.d`.
 - `cargo-shadow`,
-  the `gradlew` files and the writer of library checksums read the values by themselves.
-- `slint-lsp` wants two values when an editor starts it.
-  They go into the settings of the editor,
-  as the owner's rule of 2026-12-18 says:
-  "Sometimes changing the actual application or the config in the actual app is the correct answer - for env vars."
-- A terminal of the owner had none of the four on 2026-12-27.
+  the `gradlew` files and the writer of library checksums find the values by themselves.
+- `slint-lsp` wants the two values of Slint when an editor starts it.
+  They go into the settings of the editor.
+- GitHub's machines and rented machines set their own.
 
 ## Two more answers of the owner
 
