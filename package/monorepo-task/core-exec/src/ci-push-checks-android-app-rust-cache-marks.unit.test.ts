@@ -200,7 +200,7 @@ function scriptOf(block: string,): string {
    The decoded script.
    */
   const script: unknown = JSON.parse(raw,);
-  if (typeof script !== 'string') {
+  if ((typeof script) !== 'string') {
     throw new Error('the -e script is not a string',);
   }
   return script;
@@ -321,9 +321,9 @@ if (args.includes('build') && outputIndex !== -1) {
     scriptOf(target.text,),
   ];
   /**
-   What the second run printed to standard output.
+   What each run printed to standard output, in order.
    */
-  let secondStdout = '';
+  const stdouts: string[] = [];
   for (let run = 0; run < RUNS; run += 1) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- the second run must see what the first left.
     const output = await fixture.run({
@@ -334,14 +334,14 @@ if (args.includes('build') && outputIndex !== -1) {
     if (output.status !== 0) {
       throw new Error(`${task.name} exited ${String(output.status,)}: ${output.stderr}`,);
     }
-    secondStdout = output.stdout;
+    stdouts.push(output.stdout,);
   }
   return {
     cargoCalls: await callsOf({
       fixture,
       name: 'cargo',
     },),
-    secondStdout,
+    secondStdout: stdouts.at(-1,) ?? '',
     markerExists: existsSync(join(
       fixture.checkout,
       task.markerFile,
