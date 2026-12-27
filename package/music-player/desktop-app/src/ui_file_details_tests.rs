@@ -337,6 +337,7 @@ fn long_lyrics_loaded() -> Loaded {
         lyrics.push_str(paragraph);
         lyrics.push_str("\n\n");
     }
+    lyrics.truncate(LONG_LYRICS_BYTES);
     let comments = vec![
         "TITLE=Long Lyrics Song".to_owned(),
         "ARTIST=Invented Player".to_owned(),
@@ -747,7 +748,7 @@ fn an_unreadable_file_still_lists_sound_and_file_as_unknown() {
 
 #[test]
 fn double_text_in_the_narrowest_window_keeps_rows_and_close_in_view_and_scrolls() {
-    let (app, host) = fresh_window_at(360.0, 600.0);
+    let (app, host) = fresh_window_at(360.0, 360.0);
     replace_reader(
         Arc::new(|_path: &Path| return sample_loaded(4096)),
         PATIENCE,
@@ -759,7 +760,7 @@ fn double_text_in_the_narrowest_window_keeps_rows_and_close_in_view_and_scrolls(
     assert!(app.get_details_open());
     let (card_x, card_y, card_w, card_h) = box_of(&app, "FileDetailsDialog::card");
     assert!(
-        card_x >= 0.0 && card_y >= 0.0 && card_x + card_w <= 360.5 && card_y + card_h <= 600.5,
+        card_x >= 0.0 && card_y >= 0.0 && card_x + card_w <= 360.5 && card_y + card_h <= 360.5,
         "the card stays inside the narrow window: ({card_x}, {card_y}, {card_w}, {card_h})"
     );
     let (close_x, close_y, close_w, close_h) = box_of(&app, "FileDetailsDialog::close-touch");
