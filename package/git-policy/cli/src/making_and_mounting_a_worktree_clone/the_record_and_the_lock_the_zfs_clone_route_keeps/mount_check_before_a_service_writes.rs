@@ -156,6 +156,24 @@ pub(crate) fn standing_before_a_service_write(worktree: &Path) -> WorktreeWriteS
 }
 
 /// What:
+///  The line to log when a service write into `worktree` has to wait,
+///  and nothing when it may go on.
+/// Why:
+///  Every service writer asks the same question and needs the same sentence,
+///  so the match over the three standings lives here once.
+pub(crate) fn wait_line_before_a_service_write(worktree: &Path) -> Option<String> {
+    return match standing_before_a_service_write(worktree) {
+        WorktreeWriteStanding::Writable => None,
+        WorktreeWriteStanding::UnmountedClone {
+            clone_dataset,
+        } => Some(pending_line(worktree, clone_dataset.as_str())),
+        WorktreeWriteStanding::Unreadable {
+            reason,
+        } => Some(unreadable_line(worktree, reason.as_str())),
+    };
+}
+
+/// What:
 ///  The one journal line a service writes when its work waits for a clone's mount.
 /// Why:
 ///  The line names the worktree and the clone dataset,

@@ -15,6 +15,7 @@
 //! updateTheWorktreeAfterALanding(git, repository, intent);
 //! ```
 
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::wait_line_before_a_service_write;
 use crate::what_a_landed_commit_owes_the_index::owed_index_entries::Entry;
 use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_paths::derived_names;
 use crate::what_a_landed_commit_owes_the_index::owed_index_entries::names_in;
@@ -142,8 +143,8 @@ pub(crate) fn update_the_worktree_after_a_landing(
     repository: &Path,
     intent: &Intent,
 ) -> Result<(), FailureCode> {
-    if !matches!(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::standing_before_a_service_write(repository), crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::WorktreeWriteStanding::Writable) {
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::unreadable_line(repository, "the mount state could not be read").as_str());
+    if let Some(line) = wait_line_before_a_service_write(repository) {
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error(line.as_str());
         return Err(FailureCode::Unavailable);
     }
     for debt in &intent.corrections {
@@ -236,16 +237,9 @@ pub(crate) fn settle_owed_index_updates(
     git_dir: &Path,
     live_index: &Path,
 ) -> Result<usize, String> {
-    match crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::standing_before_a_service_write(repository) {
-        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::WorktreeWriteStanding::Writable => {}
-        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::WorktreeWriteStanding::UnmountedClone { clone_dataset } => {
-            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::pending_line(repository, clone_dataset.as_str()).as_str());
-            return Ok(0);
-        }
-        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::WorktreeWriteStanding::Unreadable { reason } => {
-            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::unreadable_line(repository, reason.as_str()).as_str());
-            return Ok(0);
-        }
+    if let Some(line) = wait_line_before_a_service_write(repository) {
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log(line.as_str());
+        return Ok(0);
     }
     let (records, _unreadable): (Vec<Owed>, usize) = records_and_unreadable(git_dir);
     let mut settled: usize = 0;
