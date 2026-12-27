@@ -36,6 +36,11 @@ import type { Options, } from './the-options-a-guest-run-names.ts';
 import { worktreeAddModuleStep, } from './which-loaded-module-a-worktree-add-checks.ts';
 import { installZfsAddTestsBuild, } from './what-the-add-tests-build-installs.ts';
 import { detachedGuest, } from './running-a-detached-step-on-the-guest.ts';
+import {
+  fillZedLocalRules,
+  installZedProfileLines,
+  zedLocalRulesTemplate,
+} from './apparmor-zed-profile.ts';
 
 //region The step 10 pool and add suite
 
@@ -137,6 +142,11 @@ export async function step10Pool({
     // identifier and time once it runs, and this line only makes the directory.
     `mkdir --parents /run/git-worktree-clone-mount-readiness`,
     `zfs list -o name,mountpoint,mounted,canmount -r ${  STEP10_POOL}`,
+    ...installZedProfileLines(fillZedLocalRules({
+      rules: zedLocalRulesTemplate(),
+      checkoutPath: STEP10_CHECKOUT_PATH,
+      accountHome: '/root',
+    }),),
   ].join('\n');
   await guest({
     options,

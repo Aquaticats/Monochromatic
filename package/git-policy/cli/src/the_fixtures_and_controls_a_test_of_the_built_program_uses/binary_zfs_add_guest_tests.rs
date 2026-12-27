@@ -772,7 +772,13 @@ impl Fixture {
         super::zfs_sweep_guest::forget_the_sweep_window();
         let binary: PathBuf =
             super::support_installed_name::installed_name_for("add-handler", &self.wrapper);
-        let mut command: Command = Command::new(binary);
+        let mut command: Command = if crate::zfs_zed_profile_is_enforced() {
+            let mut wrapped: Command = Command::new("aa-exec");
+            wrapped.args(["--profile", "zed", "--"]).arg(binary.as_path());
+            wrapped
+        } else {
+            Command::new(binary)
+        };
         command
             .env(
                 "PATH",

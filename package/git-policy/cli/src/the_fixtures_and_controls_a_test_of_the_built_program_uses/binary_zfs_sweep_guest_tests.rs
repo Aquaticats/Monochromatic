@@ -557,7 +557,13 @@ pub(super) fn sweep() -> Run {
     // What: the handler's default invocation, built as the command the bounded wait takes.
     // Why:  the walk of every clone of the guest is the call this arm is about, so a walk that never answers must fail
     //  at the ceiling rather than hold the guest run.
-    let mut command: Command = Command::new(binary);
+    let mut command: Command = if crate::zfs_zed_profile_is_enforced() {
+        let mut wrapped: Command = Command::new("aa-exec");
+        wrapped.args(["--profile", "zed", "--"]).arg(binary.as_path());
+        wrapped
+    } else {
+        Command::new(binary)
+    };
     let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
         .expect("the sweep runs and answers within the arm's ceiling");
     return Run {

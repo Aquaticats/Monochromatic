@@ -67,6 +67,9 @@ import {
 import {
   worktreeAddModuleStep,
 } from './which-loaded-module-a-worktree-add-checks.ts';
+import {
+  refuseZedDenialsLines,
+} from './apparmor-zed-profile.ts';
 
 //region Constants
 
@@ -258,6 +261,20 @@ async function attemptGuestShare({
         timings,
       },)
       : undefined;
+    /**
+     Refuse the guest when the kernel logged a refusal of the zed profile during the suite.
+     */
+    if (!share.accountOnly) {
+      await guest({
+        options: guestOptions,
+        script: [
+          'set -eu',
+          ...refuseZedDenialsLines('2026-01-01T00:00:00+00:00',),
+        ].join('\n',),
+        log: 'step10-apparmor-denials.log',
+        timeout: RECORD_TIMEOUT_MS,
+      },);
+    }
     /**
      When this guest's teardown started.
      */
