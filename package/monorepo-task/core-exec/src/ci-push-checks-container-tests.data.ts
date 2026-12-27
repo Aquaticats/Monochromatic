@@ -47,10 +47,6 @@ export const CONTAINER_TEST_EXEMPTIONS: readonly ContainerTestExemption[] = [
     address: '//package/music-player/desktop-app:test.e2e',
     reason: 'it needs a graphics card, a sound server and a user service manager',
   },
-  {
-    address: '//package/vm-builder/cli:image.check',
-    reason: 'it runs sudo',
-  },
 ];
 
 //endregion What no run can run

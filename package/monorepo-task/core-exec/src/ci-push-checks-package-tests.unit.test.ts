@@ -1338,7 +1338,11 @@ await describe({
               tested: TESTABLE.tested,
               needs: PACKAGE_TEST_RUNNER_NEEDS,
             },);
-            expect(result.missing,).toStrictEqual([],);
+            // No active package has a window test here or asks for Rust while the Electron packages are paused.
+            expect(result.missing,).toStrictEqual([
+              'window-test',
+              'rust',
+            ],);
             expect(allRunnerNeedWays()
               .every(function chosen(way: string,): boolean {
                 return result.ways.has(way,);

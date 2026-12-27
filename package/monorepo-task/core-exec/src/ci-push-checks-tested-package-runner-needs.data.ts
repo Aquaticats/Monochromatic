@@ -29,27 +29,6 @@ import type {
 } from './ci-push-checks-package-tests-runner-needs.ts';
 
 /**
- What the window test of an Electron package needs: the compositor it starts is built from
- `package/nested-wayland-session/cli`, which links libwayland, libxkbcommon and libdrm, and runs headless with a private
- dbus-daemon, Mesa's software EGL and a font; Electron opens its sandbox in a user namespace. The Ubuntu packages are the
- ones the window tests of the Rust programs install for the same compositor.
- */
-const ELECTRON_WINDOW_TEST_NEEDS: readonly string[] = [
-  'apt:dbus',
-  'apt:fonts-dejavu-core',
-  'apt:libdrm-dev',
-  'apt:libegl-mesa0',
-  'apt:libegl1',
-  'apt:libgl1-mesa-dri',
-  'apt:libgles2',
-  'apt:libwayland-dev',
-  'apt:libxkbcommon-dev',
-  'rust',
-  'tool:electron',
-  'user-namespaces',
-];
-
-/**
  The packages that need something of the runner.
  */
 export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
@@ -135,11 +114,6 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its test target runs ffplay, rg and xdg-user-dir',
   },
   {
-    folder: 'package/runtime-error/bun',
-    needs: ['tool:bun',],
-    reason: 'its test target runs bun',
-  },
-  {
     folder: 'package/search-fetch/core',
     needs: [
       'tool:age',
@@ -165,11 +139,6 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/typeface/aquaticat',
     needs: ['tool:uv',],
     reason: 'its build target runs uv to build the fonts its tests convert',
-  },
-  {
-    folder: 'package/vmsync/cli',
-    needs: ['apt:qemu-utils',],
-    reason: 'its tests make disk images with qemu-img',
   },
 ];
 
