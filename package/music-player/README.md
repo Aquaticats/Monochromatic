@@ -885,8 +885,7 @@ The tables of keys are in [`desktop-app/README.md`](desktop-app/README.md#keyboa
   The preview favours tracks inside folders.
   If all files sit at the library root,
   the Folder field reads **None for this track**.
-- **Playback** controls [whether choosing a track starts it](#playback)
-  and holds **Volume**,
+- **Playback** controls [whether choosing a track starts it](#playback) and holds **Volume**,
   a slider for the volume of the app itself from 0% to 100% (D194).
   A change is heard while the slider moves,
   and at 0% the app is silent and plays on.
@@ -1096,8 +1095,7 @@ The same page provides [checksums](#verify-a-download) and license notices.
   The regular Linux archives require glibc.
 - Flatpak (x86_64 only):
   `flatpak install --user https://music-player-flatpak.aquaticat.workers.dev/music-player.flatpakref`
-  or `flatpak install --user dev.monochromatic.musicplayer.flatpak`
-  installs it,
+  or `flatpak install --user dev.monochromatic.musicplayer.flatpak` installs it,
   and `flatpak update` brings newer releases from the player's own repository after either.
   The single file carries the repository's address,
   the runtime repository and the public signing key,
