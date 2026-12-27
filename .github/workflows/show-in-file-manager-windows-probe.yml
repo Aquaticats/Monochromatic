@@ -1,6 +1,9 @@
 name: show-in-file-manager windows probe
 
 on:
+  push:
+    branches:
+      - fix/show-in-file-manager-windows-selects-the-song-whatever-its-name-is
   workflow_dispatch:
 
 permissions:
