@@ -228,40 +228,19 @@ it verifies the archive against the lock before installing it.
 `bootstrap` and `prepare:android` also run the install task.
 
 Then install dependencies and build all packages in two steps,
-because the build starts package tools from `node_modules/.bin`,
-and load the checkout's environment variables before Pants runs the build:
+because the build starts package tools from `node_modules/.bin`:
 
 ```sh
 pants --no-pantsd export-codegen //:prepare.pnpm
 export PATH="$PWD/node_modules/.bin:$PWD/.cache/chromapm-bin:$PATH"
-# bash; in fish run: ./node_modules/.bin/launcher shell --shell fish | source
-eval "$(./node_modules/.bin/launcher shell --shell bash)"
 pants --no-pantsd run //:prepareAndBuild
 ```
 
-The build's Android,
-Kotlin and Rust tasks read `ANDROID_HOME`,
-`JAVA_HOME` and `RUSTUP_TOOLCHAIN` from that environment.
-
-That install writes the environment launcher's pnpm shim at `node_modules/.bin/launcher`.
-From the checkout root,
-run one program with the checkout's computed `PATH` and variables through it:
-
-```sh
-./node_modules/.bin/launcher exec -- node --version
-```
-
-A shell that puts `node_modules/.bin` on `PATH` may run `launcher exec -- <program>`.
-A systemd user unit names the checkout in `WorkingDirectory` and starts the launcher with `node` by name,
-which systemd resolves in its fixed search path:
-
-```ini
-[Service]
-WorkingDirectory=/path/to/Monochromatic
-ExecStart=node /path/to/Monochromatic/package/environment/launcher/bundle/node/bin.mjs exec -- pants --version
-```
-
-[The launcher README](package/environment/launcher/README.md) explains each form.
+The build's Android and Kotlin tasks read `JAVA_HOME`,
+`ANDROID_HOME` and `ANDROID_SDK_ROOT` from the settings of the account,
+which name the links `<data home>/monochromatic-dev/toolchain/java/current` and
+`<data home>/monochromatic-dev/toolchain/android-sdk/current` that `chromapm install` makes.
+The Rust tasks use rustup's default toolchain.
 
 ### Tool inventory and drift
 
@@ -293,13 +272,12 @@ installation routes and cleanup previews.
 
 All builds and tasks use Pants over the committed `BUILD` files.
 From the checkout root,
-run one program with the checkout's computed `PATH` and variables through the environment launcher:
-`./node_modules/.bin/launcher exec -- <program>`.
-Load them into the current shell before the bare `pants` commands below with
-`eval "$(./node_modules/.bin/launcher shell --shell bash)"`
-(or `./node_modules/.bin/launcher shell --shell fish | source` in fish).
-A systemd user unit sets `WorkingDirectory` to the checkout and starts its own Node on the launcher bundle,
-as shown in the [launcher README](package/environment/launcher/README.md).
+the checkout's folders are on `PATH`,
+so the bare `pants` commands below find the locked programs.
+A program started without a shell,
+such as a systemd user unit,
+needs the full path to the program it starts,
+because systemd's fixed search path does not hold the checkout's tools.
 Never invoke raw tools (`tsrs`,
 `tsdown`,
 `bun test`,
@@ -397,7 +375,7 @@ package-deprecated/         Deprecated packages retained for reference
 - **Task runner**:
   [Pants](doc/runbook/pants.md) over the committed `BUILD` files,
   with Node inline scripts for cross-platform task logic,
-  and the environment launcher (`package/environment/launcher`) for the checkout's `PATH` and variables
+  and chromapm's shell hook for the checkout's folders on `PATH`
 - **Toolchain manager** [chromapm](package/chromapm/cli/README.md) manages the project plan,
   locked tool versions,
   per-worktree links and account-wide installations.

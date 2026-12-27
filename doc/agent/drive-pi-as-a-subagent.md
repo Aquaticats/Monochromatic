@@ -39,8 +39,8 @@ Keep extensions loaded:
 some providers exist only because an extension registers them (see "Traps found").
 
 From the checkout root,
-run `./node_modules/.bin/launcher exec -- pi` to use the project environment.
-The launcher resolves the pnpm shim at `package/advisor/core/node_modules/.bin/pi`.
+`pi` is the pnpm shim at `package/advisor/core/node_modules/.bin/pi`,
+which the checkout's `PATH` finds.
 The protocol reference is in the installed package,
 `docs/rpc.md` and `docs/rpc-commands.md`,
 under `~/.local/share/pnpm/store/v11/links/@earendil-works/pi-coding-agent/1.5.0/<hash>/node_modules/@earendil-works/pi-coding-agent/`.

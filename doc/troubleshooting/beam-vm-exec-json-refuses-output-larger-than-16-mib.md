@@ -123,7 +123,7 @@ The failing catalog is a guest command printing more than the client's message c
 
 ```sh
 # package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md -- the probe
-launcher exec -- mvm --backend beam exec <a Beam machine> -- 'yes A | head -c 100000000'
+mvm --backend beam exec <a Beam machine> -- 'yes A | head -c 100000000'
 ```
 
 The working catalog is the same command after mvm's sentence and with the output going to a file in the guest,
