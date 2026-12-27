@@ -154,6 +154,7 @@ fn expired_bookmark_records_a_gap_and_cannot_show_a_neighbor() -> Result<()> {
         WORKSHOP,
         PRIORITY,
         "--follow",
+        "--boot=all",
         "--no-tail",
         "--after-cursor=old",
     ] {

@@ -59,7 +59,8 @@ pub(super) fn follow_command(source: &Source, query: &Query) -> Result<Command> 
         );
         return Ok(cmd);
     }
-    cmd.args(["--follow", "--no-tail"])
+    // Following otherwise filters to the current boot and can hide entries since the saved cursor.
+    cmd.args(["--follow", "--no-tail", "--boot=all"])
         .arg(format!("--priority={}", LEVELS[source.priority]));
     if let (Query::Follow, Some(cursor)) = (query, &source.cursor) {
         cmd.arg(format!("--after-cursor={cursor}"));
