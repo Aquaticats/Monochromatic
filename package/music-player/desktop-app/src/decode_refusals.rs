@@ -195,9 +195,12 @@ impl ProvenRefusal {
     }
 }
 
-/// Every element the proof page lists that carries nothing a player needs.
-/// The first kind of entry;
-/// the second kind's entries are added later beside these.
+/// Every proven entry:
+/// the Matroska missing-element answers from the proof page
+/// and the FLAC 32-bit file-fact entry.
+/// Future entries go here,
+/// one per proof page on main.
+/// another container format adds its `RefusalFormat` variant.
 pub(crate) const PROVEN_REFUSALS: &[ProvenRefusal] = &[
     ProvenRefusal {
         format: RefusalFormat::Matroska,
