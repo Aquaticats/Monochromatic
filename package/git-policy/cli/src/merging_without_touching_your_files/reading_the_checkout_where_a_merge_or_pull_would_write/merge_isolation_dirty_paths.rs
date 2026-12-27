@@ -63,7 +63,7 @@ pub(crate) fn dirty_paths(
     touched: &[Vec<u8>],
     repository: &[OsString],
 ) -> Result<Vec<Vec<u8>>, Bail> {
-    let status: GitOutput = session.run(&[
+    let mut status: GitOutput = session.run(&[
         "--no-optional-locks",
         "status",
         "--porcelain=v1",
@@ -75,6 +75,27 @@ pub(crate) fn dirty_paths(
             "git status failed: {}",
             status.error_text()
         )));
+    }
+    if !status.stdout.is_empty() {
+        // Git's untracked cache can keep a folder listed after its last
+        // non-ignored file was deleted. A second look without the cache is
+        // taken only when the first answer reports a change.
+        let without_cache: GitOutput = session.run(&[
+            "-c",
+            "core.untrackedCache=false",
+            "--no-optional-locks",
+            "status",
+            "--porcelain=v1",
+            "-z",
+            "--untracked-files=all",
+        ])?;
+        if !without_cache.succeeded() {
+            return Err(Bail::from(format!(
+                "git status failed: {}",
+                without_cache.error_text()
+            )));
+        }
+        status = without_cache;
     }
     let mut paths: Vec<Vec<u8>> = status_paths(status.stdout.as_slice());
     for path in

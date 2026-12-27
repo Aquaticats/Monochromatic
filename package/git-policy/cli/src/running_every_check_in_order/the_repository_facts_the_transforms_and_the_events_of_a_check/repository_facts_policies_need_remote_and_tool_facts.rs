@@ -109,7 +109,18 @@ pub(crate) fn worktree_dirty(
 ) -> Result<bool, String> {
     let arguments: Vec<OsString> = dirty_query_arguments(facts.global_prefix.as_slice(), scope);
     let output: MetadataOutput = facts.query(arguments, "the worktree status")?;
-    return dirty_from_output(&output);
+    if !dirty_from_output(&output)? || scope == DirtyScope::Tracked {
+        return Ok(dirty_from_output(&output)?);
+    }
+    // Git's untracked cache can keep a folder listed as untracked after its
+    // last non-ignored file was deleted. A second look without the cache is
+    // taken only when the first answer would refuse or keep.
+    let mut without_cache: Vec<OsString> =
+        dirty_query_arguments(facts.global_prefix.as_slice(), scope);
+    without_cache.insert(0, OsString::from("core.untrackedCache=false"));
+    without_cache.insert(0, OsString::from("-c"));
+    let second: MetadataOutput = facts.query(without_cache, "the worktree status")?;
+    return dirty_from_output(&second);
 }
 
 /// What:

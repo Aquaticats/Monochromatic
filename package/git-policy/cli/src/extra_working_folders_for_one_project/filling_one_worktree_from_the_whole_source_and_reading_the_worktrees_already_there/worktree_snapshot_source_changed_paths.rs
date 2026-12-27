@@ -289,7 +289,7 @@ pub fn changed_paths(
     context: &GitContext,
     root: &Path,
 ) -> Result<ChangedPaths, String> {
-    let listing: Vec<u8> = ask_git(
+    let mut listing: Vec<u8> = ask_git(
         context,
         root,
         &[
@@ -301,6 +301,27 @@ pub fn changed_paths(
             "--no-renames",
         ],
     )?;
+    if listing.iter().any(|byte| *byte != 0) {
+        // Git's untracked cache can keep a folder listed as untracked after its
+        // last non-ignored file was deleted, and can hide a new untracked file.
+        // A second look without the cache is taken only when the first answer
+        // reports a change.
+        let without_cache: Vec<u8> = ask_git(
+            context,
+            root,
+            &[
+                "-c",
+                "core.untrackedCache=false",
+                "--no-optional-locks",
+                "status",
+                "--porcelain=v1",
+                "-z",
+                "--untracked-files=normal",
+                "--no-renames",
+            ],
+        )?;
+        listing = without_cache;
+    }
     // Each status entry is two status letters, a space, then the path; `??` is the one pair that names a path nobody
     //  tracks, and every other pair names a tracked path whose change a checkout has to write.
     let mut paths: Vec<&[u8]> = Vec::new();

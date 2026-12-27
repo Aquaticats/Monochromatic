@@ -83,10 +83,34 @@ export async function commitSourceOf({ root, }: { readonly root: string; },): Pr
   if (status.stdout
     .trim()
     .length
-    > 0)
-    throw new Error(
-      `the worktree at '${root}' has changes that are not committed, and only a pushed commit is checked out on the machine: commit and push the changes, or clean the worktree, then run this again`,
-    );
+    > 0) {
+    /**
+     Second answer of the same status with Git's untracked cache bypassed.
+
+     Git's untracked cache can keep listing a directory after the last
+     untracked file in it was deleted, when only ignored files remain. A
+     refusal naming such a stale entry would block a clean worktree, so the
+     second look is taken only when the first answer would refuse.
+     */
+    const withoutCache = await gitQueryOf({
+      args: [
+        '-c',
+        'core.untrackedCache=false',
+        'status',
+        '--porcelain',
+        '--untracked-files=normal',
+      ],
+      longestMs: GIT_STATUS_TIMEOUT_MS,
+      root,
+    },);
+    if ((withoutCache.status !== 0) || (withoutCache.stdout
+      .trim()
+      .length
+      > 0))
+      throw new Error(
+        `the worktree at '${root}' has changes that are not committed, and only a pushed commit is checked out on the machine: commit and push the changes, or clean the worktree, then run this again`,
+      );
+  }
   /**
    Answer of the HEAD commit query.
    */

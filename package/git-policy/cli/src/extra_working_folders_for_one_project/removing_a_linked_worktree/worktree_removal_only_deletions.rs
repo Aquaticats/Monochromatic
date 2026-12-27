@@ -130,9 +130,37 @@ pub(crate) fn reported_outside(
         environment: crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::checkout_environment(admin, worktree),
         ..GitRequest::default()
     };
-    // A Git that cannot answer proves nothing, and nothing is what it then says: a caller may not read it as a shape of the
-    // tree.
-    let Ok(output): std::io::Result<GitOutput> = run_git(context, &request) else {
+    let reported: Reported = reported_by(context, &request, &inside);
+    if reported != Reported::Something {
+        return reported;
+    }
+    // Git's untracked cache can keep a folder listed as untracked after its
+    // last non-ignored file was deleted. A second look without the cache is
+    // taken only when the first answer would keep or refuse the worktree.
+    let mut without_cache: GitRequest = request;
+    without_cache.environment.push((
+        OsString::from("GIT_DISABLE_UNTRACKED_CACHE"),
+        OsString::from("1"),
+    ));
+    return reported_by(context, &without_cache, &inside);
+}
+
+/// What:
+///  What one `git status` request reports about the worktree.
+/// Why:
+///  `reported_outside` asks once and asks again without the untracked cache
+///  when the first answer would keep or refuse the worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reported = reportedBy(context, request, insideVolumes);
+/// ```
+fn reported_by(
+    context: &GitContext,
+    request: &GitRequest,
+    inside: &[String],
+) -> Reported {
+    let Ok(output): std::io::Result<GitOutput> = run_git(context, request) else {
         return Reported::Nothing;
     };
     if output.code != Some(0) {
@@ -154,13 +182,13 @@ pub(crate) fn reported_outside(
         // What follows the two status letters and a space is the path; a rename or a copy names two of them.
         let renamed: bool =
             entry[0] == b'R' || entry[0] == b'C' || entry[1] == b'R' || entry[1] == b'C';
-        if !names_only_volumes(entry, &inside) {
+        if !names_only_volumes(entry, inside) {
             return Reported::Something;
         }
         if renamed {
             let second: Option<&[u8]> = next_non_empty(&mut entries);
             let named: bool = match second {
-                Some(second_entry) => names_only_volumes(second_entry, &inside),
+                Some(second_entry) => names_only_volumes(second_entry, inside),
                 None => false,
             };
             if !named {
