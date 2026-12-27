@@ -1,7 +1,6 @@
 package dev.monochromatic.musicplayer
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -18,16 +17,15 @@ class PlayerLibraryLoadsOneCopyTest {
     @Test(timeout = 30_000)
     fun repeatedCallsLoadNoExtraCopy() {
         /** Path of the host artifact Gradle built; set for the host test task. */
-        val host = System.getProperty("musicplayer.test.headingLibrary")
-        assertNotNull("musicplayer.test.headingLibrary must be set for host tests", host)
+        val host = requireNotNull(System.getProperty("musicplayer.test.headingLibrary")) {
+            "musicplayer.test.headingLibrary must be set for host tests"
+        }
         /** Folder holding the host artifact and the loader's copies. */
-        val folder = File(host!!).parentFile
+        val folder = File(host).parentFile
         loadPlayerLibrary()
         /** Copies present after the first load in this class loader. */
         val afterFirst = copyCount(folder)
-        for (attempt in 0 until 10) {
-            loadPlayerLibrary()
-        }
+        repeat(10) { loadPlayerLibrary() }
         assertEquals("loadPlayerLibrary() must not create another library copy", afterFirst, copyCount(folder))
     }
 
