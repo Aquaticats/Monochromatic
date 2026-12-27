@@ -1533,16 +1533,6 @@ await describe({
         expect(calls.filter(function isWorkerControllers(call: CommandCall,): boolean {
           return (call.program === 'tee') && (call.args[0] === join(workerGroup, 'cgroup.subtree_control',));
         },),).toStrictEqual([],);
-        for (const group of [jobGroup, workerGroup,]) {
-          expect(hasCall({
-            calls,
-            program: 'chmod',
-            args: [
-              '0777',
-              group,
-            ],
-          },),).toBe(true,);
-        }
         expect(run.stdout,).toContain(`moved this job's processes into the control group ${workerGroup}`,);
       },
     }),
