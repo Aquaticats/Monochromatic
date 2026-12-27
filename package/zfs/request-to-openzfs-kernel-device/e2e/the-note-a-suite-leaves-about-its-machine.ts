@@ -449,7 +449,7 @@ export async function adoptMachineNoteAsRunOwned({
    The record `mvm` wrote, when it wrote one.
    */
   const existing = await readNoteOf(name,);
-  if ((existing === undefined) || (existing.provider === 'auto'))
+  if (existing === undefined)
     return false;
   await writeRecord({
     claim: false,
