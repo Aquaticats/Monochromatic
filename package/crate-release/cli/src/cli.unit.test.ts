@@ -35,6 +35,7 @@ import {
 } from './fixture/recorded-run-answers.ts';
 import { indexLine } from './fixture/crates-io-index-stand-in.ts';
 import { requestFileName } from './push-run.ts';
+import { readRepositoryReleaseFiles } from './repository-release-files.ts';
 import {
   createStubFixture,
   type StubFixture,
@@ -83,16 +84,26 @@ const listedCrateNames = registryCrateNames(packageRegistry)
   .join(', ');
 
 /**
- The `forbidden-strings` entry of the registry, whose lock directories the registry-based tests derive their calls from.
+ The `forbidden-strings` entry of the registry, whose computed files the registry-based tests derive their calls from.
  */
 const scannerEntry = packageRegistry.get('forbidden-strings');
 if (scannerEntry === undefined)
   throw new Error('the registry has no forbidden-strings entry');
 
 /**
- Lock directories of the `forbidden-strings` entry, as a constant that stays typed inside functions.
+ The repository snapshot of the package's checkout.
  */
-const scannerLockDirectories: readonly string[] = scannerEntry.lockDirectories;
+const packageFiles = await readRepositoryReleaseFiles({
+  root: resolve(import.meta.dirname, '..', '..', '..', '..'),
+});
+
+/**
+ Lock directories of the `forbidden-strings` crate, as a constant that stays typed inside functions.
+ */
+const scannerLockDirectories: readonly string[] = packageFiles.filesOf({
+  crateName: 'forbidden-strings',
+  crateDirectory: scannerEntry.crateDirectory,
+}).lockDirectories;
 
 /**
  Note that holds every character a shell treats as syntax.
@@ -132,11 +143,16 @@ async function writeRegistryRepository(fixture: StubFixture): Promise<void> {
     path: 'package/forbidden-strings/cli/Cargo.toml',
     text: '[package]\nname = "forbidden-strings"\nversion = "0.6.0"\n',
   });
-  // Each lock directory must exist, because the lock step starts cargo inside it.
+  // Each lock directory must exist, because the lock step starts cargo inside it, and its lockfile must reach the crate
+  // as a path dependency, because the release finds lock directories by scanning them.
   await Promise.all(scannerLockDirectories.map(async function writeLockDirectory(directory) {
     await fixture.write({
       path: `${directory}/Cargo.toml`,
       text: '[package]\nname = "fuzz"\nversion = "0.0.0"\n',
+    });
+    await fixture.write({
+      path: `${directory}/Cargo.lock`,
+      text: '[[package]]\nname = "forbidden-strings"\nversion = "0.6.0"\n',
     });
   }));
   await Promise.all([

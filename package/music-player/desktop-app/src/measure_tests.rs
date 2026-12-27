@@ -299,6 +299,9 @@ fn a_paused_sweep_claims_no_track_until_it_is_resumed() {
         known_facts: Arc::default(),
     });
 
+    // What:     give the paused sweep a short while to claim a track it must not claim.
+    // Why:      D184: this checks that nothing more comes, and nothing signals an event that never happens,
+    //           so a short wait is what the rule allows for showing absence.
     thread::sleep(Duration::from_millis(600));
     for track in &tracks {
         assert!(
@@ -353,6 +356,8 @@ fn closing_the_gate_while_paused_ends_the_sweep_without_hanging() {
         known_facts: Arc::default(),
     });
 
+    // What:     give the paused sweep a short while to finish before the gate closes.
+    // Why:      D184: this checks that nothing more comes from a parked sweep, which has no event to wait on.
     thread::sleep(Duration::from_millis(300));
     assert!(!final_progress_seen(&reports, tracks.len()));
     gate.close();
@@ -409,6 +414,8 @@ fn peak_reports_for(
 //           that starts late, as on a loaded Windows runner, does that), the track was reported twice for one decode and the
 //           count below was 2. The quiet sweep is therefore started only after the first sweep has finished its peek (its
 //           first progress report comes right after it), so the cache is empty at the peek and every report is a decode.
+//           Both sweeps hold a clone of `sweeps` until their run has reported everything, so the test waits for that
+//           count to fall to its own clone; no time decides when both have ended (D184).
 #[test]
 fn two_sweeps_of_one_load_decode_a_track_only_once() {
     let path = temp_cache("claims");
@@ -444,10 +451,16 @@ fn two_sweeps_of_one_load_decode_a_track_only_once() {
             });
         }
     }
-    wait_until("the sweep of the load finishes", || {
-        return final_progress_seen(&reports, tracks.len());
+    // What:     wait until both sweeps have dropped their clone of `sweeps`.
+    // Why:      Each sweep sends every report before it returns and drops its clone, so the count falling to one
+    //           means both have ended; the quiet sweep sends no progress report of its own (D184: no time decides).
+    wait_until("both sweeps have ended", || {
+        return Arc::strong_count(&sweeps) == 1;
     });
-    thread::sleep(Duration::from_millis(1_000));
+    assert!(
+        final_progress_seen(&reports, tracks.len()),
+        "the loading sweep reported its end"
+    );
     for name in ["tone.flac", "tone.mp3", "tone.wav"] {
         assert_eq!(
             peak_reports_for(&reports, name),

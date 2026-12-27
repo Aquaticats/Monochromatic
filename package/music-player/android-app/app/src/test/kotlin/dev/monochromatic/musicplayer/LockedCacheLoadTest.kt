@@ -238,25 +238,35 @@ class LockedCacheLoadTest {
         )
     }
 
-    /** A failed sealing of a selected track keeps the stored sealed bytes rather than removing them. */
+    /** A failed seal of a new track drops the older stored selection and saves the new place. */
     @Test
-    fun aFailedSealKeepsTheStoredSealedBytes() {
+    fun aFailedSealDropsTheOlderStoredSelectionAndSavesTheNewPlace() {
         /** Sealing hook before the case swapped it. */
         val previousSeal = SessionStore.sealBytes
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
             .putString(KEY_SELECTED_SEALED, KEPT_SEALED_TEXT)
+            .putLong("position_bits", 7.25.toRawBits())
+            .putLong("place_written_at", 1L)
             .commit()
         SessionStore.sealBytes = { _, _ -> null }
         try {
-            SessionStore.save(context, Session(selected = savedUri))
+            SessionStore.save(
+                context,
+                Session(selected = savedUri, positionSecs = 42.0, placeWrittenAtNanos = 1234L),
+                keepLockedSelection = true,
+            )
             SessionStore.awaitPendingSaves()
         } finally {
             SessionStore.sealBytes = previousSeal
         }
-        assertEquals(
-            KEPT_SEALED_TEXT,
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(KEY_SELECTED_SEALED, null),
+        /** Preferences after the save whose selection could not be sealed. */
+        val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        assertNull(
+            "a selection that could not be sealed drops the older stored selection",
+            preferences.getString(KEY_SELECTED_SEALED, null),
         )
+        assertEquals(42.0, Double.fromBits(preferences.getLong("position_bits", 0L)), 0.0)
+        assertEquals(1234L, preferences.getLong("place_written_at", -1L))
     }
 
     /** A cache service that does not exist yet reports locked without creating one. */
