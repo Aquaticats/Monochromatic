@@ -17,7 +17,7 @@ use crate::linux::recording_job_server::{
     SaysItIs,
     serve_jobs,
 };
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
 use crate::what_every_system_shares::notice::AppIdentity;
 use crate::what_every_system_shares::progress_view::{
     ProgressEnd,

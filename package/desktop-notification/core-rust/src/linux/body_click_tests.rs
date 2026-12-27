@@ -15,7 +15,7 @@ use crate::linux::freedesktop::{
 use crate::linux::poster::Poster;
 use crate::linux::private_bus::PrivateBus;
 use crate::linux::progress::ProgressNotification;
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
 use crate::what_every_system_shares::body_clicks::hear_body_clicks;
 use crate::what_every_system_shares::notice::{
     AfterPress,

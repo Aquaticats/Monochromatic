@@ -99,6 +99,8 @@ tracing-subscriber = { workspace = true, features = ["env-filter"] }
 # The decoders and the ring buffer again for the tests on the host, which cover the decode loop (src/decode_tests.rs)
 # and the engine with its worker (src/engine_tests.rs, src/engine_worker_tests.rs).
 [dev-dependencies]
+# The hang limit and waits every test uses (package/waiting-in-tests/core-rust).
+monochromatic-waiting-in-tests = { path = "../../../waiting-in-tests/core-rust", version = "=0.1.0-alpha.1" }
 opus = { workspace = true }
 ringbuf = { workspace = true }
 symphonia = { workspace = true, features = ["all"] }

@@ -18,7 +18,7 @@ use crate::folder_write_failure::{
     FolderWriteFailureNotice,
     FolderWriteFailureSituation,
 };
-use crate::time_limits_for_tests::{
+use monochromatic_waiting_in_tests::{
     A_HANG,
     returns_while_held,
     returns_within_a_hang,

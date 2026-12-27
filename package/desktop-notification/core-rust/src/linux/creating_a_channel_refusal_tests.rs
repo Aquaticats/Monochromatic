@@ -21,7 +21,7 @@ use crate::linux::recording_server::{
     Arrived,
     PrivateBus,
 };
-use crate::time_limits_for_tests::{
+use monochromatic_waiting_in_tests::{
     A_HANG,
     hold_to_the_limit,
 };

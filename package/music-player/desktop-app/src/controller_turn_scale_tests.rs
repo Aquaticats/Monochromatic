@@ -183,7 +183,7 @@ impl Driven {
         tracks: usize,
         looks: u64,
     ) {
-        let deadline: Instant = Instant::now() + Duration::from_secs(900);
+        let deadline: Instant = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
         loop {
             let arrived = std::mem::take(&mut *self.reports.lock().expect("reports"));
             for report in arrived {

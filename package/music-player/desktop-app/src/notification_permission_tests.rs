@@ -15,7 +15,7 @@ use std::time::Duration;
 use super::*;
 
 /// How long a test waits for the watch's thread.
-const WAIT: Duration = crate::time_limits_for_tests::A_HANG;
+const WAIT: Duration = monochromatic_waiting_in_tests::A_HANG;
 
 /// A system whose answer the test sets,
 /// and which records what was called.

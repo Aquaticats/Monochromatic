@@ -148,7 +148,7 @@ fn spawn_queue_measurement_populates_cache() {
     let mut found: Option<Decision> = None;
     // What:     poll for the entry until it is there or the wait counts as a hang.
     // Why:      The sweep runs on another thread; wait for it without hanging forever.
-    let hang = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let hang = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while std::time::Instant::now() < hang {
         if let Some(decision) = cache.get_path(&fixture) {
             found = Some(decision);
@@ -208,7 +208,7 @@ fn parallel_sweep_measures_every_track() {
 
     // What:     every track's fingerprint must become cached before the wait counts as a hang.
     // Why:      Confirm no worker dropped a track and every upsert landed.
-    let hang = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let hang = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     for track in &tracks {
         while cache.get_path(track).is_none() {
             assert!(
@@ -278,7 +278,7 @@ fn three_fixture_tracks() -> Vec<PathBuf> {
 /// D184 in `design/decisions.md` holds a wait for another thread open only until `A_HANG`,
 /// so a loaded machine does not fail a valid run.
 fn wait_for(mut condition: impl FnMut() -> bool) -> bool {
-    let end = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let end = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     loop {
         if condition() {
             return true;
@@ -1122,7 +1122,7 @@ fn wait_for_relock_gain(
     cache: &CacheHandle,
     path: &Path,
 ) {
-    let deadline = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let deadline = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while std::time::Instant::now() < deadline {
         if cache.gain_of_path(path).is_some() {
             return;
@@ -1138,7 +1138,7 @@ fn wait_for_decisions(
     cache: &CacheHandle,
     paths: &[PathBuf],
 ) {
-    let deadline = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let deadline = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     loop {
         if paths
             .iter()
@@ -1209,7 +1209,7 @@ fn a_start_and_an_unchanged_rescan_stat_and_open_no_cached_track() {
     crate::peakcache::reset_listed_calls();
     controller.handle_command(crate::command::Command::Rescan);
     started_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the rescan's refresh sweep finished");
     let _ = cache.read_stats();
 
@@ -1326,7 +1326,7 @@ fn a_start_and_a_rescan_with_a_few_changes_touch_at_most_those_files() {
     crate::peakcache::reset_listed_calls();
     controller.handle_command(crate::command::Command::Rescan);
     done_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the rescan's loading sweep finished");
     let expected_list: Vec<PathBuf> = expected_touched.iter().cloned().collect();
     wait_for_decisions(&cache, &expected_list);

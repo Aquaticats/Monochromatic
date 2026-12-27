@@ -23,6 +23,10 @@ shadow_unrelated = "deny"
 name = "monochromatic_fs_id"
 path = "src/lib.rs"
 
+[dev-dependencies]
+# The hang limit and waits every test uses (package/waiting-in-tests/core-rust).
+monochromatic-waiting-in-tests = { path = "../../waiting-in-tests/core-rust", version = "=0.1.0-alpha.1" }
+
 [dependencies]
 # The mounted volumes, and asking them with a deadline, for the way from an identity back to a mount point.
 monochromatic-mounted-volumes = { path = "../../mounted-volumes/core-rust", version = "=0.1.0" }

@@ -15,7 +15,7 @@ use std::time::Duration;
 use super::*;
 use crate::controller::Controller;
 use crate::peakcache::CacheHandle;
-use crate::refresh_test_support::HANG_LIMIT;
+use monochromatic_waiting_in_tests::A_HANG;
 use truepeak_core::appended_records::ListeningState;
 
 /// How long the first writer stays held while the second is given its turn.
@@ -76,7 +76,7 @@ fn while_the_sizes_are_being_saved(other: impl FnOnce()) {
         .expect("the first writer ran")
         .expect("the sizes save");
     assert!(
-        Session::finish_saves(HANG_LIMIT),
+        Session::finish_saves(A_HANG),
         "the saving thread is done"
     );
     assert_eq!(
@@ -153,7 +153,7 @@ fn settings_in_a_file_that_cannot_be_parsed_are_kept_beside_the_new_file() {
     std::fs::write(&path, theirs).expect("the file is written");
     Session::save_text_sizes(chosen_sizes()).expect("the sizes are handed over");
     assert!(
-        Session::finish_saves(HANG_LIMIT),
+        Session::finish_saves(A_HANG),
         "the saving thread is done"
     );
     assert_eq!(
@@ -186,7 +186,7 @@ fn a_file_that_cannot_be_read_is_not_written_over() {
     }
     Session::save_text_sizes(chosen_sizes()).expect("the sizes are handed over");
     assert!(
-        Session::finish_saves(HANG_LIMIT),
+        Session::finish_saves(A_HANG),
         "the saving thread is done"
     );
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))
@@ -235,7 +235,7 @@ fn the_window_does_not_wait_for_the_disk_to_save_a_setting() {
         .expect("the held reader is given the text");
     drop(pipe);
     assert!(
-        Session::finish_saves(HANG_LIMIT),
+        Session::finish_saves(A_HANG),
         "the saving thread is done"
     );
     assert_eq!(

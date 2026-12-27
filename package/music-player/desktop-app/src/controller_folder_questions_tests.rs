@@ -12,7 +12,7 @@ use crate::engine::Engine;
 use crate::folder_question::hung_drive::HungDrive;
 use crate::peakcache::CacheHandle;
 use crate::refresh_test_support::TempTree;
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
 use monochromatic_debounced_folder_watch::DirtyPaths;
 use std::path::Path;
 use std::sync::Mutex;

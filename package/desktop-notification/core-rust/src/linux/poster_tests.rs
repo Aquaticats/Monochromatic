@@ -16,7 +16,7 @@ use crate::linux::recording_server::{
     Call,
     PrivateBus,
 };
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
 use crate::what_every_system_shares::notice::{
     Button,
     Sound,

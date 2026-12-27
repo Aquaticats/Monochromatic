@@ -103,7 +103,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
 /// ```
 use windows::core::w;
 
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
+use monochromatic_waiting_in_tests::wait_for;
 /// Import the words the app and this crate exchange.
 ///
 /// In TS you'd write (pseudocode):
@@ -121,8 +122,6 @@ use crate::{
 const ROLE: &str = "MEDIA_CONTROLS_WINDOWS_PLAYER";
 /// Marks the player's answers apart from the test harness's own lines.
 const ANSWER: &str = "ANSWER ";
-/// The pause between two looks.
-const LOOK_AGAIN: Duration = Duration::from_millis(100);
 /// The length of the stand-in track.
 const LENGTH: Duration = Duration::from_secs(200);
 /// Where the stand-in track stands.
@@ -315,19 +314,6 @@ fn manager() -> SessionManager {
 
 /// Looks again and again until `look` answers,
 /// or fails naming what was waited for.
-fn wait_for<Found>(
-    what: &str,
-    mut look: impl FnMut() -> Option<Found>,
-) -> Found {
-    let started = Instant::now();
-    while started.elapsed() < A_HANG {
-        if let Some(found) = look() {
-            return found;
-        }
-        std::thread::sleep(LOOK_AGAIN);
-    }
-    panic!("{what} did not happen within {A_HANG:?}");
-}
 
 /// Waits for the player's entry to show this state.
 fn entry_in_state(

@@ -885,7 +885,7 @@ fn the_at_once_answer_returns_the_gain_while_the_actor_is_held_busy() {
         Vec::new(),
         Vec::new(),
     ));
-    let deadline: Instant = Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let deadline: Instant = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while service.gain_of_track(&uri).is_none() {
         assert!(
             Instant::now() < deadline,
@@ -903,7 +903,7 @@ fn the_at_once_answer_returns_the_gain_while_the_actor_is_held_busy() {
         scope.spawn(move || {
             let _ = answer_tx.send(service_ref.gain_of_track(uri_ref));
         });
-        let answer = answer_rx.recv_timeout(crate::time_limits_for_tests::A_HANG);
+        let answer = answer_rx.recv_timeout(monochromatic_waiting_in_tests::A_HANG);
         drop(release);
         match answer {
             Ok(got) => assert_eq!(
@@ -1977,7 +1977,7 @@ fn a_memory_limit_message_returns_at_once_while_the_actor_is_busy() {
             service_ref.set_memory_limit(Some(1));
             let _ = done_tx.send(());
         });
-        let returned = done_rx.recv_timeout(crate::time_limits_for_tests::A_HANG);
+        let returned = done_rx.recv_timeout(monochromatic_waiting_in_tests::A_HANG);
         drop(release);
         assert!(
             returned.is_ok(),
@@ -1995,7 +1995,7 @@ fn a_memory_limit_message_returns_at_once_while_the_actor_is_busy() {
     let expected_capacity: usize =
         GainsOfTracksHeldInMemory::new(cache_budget::split(cache_budget::chosen_cap(1)).gain_table)
             .entry_capacity();
-    let deadline: Instant = Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let deadline: Instant = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while service.gain_table_capacity_for_test() != expected_capacity {
         assert!(
             Instant::now() < deadline,

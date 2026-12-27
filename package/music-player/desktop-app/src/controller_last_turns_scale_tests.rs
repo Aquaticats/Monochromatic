@@ -141,7 +141,7 @@ impl Measured {
         what: &str,
         ready: impl Fn(&Controller) -> bool,
     ) {
-        let deadline: Instant = Instant::now() + Duration::from_secs(900);
+        let deadline: Instant = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
         while !ready(&self.controller) {
             self.poll();
             assert!(

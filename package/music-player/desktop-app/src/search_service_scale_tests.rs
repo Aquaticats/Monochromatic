@@ -30,6 +30,7 @@ use crate::search_service::{
     SearchAnswer,
     SearchService,
 };
+use monochromatic_waiting_in_tests::wait_until;
 use search_core::search_results::{
     SEARCH_RESULT_LIMIT,
     SearchState,
@@ -41,7 +42,7 @@ use search_core::track_entries::track_title_for;
 /// answer or replacement before failing.
 /// Why:
 /// a hung worker or feed must fail with a message instead of hanging the suite.
-const PATIENCE: Duration = Duration::from_secs(180);
+const PATIENCE: Duration = monochromatic_waiting_in_tests::A_HANG;
 
 /// What:
 /// The number of artists of the large generated library.
@@ -159,23 +160,6 @@ fn wait_for_answer(
     }
 }
 
-/// What:
-/// `wait_until` polls a condition every millisecond until it holds or the patience ends.
-/// Why:
-/// the feed and the stream thread report progress through the service's atomic snapshot.
-fn wait_until(
-    mut condition: impl FnMut() -> bool,
-    description: &str,
-) {
-    let deadline: Instant = Instant::now() + PATIENCE;
-    while !condition() {
-        assert!(
-            Instant::now() < deadline,
-            "timed out waiting for {description}"
-        );
-        thread::sleep(Duration::from_millis(1));
-    }
-}
 
 /// What:
 /// `timed_search` times one `search_now` call and returns its state.
@@ -259,8 +243,8 @@ fn measure_large_feed() {
     let (service, receiver) = start_service();
     feed_library(&service, Arc::clone(&names), FEED_BATCH, FEED_PAUSE);
     wait_until(
+        "the large feed reaches its middle",
         || return service.track_count() >= MID_FEED_TRACKS,
-        "the large feed to reach its middle",
     );
     // What: Time three queries through the worker while the feed adds tracks.
     // Why: this is the answer latency a person sees during a scan.
@@ -304,8 +288,8 @@ fn measure_large_feed() {
     // What: Wait for the large feed to finish and confirm its final completeness through the worker.
     // Why: the after-feed searches must measure the whole library.
     wait_until(
+        "the large feed appends every track",
         || return service.track_count() == total,
-        "the large feed to append every track",
     );
     let deadline: Instant = Instant::now() + PATIENCE;
     loop {
@@ -345,8 +329,8 @@ fn measure_large_feed() {
     let (changing, _changing_receiver) = start_service();
     feed_library(&changing, Arc::clone(&names), FEED_BATCH, FEED_PAUSE);
     wait_until(
+        "the second large feed reaches its middle",
         || return changing.track_count() >= MID_FEED_TRACKS,
-        "the second large feed to reach its middle",
     );
     let change_started: Instant = Instant::now();
     feed_library(
@@ -376,11 +360,11 @@ fn measure_large_feed() {
         changing.track_count()
     );
     wait_until(
+        "the changed library becomes searchable",
         || {
             let state: SearchState = changing.search_now(CHANGED_QUERY);
             return changing.track_count() == changed_len && result_count(&state) > 0;
         },
-        "the changed library to become searchable",
     );
     let change_elapsed: Duration = change_started.elapsed();
     println!(

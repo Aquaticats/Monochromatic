@@ -274,6 +274,8 @@ alsa-fallback = ["dep:cpal"]
 # This crate is "preliminary" and does NOT follow semver, so it MUST be pinned with
 # `=` to the exact slint release family (1.19.1) it is versioned against.
 [dev-dependencies]
+# The hang limit and waits every test uses (package/waiting-in-tests/core-rust).
+monochromatic-waiting-in-tests = { path = "../../waiting-in-tests/core-rust", version = "=0.1.0-alpha.1" }
 i-slint-backend-testing = { workspace = true }
 # The private bus and recording notification service, for the notifiers' tests.
 monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0-alpha.1", features = ["recording-server"] }

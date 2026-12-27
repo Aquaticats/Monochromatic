@@ -19,7 +19,7 @@ use crate::linux::Poster;
 use crate::linux::channel_folders::ChannelFolders;
 use crate::linux::dbus_step_bound::connect;
 use crate::linux::recording_server::PrivateBus;
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
 use crate::what_every_system_shares::notice::{
     AfterPress,
     AppIdentity,
