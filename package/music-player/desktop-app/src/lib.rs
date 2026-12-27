@@ -1623,3 +1623,7 @@ pub mod folder_write_notification;
 /// export * as windowsVersionResource from "./windows_version_resource";
 /// ```
 pub mod windows_version_resource;
+
+#[cfg(test)]
+#[path = "webm_io_probe_tests.rs"]
+mod webm_io_probe_tests;
