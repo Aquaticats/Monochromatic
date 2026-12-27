@@ -7,11 +7,8 @@ no review by another vendor has read it.
 
 ## The question
 
-For each `inspect.*` task of `package/ide/app`
-in the two groups of
-[the list][no-job-list]
-that begin "runs the source navigator's bundle checks"
-and "builds the source navigator in a bounded Podman container":
+For each `inspect.*` task of `package/ide/app` in the two groups of [the list][no-job-list]
+that begin "runs the source navigator's bundle checks" and "builds the source navigator in a bounded Podman container":
 is it green,
 red,
 or impossible on a machine with no graphics card and no desktop,
@@ -81,8 +78,7 @@ The shared builds ran once apart from the inspections:
   5 s.
 
 Each task was called as the push checks call it,
-with `pants --no-pantsd run //package/ide/app:<task>`
-under `GITHUB_JOB=rust-tests` and `CI=true`,
+with `pants --no-pantsd run //package/ide/app:<task>` under `GITHUB_JOB=rust-tests` and `CI=true`,
 in the order of the list,
 one after another,
 and timed from the start of Pants to its exit.
@@ -95,29 +91,35 @@ and `inspect.cadence`,
 the second run also gave a private tmpfs directory as `XDG_RUNTIME_DIR`,
 as their setup requires.
 For the guard scripts and the measurements whose scripts copy the package and build it in Podman,
-a later run baked the two sibling crates
-`package/nested-wayland-session/starting-a-program-in-a-test-rust`
-and `package/speed-comparison-in-turns/core-rust`
-into the IDE image at the paths their relative manifest entries name,
+a later run baked the two sibling crates `package/nested-wayland-session/starting-a-program-in-a-test-rust`
+and `package/speed-comparison-in-turns/core-rust` into the IDE image at the paths their relative manifest entries name,
 because those scripts do not mount crate path dependencies
 while `bin/run-bounded.ts` does.
 That copy simulated only the missing mount;
 no tracked file changed.
 
-Every one of these `BUILD` targets is a `run_shell_command`
-with no `timeout` field,
+Every one of these `BUILD` targets is a `run_shell_command` with no `timeout` field,
 so the target sets no time limit.
-The only limit on its run is the Rust tests job leg's
-`timeout-minutes: 90` in `.github/workflows/push-checks.yml`;
+The only limit on its run is the Rust tests job leg's `timeout-minutes: 90` in `.github/workflows/push-checks.yml`;
 the inspection loop also starts no task after its shard deadline.
 The definitions of green,
 red and impossible here are:
 green ends with status 0 and checks what it says it checks;
 red ends nonzero because of the task or its program;
-impossible cannot pass on this machine because its program asks for
-`/dev/dri`,
+impossible cannot pass on this machine because its program asks for `/dev/dri`,
 a parent Wayland or X11 display,
 or a hardware Vulkan adapter.
+
+**Impossible says how a task is written today and not what such a machine can do.**
+The crate's own window test runs in the push checks with neither a card nor a desktop:
+`test.wayland` builds the `cpu-vulkan-for-tests` feature,
+which lets the program draw with Mesa's CPU driver (`src/gpu_device/adapter.rs`),
+and hosts it in the nested session.
+The container image holds that driver too (`Containerfile`),
+while `bin/gpu-arguments.ts` passes `/dev/dri` and names the Radeon driver alone.
+So a guard inspection that stops at `stat /dev/dri` can go the same way,
+because it builds a copy of its own.
+Nobody has tried it yet.
 
 ## Each task
 
@@ -148,8 +150,7 @@ license texts,
 old-cache removal and crate-license checks passed.
 Deciding lines:
 `{"name":"lone-copy-highlights","passed":false,"detail":"a Wayland session is needed to host the nested compositor"}`
-and
-`Bundle checks failed for ...: lone-copy-highlights`,
+and `Bundle checks failed for ...: lone-copy-highlights`,
 which also names `later-start-reuses-cache`,
 `damaged-cache-rebuilt`,
 `shadowing-query-ignored`,
@@ -214,8 +215,7 @@ Deciding line:
 With the cache position supplied:
 red in 3.9 s on the first baseline case `hint-stamp`,
 `Error: Unexpected baseline result for hint-stamp; inspect /root/temp/agent/ide-annotation-guard-XjWuUx`;
-the baseline log line is
-`Error: stat /dev/dri: no such file or directory`.
+the baseline log line is `Error: stat /dev/dri: no such file or directory`.
 Verdict:
 red as the job calls it (task fault,
 the job gives no cache argument);
@@ -247,10 +247,8 @@ Deciding line:
 With `scroll /root/temp/agent/project view.txt`:
 red in 17.8 s,
 `Error: The compositor ended early; read /root/temp/agent/ide-cadence-naQzdP/run.log`;
-its `run.log` carries
-`Error: winit backend init failed: Failed to initialize an event loop.`
-and
-`No parent display is set (WAYLAND_DISPLAY, WAYLAND_SOCKET and DISPLAY are all empty or unset)`.
+its `run.log` carries `Error: winit backend init failed: Failed to initialize an event loop.`
+and `No parent display is set (WAYLAND_DISPLAY, WAYLAND_SOCKET and DISPLAY are all empty or unset)`.
 Verdict:
 red as the job calls it (task fault);
 impossible without a desktop and a graphics card.
@@ -277,8 +275,7 @@ Deciding line:
 With the cache position:
 red in 2.6 s,
 `Error: Unexpected baseline result for identity-file; inspect /root/temp/agent/ide-find-guard-BmLLwf`;
-the baseline log line is
-`Error: stat /dev/dri: no such file or directory`.
+the baseline log line is `Error: stat /dev/dri: no such file or directory`.
 Verdict:
 red as the job calls it (task fault);
 impossible without a graphics card with the argument.
@@ -307,8 +304,7 @@ With the cache position it fails in 4.0 s with
 `Error: XDG_RUNTIME_DIR must name a private memory-backed directory for the live session logs`.
 With a tmpfs `XDG_RUNTIME_DIR` and the sibling crates baked into the image:
 green in 16.0 s,
-but every summary reads
-`accepted=0 rejected=0`,
+but every summary reads `accepted=0 rejected=0`,
 `inotify_watches=none cpu_ms_per_s=none read_calls_per_s=none`,
 `listings_per_s=none log_lines_per_s=none`.
 `bin/inspect-idle-cost.ts` never imports `bin/inspect-idle-cost.samples-results.ts`,
@@ -343,8 +339,7 @@ Deciding line:
 With the cache position:
 red in 2.6 s,
 `Error: Unexpected baseline result for dim-name; inspect /root/temp/agent/ide-ignored-guard-U8XNN3`;
-the baseline log line is
-`Error: stat /dev/dri: no such file or directory`.
+the baseline log line is `Error: stat /dev/dri: no such file or directory`.
 Verdict:
 red as the job calls it (task fault);
 impossible without a graphics card with the argument.
@@ -372,9 +367,7 @@ removed and restored.
 The fourth,
 `fence-revision-worker`,
 reached its baseline test `requests::reply_overtaken_by_a_reload_or_file_switch_is_dropped`
-and the log says
-`running 0 tests`
-with
+and the log says `running 0 tests` with
 `test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 63 filtered out; finished in 0.00s`,
 so the runner reported status 0 but no test ran,
 and the task stopped with
@@ -409,11 +402,9 @@ queue and shutdown cases passed.
 At `stderr-tail-not-kept-removed` the test failed but with a different text than the case expects:
 `timed out waiting for the crash state to carry the server's last lines`
 after `20.04s`,
-where the case requires
-`the ended-server record lacks the server's last lines`
+where the case requires `the ended-server record lacks the server's last lines`
 and `was_ready=true`.
-The task ended with
-`Error: Unexpected result for stderr-tail-not-kept-removed`,
+The task ended with `Error: Unexpected result for stderr-tail-not-kept-removed`,
 naming `/root/temp/agent/ide-language-lifecycle-guard-JduJnz`.
 Verdict:
 red as the job calls it (task fault,
@@ -445,8 +436,7 @@ Deciding line:
 With the cache position:
 red in 2.7 s,
 `Error: Cannot build the scripted server; inspect /root/temp/agent/ide-language-navigation-guard-hHequY`;
-the build log line is
-`Error: stat /dev/dri: no such file or directory`.
+the build log line is `Error: stat /dev/dri: no such file or directory`.
 Verdict:
 red as the job calls it (task fault);
 impossible without a graphics card with the argument.
@@ -471,8 +461,7 @@ red in 5.3 s.
 Cargo built the language test in 2.4 s and printed
 `Executable tests/language.rs (target/debug/build/ide/f2d5c2daff92ac3b/out/language-f2d5c2daff92ac3b)`.
 The reader accepts only a path under `target/debug/deps/language-`,
-so the task ended with
-`Error: Cargo did not name the language test executable for reaping-1`.
+so the task ended with `Error: Cargo did not name the language test executable for reaping-1`.
 Verdict:
 red as the job calls it (task fault,
 missing cache);
@@ -501,18 +490,14 @@ red in 4.1 s.
 Deciding line:
 `missing required argument cache`.
 With the cache position:
-red in 4.1 s with
-`Error: XDG_RUNTIME_DIR must name a private memory-backed directory for the live session files`.
+red in 4.1 s with `Error: XDG_RUNTIME_DIR must name a private memory-backed directory for the live session files`.
 With a tmpfs `XDG_RUNTIME_DIR` and the sibling crates baked into the image:
 red in 45.5 s,
 after both variants built in 12.9 s and 3.8 s,
-with
-`Error: background-writer: the compositor exited early`,
+with `Error: background-writer: the compositor exited early`,
 naming `/root/temp/agent/ide-log-stall-EkORLH/background-writer`.
-The session's `compositor.log` carries
-`Error: winit backend init failed: Failed to initialize an event loop.`
-and
-`No parent display is set (WAYLAND_DISPLAY, WAYLAND_SOCKET and DISPLAY are all empty or unset)`.
+The session's `compositor.log` carries `Error: winit backend init failed: Failed to initialize an event loop.`
+and `No parent display is set (WAYLAND_DISPLAY, WAYLAND_SOCKET and DISPLAY are all empty or unset)`.
 Verdict:
 red as the job calls it (task fault,
 missing cache);
@@ -546,8 +531,7 @@ red in 15.5 s before `fc-match` was installed,
 With `fontconfig` installed:
 red in 5.3 s,
 `Error: winit backend init failed: Failed to initialize an event loop.`
-and
-`No parent display is set (WAYLAND_DISPLAY, WAYLAND_SOCKET and DISPLAY are all empty or unset)`,
+and `No parent display is set (WAYLAND_DISPLAY, WAYLAND_SOCKET and DISPLAY are all empty or unset)`,
 led by the command line naming `--accessibility` and `target/debug/monochromatic-ide`.
 Verdict:
 red on this machine because no parent display is set;
@@ -573,8 +557,7 @@ Deciding line:
 With the cache position:
 red in 2.6 s,
 `Error: Latency run 1 failed; inspect /root/temp/agent/ide-refresh-latency-OoeybQ/run-1.log`;
-the run log line is
-`Error: stat /dev/dri: no such file or directory`.
+the run log line is `Error: stat /dev/dri: no such file or directory`.
 Verdict:
 red as the job calls it (task fault);
 impossible without a graphics card with the argument.
@@ -604,8 +587,7 @@ Deciding line:
 With the cache position:
 red in 2.6 s,
 `Error: Unexpected baseline result for reply-generation; inspect /root/temp/agent/ide-search-guard-rLR7mM`;
-the baseline log line is
-`Error: stat /dev/dri: no such file or directory`.
+the baseline log line is `Error: stat /dev/dri: no such file or directory`.
 Verdict:
 red as the job calls it (task fault);
 impossible without a graphics card with the argument.
@@ -629,8 +611,7 @@ Deciding line:
 With the cache position:
 red in 2.6 s,
 `Error: Unexpected baseline result for drag-upper-bound; inspect /root/temp/agent/ide-sidebar-guard-L4H2GZ`;
-the baseline log line is
-`Error: stat /dev/dri: no such file or directory`.
+the baseline log line is `Error: stat /dev/dri: no such file or directory`.
 Verdict:
 red as the job calls it (task fault);
 impossible without a graphics card with the argument.
@@ -657,8 +638,7 @@ Deciding line:
 With the cache position:
 red in 2.6 s,
 `Error: Unexpected baseline result for clip-chosen; inspect /root/temp/agent/ide-source-guard-81b45Q`;
-the baseline log line is
-`Error: stat /dev/dri: no such file or directory`.
+the baseline log line is `Error: stat /dev/dri: no such file or directory`.
 Verdict:
 red as the job calls it (task fault);
 impossible without a graphics card with the argument.
@@ -685,8 +665,7 @@ red in 2.7 s,
 `Error: Unexpected baseline result for`
 `unmodified-live_color_scheme_repaints_source_overlays_tree_find_bar_and_divider`;
 the artifact is `/root/temp/agent/ide-theme-guard-35Yqp1`;
-the baseline log line is
-`Error: stat /dev/dri: no such file or directory`.
+the baseline log line is `Error: stat /dev/dri: no such file or directory`.
 Verdict:
 red as the job calls it (task fault);
 impossible without a graphics card with the argument.
@@ -746,15 +725,12 @@ red in 4.0 s.
 Deciding line:
 `missing required argument cache`.
 With the cache position:
-red in 4.0 s with
-`Error: XDG_RUNTIME_DIR must name a private memory-backed directory for the live session log`.
+red in 4.0 s with `Error: XDG_RUNTIME_DIR must name a private memory-backed directory for the live session log`.
 With a tmpfs `XDG_RUNTIME_DIR` and the sibling crates baked into the image:
 red in 11.3 s,
 `Error: The compositor exited early; inspect /run/ide-runtime/ide-watch-limit-ZsAL1b/ide.log`;
-its `ide.log` carries
-`Error: winit backend init failed: Failed to initialize an event loop.`
-and
-`No parent display is set (WAYLAND_DISPLAY, WAYLAND_SOCKET and DISPLAY are all empty or unset)`.
+its `ide.log` carries `Error: winit backend init failed: Failed to initialize an event loop.`
+and `No parent display is set (WAYLAND_DISPLAY, WAYLAND_SOCKET and DISPLAY are all empty or unset)`.
 Verdict:
 red as the job calls it (task fault,
 missing cache);
@@ -783,8 +759,7 @@ Deciding line:
 With both cache positions:
 red in 2.8 s,
 `Error: Run 1 of the shipped scope failed; inspect /root/temp/agent/ide-watch-scope-Ayptqa/shipped-run-1.log`;
-the run log line is
-`Error: stat /dev/dri: no such file or directory`.
+the run log line is `Error: stat /dev/dri: no such file or directory`.
 Verdict:
 red as the job calls it (task fault);
 impossible without a graphics card with the arguments.
@@ -822,17 +797,18 @@ and `inspect.language-reap-rate` at a Cargo executable path its reader rejects.
 They need those findings mended before they can be put in the job.
 No task among these becomes green on this machine without further changes.
 
-The bundle tasks and the interactive measurements can only become green without a desktop and a graphics card
-if the application stops requiring hardware Vulkan for its window and a parent display for the compositor.
-That is a change of the owner's decision that the shipped application draws on the hardware GPU;
-until then they stay impossible here.
+The bundle tasks look at the shipped executable,
+which refuses a CPU adapter on purpose,
+so their window checks need a graphics card.
+The guard inspections build their own copy and can build it with `cpu-vulkan-for-tests`,
+which changes nothing about the shipped application:
+that is the next thing to try.
 The non-window checks of `inspect.bundle` already pass on this machine,
 and the release workflow already runs them against the release artifact.
 
 ### Covered by a test
 
-`inspect.log-stall` is covered whole by
-`logging::background::tests::a_blocked_output_never_delays_the_logging_thread`
+`inspect.log-stall` is covered whole by `logging::background::tests::a_blocked_output_never_delays_the_logging_thread`
 in `src/logging/background_tests.rs`.
 That test logs 5,000 records through the real subscriber while the output stalls for 4 s,
 requires every call to return in under 1 s and the whole burst in under 3 s,
@@ -850,8 +826,7 @@ the task and its `BUILD` target can be removed.
   `inspect.idle-cost`,
   `inspect.refresh-latency`,
   `inspect.watch-scope`
-  and `inspect.language-reap-rate`
-  are measurements with no pass or fail assertion;
+  and `inspect.language-reap-rate` are measurements with no pass or fail assertion;
   their outputs are numbers for a decision,
   and the first four need a desktop and a hardware GPU for their measurements to mean anything.
 - `inspect.native` is an interactive window and accessibility harness with no assertion;
@@ -870,9 +845,8 @@ the task and its `BUILD` target can be removed.
   `inspect.sidebar-guards`,
   `inspect.source-guards`,
   `inspect.theme-guards`
-  and `inspect.watch-guards`
-  run their tests in Podman with `--device /dev/dri` and the Radeon Vulkan driver;
-  their native window cases need a hardware GPU,
+  and `inspect.watch-guards` run their tests in Podman with `--device /dev/dri` and the Radeon Vulkan driver;
+  they stay by hand until their copies are built with `cpu-vulkan-for-tests` where there is no card,
   and `inspect.watch-guards` also has a stale mutation anchor to mend.
 - `inspect.bundle` and `inspect.bundle-guards`
   need the nested compositor on a Wayland session and the application's hardware GPU for their window checks;
