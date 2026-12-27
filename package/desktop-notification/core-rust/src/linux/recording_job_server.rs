@@ -11,6 +11,14 @@
 use std::collections::HashMap;
 /// Imports the channel that carries the texts to the test.
 use std::sync::mpsc;
+/// Imports the shared counter and its ordering for questions about who the server is.
+use std::sync::{
+    Arc,
+    atomic::{
+        AtomicUsize,
+        Ordering,
+    },
+};
 
 /// Imports the stream extension that reads messages one at a time.
 use futures_util::StreamExt;
@@ -87,11 +95,12 @@ pub(super) enum Handed {
 /// Starts the stand-in on `bus`.
 /// The test keeps the connection for as long as it needs the stand-in,
 /// and receives what the job view was handed,
-/// in the order it arrived.
+/// in the order it arrived,
+/// and how often the server was asked who it is.
 pub(super) fn serve_jobs(
     bus: &PrivateBus,
     says: SaysItIs,
-) -> (Connection, mpsc::Receiver<Handed>) {
+) -> (Connection, mpsc::Receiver<Handed>, Arc<AtomicUsize>) {
     let connection = connect(
         zbus::connection::Builder::address(bus.address.as_str()).name(KUISERVER),
         DBUS_STEP_BOUND,
@@ -101,10 +110,12 @@ pub(super) fn serve_jobs(
     let incoming = MessageStream::from(&connection);
     let serving = connection.clone();
     let (sender, receiver) = mpsc::channel();
+    let asked = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&asked);
     std::thread::spawn(move || {
-        zbus::block_on(answer_calls(serving, incoming, says, sender));
+        zbus::block_on(answer_calls(serving, incoming, says, sender, counted));
     });
-    return (connection, receiver);
+    return (connection, receiver, asked);
 }
 
 /// Answers calls until the bus goes away.
@@ -113,12 +124,13 @@ async fn answer_calls(
     mut incoming: MessageStream,
     says: SaysItIs,
     sender: mpsc::Sender<Handed>,
+    asked: Arc<AtomicUsize>,
 ) {
     while let Some(received) = incoming.next().await {
         let Ok(message) = received else {
             return;
         };
-        if let Err(error) = answer(&connection, &message, says, &sender).await {
+        if let Err(error) = answer(&connection, &message, says, &sender, &asked).await {
             tracing::debug!(%error, "the stand-in job server stopped");
             return;
         }
@@ -127,12 +139,14 @@ async fn answer_calls(
 }
 
 /// Answers one message,
-/// when it is a call the stand-in takes.
+/// when it is a call the stand-in takes;
+/// counts every question about who the server is.
 async fn answer(
     connection: &Connection,
     message: &Message,
     says: SaysItIs,
     sender: &mpsc::Sender<Handed>,
+    asked: &AtomicUsize,
 ) -> zbus::Result<()> {
     let header = message.header();
     let Some(member) = header.member() else {
@@ -191,22 +205,27 @@ async fn answer(
                 tracing::debug!("no test takes the end");
             }
         }
-        "GetServerInformation" => match says {
-            SaysItIs::Plasma => return connection.reply(&header, &server_information(true)).await,
-            SaysItIs::AnotherProgram => {
-                return connection.reply(&header, &server_information(false)).await;
+        "GetServerInformation" => {
+            asked.fetch_add(1, Ordering::SeqCst);
+            match says {
+                SaysItIs::Plasma => {
+                    return connection.reply(&header, &server_information(true)).await;
+                }
+                SaysItIs::AnotherProgram => {
+                    return connection.reply(&header, &server_information(false)).await;
+                }
+                SaysItIs::NoSuchObject => {
+                    return connection
+                        .reply_error(
+                            &header,
+                            "org.freedesktop.DBus.Error.UnknownObject",
+                            &("no such object",),
+                        )
+                        .await;
+                }
+                SaysItIs::Nothing => {}
             }
-            SaysItIs::NoSuchObject => {
-                return connection
-                    .reply_error(
-                        &header,
-                        "org.freedesktop.DBus.Error.UnknownObject",
-                        &("no such object",),
-                    )
-                    .await;
-            }
-            SaysItIs::Nothing => {}
-        },
+        }
         _ => {}
     }
     return Ok(());

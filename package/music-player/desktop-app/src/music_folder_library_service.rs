@@ -184,6 +184,10 @@ pub struct MusicFolderLibrary {
     /// Disconnected once the worker has served its last request,
     /// before it frees what it held.
     served: mpsc::Receiver<()>,
+    /// The thread that dropped this handle,
+    /// so a test can see the old worker was not dropped on its own caller's thread.
+    #[cfg(test)]
+    closed_on: Arc<Mutex<Option<thread::ThreadId>>>,
 }
 
 /// Methods of the desktop library handle.
@@ -382,6 +386,8 @@ impl MusicFolderLibrary {
             events: events_rx,
             current_work,
             served,
+            #[cfg(test)]
+            closed_on: Arc::new(Mutex::new(None)),
         };
     }
 
