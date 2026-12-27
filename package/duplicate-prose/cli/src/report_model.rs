@@ -39,6 +39,25 @@ pub(crate) struct ReportPlace {
 }
 
 /// What:
+///     The heading titles and paragraph starting lines the report prints for one place.
+/// Why:
+///     The shared `ReportPlace` record is also built by the check command without these fields,
+///     so the report keeps the display details in this sibling record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PlaceDetail = { titles: string; paragraphFirstLines: number[] };
+/// ```
+pub(crate) struct PlaceDetail {
+    /// The heading titles from the outermost heading down to this place's heading,
+    /// joined by ` > `,
+    /// or `(top)` above the first heading.
+    pub(crate) titles: String,
+    /// The 1-based first source line of each paragraph that makes up the place.
+    pub(crate) paragraph_first_lines: Vec<usize>,
+}
+
+/// What:
 ///     One pair of places whose deciding score reaches the report threshold.
 /// Why:
 ///     Grouping takes these edges and their scores,
@@ -54,7 +73,7 @@ pub(crate) struct ScoredPair {
     pub(crate) first: usize,
     /// Index into the scanned place list of the higher place.
     pub(crate) second: usize,
-    /// The averaged `rerank-2.5` score with the plan's instruction,
+    /// The rule's people-facing score between 0 and 1,
     /// or the equal-text score of two places with the same text.
     pub(crate) score: f64,
 }
@@ -96,8 +115,8 @@ pub(crate) struct ReportNotes {
     pub(crate) dismissed: usize,
     /// Dismissed identifiers that belong to no group any more.
     pub(crate) unmatched: Vec<String>,
-    /// The places `score` has not compared yet.
+    /// The places whose answers of the three score steps are missing.
     pub(crate) places_not_scored: usize,
-    /// The pairs of texts that wait for the second model.
+    /// The pairs whose answers of any of the three score steps are missing.
     pub(crate) pairs_not_scored: usize,
 }

@@ -34,21 +34,28 @@ use crate::embeddings::hash_of_text;
 /// ```ts
 /// import { scanPlaces, type Place } from './listing.ts';
 /// ```
-use crate::listing::scan_places;
-/// Import the shared report place record.
+use crate::listing::{
+    PlaceVisitor,
+    scan_places_with,
+};
+/// Import the shared report place record and its display details.
 /// What:
 ///     `ReportPlace` holds one current place's path,
 ///     line,
-///     text and text hash;
-///     its sibling `ScoredPair` holds a scored pair.
+///     text and text hash,
+///     and `PlaceDetail` holds its heading titles and paragraph lines;
+///     their sibling `ScoredPair` holds a scored pair.
 /// Why:
 ///     Later report steps read these fields and nothing else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ReportPlace } from './reportModel.ts';
+/// import type { PlaceDetail, ReportPlace } from './reportModel.ts';
 /// ```
-use crate::report_model::ReportPlace;
+use crate::report_model::{
+    PlaceDetail,
+    ReportPlace,
+};
 /// Import the checkout-root lookup.
 /// What:
 ///     `repository_root` finds the checkout root from the folder the command runs in;
@@ -95,41 +102,116 @@ pub(crate) struct CurrentPlaces {
 }
 
 /// What:
+///     The report scan plus the heading and paragraph details the text output needs.
+/// Why:
+///     The check command builds `CurrentPlaces` itself without display details,
+///     so the report keeps its own extra details beside that shared record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ScannedPlaces = { current: CurrentPlaces; details: PlaceDetail[] };
+/// ```
+pub(crate) struct ScannedPlaces {
+    /// The current places and checkout facts the score step reads.
+    pub(crate) current: CurrentPlaces,
+    /// One heading and paragraph detail entry for each place in the same order.
+    pub(crate) details: Vec<PlaceDetail>,
+}
+
+/// What:
+///     Collects one report place and display detail for each visited place.
+/// Why:
+///     The report keeps path,
+///     first line,
+///     text,
+///     text hash,
+///     heading titles and paragraph lines from the same scan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class PlaceCollector { places: ReportPlace[] = []; details: PlaceDetail[] = []; }
+/// ```
+struct PlaceCollector {
+    /// One report place per visited place in scanning order.
+    places: Vec<ReportPlace>,
+    /// One heading and paragraph detail per visited place in the same order.
+    details: Vec<PlaceDetail>,
+}
+
+/// What:
+///     Implements the scan visitor trait by collecting report places and their display details.
+/// Why:
+///     The report scan uses a named visitor instead of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class PlaceCollector implements PlaceVisitor { visitPlace(path, place) { ... } }
+/// ```
+impl PlaceVisitor for PlaceCollector {
+    /// What:
+    ///     Adds one visited place's report record and heading and paragraph details.
+    /// Why:
+    ///     The score step and formatter later read both vectors in the same order.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// visitPlace(path: string, place: Place): void { ... }
+    /// ```
+    fn visit_place(
+        &mut self,
+        path: &str,
+        place: &crate::places::Place,
+    ) -> Result<(), String> {
+        self.places.push(ReportPlace {
+            path: path.to_string(),
+            start_line: place
+                .paragraph_first_lines
+                .first()
+                .copied()
+                .unwrap_or(place.heading_line),
+            text: place.text.clone(),
+            text_sha256: hash_of_text(place.text.as_str()),
+        });
+        self.details.push(PlaceDetail {
+            titles: place.titles.clone(),
+            paragraph_first_lines: place.paragraph_first_lines.clone(),
+        });
+        return Ok(());
+    }
+}
+
+/// What:
 ///     Scans every listed place and keeps its path,
 ///     first line,
-///     text and text hash.
+///     text,
+///     text hash,
+///     heading titles and paragraph lines.
 /// Why:
-///     The report prints current path and line,
+///     The report prints current path,
+///     heading and paragraph line,
 ///     hashes path and text into group identifiers and checks stored vectors by text hash.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function scanCurrentPlaces(): CurrentPlaces // throws with the scan's message
+/// function scanCurrentPlaces(): ScannedPlaces // throws with the scan's message
 /// ```
-pub(crate) fn scan_current_places() -> Result<CurrentPlaces, String> {
-    // `Vec::new()` collects one report place per listed place in scanning order.
-    let mut places: Vec<ReportPlace> = Vec::new();
+pub(crate) fn scan_current_places() -> Result<ScannedPlaces, String> {
+    // `PlaceCollector` collects one report place and display detail per listed place in scanning order.
+    let mut collector: PlaceCollector = PlaceCollector {
+        places: Vec::new(),
+        details: Vec::new(),
+    };
     // `repository_root` finds the checkout root for the dismissal file and database path.
     let root: PathBuf = repository_root()?;
-    // The scan checks settings and hands each current place to the visitor.
-    let environment = scan_places(
-        |path: &str, place: &crate::places::Place| -> Result<(), String> {
-            places.push(ReportPlace {
-                path: path.to_string(),
-                start_line: place
-                    .paragraph_first_lines
-                    .first()
-                    .copied()
-                    .unwrap_or(place.heading_line),
-                text: place.text.clone(),
-                text_sha256: hash_of_text(place.text.as_str()),
-            });
-            return Ok(());
+    // The scan checks settings and hands each current place to the collector.
+    let environment = scan_places_with(&mut collector)?;
+    // `Ok` wraps the current places and the display details as the successful scan answer.
+    return Ok(ScannedPlaces {
+        current: CurrentPlaces {
+            root,
+            never_compared_pairs: environment.never_compared_pairs,
+            places: collector.places,
         },
-    )?;
-    return Ok(CurrentPlaces {
-        root,
-        never_compared_pairs: environment.never_compared_pairs,
-        places,
+        details: collector.details,
     });
 }

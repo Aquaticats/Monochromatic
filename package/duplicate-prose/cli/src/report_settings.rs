@@ -1,6 +1,5 @@
 //! What:
 //!     The named settings of the `report` command:
-//!     the rerank score a pair must reach,
 //!     the small folder-distance bonus,
 //!     the readable place length,
 //!     the identifier width and the dismissal file name.
@@ -12,21 +11,21 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // reportSettings.ts
-//! export const REPORT_THRESHOLD = 0.72;
+//! export const FOLDER_DISTANCE_BONUS = 0.001;
 //! ```
 
 /// What:
-///     The averaged `rerank-2.5` score from which a pair is reported.
+///     The people-facing score of the shared place-rule cut-off,
+///     kept crate-private only because the unmodified `check_pairs.rs` still imports this old name.
 /// Why:
-///     Per the accepted plan's "Which score decides" section:
-///     the report on everything shows pairs from 0.72 up,
-///     and `--from` changes this one setting for a single run.
+///     The report now reads the shared cut-off through `PLACE_RULE_SHOW_CUTOFF`,
+///     while the check command's concurrent writer removes its use of this name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const REPORT_THRESHOLD = 0.72;
+/// const REPORT_THRESHOLD = PLACE_RULE_SHOW_CUTOFF.peopleScore;
 /// ```
-pub const REPORT_THRESHOLD: f64 = 0.72;
+pub(crate) const REPORT_THRESHOLD: f64 = crate::place_rule::PLACE_RULE_SHOW_CUTOFF.people_score;
 
 /// What:
 ///     The score added for each folder step between two files of a group.

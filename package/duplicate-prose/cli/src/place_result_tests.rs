@@ -209,8 +209,9 @@ fn a_missing_score_answers_missing() {
         .prepare_score_lookup()
         .expect("prepare the fixture lookup")
         .expect("the version 3 lookup exists");
-    let partial: PlacePairAnswer = evaluate_place_pair(first, second, Some(&mut lookup))
-        .expect("reading the partial pair works");
+    let partial: PlacePairAnswer =
+        evaluate_place_pair(first, second, Some(&mut lookup as &mut dyn ScoreSource))
+            .expect("reading the partial pair works");
     assert!(matches!(partial, PlacePairAnswer::Missing));
 }
 
@@ -386,7 +387,8 @@ fn a_scored_pair_answers_its_result_and_best_statements() {
         .expect("prepare the fixture lookup")
         .expect("the version 3 lookup exists");
     let answer: PlacePairAnswer =
-        evaluate_place_pair(first, second, Some(&mut lookup)).expect("every score is present");
+        evaluate_place_pair(first, second, Some(&mut lookup as &mut dyn ScoreSource))
+            .expect("every score is present");
     let PlacePairAnswer::Scored(evaluation) = answer else {
         panic!("a complete pair must be scored");
     };
@@ -529,7 +531,8 @@ fn equal_word_counts_take_the_listing_earlier_place_as_shorter() {
         .expect("prepare the fixture lookup")
         .expect("the version 3 lookup exists");
     let answer: PlacePairAnswer =
-        evaluate_place_pair(first, second, Some(&mut lookup)).expect("every score is present");
+        evaluate_place_pair(first, second, Some(&mut lookup as &mut dyn ScoreSource))
+            .expect("every score is present");
     let PlacePairAnswer::Scored(evaluation) = answer else {
         panic!("a complete pair must be scored");
     };

@@ -131,11 +131,11 @@ pub(crate) enum Command {
     /// Print the groups of places that say the same thing,
     /// leaving out groups dismissed in `duplicate-prose.ignore.txt`.
     Report {
-        /// Print each group as one JSON line with whole place texts instead of plain text.
+        /// Print each group as one JSON line with its places' chosen statements and whole texts instead of plain text.
         #[arg(long)]
         json: bool,
-        /// The averaged rerank score a pair must reach,
-        /// defaulting to the plan's report threshold.
+        /// The score between 0 and 1 that the report prints a pair from at or above,
+        /// defaulting to the shared place-rule cut-off's people-facing score.
         #[arg(long, default_value_t = DEFAULT_REPORT_FROM)]
         from: f64,
         /// Print every matching group instead of the first twenty.

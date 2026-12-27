@@ -167,7 +167,7 @@ fn the_command_parses_its_report_subcommand_and_options() {
         plain.command,
         command_line::Command::Report {
             json: false,
-            from: monochromatic_duplicate_prose::REPORT_THRESHOLD,
+            from: monochromatic_duplicate_prose::DEFAULT_REPORT_FROM,
             all: false,
             limit: None,
             ref paths,
