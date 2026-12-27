@@ -115,9 +115,7 @@ import androidx.compose.material3.rememberSliderState
 // import type { Composable } from "compose/runtime";
 // ```
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 
 // What:     `import androidx.compose.runtime.mutableFloatStateOf` holds the measured track width in dp.
 // Why:      the near-left zero zone depends on the track's width.
@@ -311,24 +309,13 @@ internal fun appVolumeSettingRow(
     val density: Float = LocalDensity.current.density
     /** Measured width of the slider's target in dp, used by the zero end and even percentages. */
     var trackWidthDp: Float by remember { mutableFloatStateOf(0f) }
-    /** Raw 0..100 slider position, kept at the finger while dragging. */
-    var rawSliderPosition: Float by remember { mutableFloatStateOf(0f) }
-    /** Last whole percentage the row reported, to tell its own echo from a value set elsewhere. */
-    var lastReportedPercent: Int by remember { mutableIntStateOf(percent) }
     /** Raw slider state with no steps; the row rounds to whole percentages itself. */
     val sliderState = rememberSliderState(
         appVolumeSliderPositionForPercent(percent, trackWidthDp),
         0,
         0f..FULL_APP_VOLUME_PERCENT.toFloat(),
     )
-    LaunchedEffect(percent) {
-        if (percent != lastReportedPercent) {
-            lastReportedPercent = percent
-            rawSliderPosition = appVolumeSliderPositionForPercent(percent, trackWidthDp)
-            sliderState.value = rawSliderPosition
-        }
-    }
-    sliderState.value = rawSliderPosition
+    sliderState.value = appVolumeSliderPositionForPercent(percent, trackWidthDp)
     /** Source the slider and its thumb share, so the thumb shows the focus ring (D117). */
     val sliderSource: MutableInteractionSource = remember { MutableInteractionSource() }
     Row(
@@ -374,8 +361,6 @@ internal fun appVolumeSettingRow(
                         var nextWidth: Float = size.width / density
                         if (nextWidth != trackWidthDp) {
                             trackWidthDp = nextWidth
-                            rawSliderPosition = appVolumeSliderPositionForPercent(percent, nextWidth)
-                            sliderState.value = rawSliderPosition
                         }
                     }
                     .semantics(mergeDescendants = true) {
@@ -388,9 +373,6 @@ internal fun appVolumeSettingRow(
                         )
                         setProgress { requested ->
                             var whole: Int = requested.roundToInt().coerceIn(0, FULL_APP_VOLUME_PERCENT)
-                            rawSliderPosition = appVolumeSliderPositionForPercent(whole, trackWidthDp)
-                            sliderState.value = rawSliderPosition
-                            lastReportedPercent = whole
                             onVolumeChange(whole)
                             onVolumeCommit()
                             true
@@ -400,13 +382,8 @@ internal fun appVolumeSettingRow(
             ) {
                 Slider(
                     state = sliderState,
-                    onValueChange = { rawPercent ->
-                        var clampedRaw: Float = rawPercent.coerceIn(0f, FULL_APP_VOLUME_PERCENT.toFloat())
-                        rawSliderPosition = clampedRaw
-                        sliderState.value = clampedRaw
-                        var whole: Int = appVolumePercentForSlider(rawPercent = clampedRaw, trackWidthDp = trackWidthDp)
-                        lastReportedPercent = whole
-                        onVolumeChange(whole)
+                    onValueChange = { raw ->
+                        onVolumeChange(appVolumePercentForSlider(rawPercent = raw, trackWidthDp = trackWidthDp))
                     },
                     onValueChangeFinished = onVolumeCommit,
                     modifier = Modifier.fillMaxWidth().height(VOLUME_TOUCH_TARGET),

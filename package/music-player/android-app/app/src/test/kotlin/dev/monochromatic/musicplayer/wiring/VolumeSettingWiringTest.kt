@@ -215,6 +215,27 @@ class VolumeSettingWiringTest {
         assertEquals(100, SessionStore.loadAppVolumePercent(context))
     }
 
+    /** A slow drag in small steps keeps moving through whole percentages instead of stalling at the start. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aSlowDragInSmallStepsMovesThroughWholePercentages() {
+        showHost()
+        composeTestRule.openSettings()
+        val bounds = slider().getUnclippedBoundsInRoot()
+        val widthPx = (bounds.right.value - bounds.left.value) * PIXELS_PER_DP
+        slider().performTouchInput {
+            down(Offset(widthPx * 0.9f, center.y))
+            for (step in 1..24) {
+                advanceEventTime(16L)
+                moveTo(Offset(widthPx * (0.9f - 0.02f * step), center.y))
+            }
+            up()
+        }
+        composeTestRule.waitForIdle()
+        val saved = SessionStore.loadAppVolumePercent(context)
+        assertTrue("slow drag ended well below 100%, got $saved", saved < 70)
+        assertEquals(gainOfAppVolume(saved), engine.lastVolume, 0f)
+    }
+
     /** A drag across the slider changes the heard volume and writes the result when it ends. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aDragChangesTheVolumeAndSavesWhenItEnds() {
