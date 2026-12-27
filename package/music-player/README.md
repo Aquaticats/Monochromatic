@@ -456,7 +456,7 @@ and whether it is **Allowed** or **Not allowed**.
 
 <img src="https://monochromatic-lfs.aquaticat.workers.dev/5770ab4abfce3b7630373b2c7b2d3553249d2d2701f98ae4965bddd8186508fa/package/music-player/asset/readme/android-permissions-fold-cover-light.avif" width="360" alt="The Permissions page on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/99af089e7f41d3337d2cd7e0ea6a11e484a421b08e036c99253bf3afce3edc14/package/music-player/asset/readme/android-permissions-fold-cover-dark.avif" width="360" alt="The Permissions page on the cover display in dark appearance">
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/299182d5c3226f09784f8f2afa566e39845597e3482a970f3c3cdd9370da3895/package/music-player/asset/readme/android-settings-fold-cover-light.avif" width="360" alt="Settings on the cover display with the Memory group in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/4b969c0b2bc1d99634e7941e5417d2b20d3d18a914662d89bb22d4143aa49861/package/music-player/asset/readme/android-settings-fold-cover-dark.avif" width="360" alt="Settings on the cover display with the Memory group in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/0e4c48bd312fa0a494e3f1a50ccc0754f53b3a0fc1fcdb05788ea051fb7a69bb/package/music-player/asset/readme/android-settings-fold-cover-light.avif" width="360" alt="Settings on the cover display with the Volume slider and the Memory group in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/1e438e6333a8a91cd426a9f565a3bcad40789b4b1bc9e35a425bca1a8462a34a/package/music-player/asset/readme/android-settings-fold-cover-dark.avif" width="360" alt="Settings on the cover display with the Volume slider and the Memory group in dark appearance">
 
 Tap **Licenses** under About to see the notices.
 On this narrow display **Back** returns to Settings.
@@ -496,10 +496,10 @@ The folder list and the playing track stay visible on the left.
 
 With both panes open,
 **Licenses** appears beside the settings list,
-with its Memory group,
+with its Playback and Memory groups,
 instead of replacing it.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/c8d23c631419387b51bee5d39ecabab6989beed088369cd6fc9ea51cbb4b5d8c/package/music-player/asset/readme/android-licenses-fold-inner-light.avif" width="500" alt="Licenses beside Settings on the Fold's inner display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/ad8559460f121cc2998cb4a47253133fc3c26f1c50d912eb8f0689f355aa9761/package/music-player/asset/readme/android-licenses-fold-inner-dark.avif" width="500" alt="Licenses beside Settings on the Fold's inner display in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/96e506f96865a48fd27fded87dae635e8b4838eabb51fb97e5d0522c68aa389f/package/music-player/asset/readme/android-licenses-fold-inner-light.avif" width="500" alt="Licenses beside Settings on the Fold's inner display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/702108d0e0333764aaf2224a23e5441a949d53e1c3ae22254f3d43b2cf00ac59/package/music-player/asset/readme/android-licenses-fold-inner-dark.avif" width="500" alt="Licenses beside Settings on the Fold's inner display in dark appearance">
 
 #### A 360 dp phone
 
