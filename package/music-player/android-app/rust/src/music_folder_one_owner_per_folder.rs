@@ -67,8 +67,7 @@ pub(crate) fn claim(
             return None;
         }
         // What:     `insert` answers true only when the key was not there yet.
-        let _again = held.insert(key.to_owned());
-        if true {
+        if held.insert(key.to_owned()) {
             return Some(FolderClaim {
                 key: key.to_owned(),
             });
