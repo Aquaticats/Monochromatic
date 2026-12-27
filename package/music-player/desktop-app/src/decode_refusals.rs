@@ -175,6 +175,7 @@ pub(crate) fn open_if_refused(
         path = %path.display(),
         format = ?entry.format,
         cause = %native_error,
+        page = %PROOF_PAGE,
         proof = %proof_heading(entry.proof),
         "Symphonia refused a file for a listed missing element; using installed FFmpeg"
     );

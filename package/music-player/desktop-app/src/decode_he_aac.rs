@@ -6,6 +6,7 @@
 /// The installed FFmpeg decoder path shared with proven refusals.
 use super::ffmpeg;
 /// Keep the test and controller look-up at this module's path.
+#[cfg(test)]
 pub(crate) use super::ffmpeg::installed_ffmpeg;
 /// Decoder types shared with the parent module.
 use super::{

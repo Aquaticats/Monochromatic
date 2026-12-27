@@ -243,9 +243,10 @@ pub(crate) fn open(
 ) -> Result<Box<dyn Source>, PlayerError> {
     let Some(program) = installed_ffmpeg() else {
         let searched = lookup::candidate_paths();
-        tracing::debug!(
+        tracing::info!(
             path = %path.display(),
             cause = %native_error,
+            executable = "ffmpeg",
             searched = ?searched,
             "no installed FFmpeg found for the track"
         );

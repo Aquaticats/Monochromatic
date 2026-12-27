@@ -523,11 +523,13 @@ fn a_damaged_file_stays_refused() {
         "a needed element is not on the proven list"
     );
     let path = written_file("missing-track-number.mka", &missing_track_number);
-    match open(&path) {
-        Err(PlayerError::Decode(Error::DecodeError(reported))) => {
+    let opened = open(&path);
+    let error = opened.err().expect("a needed element must not open");
+    match error {
+        PlayerError::Decode(Error::DecodeError(reported)) => {
             assert_eq!(reported, "mkv: missing track number");
         }
-        other => panic!("a needed element opened as {other:?}"),
+        other => panic!("a needed element gave {other:?}"),
     }
     let truncated = &base[..base.len() / 2];
     let truncated_path = written_file("truncated.mka", truncated);
