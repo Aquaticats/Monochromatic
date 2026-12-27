@@ -40,9 +40,9 @@ const LARGE_PARAGRAPH_COUNT: usize = 2_000;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const LARGE_WORDS_PER_PARAGRAPH = 16;
+/// const LARGE_WORDS_PER_PARAGRAPH = MINIMUM_PASSAGE_WORDS + 4;
 /// ```
-const LARGE_WORDS_PER_PARAGRAPH: usize = 16;
+const LARGE_WORDS_PER_PARAGRAPH: usize = monochromatic_duplicate_prose::MINIMUM_PASSAGE_WORDS + 4;
 
 /// What:
 ///     How many nested list items the deep-list case builds.

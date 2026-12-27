@@ -5,6 +5,8 @@
  @module
  */
 
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
 import {
   existsSync,
   statSync,
@@ -17,7 +19,39 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core';
 
-import { scratchRoot, } from '../dist/final/node/scratch-root.mjs';
+import {
+  scratchRoot,
+  usingTempDirectory,
+} from '../dist/final/node/scratch-root.mjs';
+
+/**
+ Program that says it has started and then adds files to the folder it is given until its time is over or the folder
+ is gone, as a background worker of a command does after the command has ended.
+ */
+const LATE_WRITER = `
+const { mkdirSync, writeFileSync } = require('node:fs');
+const { join } = require('node:path');
+const folder = join(process.argv[1], 'home', 'share');
+mkdirSync(folder, { recursive: true });
+writeFileSync(join(folder, 'first'), '');
+process.stdout.write('started');
+const end = Date.now() + Number(process.argv[2]);
+let count = 0;
+try {
+  while (Date.now() < end) {
+    count += 1;
+    writeFileSync(join(folder, String(count)), '');
+  }
+}
+catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
+`;
+
+/**
+ Milliseconds the late writer goes on writing: long enough that a removal tried once always meets it.
+ */
+const LATE_WRITER_MS = 400;
 
 /**
  Restores `MONOCHROMATIC_TEST_SCRATCH` to its value before a test when the
@@ -88,6 +122,41 @@ await describe({
 
         expect(scratchRoot(),).toBe(overridden,);
         expect(existsSync(overridden,),).toBe(true,);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: usingTempDirectory.name,
+  children: [
+    it({
+      name: 'IS REMOVED BESIDE A PROGRAM THAT STILL WRITES IN IT, as the background worker of a command a test ran does',
+      fn: async function removesBesideALateWriter() {
+        const directory = await usingTempDirectory({ prefix: 'late-writer-', },);
+        const writer = spawn(
+          process.execPath,
+          [
+            '-e',
+            LATE_WRITER,
+            directory.path,
+            String(LATE_WRITER_MS,),
+          ],
+          { stdio: ['ignore', 'pipe', 'inherit',], },
+        );
+        const ended = once(
+          writer,
+          'exit',
+        );
+        await once(
+          writer.stdout,
+          'data',
+        );
+
+        await directory[Symbol.asyncDispose]();
+        await ended;
+
+        expect(existsSync(directory.path,),).toBe(false,);
       },
     },),
   ],
