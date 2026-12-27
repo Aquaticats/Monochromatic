@@ -1382,6 +1382,7 @@ fn run_fallback_ignored_copy_control(
         std::fs::canonicalize(repository(root.as_path(), "checkout")).expect("the repository");
     std::fs::write(repo.join(".gitignore"), b"node_modules/\n").expect("the ignore rule");
     std::fs::write(repo.join("plain.txt"), b"plain\n").expect("the tracked file");
+    age(repo.join(".gitignore").as_path());
     age(repo.join("plain.txt").as_path());
     git(repo.as_path(), &["add", "--", ".gitignore", "plain.txt"]);
     git(
