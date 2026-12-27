@@ -42,6 +42,11 @@ export const CACHES_VARIABLE = 'CACHES';
  */
 export const CONTAINERS_VARIABLE = 'CONTAINERS';
 
+/**
+ Environment variable the action's `control-group` input reaches the step through.
+ */
+export const CONTROL_GROUP_VARIABLE = 'CONTROL_GROUP';
+
 //endregion
 
 /**
