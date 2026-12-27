@@ -83,6 +83,7 @@ type Job = {
   readonly 'runs-on'?: unknown;
   readonly env?: Readonly<Record<string, string>>;
   readonly strategy?: {
+    readonly 'fail-fast'?: boolean;
     readonly matrix?: {
       readonly include?: readonly Readonly<Record<string, unknown>>[];
     };
@@ -556,6 +557,26 @@ await describe({
             expect(release.if,).toContain("needs.checksums.result == 'success'",);
             expect(release.if,).toContain("needs.detect.outputs.dry_run == 'true'",);
             expect(release.if,).toContain("needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success'",);
+          },
+        },),
+        it({
+          name: 'runs its tests on x86_64 and ARM64 Linux, with the ARM64 leg on Ubuntu 26.04 for KDE Frameworks 6',
+          fn: async function twoLegs() {
+            const { jobs, } = await workflowOf('music-player-release.yml',);
+            const tests = jobs.tests ?? {};
+            /**
+             The expression that picks the tests job's machine.
+             */
+            const runsOn = ((typeof tests['runs-on']) === 'string') ? tests['runs-on'] : '';
+            expect((tests.strategy?.matrix?.include ?? [])
+              .map(function archOf(entry: Readonly<Record<string, unknown>>,): unknown {
+                return entry.arch;
+              },),).toEqual(['x64', 'arm64',],);
+            expect(tests.strategy?.['fail-fast'],).toBe(false,);
+            expect(runsOn,).toContain("matrix.arch == 'arm64'",);
+            expect(runsOn,).toContain("'ubuntu-26.04-arm'",);
+            expect(runsOn,).toContain("'ubuntu-latest'",);
+            expect(runsOn,).not.toContain("'ubuntu-24.04-arm'",);
           },
         },),
         it({
