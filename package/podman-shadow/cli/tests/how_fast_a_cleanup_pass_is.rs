@@ -126,6 +126,19 @@ use std::time::Duration;
 /// ```
 const TRUE_PROGRAM: &str = "/usr/bin/true";
 /// What:
+///     The program that gives another one a list of processes of its own.
+/// Why:
+///     A pass looks at every process it can see,
+///     so on a computer with many of them the test measured the computer:
+///     310 ms with 1522 processes and 15 ms with three,
+///     on the same computer in the same minute (2026-12-27).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PRIVATE_UNSHARE = '/usr/bin/unshare';
+/// ```
+const PRIVATE_UNSHARE: &str = "/usr/bin/unshare";
+/// What:
 ///     The stand-in `podman` shell script:
 ///     it answers an empty store,
 ///     an empty container list and empty volume lists with status 0,
@@ -287,6 +300,7 @@ impl Fixture {
     ///     The command one dry-run pass starts:
     ///     the built program with `--dry-run`,
     ///     a one-minute deadline and this fixture's repository,
+    ///     in a list of processes of its own,
     ///     on a search path whose first folder holds the stand-in `podman`,
     ///     with the fixture's home and state folders and no inherited variables.
     /// Why:
@@ -305,14 +319,24 @@ impl Fixture {
         folders.extend(std::env::split_paths(self.inherited_path.as_os_str()));
         // `join_paths` makes the list one search path variable.
         let search_path: OsString = std::env::join_paths(folders).expect("join the search path");
-        // What:     `Command::new` names the built program.
-        // Why:      The test starts what Cargo built for this run.
+        // What:     `Command::new` names `unshare`, and the built program is its first argument.
+        // Why:      The test starts what Cargo built for this run, and the pass sees no process but its own.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const command = new Command(builtProgram);
+        // const command = new Command(PRIVATE_UNSHARE, ['--user', '--pid', ..., builtProgram]);
         // ```
-        let mut command: Command = Command::new(env!("CARGO_BIN_EXE_podman-shadow"));
+        let mut command: Command = Command::new(PRIVATE_UNSHARE);
+        command.args([
+            "--user",
+            "--map-current-user",
+            "--pid",
+            "--fork",
+            "--kill-child",
+            "--mount-proc",
+            "--",
+            env!("CARGO_BIN_EXE_podman-shadow"),
+        ]);
         // What:     `env_clear` drops inherited variables and the `env` calls set the fixture's.
         // Why:      No real home, state folder or runtime folder of this account reaches the pass.
         //

@@ -6550,6 +6550,25 @@ it keeps the old program until the owner quits it.
 The steps are in [the release runbook](../../../doc/runbook/release-the-music-player.md),
 "Cut a release".
 
+Added 2026-12-27T04:12:00-05:00:
+at 04:06 that night the script that put 0.2.1-alpha.4 on the phone played loudly from it and woke the house.
+It had set the volume to 0,
+Android ignored that without an error,
+and the script did not read it back.
+The owner:
+"You should have set system volume of my Android phone to low automatically and deterministically."
+
+So nothing plays on the phone before its volume was brought down **and reads as 0**,
+twice:
+before the app is started and right before it plays.
+When it does not read 0,
+or cannot be read,
+nothing plays,
+and the install is finished without that check.
+The volume is left at 0 afterwards,
+and the owner turns it up
+(how it is checked and that it stays at 0 are **Written by Claude**).
+
 ### D188. File details shows everything there is about a song (2026-12-26T19:48:00-05:00)
 
 The owner asked whether File details shows too little,
@@ -6820,3 +6839,25 @@ right?"
   so it already reached `main` and the checks stop further work there
   (how that is built is **Written by Claude**).
 - It goes back to released versions once a release has the setting `loader_function`.
+
+### D192. A wrong song after a hard stop of the Android app is mended only without more code (2026-12-27T04:07:00-05:00)
+
+A trial on an emulator ended the app with `am force-stop` while a song played.
+The next start showed the song chosen before it once,
+and once the right song at its beginning.
+The owner,
+told that the app sometimes resumed the wrong song after a hard stop:
+"that is fine",
+and then:
+"only stays if fixing it would introduce more net LoC."
+
+So the cause is looked for.
+A mend that leaves the app with no more lines of code than before is made;
+one that needs more is not,
+and then it stays as it is.
+Counted are the lines of the app without comments and tests,
+and the right song at its beginning after such a stop is treated the same way
+(both **Written by Claude**).
+What was tried on the owner's phone still holds and stays tested:
+an update,
+an ended process and swiping the app away keep the place (D179).

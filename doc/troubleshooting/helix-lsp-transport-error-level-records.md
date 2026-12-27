@@ -147,7 +147,7 @@ let (id, result) = match output {
 which also installs the bridge from the `log` crate that `helix-lsp` uses.
 The filter keeps `helix-lsp` at warnings and errors
 (`HELIX_LOG_DIRECTIVE` in `package/ide/app/src/language.rs`),
-because `helix-lsp` logs every protocol message in full at `info`.
+as [Log](../../package/ide/app/README.md#log) explains.
 All three records are errors to that filter.
 
 ### A reading that was wrong
@@ -274,8 +274,9 @@ and line stay as `helix-lsp` wrote them.
 An error answer with any other code,
 a failure to read or write a server's streams,
 and every record from another `helix-lsp` module keep ERROR.
-The application's default level is WARN and keeps `helix_lsp` at warnings unless `RUST_LOG` names it,
-so `RUST_LOG=helix_lsp=debug` shows the re-labelled records together with the protocol messages.
+With `RUST_LOG=helix_lsp=debug`,
+the re-labelled records show together with the protocol messages
+([Log](../../package/ide/app/README.md#log) describes the default level).
 
 Verification:
 the strict test `quiet::clean_lifetime_logs_no_error_level_record` is enforced and asserts each shape at its new level;
