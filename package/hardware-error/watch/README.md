@@ -554,9 +554,7 @@ and a symlink into a worktree that later moves dangles and stops loading.
 
 ```bash
 # Copy the unit beside the user's other units, then enable it and start it, without reloading the service manager.
-install -Dm644 \
-  "${HOME}/Monochromatic/package/hardware-error/watch/systemd/hardware-error-watch.service" \
-  "${HOME}/.config/systemd/user/hardware-error-watch.service"
+install -Dm644 "$HOME/Monochromatic/package/hardware-error/watch/systemd/hardware-error-watch.service" "$HOME/.config/systemd/user/hardware-error-watch.service"
 systemctl --user enable --no-reload hardware-error-watch.service
 systemctl --user start hardware-error-watch.service
 
