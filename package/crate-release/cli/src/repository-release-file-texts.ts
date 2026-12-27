@@ -100,6 +100,9 @@ async function listTrackedFiles(root: string): Promise<{
   readonly manifests: readonly string[];
   readonly lockfiles: readonly string[];
 }> {
+  /**
+   How the Git listing ended.
+   */
   const result = await spawnProgram({
     program: gitProgram,
     args: [
@@ -120,6 +123,9 @@ async function listTrackedFiles(root: string): Promise<{
       `git ls-files in ${root} failed with status ${String(result.status)}: ${result.stderr
         .trim()}`,
     );
+  /**
+   Repository-relative paths Git listed, each once, in sorted order.
+   */
   const paths = [...new Set(result.stdout
     .split('\0'))]
     .filter(function isPath(path) {
@@ -148,7 +154,13 @@ async function listFilesInFolders(root: string): Promise<{
   readonly manifests: readonly string[];
   readonly lockfiles: readonly string[];
 }> {
+  /**
+   Manifests found below `package/`, leaving out the skipped folders.
+   */
   const manifests: string[] = [];
+  /**
+   Lockfiles found anywhere outside the skipped folders.
+   */
   const lockfiles: string[] = [];
   /**
    Read one level of directories and then the levels below it.
@@ -156,6 +168,9 @@ async function listFilesInFolders(root: string): Promise<{
    @param relativeDirectories - repository-relative directories of one level
    */
   async function visitLevel(relativeDirectories: readonly string[]): Promise<void> {
+    /**
+     The entries of every directory of this level, read at once.
+     */
     const listings = await Promise.all(relativeDirectories.map(async function readFolder(relativeDirectory: string): Promise<{
       readonly relativeDirectory: string;
       readonly entries: readonly Dirent[];
@@ -181,11 +196,17 @@ async function listFilesInFolders(root: string): Promise<{
         );
       }
     }));
+    /**
+     Directories of the next level.
+     */
     const following: string[] = [];
     for (const listing of listings) {
       if (listing === undefined)
         continue;
       for (const entry of listing.entries) {
+        /**
+         Repository-relative path of this entry.
+         */
         const path = listing.relativeDirectory === '' ? entry.name : posix.join(
           listing.relativeDirectory,
           entry.name
@@ -251,11 +272,20 @@ export async function readRepositoryReleaseFileTexts({
         { cause: error }
       );
   }
+  /**
+   Manifest and lockfile paths, from Git when the folder has Git metadata and from its folders otherwise.
+   */
   const listed = hasGitMetadata
     ? await listTrackedFiles(root)
     : await listFilesInFolders(root);
+  /**
+   Text of every manifest and lockfile, read together.
+   */
   const [manifestTexts, lockfileTexts] = await Promise.all([
     Promise.all(listed.manifests.map(async function readManifest(path): Promise<readonly [string, string] | undefined> {
+      /**
+       Text of one manifest, absent when it is missing from the working tree.
+       */
       const text = await readTrackedText(join(
         root,
         ...path.split(posix.sep)
@@ -266,6 +296,9 @@ export async function readRepositoryReleaseFileTexts({
       ];
     })),
     Promise.all(listed.lockfiles.map(async function readLockfile(path): Promise<readonly [string, string] | undefined> {
+      /**
+       Text of one lockfile, absent when it is missing from the working tree.
+       */
       const text = await readTrackedText(join(
         root,
         ...path.split(posix.sep)

@@ -219,10 +219,16 @@ async function registryArguments({
     registry: registry(),
     name: crate
   });
+  /**
+   Name of the crate, checked as a package name.
+   */
   const crateName = parseCrateName({
     option: '--crate',
     value: crate
   });
+  /**
+   The repository snapshot whose pin files and lock directories the crate's release raises.
+   */
   const repositoryFiles = await readRepositoryReleaseFiles({ root });
   return {
     crateName,
@@ -403,10 +409,7 @@ export async function parseReleaseArguments({
   /**
    Absolute path of the repository root, from which the crate's files and directories are named.
    */
-  const rootPath = resolve(rootOf({
-    raw,
-    root
-  }));
+  const rootPath = resolve(rootOf({ raw, root }));
   /**
    The crate's name and arguments, from the registry or spelled out.
    */

@@ -93,6 +93,9 @@ function namesDependency({
   readonly line: string;
   readonly name: string;
 }): boolean {
+  /**
+   The line without surrounding blanks, which makes a header match whatever its indentation.
+   */
   const header = line.trim();
   if (['dependencies', 'dev-dependencies', 'build-dependencies'].some(function isHeaderOf(kind) {
     return header.startsWith(`[${kind}.${name}]`);
@@ -100,6 +103,9 @@ function namesDependency({
     return true;
   if (!line.startsWith(name))
     return false;
+  /**
+   Text after the crate name, where an inline table must begin.
+   */
   const afterName = line.slice(name.length)
     .trimStart();
   return afterName.startsWith('=') && afterName.slice('='.length)
@@ -129,15 +135,27 @@ function lockNamesCrateAsPath({
   readonly text: string;
   readonly name: string;
 }): boolean {
+  /**
+   Lockfile line bodies, with table headers as their own entries.
+   */
   const { bodies } = splitManifest(text);
   for (const [header, body] of bodies.entries()) {
     if (body.trim() !== '[[package]]')
       continue;
     // Inspect disjoint package blocks. A source anywhere in a block excludes it,
     // even when Cargo puts that field after the matching name.
+    /**
+     Whether the block names the crate.
+     */
     let namesTheCrate = false;
+    /**
+     Whether the block records a source, which excludes a copy from a registry or a repository.
+     */
     let hasSource = false;
     for (let index = header + 1; index < bodies.length; index++) {
+      /**
+       One line of the package block.
+       */
       const field = bodies[index];
       if ((field === undefined) || field.startsWith('['))
         break;
@@ -174,6 +192,9 @@ export async function readRepositoryReleaseFiles({
 }: {
   readonly root: string;
 }): Promise<RepositoryReleaseFiles> {
+  /**
+   The repository's manifests and lockfiles, each read once for every crate of a run.
+   */
   const {
     manifests,
     lockfiles,
@@ -183,11 +204,20 @@ export async function readRepositoryReleaseFiles({
       crateName,
       crateDirectory,
     }): CrateReleaseFiles {
+      /**
+       Repository-relative path of the crate's own manifest.
+       */
       const crateManifest = posix.join(
         crateDirectory,
         manifestFileName
       );
+      /**
+       Text of the crate's own manifest, absent when the repository holds no such file.
+       */
       const crateText = manifests.get(crateManifest);
+      /**
+       Lock directories whose lockfile reaches the crate as a path dependency, without the crate's own directory.
+       */
       const lockDirectories = [...lockfiles.entries()]
         .filter(function isOtherDirectory([path, text]) {
           return (posix.dirname(path) !== crateDirectory)
@@ -205,9 +235,15 @@ export async function readRepositoryReleaseFiles({
           pinFiles: [],
           lockDirectories
         };
+      /**
+       Version the crate holds now, which each pin must match.
+       */
       const version = readPackageVersion(crateText);
       if (!version.found)
         throw new CrateReleaseError(`${crateManifest}: ${version.reason}`);
+      /**
+       Manifests that pin the crate exactly at the version it holds now.
+       */
       const pinFiles = [...manifests.entries()]
         .filter(function namesTheCrate([, text]) {
           return text.split('\n')
@@ -220,14 +256,16 @@ export async function readRepositoryReleaseFiles({
         })
         .flatMap(function pinOf([path, text]): readonly string[] {
           try {
-            return replaceDependencyPin({
+            /**
+             The edit of the pin probe on this manifest.
+             */
+            const edit = replaceDependencyPin({
               text,
               crateName,
               from: version.value,
               to: pinProbeVersion
-            }).changed
-              ? [path]
-              : [];
+            });
+            return edit.changed ? [path] : [];
           }
           catch (error) {
             if (error instanceof CrateReleaseError)

@@ -56,6 +56,9 @@ export function crateDependencies({
     );
   }
   for (const [dependency, entry] of registry) {
+    /**
+     Manifests that pin the dependency at the version it holds now.
+     */
     const { pinFiles } = repositoryFiles.filesOf({
       crateName: dependency,
       crateDirectory: entry.crateDirectory

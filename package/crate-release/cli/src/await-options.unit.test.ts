@@ -50,7 +50,7 @@ async function parse(argv: readonly string[]) {
  @param action - call under test
  @returns the thrown value
  */
-async function thrownBy(action: () => Promise<unknown> | unknown): Promise<unknown> {
+async function thrownBy(action: () => Promise<unknown>): Promise<unknown> {
   try {
     await action();
   }
