@@ -242,6 +242,84 @@ function __before_enter_run_checker([string]$line, [int]$cursor, [bool]$early_ke
   return [pscustomobject]@{ Code = $code; Out = [string]$out_text; Err = [string]$err_text }
 }
 
+# Reads PSReadLine's row where the typed text starts.
+# The reflection sees the private field because PSReadLine hides where its prompt stands.
+function __before_enter_typed_start_row {
+  try {
+    $type = [Microsoft.PowerShell.PSConsoleReadLine]
+    $static_flags = [System.Reflection.BindingFlags]::NonPublic -bor [System.Reflection.BindingFlags]::Static
+    $singleton = $type.GetField('_singleton', $static_flags).GetValue($null)
+    if ($null -eq $singleton) {
+      return $null
+    }
+    $instance_flags = [System.Reflection.BindingFlags]::NonPublic -bor [System.Reflection.BindingFlags]::Instance
+    return [int]$type.GetField('_initialY', $instance_flags).GetValue($singleton)
+  } catch {
+    return $null
+  }
+}
+
+# Tells PSReadLine the row its typed text stood on after a question may have scrolled the screen.
+# The question draws below the cursor on the terminal and restores it, but PSReadLine still remembers the old row.
+function __before_enter_remember_prompt_after_question([int]$rows_above_cursor) {
+  try {
+    $actual_start = [Console]::CursorTop - $rows_above_cursor
+    if ($actual_start -lt 0) {
+      return
+    }
+    $type = [Microsoft.PowerShell.PSConsoleReadLine]
+    $static_flags = [System.Reflection.BindingFlags]::NonPublic -bor [System.Reflection.BindingFlags]::Static
+    $singleton = $type.GetField('_singleton', $static_flags).GetValue($null)
+    if ($null -eq $singleton) {
+      return
+    }
+    $instance_flags = [System.Reflection.BindingFlags]::NonPublic -bor [System.Reflection.BindingFlags]::Instance
+    $initial_y_field = $type.GetField('_initialY', $instance_flags)
+    $old_initial_y = [int]$initial_y_field.GetValue($singleton)
+    $shift = $old_initial_y - $actual_start
+    if ($shift -eq 0) {
+      return
+    }
+    $initial_y_field.SetValue($singleton, $actual_start)
+    $previous = $type.GetField('_previousRender', $instance_flags).GetValue($singleton)
+    if ($null -ne $previous) {
+      $previous.initialY = [int]$previous.initialY - $shift
+      $previous.cursorTop = [int]$previous.cursorTop - $shift
+      $previous.bufferWidth = [Console]::BufferWidth
+      $previous.bufferHeight = [Console]::BufferHeight
+    }
+  } catch {
+  }
+}
+
+# Moves behind the typed text, writes the lines below it, and draws the prompt and typed text anew under them.
+# PSReadLine still believes its line starts where it did, so without the redraw it draws over what was written.
+function __before_enter_write_below_line([string]$text, [string[]]$lines, [string]$error_text) {
+  try {
+    [Microsoft.PowerShell.PSConsoleReadLine]::SetCursorPosition($text.Length)
+  } catch {
+  }
+  $output = [Console]::Error
+  $output.Write("`n")
+  if ($error_text.Length -gt 0) {
+    $output.Write($error_text)
+    if (-not $error_text.EndsWith("`n")) {
+      $output.Write("`n")
+    }
+  }
+  foreach ($line in $lines) {
+    $output.WriteLine([string]$line)
+  }
+  $output.Flush()
+  $global:__before_enter_redrawing_prompt = $true
+  try {
+    [Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt($null, [Console]::CursorTop)
+  } catch {
+  } finally {
+    $global:__before_enter_redrawing_prompt = $false
+  }
+}
+
 # Handles Enter: checks the whole typed line before PowerShell runs it.
 function __before_enter_on_enter {
   param($key, $arg)
@@ -263,7 +341,7 @@ function __before_enter_on_enter {
     $information = Get-Command -Name before-enter -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($null -eq $information) {
       if (-not $global:__before_enter_missing) {
-        [Console]::Error.WriteLine('before-enter: command not found; commands run without checks')
+        __before_enter_write_below_line $text @('before-enter: command not found; commands run without checks') ''
         $global:__before_enter_missing = $true
       }
       __before_enter_call_handler $previous $key $arg
@@ -275,6 +353,14 @@ function __before_enter_on_enter {
       [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$ignored, [ref]$cursor)
     } catch {
       $cursor = 0
+    }
+    $typed_start_row = __before_enter_typed_start_row
+    $rows_above_cursor = $null
+    if ($null -ne $typed_start_row) {
+      $rows_above_cursor = [Console]::CursorTop - [int]$typed_start_row
+      if ($rows_above_cursor -lt 0) {
+        $rows_above_cursor = 0
+      }
     }
     $queued_keys = __before_enter_take_queued_keys
     $early_keys = ($null -ne $queued_keys -and $queued_keys.Count -gt 0)
@@ -294,15 +380,19 @@ function __before_enter_on_enter {
       __before_enter_call_handler $previous $key $arg
       return
     }
-    if ($reply.Err.Length -gt 0) {
-      [Console]::Error.Write($reply.Err)
-    }
+    $error_text = [string]$reply.Err
     # Ctrl+C while the check runs drops the line, as Ctrl+C at the prompt does.
     if ($reply.Code -eq 130 -and $reply.Out.Length -eq 0) {
+      if ($error_text.Length -gt 0) {
+        __before_enter_write_below_line $text @() $error_text
+      }
       __before_enter_replace_buffer ''
       return
     }
     if ($reply.Out.Length -eq 0) {
+      if ($error_text.Length -gt 0) {
+        __before_enter_write_below_line $text @() $error_text
+      }
       __before_enter_restore_queued_keys $queued_keys
       __before_enter_call_handler $previous $key $arg
       return
@@ -320,6 +410,9 @@ function __before_enter_on_enter {
       } else {
         $lines = @()
       }
+      if ($null -ne $rows_above_cursor) {
+        __before_enter_remember_prompt_after_question ([int]$rows_above_cursor)
+      }
     }
     $whole = $false
     $word = ''
@@ -335,6 +428,9 @@ function __before_enter_on_enter {
       __before_enter_restore_queued_keys $queued_keys
     }
     if (-not $whole) {
+      if ($error_text.Length -gt 0) {
+        __before_enter_write_below_line $text @() $error_text
+      }
       # Without a whole answer the line runs as typed,
       # except that nobody has agreed when the program had already asked or Ctrl+C ended it.
       if ($asked -or $reply.Code -eq 130) {
@@ -343,10 +439,14 @@ function __before_enter_on_enter {
       __before_enter_call_handler $previous $key $arg
       return
     }
+    $messages_to_show = @()
     $message_index = 1
     while ($message_index -le $message_count) {
-      [Console]::Error.WriteLine([string]$lines[$message_index])
+      $messages_to_show += [string]$lines[$message_index]
       $message_index += 1
+    }
+    if ($error_text.Length -gt 0 -or $messages_to_show.Count -gt 0) {
+      __before_enter_write_below_line $text $messages_to_show $error_text
     }
     $first_text_line = 1 + $message_count
     $new_text = ''
