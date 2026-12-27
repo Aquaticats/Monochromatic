@@ -11377,10 +11377,11 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
     `gpc-gate-<run id>-<suite|clippy>` and `dev.monochromatic.git-policy.gate-run=<run id>`
     (`package/git-policy/cli.container-tests/src/gate_manifest_run_containers.rs`),
     the run id being the random name of the run's evidence directory.
-    How the gate prints the run id and each container's name,
-    label and ID before that container's output,
-    and what its manifest records,
-    is in [the troubleshooting note's "How to tell"][gate-run-lines].
+    The gate prints the run id and each container's name,
+    label and ID,
+    and keeps them in `target/verification/<run id>/manifest.json`,
+    also when it is killed
+    ([the order it writes them in][gate-run-lines]).
     Several sessions gate this machine at once,
     so stop your own gate and nothing else.
     `systemctl --user stop gpc-gate-<label>-<stamp>.service` ends a gate `native.gate` started.
