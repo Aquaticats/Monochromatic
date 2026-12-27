@@ -15288,21 +15288,18 @@ and 8 leftovers are a small price for never failing one.
 ### A stale untracked cache never decides a refusal or a keeping
 
 Git's untracked cache can keep a folder listed as `?? pkg/b/` after its last
-non-ignored file was deleted while ignored files remain.
-A status answer that
-would refuse or keep is asked a second time with `GIT_DISABLE_UNTRACKED_CACHE=1`
-(or `-c core.untrackedCache=false`),
-only when the first answer would refuse or
-keep.
-This covers the removal of a worktree and its resume,
-the service's real
-`git worktree remove`,
-the copy of an add,
-a merge over a checkout and the
-dirty check policy.
-A real new file in that folder still refuses and keeps.
-The sweep's cleanliness scan uses `ls-files --others --exclude-standard` and an
-ignored-directory listing,
-neither of which met the stale line;
-`doctor` asks
+non-ignored file was deleted while ignored files remain. Only folder entries
+ending in a slash are checked: one `git ls-files --others --exclude-standard -z
+--` over those folders tells which still hold a real untracked file and drops
+the stale ones from the first status answer. No folder entry means no second
+question; a failed question keeps the first answer (refuse or keep as before).
+This covers the removal of a worktree and its resume, the copy of an add and
+the dirty check policy. A merge asks with `--untracked-files=all`, which does
+not meet the stale line (its answer is always fresh, also with
+`status.showUntrackedFiles=all` and a cache made by that mode), so it needs no
+second look. The service's real `git worktree remove` tries Git first and
+asks again with `GIT_DISABLE_UNTRACKED_CACHE=1` only when Git refused because
+of modified or untracked files and only stale folders were listed. The sweep's
+cleanliness scan uses `ls-files --others --exclude-standard` and an
+ignored-directory listing, neither of which met the stale line; `doctor` asks
 no such status and does not meet it either.

@@ -130,44 +130,49 @@ pub(crate) fn reported_outside(
         environment: crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::checkout_environment(admin, worktree),
         ..GitRequest::default()
     };
-    let reported: Reported = reported_by(context, &request, &inside);
-    if reported != Reported::Something {
-        return reported;
-    }
-    // Git's untracked cache can keep a folder listed as untracked after its
-    // last non-ignored file was deleted. A second look without the cache is
-    // taken only when the first answer would keep or refuse the worktree.
-    let mut without_cache: GitRequest = request;
-    without_cache.environment.push((
-        OsString::from("GIT_DISABLE_UNTRACKED_CACHE"),
-        OsString::from("1"),
-    ));
-    return reported_by(context, &without_cache, &inside);
-}
-
-/// What:
-///  What one `git status` request reports about the worktree.
-/// Why:
-///  `reported_outside` asks once and asks again without the untracked cache
-///  when the first answer would keep or refuse the worktree.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const reported = reportedBy(context, request, insideVolumes);
-/// ```
-fn reported_by(
-    context: &GitContext,
-    request: &GitRequest,
-    inside: &[String],
-) -> Reported {
-    let Ok(output): std::io::Result<GitOutput> = run_git(context, request) else {
+    let Ok(output): std::io::Result<GitOutput> = run_git(context, &request) else {
         return Reported::Nothing;
     };
     if output.code != Some(0) {
         return Reported::Nothing;
     }
+    let filtered: Vec<u8> =
+        crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::without_stale_untracked_folders(
+            output.stdout.as_slice(),
+            true,
+            |arguments: &[OsString]| {
+                let mut question: GitRequest = request.clone().own_pathspecs();
+                question.arguments = arguments.to_vec();
+                let answer: std::io::Result<GitOutput> = run_git(context, &question);
+                let Ok(finished) = answer else {
+                    return None;
+                };
+                if finished.code != Some(0) {
+                    return None;
+                }
+                return Some(
+                    crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::nul_separated_paths(finished.stdout.as_slice()),
+                );
+            },
+        );
+    return reported_by(filtered.as_slice(), &inside);
+}
+
+/// What:
+///  What one `git status` listing reports about the worktree.
+/// Why:
+///  `reported_outside` filters Git's listing of stale untracked folders before reading it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reported = reportedBy(listing, insideVolumes);
+/// ```
+fn reported_by(
+    listing: &[u8],
+    inside: &[String],
+) -> Reported {
     let mut reported: Reported = Reported::Nothing;
-    let mut entries = output.stdout.split(
+    let mut entries = listing.split(
         crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte,
     );
     while let Some(entry) = next_non_empty(&mut entries) {

@@ -110,17 +110,28 @@ pub(crate) fn worktree_dirty(
     let arguments: Vec<OsString> = dirty_query_arguments(facts.global_prefix.as_slice(), scope);
     let output: MetadataOutput = facts.query(arguments, "the worktree status")?;
     if !dirty_from_output(&output)? || scope == DirtyScope::Tracked {
-        return Ok(dirty_from_output(&output)?);
+        return dirty_from_output(&output);
     }
-    // Git's untracked cache can keep a folder listed as untracked after its
-    // last non-ignored file was deleted. A second look without the cache is
-    // taken only when the first answer would refuse or keep.
-    let mut without_cache: Vec<OsString> =
-        dirty_query_arguments(facts.global_prefix.as_slice(), scope);
-    without_cache.insert(0, OsString::from("core.untrackedCache=false"));
-    without_cache.insert(0, OsString::from("-c"));
-    let second: MetadataOutput = facts.query(without_cache, "the worktree status")?;
-    return dirty_from_output(&second);
+    let cleaned: Vec<u8> =
+        crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::without_stale_untracked_folders(
+            output.stdout.as_slice(),
+            false,
+            |query: &[OsString]| {
+                let mut words: Vec<OsString> = facts.global_prefix.clone();
+                words.extend(query.iter().cloned());
+                let answer: Result<MetadataOutput, String> = facts.query(words, "the untracked folders");
+                let Ok(found) = answer else {
+                    return None;
+                };
+                if !found.success {
+                    return None;
+                }
+                return Some(
+                    crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::nul_separated_paths(found.stdout.as_slice()),
+                );
+            },
+        );
+    return Ok(!cleaned.is_empty());
 }
 
 /// What:

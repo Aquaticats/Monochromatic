@@ -33193,25 +33193,33 @@ no step uploads to npm.
 
 Git's untracked cache can keep a folder listed as `?? pkg/b/` after its last
 non-ignored file was deleted while ignored files remain.
-A question asked of
-Git whose answer would refuse or keep is asked a second time with
-`GIT_DISABLE_UNTRACKED_CACHE=1` (or `-c core.untrackedCache=false` where the
-run has no environment field),
-and only when the first answer would refuse or
-keep,
-so the ordinary quick answer stays one run.
-This covers the removal of a
-worktree and its resume (`reported_outside`,
-and the service's real
-`git worktree remove`),
-the copy of an add (`changed_paths`),
-a merge over a
-checkout (`dirty_paths`) and the dirty check policy (`worktree_dirty`).
-A real
-new file in that folder still refuses and keeps.
-The sweep's own cleanliness
-scan uses `ls-files --others --exclude-standard` and an ignored-directory
-listing,
+A status answer that
+would refuse or keep is cleaned by one shared function:
+it takes only the
+entries `?? <folder>/` ending in a slash,
+asks one
+`git ls-files --others --exclude-standard -z --` with literal pathspecs over
+those folders,
+and drops the folders holding no real untracked file.
+No folder
+entry costs no second question,
+and a question that fails keeps the first
+answer.
+This covers the removal of a worktree and its resume
+(`reported_outside`),
+the copy of an add (`changed_paths`) and the dirty check
+policy (`worktree_dirty`).
+A real new file in that folder still refuses and
+keeps.
+A merge asks with `--untracked-files=all`,
+which cannot meet the stale
+line,
+so no second look is taken there.
+The service's real
+`git worktree remove` runs as before and retries with
+`GIT_DISABLE_UNTRACKED_CACHE=1` only when Git refused because of modified or
+untracked files and the shared function finds only stale folders were listed.
+The sweep's own cleanliness scan uses `ls-files --others --exclude-standard`
+and an ignored-directory listing,
 neither of which met the stale line;
-`doctor` asks no status and does
-not meet it either.
+`doctor` asks no status and does not meet it either.

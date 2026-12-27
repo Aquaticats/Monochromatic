@@ -18,13 +18,30 @@ and `GIT_OPTIONAL_LOCKS=0 git -c core.untrackedCache=false status --short` print
 A new file put in `pkg/b` is seen,
 so no work is lost;
 the harm is that tools refusing a dirty worktree refuse over a path that no longer exists.
-The reproduction script is the owner's `keep/untracked-cache.sh.txt`;
-it was run on 2026-12-27 with Git 2.56.1 and again in a small fixture repository (`pkg/b` with `ignored/out` plus `settings.ini`,
+This repository's reproduction script was run on 2026-12-27 with Git 2.56.1 and again in a small fixture repository (`pkg/b` with `ignored/out` plus `settings.ini`,
 warmed by `git status`,
 then `settings.ini` deleted after a 1.1 s sleep:
 `git status --short` printed `?? pkg/b/`,
 `git ls-files --others --exclude-standard` printed nothing,
-and `GIT_OPTIONAL_LOCKS=0 GIT_DISABLE_UNTRACKED_CACHE=1 git status --short` printed nothing).
+and `GIT_OPTIONAL_LOCKS=0 GIT_DISABLE_UNTRACKED_CACHE=1 git status --short` printed nothing):
+
+```sh
+# the script in this repository's troubleshooting record
+T=/home/user/temp/agent/untracked-cache-keeps-a-folder-2026-12-27; mkdir --parents $T/home $T/run; chmod 700 $T $T/run; cd $T || exit 1
+export HOME=$T/home XDG_RUNTIME_DIR=$T/run GIT_CONFIG_NOSYSTEM=1; unset DBUS_SESSION_BUS_ADDRESS
+git --version | grep -v '^{'
+git init --quiet repo 2>&1 | grep -v '^{' | head -2; cd repo; git config user.name x; git config user.email x@example.invalid; git config core.untrackedCache true
+printf 'target/\n' > .gitignore; mkdir -p pkg/a; echo 1 > pkg/a/kept.txt; git add -- .gitignore pkg/a/kept.txt 2>/dev/null; git commit --quiet --message first -- .gitignore pkg/a/kept.txt 2>&1 | grep -v '^{' | head -2
+mkdir -p pkg/b/target; echo x > pkg/b/target/out; echo s > pkg/b/settings.ini
+git update-index --untracked-cache 2>&1 | grep -v '^{'
+for i in 1 2 3; do git status --short 2>/dev/null | grep -v '^{' | sed "s/^/before $i: /"; sleep 1.1; done
+rm pkg/b/settings.ini; sleep 1.1
+for i in 1 2; do echo "after $i, with the cache: [$(git status --short 2>/dev/null | grep -v '^{' | tr '\n' ' ')]"; done
+echo "ls-files --others: [$(git ls-files --others --exclude-standard 2>/dev/null | grep -v '^{' | tr '\n' ' ')]"
+echo "without the cache, not written: [$(GIT_OPTIONAL_LOCKS=0 git -c core.untrackedCache=false status --short 2>/dev/null | grep -v '^{' | tr '\n' ' ')]"
+echo NEWFILE; echo n > pkg/b/new-work.txt; echo "a new file in it is seen: [$(git status --short 2>/dev/null | grep -v '^{' | tr '\n' ' ')]"
+rm pkg/b/new-work.txt; mkdir pkg/c pkg/c/target; echo x > pkg/c/target/o; sleep 1.1; git status --short >/dev/null 2>&1; sleep 1.1; echo n > pkg/c/new-work.txt; echo "a new file beside ignored ones only is seen: [$(git status --short 2>/dev/null | grep -v '^{' | tr '\n' ' ')]"
+```
 
 ## Root cause
 
@@ -92,6 +109,13 @@ The cache keeps this contradiction until an index write drops or rewrites the ex
   `git status --short` prints `?? pkg/b/`;
   `git ls-files --others --exclude-standard` prints nothing;
   `git -c core.untrackedCache=false status --short` prints nothing.
+- A status with `--untracked-files=all` prints nothing after the deletion,
+  in the same repository with the cache made by `normal`,
+  and with a repository made with `status.showUntrackedFiles=all` and the cache made by `all`;
+  it does not meet the stale line.
+- A status with the cache took 2.0 s and the same without the cache 11.6 s with cold directories (0.3 s warm) in the main checkout on 2026-12-27 at 01:21;
+  the second look therefore asks `ls-files --others --exclude-standard -z -- <listed folders>` only,
+  which lists no files for a stale folder and the new file for a real one.
 - Isolated folder:
   `pkg/c` holding only ignored `target/o` was never listed as untracked before its first untracked file was created;
   once a real untracked file is added there,
@@ -106,7 +130,9 @@ The cache keeps this contradiction until an index write drops or rewrites the ex
   Tradeoff:
   that run does a full untracked walk and is slower on large worktrees;
   `--no-optional-locks`/`GIT_OPTIONAL_LOCKS=0` keeps the index untouched.
-  This repository's wrapper and `mvm` take this second look only when the first answer would refuse or keep.
+  This repository's wrapper and `mvm` take a cheaper second look only over `?? <folder>/` entries,
+  asking one `ls-files --others --exclude-standard -z --` with literal pathspecs over those folders;
+  a failed question keeps the first answer.
 - Clear the extension once with `git update-index --no-untracked-cache` (and optionally `--untracked-cache` again).
   Tradeoff:
   it rewrites the user's index and costs one full scan;

@@ -85,28 +85,81 @@ export async function commitSourceOf({ root, }: { readonly root: string; },): Pr
     .length
     > 0) {
     /**
-     Second answer of the same status with Git's untracked cache bypassed.
+     Lines of the status answer that stand after stale untracked folders are dropped.
 
-     Git's untracked cache can keep listing a directory after the last
-     untracked file in it was deleted, when only ignored files remain. A
-     refusal naming such a stale entry would block a clean worktree, so the
-     second look is taken only when the first answer would refuse.
+     Git's untracked cache can keep listing `?? pkg/b/` after the last
+     untracked file in it was deleted while ignored files remain. Only folder
+     entries ending in a slash can be stale, so one `ls-files --others` question
+     over those folders tells which still hold a real new file; a failed
+     question keeps the first answer.
      */
-    const withoutCache = await gitQueryOf({
-      args: [
-        '-c',
-        'core.untrackedCache=false',
-        'status',
-        '--porcelain',
-        '--untracked-files=normal',
-      ],
-      longestMs: GIT_STATUS_TIMEOUT_MS,
-      root,
-    },);
-    if ((withoutCache.status !== 0) || (withoutCache.stdout
-      .trim()
-      .length
-      > 0))
+    const lines = status.stdout
+      .split('\n',)
+      .filter(function notEmpty(line: string,): boolean {
+        return line.length > 0;
+      },);
+    /**
+     Folder entries that could be stale.
+     */
+    const folders = lines
+      .filter(function folderEntry(line: string,): boolean {
+        return line.startsWith('?? ',)
+          && line.endsWith('/',);
+      },)
+      .map(function folderName(line: string,): string {
+        return line.slice(3, -1,);
+      },);
+    /**
+     Lines that remain after dropping the stale folders.
+     */
+    let remaining = lines;
+    if (folders.length > 0) {
+      /**
+       Answer of the one `ls-files` question over the folders.
+       */
+      const live = await gitQueryOf({
+        args: [
+          '--no-literal-pathspecs',
+          'ls-files',
+          '--others',
+          '--exclude-standard',
+          '-z',
+          '--',
+          ...folders.map(function literalFolder(folder: string,): string {
+            return `:(top,literal)${folder}`;
+          },),
+        ],
+        longestMs: GIT_STATUS_TIMEOUT_MS,
+        root,
+      },);
+      if (live.status === 0) {
+        /**
+         Paths Git says still hold an untracked file.
+         */
+        const paths = live.stdout
+          .split('\0',)
+          .filter(function notEmptyPath(path: string,): boolean {
+            return path.length > 0;
+          },);
+        /**
+         Folders found to hold a real untracked file.
+         */
+        const liveFolders = new Set<string>();
+        for (const folder of folders) {
+          if (paths.some(function below(path: string,): boolean {
+            return path === folder || path.startsWith(`${folder}/`,);
+          },)) {
+            liveFolders.add(folder,);
+          }
+        }
+        remaining = lines.filter(function kept(line: string,): boolean {
+          if (!line.startsWith('?? ',) || !line.endsWith('/',))
+            return true;
+          return liveFolders.has(line.slice(3, -1,),);
+        },);
+      }
+    }
+    if (remaining.length > 0)
       throw new Error(
         `the worktree at '${root}' has changes that are not committed, and only a pushed commit is checked out on the machine: commit and push the changes, or clean the worktree, then run this again`,
       );

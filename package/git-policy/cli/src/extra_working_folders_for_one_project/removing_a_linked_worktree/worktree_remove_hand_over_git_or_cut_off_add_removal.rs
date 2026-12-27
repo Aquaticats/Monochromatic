@@ -271,15 +271,8 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
     arguments.push(target.to_path_buf().into_os_string());
     // The record of the folder is written before Git can end the registration, so a kill leaves something to finish.
     let handed: Option<HandedToGit> = before_git_removes(item.git_dir.as_path(), target);
-    let mut removal: GitRequest = GitRequest::new(item.repository.as_path(), arguments.as_slice());
-    if !force {
-        // A clean worktree must not be refused by Git's stale untracked cache.
-        removal.environment.push((
-            std::ffi::OsString::from("GIT_DISABLE_UNTRACKED_CACHE"),
-            std::ffi::OsString::from("1"),
-        ));
-    }
-    let ran: Result<GitOutput, _> = run_git(context, &removal);
+    let removal: GitRequest = GitRequest::new(item.repository.as_path(), arguments.as_slice());
+    let mut ran: Result<GitOutput, _> = run_git(context, &removal);
     // A test ends the service here.
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach(
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::WORKTREE_REMOVAL_GIT_ENDED,
@@ -302,7 +295,7 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
             WhatGitLeft::Nothing => {}
         }
     }
-    let output: GitOutput = match ran {
+    let mut output: GitOutput = match ran {
         Ok(finished) => finished,
         Err(error) => {
             return Verdict::Retry(format!(
@@ -311,6 +304,57 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
             ));
         }
     };
+    if !force
+        && output.code != Some(0)
+        && String::from_utf8_lossy(output.stderr.as_slice()).contains("modified or untracked files")
+    {
+        // Ask the worktree's status and drop only stale folder entries; if
+        // nothing else is listed, Git refused over a folder that no longer
+        // holds an untracked file, and the removal is retried without the cache.
+        let status: GitRequest = GitRequest::new(
+            target,
+            &[
+                "--no-optional-locks",
+                "status",
+                "--porcelain",
+                "--untracked-files=normal",
+            ],
+        );
+        if let Ok(listed) = run_git(context, &status)
+            && listed.code == Some(0)
+        {
+            let cleaned: Vec<u8> =
+                crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::without_stale_untracked_folders(
+                    listed.stdout.as_slice(),
+                    false,
+                    |arguments: &[OsString]| {
+                        let question: GitRequest =
+                            GitRequest::new(target, arguments).own_pathspecs();
+                        let answer: std::io::Result<GitOutput> = run_git(context, &question);
+                        let Ok(finished) = answer else {
+                            return None;
+                        };
+                        if finished.code != Some(0) {
+                            return None;
+                        }
+                        return Some(
+                            crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::nul_separated_paths(finished.stdout.as_slice()),
+                        );
+                    },
+                );
+            if cleaned.iter().all(|byte| *byte == b'\n') {
+                let mut retry: GitRequest =
+                    GitRequest::new(item.repository.as_path(), arguments.as_slice());
+                retry.environment.push((
+                    std::ffi::OsString::from("GIT_DISABLE_UNTRACKED_CACHE"),
+                    std::ffi::OsString::from("1"),
+                ));
+                if let Ok(again) = run_git(context, &retry) {
+                    output = again;
+                }
+            }
+        }
+    }
     if output.code != Some(0) {
         let words: String = String::from_utf8_lossy(output.stderr.as_slice())
             .trim()

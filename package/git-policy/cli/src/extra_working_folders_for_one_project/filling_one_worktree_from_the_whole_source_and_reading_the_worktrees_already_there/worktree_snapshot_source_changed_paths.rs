@@ -54,6 +54,7 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
+    GitOutput,
     GitRequest,
 };
 use std::ffi::OsString;
@@ -289,7 +290,7 @@ pub fn changed_paths(
     context: &GitContext,
     root: &Path,
 ) -> Result<ChangedPaths, String> {
-    let mut listing: Vec<u8> = ask_git(
+    let listing: Vec<u8> = ask_git(
         context,
         root,
         &[
@@ -301,27 +302,30 @@ pub fn changed_paths(
             "--no-renames",
         ],
     )?;
-    if listing.iter().any(|byte| *byte != 0) {
-        // Git's untracked cache can keep a folder listed as untracked after its
-        // last non-ignored file was deleted, and can hide a new untracked file.
-        // A second look without the cache is taken only when the first answer
-        // reports a change.
-        let without_cache: Vec<u8> = ask_git(
-            context,
-            root,
-            &[
-                "-c",
-                "core.untrackedCache=false",
-                "--no-optional-locks",
-                "status",
-                "--porcelain=v1",
-                "-z",
-                "--untracked-files=normal",
-                "--no-renames",
-            ],
-        )?;
-        listing = without_cache;
-    }
+    let listing: Vec<u8> =
+        crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::without_stale_untracked_folders(
+            listing.as_slice(),
+            true,
+            |arguments: &[OsString]| {
+                let question: GitRequest = GitRequest {
+                    cwd: root.to_path_buf(),
+                    arguments: arguments.to_vec(),
+                    without_prefix: true,
+                    ..GitRequest::default()
+                }
+                .own_pathspecs();
+                let answer: std::io::Result<GitOutput> = run_git(context, &question);
+                let Ok(finished) = answer else {
+                    return None;
+                };
+                if finished.code != Some(0) {
+                    return None;
+                }
+                return Some(
+                    crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::nul_separated_paths(finished.stdout.as_slice()),
+                );
+            },
+        );
     // Each status entry is two status letters, a space, then the path; `??` is the one pair that names a path nobody
     //  tracks, and every other pair names a tracked path whose change a checkout has to write.
     let mut paths: Vec<&[u8]> = Vec::new();
