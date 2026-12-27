@@ -5595,9 +5595,16 @@ static Podman,
 git-lfs,
 rustup and the Rust toolchain use their `linux-arm64` or `aarch64` artifacts,
 with the same Ubuntu package list.
-The base records the recipe digest and the moment it was made,
-is made again after a day or when the digest changes,
-and `mvm --backend utm run-commit` prepares its guest with the Arm recipe so it skips the install when the base's manifest matches.
+The base records the recipe digest and the moment it was made.
+A base older than a day of an unchanged recipe is used at once while a fresh one is baked beside it in the background unit `mvm-utm-dev-tools-base-bake.service`,
+with output under a name of its own under `/Volumes/MacData/mvm/base-<moment>-<digest>`;
+the old base leaves once the fresh one is ready and no machine note stands on it.
+Only a missing,
+damaged or other-recipe base makes a call wait,
+with a line saying why and that making a base takes about four minutes.
+The Mac holds the maker's base and a run's machine together,
+and the fixed unit name and the host hold let only one base be made at a time.
+`mvm --backend utm run-commit` prepares its guest with the Arm recipe so it skips the install when the base's manifest matches.
 
 The recipe's Git stands at `/usr/local/bin/git` and at `/usr/bin/git`.
 On Ubuntu the recipe diverts `/usr/bin/git` locally with `dpkg-divert` to `/usr/bin/git.distrib`,
