@@ -33,7 +33,7 @@ use std::time::{
 fn inlay_hints_are_shaped_and_follow_reloads() {
     let Some(root) = support::child_root() else {
         support::run_child(
-            "requests::inlay_hints_are_shaped_and_follow_reloads",
+            "requests::hints_and_diagnostics::inlay_hints_are_shaped_and_follow_reloads",
             support::standard,
         );
         return;
@@ -93,7 +93,7 @@ fn inlay_hints_are_shaped_and_follow_reloads() {
 fn versioned_diagnostics_follow_the_displayed_version() {
     let Some(root) = support::child_root() else {
         support::run_child(
-            "requests::versioned_diagnostics_follow_the_displayed_version",
+            "requests::hints_and_diagnostics::versioned_diagnostics_follow_the_displayed_version",
             support::standard,
         );
         return;
@@ -132,7 +132,7 @@ fn versioned_diagnostics_follow_the_displayed_version() {
 fn unversioned_set_pushed_during_the_hold_is_shown_once_the_server_answers() {
     let Some(root) = support::child_root() else {
         support::run_child(
-            "requests::unversioned_set_pushed_during_the_hold_is_shown_once_the_server_answers",
+            "requests::hints_and_diagnostics::unversioned_set_pushed_during_the_hold_is_shown_once_the_server_answers",
             support::standard,
         );
         return;
@@ -189,7 +189,7 @@ fn unversioned_set_pushed_during_the_hold_is_shown_once_the_server_answers() {
 fn unversioned_set_pushed_during_the_hold_is_shown_when_the_hold_expires() {
     let Some(root) = support::child_root() else {
         support::run_child(
-            "requests::unversioned_set_pushed_during_the_hold_is_shown_when_the_hold_expires",
+            "requests::hints_and_diagnostics::unversioned_set_pushed_during_the_hold_is_shown_when_the_hold_expires",
             support::standard,
         );
         return;
@@ -214,7 +214,7 @@ fn unversioned_set_pushed_during_the_hold_is_shown_when_the_hold_expires() {
 fn pulled_diagnostics_follow_open_and_reload() {
     let Some(root) = support::child_root() else {
         support::run_child(
-            "requests::pulled_diagnostics_follow_open_and_reload",
+            "requests::hints_and_diagnostics::pulled_diagnostics_follow_open_and_reload",
             support::standard,
         );
         return;

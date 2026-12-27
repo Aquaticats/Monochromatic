@@ -64,9 +64,10 @@ fn isolated_boundary_probe() {
     eprintln!("{BOUNDARY_PROBE_RAN}");
 }
 
-/// Invoke the exact child test with its own process-wide hook state.
+/// Invoke the exact child test with its own process-wide hook state,
+///  and fail here unless that child ran its one test and passed it.
 fn probe(mode: &str) -> Output {
-    return Command::new(std::env::current_exe().expect("test executable"))
+    let output: Output = Command::new(std::env::current_exe().expect("test executable"))
         .args([
             "--exact",
             "process_boundary::tests::isolated_boundary_probe",
@@ -75,6 +76,18 @@ fn probe(mode: &str) -> Output {
         .env(FORBIDDEN_STRINGS_BOUNDARY_TEST, mode)
         .output()
         .expect("isolated boundary probe");
+    let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(
+        output.status.success(),
+        "the boundary probe child failed in mode {mode} with {}:\n{stdout}\n{stderr}",
+        output.status
+    );
+    assert!(
+        stdout.contains(ONE_TEST_PASSED),
+        "the boundary probe child ran no test in mode {mode} (a name that matches no test ends successfully and runs nothing):\n{stdout}\n{stderr}"
+    );
+    return output;
 }
 
 /// Default output is a positive control;

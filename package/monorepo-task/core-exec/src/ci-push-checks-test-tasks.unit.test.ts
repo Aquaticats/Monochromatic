@@ -692,6 +692,18 @@ run_shell_command(
           },
         },),
         it({
+          name: 'leaves out the paused and the deprecated packages, which lie outside the workspace',
+          fn: async () => {
+            const build = buildFileOf([{ name: 'test.mutation', },],);
+            expect(await foundIn({
+              files: {
+                'package-deprecated/demo/one/BUILD': build,
+                'package-paused/demo/one/BUILD': build,
+              },
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
           name: 'counts a crate\'s test and window test the Rust tests job runs, and both Playwright tasks of the browser tests job',
           fn: async () => {
             expect(await foundIn({

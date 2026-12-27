@@ -55,6 +55,8 @@ export {
   type TestableCrates,
 } from './ci-push-checks-rust-tests-targets.ts';
 export {
+  CARGO_NEXTEST_FOLDER,
+  cargoNextestSearchPathOf,
   crateFailingLinesOf,
   crateRedReasonOf,
   testsRunOf,

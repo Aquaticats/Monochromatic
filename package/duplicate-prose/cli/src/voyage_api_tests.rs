@@ -136,6 +136,9 @@ fn token_estimate_rounds_up_and_never_returns_zero() {
 #[test]
 fn too_large_refusals_are_told_apart_from_other_refusals() {
     assert!(is_too_large_refusal(413, ""));
+    // Voyage's own answer to a batch of a full run on 2026-12-26.
+    let answered_batch: &str = r#"{"detail":"Request to model 'voyage-4-large' failed. The max allowed tokens per submitted batch is 120000. Your batch has 120840 tokens after truncation. Please lower the number of tokens in the batch."}"#;
+    assert!(is_too_large_refusal(400, answered_batch));
     let documented_batch: &str = r#"{"detail":"Batch size is too large"}"#;
     assert!(is_too_large_refusal(400, documented_batch));
     let documented_tokens: &str =

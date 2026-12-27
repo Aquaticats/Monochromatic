@@ -98,6 +98,10 @@ const config: NodeFlavorConfig = nodeConfig({
     'send-back-an-ended-agent': './src/send-back-an-ended-agent.ts',
     // The landing command the coordinating session's three scratch scripts became, so no day-old cleaner stops a landing.
     'land-a-finished-branch-onto-main-one-at-a-time': './src/land-a-finished-branch-onto-main-one-at-a-time.ts',
+    // The writer of the one shared list of GitHub runs, and the waiter that reads it, which a scratch writer's expiry stopped
+    // on 2026-12-26.
+    'keep-the-list-of-github-runs': './src/keep-the-list-of-github-runs.ts',
+    'wait-for-a-github-run': './src/wait-for-a-github-run.ts',
   },
 },);
 

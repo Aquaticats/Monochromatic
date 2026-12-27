@@ -65,8 +65,8 @@ const scenario: Scenario = {
     },
     {
       kind: 'waitFor',
-      text: 'the blue book.',
-      label: 'last line of the repeat',
+      text: '"Loaves nobody bought by then',
+      label: 'statement the other document repeats',
     },
     {
       kind: 'waitFor',
@@ -75,7 +75,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: "echo 'c2404de957cc # kept on purpose' >> duplicate-prose.ignore.txt",
+      text: "echo '777fa8e6a917 # kept on purpose' >> duplicate-prose.ignore.txt",
     },
     {
       kind: 'waitFor',

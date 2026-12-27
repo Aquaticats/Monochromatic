@@ -220,20 +220,22 @@ never a bare "when X allows",
 nor a blind wakeup timer when an event exists.
 
 DCK:
-After a correction,
+Correction,
 decision,
-answer or check,
-and before compaction,
-update canonical docs that turn:
+answer,
+check,
+pre-compact:
+update canonical docs that turn
+(why/rejections:
+[`doc/decision/`](doc/decision/)):
 meanings,
 requirements,
 evidence,
 assumptions,
 limits,
-rejections,
 unknowns,
 commits,
-next step.
+next.
 
 1ST:
 Read all user first-person wording,
@@ -1788,6 +1790,14 @@ PKG:
 A package is complete only with a `README.md`,
 zero lint errors,
 and passing tests that cover every exported code path.
+
+SHW:
+A program's README shows it near the top in what fits its type
+(`.cast`,
+raster or vector picture,
+and so on),
+light and dark if it has both,
+and links its releases and their workflow.
 
 TCV:
 Tests cover every implementation branch (sync/async,

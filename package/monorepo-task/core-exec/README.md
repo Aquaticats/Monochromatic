@@ -1255,6 +1255,7 @@ A release workflow of another product can run these as they are:
 
 - `src/detect-release-from-cargo-version.ts`:
   reads one Cargo package's version,
+  which is `MAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH-alpha.N`,
   compares it with the version before a push,
   and writes `should_build`,
   `dry_run`,
@@ -3976,6 +3977,10 @@ on Linux,
 in its own job,
 `rust-tests`,
 which needs only `quick`.
+Each crate test puts this package's `cargo-nextest` link first on `PATH`,
+and `CARGO_HOME/bin` on `PATH` after it,
+which adds `--no-fail-fast` to a `nextest run` that names no fail-fast option,
+so every red test of a red crate is named.
 Each matrix leg is one shard,
 which fetches each of its crates' locked dependencies and runs the target through Pants.
 `ci-push-checks-rust-tests-run.ts` runs up to the machine's share of crates at once,
@@ -5753,6 +5758,10 @@ Run it on a checkout with:
 node package/monorepo-task/core-exec/src/package-test-kinds.ts
 ```
 
+A folder under `package/` that holds a README alone is no package:
+it says where its package went,
+so that links to it still lead somewhere.
+
 It judges the files a commit of everything would hold:
 tracked files still on disk,
 and untracked files Git does not ignore,
@@ -6001,6 +6010,10 @@ written by Claude on 2026-12-25,
 no review by another vendor has read it.
 
 The check accounts for three kinds of task of a `BUILD` file.
+It reads the root file and those under `package/`,
+and none of a paused or deprecated package,
+which nothing builds,
+lints or tests.
 A test task's name has `test`,
 `check`,
 `verify`,

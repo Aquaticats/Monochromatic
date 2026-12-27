@@ -30,6 +30,7 @@ on:
         - monochromatic-dependency-catalog
         - monochromatic-browserslist
         - monochromatic-xml-edit
+        - monochromatic-podman-shadow
         - monochromatic-podman-lean
         - monochromatic-duplicate-prose
         - monochromatic-search-shadow
@@ -67,6 +68,7 @@ on:
     - 'package/dependency-catalog/core-native/Cargo.toml'
     - 'package/browserslist/core-rust/Cargo.toml'
     - 'package/xml-edit/core-rust/Cargo.toml'
+    - 'package/podman-shadow/cli/Cargo.toml'
     - 'package/podman/lean/Cargo.toml'
     - 'package/duplicate-prose/cli/Cargo.toml'
     - 'package/search-shadow/cli/Cargo.toml'

@@ -347,6 +347,7 @@ pub(crate) fn activate_result(
             }
         }
         _ => {
+            crate::ui_file_details::cancel_pending();
             let chosen: bool = open_folder_result(&mut write_screen(), &found.name).is_some();
             if !chosen {
                 tracing::info!(folder = %found.name, "a folder result was tapped before the library rows exist; Search stays open");
