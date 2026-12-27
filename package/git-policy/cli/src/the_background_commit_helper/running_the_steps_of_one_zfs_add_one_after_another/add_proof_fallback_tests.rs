@@ -1163,8 +1163,8 @@ fn count_copied_files_and_links(folder: &std::path::Path) -> u64 {
         let Ok(entries) = std::fs::read_dir(current.as_path()) else {
             continue;
         };
-        for entry in entries {
-            let Ok(entry) = entry else {
+        for listed in entries {
+            let Ok(entry) = listed else {
                 continue;
             };
             let Ok(kind) = entry.file_type() else {
