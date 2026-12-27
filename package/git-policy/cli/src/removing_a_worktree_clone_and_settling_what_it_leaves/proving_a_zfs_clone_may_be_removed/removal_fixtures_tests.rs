@@ -235,12 +235,36 @@ impl ScriptedPool {
     }
 }
 
-impl DatasetReader for ScriptedPool {
+/// What:
+///  A scripted pool read as a dataset reader that proves one clone's absence.
+/// Why:
+///  The proof's absence read asks the kernel's dataset reader trait,
+///  and the scripted pool already answers through the removal pool trait;
+///  a separate reader keeps the two methods named `identity` apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const probe = new ScriptedDatasetProbe(pool);
+/// ```
+pub struct ScriptedDatasetProbe<'a> {
+    pool: &'a ScriptedPool,
+}
+
+impl<'a> ScriptedDatasetProbe<'a> {
+    /// Read the absence proof's answers from one scripted pool.
+    pub fn of(pool: &'a ScriptedPool) -> ScriptedDatasetProbe<'a> {
+        return ScriptedDatasetProbe {
+            pool,
+        };
+    }
+}
+
+impl DatasetReader for ScriptedDatasetProbe<'_> {
     fn identity(
         &self,
         dataset: &str,
     ) -> Result<DatasetIdentity, ReadFailure> {
-        let Some(found) = self.identity_at(dataset) else {
+        let Some(found) = self.pool.identity_at(dataset) else {
             return Err(ReadFailure {
                 said: format!("no scripted dataset named `{dataset}`"),
                 errno: Some(libc::ENOENT),
@@ -259,6 +283,7 @@ impl DatasetReader for ScriptedPool {
     ) -> Result<Option<ListedChild>, String> {
         let prefix: String = format!("{parent}/");
         let children: Vec<&str> = self
+            .pool
             .identities
             .iter()
             .map(|(name, _identity)| name.as_str())

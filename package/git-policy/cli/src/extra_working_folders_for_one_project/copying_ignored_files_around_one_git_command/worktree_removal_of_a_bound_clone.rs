@@ -171,6 +171,13 @@ pub enum RemovalReads<'a> {
     Live,
     /// A pool a control scripts.
     Scripted(&'a dyn RemovalPoolReads),
+    /// A pool a control scripts whose dataset reader answers separately.
+    ScriptedWithProbe {
+        /// The pool's identity and listing answers.
+        pool: &'a dyn RemovalPoolReads,
+        /// The reader that proves one clone's absence.
+        probe: &'a dyn DatasetReader,
+    },
     /// A pool that cannot be read,
     /// with the reason its reader answered.
     Unreadable(&'a str),
@@ -836,12 +843,20 @@ fn proved_clone_absence(
     }
     let probe: &dyn DatasetReader = match reads {
         RemovalReads::Live => match &live {
-            Some(reader) => reader,
+            Some(reader) => reader as &dyn DatasetReader,
             None => {
                 return ProvedCloneAbsence::Unproved(String::from("the pool device is not open"));
             }
         },
-        RemovalReads::Scripted(pool) => *pool,
+        RemovalReads::Scripted(_pool) => {
+            return ProvedCloneAbsence::Unproved(String::from(
+                "this control's pool answers no dataset absence read",
+            ));
+        }
+        RemovalReads::ScriptedWithProbe {
+            probe,
+            ..
+        } => *probe,
         RemovalReads::Unreadable(reason) => {
             return ProvedCloneAbsence::Unproved(String::from(*reason));
         }
@@ -882,7 +897,11 @@ fn the_removals_reading(
         slot,
     };
     let reading: Result<_, String> = match reads {
-        RemovalReads::Scripted(pool) => match read_the_removal(&entry, *pool) {
+        RemovalReads::Scripted(pool)
+        | RemovalReads::ScriptedWithProbe {
+            pool,
+            ..
+        } => match read_the_removal(&entry, *pool) {
             Ok(reading) => Ok(reading),
             Err(stop) => Err(stop.message()),
         },

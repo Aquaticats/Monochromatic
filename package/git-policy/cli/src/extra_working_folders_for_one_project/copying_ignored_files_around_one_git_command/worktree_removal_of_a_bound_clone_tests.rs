@@ -688,6 +688,7 @@ fn a_pending_removal_whose_head_may_be_gone_and_whose_clone_is_gone_goes_on() {
             mounts: &mounts,
             intents: &intents,
         };
+        let probe = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::ScriptedDatasetProbe::of(&gone);
         let answer: BoundSlotRemovalAnswer = the_removal_with(
             &TheSlotRemoval {
                 target: fixture.slot_path.as_path(),
@@ -698,7 +699,10 @@ fn a_pending_removal_whose_head_may_be_gone_and_whose_clone_is_gone_goes_on() {
                 compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
             },
             &TheRemovalsReadings {
-                reads: RemovalReads::Scripted(&gone),
+                reads: RemovalReads::ScriptedWithProbe {
+                    pool: &gone,
+                    probe: &probe,
+                },
                 sources: &sources,
             },
         )
@@ -2523,6 +2527,7 @@ fn a_plan_that_records_a_loss_does_not_resume_while_unmounted() {
         mounts: &mounts,
         intents: &intents,
     };
+    let probe = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::ScriptedDatasetProbe::of(&pool);
     let refusal: BoundSlotRemovalAnswer = the_removal_with(
         &TheSlotRemoval {
             target: fixture.slot_path.as_path(),
@@ -2533,7 +2538,10 @@ fn a_plan_that_records_a_loss_does_not_resume_while_unmounted() {
             compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
         },
         &TheRemovalsReadings {
-            reads: RemovalReads::Scripted(&pool),
+            reads: RemovalReads::ScriptedWithProbe {
+                pool: &pool,
+                probe: &probe,
+            },
             sources: &sources,
         },
     )
