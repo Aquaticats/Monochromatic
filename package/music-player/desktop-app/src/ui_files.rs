@@ -127,7 +127,11 @@ impl fmt::Display for FileActionError {
                 )
             }
             Self::NoAnswer(detail) => {
-                write!(formatter, "The file manager did not answer {}", detail_shown(detail))
+                write!(
+                    formatter,
+                    "The file manager did not answer {}",
+                    detail_shown(detail)
+                )
             }
             Self::Trash(sentence) | Self::Restore(sentence) => formatter.write_str(sentence),
         };

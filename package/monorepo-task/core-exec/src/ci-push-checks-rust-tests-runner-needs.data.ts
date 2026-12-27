@@ -251,6 +251,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its tests hold its ripgrep flag lists against the installed ripgrep’s manual and a table measured on the version the lock names',
   },
   {
+    folder: 'package/show-in-file-manager/core-rust',
+    needs: ['apt:dbus',],
+    reason: 'its tests start a private dbus-daemon',
+  },
+  {
     folder: 'package/nested-wayland-session/starting-a-program-in-a-test-rust',
     needs: [...WINDOW_TEST_NEEDS,],
     reason: WINDOW_TEST_REASON,

@@ -1,14 +1,14 @@
 //! Windows:
 //! Explorer opens the folder with the file selected.
 
-/// Imports the borrowed path type.
-use std::path::Path;
 /// Imports the outcome and failure types.
 use crate::{
     Answer,
     ShowError,
     Shown,
 };
+/// Imports the borrowed path type.
+use std::path::Path;
 
 /// What:
 ///     `show` opens Explorer with the file selected.
@@ -19,7 +19,8 @@ pub(crate) fn show(
     path: &Path,
     _activation_token: Option<&str>,
 ) -> Answer {
-    let selection: std::ffi::OsString = std::ffi::OsString::from(format!("/select,{}", path.display()));
+    let selection: std::ffi::OsString =
+        std::ffi::OsString::from(format!("/select,{}", path.display()));
     return match std::process::Command::new("explorer")
         .arg(selection)
         .spawn()

@@ -45,8 +45,6 @@ use std::process::{
 /// Why:
 ///     the test's stand-in and the production call both keep a folder opener.
 use std::sync::Arc;
-/// Imports the channel that receives an opener's exit status.
-use std::sync::mpsc;
 /// Imports the process id and counter that name a portal request.
 /// What:
 ///     `AtomicU64` is a whole number two threads change without taking turns.
@@ -56,6 +54,8 @@ use std::sync::atomic::{
     AtomicU64,
     Ordering,
 };
+/// Imports the channel that receives an opener's exit status.
+use std::sync::mpsc;
 /// Imports the length of time.
 /// What:
 ///     `Duration` is a span of time.
@@ -438,8 +438,8 @@ fn bounded<T>(
     work: impl std::future::Future<Output = zbus::Result<T>>,
 ) -> Result<T, StepError> {
     return zbus::block_on(async {
-        let runtime = SharedRuntime::current()
-            .map_err(|error| return StepError::Bus(error.into()))?;
+        let runtime =
+            SharedRuntime::current().map_err(|error| return StepError::Bus(error.into()))?;
         return match runtime.timeout(bound, work).await {
             Ok(Ok(value)) => Ok(value),
             Ok(Err(error)) => Err(classify_bus_error(error)),

@@ -429,10 +429,7 @@ fn a_file_manager_that_never_answers_opens_nothing_more() {
     let _service = serve_file_manager(&stage, FileManagerBehaviour::Silent);
     let surroundings = stage.surroundings(false, Duration::from_millis(200));
     let answer = show_in_surroundings(&stage.song, None, &surroundings);
-    assert_eq!(
-        answer,
-        Err(ShowError::NoAnswer("within 200ms".to_string()))
-    );
+    assert_eq!(answer, Err(ShowError::NoAnswer("within 200ms".to_string())));
     assert!(
         stage.opened_folders().is_empty(),
         "a call that ran out of time opens no second window"
@@ -447,19 +444,15 @@ fn a_file_manager_that_answers_after_the_bound_opens_no_second_window() {
     *release.lock().expect("the release lock is not poisoned") = Some(release_rx);
     let surroundings = stage.surroundings(false, Duration::from_millis(200));
     let answer = show_in_surroundings(&stage.song, None, &surroundings);
-    assert_eq!(
-        answer,
-        Err(ShowError::NoAnswer("within 200ms".to_string()))
-    );
+    assert_eq!(answer, Err(ShowError::NoAnswer("within 200ms".to_string())));
     assert!(
         stage.opened_folders().is_empty(),
         "the held file manager answers late, so no folder-only opening runs"
     );
     release_tx.send(()).expect("the held service is released");
-    wait_until(
-        "the late answer reached the played file manager",
-        || return calls.lock().expect("the call lock is not poisoned").len() == 1,
-    );
+    wait_until("the late answer reached the played file manager", || {
+        return calls.lock().expect("the call lock is not poisoned").len() == 1;
+    });
     assert_eq!(stage.opened_folders().len(), 0);
 }
 
@@ -511,10 +504,7 @@ fn a_portal_that_never_answers_opens_nothing_more() {
     let _service = serve_portal(&stage, PortalBehaviour::Silent);
     let surroundings = stage.surroundings(true, Duration::from_millis(200));
     let answer = show_in_surroundings(&stage.song, None, &surroundings);
-    assert_eq!(
-        answer,
-        Err(ShowError::NoAnswer("within 200ms".to_string()))
-    );
+    assert_eq!(answer, Err(ShowError::NoAnswer("within 200ms".to_string())));
     assert!(stage.opened_folders().is_empty());
 }
 
@@ -524,10 +514,7 @@ fn a_portal_call_that_never_answers_opens_nothing_more() {
     let _service = serve_portal(&stage, PortalBehaviour::Hangs);
     let surroundings = stage.surroundings(true, Duration::from_millis(200));
     let answer = show_in_surroundings(&stage.song, None, &surroundings);
-    assert_eq!(
-        answer,
-        Err(ShowError::NoAnswer("within 200ms".to_string()))
-    );
+    assert_eq!(answer, Err(ShowError::NoAnswer("within 200ms".to_string())));
     assert!(stage.opened_folders().is_empty());
 }
 
@@ -632,8 +619,8 @@ fn a_folder_opener_that_stays_in_the_foreground_counts_as_opened_and_is_reaped_l
     let waited: Duration = started.elapsed();
     assert_eq!(answer, Ok(()));
     assert!(waited >= bound, "the opener returned after {waited:?}");
-    let pid_text: String = std::fs::read_to_string(folder.join("pid.txt"))
-        .expect("the opener wrote its process id");
+    let pid_text: String =
+        std::fs::read_to_string(folder.join("pid.txt")).expect("the opener wrote its process id");
     let pid: &str = pid_text.trim();
     let process = format!("/proc/{pid}");
     assert!(
@@ -641,10 +628,9 @@ fn a_folder_opener_that_stays_in_the_foreground_counts_as_opened_and_is_reaped_l
         "the opener still runs when the answer came"
     );
     std::fs::write(folder.join("release"), b"done").expect("the release file is written");
-    wait_until(
-        "the waiting thread reaped the foreground opener",
-        || return !Path::new(&process).exists(),
-    );
+    wait_until("the waiting thread reaped the foreground opener", || {
+        return !Path::new(&process).exists();
+    });
 }
 
 #[test]
