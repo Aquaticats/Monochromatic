@@ -461,11 +461,13 @@ so that a drive that is gone does not open the folder that lists every drive.
 
 ## A folder being read for the first time
 
+While a folder without a saved list is read for the first time,
+the songs found so far appear in the window while the walk goes on,
+also when the walk waits for a folder,
+and a pressed row plays at once.
 [D157](../design/decisions.md#d157-what-the-desktop-window-shows-while-a-folder-is-walked-for-the-first-time-2026-12-24)
-records what the window shows while a folder without a saved list is read for the first time,
-and the measured wait for the first rows on an imitated distant share.
-The window also lists the songs found so far when the walk waits for a folder,
-so rows are not kept back.
+records the rest,
+including the measured wait on an imitated distant share.
 
 ## Songs and folders opened from outside
 
@@ -716,22 +718,8 @@ These words are proposed and not decided.
 
 ## Flatpak
 
-Installed from the player's own repository or from the released single file,
-it is updated by `flatpak update`:
-
-```sh
-flatpak install --user https://music-player-flatpak.aquaticat.workers.dev/music-player.flatpakref
-flatpak install --user dev.monochromatic.musicplayer.flatpak
-```
-
-The single file carries the repository's address,
-the runtime repository and the public signing key:
-installing it does not need the repository to answer,
-and `flatpak update` later brings newer releases from it.
-Both start with `flatpak run dev.monochromatic.musicplayer`,
-and the runtime comes from Flathub.
-The installation gives the player the Music folder permission from the start,
-and the manifest lets it ask the system about drives so an eject lets go of them.
+The player installs as a Flatpak from [the package README's install steps](../README.md#install);
+the installed app starts with `flatpak run dev.monochromatic.musicplayer`.
 
 Each release adds its build to the repository
 ([how it is run](../../../doc/runbook/music-player-flatpak-repository.md)).
@@ -1692,16 +1680,7 @@ so a pulled-out output and a changed default output ask for the priority again w
 
 ### Installing with the setup file
 
-Download `music-player-<version>-windows-x64-setup.exe`,
-or `music-player-<version>-windows-arm64-setup.exe` on an arm64 PC,
-from the release assets and run it once.
-It installs for the current account only and asks no rights question;
-Windows warns that it does not know the publisher,
-so choose **More info** and **Run anyway**.
-No program starts with Windows.
-Afterwards Music Player is in the Start menu,
-under **Open with** and in **Default apps**,
-and Windows' media panel names it.
+[The package README](../README.md#windows) gives the install steps and what the setup adds and removes.
 The setup file is built from `windows/music-player.iss` with Inno Setup;
 its name,
 version,
@@ -2207,10 +2186,11 @@ Selecting another Settings row from the wide list leaves the Text size page for 
 The summary line under the row says `Default sizes` while all four are at their defaults and `Custom sizes` otherwise,
 and follows every change at once.
 
-The Playback group is the switch row
+The Playback group is one switch row in the same 72 px form,
+Auto-play on select;
 [D129](../design/decisions.md#d129-auto-play-on-select-a-setting-that-brings-back-play-on-select-default-off-2026-10-14)
-describes,
-in the same 72 px form.
+records its icon circle,
+supporting line and switch measures.
 Click,
 Space and Enter toggle it in place and save `auto_play_on_select` at once;
 it opens no editor,
@@ -2226,8 +2206,8 @@ which is the list pane of a window between 600 and about 910 px,
 the switch sits under the supporting line and the text wraps;
 `AutoPlaySwitch` in `ui/settings.slint` draws the switch for both places.
 
-The row icons are the `queue_music` and `play_circle` entries of
-[the package's third-party icons list](../README.md#third-party-icons).
+The row icons are Material Symbols Outlined `queue_music` and `play_circle`,
+listed with their source in [the package's third-party icons list](../README.md#third-party-icons).
 They are embedded as Slint `Path` commands in `ui/settings.slint`,
 with no icon font and no network access at run time.
 The SVG files use a `viewBox` of `0 -960 960 960`;
@@ -2537,8 +2517,11 @@ The result list's scrollbar track starts where the rounded shape ends.
 
 ### The Search index
 
-The desktop app depends on the shared [`search-core`](../search-core) crate by path;
-[the package README](../README.md#shared-search-core) describes what the crate holds.
+The matcher,
+ranking,
+results and indexes live in the shared [`search-core`](../search-core) crate,
+which the desktop app depends on by path;
+[the package README](../README.md#shared-search-core) describes the crate's shared parts.
 The shared crate holds the whole-index `search_index.rs` and the immutable-parts `search_index_parts.rs`.
 The desktop service uses `SearchIndexParts`.
 Each part stores display paths and normalized titles in one shared text buffer with end offsets
@@ -3846,13 +3829,14 @@ and a notice that replaces the pill under the pointer must be held too.
 
 #### What colour the pill takes
 
-The Undo and notice pill takes the inverse roles
+The Undo and notice pill takes the theme's inverse roles
 [D8 as amended on 2026-12-04](../design/decisions.md#d8-move-to-trash--delete-immediately-offer-undo-revised-2026-09-03)
-chose for its fill,
-its text and its `Undo` label,
-with `Theme.inverse-on-surface` also on its glyph,
+chose:
+`Theme.inverse-surface` as its fill,
+`Theme.inverse-on-surface` for its text,
+its glyph,
 its dismiss icon and the dismiss control's hover and pressed layer,
-and `Theme.inverse-primary` also on the `Undo` control's hover and pressed layer.
+and `Theme.inverse-primary` for the `Undo` label and the `Undo` control's hover and pressed layer.
 `ui/theme.slint` builds the three out of roles `src/theme_roles.rs` already derives
 (the scheme's on-surface,
 the scheme's canvas and the other scheme's primary,
