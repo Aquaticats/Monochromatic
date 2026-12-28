@@ -208,10 +208,3 @@ fn a_git_of_a_linked_worktree_keeps_only_its_own_index() {
     stop_and_reap(main_process);
     remove(root.as_path());
 }
-
-/// A planted fault:
-/// this test fails so the push check's red run names it.
-#[test]
-fn a_planted_fault_fails_the_wrapper_library_suite() {
-    panic!("planted fault: the wrapper library suite reports this test red");
-}
