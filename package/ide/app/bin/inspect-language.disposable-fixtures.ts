@@ -21,6 +21,10 @@ import {
  */
 const PRIVATE_GROUP_OTHER_BITS = 0o077;
 /**
+ The mode of the private agent scratch root.
+ */
+const PRIVATE_AGENT_SCRATCH_MODE = 0o700;
+/**
  The VALUE_64 value used by this script.
  */
 export const VALUE_64 = 64;
@@ -60,8 +64,17 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-await mkdir(privateRoot, { recursive: true, mode: 0o700 });
-await chmod(privateRoot, 0o700);
+await mkdir(
+  privateRoot,
+  {
+    recursive: true,
+    mode: PRIVATE_AGENT_SCRATCH_MODE,
+  },
+);
+await chmod(
+  privateRoot,
+  PRIVATE_AGENT_SCRATCH_MODE,
+);
 if (((await stat(privateRoot))
   .mode
   & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
