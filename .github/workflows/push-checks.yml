@@ -545,7 +545,7 @@ jobs:
       - name: record fs-id-windows ci-push-checks-fs-id-v3 ${{ steps.plan.outputs.check-fs-id-windows-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-fs-id-windows-carry != '' }}
         run: echo fs-id-windows carried forward its last pass at this commit
-      - name: record lint ci-push-checks-static-changed-v5 ${{ steps.plan.outputs.check-lint-carry }}
+      - name: record lint ci-push-checks-static-changed-v6 ${{ steps.plan.outputs.check-lint-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-lint-carry != '' }}
         run: echo lint carried forward its last pass at this commit
       - name: record lint-agents-rules ci-push-checks-lint-agents-rules-v1 ${{ steps.plan.outputs.check-lint-agents-rules-carry }}
@@ -786,7 +786,7 @@ jobs:
         env:
           SINCE: ${{ needs.plan.outputs.check-lint-since }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-lint-changed.ts
-      - name: record lint ci-push-checks-static-changed-v5
+      - name: record lint ci-push-checks-static-changed-v6
         if: ${{ !cancelled() && needs.plan.outputs.check-lint-record == 'on-success' && steps.lint.outcome == 'success' }}
         run: echo The changed static files passed the repository linter at this commit
       - name: Check the tests every package needs, that every test task is run or listed, and that Pants reads every BUILD file
