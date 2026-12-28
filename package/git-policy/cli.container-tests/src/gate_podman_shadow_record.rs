@@ -190,6 +190,7 @@ pub fn podman_shadow_verdict_lines_of(text: &str) -> (Vec<String>, bool) {
     }
 }
 
+/// Tests of the gate record's shadow proof and the verdict over it.
 #[cfg(test)]
 #[path = "gate_podman_shadow_record_tests.rs"]
 mod gate_podman_shadow_record_tests;
