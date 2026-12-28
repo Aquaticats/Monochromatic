@@ -2418,7 +2418,7 @@ fn a_service_killed_at_each_point_of_an_amend_lands_it_exactly_once() {
                             let body: String = std::fs::read_to_string(entry.path())
                                 .unwrap_or_default()
                                 .chars()
-                                .take(400)
+                                .take(4000)
                                 .collect();
                             return format!("{name}: {body:?}");
                         })
@@ -2431,8 +2431,10 @@ fn a_service_killed_at_each_point_of_an_amend_lands_it_exactly_once() {
                 side_refs(&fixture, &repo, "refs/worktree/cli-git-service/");
             let lock: String = std::fs::read_to_string(repo.join(".git/index.lock"))
                 .unwrap_or_else(|error| return format!("no lock ({error})"));
+            let landed: std::collections::HashMap<String, String> =
+                landed_commits(journal.as_path());
             panic!(
-                "{point}: {answered:?}; branch log: {branch:?}; side refs: {refs:?}; index lock: {lock:?}; journal: {held:?}"
+                "{point}: {answered:?}; branch log: {branch:?}; side refs: {refs:?}; index lock: {lock:?}; landed: {landed:?}; journal: {held:?}"
             );
         }
         assert_eq!(
