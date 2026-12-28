@@ -94,5 +94,11 @@
     "folder": "reading_a_typed_command_and_deciding_what_runs",
     "file": "index_writer_forward_merge_lock_retry",
     "why": "It runs a native merge again when Git refused it only for an index lock taken after the wait, within the same bound and only when the merge changed nothing."
+  },
+  "native/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/push_stacking_a_remote_behind_the_push.rs": {
+    "crate": "cli",
+    "folder": "reading_a_typed_command_and_deciding_what_runs",
+    "file": "push_stacking_a_remote_behind_the_push",
+    "why": "It decides whether a push refused for a locked reference is sent again, and sends it, which is one of the ends this folder gives a typed push after Git ended."
   }
 }

@@ -941,6 +941,10 @@ run the real Git unchanged.
    tags and forced pushes.
   A push that records an upstream (`--set-upstream`,
    `push.autoSetupRemote`) runs once more so that Git records it.
+  When the remote's value is an ancestor of what the push sends,
+   the push is made again within the shared bound for a question put to a remote,
+   and a push of several refs repeats only what was refused;
+   a remote value that is no ancestor keeps the answer without force.
   Git's refusal and status stand when the remote lacks anything the push asked for,
   and for the pushes the wrapper leaves to Git,
   such as one with `--porcelain`,
@@ -10420,6 +10424,8 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   `native.rented.test` runs the library's controls
   and `native.rented.test.binary` the executable's,
   each repeating its own local task's cargo line word for word.
+  Where those tests spend their time is in
+  [where the tests spend their time](doc/where-the-tests-spend-their-time.md).
   The check and Clippy only compile,
   so with `--backend auto` they rent a container and no machine:
   the container fetches this worktree's pushed commit,

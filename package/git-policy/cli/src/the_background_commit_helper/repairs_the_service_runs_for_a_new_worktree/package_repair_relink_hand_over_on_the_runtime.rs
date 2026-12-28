@@ -42,7 +42,10 @@ use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_work
     the_service_claimed,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::HAND_OVER_GREETING_WAIT;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
+    HAND_OVER_GREETING_WAIT,
+    RELINK_CLAIM_WAIT,
+};
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::Reach;
 use std::path::{
     Path,
@@ -63,7 +66,7 @@ type TheHandOver = (
 );
 
 /// The state of a hand-over waiting for the service's claim.
-type WaitForClaim = (PathBuf, String, Bind, Duration, PathBuf);
+type WaitForClaim = (PathBuf, String, Bind, PathBuf);
 
 /// The state of a hand-over the service declined.
 type ServiceDeclined = (PathBuf, String, PathBuf, String);
@@ -242,13 +245,7 @@ fn prepare_the_hand_over(
     return match reached {
         // A service read the line; the record is the service's only once that service claimed it,
         //  because a service that read the line and ended without claiming it took nothing.
-        Ok(()) => Prepared::WaitForClaim((
-            work_dir,
-            id,
-            address,
-            reach.start_wait,
-            destination.to_path_buf(),
-        )),
+        Ok(()) => Prepared::WaitForClaim((work_dir, id, address, destination.to_path_buf())),
         Err(reason) => Prepared::Declined((work_dir, id, destination.to_path_buf(), reason)),
     };
 }
@@ -271,8 +268,8 @@ async fn finish_after_prepare(
 ) -> Answer {
     return match prepared {
         Prepared::Finished(answer) => answer,
-        Prepared::WaitForClaim((work_dir, id, address, start_wait, destination)) => {
-            if the_service_claimed(&work_dir, id.as_str(), start_wait).await {
+        Prepared::WaitForClaim((work_dir, id, address, destination)) => {
+            if the_service_claimed(&work_dir, id.as_str(), RELINK_CLAIM_WAIT).await {
                 let state: ClaimedHandOver = (work_dir, id, address, destination);
                 return match run_a_job_or_in_turn(state, finish_claimed_in_a_job).await {
                     Ok(answer) => answer,
@@ -280,7 +277,7 @@ async fn finish_after_prepare(
                 };
             }
             let reason: String = format!(
-                "the commit service read the wake and did not claim the record {id} within {start_wait:?}"
+                "the commit service read the wake and did not claim the record {id} within {RELINK_CLAIM_WAIT:?}"
             );
             if when_the_service_does_not_claim == WhenTheServiceDoesNotClaim::TheServiceRelinksLater
             {

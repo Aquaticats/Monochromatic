@@ -50,7 +50,10 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use std::ffi::OsString;
 use std::path::PathBuf;
-use std::time::Duration;
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// What:
 ///  The bound after which a tool of these controls would be announced,
@@ -206,7 +209,23 @@ fn reads_no_switch_after_end_of_options() {
     );
 }
 
-/// A destination holding a lockfile and a `node_modules`,
+/// What:
+///  How long each fixture tool of the side-by-side control sleeps,
+///  so a run that waits for one tool before starting the other lasts more than twice as long as one that starts both.
+/// Why:
+///  The control compares a bound below two turns with the elapsed time of one repair.
+const A_FIXTURE_TOOLS_SLEEP_SECONDS: u32 = 1;
+
+/// What:
+///  The bound below two sequential turns of the fixture tools,
+///  which leaves room for starting both shells and reading their answers.
+/// Why:
+///  Two tools in turn take at least twice `A_FIXTURE_TOOLS_SLEEP_SECONDS`;
+///  side by side they take about one sleep.
+const TWO_TOOLS_TOGETHER_LAST_UNDER_THIS: Duration = Duration::from_millis(1_700);
+
+/// What:
+///  A destination holding a lockfile and a `node_modules`,
 /// a source beside it,
 /// and a search path of one fixture directory.
 pub(crate) struct Scene {
@@ -835,5 +854,190 @@ fn a_missing_metadata_refusal_prints_one_line_naming_the_package_and_the_network
         .collect();
     assert_eq!(naming.len(), 1, "one line names the package: {printed}");
     assert!(naming[0].contains("with the network"), "{printed}");
+    remove(&scene.root);
+}
+
+/// What:
+///  A destination that needs both tools of the relink,
+///  and fixture programs that each record their start and sleep one turn.
+/// Why:
+///  The pnpm tool rewrites `node_modules` and the toolchain program rewrites the launcher directory and its records;
+///  a worktree copied from another checkout needs both,
+///  and the control measures whether the add waits for one before starting the other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFile(join(destination, '.cache/chromapm-launchers/demo.launch'), JSON.stringify({ toolId: 'demo', lockFile: elsewhere, real: '/bin/true' }));
+/// writeFile(join(destination, 'chromapm.lock.json'), JSON.stringify({ tools: { demo: { bins: ['demo'] } } }));
+/// ```
+fn a_worktree_that_needs_both_tools(scene: &Scene) {
+    let launchers: PathBuf = scene.destination.join(".cache/chromapm-launchers");
+    std::fs::create_dir_all(launchers.as_path()).expect("the launcher directory");
+    std::fs::write(
+        scene.destination.join("chromapm.lock.json"),
+        br#"{"tools":{"demo":{"bins":["demo"]}}}"#,
+    )
+    .expect("the toolchain lock");
+    let elsewhere: PathBuf = scene.root.join("elsewhere").join("chromapm.lock.json");
+    std::fs::write(
+        launchers.join("demo.launch"),
+        format!(
+            r#"{{"toolId":"demo","lockFile":"{}","real":"/bin/true"}}"#,
+            elsewhere.display()
+        ),
+    )
+    .expect("a stale launcher record");
+    let own_lock: PathBuf = scene.destination.join("chromapm.lock.json");
+    let record: String = scene.record.display().to_string();
+    let pnpm_sleep: u32 = A_FIXTURE_TOOLS_SLEEP_SECONDS;
+    executable(
+        scene.bin.join("pnpm").as_path(),
+        format!(
+            "#!/bin/sh\necho \"pnpm $* in $(pwd -P)\" >> '{record}'\n/bin/sleep {pnpm_sleep}\nexit 0\n"
+        )
+        .as_bytes(),
+    );
+    executable(
+        scene.bin.join("chromapm").as_path(),
+        format!(
+            "#!/bin/sh\necho \"chromapm $* in $(pwd -P)\" >> '{record}'\n/bin/sleep {pnpm_sleep}\nprintf '{{\"toolId\":\"demo\",\"lockFile\":\"%s\",\"real\":\"/bin/true\"}}' '{own}' > '{launcher}'\nexit 0\n",
+            own = own_lock.display(),
+            launcher = launchers.join("demo.launch").display(),
+        )
+        .as_bytes(),
+    );
+}
+
+/// What:
+///  The program's own part of a repair that takes no relink record,
+///  so the control always meets the add's own run of both tools.
+/// Why:
+///  A service that takes the record would leave the relink out of the add's wait,
+///  and this control is about the wait when the add relinks the worktree itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class NoServiceTakesTheRelink { carryTheRelinkRecord() { return { kind: 'not-held', reason: 'the control takes no record' }; } }
+/// ```
+struct NoServiceTakesTheRelink;
+
+impl monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair
+    for NoServiceTakesTheRelink
+{
+    /// Refuse the record at once,
+    /// so the add relinks the worktree here.
+    fn carry_the_relink_record<'a>(
+        &'a self,
+        _request: &'a RepairRequest<'_>,
+        _tools: &'a [&'a str],
+        _steps: &'a monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_step_times::StepTimesMeasured,
+    ) -> std::pin::Pin<
+        Box<
+            dyn std::future::Future<
+                    Output = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::WhatTheCommitServiceAnswered,
+                > + Send
+                + 'a,
+        >,
+    >{
+        return Box::pin(async move {
+            return monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::WhatTheCommitServiceAnswered::NotHeld {
+                reason: String::from("the control takes no record"),
+                queued: None,
+            };
+        });
+    }
+
+    /// Report the notice as written,
+    /// which no control here reads.
+    fn record_a_notice(
+        &self,
+        _worktree: &std::path::Path,
+        _id: &str,
+        _text: &str,
+    ) -> Result<bool, String> {
+        return Ok(true);
+    }
+
+    /// Hand no filling over,
+    /// which no control here asks for.
+    fn hand_the_cargo_filling_over<'a>(
+        &'a self,
+        _request: &'a RepairRequest<'_>,
+        _entries: &'a [monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_entry::PrewarmEntry],
+        _common_dir: Option<&'a std::path::Path>,
+        _steps: &'a monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_step_times::StepTimesMeasured,
+    ) -> std::pin::Pin<
+        Box<
+            dyn std::future::Future<
+                    Output = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::Finding,
+                > + Send
+                + 'a,
+        >,
+    >{
+        return Box::pin(async move {
+            return monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::Finding {
+                tool: Tool::Cargo,
+                outcome: Outcome::Repaired {
+                    detail: String::from("the control hands no filling over"),
+                    millis: 0,
+                },
+                note: None,
+            };
+        });
+    }
+}
+
+/// What:
+///  An add that relinks pnpm and the toolchain runs the two tools side by side,
+///  and reports pnpm's finding before the toolchain's.
+/// Why:
+///  The two tools write different state in the worktree and each waits for its own program;
+///  the add must still return with both finished,
+///  and the report's order is the one it has always had.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const began = performance.now(); const did = repairCopiedFolder(request, sink, new NoServiceTakesTheRelink());
+/// expect(performance.now() - began).toBeLessThan(1700);
+/// expect(did.findings.map((finding) => finding.tool)).toEqual(['pnpm', 'toolchain']);
+/// ```
+#[test]
+fn the_add_relinks_pnpm_and_the_toolchain_without_waiting_for_each_other() {
+    let scene: Scene = scene("repair-relink-tools-side-by-side");
+    a_worktree_that_needs_both_tools(&scene);
+    let program: std::sync::Arc<
+        dyn monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
+    > = std::sync::Arc::new(NoServiceTakesTheRelink);
+    let mut sink: SharedSink = SharedSink::default();
+    let began: Instant = Instant::now();
+    let did: WhatTheRepairDid =
+        the_repair_of_with(&scene, RepairSwitch::default(), &mut sink, &program);
+    let elapsed: Duration = began.elapsed();
+    let tools: Vec<Tool> = did
+        .findings
+        .iter()
+        .map(|finding| return finding.tool)
+        .collect();
+    assert_eq!(
+        tools,
+        vec![Tool::Pnpm, Tool::Toolchain],
+        "the report keeps pnpm before the toolchain: {} findings, {}",
+        did.findings.len(),
+        sink.text()
+    );
+    assert!(
+        elapsed < TWO_TOOLS_TOGETHER_LAST_UNDER_THIS,
+        "the two tools took {elapsed:?}, as if the second waited for the first; the report was {}",
+        sink.text()
+    );
+    assert!(
+        std::fs::read_to_string(scene.record.as_path())
+            .expect("the fixture tools recorded their starts")
+            .lines()
+            .count()
+            == 2,
+        "each tool ran once: {}",
+        sink.text()
+    );
     remove(&scene.root);
 }

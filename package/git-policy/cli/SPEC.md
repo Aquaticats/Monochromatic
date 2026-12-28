@@ -22082,9 +22082,51 @@ when the dry run reports at least one reference,
 and each reference it reports is up to date or has a destination that holds the object the push sends.
 Only that decides,
 never the words of the failure.
-Every other answer,
-a dry run that fails included,
-leaves Git's report and status as they are.
+Before the push runs,
+the values of the remote-tracking references are noted in one local read
+(`note_remote_tracking_values` in `push_stacking_a_remote_behind_the_push.rs`).
+The witness of a move during the push is the remote-tracking reference
+`refs/remotes/<remote>/<branch>` of each destination under `refs/heads/`:
+no cheaper value exists before the push,
+because the dry run after the refusal is the first reading of the destination that belongs to the push.
+After the refusal a reference is made again only when its remote value now differs from the noted one
+and is an ancestor of what the push sends;
+a reference with no noted value is never repeated.
+Each further repeat requires the remote value to have moved again since the look before it;
+otherwise the answer stands.
+A push declined on purpose (a protected branch,
+an `update` hook that says no,
+a person's `pre-push` hook that exits 1) leaves the value where it was and is therefore answered once,
+as it always was.
+When every reference still to send meets both conditions,
+nobody else's commit is in the way,
+and the push is made again with only those references,
+within the shared bound for a question put to a remote (`wait_after_failed_connection`).
+The bound's pause is slept before each repeat,
+so a decline whose value did not move pays no pause and a move pays the one bound's pause.
+If the noted value was already stale before the push began,
+the worst case is one repeat that does nothing:
+once the remote's value is read after the refusal and seen to be behind the push,
+a fresh note is taken from that value,
+so a second repeat waits for another move.
+The note costs no program start in an ordinary checkout:
+the wrapper's in-process `for-each-ref` reader answers it,
+opening the configuration files,
+`HEAD`,
+`packed-refs`,
+one file per loose reference,
+and one object database file (a pack index or a loose object) per listed reference.
+A linked worktree,
+a conditional include,
+a rewritten URL,
+a broken reference,
+or more than 256 references starts one Git process instead.
+A remote value that is no ancestor leaves the answer the wrapper already gives,
+without force.
+A push of several references repeats only the references that were refused,
+which the dry run still reports after the accepted references are up to date.
+A dry run that fails
+and any other answer leave Git's report and status as they are.
 No lock is taken and nothing waits for the service's push.
 
 What was asked decides whether the failure is judged

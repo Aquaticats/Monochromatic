@@ -31,6 +31,7 @@ use crate::support_observation_bound_what_the_wait_answers_with::Answer;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
+    run_wrapped,
 };
 /// Starts a child that ends with the test that owns it.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
@@ -427,4 +428,488 @@ fn a_push_whose_settings_ask_for_submodules_keeps_its_refusal() {
     );
     assert_stays_refused(&overtaken);
     remove(&overtaken.fixture);
+}
+
+/// Commit `text` as file `name` in `repo` with real Git.
+fn commit_file(
+    fixture: &Fixture,
+    repo: &Path,
+    name: &str,
+    text: &str,
+) {
+    assert!(std::fs::write(repo.join(name), text).is_ok());
+    assert!(git(fixture, repo, &["add", name]).status.success());
+    assert!(
+        git(fixture, repo, &["commit", "--quiet", "-m", name])
+            .status
+            .success()
+    );
+}
+
+/// The object name of `rev` in `repo`.
+fn value_at(
+    fixture: &Fixture,
+    repo: &Path,
+    rev: &str,
+) -> String {
+    let output = git(fixture, repo, &["rev-parse", rev]);
+    return String::from_utf8_lossy(&output.stdout).trim().to_owned();
+}
+
+/// A fixture with a clone and a bare origin that holds `main` and has `topic`.
+fn origin_repository(name: &str) -> (Fixture, PathBuf, PathBuf) {
+    let fixture: Fixture = fixture(name);
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    let origin: PathBuf = fixture.root.join("origin.git");
+    git(
+        &fixture,
+        fixture.root.as_path(),
+        &[
+            "init",
+            "--quiet",
+            "--bare",
+            "--ref-format=files",
+            "--initial-branch=main",
+            "origin.git",
+        ],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["remote", "add", "origin", origin.to_str().expect("utf-8")],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["push", "--quiet", "--set-upstream", "origin", "main"],
+    );
+    return (fixture, repo, origin);
+}
+
+/// The same fixture with `topic` pushed and its remote-tracking value noted by a fetch.
+fn origin_repository_with_topic(name: &str) -> (Fixture, PathBuf, PathBuf) {
+    let (fixture, repo, origin) = origin_repository(name);
+    commit_file(&fixture, &repo, "base.txt", "base\n");
+    assert!(
+        git(&fixture, &repo, &["switch", "--quiet", "-c", "topic"])
+            .status
+            .success()
+    );
+    assert!(
+        git(&fixture, &repo, &["push", "--quiet", "origin", "topic"])
+            .status
+            .success()
+    );
+    assert!(
+        git(&fixture, &repo, &["fetch", "--quiet", "origin"])
+            .status
+            .success()
+    );
+    return (fixture, repo, origin);
+}
+
+/// The shell script text written to `path`.
+fn write_executable(
+    path: &Path,
+    text: &str,
+) {
+    use std::os::unix::fs::PermissionsExt;
+    assert!(std::fs::write(path, text).is_ok());
+    assert!(std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).is_ok());
+}
+
+/// What the update hook of a moving remote answers once its plan is used up.
+#[derive(Clone, Copy)]
+enum AfterThePlan {
+    /// The push is taken.
+    Takes,
+    /// The push is declined and the branch stays where it is.
+    Declines,
+}
+
+/// Install a pre-receive that records each push and an update hook that,
+/// for each ref in `plan` and each push count,
+/// moves the ref to its listed object and refuses.
+fn install_moving_refusal_hooks(
+    origin: &Path,
+    state: &Path,
+    plan: &[(&str, &str)],
+    after_the_plan: AfterThePlan,
+) {
+    assert!(std::fs::create_dir_all(state).is_ok());
+    let plan_path: PathBuf = state.join("plan");
+    let mut plan_text: String = String::new();
+    for (reference, oid) in plan {
+        plan_text.push_str(reference);
+        plan_text.push(' ');
+        plan_text.push_str(oid);
+        plan_text.push('\n');
+    }
+    assert!(std::fs::write(&plan_path, plan_text).is_ok());
+    let hooks: PathBuf = origin.join("hooks");
+    assert!(std::fs::create_dir_all(&hooks).is_ok());
+    let record: PathBuf = state.join("record");
+    let pre_receive: String = format!(
+        "#!/bin/sh\nprintf 'push\\n' >> '{}'\nexit 0\n",
+        record.display()
+    );
+    write_executable(&hooks.join("pre-receive"), &pre_receive);
+    let update: String = format!(
+        "#!/bin/sh\nref=\"$1\"\nold=\"$2\"\nprintf 'ref=%s\\n' \"$ref\" >> '{record}'\ncountfile='{state}/count-'\"${{ref##*/}}\"\ncount=0\nif [ -e \"$countfile\" ]; then read -r count < \"$countfile\"; fi\ncount=$((count + 1))\nprintf '%s\\n' \"$count\" > \"$countfile\"\nn=0\nchosen=\"\"\nwhile IFS=' ' read -r r oid; do\n  if [ \"$r\" = \"$ref\" ]; then\n    n=$((n + 1))\n    if [ \"$n\" = \"$count\" ]; then chosen=\"$oid\"; fi\n  fi\ndone < '{plan}'\nif [ -n \"$chosen\" ]; then\n  /usr/bin/git update-ref \"$ref\" \"$chosen\"\n  printf \"error: cannot lock ref '%%s': is at %%s but expected %%s\\n\" \"$ref\" \"$chosen\" \"$old\" >&2\n  exit 1\nfi\nexit {last}\n",
+        record = record.display(),
+        state = state.display(),
+        plan = plan_path.display(),
+        last = match after_the_plan {
+            AfterThePlan::Takes => 0,
+            AfterThePlan::Declines => 1,
+        },
+    );
+    write_executable(&hooks.join("update"), &update);
+}
+
+/// Ref updates recorded by the hook,
+/// grouped by push.
+fn pushes_in_record(record: &Path) -> Vec<Vec<String>> {
+    let text: String = std::fs::read_to_string(record).unwrap_or_default();
+    let mut pushes: Vec<Vec<String>> = Vec::new();
+    for line in text.lines() {
+        if line == "push" {
+            pushes.push(Vec::new());
+        } else if let Some(reference) = line.strip_prefix("ref=")
+            && let Some(last) = pushes.last_mut()
+        {
+            last.push(reference.to_owned());
+        }
+    }
+    return pushes;
+}
+
+/// What:
+/// a branch refused for a locked ref whose remote value moved to an ancestor is sent again.
+/// Why:
+///  this is the reported push that the two older repairs do not cover.
+#[test]
+fn a_branch_refused_by_a_locked_ref_whose_remote_value_moved_to_an_ancestor_is_pushed_again() {
+    let (fixture, repo, origin) =
+        origin_repository_with_topic("locked-ref-moved-ancestor-is-pushed-again");
+    let state: PathBuf = fixture.root.join("hook-state");
+    let base: String = value_at(&fixture, &repo, "HEAD");
+    commit_file(&fixture, &repo, "one.txt", "one\n");
+    let first: String = value_at(&fixture, &repo, "HEAD");
+    commit_file(&fixture, &repo, "two.txt", "two\n");
+    install_moving_refusal_hooks(
+        &origin,
+        &state,
+        &[("refs/heads/topic", first.as_str())],
+        AfterThePlan::Takes,
+    );
+    let observed = run_wrapped(&fixture, &repo, &["push", "--quiet", "origin", "topic"]);
+    assert_eq!(
+        observed.code,
+        Some(0),
+        "stderr: {}",
+        String::from_utf8_lossy(&observed.stderr)
+    );
+    assert_eq!(
+        value_at(&fixture, &origin, "refs/heads/topic"),
+        value_at(&fixture, &repo, "HEAD")
+    );
+    let pushes: Vec<Vec<String>> = pushes_in_record(&state.join("record"));
+    assert_eq!(pushes.len(), 2, "pushes: {pushes:?}");
+    assert_ne!(base, first);
+    remove(&fixture);
+}
+
+/// What:
+/// a branch refused twice for a locked ref,
+/// with the remote moving both times,
+/// is sent again.
+/// Why:
+///  each further repeat must require a new move and still end when the push lands.
+#[test]
+fn a_branch_refused_twice_for_a_locked_ref_whose_remote_value_moved_each_time_is_pushed_again() {
+    let (fixture, repo, origin) =
+        origin_repository_with_topic("locked-ref-refused-twice-is-pushed-again");
+    let state: PathBuf = fixture.root.join("hook-state");
+    commit_file(&fixture, &repo, "one.txt", "one\n");
+    let first: String = value_at(&fixture, &repo, "HEAD");
+    commit_file(&fixture, &repo, "two.txt", "two\n");
+    let second: String = value_at(&fixture, &repo, "HEAD");
+    commit_file(&fixture, &repo, "three.txt", "three\n");
+    install_moving_refusal_hooks(
+        &origin,
+        &state,
+        &[
+            ("refs/heads/topic", first.as_str()),
+            ("refs/heads/topic", second.as_str()),
+        ],
+        AfterThePlan::Takes,
+    );
+    let observed = run_wrapped(&fixture, &repo, &["push", "--quiet", "origin", "topic"]);
+    assert_eq!(
+        observed.code,
+        Some(0),
+        "stderr: {}",
+        String::from_utf8_lossy(&observed.stderr)
+    );
+    assert_eq!(
+        value_at(&fixture, &origin, "refs/heads/topic"),
+        value_at(&fixture, &repo, "HEAD")
+    );
+    let pushes: Vec<Vec<String>> = pushes_in_record(&state.join("record"));
+    assert_eq!(pushes.len(), 3, "pushes: {pushes:?}");
+    remove(&fixture);
+}
+
+/// What:
+/// a branch refused once for a locked ref and then declined without a move is repeated once and stays refused.
+/// Why:
+///  each further repeat needs a move since the look before it,
+///  not merely a move since the first note.
+#[test]
+fn a_branch_refused_once_for_a_locked_ref_then_declined_is_repeated_once_and_then_stays_refused() {
+    let (fixture, repo, origin) =
+        origin_repository_with_topic("locked-ref-moved-once-then-declined");
+    let state: PathBuf = fixture.root.join("hook-state");
+    commit_file(&fixture, &repo, "one.txt", "one\n");
+    let first: String = value_at(&fixture, &repo, "HEAD");
+    commit_file(&fixture, &repo, "two.txt", "two\n");
+    install_moving_refusal_hooks(
+        &origin,
+        &state,
+        &[("refs/heads/topic", first.as_str())],
+        AfterThePlan::Declines,
+    );
+    let observed = run_wrapped(&fixture, &repo, &["push", "--quiet", "origin", "topic"]);
+    assert_eq!(
+        observed.code,
+        Some(1),
+        "stderr: {}",
+        String::from_utf8_lossy(&observed.stderr)
+    );
+    let pushes: Vec<Vec<String>> = pushes_in_record(&state.join("record"));
+    assert_eq!(pushes.len(), 2, "pushes: {pushes:?}");
+    assert_eq!(value_at(&fixture, &origin, "refs/heads/topic"), first);
+    remove(&fixture);
+}
+
+/// What:
+/// a branch whose remote moved twice and then declined is repeated twice and then stays refused.
+/// Why:
+///  the value seen at the second refusal is the one the look before a third repeat compares against.
+#[test]
+fn a_branch_moved_twice_then_declined_is_repeated_twice_and_then_stays_refused() {
+    let (fixture, repo, origin) =
+        origin_repository_with_topic("locked-ref-moved-twice-then-declined");
+    let state: PathBuf = fixture.root.join("hook-state");
+    commit_file(&fixture, &repo, "one.txt", "one\n");
+    let first: String = value_at(&fixture, &repo, "HEAD");
+    commit_file(&fixture, &repo, "two.txt", "two\n");
+    let second: String = value_at(&fixture, &repo, "HEAD");
+    commit_file(&fixture, &repo, "three.txt", "three\n");
+    install_moving_refusal_hooks(
+        &origin,
+        &state,
+        &[
+            ("refs/heads/topic", first.as_str()),
+            ("refs/heads/topic", second.as_str()),
+        ],
+        AfterThePlan::Declines,
+    );
+    let observed = run_wrapped(&fixture, &repo, &["push", "--quiet", "origin", "topic"]);
+    assert_eq!(
+        observed.code,
+        Some(1),
+        "stderr: {}",
+        String::from_utf8_lossy(&observed.stderr)
+    );
+    let pushes: Vec<Vec<String>> = pushes_in_record(&state.join("record"));
+    assert_eq!(pushes.len(), 3, "pushes: {pushes:?}");
+    assert_eq!(value_at(&fixture, &origin, "refs/heads/topic"), second);
+    remove(&fixture);
+}
+
+/// What:
+/// a two-branch push refused for one locked ref repeats only that branch.
+/// Why:
+///  repeating the accepted branch would ask the remote to update it again.
+#[test]
+fn a_two_branch_push_refused_for_one_locked_ref_repeats_only_the_refused_branch() {
+    let (fixture, repo, origin) =
+        origin_repository_with_topic("locked-ref-two-branch-repeats-only-refused");
+    let state: PathBuf = fixture.root.join("hook-state");
+    assert!(
+        git(&fixture, &repo, &["switch", "--quiet", "-c", "side"])
+            .status
+            .success()
+    );
+    assert!(
+        git(
+            &fixture,
+            &repo,
+            &["branch", "--quiet", "--force", "topic", "HEAD"]
+        )
+        .status
+        .success()
+    );
+    commit_file(&fixture, &repo, "side.txt", "side\n");
+    let side: String = value_at(&fixture, &repo, "HEAD");
+    assert!(
+        git(&fixture, &repo, &["push", "--quiet", "origin", "side"])
+            .status
+            .success()
+    );
+    assert!(
+        git(&fixture, &repo, &["fetch", "--quiet", "origin"])
+            .status
+            .success()
+    );
+    assert!(
+        git(&fixture, &repo, &["switch", "--quiet", "topic"])
+            .status
+            .success()
+    );
+    commit_file(&fixture, &repo, "one.txt", "one\n");
+    let first: String = value_at(&fixture, &repo, "HEAD");
+    commit_file(&fixture, &repo, "two.txt", "two\n");
+    install_moving_refusal_hooks(
+        &origin,
+        &state,
+        &[("refs/heads/topic", first.as_str())],
+        AfterThePlan::Takes,
+    );
+    let observed = run_wrapped(
+        &fixture,
+        &repo,
+        &["push", "--quiet", "origin", "topic", "side"],
+    );
+    assert_eq!(
+        observed.code,
+        Some(0),
+        "stderr: {}",
+        String::from_utf8_lossy(&observed.stderr)
+    );
+    let pushes: Vec<Vec<String>> = pushes_in_record(&state.join("record"));
+    assert_eq!(pushes.len(), 2, "pushes: {pushes:?}");
+    assert_eq!(
+        pushes[1],
+        vec!["refs/heads/topic".to_owned()],
+        "pushes: {pushes:?}"
+    );
+    let _ = side;
+    remove(&fixture);
+}
+
+/// What:
+/// a branch refused for a locked ref whose remote value moved to no ancestor stays refused.
+/// Why:
+///  the wrapper never force-pushes over a value that is not behind the push.
+#[test]
+fn a_branch_refused_by_a_locked_ref_whose_remote_value_moved_to_no_ancestor_stays_refused() {
+    let (fixture, repo, origin) =
+        origin_repository_with_topic("locked-ref-moved-no-ancestor-stays-refused");
+    let state: PathBuf = fixture.root.join("hook-state");
+    commit_file(&fixture, &repo, "one.txt", "one\n");
+    commit_file(&fixture, &repo, "two.txt", "two\n");
+    let second: String = value_at(&fixture, &repo, "HEAD");
+    assert!(
+        git(&fixture, &repo, &["branch", "--quiet", "ahead", "HEAD"])
+            .status
+            .success()
+    );
+    assert!(
+        git(&fixture, &repo, &["switch", "--quiet", "ahead"])
+            .status
+            .success()
+    );
+    commit_file(&fixture, &repo, "after.txt", "after\n");
+    let after: String = value_at(&fixture, &repo, "HEAD");
+    assert!(
+        git(
+            &fixture,
+            &repo,
+            &["push", "--quiet", "origin", "ahead:refs/heads/stash"]
+        )
+        .status
+        .success()
+    );
+    assert!(
+        git(&fixture, &repo, &["switch", "--quiet", "topic"])
+            .status
+            .success()
+    );
+    install_moving_refusal_hooks(
+        &origin,
+        &state,
+        &[("refs/heads/topic", after.as_str())],
+        AfterThePlan::Takes,
+    );
+    let observed = run_wrapped(&fixture, &repo, &["push", "--quiet", "origin", "topic"]);
+    assert_eq!(
+        observed.code,
+        Some(1),
+        "stderr: {}",
+        String::from_utf8_lossy(&observed.stderr)
+    );
+    let pushes: Vec<Vec<String>> = pushes_in_record(&state.join("record"));
+    assert_eq!(pushes.len(), 1, "pushes: {pushes:?}");
+    // Git itself declines a second push here before it reaches the remote's hooks,
+    // so only what the command says shows that none was tried.
+    let said: String = String::from_utf8_lossy(&observed.stderr).into_owned();
+    assert_eq!(
+        said.matches("failed to push some refs").count(),
+        1,
+        "one push only: {said}"
+    );
+    assert_eq!(value_at(&fixture, &origin, "refs/heads/topic"), after);
+    assert_ne!(value_at(&fixture, &repo, "topic"), after);
+    let _ = second;
+    remove(&fixture);
+}
+
+/// What:
+/// a push declined by the server's update hook with the remote value unmoved is tried once,
+/// with no pause.
+/// Why:
+///  a deliberate decline must not be repeated five times with the bound's pauses.
+#[test]
+fn a_push_declined_by_the_update_hook_with_the_value_unmoved_is_tried_once_without_pause() {
+    let (fixture, repo, origin) =
+        origin_repository_with_topic("update-hook-declined-unmoved-once-no-pause");
+    let state: PathBuf = fixture.root.join("hook-state");
+    assert!(std::fs::create_dir_all(&state).is_ok());
+    let record: PathBuf = state.join("record");
+    let hooks: PathBuf = origin.join("hooks");
+    assert!(std::fs::create_dir_all(&hooks).is_ok());
+    write_executable(
+        &hooks.join("pre-receive"),
+        &format!(
+            "#!/bin/sh\nprintf 'push\\n' >> '{}'\nexit 0\n",
+            record.display()
+        ),
+    );
+    write_executable(
+        &hooks.join("update"),
+        &format!(
+            "#!/bin/sh\nprintf 'ref=%s\\n' \"$1\" >> '{}'\nexit 1\n",
+            record.display()
+        ),
+    );
+    commit_file(&fixture, &repo, "one.txt", "one\n");
+    let started = std::time::Instant::now();
+    let observed = run_wrapped(&fixture, &repo, &["push", "--quiet", "origin", "topic"]);
+    let elapsed = started.elapsed();
+    assert_eq!(
+        observed.code,
+        Some(1),
+        "stderr: {}",
+        String::from_utf8_lossy(&observed.stderr)
+    );
+    let pushes: Vec<Vec<String>> = pushes_in_record(&record);
+    assert_eq!(pushes.len(), 1, "pushes: {pushes:?}");
+    assert!(
+        elapsed < std::time::Duration::from_millis(900),
+        "elapsed: {elapsed:?}"
+    );
+    remove(&fixture);
 }

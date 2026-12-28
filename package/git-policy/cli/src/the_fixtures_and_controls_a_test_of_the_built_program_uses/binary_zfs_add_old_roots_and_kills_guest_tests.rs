@@ -213,9 +213,11 @@ fn serve_clone_mount_step(
         let parsed =
             parse_mount_intent(intent.as_str()).expect("the unmount intent is the route's own");
         let nonce: RequestNonce = parsed.nonce;
+        let Some(guid) = fixture.guid_if_it_stands(clone.as_str()) else {
+            return;
+        };
         let dataset: DatasetGuid =
-            DatasetGuid::parse(fixture.dataset_guid(clone.as_str()).as_str())
-                .expect("the clone's GUID is canonical");
+            DatasetGuid::parse(guid.as_str()).expect("the clone's GUID is canonical");
         let receipts: ReceiptsFolder =
             ReceiptsFolder::at(PathBuf::from(ORIGIN_SNAPSHOT_RECEIPTS_FOLDER), 0);
         let receipt: CloneMountReceipt = CloneMountReceipt {
@@ -1339,6 +1341,9 @@ fn leave_a_retry_settle_stopped_between_its_writes(
         format!("written for {name}\n").as_bytes(),
         format!("write for {name}").as_str(),
     );
+    // A service of an earlier test lives on for hours and settles a stopped add when it looks,
+    // which would take the record this helper reads after the stop.
+    fixture.retire_the_services_of_this_guest();
     let mut second: Command = fixture.add_command(name, Some("retry-clone-forgotten"));
     let resumed_child: Child = spawn_owned(&mut second).expect("the resumed add starts");
     fixture.serve_the_real_handler_until_end(&resumed_child);

@@ -122,6 +122,10 @@
 //!   run as a child,
 //!   and what its ending leaves for an integration.
 //!
+//! - `push_stacking_a_remote_behind_the_push.rs`:
+//!   the repeat of a typed push whose destinations stand behind it,
+//!   bounding the repeated push and repeating only refused references.
+//!
 //! - `the_stacking_of_a_failed_push.rs`:
 //!   an explicit push that lost a race,
 //!   as a step:
@@ -584,6 +588,10 @@ pub mod pull_isolation;
 /// run as a child,
 /// and what its ending leaves for an integration.
 pub mod push_stacking_the_command_itself;
+
+/// The repeat of a typed push whose destinations stand behind it,
+/// bounded like the other questions put to a remote.
+pub mod push_stacking_a_remote_behind_the_push;
 
 /// An explicit push that lost a race,
 /// as a step that hands the push of its merge up.
