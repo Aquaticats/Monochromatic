@@ -357,7 +357,7 @@ pub(crate) fn run_coordinated_forward(
     {
         run_merge_after_a_lock_wait(
             forward,
-            location,
+            &location,
             wait,
             name.as_str(),
             &mut std::io::stderr(),
