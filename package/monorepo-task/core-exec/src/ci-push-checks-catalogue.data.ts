@@ -415,7 +415,7 @@ const QUICK_CHECKS: readonly PushCheck[] = [
     tier: 'quick',
     platform: 'linux',
     job: 'quick',
-    marker: `${MARKER_MASTHEAD}-static-changed-v5`,
+    marker: `${MARKER_MASTHEAD}-static-changed-v6`,
     reads: [
       '**/*.md',
       '**/*.mdx',

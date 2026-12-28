@@ -469,7 +469,8 @@ the others that of 2026-12-25 13:20.
   and makes the daily update look at the newest finished run first.
   The eight errors of `monochromatic-lint` in `package/git-policy/cli.e2e` are mended on `main` since 22:16.
   The wrapper's two `rust/file-order-in-folder` findings are mended in `627f8ceb399`;
-  its long files stay exempted until the crate split.
+  it has no file over the limit of code lines any more,
+  and the lint check of a push exempts none of its findings.
 - **Shorten what the gate does before its first stage** (task 92).
   Measured in `rg-r22` on 2026-12-24:
   local build 66 s,

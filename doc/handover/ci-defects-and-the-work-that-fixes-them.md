@@ -48,13 +48,6 @@ measurements and `state-so-far.md` lie in `${HOME}/temp/agent/<name>-scratch/kee
 and its run in `${HOME}/temp/agent/pi-runs/<name>-1/`.
 An agent that a restart cut off goes on from the session file its run folder names.
 
-- `ci/push-checks-no-lint-finding-of-the-git-wrapper-is-exempt`:
-  ready,
-  and waits for the owner's answer in
-  [questions for the owner](questions-for-the-owner.md).
-  The lint check of a push exempts two rules in `package/git-policy/cli`,
-  which has no such finding on `main` any more,
-  so the exemption only hides new ones.
 - `ci/push-checks-a-push-runs-the-git-wrappers-own-tests`
   (`wrapper-own-suite-on-push`):
   a push that changes the Git wrapper runs the wrapper's own tests.
