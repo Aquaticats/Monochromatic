@@ -7787,7 +7787,8 @@ impl Drop for LoadedFdinfoDenyingProfile {
         remove
             .args(["--remove", "--skip-cache"])
             .arg(FDINFO_DENYING_PROFILE_PATH);
-        let _removed: Option<Output> = output_of_within_bound(&mut remove, COMMAND_CEILING);
+        let _removed: Result<Output, std::io::Error> =
+            output_of_within_bound(&mut remove, COMMAND_CEILING);
         let _gone: std::io::Result<()> = std::fs::remove_file(FDINFO_DENYING_PROFILE_PATH);
     }
 }
@@ -7811,7 +7812,9 @@ fn load_the_fdinfo_denying_profile() -> LoadedFdinfoDenyingProfile {
         .expect("the guest lists its loaded AppArmor profiles");
     let expected: String = format!("{FDINFO_DENYING_PROFILE_NAME} (enforce)");
     assert!(
-        profiles.lines().any(|line| return line == expected),
+        profiles
+            .lines()
+            .any(|line| return line == expected.as_str()),
         "the test profile is enforced in the guest: {profiles}"
     );
     return LoadedFdinfoDenyingProfile;
