@@ -55,6 +55,9 @@
 //! - `add_fill_conversion_write.rs`:
 //!   the paths a `.gitattributes` rule reaches,
 //!   written through Git's own conversion.
+//! - `add_fill_keep_the_writers_files.rs`:
+//!   the paths written into the mounted clone,
+//!   set aside in the trash by one rename before the restore.
 //! - `add_fill_restore.rs`:
 //!   whether the restore still runs,
 //!   the reset of the clone,
