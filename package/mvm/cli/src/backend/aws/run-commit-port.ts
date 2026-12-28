@@ -23,6 +23,7 @@ import {
   guestCommandOutcomeOf,
   type GuestCommandOutcome,
 } from '../run-commit/connection-lost.ts';
+import { runCommitCommandWasLost, } from '../run-commit/command-was-lost.ts';
 import type { CreatedMachine, } from '../types.ts';
 import { awsCreate, } from './create.ts';
 import { awsDestroy, } from './destroy.ts';
@@ -158,6 +159,14 @@ export function createAwsRunCommitPort(): RunCommitPort {
         ...((signal === undefined) ? {} : { signal, }),
         words,
       },);
+      // A gone machine or a broken connection already wrote its sentence and gave its status, so the run is lost and keeps no template.
+      if (runCommitCommandWasLost(code,)) {
+        return {
+          code,
+          detail: `the command stream ended with status ${String(code,)}`,
+          kind: 'connection-lost',
+        };
+      }
       return guestCommandOutcomeOf({
         code,
         detail: `aws ssh exited ${String(code,)}`,

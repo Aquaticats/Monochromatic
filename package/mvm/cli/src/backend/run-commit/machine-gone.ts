@@ -37,6 +37,8 @@ export const RUN_COMMIT_MACHINE_GONE_EXIT_STATUS = 121;
 
  @param provider - provider word the run named
 
+ @param spotTakenBack - whether the provider took back a spot machine rather than ending it at its time
+
  @returns one sentence naming the machine and why the run stopped
 
  @example
@@ -47,10 +49,15 @@ export const RUN_COMMIT_MACHINE_GONE_EXIT_STATUS = 121;
 export function runCommitMachineGoneSentence({
   fullName,
   provider,
+  spotTakenBack = false,
 }: {
   readonly fullName: string;
   readonly provider: string;
+  readonly spotTakenBack?: boolean;
 },): string {
+  if (spotTakenBack) {
+    return `mvm: the spot machine ${fullName} on ${provider} was taken back by Amazon, so the run cannot read the command's output or exit status any more; the command is lost with the machine`;
+  }
   return `mvm: the machine ${fullName} on ${provider} is gone, so the run cannot read the command's output or exit status any more; the command is lost with the machine`;
 }
 

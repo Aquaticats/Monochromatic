@@ -100,4 +100,25 @@ export function connectionLostSentence({
   return `mvm: no record came from ${fullName} for ${String(giveUpMs)}ms after the command started${said}; the command may still be running in the guest`;
 }
 
+/**
+ One sentence naming a connection that broke off while its machine still ran,
+ for a provider that does not reconnect.
+
+ @param fullName - machine name as the provider knows it
+
+ @returns the sentence for standard error
+
+ @example
+ ```ts
+ connectionBrokeWhileRunningSentence({ fullName: 'mvm-wt-e1a2b3c4' });
+ ```
+ */
+export function connectionBrokeWhileRunningSentence({
+  fullName,
+}: {
+  readonly fullName: string;
+},): string {
+  return `mvm: the connection to ${fullName} broke off while its machine still runs, so the run cannot read the command's output or exit status any more; the command may still be running in the guest`;
+}
+
 //endregion Sentences

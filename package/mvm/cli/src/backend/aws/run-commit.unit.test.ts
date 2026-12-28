@@ -714,7 +714,8 @@ await describe({
           'true',
         ],);
         expect(result.exitCode,).toBe(RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,);
-        expect(result.stderr,).toContain('the spot machine mvm-aws-255-spot on aws was taken back by Amazon',);
+        expect(result.stderr,).toContain('the spot machine mvm-aws-255-spot',);
+        expect(result.stderr,).toContain('on aws was taken back by Amazon',);
         expect(await runningMachinesOf(made,),).toEqual([],);
       },
     },),
