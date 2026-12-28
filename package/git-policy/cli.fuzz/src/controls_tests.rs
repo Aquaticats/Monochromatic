@@ -410,6 +410,19 @@ fn generated_arguments_reach_every_frontier_ending() {
             0,
             FrontierSeen::Forwarded,
         ),
+        // A help request prints Git's usage or manual page and publishes nothing, so no manual-push
+        //  policy runs and the command is forwarded.
+        (vec!["push", "-h"], 0, FrontierSeen::Forwarded),
+        (vec!["push", "--help"], 0, FrontierSeen::Forwarded),
+        (vec!["push", "--help-all"], 0, FrontierSeen::Forwarded),
+        (vec!["push", "-fh"], 0, FrontierSeen::Forwarded),
+        // A help spelling used as an option value is a value and still publishes, so the gate refuses it.
+        (
+            vec!["push", "-o", "-h", "origin"],
+            0,
+            FrontierSeen::Refused,
+        ),
+        (vec!["push", "-oh", "origin"], 0, FrontierSeen::Refused),
         (vec!["add", "file"], LINKED_WORKTREE, FrontierSeen::Refused),
         (vec!["add", "file"], 0, FrontierSeen::Forwarded),
         (vec!["add", "."], LINKED_WORKTREE, FrontierSeen::Rejected),
