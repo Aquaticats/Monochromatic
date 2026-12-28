@@ -35,5 +35,4 @@ Status:
 unapproved and non-final,
 written by Claude on 2026-12-27,
 citing no owner acceptance and no review by another vendor.
-The speed test is still to be written;
-`speed_test_entries.json` records that gap.
+How fast the search path is built is tested in `src/how-fast-the-search-path-is-built.unit.test.ts`.
