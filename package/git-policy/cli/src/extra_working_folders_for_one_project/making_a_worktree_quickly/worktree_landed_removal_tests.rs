@@ -5355,6 +5355,7 @@ fn one_retry_pass_reads_the_finished_branches_once_for_many_remembered_worktrees
                 tip: tips[index].clone(),
                 landed_commit: Some(other_tip.clone()),
                 source_root: Some(main.clone()),
+                notice: None,
             },
         )
         .expect("the retry record");

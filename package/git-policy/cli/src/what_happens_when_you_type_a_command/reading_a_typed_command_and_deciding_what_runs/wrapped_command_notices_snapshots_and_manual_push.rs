@@ -73,6 +73,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 // ```ts
 // import { finishInterruptedDestroys } from '../worktree/worktree_removal_finishes_an_interrupted_destroy';
 // ```
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_kept_worktree_notice::note_kept_notice_claimed;
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper::is_escaped;
 use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::wrapper_invocation::{
     StrippedInvocation,
@@ -435,10 +436,7 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     {
         // The kept record of that worktree remembers that this command claimed its notice, so a later landing for the
         //  same reason writes no new one.
-        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_kept_worktree_notice::note_kept_notice_claimed(
-            common_dir.as_path(),
-            notice,
-        );
+        note_kept_notice_claimed(common_dir.as_path(), notice);
         // A closed terminal is not a reason to stop the command the person asked for, and a record whose words could not be
         //  written stays for the next command.
         let _written = notice.show(&mut notes);
