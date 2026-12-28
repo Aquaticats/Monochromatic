@@ -516,6 +516,9 @@ secret uninstall         # takes everything away but your secrets, also from the
   the secrets,
   the rules and a folder for app passwords in it.
   A backup that runs as yourself copies all of it but the master keys.
+- `~/.config/secret/master-keys/.kopiaignore` holds `*`,
+  so Kopia leaves the whole folder with the master keys out of a backup of the home folder.
+  Any other backup program needs an exclusion of its own.
 - The secrets are in the format of [age](https://age-encryption.org/v1).
   With the line from `secret key` in a file called `key`,
   `age --decrypt --identity key NAME.with-a-copy.age` opens one without this program.

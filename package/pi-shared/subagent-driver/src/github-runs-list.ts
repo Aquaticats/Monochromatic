@@ -1,6 +1,6 @@
 /**
- The shared list of this repository's GitHub runs: where it lives under the user's state folder, the text of its lines and
- header, and the one ask of GitHub both commands read it through.
+ The shared list of this repository's GitHub runs: where it lives under the user's state folder and the text of its lines and
+ header.
 
  The list is replaced whole by a rename, so a reader never sees half of it. Every session and agent reads this list instead
  of asking GitHub themselves, because the account's 5,000 calls an hour are shared by everything on the machine.
@@ -15,14 +15,17 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import {
+  delimiter,
   dirname,
   join,
 } from 'node:path';
 import { pid, } from 'node:process';
+import { AGENT_WORK_SLICE, } from './agent-work-slice.ts';
+import { checkoutFolderOf, } from './checkout-of-a-command.ts';
 import { stateHomeOf, } from './checked-runs.ts';
 import { errorCodeOf, } from './error-code-of.ts';
-import { isRecord, } from './read-pi-fields.ts';
-import { runCommandWithChildProcess, } from './run-command.ts';
+import type { GithubRun, } from './github-run-answer.ts';
+import { siblingCommandEntry, } from './sibling-command-entry.ts';
 
 /**
  The repository whose runs the list holds when the caller names another none.
@@ -40,9 +43,126 @@ export const DEFAULT_SECONDS_BETWEEN_ASKS: number = 30;
 export const STALE_ASKS_IN_A_ROW: number = 3;
 
 /**
+ The unit name the writer of the shared list runs under, which is also the unit a stale wait starts.
+ */
+export const GITHUB_RUNS_WRITER_UNIT_NAME: string = 'keep-the-list-of-github-runs';
+
+/**
  The folder below the user's state folder that holds the shared list.
  */
 const LIST_FOLDER_NAME = 'pi-github-runs';
+
+/**
+ The folder of the distribution's programs, which holds `node` and `gh` when the checkout's own folder does not.
+ */
+const SYSTEM_BIN_FOLDER = '/usr/bin';
+
+/**
+ The folder below the checkout where `chromapm` keeps the tools it installed, such as a `node` of its own.
+ */
+const CHROMAPM_BIN_FOLDER = join(
+  '.cache',
+  'chromapm-bin',
+);
+
+/**
+ The command that starts the shared list's writer as a systemd user unit.
+ */
+export type GithubRunsWriterStartCommand = {
+  /**
+   The program to run, which is `systemd-run`.
+   */
+  readonly command: 'systemd-run';
+
+  /**
+   The words after the program's own name.
+   */
+  readonly words: readonly string[];
+
+  /**
+   The whole command on one line, for a reader to type or a refusal to show.
+   */
+  readonly text: string;
+};
+
+/**
+ Builds the command that starts the shared list's writer unit.
+
+ Its words are built once here, so the command a stale list prints and the command the wait runs cannot drift apart, and the
+ writer's entry is found beside this list module rather than from a typed-in home folder. The unit is handed the caller's home and
+ a search path holding the checkout's own tool folder beside `/usr/bin`, because a unit inherits no search path and still needs
+ `node` and `gh`.
+
+ @param file - the shared list's file, handed to the writer so it renews this list and not another
+
+ @param home - the caller's home folder, handed to the unit as its `HOME`
+
+ @returns the program, its words and the line a reader can type
+
+ @example
+ ```ts
+ const command = await githubRunsWriterStartCommandOf({ file: '/state/pi-github-runs/runs.txt', home: '/home/a', });
+ ```
+ */
+export async function githubRunsWriterStartCommandOf({
+  file,
+  home,
+}: {
+  readonly file: string;
+  readonly home: string;
+},): Promise<GithubRunsWriterStartCommand> {
+  /**
+   The writer's own entry beside this module.
+   */
+  const writerEntry = await siblingCommandEntry({
+    folder: import.meta.dirname,
+    command: 'keep-the-list-of-github-runs',
+  },);
+  /**
+   The checkout the writer belongs to.
+   */
+  const checkoutFolder = await checkoutFolderOf({
+    from: import.meta.dirname,
+  },);
+  /**
+   The search path the unit gets: the checkout's installed tools first, then the distribution's own programs.
+   */
+  const path = [
+    join(
+      checkoutFolder,
+      CHROMAPM_BIN_FOLDER,
+    ),
+    SYSTEM_BIN_FOLDER,
+  ].join(delimiter,);
+  /**
+   The words after `systemd-run`.
+   */
+  const words = [
+    '--user',
+    `--unit=${GITHUB_RUNS_WRITER_UNIT_NAME}`,
+    `--slice=${AGENT_WORK_SLICE}`,
+    '--collect',
+    '--expand-environment=no',
+    '--property=MemoryMax=600M',
+    '--property=CPUQuota=50%',
+    '--property=TasksMax=80',
+    '--property=IOWeight=1',
+    `--setenv=HOME=${home}`,
+    `--setenv=PATH=${path}`,
+    `--working-directory=${checkoutFolder}`,
+    'node',
+    writerEntry,
+    `--file=${file}`,
+  ];
+  return {
+    command: 'systemd-run',
+    words,
+    text: [
+      'systemd-run',
+      ...words,
+    ].join(' ',),
+  };
+}
 
 /**
  The file's name inside that folder.
@@ -70,6 +190,11 @@ export const MAX_KEPT_GITHUB_RUNS: number = 1_000;
 export const MAX_FOLLOWED_GITHUB_RUNS: number = 10;
 
 /**
+ The first line every list starts with, after its timestamp.
+ */
+export const GITHUB_RUNS_LIST_HEADER_SUFFIX: string = '; id status conclusion | workflow | branch | commit | event | created | updated';
+
+/**
  How many characters of a run's commit the list keeps.
  */
 const COMMIT_PREFIX_CHARACTERS: number = 11;
@@ -78,71 +203,6 @@ const COMMIT_PREFIX_CHARACTERS: number = 11;
  How many words of a run's line hold its number, status and conclusion.
  */
 const RUN_STATE_WORD_COUNT: number = 3;
-
-/**
- How long one ask of GitHub may take, in milliseconds.
- */
-const ASK_TIMEOUT_MILLISECONDS: number = 60_000;
-
-/**
- How many characters of a failed ask's explanation a log line keeps.
- */
-const ASK_ERROR_CHARACTERS: number = 300;
-
-/**
- The first line every list starts with, after its timestamp.
- */
-export const GITHUB_RUNS_LIST_HEADER_SUFFIX: string = '; id status conclusion | workflow | branch | commit | event | created | updated';
-
-/**
- One GitHub workflow run, as GitHub's API answers it.
- */
-export type GithubRun = {
-  /**
-   The run's number.
-   */
-  readonly id: number;
-
-  /**
-   Whether the run is queued, in progress or over.
-   */
-  readonly status: string;
-
-  /**
-   How a completed run ended, absent while it still runs.
-   */
-  readonly conclusion?: string;
-
-  /**
-   The workflow's name.
-   */
-  readonly name: string;
-
-  /**
-   The branch the run is for.
-   */
-  readonly head_branch: string;
-
-  /**
-   The commit the run is for.
-   */
-  readonly head_sha: string;
-
-  /**
-   What started the run, such as a push or a workflow dispatch.
-   */
-  readonly event: string;
-
-  /**
-   When the run was created.
-   */
-  readonly created_at: string;
-
-  /**
-   When the run was last updated.
-   */
-  readonly updated_at: string;
-};
 
 /**
  What one list holds: when it was last renewed, and one line per run by its number.
@@ -290,111 +350,6 @@ export function githubRunLineOf({ run, }: { readonly run: GithubRun },): string 
     run.created_at,
     run.updated_at,
   ].join(' | ',);
-}
-
-/**
- Reads one field of a GitHub answer as text.
-
- @param record - the JSON object the field stands in
-
- @param field - the field's name
-
- @returns the field's text
-
- @throws Error when the field is missing or is no text
-
- @example
- ```ts
- const id = textFieldOf({ id: '100' }, 'id');
- ```
- */
-function textFieldOf({
-  record,
-  field,
-}: {
-  readonly record: Readonly<Record<string, unknown>>;
-  readonly field: string;
-},): string {
-  /**
-   The field as the answer carries it.
-   */
-  const value = record[field];
-  if ((typeof value) !== 'string') {
-    throw new Error(`gh api answered a run without text in ${field}`,);
-  }
-  return value;
-}
-
-/**
- Reads a run GitHub answered, refusing an answer that lacks its fields.
-
- @param value - one run as GitHub's JSON carries it
-
- @returns the run
-
- @throws Error when the value is no run with the fields the list needs
-
- @example
- ```ts
- const run = githubRunFromAnswer({ id: 100, status: 'in_progress' });
- ```
- */
-export function githubRunFromAnswer(value: unknown,): GithubRun {
-  if (!isRecord(value,)) {
-    throw new Error('gh api answered a run that is no object',);
-  }
-  /**
-   The value's readable fields.
-   */
-  const record = value;
-  /**
-   The run's number.
-   */
-  const { id, } = record;
-  if ((typeof id) !== 'number') {
-    throw new Error('gh api answered a run without a numeric id',);
-  }
-  /**
-   The run's conclusion, which is a text when it is there and absent otherwise.
-   */
-  const { conclusion, } = record;
-  if ((conclusion !== null)
-    && (conclusion !== undefined)
-    && ((typeof conclusion) !== 'string')) {
-    throw new Error(`gh api answered run ${String(id,)} with a conclusion that is no text`,);
-  }
-  return {
-    id,
-    status: textFieldOf({
-      record,
-      field: 'status',
-    },),
-    ...(((typeof conclusion) === 'string') ? { conclusion, } : {}),
-    name: textFieldOf({
-      record,
-      field: 'name',
-    },),
-    head_branch: textFieldOf({
-      record,
-      field: 'head_branch',
-    },),
-    head_sha: textFieldOf({
-      record,
-      field: 'head_sha',
-    },),
-    event: textFieldOf({
-      record,
-      field: 'event',
-    },),
-    created_at: textFieldOf({
-      record,
-      field: 'created_at',
-    },),
-    updated_at: textFieldOf({
-      record,
-      field: 'updated_at',
-    },),
-  };
 }
 
 /**
@@ -570,60 +525,4 @@ export async function readGithubRunsListOrNothing({ file, }: { readonly file: st
     }
     throw error;
   }
-}
-
-/**
- Asks GitHub one API path through `gh`, which is found on `PATH`.
-
- @param path - the API path below the repository, such as `actions/runs?per_page=100`
-
- @returns the JSON answer
-
- @throws Error when `gh` fails or answers without JSON
-
- @example
- ```ts
- const runs = await askGithubFor({ path: 'repos/Aquaticats/Monochromatic/actions/runs?per_page=100', });
- ```
- */
-export async function askGithubFor({ path, }: { readonly path: string },): Promise<unknown> {
-  /**
-   What `gh api` answered.
-   */
-  const answer = await runCommandWithChildProcess({
-    command: 'gh',
-    words: [
-      'api',
-      path,
-    ],
-    timeoutMilliseconds: ASK_TIMEOUT_MILLISECONDS,
-  },);
-  if (answer.status !== 0) {
-    /**
-     What the failed call printed on standard error.
-     */
-    const stderrText = answer.stderr
-      .trim();
-    /**
-     Why the failed call never ran to an exit, when it never did.
-     */
-    const problemText = answer.problem ?? '';
-    /**
-     What the failed call said, which is its standard error when it wrote one.
-     */
-    const said = (stderrText !== '')
-      ? stderrText
-      : ((problemText !== '')
-        ? problemText
-        : `gh exited with status ${String(answer.status,)}`);
-    /**
-     The opening of the failure's explanation that the error carries.
-     */
-    const reason = said.slice(
-      0,
-      ASK_ERROR_CHARACTERS,
-    );
-    throw new Error(`gh api ${path} failed: ${reason}`,);
-  }
-  return JSON.parse(answer.stdout,);
 }

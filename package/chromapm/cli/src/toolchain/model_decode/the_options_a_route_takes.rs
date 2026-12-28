@@ -87,6 +87,7 @@ pub(super) fn decode_options(
         &[
             "rustComponents",
             "rustTargets",
+            "rustupDefault",
             "cargoFeatures",
             "cargoNoDefaultFeatures",
             "asset",
@@ -107,6 +108,32 @@ pub(super) fn decode_options(
     }
     if let Some(list) = map.get("rustTargets") {
         options.rust_targets = Some(as_text_list(list, &format!("{path}.rustTargets"))?);
+    }
+    // What: read the `rustupDefault` switch when the row writes it,
+    //  refusing it anywhere but the machine-global scope.
+    // Why: a checkout must not change a setting of the whole account,
+    //  and a global row asks for its toolchain to be rustup's default with this switch.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if ('rustupDefault' in map) {
+    //   const path = `${path}.rustupDefault`;
+    //   const wanted = asBool(map.rustupDefault, path);
+    //   if (scope !== 'global') throw new Error(theDefaultOptionRefusal(path));
+    //   options.rustupDefault = wanted;
+    // }
+    // ```
+    if let Some(flag) = map.get("rustupDefault") {
+        let rustup_default_path: String = format!("{path}.rustupDefault");
+        let wanted: bool = as_bool(flag, &rustup_default_path)?;
+        if scope != ScopeKind::Global {
+            return Err(
+                super::super::install_rust_android::the_default_option_refusal(
+                    &rustup_default_path,
+                ),
+            );
+        }
+        options.rustup_default = wanted;
     }
     if let Some(list) = map.get("cargoFeatures") {
         options.cargo_features = Some(as_text_list(list, &format!("{path}.cargoFeatures"))?);

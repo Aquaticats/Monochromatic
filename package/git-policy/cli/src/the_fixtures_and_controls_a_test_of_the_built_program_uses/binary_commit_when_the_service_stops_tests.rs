@@ -29,7 +29,6 @@ use super::commit::{
 use super::support::{
     bounded_for,
     give_service_environment,
-    hermetic,
     wrapper_first_path,
 };
 use crate::support_fixture_directories::fixture;
@@ -324,15 +323,11 @@ fn wrapped_against_stand_in(
     arguments: &[&str],
     seconds: &str,
 ) -> Command {
-    let mut command: Command = Command::new("/usr/bin/timeout");
-    command
-        .arg("--signal=KILL")
-        .arg(seconds)
-        .arg(fixture.root.join("bin/git"));
-    hermetic(
-        &mut command,
+    let mut command: Command = bounded_for(
         fixture,
+        fixture.root.join("bin/git").as_path(),
         wrapper_first_path(fixture).as_os_str(),
+        seconds,
     );
     command.env("XDG_RUNTIME_DIR", stand_in.runtime.as_path());
     command.env(

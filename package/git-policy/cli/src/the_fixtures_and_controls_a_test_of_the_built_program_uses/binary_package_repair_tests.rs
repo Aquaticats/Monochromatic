@@ -2330,13 +2330,13 @@ fn cargo_repository(
     .expect("app source");
     let layout: String = if external {
         format!(
-            "[build]\nbuild-dir = \"{}/{{workspace-path-hash}}\"\n",
+            "{}/{{workspace-path-hash}}",
             fixture.root.join("cargo-build").display()
         )
     } else {
-        String::new()
+        String::from("{workspace-root}/target")
     };
-    std::fs::write(repo.join(".cargo/config.toml"), layout).expect("cargo config");
+    crate::support::write_cargo_config(repo.as_path(), layout.as_str());
     std::fs::write(repo.join(".gitignore"), b"target/\n.claude/\n").expect("gitignore");
     run_tool(fixture, "cargo", repo.as_path(), &["build", "--offline"]);
     git(
@@ -2886,10 +2886,18 @@ fn shared_target_repository(fixture: &Fixture) -> (PathBuf, PathBuf, PathBuf) {
     std::fs::write(repo.join(".gitignore"), b"/target\n").expect("gitignore");
     std::fs::write(repo.join("Cargo.toml"), shared_target_manifest()).expect("the manifest");
     std::fs::write(repo.join("src/main.rs"), b"fn main() {}\n").expect("the crate");
+    crate::support::write_cargo_config(repo.as_path(), "{workspace-root}/target");
     git(
         fixture,
         repo.as_path(),
-        &["add", "--", ".gitignore", "Cargo.toml", "src/main.rs"],
+        &[
+            "add",
+            "--",
+            ".gitignore",
+            ".cargo/config.toml",
+            "Cargo.toml",
+            "src/main.rs",
+        ],
     );
     git(
         fixture,
@@ -3007,11 +3015,10 @@ fn an_external_build_directory_never_cleans_through_a_linked_target() {
     // Build the shared target before enabling external intermediates: the source's external build directory is absent
     //  while its copied target link still holds a real artifact.
     let layout: String = format!(
-        "[build]\nbuild-dir = \"{}/{{workspace-path-hash}}\"\n",
+        "{}/{{workspace-path-hash}}",
         fixture.root.join("cargo-build").display()
     );
-    std::fs::create_dir_all(repo.join(".cargo")).expect("Cargo config directory");
-    std::fs::write(repo.join(".cargo/config.toml"), layout).expect("external build-dir config");
+    crate::support::write_cargo_config(repo.as_path(), layout.as_str());
     git(
         &fixture,
         repo.as_path(),

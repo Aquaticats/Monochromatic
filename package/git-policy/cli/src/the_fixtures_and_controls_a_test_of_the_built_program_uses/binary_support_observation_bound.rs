@@ -162,9 +162,20 @@ pub fn wait_under_bound(
         .expect("a command this wait holds is readable until it is reaped")
         .started;
     let remaining: std::time::Duration = remaining_of(started, line.kept);
-    let (standard_output, output_end) =
-        draining(child.stdout.take().expect("piped standard output"));
-    let (standard_error, error_end) = draining(child.stderr.take().expect("piped standard error"));
+    let (standard_output, output_end) = match child.stdout.take() {
+        Some(pipe) => {
+            let (bytes, ended) = draining(pipe);
+            (bytes, Some(ended))
+        }
+        None => (std::sync::Arc::new(std::sync::Mutex::new(Vec::new())), None),
+    };
+    let (standard_error, error_end) = match child.stderr.take() {
+        Some(pipe) => {
+            let (bytes, ended) = draining(pipe);
+            (bytes, Some(ended))
+        }
+        None => (std::sync::Arc::new(std::sync::Mutex::new(Vec::new())), None),
+    };
     if let Some(mut standard_input) = child.stdin.take() {
         let owned: Vec<u8> = input.to_vec();
         // A child that exits without reading its input closes the pipe; that is not a control's failure.
@@ -239,12 +250,18 @@ pub fn wait_under_bound(
     let _joined = waiter.join();
     // What the pipes gave, under one grace for both, and never a wait past it.
     let grace_ends: std::time::Instant = std::time::Instant::now() + PIPE_GRACE;
-    let output_ended: bool = output_end
-        .recv_timeout(grace_ends.saturating_duration_since(std::time::Instant::now()))
-        .is_ok();
-    let error_ended: bool = error_end
-        .recv_timeout(grace_ends.saturating_duration_since(std::time::Instant::now()))
-        .is_ok();
+    let output_ended: bool = match output_end {
+        Some(ended) => ended
+            .recv_timeout(grace_ends.saturating_duration_since(std::time::Instant::now()))
+            .is_ok(),
+        None => true,
+    };
+    let error_ended: bool = match error_end {
+        Some(ended) => ended
+            .recv_timeout(grace_ends.saturating_duration_since(std::time::Instant::now()))
+            .is_ok(),
+        None => true,
+    };
     let mut held_open: Vec<&'static str> = Vec::new();
     if !output_ended {
         held_open.push("standard output");
@@ -505,6 +522,23 @@ fn in_front_of_a_bounded_program(command: &Command) -> Option<u64> {
 /// const line = { kept: seconds ?? sharedBackstop, stated: seconds };
 /// ```
 pub fn line_bound_of(command: &Command) -> LineBound {
+    // What: the bound a command of this harness carries in its environment, in whole seconds.
+    // Why:  no outside program states the bound in the command's line, so the line itself states none
+    //       and the harness's wait is the one that ends the command at the bound.
+    let carried: Option<std::time::Duration> = command.get_envs().find_map(|(name, value)| {
+        if name != crate::support_program_names_and_time_bound::COMMAND_BOUND_VARIABLE {
+            return None;
+        }
+        let text = value?.to_str()?;
+        let seconds = text.parse::<u64>().ok()?;
+        return (seconds > 0).then(|| return std::time::Duration::from_secs(seconds));
+    });
+    if let Some(bound) = carried {
+        return LineBound {
+            kept: bound,
+            stated: None,
+        };
+    }
     // `.map` converts the seconds the line names, and `undefined` in TS is the `None` of a line that names none.
     let stated: Option<std::time::Duration> =
         in_front_of_a_bounded_program(command).map(std::time::Duration::from_secs);

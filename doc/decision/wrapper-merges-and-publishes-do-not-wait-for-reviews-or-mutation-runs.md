@@ -166,6 +166,11 @@ the owner answered on 2026-11-23:
 But only alphas.
 Of everything."
 
+Note of 2026-12-28:
+the owner narrowed this to alphas for critical bug fix/perf work
+(`AGENTS.md` rule `WNR`);
+what follows is how it stood until then.
+
 So an agent may bump a version and dispatch its release unasked when the release is an alpha,
 for every package and tool the repository releases,
 not only the Git wrapper.

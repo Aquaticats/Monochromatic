@@ -55,8 +55,6 @@ use crate::support_program_names_and_time_bound::{
     REAL_GIT,
     TIME_BOUND_SECONDS,
 };
-/// The crate's command wait that keeps a ceiling.
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::{
     OsStr,
     OsString,
@@ -99,23 +97,6 @@ const SELF_EXCLUSION_CPU_BUDGET: Duration = Duration::from_secs(30);
 /// const LOOPING_BOUND_SECONDS = '1';
 /// ```
 const LOOPING_BOUND_SECONDS: &str = "1";
-
-/// How many times the command's own bound this control's wait takes,
-/// so the inner `timeout` answers first.
-/// Why thirty:
-///  the rule the package states for a control's own window is that it is a multiple of the bound the code owes
-///  (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
-/// "Every wait has a deadline",
-///  which sizes one such window at thirty times its command's own bound),
-///  so a host that wakes this control's thread late spends this window and never the command's promise.
-///  A wait of exactly the command's own second raced it and lost on the rented machine:
-/// it answered its own `TimedOut` instead of the status the control reads.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const LOOPING_CEILING_MULTIPLE = 30;
-/// ```
-const LOOPING_CEILING_MULTIPLE: u32 = 30;
 
 /// What:
 ///  The limits this control states for each start it observes:
@@ -295,31 +276,27 @@ fn time_bound_detects_a_forwarding_loop() {
     // ```ts
     // const bound = Number(LOOPING_BOUND_SECONDS) * LOOPING_CEILING_MULTIPLE * 1000;
     // ```
-    let bound: Duration = Duration::from_secs(
-        LOOPING_BOUND_SECONDS
-            .parse()
-            .expect("the loop's bound is a count of seconds"),
-    ) * LOOPING_CEILING_MULTIPLE;
-    // What: `output_of_within_bound` waits for the bounded command and ends it at `bound`.
-    // Why:  `.status()` waits with no end, and the loop this control plants is exactly the command
-    //  that would otherwise hold the run.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const ended = outputOfWithinBound(command, bound);
-    // ```
-    let ended: std::process::Output =
-        output_of_within_bound(&mut command, bound).expect("the bounded loop answers");
-    // What: the status the bounded command ended with.
-    // Why:  the control's claim is about the signal that came back, not about the bytes.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const status = ended.status;
-    // ```
-    let status: std::process::ExitStatus = ended.status;
+    // What: the harness's own wait keeps the bound this command carries, ending the whole group with `SIGKILL` at it.
+    // Why:  no outside `timeout` stands in front, because uutils coreutils' `timeout` exits 124 where GNU's dies by `SIGKILL`.
+    let line: crate::support_observation_bound_what_the_wait_answers_with::LineBound =
+        crate::support_observation_bound::line_bound_of(&command);
+    command
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped());
+    command.env_remove(crate::support_program_names_and_time_bound::COMMAND_BOUND_VARIABLE);
+    let child: std::process::Child =
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
+            .expect("the loop starts");
+    let group: libc::pid_t = libc::pid_t::try_from(child.id()).expect("a process ID fits");
+    let answer = crate::support_observation_bound::wait_under_bound(child, Some(group), line, b"");
     assert_eq!(
-        status.signal(),
+        answer.ending,
+        crate::support_observation_bound_what_the_wait_answers_with::Ending::AtTheBound,
+        "a forwarding loop must be killed at the bound"
+    );
+    assert_eq!(
+        answer.status.signal(),
         Some(TIMED_OUT_SIGNAL),
         "a forwarding loop must be killed at the bound"
     );

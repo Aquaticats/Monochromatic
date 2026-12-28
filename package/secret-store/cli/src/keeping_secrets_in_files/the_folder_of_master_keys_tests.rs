@@ -57,6 +57,7 @@ fn endings_say_the_kind() {
     }
     std::fs::write(path.join(".this-computer.sealed.new"), "").expect("can be written");
     std::fs::write(path.join("notes.txt"), "").expect("can be written");
+    std::fs::write(path.join(".kopiaignore"), "*\n").expect("can be written");
     assert_eq!(
         folder.what_is_there().expect("can be read"),
         [
@@ -66,4 +67,20 @@ fn endings_say_the_kind() {
         ]
     );
     assert_ne!(folder.name_for_a_lost_one(&here).expect("is free"), lost);
+}
+
+/// The ignore file for backups is not taken for a master key,
+/// so `secret doctor` does not call it foreign.
+#[test]
+fn the_ignore_file_for_backups_is_no_master_key() {
+    let path = fixture("master-keys-ignore");
+    let folder = FolderOfMasterKeys::at(path.clone());
+    std::fs::write(path.join(".kopiaignore"), "*\n").expect("can be written");
+    assert!(folder.what_is_there().expect("can be read").is_empty());
+    assert!(
+        folder
+            .of_kind(Kind::OnlyHere)
+            .expect("can be read")
+            .is_empty()
+    );
 }

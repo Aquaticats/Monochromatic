@@ -142,6 +142,8 @@ pub fn uninstall() -> Result<i32, String> {
         "Your secrets, the rules and the master keys are still in {}.",
         folder_of(&person).display()
     ));
+    // The ignore file beside the master keys stays with them and is not taken for a foreign file.
+    say("The ignore file for backups beside the master keys stays there too.");
     return Ok(0);
 }
 

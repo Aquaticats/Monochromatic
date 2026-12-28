@@ -61,13 +61,16 @@ use std::path::{
 };
 
 /// What:
-/// Putting files in place and opening the folder of a person.
+/// Putting files in place,
+/// opening the folder of a person,
+/// and writing the ignore file for backups.
 /// Why:
-/// The keys are written for the service.
+/// The keys are written for the service,
+/// and an older installation gets the ignore file at the next start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { openTheFolderOf, put } from './files_of_a_person.ts';
+/// import { openTheFolderOf, put, writeIgnoreFileForBackups } from './files_of_a_person.ts';
 /// import { tell } from './telling_other_programs.ts';
 /// ```
 use crate::installing::{
@@ -76,6 +79,7 @@ use crate::installing::{
         FOR_EVERYONE,
         open_the_folder_of,
         put,
+        write_ignore_file_for_backups,
     },
     telling_other_programs::tell,
 };
@@ -262,21 +266,43 @@ pub fn hand_over_master_keys(
     target: &Path,
 ) -> Result<i32, String> {
     let folder: TheFolder = open_the_folder_of(&Person::with_number(person)?)?;
-    if let Err(problem) = lock_to_the_chip_again(&folder) {
+    return hand_over_master_keys_in(&folder, target);
+}
+
+/// What:
+/// Opens every master key in an open folder for the service,
+/// and writes the ignore file for backups beside them.
+/// Why:
+/// A computer installed earlier gets the ignore file at the next start of the service,
+/// and the folder is opened only once in the caller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function handOverMasterKeysIn(folder: TheFolder, target: string): void
+/// ```
+fn hand_over_master_keys_in(
+    folder: &TheFolder,
+    target: &Path,
+) -> Result<i32, String> {
+    if let Err(problem) = lock_to_the_chip_again(folder) {
+        remark(&format!("secret: {problem}"));
+    }
+    // Kopia runs as the person and may not read the keys, so it needs the ignore file beside them.
+    if let Err(problem) = write_ignore_file_for_backups(folder) {
         remark(&format!("secret: {problem}"));
     }
     let owner: u32 = match fs::metadata(target) {
         Ok(details) => details.uid(),
         Err(problem) => return Err(format!("{} cannot be used: {problem}", target.display())),
     };
-    let found = in_words(secrets_in(&folder).what_is_there())?;
+    let found = in_words(secrets_in(folder).what_is_there())?;
     let used: Vec<MasterKeyName> = found.locked_with.into_values().collect();
-    for (name, kind) in keys_in(&folder).what_is_there()? {
+    for (name, kind) in keys_in(folder).what_is_there()? {
         // A lost one is tried only as long as a secret still waits for it.
         if kind == Kind::Lost && !used.contains(&name) {
             continue;
         }
-        let key: TheKey = match open_one(&folder, &name) {
+        let key: TheKey = match open_one(folder, &name) {
             Ok(key) => key,
             Err(problem) => {
                 if kind != Kind::Lost {
@@ -321,3 +347,17 @@ pub(super) fn in_words<T>(
         Err(problem) => Err(problem.to_string()),
     };
 }
+
+/// What:
+/// The tests of this file,
+/// which are built only for testing.
+/// Why:
+/// They are kept in a file of their own beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // master_keys_for_the_service_and_bios_update.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "master_keys_for_the_service_and_bios_update_tests.rs"]
+mod tests;

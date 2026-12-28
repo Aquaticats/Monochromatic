@@ -183,6 +183,25 @@ fn held_record_of(
     return records[0].clone();
 }
 
+/// How long the service stands between the move of the branch and the write of the index,
+/// in milliseconds:
+/// longer than one look of `wait_for`,
+/// so a control that looks only at the branch meets the index as it was.
+const BETWEEN_BRANCH_AND_INDEX: &str = "300";
+
+/// Wait until the worktree at `repo` has no held commit left.
+/// A landing moves the branch,
+/// then writes the index,
+/// and lets its record go last,
+/// so the branch alone does not say that a landing is over.
+fn wait_until_nothing_is_held(repo: &Path) {
+    wait_for("every held commit to land and its record to go", || {
+        let (records, _damaged) =
+            git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(repo.join(".git").as_path());
+        return records.is_empty();
+    });
+}
+
 /// What:
 ///  A held commit whose file is taken back to its old bytes still lands its version,
 ///  whether the person typed its absolute path or climbed to it with `..` from a sub-folder.
@@ -194,7 +213,11 @@ fn take_back_lands(
     typed_from_a_sub_folder: bool,
     absolute_path: bool,
 ) {
-    let mut scene: Scene = scene_stalled(name, None, "");
+    let mut scene: Scene = scene_stalled(
+        name,
+        Some("held-after-the-branch-move"),
+        BETWEEN_BRANCH_AND_INDEX,
+    );
     std::fs::write(scene.repo.join("g.txt"), "base g\n").expect("g");
     if typed_from_a_sub_folder {
         std::fs::write(
@@ -275,6 +298,7 @@ fn take_back_lands(
     wait_for("the take-back commit to land", || {
         return git_text(&scene.fixture, &scene.repo, &["log", "-1", "--format=%s"]) == "second\n";
     });
+    wait_until_nothing_is_held(scene.repo.as_path());
     assert_eq!(
         git_text(&scene.fixture, &scene.repo, &["log", "-2", "--format=%s"]),
         "second\nfirst\n"
@@ -344,6 +368,7 @@ fn a_held_commit_keeps_what_the_person_staged_while_the_lock_stood() {
         return git_text(&scene.fixture, &scene.repo, &["log", "--format=%s", "-1"])
             == "held behind the lock\n";
     });
+    wait_until_nothing_is_held(scene.repo.as_path());
     assert_eq!(
         git_text(
             &scene.fixture,

@@ -526,6 +526,10 @@ mod manager_installs_tests;
 #[cfg(test)]
 mod install_rust_android_tests;
 
+/// The controls of the machine-global option that makes a Rust row's toolchain rustup's default.
+#[cfg(test)]
+mod the_accounts_default_toolchain_tests;
+
 /// The unit tests of the completion marker the `android-sdk` route writes last,
 /// and of what an install ended before that marker leaves behind.
 #[cfg(test)]

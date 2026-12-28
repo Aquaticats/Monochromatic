@@ -29,9 +29,11 @@ use ignore::{
 /// Imports the rule:
 /// one function for any manifest name,
 /// one for a name alone,
+/// one workspace catalog reader,
 /// and the finding type.
 use monochromatic_catalog_specifier::{
     Finding,
+    WorkspaceCatalog,
     check_manifest,
     check_manifest_path,
 };
@@ -200,6 +202,7 @@ pub(crate) fn relative_path_text(
 fn check_walk_result(
     root: &Path,
     result: Result<DirEntry, WalkError>,
+    workspace: Option<&WorkspaceCatalog>,
 ) -> ScanReport {
     let mut report: ScanReport = ScanReport {
         manifests_checked: 0,
@@ -240,7 +243,9 @@ fn check_walk_result(
     match std::fs::read(entry.path()) {
         Ok(bytes) => {
             report.manifests_checked += 1;
-            report.findings.extend(check_manifest(&relative, &bytes));
+            report
+                .findings
+                .extend(check_manifest(&relative, &bytes, workspace));
         }
         Err(error) => {
             report
@@ -266,6 +271,9 @@ struct ManifestCollector<'scan> {
     root: &'scan Path,
     /// The report every visitor adds to.
     shared: &'scan Mutex<ScanReport>,
+    /// The workspace's catalog and package patterns,
+    /// when its file could be read.
+    workspace: Option<&'scan WorkspaceCatalog>,
 }
 
 /// Lets the walker ask the collector for a visitor per walker thread.
@@ -275,6 +283,7 @@ impl<'scan> ParallelVisitorBuilder<'scan> for ManifestCollector<'scan> {
         return Box::new(ManifestVisitor {
             root: self.root,
             shared: self.shared,
+            workspace: self.workspace,
         });
     }
 }
@@ -285,6 +294,9 @@ struct ManifestVisitor<'scan> {
     root: &'scan Path,
     /// The report every visitor adds to.
     shared: &'scan Mutex<ScanReport>,
+    /// The workspace's catalog and package patterns,
+    /// when its file could be read.
+    workspace: Option<&'scan WorkspaceCatalog>,
 }
 
 /// Lets the walker hand each entry its thread walks to this visitor.
@@ -294,7 +306,7 @@ impl ParallelVisitor for ManifestVisitor<'_> {
         &mut self,
         result: Result<DirEntry, WalkError>,
     ) -> WalkState {
-        let partial: ScanReport = check_walk_result(self.root, result);
+        let partial: ScanReport = check_walk_result(self.root, result, self.workspace);
         // A poisoned lock means another thread panicked while holding it; the report is still the best
         // available, so the guard is taken from the error.
         let mut guard = match self.shared.lock() {
@@ -336,6 +348,29 @@ pub fn scan_workspace(root: &Path) -> ScanReport {
         findings: Vec::new(),
         notes: Vec::new(),
     });
+    // What: reads the workspace file once for the whole walk and parses its catalogs and packages patterns.
+    // Why:  every manifest is judged against the same workspace file, and a file that cannot be read is a note
+    //       because the shadow warns and never blocks pnpm.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let workspace; try { workspace = WorkspaceCatalog.fromYaml(readFileSync(join(root, 'pnpm-workspace.yaml'))); } catch (error) { notes.push(`could not read pnpm-workspace.yaml: ${error}`); }
+    // ```
+    let mut workspace_notes: Vec<String> = Vec::new();
+    let workspace: Option<WorkspaceCatalog> = match std::fs::read(root.join(WORKSPACE_MARKER)) {
+        Ok(bytes) => match WorkspaceCatalog::from_yaml(bytes.as_slice()) {
+            Ok(parsed) => Some(parsed),
+            Err(reason) => {
+                workspace_notes.push(format!("could not read pnpm-workspace.yaml: {reason}"));
+                None
+            }
+        },
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => {
+            workspace_notes.push(format!("could not read pnpm-workspace.yaml: {error}"));
+            None
+        }
+    };
 
     // The builder starts at `root`. `hidden(false)` also visits dot-directories (a tracked `.config/package.json`
     // is still a manifest). The built-in ignore readers are turned off because they open an ignore file with a
@@ -372,6 +407,7 @@ pub fn scan_workspace(root: &Path) -> ScanReport {
     let mut collector: ManifestCollector<'_> = ManifestCollector {
         root,
         shared: &shared,
+        workspace: workspace.as_ref(),
     };
     builder.build_parallel().visit(&mut collector);
 
@@ -380,6 +416,7 @@ pub fn scan_workspace(root: &Path) -> ScanReport {
         Err(poisoned) => poisoned.into_inner(),
     };
     report.notes.extend(workspace_ignore.notes());
+    report.notes.extend(workspace_notes);
     // Threads finish in any order, so the report is sorted to be the same on every run. The sort is stable, so the
     // findings of one file keep the rule's own order.
     report.findings.sort_by(compare_by_path);

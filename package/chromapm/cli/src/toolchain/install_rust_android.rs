@@ -47,9 +47,20 @@ use super::model::LockedTool;
 /// Imports what this module uses from `super::runner`.
 use super::runner::RunRequest;
 
+/// The account's default toolchain as the `rustupDefault` option reads and changes it.
+mod the_accounts_default_toolchain;
 /// The declared parts a toolchain lacks,
 /// and the adds that put them there.
 mod the_parts_a_rust_toolchain_lacks;
+/// Re-exports the account-default option's refusal,
+/// scope check,
+/// reconciliation and drift reading.
+pub(crate) use self::the_accounts_default_toolchain::{
+    check_the_default_scope,
+    reconcile_rustup_default,
+    the_default_option_refusal,
+    the_default_toolchain_drift,
+};
 /// Re-exports the two questions `install` and `list` ask of those parts.
 pub use self::the_parts_a_rust_toolchain_lacks::{
     missing_rust_parts,

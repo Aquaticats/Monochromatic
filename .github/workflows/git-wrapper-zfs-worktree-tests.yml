@@ -256,6 +256,8 @@ jobs:
         with:
           pattern: suite-share-*
           path: ${{ runner.temp }}/suite-logs
+          # Each artifact already holds its suite-share-N folder; merging keeps one folder, not two nested copies.
+          merge-multiple: true
 
       - name: Fail when a share or a test is missing or red
         env:

@@ -364,6 +364,16 @@ pub(crate) fn settle_a_failed_step(
                 ),
             }))
         }
+        // The branch already holds the merge another command made of the same commits, so nothing failed.
+        Ok(MergeRecoveryAction::AlreadyLanded) => {
+            StepEnding::Stop(Bail::Done(IsolatedMerge::Finished {
+                code: 0,
+                stdout: String::new(),
+                stderr: format!(
+                    "monochromatic-git-policy-cli: git merge {reference}: the merge is in the branch.\n"
+                ),
+            }))
+        }
         // The record stayed, and the settle's putting back was stopped by the same lock that stopped Git's update, so the
         //  merge is saved on a side ref rather than refused. Which of the two instants it was decides what the line may say
         //  about the checkout: a lock taken after the clear left the branch's content where the person's bytes were.

@@ -1,4 +1,4 @@
-# systemd-journald 262.2-1 stores no system journal entry after a boot that prints "corrupted or uncleanly shut down, renaming and replacing" until the journal is rotated
+# systemd-journald 262.2 and 263 stores no system journal entry before /var/log mounts until rotated
 
 Unapproved and non-final:
 observed with root by the coordinating session on 2026-12-15;
@@ -6,9 +6,11 @@ the source trace,
 tracker searches and this write-up were made by a Pi agent on 2026-12-15.
 What was observed and what is inferred are kept apart.
 This report cites no owner acceptance.
-No reproduction was run:
-reproducing the state needs an unclean shutdown,
-which is forbidden on this machine.
+That first write-up had no reproduction.
+On 2026-12-28 a Pi agent reproduced the state in a disposable Google Cloud guest,
+without changing this computer and without sudo on this host,
+and revised the root cause under "Root cause found by reproduction on 2026-12-28";
+nothing was sent to the systemd project.
 
 ## Symptom
 
@@ -336,11 +338,14 @@ if (rename(f->path, p) < 0 && errno != ENOENT)
 f->archive = true;
 ```
 
-So a file named `system.journal` whose header state is `STATE_ARCHIVED` is not produced by this path:
-the previous boot's last line is `Journal stopped`,
-a clean stop would set `STATE_OFFLINE`,
-and an unclean stop would leave `STATE_ONLINE` (`-EBUSY`),
-not `STATE_ARCHIVED`.
+A file hidden on the root dataset under `/var/log` does reach `STATE_ARCHIVED` at rotation:
+`journal_file_archive()` renames the visible path and sets `f->archive = true`
+on the hidden open file (`src/libsystemd/sd-journal/journal-file.c:4431-4447`),
+and offlining that hidden file then writes `STATE_ARCHIVED`
+(`src/shared/journal-file-util.c:198`);
+the next boot opens that hidden file before the dataset is mounted,
+gets `-ESHUTDOWN`,
+and prints the warning.
 The archive made at 09:20:56 also has its naming fields from the head entry:
 `journal_file_archive()` uses `head_entry_seqnum` and `head_entry_realtime`
 (`src/libsystemd/sd-journal/journal-file.c:4422-4426`,
@@ -375,14 +380,19 @@ The rest of the observed state does not match either source outcome:
   but `journalctl --system --boot=0` returned no entries for two hours and nineteen minutes
   and rotation created a new file at 09:21.
 
-The source at `v262.2` therefore shows no branch that prints the warning and then leaves
+The source at `v262.2` therefore showed no branch that prints the warning and then leaves
 the daemon holding the old named `system.journal` while storing nothing in it.
-What is not known:
-why journald went on holding the old `system.journal` and stored nothing in it
-after printing "renaming and replacing".
-No command in the coordinating session reproduced the state,
-and reproducing it needs an unclean shutdown,
-which is forbidden here.
+That reading was wrong because it assumed `/var/log` was already the mounted ZFS dataset
+when journald opened the path.
+The path was opened before the dataset was mounted,
+so the file the daemon held was a different inode on the root dataset,
+hidden under the mount at `/var/log`;
+the reproduction and source path under "Root cause found by reproduction on 2026-12-28" settle it.
+The earlier guess that journald creates an unnamed file and names it later was also wrong:
+`journal_file_open()` creates the file by its path with `openat_report_new()`
+at `src/libsystemd/sd-journal/journal-file.c:4201` (`v262.2`,
+line 4494 in `v263`),
+and no `O_TMPFILE` or `linkat` appears in the path.
 
 ### Evidence the next occurrence must keep
 
@@ -420,21 +430,36 @@ a later occurrence should record these before any rotation:
 
 ## Verification
 
-Version under test:
-`systemd 262.2-1` (`systemctl --version` prints `systemd 262 (262.2-1-arch)`),
-source tag `v262.2` at commit `63511d7283d7d0e2a2fc28075481afaf1a7be8f5`,
-read from a shallow clone of `systemd/systemd`.
-The latest stable release listed on 2026-12-15 was `v262.2`;
-`v259.11`,
-`v260.7` and `v261.5` were the other recent stable lines,
-and none was tested because no reproduction exists.
+Version under test on 2026-12-28:
+`systemd 262.2-1` and `systemd 263 (263-1-arch)` on the host,
+and `systemd 263-1` in the disposable guest (its first image had 262.2-1);
+source tags `v262.2` at commit `63511d7283d7d0e2a2fc28075481afaf1a7be8f5`
+and `v263` at commit `43cffb16c8aa4da3a4511c8636e3ec925fab15c3`,
+read from shallow clones of `systemd/systemd`.
+The guest reproduction under "Root cause found by reproduction on 2026-12-28" is the runnable harness:
+it creates a CachyOS guest with `/var/log` on a ZFS dataset mounted by `zfs-mount.service`,
+reboots on 2026-12-28,
+and fails as described there.
+The other stable lines `v259.11`,
+`v260.7` and `v261.5` were not tested.
+The source citations were checked against the clones at those commits
+and each external link is commit-pinned.
 
-There is no runnable reproduction harness in this record.
-Reproducing the failure needs an unclean shutdown of this machine,
-which the rules forbid,
-and no command in the coordinating session reproduced the state.
-The source citations were checked by opening each commit-pinned link in `agent-browser`
-at the tag's commit and reading the quoted line from the page's code view.
+Check at the start of a boot to see whether the system journal is being written:
+
+```sh
+# check that the system journal has an entry, a PID 1 entry and the open inode this boot
+sudo journalctl --system --boot=0 --lines=1 --no-pager
+sudo journalctl --boot=0 _PID=1 --lines=1 --no-pager
+sudo ls -lai --time-style=full-iso /var/log/journal/<machine-id>/system.journal
+PID=$(systemctl show systemd-journald -p MainPID --value)
+sudo ls -l /proc/$PID/fd | grep system.journal
+sudo stat -Lc 'dev=%d ino=%i size=%s' /proc/$PID/fd/<fd-of-system.journal>
+```
+
+If both queries print `-- No entries --` while user journals have entries,
+and the inode of journald's descriptor differs from the named file or the mount order is late,
+the system journal is being written to a file the folder does not name.
 
 Patterns observed to work on 2026-12-15 in this state:
 
@@ -459,21 +484,76 @@ Patterns observed to fail on 2026-12-15 in this state:
 - The system journal archive at rotation had mtime 07:01 and size 16777216,
   while a new `system.journal` of 8388608 appeared at 09:21.
 
-Check at the start of a boot to see whether the system journal is being written:
+Patterns observed in the 2026-12-28 guest reproduction:
 
-```sh
-# check that the system journal has an entry and a PID 1 entry this boot
-sudo journalctl --system --boot=0 --lines=1 --no-pager
-sudo journalctl --boot=0 _PID=1 --lines=1 --no-pager
-sudo ls -l --time-style=full-iso /var/log/journal/<machine-id>/system.journal
-```
-
-If both queries print `-- No entries --` while user journals have entries,
-and the kernel ring holds the "corrupted or uncleanly shut down,
-renaming and replacing" line,
-the system journal is not being written.
+- Boot A and Boot B:
+  `journalctl --system --boot --lines=3` printed `-- No entries --`
+  while user journal entries stored and journald's descriptor pointed at a root-filesystem inode
+  (`dev=66307 ino=8049` on Boot A) different from the visible dataset inode (`dev=49 ino=7`).
+- Boot B:
+  the kernel ring printed the `Cannot send after transport endpoint shutdown` warning,
+  and the hidden root directory held a `*.journal~` while the visible directory held none.
+- Boot A rotation:
+  the visible old inode was archived under a name whose head fields matched the hidden file,
+  and the hidden file changed to `State: ARCHIVED`.
+- Boot C after the ordering drop-in:
+  the system journal stored the current boot's entries,
+  journald's descriptor and the visible inode matched (`dev=49 ino=10`),
+  and no warning appeared.
 
 ## Verified workarounds
+
+### Mount /var/log before the flush
+
+The ordering fix tested in the guest on 2026-12-28 is a drop-in on `systemd-journal-flush.service`:
+
+```ini
+# /etc/systemd/system/systemd-journal-flush.service.d/mount-var-log-first.conf
+[Unit]
+Wants=zfs-mount.service zfs-import.target
+After=zfs-mount.service
+```
+
+With it,
+`systemd-journal-flush` waited for `zfs-mount` and the dataset was mounted first.
+On Boot C the guest measured `zfs-mount` start 5.983 s (`5982654`),
+`var-log.mount` active 6.017 s (`6016733`),
+and `systemd-journal-flush` start 6.023 s (`6023050`),
+against 3.711 s (`3710657`) for the flush and 6.011 s (`6010835`) for `zfs-mount` on Boot B.
+The system journal then had entries for the current boot,
+journald's descriptor matched the visible inode,
+and no warning was printed.
+Tradeoff:
+the flush itself starts later,
+about 2.3 s on the guest (6.023 s against 3.711 s).
+The boot as a whole gains no wait for the pool:
+`systemd-tmpfiles-setup`,
+the next unit ordered after the flush,
+is also ordered after `local-fs.target`,
+which `zfs-mount` precedes.
+On this computer,
+at the boot of 2026-12-28,
+`zfs-mount` ended at 13.202 s,
+`local-fs.target` was reached at 13.203 s and `systemd-tmpfiles-setup` started at 13.218 s;
+the flush took 0.038 s (12.086 s to 12.124 s),
+which is what the drop-in moves behind the mount.
+If the pool import hangs or fails,
+the flush waits for that unit to end,
+as `local-fs.target` does without the drop-in.
+No ordering loop arises on this computer:
+none of the 31 units that `zfs-mount` starts after,
+followed through every step of `systemctl show --property=After` on 2026-12-28,
+is `systemd-journal-flush`.
+
+An alternative with no drop-in is to make systemd know `var-log.mount` before boot,
+by keeping `/etc/zfs/zfs-list.cache/<pool>` through the ZED cacher or by a static mount unit or `/etc/fstab` entry;
+then `RequiresMountsFor=/var/log/journal` orders the flush after that mount.
+That alternative was not tested in the guest here,
+and its cost is keeping that cache or unit in step with the pool.
+A unit that rotates once after boot when the system journal is silent was not chosen
+because it still loses the boot's entries before the rotation and treats the symptom.
+
+### Rotate the journal as root
 
 Rotate the journal as root:
 
@@ -495,7 +575,9 @@ and archives offline user journals
 so user journal files also start new archive segments;
 it treats the symptom,
 not the cause,
-and the state may return after the next unclean shutdown.
+and after a clean reboot the same hidden root file is opened again unless the order is fixed;
+rotation also sets the hidden file to `STATE_ARCHIVED`,
+so the next boot prints the warning.
 The rotation path archives the open system journal and opens a new one through `journal_file_rotate()`
 (`src/shared/journal-file-util.c:447-486`,
 [journal-file-util.c][src-journal-file-util-rotate]),
@@ -527,13 +609,32 @@ otherwise the rotation replaces the file and loses the chance to tell which bran
   the warning goes to `/dev/kmsg`,
   not to the system journal.
 
+Rejected with the evidence of 2026-12-28:
+
+- An unclean shutdown as the trigger:
+  the 2026-12-28 guest reproduced after clean `systemctl reboot`,
+  and the 2026-12-19 host occurrence also followed a clean reboot.
+- The guess that journald creates an unnamed file and names it later:
+  `journal_file_open()` uses `openat_report_new()` by path at line 4201 in `v262.2`,
+  and no `O_TMPFILE` or `linkat` exists in this path.
+- An initrd journald handing over a persistent file:
+  `journald-config.c:122-124` forces `STORAGE_VOLATILE` in the initrd,
+  and the guest with a `systemd` initrd hook reproduced the same failure.
+- ZFS rename,
+  reflink,
+  `copy_file_range`,
+  fs-verity or `chattr +C` as the failing step:
+  the guest reproduced without them,
+  and rotation over an existing name worked on the ZFS dataset.
+- The 4G cap or vacuum deleting the new file:
+  vacuum runs before the flush opens the file,
+  scans the visible directory after mount,
+  and disk usage was 3.6G to 3.7G of 4G.
+
 Not tried:
-restarting `systemd-journald` during a session (not tested here);
-reproducing the state,
-because that needs an unclean shutdown;
-inspecting the file header or inode at the time,
-which the observed listing did not record;
-testing the other stable release lines.
+restarting `systemd-journald` during a session;
+inspecting the hidden root files on this host;
+testing other systemd release lines or other ZFS mount arrangements.
 
 ## Upstream filing decision
 
@@ -551,8 +652,12 @@ none of `bun-install.md`,
 `terminal-title-fork-parity-tests.md` or `typescript-project-references.md` covers systemd,
 journald or this symptom,
 so no exemption matches.
-Not filed.
+Not filed,
+and nothing was sent to the systemd project.
 No recommendation to file is made.
+The 2026-12-28 reproduction and source path under "Root cause found by reproduction on 2026-12-28"
+update the factual basis of the six constraints,
+but constraint 4 still fails and no human owner has accepted the analysis.
 
 ### Duplicate search
 
@@ -664,24 +769,24 @@ Searched on 2026-12-15:
 ### The six constraints
 
 1.  Is it really upstream's fault?
-    Not established.
-    The observed state departs from every branch traced in `v262.2`:
-    no `*.journal~`,
-    no "Failed to open system journal" line,
-    an empty `/run/log/journal`,
-    an open `system.journal`,
-    and a header error code (`ESHUTDOWN`) that means `STATE_ARCHIVED` on a file still named `system.journal`.
-    No failing source path or reproduction exists,
-    so the cause could be in journald's state handling or in this machine's file state or environment.
+    Mostly yes,
+    reproduced in the guest:
+    journald opens `/var/log/journal/<machine-id>/system.journal` before the ZFS dataset is mounted,
+    writes the hidden root inode,
+    and rotation renames the visible file using the hidden file's header fields.
+    Part of the trigger is the host's ZFS setup having no mount unit known to systemd before boot,
+    but the silent hidden write and the rename using another file's header are journald's behavior.
 2.  Can upstream fix it?
-    Not assessable until the failing branch is identified;
-    no minimal fix is proposed because no source path producing the state was found.
+    Yes:
+    ordering or a check that the path's mount has not changed could avoid it,
+    and the ordering drop-in was verified in the guest;
+    no minimal upstream source patch was prototyped.
 3.  Are they supporting this use case?
-    Not established.
+    Partly established.
     Persistent system journals under `SystemMaxUse=4G` are supported,
     and no doc or test describes this state;
-    the combination of a ZFS `/var/log`,
-    the 50M then 4G cap and 64 user journals was not shown to be outside the supported use case.
+    the combination of a ZFS `/var/log` mounted by `zfs-mount.service`,
+    the 50M then 4G cap and many user journals was not shown to be outside the supported use case.
 4.  Would the repository welcome our contribution?
     No:
     `docs/CONTRIBUTING.md` has a policy on Large Language Models (LLMs) and AI tooling.
@@ -691,7 +796,7 @@ Searched on 2026-12-15:
     planning and understanding before tooling,
     and that "Unguided use of those tools or the inability to prove understanding of the code contributed
     will result in a loss of trust in that contributor by project maintainers which can then lead to exclusion".
-    This filing would be drafted by an agent from a report without a reproduction or a human-verified failing path,
+    This filing would be drafted by an agent from an analysis without a human owner who did the thinking,
     so a human filing it could not truthfully own the analysis as the policy asks.
     No separate trust or blocklist file was found in the repository:
     searches for `vouch`,
@@ -704,22 +809,23 @@ Searched on 2026-12-15:
     and no maintainer has declined a comparable request;
     absence of a matching report is not a signal either way.
 6.  Has a minimal fix been prototyped?
-    Not run.
-    Constraints 1 to 5 do not all hold,
-    no failing source path was found,
-    and no reproduction is possible here.
+    An ordering drop-in was verified in the guest,
+    but no minimal upstream source patch was prototyped.
+    Constraint 4 does not hold,
+    so the auto-prototype trigger does not apply.
 
 ### Readiness check
 
 1.  Reproduce on the latest release and every other maintained major line:
-    not run.
+    reproduced on `v263` (`systemd 263-1`) in the disposable guest on 2026-12-28;
+    source was read at `v262.2` commit `63511d7283d7d0e2a2fc28075481afaf1a7be8f5`
+    and `v263` commit `43cffb16c8aa4da3a4511c8636e3ec925fab15c3`.
     The release list was read on 2026-12-15:
-    latest stable `v262.2` (2026-11-05),
-    other recent stable lines `v259.11`,
-    `v260.7` and `v261.5`.
-    Source was read at `v262.2` commit `63511d7283d7d0e2a2fc28075481afaf1a7be8f5`.
-    No release line was reproduced because reproducing needs an unclean shutdown,
-    which is forbidden on this machine.
+    `v262.2`,
+    `v259.11`,
+    `v260.7` and `v261.5`;
+    `v259.11`,
+    `v260.7` and `v261.5` were not tested.
 2.  Read prior art in the code the bug touches:
     run on 2026-12-15.
     Read `#29451`,
@@ -748,10 +854,9 @@ Searched on 2026-12-15:
     version;
     fields only a reporter can answer:
     distribution,
-    kernel,
-    architecture and anything from the next occurrence.
-    No repro exists to fill steps;
-    the draft is marked do not file.
+    kernel and architecture.
+    A reproduction now exists under "Root cause found by reproduction on 2026-12-28";
+    the earlier draft is still marked do not file because constraint 4 fails and no human owner accepted the analysis.
 4.  Read what automation does to a new filing:
     run on 2026-12-15.
     `.github/workflows/issue-labeler.yml` runs on opened issues,
@@ -773,38 +878,39 @@ Searched on 2026-12-15:
     The live repository should be checked again on any later day of posting.
 6.  Run the draft's reproduction exactly as written:
     not run.
-    The draft has no reproduction;
-    the observed state needs an unclean shutdown,
-    which is forbidden on this machine.
+    The draft's old steps have no reproduction;
+    the new guest reproduction under "Root cause found by reproduction on 2026-12-28" was run instead.
 7.  Make the reproduction runnable by others:
-    not run.
-    No reproduction repository was made because there is no reproduction,
-    and posting anything outside this machine is forbidden.
+    not run as a public repository;
+    the guest recipe and commands are recorded in this doc,
+    and nothing was posted outside this machine.
 8.  State the verdict with its evidence:
-    not ready,
-    and no recommendation to file.
+    reproduced with a source path on 2026-12-28,
+    not ready to file and no recommendation to file.
     Blockers the agent cannot clear here:
-    the state was not reproduced and the source trace found no branch that produces it;
-    a reproduction needs an unclean shutdown,
-    forbidden on this machine;
-    and `docs/CONTRIBUTING.md` asks a contributor to own the analysis and does not allow AI authorship.
+    `docs/CONTRIBUTING.md` asks a contributor to own the analysis and does not allow AI authorship,
+    and no human owner has accepted the analysis;
+    nothing was sent to the systemd project.
     What would clear it:
-    a next occurrence with the evidence under "Evidence the next occurrence must keep",
-    or an authorized reproduction in a disposable guest,
-    plus a human owner who can understand and answer for the report.
+    a human owner who understands and answers for the report,
+    and the upstream tracker checks re-run on a day of posting.
 
 ### Risk to the poster
 
-Filing would put a real account in front of systemd's maintainers with no reproduction
-and no failing source path,
+Filing would put a real account in front of systemd's maintainers with an agent-made analysis,
 under a contribution policy that warns that unguided AI tooling and inability to prove understanding
 lead to loss of trust and possible exclusion.
-Even a source trace lowers the risk of being read as low effort and does not remove it.
+Even the reproduction and source trace lower the risk of being read as low effort and do not remove it.
 The draft in section `Risk to the poster` is the record of an argument,
 not a recommendation to post.
 Whether to file is the poster's decision.
 
 ### The draft, do not file as-is
+
+This earlier draft is kept for the audit trail.
+Its "Not reproduced" and "None proposed yet" lines are superseded by the 2026-12-28 reproduction and root cause under
+"Root cause found by reproduction on 2026-12-28";
+it was never sent.
 
 ~~~md
 ### systemd-journald 262.2-1 stores no system journal entry after "system.journal corrupted or uncleanly shut down, renaming and replacing" until the journal is rotated
@@ -898,11 +1004,13 @@ as far as it was taken:
 
 - journald (no restart since 20:52:16) held `system.journal` open as descriptor 23,
   and that descriptor's file was inode 1409280 of 8 MiB,
-  while the file named `system.journal` in the folder was inode 1054 of 16 MiB,
-  both on device 60,
-  the ZFS dataset mounted at `/var/log`.
+  while the file named `system.journal` in the folder was inode 1054 of 16 MiB.
   So journald wrote into a file the folder did not name,
   not into nothing.
+  That note also recorded both on device 60;
+  on this host as read on 2026-12-28 `stat -c '%d' / /var/log` printed 32 and 60,
+  and the reproduced pair was device 66307 on the root filesystem and 49 on ZFS,
+  so the device 60 on the open descriptor is wrong or was read from the named path.
 - No `*.journal~` file stood in the folder,
   `/run/log/journal` was empty,
   and `/run/systemd/journal/flushed` was written at 20:52:16.
@@ -958,24 +1066,328 @@ so this file too was closed cleanly.
 Not taken:
 the kernel ring lines of journald
 (the ring is readable by root only,
-and the one key touch was used without them)
-and the inode of the open descriptor.
+and the one key touch was used without them) and the inode of the open descriptor.
 So this occurrence shows the same state under systemd 263,
 and does not show whether the warning was printed again.
 
+## Root cause found by reproduction on 2026-12-28
+
+`/var/log` is a ZFS dataset mounted by `zfs-mount.service` after `systemd-journal-flush.service` has already opened
+`/var/log/journal/<machine-id>/system.journal`.
+Before the mount,
+that path resolves on the root dataset;
+after the mount,
+the open file is hidden under `/var/log` and the directory now shows another file or none.
+
+### Ordering on this computer and why the unit ordering did not stop it
+
+Measured on the host boot running when read on 2026-12-28 with `systemctl show`:
+
+- `systemd-journald.service` started at 11.968 s (`ExecMainStartTimestampMonotonic=11967714`).
+- `systemd-journal-flush.service` started at 12.086 s (`12085816`).
+- `zfs-mount.service` started at 12.964 s (`12964248`).
+- `var-log.mount` became active at 13.116 s (`13116171`).
+
+`/etc/fstab` has no `/var/log` entry (`grep /var/log /etc/fstab` printed nothing),
+`/etc/zfs/zfs-list.cache` does not exist (`ls` failed),
+and `systemctl show var-log.mount -p FragmentPath -p SourcePath` printed `FragmentPath=` and
+`SourcePath=/proc/self/mountinfo`.
+So systemd learned of `/var/log` only after `zfs-mount.service` ran `zfs mount -a`.
+
+`systemd-journal-flush.service` carries `RequiresMountsFor=/var/log/journal`
+(`units/systemd-journal-flush.service:21`,
+[src-journald-flush-unit-v263][]),
+and `After=var-log.mount` appeared in `systemctl show` only because that mount unit now exists;
+before the mount there was no `var-log.mount` for `RequiresMountsFor` to pull in.
+The host's `/etc/mkinitcpio.conf` line 55 has `HOOKS` with no `systemd` hook,
+and `/etc/initrd-release` does not exist.
+
+### Source chain in v262.2 and v263
+
+Tag `v262.2` is commit `63511d7283d7d0e2a2fc28075481afaf1a7be8f5`;
+tag `v263` is commit `43cffb16c8aa4da3a4511c8636e3ec925fab15c3`.
+The path is the same in both,
+with the line shift noted where it differs.
+
+1.  On a cold boot `/run/systemd/journal/flushed` is absent,
+    so `manager_system_journal_open(flush_requested=false)` in `manager_init()` does not open the persistent journal
+    (`src/journal/journald-manager.c:360-362, 2535` in `v262.2`;
+    `357-359, 2612` in `v263`;
+    [src-journald-manager-open][],
+    [src-journald-manager-init-v263][]).
+2.  `journald.c` runs `manager_vacuum()` at line 78 and `manager_flush_to_var(require_flag_file=true)` at line 79
+    (`v263` lines 89 and 90;
+    [src-journald-main][],
+    [src-journald-main-v263][]).
+3.  `systemd-journal-flush.service` runs `journalctl --flush`
+    (`units/systemd-journal-flush.service:27`,
+    [src-journald-flush-unit-v263][]),
+    which calls `manager_flush_to_var()`,
+    which calls `manager_system_journal_open(flush_requested=true)`
+    (`src/journal/journald-manager.c:1322` in `v262.2`,
+    `1339` in `v263`;
+    [src-journald-manager-flush][],
+    [src-journald-manager-flush-v263][]).
+4.  `manager_system_journal_open()` builds the path
+    `/var/log/journal/<machine-id>/system.journal` and calls `manager_open_journal()` with `reliably=true`
+    and `O_RDWR|O_CREAT`
+    (`src/journal/journald-manager.c:374-382` in `v262.2`,
+    `385-393` in `v263`;
+    [src-journald-manager-open][],
+    [src-journald-manager-open-v263][]).
+5.  `journal_file_open_reliably()` calls `journal_file_open()`,
+    which creates or opens the file by its path with `openat_report_new(AT_FDCWD, fname, ...)`
+    (`src/libsystemd/sd-journal/journal-file.c:4201` in `v262.2`,
+    `4494` in `v263`;
+    [src-journal-file-open-v262][],
+    [src-journal-file-open-v263][]).
+    No `O_TMPFILE`,
+    `linkat`,
+    or temporary name exists in this path;
+    `fd_get_path()` records the path string `/var/log/journal/<machine-id>/system.journal` in `f->path`
+    (`src/libsystemd/sd-journal/journal-file.c:4214` in `v262.2`).
+6.  At this point `/var/log` is still the directory on the root dataset,
+    so the created or opened inode is there.
+    `zfs-mount.service` then mounts the ZFS dataset over `/var/log`,
+    hiding that inode while journald keeps writing to its descriptor.
+    The file under the visible name in `/var/log` is the old dataset file.
+7.  If the hidden file's header is `STATE_ARCHIVED`,
+    `journal_file_open()` returns `-ESHUTDOWN`
+    (`src/libsystemd/sd-journal/journal-file.c:725-726` in `v262.2`,
+    [src-journal-file-verify][]),
+    and `journal_file_open_reliably()` prints the warning
+    (`src/shared/journal-file-util.c:535` in `v262.2`,
+    `550` in `v263`;
+    [src-journal-file-util][],
+    [src-journal-file-util-v263][]).
+    It then calls `journal_file_dispose()`,
+    whose `renameat()` moves the hidden path
+    to `system@<now>-<random>.journal~` in the root directory hidden under `/var/log`
+    (`src/libsystemd/sd-journal/journal-file.c:4452-4474` in `v262.2`,
+    `4745-4767` in `v263`;
+    [src-journal-file-dispose][],
+    [src-journal-file-dispose-v263][]),
+    and opens a new hidden file at the same path.
+    That leaves no `*.journal~` beside the visible dataset file,
+    as observed on 2026-12-28.
+8.  Rotation is the step that mixes the two files.
+    `journal_file_archive()` builds the archive name from the open file's header
+    (`seqnum_id`,
+    `head_entry_seqnum`,
+    `head_entry_realtime`) (`src/libsystemd/sd-journal/journal-file.c:4422-4426` in `v262.2`,
+    `4715-4719` in `v263`;
+    [src-journal-file-archive][],
+    [src-journal-file-archive-v263][]),
+    but renames `f->path` by pathname (`rename(f->path, p)` at line 4431 in `v262.2`,
+    4724 in `v263`),
+    which acts on the visible `/var/log` directory and renames the old dataset file.
+    It sets `f->archive = true` on the hidden file;
+    offlining that hidden file then writes `STATE_ARCHIVED` into it,
+    so the next boot hits `-ESHUTDOWN` again and prints the warning.
+    A new visible `system.journal` is then opened by `journal_file_rotate()` at `f->path`
+    (`src/shared/journal-file-util.c:447-486` in `v262.2`;
+    [src-journal-file-util-rotate][]).
+
+`journal_file_open_reliably()` and `journal_file_dispose()` are the same in `v263`
+(`src/shared/journal-file-util.c:502-567`,
+[src-journal-file-util-v263][]).
+
+### Evidence that the rotation named the old file with the hidden header
+
+The 2026-12-28 evidence folder recorded the visible `system.journal` as inode 9911 of 33,554,432 bytes,
+its header's head sequential number 27518775 (`1a3e737`) and head realtime 2026-12-27T02:17:09.295-05:00
+(`header-system.txt`).
+After the rotation,
+the same inode 9911 and size 33,554,432 bytes carried the archive name
+`system@1d01cbfea31144c08c8f82b7efef9fe4-00000000014a0893-000663ad05a84c01.journal`
+(`ls -lai` on 2026-12-28).
+The name's head sequential number is 21629075 (`14a0893`) and its head realtime is 2026-12-28T02:57:15.672-05:00,
+the new boot's flush time,
+not the visible file's header values.
+So the archive name came from the hidden file's header while the rename moved the visible dataset file.
+
+### Why the persistent settings, vacuum and initrd do not cause it
+
+- `journald` reads `/usr/lib/systemd/journald.conf.d/00-journal-size.conf` with `SystemMaxUse=50M`
+  and later `/etc/systemd/journald.conf.d/50-keep-more-than-a-day-of-journal.conf` with `SystemMaxUse=4G`;
+  `systemd-analyze cat-config systemd/journald.conf` on 2026-12-28 printed 50M then 4G,
+  so 4G is the effective cap.
+  `journalctl --disk-usage` printed 3.7G in the 2026-12-28 evidence (`disk-usage.txt`)
+  and 3.6G on the host on 2026-12-28.
+- `manager_vacuum()` at `src/journal/journald.c:78` runs before the flush at line 79;
+  at that point the persistent journal is not open and the new hidden file does not exist.
+  `journal_directory_vacuum()` scans the directory named in the path with `opendir()`
+  (`src/libsystemd/sd-journal/journal-vacuum.c:152` in both tags;
+  [src-journal-vacuum][],
+  [src-journal-vacuum-v263][]);
+  after the mount that directory is the dataset,
+  which does not contain the hidden file.
+  So vacuum does not delete the hidden file,
+  by name,
+  sequence number,
+  or age.
+- In the initrd `manager_merge_configs()` forces `STORAGE_VOLATILE`
+  when `in_initrd()` is true
+  (`src/journal/journald-config.c:122-124` in both tags;
+  [src-journald-config-v262][],
+  [src-journald-config-v263][]),
+  so an initrd journald never opens `/var/log` and hands over no persistent journal file.
+  The host has no `systemd` mkinitcpio hook,
+  and `systemd-journal-flush.service` has
+  `ConditionPathExists=!/etc/initrd-release` (`units/systemd-journal-flush.service:14`).
+  The guest's initrd did run `systemd-journald`
+  (PID 91 started at [1.219633] and got SIGTERM at [2.486598],
+  host journald PID 220 started at [3.665101]),
+  and the failure still reproduced,
+  so initrd handover is neither cause nor fix.
+- The ZFS details in the question are not on this path:
+  no `copy_file_range`,
+  reflink,
+  fs-verity,
+  or `chattr +C` call occurs here,
+  rename over the existing visible name succeeded on ZFS in the guest rotation,
+  and the guest dataset mounted with `rw,relatime,xattr,noacl,casesensitive`
+  printed only an ACL warning for `user-1000.journal` (`Failed to set ACL ... Operation not supported`)
+  while the system journal was silent in the same way.
+
+### Reproduction in a disposable Google Cloud guest
+
+Made with `mvm --backend gcloud create --image cachyos-plain --needs-vm own-kernel --delete-after 45m journald-boot`
+from `package/mvm/cli` and destroyed with `mvm --backend gcloud destroy journald-boot` after the checks;
+`mvm --backend gcloud list` then answered `no VMs found`.
+The guest ran CachyOS Server Edition,
+systemd 263-1,
+kernel 7.3.9-1-cachyos-server,
+OpenZFS 2.4.5-1;
+its first image had systemd 262.2-1 and the package upgrade that installed the ZFS module also installed 263-1.
+Root was ext4 (device 66307);
+a 2 GiB file-backed pool `journaldpool` had dataset `journaldpool/varlog` mounted at `/var/log` by `zfs-mount.service`,
+with `/etc/zfs/zpool.cache` and no `/etc/zfs/zfs-list.cache`.
+`/etc/systemd/journald.conf.d/50-keep-more.conf` set `SystemMaxUse=4G`
+over the image's `10-server-journal.conf` (`Storage=persistent`,
+`SystemMaxUse=1G`).
+Two `journalctl --rotate` runs seeded several `system@*.journal` files before the pool was made;
+the `/var/log` tree was copied to the dataset while journald was stopped,
+leaving the same files,
+including `system.journal`,
+hidden on the root filesystem under `/var/log`.
+Checks after each boot read `journalctl --system --boot --lines=3`,
+`stat -Lc` of journald's `system.journal` descriptor in `/proc/<pid>/fd`,
+`stat -c` and `journalctl --file --header` of the visible file,
+and the same for the root filesystem through `mount --bind / /mnt/rootunder`.
+
+Boot A,
+2026-12-28T09:43:32Z (`systemctl show` monotonic times):
+
+- `systemd-journald` started at 3.743 s (`3743194`),
+  `systemd-journal-flush` at 3.797 s (`3797284`),
+  `zfs-mount` at 6.118 s (`6117634`),
+  `var-log.mount` active at 6.156 s (`6156015`).
+- journald's descriptor 24 pointed at `/var/log/journal/<machine-id>/system.journal`
+  with `dev=66307 ino=8049 size=8388608`,
+  the root filesystem.
+- The visible file was `dev=49 ino=7 size=8388608`,
+  header `Boot ID` of the previous boot,
+  tail 2026-12-28T09:38:15Z,
+  state `ONLINE`.
+- The hidden file inode 8049 was open on the current boot,
+  tail 2026-12-28T09:43:32Z.
+- `journalctl --system --boot --lines=3` and `journalctl --boot --identifier=kernel` printed `-- No entries --`;
+  user journal entries were stored.
+
+After `journalctl --rotate` in Boot A:
+
+- The visible old inode 7 was renamed to `system@<seqnum-id>-0000000000000e62-000663ae6d13c68f.journal`
+  while a new visible `system.journal` inode 10 appeared.
+- The hidden inode 8049 changed to `State: ARCHIVED` with tail 2026-12-28T09:43:57Z.
+
+Boot B,
+2026-12-28T09:44:46Z:
+
+- `systemd-journal-flush` started at 3.711 s (`3710657`),
+  `zfs-mount` at 6.011 s (`6010835`),
+  `var-log.mount` active at 6.059 s (`6059354`).
+- The kernel ring printed the `corrupted or uncleanly shut down, renaming and replacing` warning
+  with monotonic timestamp `[    3.729253]` and suffix `Cannot send after transport endpoint shutdown`.
+- journald's descriptor 26 was `dev=66307 ino=7980`,
+  the new hidden root file.
+- The visible `system.journal` was `dev=49 ino=10`,
+  state `OFFLINE`,
+  previous boot's tail 2026-12-28T09:44:17Z.
+- The hidden directory held `system@000663ae851aea5b-b0267b50424c1a1f.journal~` as inode 8049,
+  state `ARCHIVED`,
+  and no `*.journal~` stood in the visible dataset directory.
+- `journalctl --system --boot --lines=3` printed `-- No entries --`.
+
+Boot C,
+2026-12-28T09:45:34Z,
+after adding the ordering drop-in under "Verified workarounds":
+
+- `zfs-mount` started at 5.983 s (`5982654`),
+  `var-log.mount` active at 6.017 s (`6016733`),
+  and `systemd-journal-flush` started at 6.023 s (`6023050`).
+- journald's descriptor 28 was `dev=49 ino=10`,
+  matching the visible file.
+- `journalctl --system --boot --lines=3` showed the current boot's entries and no warning was printed.
+
+The host's 2026-12-28 evidence also matches each part:
+visible `system.journal` inode 9911 held the previous boot with state `OFFLINE`,
+the visible folder had no `*.journal~`,
+journald's descriptor link read `system.journal` with no `(deleted)`,
+and `/run/log/journal` was empty with flushed flag written.
+The hidden root file on the host itself was not inspected because that needed root on this host.
+
+### Answers to the ZFS and open-file questions
+
+- How the file is opened,
+  replaced and named:
+  by path with `openat_report_new()` (`O_CREAT`),
+  replaced with `renameat()` to `system@<now>-<random>.journal~` on the warning path,
+  and rotated with `rename(f->path, p)` to `system@<seqnum-id>-<head-seqnum>-<head-realtime>.journal`.
+  There is no `O_TMPFILE`,
+  temporary name,
+  or `linkat` in either tag.
+- The step that leaves the old file under the name and the new one without it:
+  the flush opens `/var/log/.../system.journal` before `zfs-mount` mounts the dataset,
+  then the mount hides the open inode;
+  rotation renames the visible old file using the hidden file's header values,
+  then opens a new visible file.
+- ZFS itself is not failing the rename or copy;
+  the separate late mount of `/var/log` is the difference.
+  Rename over an existing name worked on the ZFS dataset in the guest.
+  Reflink,
+  `copy_file_range`,
+  fs-verity and `chattr +C` are absent from the path,
+  and the guest reproduced with `noacl` as well.
+
 ## What stays open
 
-- Why journald kept the old named `system.journal` and stored nothing after the warning is unknown.
-  No source branch at `v262.2` produces the observed combination,
-  and no command reproduced it.
-- No reproduction exists,
-  so the other stable release lines were not tested.
-- It also follows a clean reboot
-  (section "The occurrence after the clean reboot of 2026-12-19T20:51:57-05:00"),
-  so a reproduction may need only a reboot of a disposable guest with the same journal settings.
-- That occurrence's evidence lacks the headers of the archives and of the unnamed file,
-  which was gone before they were read.
-- Filing was not done and no recommendation to file is made.
+- The hidden files on this computer's root dataset under `/var/log` were not read or removed:
+  that needs root and a bind mount of `/`,
+  which the 2026-12-28 investigation did not take on this host.
+  The guest showed hidden `system.journal`,
+  `*.journal~` and archive files on the root filesystem.
+  A follow-up cleanup after the ordering remedy needs root on this host.
+- The ordering on the host was measured only on the boot of 2026-12-28;
+  the early lines of the three affected boots were not stored,
+  so their unit timestamps are not known.
+- The Dec 28 occurrence lacks the kernel ring lines and the inode of journald's open descriptor.
+  Under this cause the warning is expected if the hidden root file was `STATE_ARCHIVED` from a prior rotation,
+  and Dec 28's rotation archived the visible file with the hidden header's name,
+  which is the same signature.
+- The 2026-12-19 note recorded both files on device 60,
+  which conflicts with the current host devices (32 and 60) and the guest pair (66307 and 49);
+  the device of the open descriptor in that occurrence remains unverified.
+- Other systemd release lines and other ZFS mount arrangements
+  (`/etc/zfs/zfs-list.cache` generated mount unit,
+  `/etc/fstab` mount unit,
+  mount in initrd) were not tested in a guest.
+- `copy_file_range`,
+  reflink,
+  fs-verity and `chattr +C` were not separately tested
+  because none is on this path in the source;
+  the guest reproduced without them.
+- Nothing was sent to the systemd project and no recommendation to file is made.
 
 [src-journal-file-util]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/shared/journal-file-util.c#L502-L551
 [src-journal-file-util-state]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/shared/journal-file-util.c#L198
@@ -991,3 +1403,16 @@ and does not show whether the warning was printed again.
 [src-journald-varlink-rotate]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/journal/journald-varlink.c#L88-L108
 [src-journald-varlink-flush]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/journal/journald-varlink.c#L110-L132
 [src-journald-main]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/journal/journald.c#L45-L55
+[src-journald-main-v263]: https://github.com/systemd/systemd/blob/43cffb16c8aa4da3a4511c8636e3ec925fab15c3/src/journal/journald.c#L85-L91
+[src-journal-file-open-v262]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/libsystemd/sd-journal/journal-file.c#L4196-L4221
+[src-journal-file-open-v263]: https://github.com/systemd/systemd/blob/43cffb16c8aa4da3a4511c8636e3ec925fab15c3/src/libsystemd/sd-journal/journal-file.c#L4489-L4502
+[src-journal-file-archive-v263]: https://github.com/systemd/systemd/blob/43cffb16c8aa4da3a4511c8636e3ec925fab15c3/src/libsystemd/sd-journal/journal-file.c#L4699-L4742
+[src-journal-file-dispose-v263]: https://github.com/systemd/systemd/blob/43cffb16c8aa4da3a4511c8636e3ec925fab15c3/src/libsystemd/sd-journal/journal-file.c#L4745-L4768
+[src-journal-file-util-v263]: https://github.com/systemd/systemd/blob/43cffb16c8aa4da3a4511c8636e3ec925fab15c3/src/shared/journal-file-util.c#L502-L567
+[src-journald-manager-open-v263]: https://github.com/systemd/systemd/blob/43cffb16c8aa4da3a4511c8636e3ec925fab15c3/src/journal/journald-manager.c#L357-L410
+[src-journald-manager-flush-v263]: https://github.com/systemd/systemd/blob/43cffb16c8aa4da3a4511c8636e3ec925fab15c3/src/journal/journald-manager.c#L1318-L1343
+[src-journald-manager-init-v263]: https://github.com/systemd/systemd/blob/43cffb16c8aa4da3a4511c8636e3ec925fab15c3/src/journal/journald-manager.c#L2588-L2615
+[src-journald-config-v262]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/journal/journald-config.c#L118-L125
+[src-journald-config-v263]: https://github.com/systemd/systemd/blob/43cffb16c8aa4da3a4511c8636e3ec925fab15c3/src/journal/journald-config.c#L118-L125
+[src-journal-vacuum-v263]: https://github.com/systemd/systemd/blob/43cffb16c8aa4da3a4511c8636e3ec925fab15c3/src/libsystemd/sd-journal/journal-vacuum.c#L126-L155
+[src-journald-flush-unit-v263]: https://github.com/systemd/systemd/blob/43cffb16c8aa4da3a4511c8636e3ec925fab15c3/units/systemd-journal-flush.service#L14-L27

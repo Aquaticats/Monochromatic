@@ -1124,7 +1124,7 @@ fn both_start_paths_supply_the_canonical_store_directory_from_the_workspace_yaml
     write_workspace(&world, CLEAN);
     std::fs::write(
         world.workspace.join("pnpm-workspace.yaml"),
-        "packages: []\nstoreDir: ${HOME}/.local/share/pnpm/store\n",
+        "catalog:\n  x: '>=1.0.0'\npackages: []\nstoreDir: ${HOME}/.local/share/pnpm/store\n",
     )
     .expect("write workspace with a store directory");
     let logical_home: PathBuf = world
@@ -1152,4 +1152,39 @@ fn both_start_paths_supply_the_canonical_store_directory_from_the_workspace_yaml
             "{arguments:?} must receive the canonical store path {expected_store}; got {stdout}"
         );
     }
+}
+
+/// A catalog reference with no entry in the workspace catalog warns on standard error,
+/// names the manifest,
+/// the package and the catalog,
+/// and pnpm still runs.
+#[test]
+fn a_missing_catalog_entry_warns_and_pnpm_runs() {
+    let world = make_world();
+    std::fs::write(
+        world.workspace.join("pnpm-workspace.yaml"),
+        "packages: []\n",
+    )
+    .expect("write workspace without a catalog entry");
+    std::fs::write(
+        world.workspace.join("package.json"),
+        r#"{ "dependencies": { "fast-xml-parser": "catalog:" } }"#,
+    )
+    .expect("write manifest");
+    let path = path_of(&[&world.shadow_directory, &world.fake_directory]);
+
+    let output = run_shadow(&world, &path, &["install"], 0);
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("warning:"), "{stderr}");
+    assert!(stderr.contains("package.json"), "{stderr}");
+    assert!(stderr.contains("fast-xml-parser"), "{stderr}");
+    assert!(stderr.contains("catalog 'default'"), "{stderr}");
+    assert_eq!(
+        stdout.trim_end(),
+        format!("{FAKE_MARKER} install"),
+        "the shadow still ran pnpm"
+    );
+    assert_eq!(output.status.code(), Some(0));
 }

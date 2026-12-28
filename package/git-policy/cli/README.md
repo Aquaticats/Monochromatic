@@ -8620,24 +8620,37 @@ and a configuration that does not name a policy behaves exactly as it did before
   A tracked `package.json5`,
    `package.yaml` or `package.yml` is a finding too,
    reported by name without reading it.
-  The policy checks syntax only:
-   it looks up no catalog entry and does not read `pnpm-workspace.yaml`.
+  The policy judges each manifest with the `pnpm-workspace.yaml` of the same snapshot,
+   never with the working folder's copy when they differ,
+   and refuses a `catalog:` or `catalog:<name>` reference
+   whose package has no entry in that catalog.
+  An entry in `overrides` is not a catalog entry and the finding says so when one has the same name.
+  A manifest outside the workspace's `packages` patterns is not judged for a catalog entry.
+  When `pnpm-workspace.yaml` itself changes,
+   every tracked manifest of that snapshot is judged,
+   so removing an entry still in use is refused too.
   It runs when a commit is made,
    when `git add` stages,
    after a landed commit,
    before a push,
-   and for `check`;
-   it proposes no correction,
+   and for `check`.
+  When `git add` stages and before a push it judges the spelling only and looks up no catalog entry.
+  A `git add` stages one part of a commit:
+   the new manifest of a package comes first and the list after it,
+   and the commit judges both together.
+  Before a push each commit was judged with the list of its own commit when it was made,
+   and the push checks judge the whole tree again.
+  It proposes no correction,
    so `fix` skips it.
   The finding codes are `unsupported-manifest-format`,
    `invalid-manifest`,
    `malformed-section`,
    `duplicate-key`,
-   `non-string-specifier` and `disallowed-specifier`.
+   `non-string-specifier`,
+   `disallowed-specifier` and `missing-catalog-entry`.
   A `warn` lets a literal version into the commit,
    so it earns the unsafe-`warn` notice.
-  This repository's `monochromatic-git-policy-cli.config.jsonc` does not list it yet,
-   so the policy is off here.
+  This repository's `monochromatic-git-policy-cli.config.jsonc` lists it at `error`.
 - `security/forbidden-strings`:
    default `error`.
   Scans candidate bytes and path names with the linked scanner.
