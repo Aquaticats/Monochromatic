@@ -40,6 +40,7 @@ use std::thread;
 use std::time::{
     Duration,
     Instant,
+    SystemTime,
 };
 
 /// The path of the counting program.
@@ -223,6 +224,20 @@ fn make_repo(
     }
     run_git(&repo, &env, &["add", "-A"]);
     run_git(&repo, &env, &["commit", "--quiet", "--message=files"]);
+    // What: move every tracked file's timestamp a minute into the past and refresh the index.
+    // Why:  a file whose timestamp meets the index's own timestamp in the same second is "racily clean",
+    //       and Git re-reads its bytes on that run; whether repository creation crossed a second boundary
+    //       therefore moved real Git's open count by up to one per file and made the exact status arm alternate.
+    let aged = SystemTime::now() - Duration::from_secs(60);
+    for index in 1..=files {
+        let path = repo.join(format!("file-{index:05}"));
+        let file = fs::OpenOptions::new()
+            .write(true)
+            .open(&path)
+            .expect("fixture file opens for its timestamp");
+        file.set_modified(aged).expect("fixture file timestamp moves");
+    }
+    run_git(&repo, &env, &["update-index", "--refresh"]);
     for index in 1..=branches {
         run_git(&repo, &env, &["branch", &format!("branch-{index}")]);
     }
