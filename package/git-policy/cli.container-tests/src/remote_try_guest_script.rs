@@ -16,7 +16,6 @@ fn setup_lines() -> Vec<String> {
         String::from("cd /root/mvm-run-commit/repository || exit 1"),
         String::from("P=package/git-policy"),
         String::from("echo \"COMMIT $(git rev-parse --short HEAD)\""),
-        String::from(r#"mkdir -p /root/.cargo /root/mvm-run-commit/.cargo && printf '%s\\n' '[build]' 'build-dir = "/root/cargo-probe/{workspace-path-hash}"' 'fingerprint = "content"' '[unstable]' 'checksum-freshness = true' > /root/.cargo/config.toml && cp /root/.cargo/config.toml /root/mvm-run-commit/.cargo/config.toml"#),
         String::from(
             "as_a_person() { runuser -u ubuntu -- env --unset=GIT_CONFIG_GLOBAL --unset=GIT_CONFIG_NOSYSTEM --unset=GIT_LFS_SKIP_SMUDGE HOME=/home/ubuntu CARGO_HOME=/root/.cargo RUSTUP_HOME=/root/.rustup PATH=\"$PATH\" CLI_GIT_TEST_ROOT=/home/ubuntu/git-tests CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_OPENSSH_DIRECTORY=\"${CLI_GIT_OPENSSH_DIRECTORY:-/opt/openssh}\" bash -c 'cd /root/mvm-run-commit/repository/package/git-policy/cli && exec \"$@\"' person \"$@\"; }",
         ),
