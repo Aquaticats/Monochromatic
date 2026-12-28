@@ -73,7 +73,7 @@ export async function installZfsAddTestsBuild({
     buildDirectory,
     ZFS_ADD_TESTS_ARCHIVE_NAME,
   ),);
-  if (options.backend.kind === 'this-machine') {
+  if (options.backend.local === true) {
     const stagingFolder = join(
       options.logDir,
       'add-tests-shared',

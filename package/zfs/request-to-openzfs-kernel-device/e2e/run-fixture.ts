@@ -219,6 +219,14 @@ const sweepSteps: Record<string, (checked: Options) => unknown> = {
   'zfs-sweep-arm': sweepArmStep,
 };
 
+const {
+  buildAddTestsArchiveHere,
+} = await import('./building-the-add-tests-archive-here.ts');
+const {
+  runThisMachineAddSuiteCheck,
+  runThisMachineAddSuitePlan,
+} = await import('./the-add-suite-on-this-machine.ts');
+
 /**
  The arguments selecting this guest and its work.
  */
@@ -255,13 +263,6 @@ const commands: ReadonlyMap<string, (checked: Options) => Promise<void>> = new M
 /**
  The add suite's reading of skipped tests lets another step run them only when this recipe has that step.
  */
-const {
-  buildAddTestsArchiveHere,
-} = await import('./building-the-add-tests-archive-here.ts');
-const {
-  runThisMachineAddSuiteCheck,
-  runThisMachineAddSuitePlan,
-} = await import('./the-add-suite-on-this-machine.ts');
 const { allowedNotRunWithMissingStep, } = await import('./fixture.run-the-zfs-worktree-add-tests.ts');
 /**
  The add suite's allowed skips that name a step this recipe does not dispatch.

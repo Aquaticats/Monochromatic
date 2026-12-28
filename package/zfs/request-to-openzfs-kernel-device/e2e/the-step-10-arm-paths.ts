@@ -82,7 +82,7 @@ export const STEP10_ORIGIN_SNAPSHOT_ACCOUNT: string = 'frozenlooker';
  ```
  */
 export function step10OpenZfsOf(options: Options,): string {
-  if (options.backend.kind === 'this-machine')
+  if (options.backend.local === true)
     return STEP10_THIS_MACHINE;
   return (options.addTestsBuildDir === undefined) ? STEP10_OPENZFS : STEP10_OPENZFS_PREBUILT;
 }
@@ -110,7 +110,7 @@ export type Step10TestRun = {
  ```
  */
 export function step10TestRunOf(options: Options,): Step10TestRun {
-  if (options.backend.kind === 'this-machine') {
+  if (options.backend.local === true) {
     return {
       directory: `${ZFS_ADD_TESTS_GUEST_FOLDER}/${ZFS_ADD_TESTS_WORKSPACE_NAME}`,
       environment: `${STEP10_THIS_MACHINE} MONOCHROMATIC_ZFS_FIXTURE_MODULE_RELEASE=$(cat /sys/module/zfs/version)`,
@@ -144,7 +144,7 @@ export function step10TestRunOf(options: Options,): Step10TestRun {
  ```
  */
 export function step10Environment(options: Options,): string {
-  const openZfsSbin = (options.backend.kind === 'this-machine')
+  const openZfsSbin = (options.backend.local === true)
     ? '/usr/sbin'
     : `${OPENZFS_PREFIX}/sbin`;
   return `CLI_GIT_ZFS_ADD_GUEST=${options.backend

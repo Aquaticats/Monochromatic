@@ -34,7 +34,7 @@ export function worktreeAddModuleStep({
   readonly options: Options;
   readonly label?: string;
 },): readonly string[] {
-  if (options.backend.kind === 'this-machine')
+  if (options.backend.local === true)
     return thisMachineModuleStep();
   if (options.image !== undefined)
     return loadTheTemplateModuleStep({
