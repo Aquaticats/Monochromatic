@@ -48,6 +48,8 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::PushForward;
 /// The seam a removal carrying two forces hands its holders over through.
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;
+/// `run_on_runtime` awaits the wait between two tries.
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// Values of remote-tracking references by full reference name.
 use std::collections::BTreeMap;
 /// Owned OS strings for Git arguments.
@@ -194,7 +196,11 @@ pub(crate) fn repeat_refused_updates(
         else {
             return last_code;
         };
-        std::thread::sleep(pause);
+        // The wait is awaited, so it holds no thread the runtime may need;
+        // without a runtime nothing is sent again and the push's own end stands.
+        if run_on_runtime(async move { tokio::time::sleep(pause).await }).is_err() {
+            return last_code;
+        }
         let Some(base) = forward.arguments.get(..=forward.subcommand_index) else {
             return last_code;
         };
