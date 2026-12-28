@@ -75,6 +75,7 @@ pub fn gate_script_on_a_runner_of(ready_program: Option<&str>) -> String {
     let mut lines: Vec<String> = vec![
         String::from("set -eu"),
         String::from("set -o pipefail"),
+        String::from("export CONTAINER_LIMIT_DISK_WEIGHT=off"),
         format!("export HOME={RENTED_ACCOUNT_HOME}"),
         format!("export CARGO_HOME={RENTED_ACCOUNT_HOME}/.cargo"),
         format!("export RUSTUP_HOME={RENTED_ACCOUNT_HOME}/.rustup"),
@@ -160,6 +161,7 @@ pub fn checks_script_on_a_runner_of(
 ) -> String {
     let mut lines: Vec<String> = vec![
         String::from("set -eu"),
+        String::from("export CONTAINER_LIMIT_DISK_WEIGHT=off"),
         format!("export HOME={RENTED_ACCOUNT_HOME}"),
         format!("export CARGO_HOME={RENTED_ACCOUNT_HOME}/.cargo"),
         format!("export RUSTUP_HOME={RENTED_ACCOUNT_HOME}/.rustup"),

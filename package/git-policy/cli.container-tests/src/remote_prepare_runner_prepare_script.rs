@@ -73,6 +73,8 @@ pub fn runner_prepare_script_of(
     lines.push(format!(
         "install --directory --owner={RENTED_MACHINE_ACCOUNT} --group={RENTED_MACHINE_ACCOUNT} --mode=0755 {RENTED_ACCOUNT_HOME}"
     ));
+    lines.push(format!("chmod 0755 {RENTED_ACCOUNT_HOME}"));
+    lines.push(String::from("export CONTAINER_LIMIT_DISK_WEIGHT=off"));
     lines.push(format!("mkdir --parents {RENTED_MACHINE_ROOT}"));
     lines.push(format!(": > {RENTED_GATE_TIMELINE}"));
     lines.extend(package_lines_of());

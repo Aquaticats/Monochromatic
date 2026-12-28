@@ -124,7 +124,7 @@ enum GithubSubcommand {
         #[arg(long = "checks-result")]
         checks_result: String,
         /// The deadline the checks ran with.
-        #[arg(long = "checks-deadline-seconds", default_value_t = 3_600)]
+        #[arg(long = "checks-deadline-seconds", default_value_t = 3_600.0)]
         checks_deadline_seconds: f64,
     },
 }
@@ -151,10 +151,10 @@ fn run_shell_script(
         .args(["-o", "pipefail", "-c", line.as_str()])
         .status()
     {
-        Ok(status) => return status.code().unwrap_or(1),
+        Ok(status) => status.code().unwrap_or(1),
         Err(error) => {
             eprintln!("bash could not run {script_path}: {error}");
-            return 1;
+            1
         }
     };
 }

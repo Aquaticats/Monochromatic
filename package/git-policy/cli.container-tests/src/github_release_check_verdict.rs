@@ -248,8 +248,8 @@ pub struct GithubVerdictInput<'a> {
 
 fn now_milliseconds() -> u64 {
     return match SystemTime::now().duration_since(UNIX_EPOCH) {
-        Ok(duration) => return u64::try_from(duration.as_millis()).unwrap_or(u64::MAX),
-        Err(_error) => return 0,
+        Ok(duration) => u64::try_from(duration.as_millis()).unwrap_or(u64::MAX),
+        Err(_error) => 0,
     };
 }
 

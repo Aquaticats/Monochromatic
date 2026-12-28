@@ -90,6 +90,8 @@ fn runner_preparation_shares_the_rented_lines_and_links_the_checkout() {
     assert!(script.contains(
         "/home/ubuntu/git-policy-cli-rented/ready-built/run_remote_verification_program"
     ));
+    assert!(script.contains("chmod 0755 /home/ubuntu"));
+    assert!(script.contains("export CONTAINER_LIMIT_DISK_WEIGHT=off"));
     assert!(script.contains("free --mebibytes"));
     assert!(script.contains("df --human-readable /"));
     assert!(!script.contains("gcloud"));
@@ -100,6 +102,7 @@ fn runner_preparation_shares_the_rented_lines_and_links_the_checkout() {
 fn runner_gate_script_skips_the_fetch_and_keeps_the_stages() {
     let script: String = gate_script_on_a_runner_of(Some("/ready/program"));
     assert!(script.contains("repository-ready"));
+    assert!(script.contains("export CONTAINER_LIMIT_DISK_WEIGHT=off"));
     assert!(script.contains("GATE-PODMAN-SHADOW="));
     assert!(script.contains("GATE-SHELL="));
     assert!(script.contains("stage suite"));
@@ -121,6 +124,7 @@ fn runner_checks_script_runs_every_recorded_check_and_names_the_commit() {
         );
     }
     assert!(script.contains("CHECKS-COMMIT:"));
+    assert!(script.contains("export CONTAINER_LIMIT_DISK_WEIGHT=off"));
     assert!(script.contains("'deadbeef'"));
     assert!(script.contains("exit \"$checks_failed\""));
     assert!(

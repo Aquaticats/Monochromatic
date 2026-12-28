@@ -36,6 +36,8 @@ jobs:
     timeout-minutes: 120
     permissions:
       contents: read
+    env:
+      CONTAINER_LIMIT_DISK_WEIGHT: 'off'
     steps:
       - name: Check out the commit to check
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -66,7 +68,7 @@ jobs:
             /home/ubuntu/git-policy-cli-rented/prepare.log
             /home/ubuntu/git-policy-cli-rented/rented-gate.log
             /home/ubuntu/git-policy-cli-rented/rented-gate-stream.log
-            /home/ubuntu/git-policy-cli-rented/rented-gate-samples.txt
+            /home/ubuntu/git-policy-cli-rented/rented-samples.txt
             /home/ubuntu/git-policy-cli-rented/rented-timeline.log
           if-no-files-found: warn
           retention-days: 7
@@ -84,6 +86,8 @@ jobs:
     timeout-minutes: 120
     permissions:
       contents: read
+    env:
+      CONTAINER_LIMIT_DISK_WEIGHT: 'off'
     steps:
       - name: Check out the commit to check
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -141,13 +145,16 @@ jobs:
           name: git-wrapper-release-check-checks-logs
           path: checks-logs
       - name: Download the verdict program
+        if: always()
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           name: git-wrapper-release-check-verdict-program
           path: verdict-program
       - name: Make the verdict program executable
+        if: always()
         run: chmod +x verdict-program/run_github_release_check
       - name: Print and judge the verdict
+        if: always()
         env:
           COMMIT: ${{ inputs.commit || github.sha }}
           GATE_RESULT: ${{ needs.gate.result }}
