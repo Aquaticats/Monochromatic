@@ -145,6 +145,9 @@ pub struct ProfileUnits {
     /// Fingerprint directories whose compiler could not be read,
     /// reported and never removed.
     pub unreadable: Vec<String>,
+    /// The same unreadable fingerprint directories with the metadata key each had,
+    /// so a pass can tell that none of them changed.
+    pub unreadable_dirs: Vec<(PathBuf, String)>,
     /// The incremental directories.
     pub incremental: Vec<IncrementalDirectory>,
 }
@@ -237,6 +240,26 @@ fn last_use_beside(fingerprint_json: &Path) -> Option<LastUse> {
         accessed: times.accessed,
         changed: times.changed,
     });
+}
+
+/// What:
+/// `pub fn unreadable_key(directory: &Path) -> String` is the metadata key of one unreadable fingerprint directory.
+/// Why:
+/// A build that fills in a missing fingerprint file moves this directory's status-change time,
+/// and a pass can then retry it.
+pub fn unreadable_key(directory: &Path) -> String {
+    return match fs::symlink_metadata(directory) {
+        Ok(metadata) => format!(
+            "{}:{}:{}:{}:{}:{}",
+            metadata.dev(),
+            metadata.ino(),
+            metadata.mtime(),
+            metadata.mtime_nsec(),
+            metadata.ctime(),
+            metadata.ctime_nsec(),
+        ),
+        Err(_) => String::from("-"),
+    };
 }
 
 /// What:
@@ -392,10 +415,14 @@ fn read_old_layout(
             continue;
         };
         if hash.len() != HASH_LENGTH {
+            found.unreadable_dirs
+                .push((entry.path(), unreadable_key(&entry.path())));
             found.unreadable.push(label);
             continue;
         }
         let Some(read) = compiler_in(&entry.path()) else {
+            found.unreadable_dirs
+                .push((entry.path(), unreadable_key(&entry.path())));
             found.unreadable.push(label);
             continue;
         };
@@ -474,7 +501,12 @@ fn read_new_layout(
                     paths: vec![unit.path()],
                     last_use: read.last_use,
                 }),
-                None => found.unreadable.push(label),
+                None => {
+                    found
+                        .unreadable_dirs
+                        .push((fingerprint.clone(), unreadable_key(&fingerprint)));
+                    found.unreadable.push(label);
+                }
             }
         }
     }

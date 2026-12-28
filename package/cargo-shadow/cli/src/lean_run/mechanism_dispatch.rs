@@ -28,7 +28,7 @@ use super::report_and_context::{
 /// and what a listed one is.
 use super::unit_profile_listing::{
     ListedProfile,
-    unit_profiles,
+    unit_profiles_with_memory,
 };
 /// Imports the long pass and the position the last run stopped at.
 use crate::lean_progress::{
@@ -147,7 +147,25 @@ pub(crate) fn run_mechanism(
             // ```ts
             // const listing = unitProfiles(context.base, context.checkouts, context.deadline); if (listing === undefined) return { lines: ['older-compiler sweep: the deadline passed while listing the profile directories, so no profile directory was judged'], resumeAfter: context.progress.after(LongPass.Units) };
             // ```
-            let listing = match unit_profiles(context.base, context.checkouts, &context.deadline) {
+            let state_before_listing: Option<PathBuf> = crate::lean_progress::state_directory();
+            let mut listing_memory = match &state_before_listing {
+                Some(directory) => crate::lean_units_memory::read_memory(directory).0,
+                None => crate::lean_units_memory::UnitsMemory::default(),
+            };
+            let listing = match unit_profiles_with_memory(
+                context.base,
+                context.checkouts,
+                &context.deadline,
+                &mut listing_memory,
+            ) {
+                Some(found) => {
+                    if !context.options.dry_run
+                        && let Some(directory) = &state_before_listing
+                    {
+                        let _ = crate::lean_units_memory::save_memory(directory, &listing_memory);
+                    }
+                    found
+                }
                 Some(found) => found,
                 None => {
                     return MechanismReport {

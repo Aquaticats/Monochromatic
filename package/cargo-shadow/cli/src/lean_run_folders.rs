@@ -29,7 +29,7 @@ use crate::lean_build_folders::{
 use crate::lean_build_trees::{
     NotABuildTree,
     NotRead,
-    list_trees_with_the_folders_not_listed,
+    list_trees_with_memory,
 };
 /// The learning of which workspace each folder belongs to.
 use crate::lean_folder_owners::{
@@ -323,8 +323,20 @@ pub(crate) fn folder_report(
     now: i64,
     deleter: Option<FolderClaimDeleter>,
 ) -> MechanismReport {
-    let listing = match list_trees_with_the_folders_not_listed(base, deadline) {
-        Some(found) => found,
+    let state_for_listing: Option<std::path::PathBuf> = crate::lean_progress::state_directory();
+    let mut listing_memory = match state_for_listing.as_deref() {
+        Some(directory) => crate::lean_units_memory::read_memory(directory).0,
+        None => crate::lean_units_memory::UnitsMemory::default(),
+    };
+    let listing = match list_trees_with_memory(base, deadline, &mut listing_memory) {
+        Some(found) => {
+            if !options.dry_run
+                && let Some(directory) = state_for_listing.as_deref()
+            {
+                let _ = crate::lean_units_memory::save_memory(directory, &listing_memory);
+            }
+            found
+        }
         None => {
             return MechanismReport {
                 lines: vec![String::from(

@@ -17,8 +17,6 @@
 use crate::lean_build_trees::{
     NotRead,
     WalkUnknown,
-    list_trees_with_the_folders_not_listed,
-    profile_dirs_of,
 };
 /// Imports the run's deadline.
 use crate::lean_identity::Deadline;
@@ -26,6 +24,16 @@ use crate::lean_identity::Deadline;
 use crate::lean_policy::{
     HOST_PROFILE_CAP_BYTES,
     IN_TREE_PROFILE_CAP_BYTES,
+};
+/// The remembered tree walks and the walk that answers the directories shaping one.
+use crate::lean_build_trees::{
+    list_trees_with_memory,
+    profile_dirs_of_keyed,
+};
+use crate::lean_units_memory::{
+    UnitsMemory,
+    listing_still_holds,
+    remember_listing,
 };
 /// Imports the target directories of one checkout.
 use crate::lean_run_discovery::target_directories;
@@ -149,11 +157,36 @@ pub fn unit_profiles(
     checkouts: &[PathBuf],
     deadline: &Deadline,
 ) -> Option<ProfileListing> {
+    let mut memory: UnitsMemory = UnitsMemory::default();
+    return unit_profiles_with_memory(base, checkouts, deadline, &mut memory);
+}
+
+/// What:
+/// `pub fn unit_profiles_with_memory(base, checkouts, deadline, memory) -> Option<ProfileListing>` is `unit_profiles` remembering each walked target in `memory`.
+/// Why:
+/// An unchanged checkout target then costs its visited directories' stats instead of a directory read and marker checks.
+pub fn unit_profiles_with_memory(
+    base: Option<&Path>,
+    checkouts: &[PathBuf],
+    deadline: &Deadline,
+    memory: &mut UnitsMemory,
+) -> Option<ProfileListing> {
     let mut listing = ProfileListing::default();
     for checkout in checkouts {
         for target in target_directories(checkout) {
-            let found = match profile_dirs_of(&target, deadline) {
-                Ok(whole_target) => whole_target,
+            if let Some(found) = listing_still_holds(memory, &target) {
+                for profile in found {
+                    listing
+                        .profiles
+                        .push((profile, IN_TREE_PROFILE_CAP_BYTES, ProfilePlace::Checkout));
+                }
+                continue;
+            }
+            let found = match profile_dirs_of_keyed(&target, deadline) {
+                Ok((whole_target, visited)) => {
+                    remember_listing(memory, &target, whole_target.clone(), &visited);
+                    whole_target
+                }
                 Err(WalkUnknown::DeadlinePassed) => return None,
                 Err(WalkUnknown::FolderNotRead(refusal)) => {
                     listing.leave_target_alone(&target, refusal);
@@ -169,7 +202,7 @@ pub fn unit_profiles(
     }
     if let Some(found) = base {
         for (_tree, inside_the_tree) in
-            list_trees_with_the_folders_not_listed(found, deadline)?.tree_profiles
+            list_trees_with_memory(found, deadline, memory)?.tree_profiles
         {
             for profile in inside_the_tree {
                 listing
@@ -182,6 +215,7 @@ pub fn unit_profiles(
     listing.profiles.dedup_by(same_profile);
     return Some(listing);
 }
+
 
 /// What:
 /// `fn by_profile(left: &(PathBuf, u64), right: &(PathBuf, u64)) -> std::cmp::Ordering` is the order a recorded position

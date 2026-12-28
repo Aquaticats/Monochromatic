@@ -174,7 +174,13 @@ pub fn sweep_and_cap_with(
             break;
         }
         let key_before: String = profile_key(profile);
+        let unreadable_changed: bool = memory.unreadable.get(profile).is_some_and(|directories| {
+            return directories
+                .iter()
+                .any(|(directory, key)| return !crate::lean_units_memory::unreadable_holds(directory, key));
+        });
         let due: bool = force_all
+            || unreadable_changed
             || match memory.entries.get(profile) {
                 None => true,
                 Some(entry) => entry.key != key_before || now >= entry.next_due,
@@ -185,49 +191,82 @@ pub fn sweep_and_cap_with(
             continue;
         }
         let mut log: Vec<String> = Vec::new();
-        let sweep: ProfileOutcome = apply_removals(
+        let older: OlderCompilerSweep = OlderCompilerSweep {
+            grace_seconds: GRACE_SECONDS,
+        };
+        let size_cap: SizeCap = SizeCap {
+            cap_bytes: *cap,
+            grace_seconds: GRACE_SECONDS,
+            deadline: *deadline,
+            count_bytes: allocated_bytes_of,
+        };
+        let aged_planner: Option<&dyn crate::lean_removal_decision::Planner> = match (place, &rule) {
+            (ProfilePlace::Shared, Some(chosen)) => Some(chosen),
+            _ => None,
+        };
+        let mut planners: Vec<&dyn crate::lean_removal_decision::Planner> = vec![&older];
+        if let Some(chosen) = aged_planner {
+            planners.push(chosen);
+        }
+        planners.push(&size_cap);
+        let fast: Option<Vec<ProfileOutcome>> = crate::lean_unit_removal::apply_removals_all(
             profile,
-            &OlderCompilerSweep {
-                grace_seconds: GRACE_SECONDS,
-            },
+            &planners,
             environment,
             now,
             dry_run,
             deadline,
             &mut log,
         );
-        let aged: Option<ProfileOutcome> = match (place, &rule) {
-            (ProfilePlace::Shared, Some(chosen)) => Some(apply_removals(
-                profile,
-                chosen,
-                environment,
-                now,
-                dry_run,
-                deadline,
-                &mut log,
-            )),
-            _ => None,
-        };
+        let (sweep, aged, capped): (ProfileOutcome, Option<ProfileOutcome>, ProfileOutcome) =
+            match fast {
+                Some(outcomes) => {
+                    let mut it = outcomes.into_iter();
+                    let sweep = it.next().expect("the older-compiler planner answered");
+                    let aged = if aged_planner.is_some() { it.next() } else { None };
+                    let capped = it.next().expect("the size-cap planner answered");
+                    (sweep, aged, capped)
+                }
+                None => {
+                    let sweep: ProfileOutcome = apply_removals(
+                        profile,
+                        &older,
+                        environment,
+                        now,
+                        dry_run,
+                        deadline,
+                        &mut log,
+                    );
+                    let aged: Option<ProfileOutcome> = match aged_planner {
+                        Some(chosen) => Some(apply_removals(
+                            profile,
+                            chosen,
+                            environment,
+                            now,
+                            dry_run,
+                            deadline,
+                            &mut log,
+                        )),
+                        None => None,
+                    };
+                    let capped: ProfileOutcome = apply_removals(
+                        profile,
+                        &size_cap,
+                        environment,
+                        now,
+                        dry_run,
+                        deadline,
+                        &mut log,
+                    );
+                    (sweep, aged, capped)
+                }
+            };
         if let Some(outcome) = &aged {
             age_units += outcome.units;
             age_bytes += outcome.bytes;
             age_without_a_use_file += outcome.without_a_use_file;
             age_withheld += outcome.withheld;
         }
-        let capped: ProfileOutcome = apply_removals(
-            profile,
-            &SizeCap {
-                cap_bytes: *cap,
-                grace_seconds: GRACE_SECONDS,
-                deadline: *deadline,
-                count_bytes: allocated_bytes_of,
-            },
-            environment,
-            now,
-            dry_run,
-            deadline,
-            &mut log,
-        );
         read_count += 1;
         judged += 1;
         unread.extend(
@@ -256,7 +295,9 @@ pub fn sweep_and_cap_with(
                     None => due_at,
                 });
             }
-            if outcome.table_unread.is_some() || !outcome.refusals.is_empty() {
+            if outcome.table_unread.is_some()
+                || (!outcome.refusals.is_empty() && outcome.unreadable_dirs.is_empty())
+            {
                 retry_soon = true;
             }
             if let Some(why) = &outcome.skipped {
@@ -274,8 +315,20 @@ pub fn sweep_and_cap_with(
             }
         }
         let key_after: String = profile_key(profile);
-        if removed_any || retry_soon || key_after != key_before {
+        if retry_soon || (key_after != key_before && !removed_any) {
             next_due = Some(i64::MIN);
+        }
+        let mut unreadable_dirs: Vec<(std::path::PathBuf, String)> = Vec::new();
+        for outcome in outcomes.into_iter().flatten() {
+            if !outcome.unreadable_dirs.is_empty() {
+                unreadable_dirs = outcome.unreadable_dirs.clone();
+                break;
+            }
+        }
+        if unreadable_dirs.is_empty() {
+            memory.unreadable.remove(profile);
+        } else {
+            memory.unreadable.insert(profile.clone(), unreadable_dirs);
         }
         memory.entries.insert(
             profile.clone(),
