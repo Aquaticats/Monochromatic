@@ -28,6 +28,12 @@ use crate::the_commit_command::running_the_typed_push_upload_on_the_persons_own_
 };
 /// The coordinator's Git.
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
+/// The remote-tracking reference values noted before the push began,
+/// and the one local read that notes them.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::push_stacking_a_remote_behind_the_push::{
+    NotedRemoteTracking,
+    note_remote_tracking_values,
+};
 /// The destination and object names the push would send.
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::one_pushed_ref_and_query_limits::PushUpdate;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward::run_forwarded_git;
@@ -72,6 +78,8 @@ pub(crate) enum PushOutcome {
         stack: bool,
         /// How what the destinations hold is judged.
         held: HeldJudgement,
+        /// The remote-tracking reference values before the push began.
+        noted: NotedRemoteTracking,
     },
 }
 
@@ -123,6 +131,33 @@ pub(crate) fn the_push_itself(
     //       the signal is what it reads; a push stacking does not take over must still end the way native Git's caller
     //       sees it, so the signal itself is kept for that end
     //       (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`, finding 4 of the round-4 review).
+    // What: the remote-tracking values of the references this push sends are noted before Git reads the remote.
+    // Why:  the note tells a move during the push from a deliberate decline that left the remote where it was.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const noted = held !== 'leftToGit' ? noteRemoteTrackingValues(git) : new Map();
+    // ```
+    let cwd: Option<std::path::PathBuf> = forward.start_directory.clone();
+    let git_before_push: Option<PushGit> = cwd.as_ref().map(|directory| {
+        return PushGit {
+            real_git: forward.real_git.clone(),
+            cwd: directory.clone(),
+            environment: environment_with_overlay(
+                forward.environment.as_slice(),
+                forward.overlay.as_slice(),
+            ),
+            lfs: false,
+        };
+    });
+    let noted: NotedRemoteTracking = if forward.held != HeldJudgement::LeftToGit {
+        match git_before_push.as_ref() {
+            Some(git) => note_remote_tracking_values(git),
+            None => NotedRemoteTracking::new(),
+        }
+    } else {
+        NotedRemoteTracking::new()
+    };
     let mut signalled: Option<i32> = None;
     let code: i32 = match run_forwarded_git(
         forward.real_git.as_path(),
@@ -156,17 +191,8 @@ pub(crate) fn the_push_itself(
         return PushOutcome::Ended(ended);
     }
     // The directory the command was started in, which the forward carried; nothing to name leaves the status as it is.
-    let Some(cwd) = forward.start_directory.clone() else {
+    let Some(git) = git_before_push else {
         return PushOutcome::Ended(code);
-    };
-    let git = PushGit {
-        real_git: forward.real_git.clone(),
-        cwd,
-        environment: environment_with_overlay(
-            forward.environment.as_slice(),
-            forward.overlay.as_slice(),
-        ),
-        lfs: false,
     };
     return PushOutcome::Failed {
         git,
@@ -175,6 +201,7 @@ pub(crate) fn the_push_itself(
         code,
         stack: forward.stack,
         held: forward.held,
+        noted,
     };
 }
 

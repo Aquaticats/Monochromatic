@@ -239,6 +239,7 @@ fn before_the_integration(
         code,
         stack,
         held,
+        noted,
     } = failed
     else {
         // What: an outcome that is not a failure is `Ended` already, so this state cannot be reached.
@@ -306,6 +307,7 @@ fn before_the_integration(
                 prefix.clone(),
                 region.as_slice(),
                 updates.as_slice(),
+                &noted,
                 code,
             )
     {

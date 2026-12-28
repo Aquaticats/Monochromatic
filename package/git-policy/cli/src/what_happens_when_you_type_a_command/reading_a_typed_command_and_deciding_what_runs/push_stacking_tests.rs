@@ -236,6 +236,7 @@ fn stack(
         code: 1,
         stack: true,
         held: HeldJudgement::Judged,
+        noted: std::collections::BTreeMap::new(),
     };
     let mut err: Vec<u8> = Vec::new();
     let mut state: StackingState = match before_the_integration(failed, &mut err) {
