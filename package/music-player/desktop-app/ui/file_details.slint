@@ -2,7 +2,7 @@
 import { Theme } from "theme.slint";
 import { Scrollbar } from "scrollbar.slint";
 import { StateLayer } from "state_layer.slint";
-import { FocusRing } from "focus.slint";
+import { FocusRing, FocusStop } from "focus.slint";
 import { ListView } from "std-widgets.slint";
 
 export struct FileDetails {
@@ -36,12 +36,19 @@ component FactCellView inherits VerticalLayout {
     spacing: 2px;
     alignment: start;
     width: root.cell-width;
+    // For assistive technology one cell is one text saying the label and its value together, so a screen reader
+    // reads "Bit rate, 1,536 kbps" as one fact rather than two loose texts.
+    accessible-role: text;
+    accessible-label: root.cell-label == ""
+        ? root.cell-value
+        : (root.cell-value == "" ? root.cell-label : root.cell-label + ", " + root.cell-value);
     if root.cell-label != "" : label-text := Text {
         text: root.cell-label;
         font-size: Theme.body-medium;
         color: Theme.on-surface-variant;
         wrap: word-wrap;
-        accessible-role: text;
+        accessible-role: none;
+        accessible-label: "";
     }
     if root.cell-value != "" : value-text := Text {
         text: root.cell-value;
@@ -50,7 +57,8 @@ component FactCellView inherits VerticalLayout {
         color: Theme.on-surface;
         horizontal-alignment: TextHorizontalAlignment.left;
         wrap: word-wrap;
-        accessible-role: text;
+        accessible-role: none;
+        accessible-label: "";
     }
 }
 
@@ -91,12 +99,19 @@ component FactLine inherits Rectangle {
             spacing: 2px;
             padding-bottom: 10px;
             alignment: start;
+            // For assistive technology this fact is one text saying its label and its value together; a long text
+            // split into paragraphs keeps each paragraph as its own text, with the label on the first only.
+            accessible-role: text;
+            accessible-label: root.fact.label == ""
+                ? root.fact.value
+                : (root.fact.value == "" ? root.fact.label : root.fact.label + ", " + root.fact.value);
             if root.fact.label != "" : Text {
                 text: root.fact.label;
                 font-size: Theme.body-medium;
                 color: Theme.on-surface-variant;
                 wrap: word-wrap;
-                accessible-role: text;
+                accessible-role: none;
+                accessible-label: "";
             }
             if root.fact.value == "" : Rectangle {
                 height: Theme.body-medium;
@@ -108,7 +123,8 @@ component FactLine inherits Rectangle {
                 color: Theme.on-surface;
                 horizontal-alignment: TextHorizontalAlignment.left;
                 wrap: word-wrap;
-                accessible-role: text;
+                accessible-role: none;
+                accessible-label: "";
             }
         }
         if root.fact.kind == 3 : file-name := Text {
@@ -145,13 +161,17 @@ component FactLine inherits Rectangle {
             spacing: 16px;
             alignment: start;
             padding-bottom: 10px;
+            // For assistive technology a chapter is one text saying the time and its title together.
+            accessible-role: text;
+            accessible-label: root.fact.value == "" ? root.fact.label : root.fact.label + ", " + root.fact.value;
             chapter-label := Text {
                 width: root.fact.label-width;
                 text: root.fact.label;
                 font-size: Theme.body-medium;
                 color: Theme.on-surface-variant;
                 wrap: no-wrap;
-                accessible-role: text;
+                accessible-role: none;
+                accessible-label: "";
             }
             chapter-title := Text {
                 width: max(0px, line.width - root.fact.label-width - 16px);
@@ -161,7 +181,8 @@ component FactLine inherits Rectangle {
                 color: Theme.on-surface;
                 horizontal-alignment: TextHorizontalAlignment.left;
                 wrap: word-wrap;
-                accessible-role: text;
+                accessible-role: none;
+                accessible-label: "";
             }
         }
     }
@@ -194,6 +215,8 @@ export component FileDetailsDialog inherits Rectangle {
     public function reset(by-key: bool) {
         root.keyboard = by-key;
         root.scroll-to(0px);
+        // The dialog takes the keyboard onto Close, so assistive technology hears its button inside the group.
+        close-stop.focus();
     }
 
     // The enclosing window captures these before any shortcut or list navigation.
@@ -214,6 +237,11 @@ export component FileDetailsDialog inherits Rectangle {
         scroll-event(event) => { return accept; }
     }
     card := Rectangle {
+        // For assistive technology the card is one group named "File details" whose description names the song the
+        // facts are about. Orca speaks a newly entered group's name and description before the focused button.
+        accessible-role: groupbox;
+        accessible-label: "File details";
+        accessible-description: root.details.name;
         width: min(840px, root.width - 32px);
         height: root.details.tall || root.long-list
             ? max(0px, root.height - 32px)
@@ -300,13 +328,26 @@ export component FileDetailsDialog inherits Rectangle {
                     font-size: Theme.label-large;
                     font-weight: 700;
                     color: Theme.primary;
+                    // The Close control carries its spoken name, so the drawn word adds no second accessible text.
+                    accessible-role: none;
+                    accessible-label: "";
                 }
                 FocusRing { active: root.keyboard; round: true; }
                 close-touch := TouchArea {
                     mouse-cursor: pointer;
-                    accessible-role: button;
-                    accessible-label: "Close file details";
                     clicked => { root.dismiss(); }
+                }
+                // The focused element while the dialog is open: a button that closes it. The message return value is
+                // kept as it was given to the dialog, so closing restores the control that held the keyboard before.
+                close-stop := FocusStop {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width;
+                    height: parent.height;
+                    label: "details-close";
+                    spoken-name: "Close file details";
+                    in-message: true;
+                    activated => { root.dismiss(); }
                 }
             }
         }

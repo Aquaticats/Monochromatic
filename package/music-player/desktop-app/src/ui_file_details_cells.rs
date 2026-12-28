@@ -129,7 +129,10 @@ fn push_below(
     }
 }
 
-/// Closes a cell row with empty cells up to `columns`.
+/// Closes a cell row with the cells `batch` holds,
+/// leaving out empty filler cells.
+/// A filler cell only fills a column for the layout;
+/// an empty one would add an empty accessible text.
 fn flush_cells(
     rows: &mut Vec<FileFact>,
     batch: &mut Vec<(String, String)>,
@@ -140,18 +143,13 @@ fn flush_cells(
     }
     let mut row = empty_row(CELLS);
     let mut cells: Vec<FactCell> = Vec::with_capacity(columns);
-    for index in 0..columns {
-        let (label, value) = match batch.get(index) {
-            Some((label, value)) => (label.as_str(), value.as_str()),
-            None => ("", ""),
-        };
+    for (label, value) in batch.drain(..) {
         cells.push(FactCell {
-            label: label.into(),
-            value: value.into(),
+            label: label.as_str().into(),
+            value: value.as_str().into(),
         });
     }
     row.cells = model_of(cells);
-    batch.clear();
     rows.push(row);
 }
 

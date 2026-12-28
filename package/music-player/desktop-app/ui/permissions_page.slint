@@ -72,9 +72,6 @@ export component PermissionsPage inherits Rectangle {
                 width: 56px;
                 height: 56px;
                 mouse-cursor: pointer;
-                accessible-role: button;
-                accessible-label: "Back";
-                accessible-action-default => { root.back(); }
                 clicked => {
                     Focus.ring-visible = false;
                     root.back();
@@ -87,6 +84,7 @@ export component PermissionsPage inherits Rectangle {
             // without a focused element the window would deliver no Escape.
             back-stop := FocusStop {
                 label: "permissions-back";
+                spoken-name: "Back";
                 x: 16px;
                 y: 4px;
                 width: 56px;
@@ -179,10 +177,6 @@ export component PermissionsPage inherits Rectangle {
             width: parent.width;
             height: parent.height;
             mouse-cursor: pointer;
-            accessible-role: button;
-            accessible-label: "Notifications";
-            accessible-description: root.notifications-explanation + " " + root.notifications-status;
-            accessible-action-default => { root.press-notifications(); }
             clicked => {
                 Focus.ring-visible = false;
                 root.press-notifications();
@@ -190,6 +184,8 @@ export component PermissionsPage inherits Rectangle {
         }
         notifications-stop := FocusStop {
             label: "permissions-notifications";
+            spoken-name: "Notifications";
+            accessible-description: root.notifications-explanation + " " + root.notifications-status;
             width: parent.width;
             height: parent.height;
             activated => { root.press-notifications(); }

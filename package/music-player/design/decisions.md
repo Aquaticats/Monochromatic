@@ -5734,8 +5734,9 @@ The mends needed choices.
 - A screen reader is given the names in view,
   each with its place among all folders,
   and not all names at once.
-  The ring that the arrow keys move is not announced,
-  as before.
+  The ring that the arrow keys move was not announced then.
+  Since D197 it is:
+  the name with the ring is what a screen reader is given as the focused element.
 - The names of more than 256 folders are laid out on a thread of their own,
   half a second after a new list has come,
   also while the picker is closed.
@@ -7245,3 +7246,30 @@ This is **written by Claude**:
 - D197 stands:
   1.0 still waits for the same pieces.
   When a release comes is the owner's word.
+
+### D201. Unfolded Settings is read left half first (2026-12-28T07:13:33-05:00)
+
+This is **written by Claude**,
+and open to the owner's veto.
+
+On the unfolded Settings page of the Android app TalkBack reads the whole left half first:
+Back,
+the heading and the list.
+Then it reads the whole right half,
+with the heading of that half first.
+
+#### Why
+
+D39 orders the player and D76 orders Search;
+for Settings nothing was written down.
+On 2026-12-28 TalkBack read the heading of the right half before the list on the left,
+so a person heard the name of a page before the list in which that page is chosen
+([record](../../../doc/audit/music-player-android-heard-with-talkback-item-by-item-2026-12-28.md)).
+The left half first is what D39 does on the player:
+no jump between the halves,
+and the place where something is chosen before what was chosen.
+
+#### Rejected
+
+The right half first,
+because on opening Settings the person comes for the list.

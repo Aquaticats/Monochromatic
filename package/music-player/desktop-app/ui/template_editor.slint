@@ -58,6 +58,15 @@ export component TemplateEditor inherits Rectangle {
     in property <string> kept-note: "";
     // Whether the Reset to default control is offered, which is when the text differs from the default.
     in property <bool> can-reset: false;
+    // The control goes away as it is used, by its button or by its shortcut. An element that goes away with the keyboard
+    // leaves the window with none, so the template line, which is what has changed, takes it.
+    property <bool> reset-has-keyboard: false;
+    changed can-reset => {
+        if (!root.can-reset && root.reset-has-keyboard) {
+            root.reset-has-keyboard = false;
+            field-input.focus();
+        }
+    }
     // True when the page sits in Settings' right pane: no header band, divider or Back, just the pane title.
     in property <bool> embedded: false;
     // Opacity of the whole page, 1 at rest. The host lowers it to 0 when the selected template changes and raises it
@@ -174,8 +183,6 @@ export component TemplateEditor inherits Rectangle {
             width: 56px;
             height: 56px;
             mouse-cursor: pointer;
-            accessible-role: button;
-            accessible-label: "Back";
             clicked => {
                 Focus.ring-visible = false;
                 root.back();
@@ -186,11 +193,14 @@ export component TemplateEditor inherits Rectangle {
         }
         back-stop := FocusStop {
             label: "editor-back";
+            spoken-name: "Back";
             x: 16px;
             y: 4px;
             width: 56px;
             height: 56px;
             activated => { root.back(); }
+            // The list that had the keyboard is gone with its page, so this page takes it, as the permissions do.
+            init => { self.focus(); }
         }
         FocusRing {
             x: 16px;
@@ -243,9 +253,6 @@ export component TemplateEditor inherits Rectangle {
         }
         reset-touch := TouchArea {
             mouse-cursor: pointer;
-            accessible-role: button;
-            accessible-label: "Reset to default";
-            accessible-action-default => { root.reset(); }
             clicked => {
                 Focus.ring-visible = false;
                 root.reset();
@@ -256,7 +263,10 @@ export component TemplateEditor inherits Rectangle {
         }
         reset-stop := FocusStop {
             label: "reset";
+            spoken-name: "Reset to default";
             activated => { root.reset(); }
+            gained(reason) => { root.reset-has-keyboard = true; }
+            lost(reason) => { root.reset-has-keyboard = false; }
         }
         FocusRing {
             radius: 24px;
@@ -405,6 +415,7 @@ export component TemplateEditor inherits Rectangle {
                         y: 0px;
                         height: 16px;
                         text: "Template";
+                        accessible-role: none;
                         font-size: Theme.body-small;
                         vertical-alignment: center;
                         color: root.mistake-lines.length > 0 ? Theme.error : Theme.on-surface-variant;
@@ -418,6 +429,8 @@ export component TemplateEditor inherits Rectangle {
                     y: field-box.y + 8px;
                     width: field-box.width - 32px;
                     height: field-box.height - 16px;
+                    accessible-role: text-input;
+                    accessible-label: "Template";
                     font-size: Theme.body-large;
                     color: Theme.on-surface;
                     single-line: false;
@@ -494,6 +507,9 @@ export component TemplateEditor inherits Rectangle {
                                 wrap: word-wrap;
                                 font-size: Theme.body-small;
                                 color: Theme.error;
+                                // The keyboard is in the field or on a row under it, so a screen reader says the mistake when
+                                // it comes.
+                                accessible-live-region: AccessibleLiveness.polite;
                             }
                         }
                     }
@@ -597,8 +613,6 @@ export component TemplateEditor inherits Rectangle {
                     width: parent.width;
                     height: 64px;
                     mouse-cursor: pointer;
-                    accessible-role: button;
-                    accessible-label: "Insert " + field.insert;
                     clicked => {
                         Focus.ring-visible = false;
                         root.insert-field(index);
@@ -606,6 +620,7 @@ export component TemplateEditor inherits Rectangle {
                 }
                 field-stop := FocusStop {
                     label: "insert-field-" + index;
+                    spoken-name: "Insert " + field.insert;
                     x: 0px;
                     y: 0px;
                     width: parent.width;

@@ -18,52 +18,58 @@ the steps in [the release runbook](../runbook/release-the-music-player.md).
 
 The owner chose what 1.0 waits for on 2026-12-28
 ([D197](../../package/music-player/design/decisions.md)).
-In this order (**Written by Claude**):
+What is left of it (**Written by Claude**).
+All of it is on `main` since 2026-12-28,
+and no release has it:
 
-1.  A song whose level is not known starts at -3 dB in both apps
-    (D198),
-    and the README says that a first play can go over the ceiling
-    ([7341](https://github.com/Aquaticats/Monochromatic/issues/7341)).
-2.  The desktop app speaks what the keyboard lands on.
-    `FocusStop` in `package/music-player/desktop-app/ui/focus.slint` has no name for a screen reader.
-    With Orca on 2026-12-22,
-    7 of 133 key presses that moved the keyboard were followed by speech.
-    The review that measured this tried a mend in a copy that is not in this repository:
-    126 of 131 were spoken,
-    and 23 window tests broke,
-    most of them because they look for the names in their old place.
-    On 2026-12-28 the released 0.2.1-alpha.6 was as silent with Orca 51.2
-    ([7348](https://github.com/Aquaticats/Monochromatic/issues/7348)).
-3.  On an English Windows the desktop app draws the simplified Chinese characters it leaves out now
-    ([7359](https://github.com/Aquaticats/Monochromatic/issues/7359),
-    [the trial](../audit/music-player-chinese-song-names-on-an-english-windows-2026-12-28.md)).
-    The fault is in `parley`,
-    whose own mend is not released;
-    the installed Chinese fonts are added at the start of the player until it is.
-    The mend is seen in a Windows guest with the names of the trial before it lands.
-4.  One pass with TalkBack through the shipped Android pages,
-    going from item to item.
-    On 2026-12-24 rows,
-    headings and messages were heard by touch;
-    going through by swiping was not tried
-    ([7344](https://github.com/Aquaticats/Monochromatic/issues/7344)).
-    What it finds becomes pieces of its own.
-5.  A plain release with everything the alphas brought,
-    when the owner says so.
-    The work after 0.2.1-alpha.6 gets no release of its own,
-    not even an alpha
-    ([D200](../../package/music-player/design/decisions.md)).
+- A song whose level is not known starts at -3 dB in both apps
+  (D198,
+  [7341](https://github.com/Aquaticats/Monochromatic/issues/7341)).
+- An English Windows draws the simplified Chinese characters it left out
+  ([7359](https://github.com/Aquaticats/Monochromatic/issues/7359)).
+  The start of the player adds the installed Chinese fonts until a `parley` after 0.14.0 carries its own mend
+  (`src/slint_han_fallback_fonts.rs`).
+- A screen reader hears every page of the desktop app
+  ([7348](https://github.com/Aquaticats/Monochromatic/issues/7348),
+  [7368](https://github.com/Aquaticats/Monochromatic/issues/7368),
+  [7369](https://github.com/Aquaticats/Monochromatic/issues/7369),
+  [7370](https://github.com/Aquaticats/Monochromatic/issues/7370)).
+  Heard with Orca on Linux
+  ([record](../audit/music-player-desktop-every-page-heard-with-orca-2026-12-28.md));
+  Narrator,
+  NVDA and VoiceOver were never heard.
+- What TalkBack said wrong on Android is right
+  ([7362](https://github.com/Aquaticats/Monochromatic/issues/7362),
+  D201,
+  [7363](https://github.com/Aquaticats/Monochromatic/issues/7363),
+  [7364](https://github.com/Aquaticats/Monochromatic/issues/7364),
+  [7365](https://github.com/Aquaticats/Monochromatic/issues/7365),
+  [7367](https://github.com/Aquaticats/Monochromatic/issues/7367)).
+  Heard on an emulator after the mends
+  ([record](../audit/music-player-android-the-mends-heard-with-talkback-2026-12-28.md));
+  one mend came after that run and is checked by tests only,
+  that the media Next key makes the position slider say the time of the new song alone.
+- Search finds words inside Chinese,
+  Japanese and Korean names
+  ([7339](https://github.com/Aquaticats/Monochromatic/issues/7339)).
 
-Search finds words inside Chinese,
-Japanese and Korean names on `main` since 2026-12-28
-([7339](https://github.com/Aquaticats/Monochromatic/issues/7339));
-no release has it yet.
+What is left is a plain release with everything the alphas brought,
+when the owner says so.
+The work after 0.2.1-alpha.6 gets no release of its own,
+not even an alpha
+([D200](../../package/music-player/design/decisions.md)).
 
 What else is known to be wrong with the player stands in the open issues with the label `app:music-player`.
-Those from 7339 to 7359 were each checked in the code or by a run before they were opened on 2026-12-28,
-and they name no mend;
-7346 is closed,
-because D141 wants the README as it is.
+Those from 7339 to 7371 were each checked in the code or by a run before they were opened on 2026-12-28,
+and they name no mend.
+Three of them are closed:
+7344,
+because the pass with TalkBack was done;
+7346,
+because D141 wants the README as it is;
+and 7366,
+which was wrong,
+because a transcript had lost what TalkBack said.
 
 Not decided:
 whether 1.0 stops being marked as a pre-release at GitHub,

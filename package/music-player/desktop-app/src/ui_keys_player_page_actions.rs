@@ -130,11 +130,51 @@ fn toggle_picker(window: &AppWindow) {
 }
 
 /// What:
+/// `toggle_folder_button` flips the folder picker from the folded layout's folder button.
+/// Why:
+/// the pointer and the keyboard both reach the button's toggle;
+/// Return or Space must put the keyboard in the folder names when opening and keep it on the button when closing,
+/// while a pointer press leaves the keyboard where it was.
+pub(crate) fn toggle_folder_button(
+    window: &AppWindow,
+    by_key: bool,
+) {
+    if !by_key {
+        {
+            let mut state = write_screen();
+            // An empty library has nothing to list, so the folder button does not open an empty picker (EM5).
+            state.picker_open = !state.picker_open && !state.names.is_empty();
+        }
+        project(window);
+        return;
+    }
+    let (is_open, has_names) = {
+        let state = read_screen();
+        (state.picker_open, !state.names.is_empty())
+    };
+    if !is_open {
+        if has_names {
+            focus_folders(window);
+        } else {
+            project(window);
+        }
+        return;
+    }
+    {
+        let mut state = write_screen();
+        // Closing the picker uncovers the track list; the focus stays on the button that was pressed.
+        state.picker_open = false;
+    }
+    project(window);
+}
+
+/// What:
 /// `focus_folders` moves the keyboard to the folder picker,
 /// opening the overlay first on the folded layout.
 /// On the folded layout it does nothing while the queue has no names.
 /// Why:
-/// Alt+1 (D106).
+/// Alt+1 (D106),
+/// and Return or Space on the folder button opens the picker the same way.
 /// The target is set before the projection so a picker created by it takes focus when it appears.
 /// The folder button already refuses to open a picker with nothing to list (EM5);
 /// the keys must refuse too,

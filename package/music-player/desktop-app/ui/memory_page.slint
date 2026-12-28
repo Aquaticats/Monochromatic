@@ -205,12 +205,6 @@ export component MemoryPage inherits Rectangle {
                 width: 56px;
                 height: 56px;
                 mouse-cursor: pointer;
-                accessible-role: button;
-                accessible-label: "Back";
-                accessible-action-default => {
-                    root.commit-number-editing();
-                    root.back();
-                }
                 clicked => {
                     Focus.ring-visible = false;
                     root.commit-number-editing();
@@ -222,6 +216,7 @@ export component MemoryPage inherits Rectangle {
             }
             back-stop := FocusStop {
                 label: "memory-back";
+                spoken-name: "Back";
                 x: 16px;
                 y: 4px;
                 width: 56px;
@@ -346,6 +341,9 @@ export component MemoryPage inherits Rectangle {
                     }
                     reset-stop := FocusStop {
                         label: "reset-memory";
+                        spoken-name: "Reset to Automatic";
+                        accessible-description: root.reset-line;
+                        accessible-enabled: root.memory-chosen;
                         zone: 6;
                         activates: false;
                         x: 0px;
@@ -354,6 +352,12 @@ export component MemoryPage inherits Rectangle {
                         height: root.row-height;
                         gained(reason) => {
                             root.reveal(memory-group.y + self.y, self.height);
+                        }
+                        activated => {
+                            if (root.memory-chosen) {
+                                root.cancel-tick += 1;
+                                root.reset-memory();
+                            }
                         }
                         extra-key(event) => {
                             if (event.text == Key.Return || event.text == " ") {
@@ -373,16 +377,6 @@ export component MemoryPage inherits Rectangle {
                         height: parent.height;
                         enabled: root.memory-chosen;
                         mouse-cursor: root.memory-chosen ? pointer : default;
-                        accessible-role: button;
-                        accessible-label: "Reset to Automatic";
-                        accessible-description: root.reset-line;
-                        accessible-enabled: root.memory-chosen;
-                        accessible-action-default => {
-                            if (root.memory-chosen) {
-                                root.cancel-tick += 1;
-                                root.reset-memory();
-                            }
-                        }
                         clicked => {
                             Focus.ring-visible = false;
                             root.cancel-tick += 1;

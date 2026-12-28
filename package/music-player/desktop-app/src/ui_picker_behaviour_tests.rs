@@ -131,7 +131,7 @@ fn a_picker_opened_while_its_list_is_made_opens_at_the_current_folder_when_it_ar
         "Z artist 019999",
         "the restored track's folder is shown"
     );
-    app.invoke_toggle_picker();
+    app.invoke_toggle_picker(false);
     // A frame makes the pane, which the testing backend does only when asked about it;
     // then its open timer runs while the list is still being made.
     settle();
@@ -264,7 +264,7 @@ fn rest(app: &AppWindow) {
 /// with no other thread making them,
 /// and how many folders they are of.
 fn opened_at_once(app: &AppWindow) -> (bool, Option<usize>) {
-    app.invoke_toggle_picker();
+    app.invoke_toggle_picker(false);
     settle();
     let count: Option<usize> = built(app).first().and_then(|name| return name.3);
     return (!crate::ui_picker::building(), count);

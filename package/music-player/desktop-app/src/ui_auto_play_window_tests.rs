@@ -215,7 +215,7 @@ fn click_center(
 }
 
 /// What:
-/// `track_row` finds the right pane's track row whose accessible checked state is `current`.
+/// `track_row` finds the right pane's track row whose accessible selected state is `current`.
 /// Why:
 /// the window builds both layouts,
 /// and the one on screen at 1200 wide is the right pane.
@@ -226,7 +226,7 @@ fn track_row(
     return elements(app, "TrackListPane::row-touch")
         .into_iter()
         .filter(|row| return box_of(row).0 >= 600.0)
-        .find(|row| return row.accessible_checked() == Some(current))
+        .find(|row| return row.accessible_item_selected() == Some(current))
         .expect("a track row in the wanted state");
 }
 
@@ -581,7 +581,7 @@ fn the_new_value_governs_the_next_row_click_after_leaving_settings() {
     assert_eq!(read_state(|state| return state.route), Route::Player);
     let target = elements(&app, "TrackListPane::row-touch")
         .into_iter()
-        .find(|row| return row.accessible_checked() == Some(false))
+        .find(|row| return row.accessible_item_selected() == Some(false))
         .expect("an unselected track row");
     host.clear();
     click_center(&app, &target);
@@ -646,14 +646,18 @@ fn in_the_two_pane_form_the_switch_changes_no_selection_and_the_editor_stays() {
         "and the second template is still the selected one"
     );
     assert_eq!(saved_values(), [true, false]);
-    let flags: Vec<Option<bool>> = elements(&app, "SettingsPage::row-touch")
+    let flags: Vec<bool> = elements(&app, "SettingsPage::row-touch")
         .iter()
-        .map(|row| return row.accessible_checked())
+        .map(|row| {
+            return row
+                .accessible_description()
+                .is_some_and(|text| return text == "Current page");
+        })
         .collect();
     assert_eq!(
         flags,
-        [Some(false), Some(true)],
-        "only the template rows carry a selected state"
+        [false, true],
+        "only the open template row says Current page"
     );
 }
 

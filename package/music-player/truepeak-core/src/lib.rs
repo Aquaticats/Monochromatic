@@ -389,10 +389,12 @@ pub use crate::gain::{
     probe_estimated_peak,
 };
 
-/// Re-exports the caller-owned late gain state and its one-decibel-per-second limit.
+/// Re-exports the caller-owned late gain state,
+///  its one-decibel-per-second limit and the gain a song of unknown level starts at.
 pub use crate::late_gain_change::{
     LateGainChange,
     MAX_LEVEL_CHANGE_DB_PER_SECOND,
+    UNMEASURED_START_GAIN,
 };
 
 /// Re-exports the window-placement helpers.

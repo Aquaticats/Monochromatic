@@ -470,7 +470,7 @@ impl Control {
             // Why:      There is nothing to pause for yet.
             pause_for_failed_read: AtomicBool::new(false),
             // What:     `norm: TrackGain::new()`. Wrapper constructor: builds the three atomic
-            //           cells holding the ceiling target, the ceiling level and an unheard flag.
+            //           cells holding the unknown-level start target, its level and an unheard flag.
             // Why:      No track ever plays at full level before its measurement, and the first
             //           load's starting gain replaces both slots.
             //

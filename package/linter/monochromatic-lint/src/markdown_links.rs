@@ -71,6 +71,32 @@ fn bare_link_replacement(
     );
 }
 
+/// What:
+///  Whether the character at a byte offset is escaped by the backslash before it.
+/// Why:
+///  A link opener written there would be plain text,
+///  so the address would stay bare and each further pass would wrap it once more.
+///  Only an odd run of backslashes escapes,
+///  because each pair is itself one written backslash.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function standsBehindAnEscapingBackslash(source: string, offset: number): boolean;
+/// ```
+fn stands_behind_an_escaping_backslash(
+    source: &str,
+    offset: usize,
+) -> bool {
+    let mut backslashes: usize = 0;
+    for byte in source.as_bytes()[..offset].iter().rev() {
+        if *byte != b'\\' {
+            break;
+        }
+        backslashes += 1;
+    }
+    return backslashes % 2 == 1;
+}
+
 /// Wrap bare supported URLs/emails without turning MDX text into JSX.
 pub fn no_bare_urls(
     context: &MarkdownSource,
@@ -102,7 +128,10 @@ pub fn no_bare_urls(
         // A backtick inside the link text is a code span delimiter the autolink swallowed,
         //  so the author wrote code that an earlier unpaired backtick displaced;
         //  wrapping would move the delimiter into the link and the finding stays for a hand fix.
-        let edit: Option<Edit> = if written.contains('`') {
+        // A backslash right before the link would escape the opener, so that finding stays for a hand fix too.
+        let edit: Option<Edit> = if written.contains('`')
+            || stands_behind_an_escaping_backslash(context.source.as_str(), start)
+        {
             None
         } else {
             Some(Edit {

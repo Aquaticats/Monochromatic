@@ -1,7 +1,7 @@
 //! What:
-//! Compares the processor time of cds inside a project and outside of it with the same cds and no check,
-//! in bash and in PowerShell,
-//! each with a control of its own.
+//! Compares the processor time of cds inside a project and outside of it with the same cds and no check:
+//! in bash the control starts the smallest program in place of the check,
+//! in PowerShell it does nothing there.
 //! Why:
 //! The design says a prompt without a change starts no program,
 //! and a cd inside a project or outside of every project asks nothing.
@@ -29,6 +29,10 @@ use monochromatic_speed_comparison_in_turns::judging_the_turns::{
     Figure,
 };
 
+use common::starting_the_smallest_program::{
+    MOST_OF_A_PROGRAM_START,
+    words_that_start_the_smallest_program,
+};
 use common::{
     World,
     folder,
@@ -112,7 +116,8 @@ fn processor_time_of_a_script(
 /// What:
 /// One side of a comparison.
 /// Why:
-/// The subject runs the hook's check and the control does the same cds without it.
+/// The subject runs the hook's check,
+/// and the control does the same cds without it.
 struct WithAndWithoutChecks<'a> {
     /// The world both arms run in.
     world: &'a World,
@@ -143,7 +148,8 @@ impl TimeASide for WithAndWithoutChecks<'_> {
 /// The two scripts for cds between two folders in a shell.
 /// Why:
 /// Both arms load the hook and start the program once,
-/// and the control replaces the folder and file check with a refusal to ask.
+/// and the control replaces the folder and file check with a refusal to ask,
+/// which in bash starts the smallest program first.
 fn scripts_between(
     shell: Shell,
     first: &Path,
@@ -156,8 +162,9 @@ fn scripts_between(
             let subject: String = format!(
                 "eval \"$(folder-variables init bash)\"\ncd {first_text} || exit 1\nfor ((__i = 0; __i < {CHECKS}; __i++)); do cd {second_text} || exit 1; cd {first_text} || exit 1; done\n"
             );
+            let start: String = words_that_start_the_smallest_program();
             let control: String = format!(
-                "eval \"$(folder-variables init bash)\"\n__folder_variables_changed() {{ return 1; }}\ncommand folder-variables apply --shell=bash --folder \"$PWD\" > /dev/null 2>&1\nfor ((__i = 0; __i < {CHECKS}; __i++)); do cd {second_text} || exit 1; cd {first_text} || exit 1; done\n"
+                "eval \"$(folder-variables init bash)\"\n__folder_variables_changed() {{ {start}; return 1; }}\ncommand folder-variables apply --shell=bash --folder \"$PWD\" > /dev/null 2>&1\nfor ((__i = 0; __i < {CHECKS}; __i++)); do cd {second_text} || exit 1; cd {first_text} || exit 1; done\n"
             );
             (subject, control)
         }
@@ -176,75 +183,110 @@ fn scripts_between(
     };
 }
 
-#[test]
-fn a_cd_inside_and_outside_a_project_costs_little_beside_the_same_cds_without_checks() {
-    let world: World = world(Some(ALLOWED));
-    let project: PathBuf = folder(&world, "work/proj");
+/// What:
+/// The folders two cds go between,
+/// inside a project and outside of every project.
+/// Why:
+/// Each shell's test does the same cds.
+struct PlacesToCdBetween {
+    /// Two folders of one project.
+    inside: (PathBuf, PathBuf),
+    /// Two folders with no project file above them.
+    outside: (PathBuf, PathBuf),
+}
+
+/// What:
+/// Makes the project and the four folders.
+/// Why:
+/// The hook looks for a project file upwards from each of them.
+fn places_to_cd_between(world: &World) -> PlacesToCdBetween {
+    let project: PathBuf = folder(world, "work/proj");
     write_project(&project, r#"{ "HCLOUD_LOCATION": "nbg1" }"#);
-    let project_first: PathBuf = folder(&world, "work/proj/first");
-    let project_second: PathBuf = folder(&world, "work/proj/second");
-    let outside_first: PathBuf = folder(&world, "elsewhere/first");
-    let outside_second: PathBuf = folder(&world, "elsewhere/second");
-    let (inside_subject, inside_control) =
-        scripts_between(Shell::Bash, &project_first, &project_second);
-    let (outside_subject, outside_control) =
-        scripts_between(Shell::Bash, &outside_first, &outside_second);
-    let (pwsh_inside_subject, pwsh_inside_control) =
-        scripts_between(Shell::Pwsh, &project_first, &project_second);
-    let (pwsh_outside_subject, pwsh_outside_control) =
-        scripts_between(Shell::Pwsh, &outside_first, &outside_second);
-    for (name, shell, subject, control, most) in [
-        (
-            "cd between two folders inside a project in bash",
-            Shell::Bash,
-            inside_subject,
-            inside_control,
-            4.5,
+    return PlacesToCdBetween {
+        inside: (
+            folder(world, "work/proj/first"),
+            folder(world, "work/proj/second"),
         ),
-        (
-            "cd between two folders outside every project in bash",
-            Shell::Bash,
-            outside_subject,
-            outside_control,
-            4.5,
+        outside: (
+            folder(world, "elsewhere/first"),
+            folder(world, "elsewhere/second"),
         ),
-        (
-            "cd between two folders inside a project in pwsh",
-            Shell::Pwsh,
-            pwsh_inside_subject,
-            pwsh_inside_control,
-            // Measured on 2026-12-27 on this machine under host load: the subject took 1.14 to 1.18 times the control.
-            1.7,
-        ),
-        (
-            "cd between two folders outside every project in pwsh",
-            Shell::Pwsh,
-            pwsh_outside_subject,
-            pwsh_outside_control,
-            // Measured on 2026-12-27 on this machine under host load: the subject took 1.06 times the control.
-            1.7,
-        ),
-    ] {
-        let mut programs = WithAndWithoutChecks {
-            world: &world,
-            shell,
-            subject,
-            control,
-        };
-        let judged = compare_two_programs(
-            &mut programs,
-            Rounds {
-                warm_up: 1,
-                at_least: 5,
-                at_most: 15,
-            },
-            Bounds {
-                figure: Figure::NearFastest,
-                // Measured on 2026-12-27 on this machine under host load: inside a project the subject took 2.961 times the control, outside every project 3.144 times.
-                most_times: most,
-                most_control_spread: 1.5,
-            },
-        );
-        judged.expect_within(name);
-    }
+    };
+}
+
+/// What:
+/// Times the cds between two folders with the check in turns with their control,
+/// and stops the test when they take more than `most_times` what the control takes.
+/// Why:
+/// Both shells and both places are judged in the same way.
+fn expect_cds_within(
+    world: &World,
+    shell: Shell,
+    between: &(PathBuf, PathBuf),
+    most_times: f64,
+    what: &str,
+) {
+    let (subject, control) = scripts_between(shell, &between.0, &between.1);
+    let mut programs = WithAndWithoutChecks {
+        world,
+        shell,
+        subject,
+        control,
+    };
+    let judged = compare_two_programs(
+        &mut programs,
+        Rounds {
+            warm_up: 1,
+            at_least: 5,
+            at_most: 15,
+        },
+        Bounds {
+            figure: Figure::NearFastest,
+            most_times,
+            most_control_spread: 1.5,
+        },
+    );
+    judged.expect_within(what);
+}
+
+#[test]
+fn the_check_of_a_cd_costs_less_than_starting_a_program() {
+    let world: World = world(Some(ALLOWED));
+    let places: PlacesToCdBetween = places_to_cd_between(&world);
+    expect_cds_within(
+        &world,
+        Shell::Bash,
+        &places.inside,
+        MOST_OF_A_PROGRAM_START,
+        "cd between two folders inside a project in bash",
+    );
+    expect_cds_within(
+        &world,
+        Shell::Bash,
+        &places.outside,
+        MOST_OF_A_PROGRAM_START,
+        "cd between two folders outside every project in bash",
+    );
+}
+
+#[test]
+fn a_cd_costs_little_beside_the_same_cd_without_the_check_in_pwsh() {
+    let world: World = world(Some(ALLOWED));
+    let places: PlacesToCdBetween = places_to_cd_between(&world);
+    expect_cds_within(
+        &world,
+        Shell::Pwsh,
+        &places.inside,
+        // Measured on 2026-12-27 on this machine under host load: the subject took 1.14 to 1.18 times the control.
+        1.7,
+        "cd between two folders inside a project in pwsh",
+    );
+    expect_cds_within(
+        &world,
+        Shell::Pwsh,
+        &places.outside,
+        // Measured on 2026-12-27 on this machine under host load: the subject took 1.06 times the control.
+        1.7,
+        "cd between two folders outside every project in pwsh",
+    );
 }

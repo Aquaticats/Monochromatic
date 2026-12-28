@@ -222,7 +222,7 @@ fn press(
 fn selected_flags(app: &AppWindow) -> Vec<bool> {
     return elements(app, "SettingsPage::row-touch")
         .iter()
-        .map(|row| return row.accessible_checked().unwrap_or(false))
+        .map(|row| return row.accessible_description().as_deref() == Some("Current page"))
         .collect();
 }
 
@@ -613,7 +613,7 @@ fn escape_does_not_close_the_player_or_the_search_page_as_settings() {
 fn the_header_back_arrow_closes_settings_in_both_forms() {
     for width in [443.0, 850.0] {
         let app = open_settings_at(width);
-        let back = elements(&app, "SettingsPage::back-touch")
+        let back = elements(&app, "SettingsPage::back-stop")
             .into_iter()
             .next()
             .expect("the Back target exists");

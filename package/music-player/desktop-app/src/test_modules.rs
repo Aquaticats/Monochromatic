@@ -134,6 +134,46 @@ mod ui_states_window_tests;
 #[path = "ui_first_run_window_tests.rs"]
 mod ui_first_run_window_tests;
 
+/// Window tests of the roles and names of the controls that take keyboard focus (D197).
+#[cfg(test)]
+#[path = "ui_control_names_window_tests.rs"]
+mod ui_control_names_window_tests;
+
+/// Window tests of the time a screen reader hears on the seek bar (D197).
+#[cfg(test)]
+#[path = "ui_seek_bar_speech_window_tests.rs"]
+mod ui_seek_bar_speech_window_tests;
+
+/// Window tests of the row the keyboard ring is on being the element a screen reader hears (D197).
+#[cfg(test)]
+#[path = "ui_screen_reader_rows_window_tests.rs"]
+mod ui_screen_reader_rows_window_tests;
+
+/// Window tests of the song menu entry that has the keyboard being the element a screen reader hears (D197).
+#[cfg(test)]
+#[path = "ui_screen_reader_menu_window_tests.rs"]
+mod ui_screen_reader_menu_window_tests;
+
+/// Window tests of the keyboard staying in the template editor while its lists change under it.
+#[cfg(test)]
+#[path = "ui_template_editor_keyboard_window_tests.rs"]
+mod ui_template_editor_keyboard_window_tests;
+
+/// Window tests of the message of a search that finds nothing being said by a screen reader (D197).
+#[cfg(test)]
+#[path = "ui_screen_reader_search_message_window_tests.rs"]
+mod ui_screen_reader_search_message_window_tests;
+
+/// Window tests of the Settings row the keyboard ring is on being the element a screen reader hears (D197).
+#[cfg(test)]
+#[path = "ui_screen_reader_settings_window_tests.rs"]
+mod ui_screen_reader_settings_window_tests;
+
+/// Window tests of the File details window that has the keyboard being the element a screen reader hears (D197).
+#[cfg(test)]
+#[path = "ui_screen_reader_file_details_window_tests.rs"]
+mod ui_screen_reader_file_details_window_tests;
+
 /// Window tests of the second polish review's interaction defects:
 /// click-through,
 /// menu position,
@@ -160,6 +200,13 @@ mod ui_lists_window_tests;
 #[cfg(test)]
 #[path = "ui_picker_window_tests.rs"]
 mod ui_picker_window_tests;
+
+/// Window tests of the folded folder button:
+/// Return and Space open the folder names with the keyboard in them,
+/// and close them with the keyboard back on the button.
+#[cfg(test)]
+#[path = "ui_folder_button_keyboard_tests.rs"]
+mod ui_folder_button_keyboard_tests;
 
 /// Rendered tests of the list defects:
 /// the ellipsis,

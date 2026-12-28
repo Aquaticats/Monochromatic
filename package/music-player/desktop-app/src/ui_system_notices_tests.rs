@@ -26,9 +26,12 @@ use crate::keystore_notices::{
     refresh_at,
 };
 use crate::ui_test_support::{
+    focus_label,
+    focused_accessible,
     fresh_window_at,
     load_library,
     settle,
+    tap,
 };
 
 fn texts(app: &AppWindow) -> Vec<String> {
@@ -319,6 +322,28 @@ fn the_keyrings_line_in_settings_has_unlock_while_the_keyring_waits() {
         Duration::from_secs(10),
     );
     assert!(app.get_keyring_waiting_line().is_empty());
+}
+
+#[test]
+fn the_keyrings_unlock_is_named_when_focused() {
+    let app = window();
+    lock_keyring(&app);
+    crate::ui_settings::open_settings(&app);
+    settle();
+    for _ in 0..32 {
+        tap(&app, "Tab");
+        if focus_label(&app) == "settings-keyring-unlock" {
+            break;
+        }
+    }
+    assert_eq!(focus_label(&app), "settings-keyring-unlock");
+    assert_eq!(
+        focused_accessible(&app),
+        (
+            i_slint_backend_testing::AccessibleRole::Button,
+            Some("Unlock".to_owned()),
+        )
+    );
 }
 
 #[test]

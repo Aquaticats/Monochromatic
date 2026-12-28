@@ -11,6 +11,10 @@ import {
 import { CrateReleaseError } from './error.ts';
 import { isRecord, } from './json-value.ts';
 import {
+  parseReleaseChecks,
+  type ReleaseCheckSpec,
+} from './release-checks.ts';
+import {
   parseCommitScope,
   parseCrateName,
   parseRepositoryPath,
@@ -38,6 +42,10 @@ export type CrateEntry = {
    directory. Absent when the crate has no such gate.
    */
   readonly dispatchGate?: DispatchGateCommand;
+  /**
+   The release checks whose last finished GitHub run must meet whoever prepares the next release of this crate.
+   */
+  readonly releaseChecks?: readonly ReleaseCheckSpec[];
 };
 
 /**
@@ -82,6 +90,7 @@ const entryKeys: readonly string[] = [
   'crateDir',
   'scope',
   'dispatchGate',
+  'releaseChecks',
   'checkBins',
   ...publishSettingKeys,
 ];
@@ -321,6 +330,12 @@ function parseCrateEntry({
       dispatchGate: gateCommand({
         written: writtenGate,
         label
+      })
+    }),
+    ...(entry.releaseChecks === undefined ? {} : {
+      releaseChecks: parseReleaseChecks({
+        value: entry.releaseChecks,
+        label,
       })
     }),
     publishSettings: parsePublishSettings({

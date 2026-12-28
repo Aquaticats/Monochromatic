@@ -914,6 +914,24 @@ await describe({
           },
         }),
         it({
+          name: 'starts cargo-publish through the program that cancels an older run whose deciding jobs passed and only checks remain',
+          fn: async () => {
+            const publishJob = jobBlocks(releaseLines)
+              .find(function isPublish(job) {
+                return job.id === 'publish';
+              });
+            expect(publishJob).toBeDefined();
+            const text = (publishJob?.lines ?? [])
+              .filter(function isCode(line) {
+                return !line.trim()
+                  .startsWith('#');
+              })
+              .join('\n');
+            expect(text).toContain('node package/crate-release/cli/bin/start-cargo-publish.ts');
+            expect(text).not.toContain('gh workflow run');
+          },
+        }),
+        it({
           name: 'targets a dry-run input, a crate input and a release commit input that the publish workflow declares',
           fn: async () => {
             expect(publishLines).toContain(`      ${releaseWorkflowInputs.dryRun}:`);

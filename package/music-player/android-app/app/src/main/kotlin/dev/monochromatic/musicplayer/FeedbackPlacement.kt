@@ -249,6 +249,8 @@ internal fun BoxScope.feedbackOverlayPlacement(
             .fillMaxWidth(PANE_SHARE)
             .testTag(FEEDBACK_OVERLAY_TAG)
             .align(Alignment.BottomEnd)
+            // The messages float over the track pane and follow its items in the unfolded reading order.
+            .unfoldedTraversalRegion(index = UNFOLDED_PLAYER_MESSAGE_TRAVERSAL_INDEX)
             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
             .padding(
                 start = maxOf(FEEDBACK_EDGE_INSET, clearance.startDp.dp),

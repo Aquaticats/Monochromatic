@@ -219,6 +219,8 @@ and the finding stays reported:
   `markdown/no-pipe-tables` has no fix.
 - A bare URL whose link text contains a backtick is reported without a fix,
   because the parser read a code span delimiter into the URL.
+- A bare URL or address right behind a backslash is reported without a fix,
+  because the backslash would escape the bracket the fix writes.
 
 Two constructs get no finding of the line-break rule at all:
 
@@ -3090,10 +3092,11 @@ beside two findings for a plain sentence on the next line,
 so a report that the rule broke an inline code span was not reproduced.
 The whole-invocation controls of the reported behaviors are `a_url_inside_a_code_span_is_left_as_it_is`,
 `a_url_that_swallowed_a_backtick_is_not_wrapped`,
+`an_address_behind_a_backslash_is_not_wrapped`,
 `a_pipe_table_is_left_as_it_is` and `doc_comments_in_a_fenced_listing_in_markdown_are_left_as_written`
 in `run_command_whitespace_fix_tests.rs`.
 Each runs the flag that could apply its fix,
-so the table control and both URL controls run `--fix-content` too.
+so the table control and the URL controls run `--fix-content` too.
 
 `markdown/semantic-line-breaks` sets a break only at a prose break point
 inside a paragraph whose every authored line is certainly prose.

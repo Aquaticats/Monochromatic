@@ -292,6 +292,9 @@ fun playerContent(
                     paneEnd = leftPaneClearance(creaseWidthPx = creaseWidthPx, density = density).endDp.dp,
                     face = deckFaceOf(deck = model.deck, failed = trackFailed),
                     modeText = modeLabelFor(model.deck.mode, model.deck.shuffleFolderLabel),
+                    // The unfolded deck's rounded button takes the deck's place in reading order; the cover keeps
+                    // its top-to-bottom order without an index.
+                    faceTraversalIndex = if (cover) null else UNFOLDED_PLAYER_DECK_TRAVERSAL_INDEX,
                     onOccupied = onDeckHeight,
                     deck = {
                         // The deck of two panes stands in the left one and clears the crease as that pane does.
@@ -302,7 +305,17 @@ fun playerContent(
                             leftPaneClearance(creaseWidthPx = creaseWidthPx, density = density)
                         }
                         paneClearanceProvider(clearance = clearance) {
-                            transportDeck(model = model.deck, actions = actions.deck)
+                            // The unfolded deck is one traversal group after the folder area and before the track pane;
+                            // the cover keeps its top-to-bottom order without an index.
+                            transportDeck(
+                                model = model.deck,
+                                actions = actions.deck,
+                                modifier = if (cover) {
+                                    Modifier
+                                } else {
+                                    Modifier.unfoldedTraversalRegion(index = UNFOLDED_PLAYER_DECK_TRAVERSAL_INDEX)
+                                },
+                            )
                         }
                     },
                 ) { deckSlot ->
@@ -443,7 +456,11 @@ private fun unfoldedLayout(
     val density: Float = LocalDensity.current.density
     Row(modifier = Modifier.fillMaxSize()) {
         paneClearanceProvider(clearance = leftPaneClearance(creaseWidthPx = creaseWidthPx, density = density)) {
-            Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            // The left column is the folder area: its header and the folder picker are traversed as one region first.
+            Column(
+                modifier = Modifier.weight(1f).fillMaxHeight()
+                    .unfoldedTraversalRegion(index = UNFOLDED_PLAYER_FOLDERS_TRAVERSAL_INDEX),
+            ) {
                 Box(modifier = Modifier.reportsDeckHeader()) {
                     unfoldedFoldersHeader(title = model.libraryName, onOpen = actions.onOpen)
                 }
@@ -465,7 +482,11 @@ private fun unfoldedLayout(
             }
         }
         paneClearanceProvider(clearance = rightPaneClearance(creaseWidthPx = creaseWidthPx, density = density)) {
-            Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            // The right column is the track pane: its header and the track list are traversed as one region last.
+            Column(
+                modifier = Modifier.weight(1f).fillMaxHeight()
+                    .unfoldedTraversalRegion(index = UNFOLDED_PLAYER_TRACKS_TRAVERSAL_INDEX),
+            ) {
                 unfoldedTrackHeader(
                     folderTitle = model.folderTitle,
                     onSettings = actions.onSettings,
