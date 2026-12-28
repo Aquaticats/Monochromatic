@@ -3876,16 +3876,23 @@ fish and pwsh 7+ read a word back
 the one owner of that spelling,
 `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/quoting_bytes_for_a_shell_command.rs`):
 bare when every byte is one a shell leaves alone,
-one pair of single quotes around a printable value with no apostrophe or unsafe backslash,
-one pair of double quotes around an apostrophe with no characters any of the shells expands inside double quotes,
+one pair of single quotes around a printable value with no plain or typographic single quote or unsafe backslash,
+one pair of double quotes around an apostrophe or typographic single quote with no double quote or other character any shell expands,
 and `"$(printf '\ooo…')"` for a control byte or a byte that is not UTF-8,
 with a line break and a tab printed as themselves
 (the shells that form is measured in are named in the module's own doc).
+pwsh reads U+2018 to U+201B as single quotes and U+201C to U+201E as double quotes,
+so a name holding only typographic double quotes takes the single-quoted spelling,
+one holding only typographic single quotes takes the double-quoted spelling,
+and one holding both kinds takes the fallback.
 A word with no spelling all five read takes the bash,
 zsh,
 ksh and fish form,
-and the report line ends with one sentence saying the command is not for pwsh and naming what to type there,
+and the report line ends with one sentence saying the command is not for pwsh and naming what to type there
+(doubling each plain or typographic single quote as pwsh does),
 or that pwsh cannot pass a byte that is not UTF-8.
+The process keeps only the newest fallback spellings a diagnostic line can need,
+so a long-lived service does not keep every name it ever quoted.
 A path holding `$`,
 a backquote,
 a quote,
@@ -21398,12 +21405,16 @@ zsh,
 ksh,
 fish and pwsh 7+ (a plain name as it is,
 other printable names in one pair of single quotes,
-or one pair of double quotes when an apostrophe stands in them,
+one pair of double quotes when an apostrophe or typographic single quote stands in them,
 and names with no common spelling in the bash,
 zsh,
 ksh and fish form with a sentence naming the pwsh word or that pwsh cannot pass the name;
 a control character or a byte that is not UTF-8 is written `"$(printf '\ooo…')"`),
 so the command can be pasted and a terminal escape in a file name is never printed raw.
+pwsh's typographic quote characters U+2018 to U+201B and U+201C to U+201E are taken the same way,
+and a name holding both kinds takes the fallback and its sentence.
+The fallback registry keeps only the newest spellings a line can need,
+so the long-lived service does not grow without an end.
 
 A process's name is not this program's text either:
 another program sets it (`/proc/<pid>/comm`,

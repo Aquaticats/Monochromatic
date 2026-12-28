@@ -35,9 +35,12 @@ holding the three repairs and the words they print:
   zsh,
   ksh,
   fish and pwsh 7+ when one exists,
+  including the typographic quotes pwsh reads as single and double quotes (U+2018 to U+201B and U+201C to U+201E),
   and otherwise the bash,
   zsh,
   ksh and fish form with a sentence naming the pwsh form or that pwsh cannot pass the name.
+  The registry of fallback spellings keeps only the newest ones a diagnostic line can need,
+  and the pwsh form doubles each plain or typographic single quote.
 
 ## What a caller hands it
 

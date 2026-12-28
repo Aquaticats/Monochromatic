@@ -85,14 +85,22 @@
 //!  so it reads no `\'`,
 //!  no `\\` outside quotes and no `"$(printf ...)"` as part of a word.
 //!  The quoter therefore chooses a single-piece spelling whenever one exists for all four shells and pwsh.
+//!  pwsh also reads the typographic quotes U+2018 to U+201B as single quotes
+//!  and U+201C to U+201E as double quotes
+//!  (`CharTraits.cs`,
+//!  `IsSingleQuote` and `IsDoubleQuote`,
+//!  tag v7.7.1),
+//!  so a value holding one of the first four takes the double-quoted spelling when that one works,
+//!  one holding one of the last three takes the single-quoted spelling,
+//!  and one holding both kinds takes the fallback and its sentence.
+//!  The sentence's pwsh single-quoted word doubles each of the first four as it doubles the plain apostrophe.
 //!  A value with no common spelling keeps the form bash,
 //!  zsh,
 //!  ksh and fish read,
 //!  and `pwsh_note_for_line` adds one short sentence naming what to type in pwsh
 //!  (or that pwsh cannot pass a byte outside UTF-8).
-//!  A tab stays an escaped run in that form because the diagnostic line format replaces a control
-//!  with a space;
-//!  the pwsh sentence names the pwsh word with the tab in it.
+//!  The process keeps only the newest fallback spellings a diagnostic line can need,
+//!  so a long-lived service that meets many names does not keep them all.
 //!
 //! What the four shells are for:
 //!  the printed command is for bash,
@@ -133,6 +141,42 @@ fn is_bare(byte: u8) -> bool {
 /// DEL or a C1 control.
 fn is_control(character: char) -> bool {
     return character.is_control();
+}
+
+/// What:
+///  Whether pwsh 7+ reads a character as a single quote.
+/// Why:
+///  pwsh's `IsSingleQuote` in `CharTraits.cs` at tag v7.7.1 accepts the plain apostrophe
+///  and U+2018,
+///  U+2019,
+///  U+201A and U+201B,
+///  and any of them can close a single-quoted string or must be doubled inside one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isPwshSingleQuote = (c: string): boolean => ["'", "\u2018", "\u2019", "\u201a", "\u201b"].includes(c);
+/// ```
+fn is_pwsh_single_quote(character: char) -> bool {
+    return matches!(
+        character,
+        '\'' | '\u{2018}' | '\u{2019}' | '\u{201A}' | '\u{201B}'
+    );
+}
+
+/// What:
+///  Whether pwsh 7+ reads a character as a double quote.
+/// Why:
+///  pwsh's `IsDoubleQuote` in `CharTraits.cs` at tag v7.7.1 accepts the plain double quote
+///  and U+201C,
+///  U+201D and U+201E,
+///  and any of them can close a double-quoted string.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isPwshDoubleQuote = (c: string): boolean => ['"', '\u201c', '\u201d', '\u201e'].includes(c);
+/// ```
+fn is_pwsh_double_quote(character: char) -> bool {
+    return matches!(character, '"' | '\u{201C}' | '\u{201D}' | '\u{201E}');
 }
 
 /// What:
@@ -197,16 +241,17 @@ fn reads_as_bare(value: &[u8]) -> bool {
 ///  except that fish reads a backslash before a backslash,
 ///  a single quote,
 ///  a line break or a tab as an escape,
-///  and pwsh doubles a single quote to hold one.
-///  A value with no single quote and no backslash before one of those four
+///  and pwsh reads the plain apostrophe and U+2018 to U+201B as single quotes that end or double.
+///  A value with none of those five and no backslash before one of the four fish escapes
 ///  can therefore be one pair of single quotes everywhere,
-///  including a literal tab or line break,
+///  including a literal tab or line break and a typographic double quote,
 ///  so a name with an ordinary backslash needs no shell-specific sentence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const singleQuotedReadByAll = (value: Buffer): string | undefined => {
-///   const text = decodeUtf8(value); if (text === undefined || text.includes("'")) return undefined;
+///   const text = decodeUtf8(value); if (text === undefined) return undefined;
+///   if ([...text].some((c) => isPwshSingleQuote(c))) return undefined;
 ///   if ([...text].some((c) => c !== '\n' && c !== '\t' && isControl(c))) return undefined;
 ///   for (let i = 0; i < text.length; i++) if (text[i] === '\\' && (i + 1 === text.length || "\\'\n\t".includes(text[i + 1]))) return undefined;
 ///   return `'${text}'`;
@@ -224,15 +269,18 @@ fn single_quoted_word_read_by_all(value: &[u8]) -> Option<String> {
         Ok(decoded) => decoded,
         Err(_) => return None,
     };
-    // What: whether the value holds a single quote, which ends the run before pwsh can double it.
-    // Why:  each shell holds a single quote differently, so no single pair of quotes carries one.
+    // What: whether the value holds a quote character pwsh reads as a single quote.
+    // Why:  each shell holds a single quote differently,
+    //       so no single pair of quotes carries a plain or typographic single quote.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (text.includes("'")) return undefined;
+    // if ([...text].some((c) => isPwshSingleQuote(c))) return undefined;
     // ```
-    if text.contains('\'') {
-        return None;
+    for character in text.chars() {
+        if is_pwsh_single_quote(character) {
+            return None;
+        }
     }
     // What: every character that is a control other than a tab or a line break fails the form.
     // Why:  an ESC or carriage return printed raw drives the terminal that prints the command.
@@ -293,10 +341,11 @@ fn single_quoted_word_read_by_all(value: &[u8]) -> Option<String> {
 ///  ksh,
 ///  fish and pwsh 7+ all read it to the value's own bytes.
 /// Why:
-///  A value with an apostrophe cannot be one single-quoted run in pwsh,
-///  and a double-quoted run holds an apostrophe literally in all five shells.
+///  A value with an apostrophe or a typographic single quote cannot be one single-quoted run in pwsh,
+///  and a double-quoted run holds those literally in all five shells.
 ///  The characters the five shells expand or escape inside double quotes
 ///  (`"`,
+///  typographic double quotes U+201C to U+201E in pwsh,
 ///  `$`,
 ///  backquote,
 ///  backslash,
@@ -307,7 +356,7 @@ fn single_quoted_word_read_by_all(value: &[u8]) -> Option<String> {
 /// ```ts
 /// const doubleQuotedReadByAll = (value: Buffer): string | undefined => {
 ///   const text = decodeUtf8(value); if (text === undefined) return undefined;
-///   for (const c of text) { if ('"$`\\!'.includes(c)) return undefined; if (c !== '\n' && c !== '\t' && isControl(c)) return undefined; }
+///   for (const c of text) { if (isPwshDoubleQuote(c) || '$`\\!'.includes(c)) return undefined; if (c !== '\n' && c !== '\t' && isControl(c)) return undefined; }
 ///   return `"${text}"`;
 /// };
 /// ```
@@ -324,14 +373,14 @@ fn double_quoted_word_read_by_all(value: &[u8]) -> Option<String> {
         Err(_) => return None,
     };
     for character in text.chars() {
-        // What: whether this character is expanded or treated as an escape inside double quotes by any of the five.
+        // What: whether this character closes a double-quoted word in pwsh or is expanded or treated as an escape in any of the five.
         // Why:  the form is only common when every character inside the quotes is literal in every shell.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if ('"$`\\!'.includes(character)) return undefined;
+        // if (isPwshDoubleQuote(character) || '$`\\!'.includes(character)) return undefined;
         // ```
-        if matches!(character, '"' | '$' | '`' | '\\' | '!') {
+        if is_pwsh_double_quote(character) || matches!(character, '$' | '`' | '\\' | '!') {
             return None;
         }
         if character == '\n' || character == '\t' {
@@ -356,7 +405,7 @@ fn double_quoted_word_read_by_all(value: &[u8]) -> Option<String> {
 ///  or nothing when pwsh cannot carry the value at all.
 /// Why:
 ///  The person at pwsh is told what to type in place of the printed word.
-///  pwsh's single-quoted string is literal and doubles each single quote,
+///  pwsh's single-quoted string is literal and doubles each plain or typographic single quote,
 ///  so every printable UTF-8 text with a tab or line break has one;
 ///  a byte outside UTF-8 and a control other than those two have none.
 ///
@@ -365,7 +414,7 @@ fn double_quoted_word_read_by_all(value: &[u8]) -> Option<String> {
 /// const pwshSingleQuoted = (value: Buffer): string | undefined => {
 ///   const text = decodeUtf8(value); if (text === undefined || text === '--%') return undefined;
 ///   if ([...text].some((c) => c !== '\n' && c !== '\t' && isControl(c))) return undefined;
-///   return `'${text.replaceAll("'", "''")}'`;
+///   return `'${[...text].map((c) => isPwshSingleQuote(c) ? c + c : c).join('')}'`;
 /// };
 /// ```
 fn pwsh_single_quoted_word(value: &[u8]) -> Option<String> {
@@ -398,14 +447,23 @@ fn pwsh_single_quoted_word(value: &[u8]) -> Option<String> {
             return None;
         }
     }
-    // What: the text with every single quote doubled inside one pair of single quotes.
+    // What: the text inside one pair of single quotes, with every plain or typographic single quote doubled.
     // Why:  pwsh reads that as the value's own characters, with no expansion.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return `'${text.replaceAll("'", "''")}'`;
+    // const quoted = [...text].map((c) => isPwshSingleQuote(c) ? c + c : c).join('');
+    // return `'${quoted}'`;
     // ```
-    return Some(format!("'{}'", text.replace('\'', "''")));
+    let mut quoted: String = String::from("'");
+    for character in text.chars() {
+        if is_pwsh_single_quote(character) {
+            quoted.push(character);
+        }
+        quoted.push(character);
+    }
+    quoted.push('\'');
+    return Some(quoted);
 }
 
 /// What:
@@ -430,13 +488,32 @@ pub fn printed_word_is_for_pwsh(value: &[u8]) -> bool {
 }
 
 /// What:
+///  The most fallback spellings the process keeps.
+/// Why:
+///   A diagnostic line's sentence names the fallback words that line holds.
+///  The wrapper's own messages name at most five paths before counting the rest
+///  (`how_many_paths_a_message_names.rs`)
+///  and one command line quotes at most three command words beside them
+///  (`clearing_words` in `stale_ref_lock_message.rs`),
+///  so sixteen holds every word a line of this program needs to name,
+///  while bounding memory and search in a commit service that runs for days and meets many names.
+///  A word quoted and never printed is dropped with the oldest words as newer ones arrive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FALLBACK_SPELLINGS_KEPT = 16;
+/// ```
+const FALLBACK_SPELLINGS_KEPT: usize = 16;
+
+/// What:
 ///  The fallback spellings this process has printed,
 ///  each with the spelling pwsh alone reads for the same bytes or nothing when pwsh cannot carry it.
 /// Why:
 ///   A printed command line is built in many places,
 ///  and the final line a person reads adds one short sentence naming what to type in pwsh
 ///  when any word of it has no common spelling.
-///  The registry lets that final line find the fallback words the quoter actually printed.
+///  The registry lets that final line find the fallback words the quoter actually printed,
+///  keeping only the newest words so a long-lived process does not grow without an end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -446,14 +523,18 @@ static FALLBACK_SPELLINGS: std::sync::OnceLock<std::sync::Mutex<Vec<(String, Opt
     std::sync::OnceLock::new();
 
 /// What:
-///  Remember one fallback spelling and the spelling pwsh alone reads for its value.
+///  Remember one fallback spelling and the spelling pwsh alone reads for its value,
+///  keeping only the newest `FALLBACK_SPELLINGS_KEPT` words.
 /// Why:
-///  The line writer reads the registry to say what the person at pwsh should type instead.
+///  The line writer reads the registry to say what the person at pwsh should type instead,
+///  and the commit service runs for days,
+///  so the list must not keep every name the process ever quoted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const rememberFallback = (value: Buffer, spelling: string): void => {
-///   if (!fallbackSpellings.has(spelling)) fallbackSpellings.set(spelling, pwshSingleQuoted(value));
+///   fallbackSpellings.delete(spelling); fallbackSpellings.set(spelling, pwshSingleQuoted(value));
+///   while (fallbackSpellings.size > FALLBACK_SPELLINGS_KEPT) fallbackSpellings.delete(fallbackSpellings.keys().next().value);
 /// };
 /// ```
 fn remember_fallback(
@@ -480,12 +561,57 @@ fn remember_fallback(
         Ok(entries) => entries,
         Err(poisoned) => poisoned.into_inner(),
     };
-    for entry in entries.iter() {
-        if entry.0 == spelling {
-            return;
-        }
+    remember_fallback_in(&mut entries, value, spelling);
+}
+
+/// What:
+///  Add one spelling and its pwsh word to a list,
+///  moving a repeated spelling to the newest place and dropping the oldest beyond the bound.
+/// Why:
+///  The registry needs the newest words a line can name,
+///  and a test can drive this list without the process-wide lock or other controls' words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rememberIn = (entries: [string, string?][], value: Buffer, spelling: string) => {
+///   const at = entries.findIndex(([s]) => s === spelling); if (at >= 0) entries.splice(at, 1);
+///   entries.push([spelling, pwshSingleQuoted(value)]);
+///   while (entries.length > FALLBACK_SPELLINGS_KEPT) entries.shift();
+/// };
+/// ```
+fn remember_fallback_in(
+    entries: &mut Vec<(String, Option<String>)>,
+    value: &[u8],
+    spelling: &str,
+) {
+    // What: drop an older copy of the same spelling, so the repeated word stands at the newest end.
+    // Why:  a word written on the latest line must stay while the line is built, even if it was first seen days earlier.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const at = entries.findIndex(([s]) => s === spelling); if (at >= 0) entries.splice(at, 1);
+    // ```
+    if let Some(at) = entries.iter().position(|entry| return entry.0 == spelling) {
+        entries.remove(at);
     }
+    // What: the spelling and pwsh's own single-quoted word for the same bytes.
+    // Why:  the line writer needs both, and the answer for a word outside UTF-8 is nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // entries.push([spelling, pwshSingleQuoted(value)]);
+    // ```
     entries.push((String::from(spelling), pwsh_single_quoted_word(value)));
+    // What: drop the oldest entries while the list holds more than a line can need.
+    // Why:  the service lives for days and may write about many names, so memory and search stay bounded.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // while (entries.length > FALLBACK_SPELLINGS_KEPT) entries.shift();
+    // ```
+    while entries.len() > FALLBACK_SPELLINGS_KEPT {
+        entries.remove(0);
+    }
 }
 
 /// What:

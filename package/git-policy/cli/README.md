@@ -10392,6 +10392,11 @@ zsh,
 ksh and fish form,
 and the line ends with one sentence saying it is not for pwsh and naming what to type there
 (or that pwsh cannot pass a byte that is not UTF-8).
+pwsh's typographic quotes U+2018 to U+201B and U+201C to U+201E are sorted the same way:
+a name with only one kind takes the other common spelling,
+one with both takes the fallback with its sentence,
+and the pwsh word doubles each typographic single quote.
+The process keeps only the newest fallback spellings a diagnostic line can need.
 The record stays until the worktree is whole or gone,
 so the same line comes again from every command that runs the recovery,
 except for a worktree whose snapshot was swapped into place before the kill:

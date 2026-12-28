@@ -320,3 +320,161 @@ fn an_apostrophe_uses_double_quotes_when_double_quotes_are_literal_and_the_note_
         "{impossible_note}"
     );
 }
+
+/// What:
+///  The typographic quotes pwsh reads as quotes take the other common spelling when the value has one kind,
+///  both kinds take the fallback with a sentence doubling every pwsh single quote,
+///  and a plain apostrophe beside a typographic one counts as a single quote there.
+/// Why:
+///  pwsh's `IsSingleQuote` and `IsDoubleQuote` at tag v7.7.1 read U+2018 to U+201B and U+201C to U+201E as quotes;
+///  a name like `John’s “list”` is ordinary and its printed word must still be read back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(shellQuote(Buffer.from('a\u2019b'))).toBe('"a\u2019b"');
+/// expect(shellQuote(Buffer.from('a\u201cb'))).toBe("'a\u201cb'");
+/// expect(noteFor(shellQuote(Buffer.from('John\u2019s \u201clist\u201d')))).toContain("in pwsh type `'John\u2019\u2019s \u201clist\u201d'` instead");
+/// ```
+#[test]
+fn typographic_quotes_take_the_other_common_spelling_and_both_kinds_take_the_note() {
+    // What: each of the four single quote characters pwsh reads alone in a name takes the double-quoted spelling.
+    // Why:  none of them closes a double-quoted string, while each ends or doubles in a single-quoted one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const c of ['\u2018', '\u2019', '\u201a', '\u201b']) expect(shellQuote(Buffer.from(`a${c}b`))).toBe(`"a${c}b"`);
+    // ```
+    for character in ['\u{2018}', '\u{2019}', '\u{201A}', '\u{201B}'] {
+        let value: String = format!("a{character}b");
+        assert_eq!(shell_quote(value.as_bytes()), format!("\"a{character}b\""));
+        assert!(printed_word_is_for_pwsh(value.as_bytes()));
+    }
+    // What: each of the three double quote characters pwsh reads alone in a name takes the single-quoted spelling.
+    // Why:  none of them closes a single-quoted string, while each ends a double-quoted one in pwsh.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const c of ['\u201c', '\u201d', '\u201e']) expect(shellQuote(Buffer.from(`a${c}b`))).toBe(`'a${c}b'`);
+    // ```
+    for character in ['\u{201C}', '\u{201D}', '\u{201E}'] {
+        let value: String = format!("a{character}b");
+        assert_eq!(shell_quote(value.as_bytes()), format!("'a{character}b'"));
+        assert!(printed_word_is_for_pwsh(value.as_bytes()));
+    }
+    // What: a name with one of each kind takes the fallback and a sentence naming the doubled pwsh word.
+    // Why:  neither common spelling is safe in pwsh when both kinds appear.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const printed = shellQuote(Buffer.from('John\u2019s \u201clist\u201d'));
+    // expect(printed).toBe("'John\u2019s \u201clist\u201d'");
+    // expect(pwshNoteForLine(printed)).toContain("in pwsh type `'John\u2019\u2019s \u201clist\u201d'` instead");
+    // ```
+    let both: String = String::from("John\u{2019}s \u{201C}list\u{201D}");
+    let printed_both: String = shell_quote(both.as_bytes());
+    assert_eq!(printed_both, "'John\u{2019}s \u{201C}list\u{201D}'");
+    assert!(!printed_word_is_for_pwsh(both.as_bytes()));
+    let note_both: String =
+        pwsh_note_for_line(printed_both.as_str()).expect("the note for both kinds");
+    assert!(
+        note_both.contains("in pwsh type `'John\u{2019}\u{2019}s \u{201C}list\u{201D}'` instead"),
+        "{note_both}"
+    );
+    // What: a plain apostrophe beside a typographic single quote is still a single quote, so the name takes double quotes.
+    // Why:  pwsh reads both characters as quotes, and neither is a double quote.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(shellQuote(Buffer.from("it's\u2019"))).toBe('"it\'s\u2019"');
+    // ```
+    let mixed: String = String::from("it's\u{2019}");
+    assert_eq!(shell_quote(mixed.as_bytes()), "\"it's\u{2019}\"");
+    assert!(printed_word_is_for_pwsh(mixed.as_bytes()));
+    // What: a fallback word holding all four typographic single quotes has each of them doubled in the pwsh word.
+    // Why:  pwsh reads the first four as single quotes just as it reads the plain apostrophe.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = 'a\u2018\u2019\u201a\u201b$';
+    // expect(pwshSingleQuoted(Buffer.from(text))).toBe(`'${[...text].map((c) => c === '$' ? c : c + c).join('')}'`);
+    // ```
+    let singles: String = String::from("a\u{2018}\u{2019}\u{201A}\u{201B}$");
+    let printed_singles: String = shell_quote(singles.as_bytes());
+    assert!(!printed_word_is_for_pwsh(singles.as_bytes()));
+    let note_singles: String = pwsh_note_for_line(printed_singles.as_str())
+        .expect("the note for all four typographic single quotes");
+    assert!(
+        note_singles.contains(
+            "in pwsh type `'a\u{2018}\u{2018}\u{2019}\u{2019}\u{201A}\u{201A}\u{201B}\u{201B}$'` instead"
+        ),
+        "{note_singles}"
+    );
+}
+
+/// What:
+///  The fallback registry keeps the newest `FALLBACK_SPELLINGS_KEPT` words,
+///  moving a repeated word to the newest end and dropping a word quoted and never printed with the oldest ones.
+/// Why:
+///  The commit service lives for days and may write about many names,
+///  and every diagnostic line is searched for every word in the registry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const entries = []; remember(entries, buffer("a's$never"), "'a'\\''s$never'");
+/// for (let n = 0; n < FALLBACK_SPELLINGS_KEPT + 5; n++) remember(entries, buffer(`a's$${n}`), `'a'\\''s$${n}'`);
+/// expect(entries.length).toBe(FALLBACK_SPELLINGS_KEPT); expect(entries.map(([s]) => s)).not.toContain("'a'\\''s$never'");
+/// ```
+#[test]
+fn the_fallback_registry_keeps_only_the_newest_words_a_line_can_need() {
+    // What: a word quoted and never printed, followed by more fallback words than the registry keeps.
+    // Why:  the oldest words, printed or never printed, must leave so the list stays bounded.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entries: [string, string?][] = []; rememberFallbackIn(entries, Buffer.from("a's$never"), "'a'\\''s$never'");
+    // ```
+    let never_printed: &[u8] = b"a's$never";
+    let never_printed_word: &str = "'a'\\''s$never'";
+    let mut entries: Vec<(String, Option<String>)> = Vec::new();
+    remember_fallback_in(&mut entries, never_printed, never_printed_word);
+    // What: more new fallback words than the list holds.
+    // Why:  this proves the list does not grow without an end and drops the oldest word.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let n = 0; n < FALLBACK_SPELLINGS_KEPT + 5; n++) rememberFallbackIn(entries, Buffer.from(`a's$${n}`), `'a'\\''s$${n}'`);
+    // ```
+    for number in 0..FALLBACK_SPELLINGS_KEPT + 5 {
+        let value: String = format!("a's${number}");
+        let spelling: String = format!("'a'\\''s${number}'");
+        remember_fallback_in(&mut entries, value.as_bytes(), spelling.as_str());
+    }
+    assert_eq!(entries.len(), FALLBACK_SPELLINGS_KEPT);
+    assert!(
+        !entries
+            .iter()
+            .any(|entry| return entry.0 == never_printed_word),
+        "the never-printed word left with the oldest words: {entries:?}"
+    );
+    let newest: String = format!("'a'\\''s${}'", FALLBACK_SPELLINGS_KEPT + 4);
+    assert_eq!(
+        entries.last().map(|entry| return entry.0.as_str()),
+        Some(newest.as_str())
+    );
+    // What: the oldest word still kept, repeated on a new line.
+    // Why:  a repeated spelling becomes the newest so the line being built still finds it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const oldest = entries[0][0]; rememberFallbackIn(entries, bufferFrom(oldest), oldest);
+    // expect(entries.at(-1)[0]).toBe(oldest); expect(entries.length).toBe(FALLBACK_SPELLINGS_KEPT);
+    // ```
+    let oldest: String = entries.first().expect("a kept word").0.clone();
+    let oldest_value: String = format!("a's${}", 5);
+    remember_fallback_in(&mut entries, oldest_value.as_bytes(), oldest.as_str());
+    assert_eq!(entries.len(), FALLBACK_SPELLINGS_KEPT);
+    assert_eq!(
+        entries.last().map(|entry| return entry.0.as_str()),
+        Some(oldest.as_str())
+    );
+}

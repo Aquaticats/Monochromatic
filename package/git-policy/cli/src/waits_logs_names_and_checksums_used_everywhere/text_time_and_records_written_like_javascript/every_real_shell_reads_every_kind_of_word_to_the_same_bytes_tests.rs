@@ -59,6 +59,25 @@ const KINDS: &[(&str, &[u8])] = &[
     ("an apostrophe with a dollar sign", b"it's$x"),
     ("an apostrophe with a double quote", b"it's \"q\""),
     ("a stop-parsing token", b"--%"),
+    ("a typographic single quote U+2018", "a\u{2018}b".as_bytes()),
+    ("a typographic single quote U+2019", "a\u{2019}b".as_bytes()),
+    ("a typographic single quote U+201A", "a\u{201A}b".as_bytes()),
+    ("a typographic single quote U+201B", "a\u{201B}b".as_bytes()),
+    ("a typographic double quote U+201C", "a\u{201C}b".as_bytes()),
+    ("a typographic double quote U+201D", "a\u{201D}b".as_bytes()),
+    ("a typographic double quote U+201E", "a\u{201E}b".as_bytes()),
+    (
+        "John’s “list”",
+        "John\u{2019}s \u{201C}list\u{201D}".as_bytes(),
+    ),
+    (
+        "a plain apostrophe beside a typographic single quote",
+        "it's\u{2019}".as_bytes(),
+    ),
+    (
+        "a plain apostrophe beside a typographic double quote",
+        "it's\u{201C}q\u{201D}".as_bytes(),
+    ),
 ];
 
 /// The shells the printed command is for:
