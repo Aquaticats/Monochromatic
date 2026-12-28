@@ -425,6 +425,7 @@ pub(super) fn sweep_selected(
             tip: tip.to_owned(),
             landed_commit: landing_commit.map(str::to_owned),
             source_root: checkout,
+            notice: None,
         };
         let examined: Examined = examine_and_remove(
             place,

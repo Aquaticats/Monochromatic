@@ -135,7 +135,7 @@ pub(crate) fn record_name(worktree: &Path) -> String {
 /// ```ts
 /// const words = `${PREFIX}the commit service left the worktree ${worktree} of branch ${branch} in place after its branch landed: ${why}. Remove it with ...`
 /// ```
-fn words_of(
+pub(crate) fn words_of(
     worktree: &Path,
     branch: &str,
     why: &str,
@@ -379,7 +379,7 @@ fn settle_over_the_record_at(
 /// ```ts
 /// const parsed = parseRecord(text); // {worktree, branch, why} | undefined
 /// ```
-fn parse_record(text: &str) -> Option<(PathBuf, String, String)> {
+pub(crate) fn parse_record(text: &str) -> Option<(PathBuf, String, String)> {
     let mut lines = text.splitn(5, '\n');
     if lines.next()? != MAGIC {
         return None;
@@ -434,13 +434,26 @@ pub(crate) fn doctor_kept_worktree_lines(common_dir: &Path) -> String {
         let Some((worktree, branch, why)) = parse_record(text.as_str()) else {
             continue;
         };
-        let words: String = words_of(worktree.as_path(), branch.as_str(), why.as_str());
-        let body: &str = words.strip_prefix(PREFIX).unwrap_or(words.as_str());
-        lines.push_str(
-            format!("git monochromatic-git-policy-cli doctor: kept worktree: {body}\n").as_str(),
-        );
+        lines.push_str(doctor_line(worktree.as_path(), branch.as_str(), why.as_str()).as_str());
     }
     return lines;
+}
+
+/// What:
+///  One kept worktree's doctor line,
+///  for the pending record and the retry record alike.
+/// Why:
+///  Doctor names every kept worktree with its reason each time it is asked,
+///  also after a command consumed the notice.
+///
+pub(crate) fn doctor_line(
+    worktree: &Path,
+    branch: &str,
+    why: &str,
+) -> String {
+    let words: String = words_of(worktree, branch, why);
+    let body: &str = words.strip_prefix(PREFIX).unwrap_or(words.as_str());
+    return format!("git monochromatic-git-policy-cli doctor: kept worktree: {body}\n");
 }
 
 /// What:

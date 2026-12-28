@@ -2568,7 +2568,16 @@ what the service removed and what it left:
 a removed worktree from `monochromatic-git-policy-cli/removed-worktree-notices`,
 and a kept one from `monochromatic-git-policy-cli/kept-worktree-notices` with its reason,
 while Git's own sentence for a refusal stands in the service's journal.
+A kept worktree is named once for one reason:
+a later landing that keeps it for the same reason writes no new notice,
+comparing the reason's meaning without process numbers,
+their count and order,
+or ignored-file order,
+while a new reason,
+another branch or a worktree made again is named again,
+and `doctor` lists every kept worktree that still stands with its reason each time.
 A kept worktree is recorded in `monochromatic-git-policy-cli/kept-landed-worktrees`,
+which also remembers its last kept notice so that state goes with the worktree,
 and a later landed-worktree sweep tries it again with the same checks once its blocker is gone;
 an ordinary Git command never tries it again.
 [Git work a removal never destroys](SPEC.md#git-work-a-removal-never-destroys) in `SPEC.md` gives the sweep record,
@@ -6873,7 +6882,8 @@ and keeps one whose branch moved after the merge,
 in which somebody began to work again,
 or that fails any other condition of the sweep.
 What it removed or left is named on the person's next command,
-and a kept worktree is tried again by a later sweep once its blocker is gone.
+and a kept worktree is tried again by a later sweep once its blocker is gone,
+without being named again for the same reason.
 When no service can be reached the merge prints one line and returns,
 and the worktrees stay until a later command wakes a service.
 [Git work a removal never destroys](SPEC.md#git-work-a-removal-never-destroys) in `SPEC.md`

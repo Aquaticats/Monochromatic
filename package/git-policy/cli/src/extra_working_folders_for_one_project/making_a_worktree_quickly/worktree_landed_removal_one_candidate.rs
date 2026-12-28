@@ -470,6 +470,7 @@ pub(super) fn kept_for_a_builder(
                     tip: tip.to_owned(),
                     landed_commit: landing_commit.map(str::to_owned),
                     source_root: checkout,
+                    notice: None,
                 };
                 crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(
                     place.common_dir,
