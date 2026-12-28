@@ -40,7 +40,7 @@ In this order (**Written by Claude**):
     The fault is in `parley`,
     whose own mend is not released;
     the installed Chinese fonts are added at the start of the player until it is.
-    The mend is seen in a Windows guest with the names of the trial before a release.
+    The mend is seen in a Windows guest with the names of the trial before it lands.
 4.  One pass with TalkBack through the shipped Android pages,
     going from item to item.
     On 2026-12-24 rows,
@@ -48,7 +48,11 @@ In this order (**Written by Claude**):
     going through by swiping was not tried
     ([7344](https://github.com/Aquaticats/Monochromatic/issues/7344)).
     What it finds becomes pieces of its own.
-5.  A plain release with everything the alphas brought.
+5.  A plain release with everything the alphas brought,
+    when the owner says so.
+    The work after 0.2.1-alpha.6 gets no release of its own,
+    not even an alpha
+    ([D200](../../package/music-player/design/decisions.md)).
 
 Search finds words inside Chinese,
 Japanese and Korean names on `main` since 2026-12-28

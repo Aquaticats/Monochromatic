@@ -7214,3 +7214,26 @@ Neighbouring songs of a folder in the owner's library differ by 0.46 dB in the m
 by more than one decibel in 1,150 of 4,022 pairs,
 and by 7.57 dB at most.
 One level for each folder would have made half of the songs at least 1.28 dB quieter.
+
+### D200. The work after 0.2.1-alpha.6 gets no release of its own (2026-12-28T04:56:20-05:00)
+
+The owner:
+"No release for this stretch - too insignificant even for an alpha."
+
+The stretch is the work that began on 2026-12-28 after 0.2.1-alpha.6:
+Search inside Chinese,
+Japanese and Korean names,
+the start at -3 dB,
+what a screen reader hears on the desktop,
+and Chinese characters on an English Windows.
+
+This is **written by Claude**:
+
+- It lands on `main` as it is finished,
+  and no version is raised for it.
+- The standing permission for alphas (D185) is not used for it.
+- Issues it mends stay open,
+  because no release has the mend.
+- D197 stands:
+  1.0 still waits for the same pieces.
+  When a release comes is the owner's word.
