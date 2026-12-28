@@ -88,7 +88,7 @@ fn prepare_script_with_matching_marker_uses_image_and_installs_nothing() {
     assert!(!calls.contains("apt-get "), "no apt-get ran: {calls}");
     assert!(
         !calls.lines().any(|line| {
-            line.starts_with("curl ")
+            return line.starts_with("curl ")
                 && !line.contains("api.github.com/repos/Aquaticats/Monochromatic/releases")
                 && !line.contains("podman-shadow")
         }),
@@ -97,7 +97,7 @@ fn prepare_script_with_matching_marker_uses_image_and_installs_nothing() {
     assert!(
         !calls
             .lines()
-            .any(|line| line.starts_with("tar ") && !line.contains("podman-shadow")),
+            .any(|line| return line.starts_with("tar ") && !line.contains("podman-shadow")),
         "no archive extract ran but the podman-shadow archive: {calls}"
     );
     assert!(!calls.contains("make "), "no build ran: {calls}");
@@ -346,7 +346,7 @@ fn gate_preparation_with_matching_marker_uses_image_and_installs_nothing() {
     let calls: String = fs::read_to_string(world.calls.as_path()).expect("calls read");
     assert!(
         !calls.lines().any(|line| {
-            line.starts_with("curl ")
+            return line.starts_with("curl ")
                 && !line.contains("api.github.com/repos/Aquaticats/Monochromatic/releases")
                 && !line.contains("podman-shadow")
         }),
@@ -355,7 +355,7 @@ fn gate_preparation_with_matching_marker_uses_image_and_installs_nothing() {
     assert!(
         !calls
             .lines()
-            .any(|line| line.starts_with("tar ") && !line.contains("podman-shadow")),
+            .any(|line| return line.starts_with("tar ") && !line.contains("podman-shadow")),
         "no archive extract ran but the podman-shadow archive: {calls}"
     );
     let image = world.root.join("opt/mvm-dev-tools");
