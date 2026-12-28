@@ -75,7 +75,7 @@ use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_ob
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::enabled;
 /// The repository shape Git answered for this invocation.
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOCATION_READ_CEILING;
-use crate::reading_what_git_saved_on_disk::finding_the_git_folders::reusable_thread_for_a_bounded_location_read::work_within_reusing_an_idle_thread;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::work_within;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -483,7 +483,7 @@ where
     Value: Send + 'static,
     Job: FnOnce() -> Value + Send + 'static,
 {
-    return work_within_reusing_an_idle_thread(LOCATION_READ_CEILING, job);
+    return work_within(LOCATION_READ_CEILING, job);
 }
 
 /// Walk from `start` to the root looking for the first `.git`,

@@ -879,3 +879,46 @@ fn a_typed_push_does_not_move_a_branch_another_worktree_is_bisecting() {
     );
     remove(&fixture);
 }
+
+/// What:
+///  A typed push of a branch no worktree has checked out,
+///  run from a detached `HEAD`:
+///  the branch follows the published merge by its ref,
+///  and `HEAD` stays where it was.
+/// Why:
+///   The branch still names the tip the push sent,
+///  so moving it loses nothing whatever `HEAD` names.
+///  Refusing it as a detached `HEAD` would leave the person with a branch behind the merge they just published.
+#[test]
+fn a_typed_push_from_a_detached_head_moves_the_pushed_branch_and_leaves_head() {
+    let fixture = fixture("stack-detached-head-other-branch");
+    let race = a_branch_that_is_not_checked_out(&fixture, 0);
+    git(
+        &fixture,
+        race.repo.as_path(),
+        &["switch", "--quiet", "--detach", "main"],
+    );
+    let head: String = oid(&fixture, race.repo.as_path(), "HEAD");
+    let observed = run_wrapped(
+        &fixture,
+        race.repo.as_path(),
+        &["push", "origin", "feat/topic"],
+    );
+    let stderr = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{stderr}");
+    assert_eq!(
+        oid(&fixture, race.repo.as_path(), "refs/heads/feat/topic"),
+        oid(&fixture, race.origin.as_path(), "refs/heads/feat/topic"),
+        "the pushed branch follows the merge: {stderr}"
+    );
+    assert_eq!(
+        oid(&fixture, race.repo.as_path(), "HEAD"),
+        head,
+        "the detached HEAD stays"
+    );
+    assert!(
+        stderr.contains("feat/topic was fast-forwarded to it"),
+        "{stderr}"
+    );
+    remove(&fixture);
+}

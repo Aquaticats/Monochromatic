@@ -34,7 +34,7 @@ use std::path::PathBuf;
 ///  The forwarded command is replaced by real Git,
 ///  which reads these folders itself,
 ///  so this read starts no ceiling thread.
-pub fn read_layout_for_a_forwarded_command(
+pub(crate) fn read_layout_for_a_forwarded_command(
     global_prefix: &[OsString],
     overlay: &[(OsString, OsString)],
 ) -> Option<RepoLayout> {

@@ -37,8 +37,6 @@
 //! - `the_switch_that_turns_the_answers_off.rs`:
 //!   the environment switch that turns the in-process answers off,
 //!   and the overlay entry a control writes to set it.
-//! - `reusable_thread_for_a_bounded_location_read.rs`:
-//!   one ceiling thread reused by the next location read when idle.
 //! - `repository_location_without_git.rs`:
 //!   in-process repository reads:
 //!   the location,
@@ -91,21 +89,15 @@ pub mod repo_read_layout_git_entry_and_head;
 /// In-process repository reads:
 /// the location,
 /// Git paths and object format found from the file system.
-/// One ceiling thread reused by the next location read when idle.
-pub mod reusable_thread_for_a_bounded_location_read;
-
-/// In-process repository reads:
-/// the location,
-/// Git paths and object format found from the file system.
 pub mod repository_location_without_git;
 
 /// The known paths inside a layout,
 /// and the link lookup that leaves an unanswered name to Git.
-pub mod repository_git_path_inside_a_layout;
+pub(crate) mod repository_git_path_inside_a_layout;
 
 /// The location read for a command replaced by real Git,
 /// which starts no ceiling thread.
-pub mod repository_location_for_a_forwarded_command;
+pub(crate) mod repository_location_for_a_forwarded_command;
 
 /// The layout of a repository whose places Git already answered,
 ///  which the walk-up reader cannot find.

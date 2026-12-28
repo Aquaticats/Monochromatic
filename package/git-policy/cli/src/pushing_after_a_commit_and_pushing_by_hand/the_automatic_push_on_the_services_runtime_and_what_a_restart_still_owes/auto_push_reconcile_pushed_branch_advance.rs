@@ -350,18 +350,21 @@ pub(crate) async fn advance_pushed_branch_awaiting(
         }
     };
     let Some(place) = holder else {
+        // A branch that still names the pushed tip follows by its ref, also under a detached `HEAD`, which stays.
+        // One that names another commit was not what this push sent: from a detached `HEAD` that is the plain reason.
+        let refused: String =
+            match move_the_ref_only_awaiting(git, branch_ref, local, merge_oid).await? {
+                Ok(()) => return Ok(Advanced::Nowhere),
+                Err(reason) => reason,
+            };
         let head = run_query_awaiting(git, &argv(&["symbolic-ref", "--quiet", "HEAD"])).await?;
-        if head.code != Some(0) {
-            return Ok(Advanced::Not {
-                reason: String::from("HEAD is detached"),
-            });
-        }
-        return match move_the_ref_only_awaiting(git, branch_ref, local, merge_oid).await? {
-            Ok(()) => Ok(Advanced::Nowhere),
-            Err(reason) => Ok(Advanced::Not {
-                reason,
-            }),
-        };
+        return Ok(Advanced::Not {
+            reason: if head.code == Some(0) {
+                refused
+            } else {
+                String::from("HEAD is detached")
+            },
+        });
     };
     let here: bool = match current_worktree_top(git).await? {
         Some(top) => top == place,

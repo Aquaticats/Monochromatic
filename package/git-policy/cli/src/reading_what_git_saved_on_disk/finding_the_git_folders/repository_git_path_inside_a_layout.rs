@@ -25,7 +25,7 @@ use std::path::PathBuf;
 /// ```ts
 /// const gitPath = (layout, name) => layout.gitDir === layout.commonDir && KNOWN.has(name) ? join(layout.gitDir, name) : undefined;
 /// ```
-pub fn git_path(
+pub(crate) fn git_path(
     layout: &RepoLayout,
     name: &str,
 ) -> Option<PathBuf> {

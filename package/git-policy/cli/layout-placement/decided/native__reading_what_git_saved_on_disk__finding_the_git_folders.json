@@ -16,11 +16,5 @@
     "folder": "finding_the_git_folders",
     "file": "repository_location_for_a_forwarded_command",
     "why": "It reads the repository location for a command replaced by real Git without starting a ceiling thread."
-  },
-  "native/reading_what_git_saved_on_disk/finding_the_git_folders/reusable_thread_for_a_bounded_location_read.rs": {
-    "crate": "cli",
-    "folder": "finding_the_git_folders",
-    "file": "reusable_thread_for_a_bounded_location_read",
-    "why": "It reuses one ceiling thread for the next location read when idle, while a read that outlasted its ceiling leaves its busy thread behind."
   }
 }
