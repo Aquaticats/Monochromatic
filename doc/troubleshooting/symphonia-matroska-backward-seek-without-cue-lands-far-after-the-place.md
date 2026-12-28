@@ -177,8 +177,9 @@ The fork starts from the first cluster when no cue leads to the place,
 keeps a last-frame span per track,
 and answers a seek inside or at that frame from the queued frame.
 Separately,
-the fork is mending the different cause of issue #690 (blocks without a duration)
-on branch `fix/mkv-seeking-with-blocks-without-a-duration`;
+the fork's `main` mends the different cause of issue #690 (blocks without a duration),
+in the merge whose subject is
+`Merge the mend of seeking in Matroska files whose blocks state no duration.`;
 it has no page of its own.
 
 ## Verified workarounds
@@ -220,8 +221,8 @@ Tradeoff:
 the header and first clusters are read again,
 the decoder state is reset,
 and the consumer must know or learn that the file has no usable cue.
-The desktop and Android players already reopen a Matroska reader before a retry in their shared seek code;
-the same reopen reaches the first cluster.
+The desktop and Android players did this in their shared seek code
+until they took Symphonia from the fork.
 
 ## What does not work
 

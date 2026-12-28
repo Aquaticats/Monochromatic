@@ -238,7 +238,9 @@ The coordinating session ran this on `fixture/tone.aac.m4a`:
 ffmpeg -i fixture/tone.aac.m4a out.flac
 ```
 
-That run gave 14,400 frames at 48,000 Hz,
+That run,
+with FFmpeg n9.1,
+gave 14,400 frames at 48,000 Hz,
 the length of `fixture/tone.wav`.
 A second run on a rented Ubuntu machine with FFmpeg 6.1.1-3ubuntu5 wrote 15,360 frames (duration 0.320 s)
 from the same fixture,
@@ -251,7 +253,7 @@ usually larger file,
 does not keep video unless video is mapped,
 and decoding through FFmpeg at playback time adds an external process.
 The desktop player's installed-FFmpeg fallback does not catch this fault on 0.6.1,
-because AAC-LC opens without an error and is not on its HE-AAC or refusal paths.
+because AAC-LC opens without an error and only HE-AAC goes to FFmpeg.
 
 ## Workarounds not tried
 

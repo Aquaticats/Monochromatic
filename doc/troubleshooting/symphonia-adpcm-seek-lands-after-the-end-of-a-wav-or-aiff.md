@@ -222,8 +222,8 @@ the new file is usually larger,
 loses the original ADPCM blocks,
 and must be kept beside or in place of the original.
 Running FFmpeg directly at playback time instead adds an external process and bypasses Symphonia.
-The desktop player's installed-FFmpeg fallback does not catch an ordinary 4-bit ADPCM WAV,
-because that file opens without the refusal answer its list holds.
+The desktop player asks an installed FFmpeg only for HE-AAC,
+so its fallback does not catch an ADPCM WAV.
 
 ## Workarounds not tried
 
