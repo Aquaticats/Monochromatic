@@ -119,7 +119,10 @@ fn opens_in_profile(
         .lines()
         .filter(|line| {
             return (line.contains("openat(") || line.contains("open("))
-                && line.contains(&shown);
+                && line.contains(&shown)
+                && !crate::lean_lock_probe::LOCK_FILE_NAMES
+                    .iter()
+                    .any(|name| return line.contains(name));
         })
         .count();
 }
@@ -158,13 +161,12 @@ fn unchanged_and_one_rebuilt_unit_open_the_profile_once_or_not_at_all() {
     );
     let rebuilt: usize = opens_in_profile(&profile, &state, "rebuilt", "1");
     let one_read: usize = opens_in_profile(&profile, &state, "read_once", "read_once");
-    let one_pass_bound: usize = one_read + crate::lean_lock_probe::LOCK_FILE_NAMES.len();
     assert!(
         rebuilt > 0,
         "the rebuilt profile was not read"
     );
     assert!(
-        rebuilt <= one_pass_bound,
-        "the changed profile was opened {rebuilt} times, over the {one_pass_bound} opens of one read and its build locks (one read opened {one_read})"
+        rebuilt <= one_read,
+        "the changed profile was opened {rebuilt} times, over the {one_read} opens of one read"
     );
 }
