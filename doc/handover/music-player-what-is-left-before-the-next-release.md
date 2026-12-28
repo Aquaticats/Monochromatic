@@ -256,6 +256,17 @@ until the owner quits it and starts it again.
   Each needs two events within milliseconds or under the system's own dialog,
   and nothing is lost,
   so they stay (**Written by Claude**).
+- When another folder is opened on the desktop while the drive of the one before needs more than a quarter of a second
+  for its last write,
+  a slow stick for example,
+  the new folder is walked instead of shown from its kept list,
+  and its kept place is not restored.
+  Its levels come back with the walk.
+  The mend would hand the writer number from one folder to the next and keep account of the folders still being written,
+  which is more code than it saves,
+  and nobody has reported it
+  (found on 2026-12-27,
+  **Written by Claude**).
 - A read that the Flatpak's document portal never answered,
   once in the running player and not in 800 rounds without it:
   [the record](../troubleshooting/xdg-document-portal-a-read-that-is-never-answered.md).
