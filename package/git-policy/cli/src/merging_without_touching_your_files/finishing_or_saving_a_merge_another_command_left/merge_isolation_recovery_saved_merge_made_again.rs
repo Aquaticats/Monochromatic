@@ -87,7 +87,6 @@ use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_cont
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 
-
 /// What:
 ///  A saved merge's own commit:
 ///  the message Git stores in it,

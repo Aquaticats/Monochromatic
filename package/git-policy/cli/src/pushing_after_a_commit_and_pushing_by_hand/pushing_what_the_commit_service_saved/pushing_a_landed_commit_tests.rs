@@ -1226,7 +1226,7 @@ fn a_branch_switch_between_the_check_and_the_push_does_not_change_what_is_pushed
         &[],
         &[],
         &mut err,
-    , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
+    crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect("push");
     let shown = String::from_utf8_lossy(&err).into_owned();
     assert!(
@@ -1278,7 +1278,7 @@ fn a_recorded_branch_with_an_unnamed_destination_is_pushed_to_its_tracked_branch
         &[],
         &[],
         &mut err,
-    , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
+    crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect("push");
     let shown = String::from_utf8_lossy(&err).into_owned();
     assert_eq!(result.outcome, AutoPushOutcome::Pushed, "{shown}");
@@ -1649,7 +1649,7 @@ fn the_awaited_push_answers_what_the_synchronous_push_answers() {
             &[],
             &[],
             &mut refused_err,
-        , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task);
+        crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task);
     })
     .expect("the runtime runs the work");
     let refusal: String = match refused {
@@ -1730,7 +1730,7 @@ fn a_push_whose_tracking_reference_could_not_be_written_says_so() {
         &[],
         &[],
         &mut err,
-    , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
+    crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect("auto-push");
     let shown: String = String::from_utf8_lossy(err.as_slice()).into_owned();
     assert_eq!(
@@ -1760,7 +1760,7 @@ fn a_push_whose_tracking_reference_could_not_be_written_says_so() {
         &[],
         &[],
         &mut again,
-    , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
+    crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect("auto-push");
     assert_eq!(
         second.outcome,

@@ -216,7 +216,7 @@ pub async fn settle_failed_merge_awaiting<W: std::io::Write + ?Sized>(
         return Ok(early);
     }
     if let Some(early) = crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_put_back_before_settle::waiting_before_the_install(
-        place, intent, target, any_in_index, any_in_worktree, began, held_waits, out,
+        place, intent, target, any_in_index || any_in_worktree, began, held_waits, out,
     ) {
         return Ok(early);
     }

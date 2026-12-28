@@ -149,7 +149,14 @@ pub async fn push_once_awaiting(
     // A push held back by a verdict is never reconciled: the merge the reconcile publishes is made above the local tip, so it would
     //  carry the very commit the gate refused. It stays a plain push of the base, and the branch is tried again by itself.
     if upstream.is_some() && pushing_whole && attempt.exit_code != 0 {
-        attempt = reconcile_divergent_push_awaiting(git, &pushed_ref, sent_up_to, attempt, settle_failed_merge_on_a_task).await?;
+        attempt = reconcile_divergent_push_awaiting(
+            git,
+            &pushed_ref,
+            sent_up_to,
+            attempt,
+            settle_failed_merge_on_a_task,
+        )
+        .await?;
     }
     // Under `push.default=matching` this one push carried every branch the remote has, so Git's status is the worst of them: a
     //  sibling the remote refused makes it non-zero while this branch arrived. The remote says which, and a delivery it proves is

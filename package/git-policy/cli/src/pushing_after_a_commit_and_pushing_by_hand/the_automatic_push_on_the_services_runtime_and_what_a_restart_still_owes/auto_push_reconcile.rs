@@ -159,7 +159,12 @@ pub fn integrate_and_push(
     push_merge: &mut dyn MergePusher,
     settle_failed_merge_on_a_task: crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::SettleAFailedMergeOnATask,
 ) -> Result<Integrated, SingleFlightError> {
-    let mut reconciling: Reconciling = Reconciling::start(git.clone(), plan.clone(), rejected, settle_failed_merge_on_a_task);
+    let mut reconciling: Reconciling = Reconciling::start(
+        git.clone(),
+        plan.clone(),
+        rejected,
+        settle_failed_merge_on_a_task,
+    );
     // What: `next` is what the run does next: end, or ask for its merge to be pushed.
     // Why:  The driver owns the push and the run owns every decision, so neither is written twice.
     //
@@ -236,7 +241,13 @@ pub fn reconcile_divergent_push(
     let mut push_merge: PushMergeThroughGit<'_> = PushMergeThroughGit {
         git,
     };
-    return attempt_of(integrate_and_push(git, &plan, rejected, &mut push_merge, settle_failed_merge_on_a_task));
+    return attempt_of(integrate_and_push(
+        git,
+        &plan,
+        rejected,
+        &mut push_merge,
+        settle_failed_merge_on_a_task,
+    ));
 }
 
 /// Reconcile behavior is controlled in the test module.

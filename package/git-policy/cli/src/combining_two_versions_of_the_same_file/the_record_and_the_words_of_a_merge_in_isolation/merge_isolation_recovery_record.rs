@@ -52,7 +52,9 @@ pub(crate) type SettleAFailedMergeOnATask = for<'a> fn(
     &'a Path,
     &'a MergeIntent,
     &'a mut (dyn std::io::Write + Send),
-) -> Pin<Box<dyn Future<Output = Result<MergeRecoveryAction, MergeRefusal>> + Send + 'a>>;
+) -> Pin<
+    Box<dyn Future<Output = Result<MergeRecoveryAction, MergeRefusal>> + Send + 'a>,
+>;
 
 /// What recovery did for one record.
 ///

@@ -156,21 +156,13 @@ pub(crate) async fn fast_forward_recorded(
     let mut stderr: std::io::Stderr = std::io::stderr();
     let out: &mut (dyn std::io::Write + Send) = &mut stderr;
     return Ok(
-        match settle_failed_merge_on_a_task(
-            &place,
-            record.as_path(),
-            &intent,
-            out,
-        )
-        .await
-        {
+        match settle_failed_merge_on_a_task(&place, record.as_path(), &intent, out).await {
             Ok(MergeRecoveryAction::Completed) => Ok(()),
             Ok(_) => Err(refusal),
             Err(error) => Err(format!("{refusal} ({})", error.error.0)),
         },
     );
 }
-
 
 /// Write the record that says a fast-forward of the branch is about to happen,
 /// or nothing when the record cannot be made.
@@ -201,7 +193,9 @@ pub(crate) fn record_merge_intent(
 /// The worktree's Git directory,
 /// by Git's own answer,
 /// as exact path bytes.
-pub(crate) async fn absolute_git_dir_of(git: &PushGit) -> Result<Option<PathBuf>, SingleFlightError> {
+pub(crate) async fn absolute_git_dir_of(
+    git: &PushGit
+) -> Result<Option<PathBuf>, SingleFlightError> {
     let named = run_query_awaiting(git, &argv(&["rev-parse", "--absolute-git-dir"])).await?;
     if named.code != Some(0) {
         return Ok(None);

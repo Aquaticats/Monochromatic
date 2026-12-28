@@ -184,7 +184,8 @@ pub async fn reconcile_divergent_push_awaiting(
     let mut push_merge: PushMergeThroughGitAwaiting<'_> = PushMergeThroughGitAwaiting {
         git,
     };
-    let mut reconciling: Reconciling = Reconciling::start(git.clone(), plan, rejected, settle_failed_merge_on_a_task);
+    let mut reconciling: Reconciling =
+        Reconciling::start(git.clone(), plan, rejected, settle_failed_merge_on_a_task);
     // What: `next` is what the run does next: end, or ask for its merge to be pushed.
     // Why:  The driver owns the push and the run owns every decision, so neither is written twice.
     //

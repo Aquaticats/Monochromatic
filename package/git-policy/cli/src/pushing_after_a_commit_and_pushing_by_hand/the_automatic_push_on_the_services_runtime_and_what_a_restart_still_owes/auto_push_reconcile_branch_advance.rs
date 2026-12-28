@@ -166,7 +166,15 @@ pub(crate) async fn advance_local_branch_awaiting(
     merge_oid: &str,
     settle_failed_merge_on_a_task: SettleAFailedMergeOnATask,
 ) -> Result<Result<bool, String>, SingleFlightError> {
-    return advance_local_branch_moving(git, branch_ref, local, merge_oid, &SHIPPED_MOVE, settle_failed_merge_on_a_task).await;
+    return advance_local_branch_moving(
+        git,
+        branch_ref,
+        local,
+        merge_oid,
+        &SHIPPED_MOVE,
+        settle_failed_merge_on_a_task,
+    )
+    .await;
 }
 
 /// `advance_local_branch` with the step that does the move given,
@@ -268,8 +276,15 @@ pub(crate) async fn advance_local_branch_moving_waiting_at_most(
             )));
         }
     }
-    let outcome: Result<(), String> =
-        fast_forward_recorded(git, branch_ref, local, merge_oid, move_branch, settle_failed_merge_on_a_task).await?;
+    let outcome: Result<(), String> = fast_forward_recorded(
+        git,
+        branch_ref,
+        local,
+        merge_oid,
+        move_branch,
+        settle_failed_merge_on_a_task,
+    )
+    .await?;
     drop(_guard);
     if let Err(reason) = outcome {
         return Ok(Err(reason));

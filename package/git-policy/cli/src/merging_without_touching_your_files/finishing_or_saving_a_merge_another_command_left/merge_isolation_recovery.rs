@@ -89,7 +89,9 @@ pub(crate) fn settle_failed_merge_on_a_task<'a>(
     record: &'a Path,
     intent: &'a MergeIntent,
     out: &'a mut (dyn std::io::Write + Send),
-) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<MergeRecoveryAction, MergeRefusal>> + Send + 'a>> {
+) -> std::pin::Pin<
+    Box<dyn std::future::Future<Output = Result<MergeRecoveryAction, MergeRefusal>> + Send + 'a>,
+> {
     return Box::pin(settle_failed_merge_awaiting(place, record, intent, out));
 }
 

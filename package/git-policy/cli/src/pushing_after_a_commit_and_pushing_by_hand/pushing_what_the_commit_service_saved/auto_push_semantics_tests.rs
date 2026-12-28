@@ -748,7 +748,7 @@ fn a_branch_that_tracks_a_local_branch_is_skipped_with_a_note() {
         &[],
         &[],
         &mut err,
-    , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
+    crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect("the push runs");
     let shown = String::from_utf8_lossy(&err).into_owned();
     assert_eq!(result.outcome, AutoPushOutcome::Skipped, "{shown}");

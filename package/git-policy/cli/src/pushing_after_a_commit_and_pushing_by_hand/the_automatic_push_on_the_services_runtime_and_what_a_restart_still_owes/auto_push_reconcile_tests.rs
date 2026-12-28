@@ -358,7 +358,7 @@ fn run(
         &[],
         &[],
         &mut err,
-    , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
+    crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect("auto-push");
     return (result, String::from_utf8_lossy(&err).into_owned());
 }
@@ -377,7 +377,7 @@ fn run_error(
         &[],
         &[],
         &mut err,
-    , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
+    crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect_err("the failure is returned");
 }
 
@@ -1046,7 +1046,7 @@ fn a_rejection_while_the_remote_is_behind_is_returned_unchanged() {
         "refs/heads/main",
         &tip_of_local(&s),
         rejected.clone(),
-    , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
+    crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect("reconcile");
     assert_eq!(returned, rejected);
     assert_eq!(text_of(&s.remote, &["rev-parse", "main"]), remote_before);
@@ -1473,7 +1473,7 @@ fn advance(
         "refs/heads/main",
         &local,
         target,
-    , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
+    crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect("git");
 }
 
@@ -3788,7 +3788,7 @@ fn the_awaited_reconcile_publishes_and_moves_what_the_synchronous_one_does() {
             "refs/heads/main",
             &tip_of_local(&s),
             rejected.clone(),
-        , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task);
+        crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task);
     })
     .expect("the runtime runs the work");
     let refusal: String = match refused {
@@ -4031,7 +4031,7 @@ fn a_commit_that_lands_after_the_reading_is_not_published_by_the_reconcile() {
         "refs/heads/main",
         pinned.as_str(),
         rejected,
-    , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
+    crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect("the reconcile runs");
     assert_eq!(attempt.exit_code, 0, "{}", attempt.output);
     let published: String = text_of(&s.remote, &["rev-parse", "main"]);

@@ -60,45 +60,43 @@ pub(crate) async fn finish_the_put_back_awaiting<W: std::io::Write + ?Sized>(
     if !put_back_marker_exists(record) {
         return Ok(None);
     }
-        let saved_intent: MergeIntent = if intent.side_ref.is_none() {
-            save_merge_before_put_back(place, root, intent)?.intent
-        } else {
-            intent.clone()
-        };
-        let ending: PutBackEnding =
-            put_the_install_back_awaiting(place, root, record, &saved_intent, changes, out)
-                .await?;
-        match ending {
-            PutBackEnding::Done | PutBackEnding::RestoreWaits => {
-                if let Some(side_ref) = saved_intent.side_ref.as_deref() {
-                    let lock =
-                        reference_lock_that_can_refuse_write(place, target).unwrap_or_else(|| {
-                            if target == "HEAD" {
-                                return place.git_dir.join("HEAD.lock");
-                            }
-                            return place.common_dir.join(format!("{target}.lock"));
-                        });
-                    let line: String = put_back_saved_line(target, side_ref, lock.as_path());
-                    let _noted = out.write_all(line.as_bytes());
-                }
-                return Ok(Some(MergeRecoveryAction::IndexHeld(IndexHeldAt {
-                    the_merges_entries_in_the_checkout: false,
-                    landed: false,
-                    branch_moved: false,
-                })));
+    let saved_intent: MergeIntent = if intent.side_ref.is_none() {
+        save_merge_before_put_back(place, root, intent)?.intent
+    } else {
+        intent.clone()
+    };
+    let ending: PutBackEnding =
+        put_the_install_back_awaiting(place, root, record, &saved_intent, changes, out).await?;
+    match ending {
+        PutBackEnding::Done | PutBackEnding::RestoreWaits => {
+            if let Some(side_ref) = saved_intent.side_ref.as_deref() {
+                let lock =
+                    reference_lock_that_can_refuse_write(place, target).unwrap_or_else(|| {
+                        if target == "HEAD" {
+                            return place.git_dir.join("HEAD.lock");
+                        }
+                        return place.common_dir.join(format!("{target}.lock"));
+                    });
+                let line: String = put_back_saved_line(target, side_ref, lock.as_path());
+                let _noted = out.write_all(line.as_bytes());
             }
-            PutBackEnding::PathsWait => {
-                return Err(MergeRefusal {
-                    error: RecoveryError(format!(
-                        "the putting back of the merge for {target} waits for the index lock; the record {} was kept and the next \
-                         git command in this worktree finishes the putting back.",
-                        record.display()
-                    )),
-                    began: false,
-                });
-            }
+            return Ok(Some(MergeRecoveryAction::IndexHeld(IndexHeldAt {
+                the_merges_entries_in_the_checkout: false,
+                landed: false,
+                branch_moved: false,
+            })));
         }
-    return Ok(None);
+        PutBackEnding::PathsWait => {
+            return Err(MergeRefusal {
+                error: RecoveryError(format!(
+                    "the putting back of the merge for {target} waits for the index lock; the record {} was kept and the next \
+                         git command in this worktree finishes the putting back.",
+                    record.display()
+                )),
+                began: false,
+            });
+        }
+    }
 }
 
 /// What:
@@ -110,42 +108,41 @@ pub(crate) fn waiting_before_the_install<W: std::io::Write + ?Sized>(
     place: &RecoveryPlace,
     intent: &MergeIntent,
     target: &str,
-    any_in_index: bool,
-    any_in_worktree: bool,
+    any_installed: bool,
     began: bool,
     held_waits: bool,
     out: &mut W,
 ) -> Option<MergeRecoveryAction> {
-// What: a saved merge is not installed while another merge is open in this checkout.
-// Why:  the install writes the merge's paths into the index and the worktree and then moves the branch, and a branch that
-//       moves under a merge in progress makes that merge's own commit silently carry this one. Nothing of this merge is in
-//       the checkout, so the record stays and the next command after that merge is concluded finishes it.
-if !any_in_index && !any_in_worktree && a_merge_is_open_in(&place.git_dir) {
-    return Some(MergeRecoveryAction::IndexHeld(IndexHeldAt {
-        the_merges_entries_in_the_checkout: false,
-        landed: false,
-        branch_moved: false,
-    }));
-}
-// What: a merge waits whole while an earlier held commit of its branch is still kept off it or a lock can refuse its branch
-//  write.
-// Why:  installing now would put the merge ahead of that commit, and a lock refused after the install stops every command.
-//  A saved merge behind a branch lock that stays says so once for this command, naming the lock and what finishes it.
-if !began {
-    let refusing_lock: Option<PathBuf> = reference_lock_that_can_refuse_write(place, target);
-    if held_waits || refusing_lock.is_some() {
-        if let Some(side_ref) = intent.side_ref.as_deref()
-            && let Some(lock) = refusing_lock.as_deref()
-        {
-            let line: String = saved_merge_waits_for_the_branch_lock(target, side_ref, lock);
-            let _noted = out.write_all(line.as_bytes());
-        }
+    // What: a saved merge is not installed while another merge is open in this checkout.
+    // Why:  the install writes the merge's paths into the index and the worktree and then moves the branch, and a branch that
+    //       moves under a merge in progress makes that merge's own commit silently carry this one. Nothing of this merge is in
+    //       the checkout, so the record stays and the next command after that merge is concluded finishes it.
+    if !any_installed && a_merge_is_open_in(&place.git_dir) {
         return Some(MergeRecoveryAction::IndexHeld(IndexHeldAt {
             the_merges_entries_in_the_checkout: false,
             landed: false,
             branch_moved: false,
         }));
     }
-}
+    // What: a merge waits whole while an earlier held commit of its branch is still kept off it or a lock can refuse its branch
+    //  write.
+    // Why:  installing now would put the merge ahead of that commit, and a lock refused after the install stops every command.
+    //  A saved merge behind a branch lock that stays says so once for this command, naming the lock and what finishes it.
+    if !began {
+        let refusing_lock: Option<PathBuf> = reference_lock_that_can_refuse_write(place, target);
+        if held_waits || refusing_lock.is_some() {
+            if let Some(side_ref) = intent.side_ref.as_deref()
+                && let Some(lock) = refusing_lock.as_deref()
+            {
+                let line: String = saved_merge_waits_for_the_branch_lock(target, side_ref, lock);
+                let _noted = out.write_all(line.as_bytes());
+            }
+            return Some(MergeRecoveryAction::IndexHeld(IndexHeldAt {
+                the_merges_entries_in_the_checkout: false,
+                landed: false,
+                branch_moved: false,
+            }));
+        }
+    }
     return None;
 }

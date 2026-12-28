@@ -283,7 +283,7 @@ fn push(
         blocked,
         &[],
         &mut err,
-    , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
+    crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect("the push runs");
     return (result, String::from_utf8_lossy(err.as_slice()).into_owned());
 }
@@ -1184,7 +1184,7 @@ fn a_held_back_first_push_makes_no_branch_of_what_the_remote_holds() {
         verdicts.as_slice(),
         &[],
         &mut err,
-    , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
+    crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect("the push runs");
     let shown: String = String::from_utf8_lossy(err.as_slice()).into_owned();
     assert_eq!(

@@ -1023,8 +1023,11 @@ fn the_after_commit_work_drains_a_wake_as_a_task_of_the_runtime() {
     let git_dir: PathBuf = stage.repo.join(".git");
     let plans: PathBuf = stage.root.join("journal").join(PLAN_DIRECTORY);
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
-    let (wake, running) =
-        start_the_loop_in_a_task(GitHandlers::new_for_a_test(git_context()), plans, Arc::clone(&busy));
+    let (wake, running) = start_the_loop_in_a_task(
+        GitHandlers::new_for_a_test(git_context()),
+        plans,
+        Arc::clone(&busy),
+    );
     wake.send((git_dir, None))
         .expect("the after-commit work takes the wake");
     assert!(
@@ -4986,7 +4989,8 @@ fn line_of_one_push(
     stage: &Stage,
     environment: &[(&str, &str)],
 ) -> String {
-    let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context()).with_push_environment(environment);
+    let handlers: GitHandlers =
+        GitHandlers::new_for_a_test(git_context()).with_push_environment(environment);
     let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
         drain(
             stage.repo.join(".git").as_path(),
@@ -5237,7 +5241,8 @@ fn the_line_of_a_push_from_a_linked_worktree_says_the_time_of_the_transfers_ques
             .to_owned(),
         ..stage.item.clone()
     };
-    let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context()).with_push_environment(NO_PROMPT);
+    let handlers: GitHandlers =
+        GitHandlers::new_for_a_test(git_context()).with_push_environment(NO_PROMPT);
     let clock = PushStepClock::starting();
     let verdict: Verdict = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
         clock.timing(handlers.push_awaiting(std::slice::from_ref(&item))),
@@ -5264,7 +5269,8 @@ fn a_push_with_a_large_file_tells_the_clock_every_step_it_goes_through() {
         pointer.as_str(),
         Some(object.as_str()),
     );
-    let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context()).with_push_environment(NO_PROMPT);
+    let handlers: GitHandlers =
+        GitHandlers::new_for_a_test(git_context()).with_push_environment(NO_PROMPT);
     let clock = PushStepClock::starting();
     let item: WorkItem = WorkItem {
         oid: git_text(stage.repo.as_path(), &["rev-parse", "HEAD"])
