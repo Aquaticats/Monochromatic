@@ -2414,13 +2414,14 @@ fn a_service_killed_at_each_point_of_an_amend_lands_it_exactly_once() {
                     return entries
                         .flatten()
                         .map(|entry| {
-                            let name: String = entry.file_name().to_string_lossy().into_owned();
+                            let entry_name: String =
+                                entry.file_name().to_string_lossy().into_owned();
                             let body: String = std::fs::read_to_string(entry.path())
                                 .unwrap_or_default()
                                 .chars()
                                 .take(4000)
                                 .collect();
-                            return format!("{name}: {body:?}");
+                            return format!("{entry_name}: {body:?}");
                         })
                         .collect();
                 })
