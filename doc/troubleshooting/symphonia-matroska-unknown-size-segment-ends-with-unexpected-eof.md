@@ -23,7 +23,7 @@ which is the intended difference.
 
 In `symphonia-format-mkv` 0.6.1,
 `EbmlIterator::next_header` computes `parent_end` from the current parent element
-at [`symphonia-format-mkv/src/ebml.rs:480-483`][ebml-parent-end-061]:
+at [`symphonia-format-mkv/src/ebml.rs:480-510`][ebml-parent-end-061]:
 
 ```rust
 // symphonia-format-mkv-0.6.1/src/ebml.rs:480-510
@@ -113,7 +113,7 @@ neither was built or run here.
 The agent that wrote this mend ran the fork's tests on the fork's base:
 red without the mend and green with it.
 
-The fork's `main` carries the mend from branch `fix/seeking-in-adpcm-and-titles-of-matroska-files`,
+The fork's `main` carries the mend,
 in the merge whose subject is
 `Merge the mends of seeking in ADPCM files, titles of Matroska files and unfinished recordings.`
 The fork's tests in `symphonia-format-mkv/src/demuxer_tests.rs` include:

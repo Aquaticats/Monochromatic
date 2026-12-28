@@ -204,14 +204,17 @@ That pull request changes the same AIFF line and says AIFF formats have one fram
 
 ### Convert the file to PCM or FLAC with FFmpeg
 
-For a user of Symphonia 0.6.1,
-decode the ADPCM file once with FFmpeg into a PCM format:
+This was run on `fixture/invented-ima-adpcm-3bits.wav`:
 
 ```sh
-# from a shell with FFmpeg installed
-ffmpeg -i in.wav out.flac
+# from package/music-player/desktop-app
+ffmpeg -i fixture/invented-ima-adpcm-3bits.wav adpcm.flac
 ```
 
+The output FLAC had 44,100 Hz,
+two channels,
+and 18,830 frames,
+the same frame count as decoding the input directly.
 A PCM WAV or FLAC track has one frame per block in `PacketInfo`,
 so the 0.6.1 calculation no longer overruns the data chunk.
 Tradeoff:
@@ -222,8 +225,11 @@ Running FFmpeg directly at playback time instead adds an external process and by
 The desktop player's installed-FFmpeg fallback does not catch an ordinary 4-bit ADPCM WAV,
 because that file opens without the refusal answer its list holds.
 
+## Workarounds not tried
+
 ### Play without seeking
 
+Not tried in this session.
 A consumer can keep the 0.6.1 reader and read packets from the start to the wanted place instead of calling
 `FormatReader::seek`.
 Tradeoff:

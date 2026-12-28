@@ -183,8 +183,33 @@ it has no page of its own.
 
 ## Verified workarounds
 
+### Remux with FFmpeg to write cues
+
+This was run on a stream written without cues:
+
+```sh
+# from package/music-player/desktop-app
+ffmpeg -i fixture/tone.wav -c:a flac -live 1 live.mka
+ffmpeg -i live.mka -map 0 -c copy remux.mka
+```
+
+The live mux had no occurrence of the `Cues` element ID and was 4,636 bytes.
+The remux had two occurrences of that ID (the `SeekHead` entry and the `Cues` element) and was 4,716 bytes,
+with 48,000 Hz stereo sound.
+FFmpeg's Matroska muxer therefore writes a `Cues` element,
+which Symphonia 0.6.1 can use for seeks.
+Tradeoff:
+this is a full container rewrite into a new file,
+the output can carry different tags,
+chapters,
+or attachments,
+and the original file is left untouched.
+
+## Workarounds not tried
+
 ### Open the reader again from the start before a backward seek
 
+Not tried in this session.
 A consumer of Symphonia 0.6.1 can detect that the file has no usable cue,
 or retry after a late landing,
 then take the byte stream back from the reader,
@@ -197,24 +222,6 @@ the decoder state is reset,
 and the consumer must know or learn that the file has no usable cue.
 The desktop and Android players already reopen a Matroska reader before a retry in their shared seek code;
 the same reopen reaches the first cluster.
-
-### Remux with FFmpeg to write cues
-
-A user with FFmpeg can remux the file once:
-
-```sh
-# from a shell with FFmpeg installed
-ffmpeg -i in.mkv -map 0 -c copy out.mkv
-```
-
-FFmpeg's Matroska muxer writes a `Cues` element,
-which Symphonia 0.6.1 can use for seeks.
-Tradeoff:
-this is a full container rewrite into a new file,
-the output can carry different tags,
-chapters,
-or attachments,
-and the original file is left untouched.
 
 ## What does not work
 

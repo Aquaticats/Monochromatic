@@ -238,9 +238,13 @@ The coordinating session ran this on `fixture/tone.aac.m4a`:
 ffmpeg -i fixture/tone.aac.m4a out.flac
 ```
 
-The output FLAC had 14,400 frames at 48,000 Hz,
+That run gave 14,400 frames at 48,000 Hz,
 the length of `fixture/tone.wav`.
-FFmpeg applies the edit list and `iTunSMPB` when it decodes.
+A second run on a rented Ubuntu machine with FFmpeg 6.1.1-3ubuntu5 wrote 15,360 frames (duration 0.320 s)
+from the same fixture,
+while decoding `fixture/tone.wav` gave 14,400 frames there.
+FFmpeg applies the edit list and `iTunSMPB` when it decodes,
+but the 6.1.1 run did not cut this fixture to the length of `tone.wav`.
 Tradeoffs:
 the conversion makes a new,
 usually larger file,
