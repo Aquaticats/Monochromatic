@@ -9,7 +9,7 @@ import {
 import {
   logHasPass,
   logHasSkipOrUnrun,
-} from './the-add-suite-split-across-guests.ts';
+} from './the-add-suite-result-rows.ts';
 
 //region Account result
 

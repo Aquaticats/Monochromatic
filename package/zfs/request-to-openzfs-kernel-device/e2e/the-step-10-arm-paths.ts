@@ -68,7 +68,7 @@ export const STEP10_ORIGIN_SNAPSHOT_ACCOUNT: string = 'frozenlooker';
  The long large files the suite asks the large-files arm to make.
  Measured in commit 61e4ed219cc with 3000 long files of 64 KiB and 30 short ones of 200 bytes.
  */
-export const STEP10_LARGE_FILES_COUNT: number = 3000;
+export const STEP10_LARGE_FILES_COUNT: number = 3_000;
 
 //endregion The step 10 arm's own paths
 

@@ -26,9 +26,11 @@ import {
 } from './the-add-suite-selected-modules.ts';
 import {
   mergeAddSuiteLogs,
-  resultNameOf,
   type AddSuitePartLog,
 } from './the-add-suite-split-across-guests.ts';
+import {
+  resultNameOf,
+} from './the-add-suite-result-rows.ts';
 import type {
   Options,
 } from './the-options-a-guest-run-names.ts';

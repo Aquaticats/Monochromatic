@@ -5,14 +5,10 @@ import {
   doesNotThrow,
   strictEqual,
 } from 'node:assert/strict';
-import { readdir, readFile, } from 'node:fs/promises';
-import { join, relative, sep, } from 'node:path';
+import { readFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
 
 import { refuseAnotherRepositoryForTheWrapperTests, } from './build-the-wrapper-tests-in-the-guest.ts';
-import {
-  ADD_SUITE_MODULES,
-  isAddSuiteTestName,
-} from './the-add-suite-selected-modules.ts';
 import {
   ORIGIN_SNAPSHOT_ARM,
   allowedNotRun,
@@ -130,16 +126,27 @@ export async function checkSkippedTestsAreRefusedByName({
    The missing-step sentences for that set.
    */
   const missing: readonly string[] = allowedNotRunWithMissingStep(withoutAccount,);
-  strictEqual(missing.length, 1,);
-  strictEqual(missing[0]?.includes(asAccount,) ?? false, true,);
-  strictEqual(missing[0]?.includes('zfs-add-arm-account',) ?? false, true,);
+  strictEqual(
+    missing.length,
+    1,
+  );
+  strictEqual(
+    missing[0]
+      ?.includes(asAccount,)
+      ?? false,
+    true,
+  );
+  strictEqual(
+    missing[0]
+      ?.includes('zfs-add-arm-account',)
+      ?? false,
+    true,
+  );
   /**
    The recipe's own source text.
    */
   const recipeText: string = await theRecipesOwnText({
-    keeps: function keepsAll(): boolean {
-      return true;
-    },
+    keeps: keepsAll,
   },);
   strictEqual(
     textHoldsCode({
@@ -156,9 +163,18 @@ export async function checkSkippedTestsAreRefusedByName({
 //region The list names every test the sources hold
 
 /**
+ A recipe text reader that keeps every line.
+
+ @returns whether the text is kept
+ */
+function keepsAll(): boolean {
+  return true;
+}
+
+/**
  The checkout this recipe lives in, which is the one its build pushes.
  */
-const thisCheckout = join(
+export const thisCheckout: string = join(
   import.meta.dirname,
   '../../../..',
 );
@@ -166,7 +182,7 @@ const thisCheckout = join(
 /**
  The folder of the wrapper's binary tests.
  */
-const testFolder = join(
+export const testFolder: string = join(
   thisCheckout,
   'package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses',
 );
@@ -185,7 +201,7 @@ const testFolder = join(
  namesInSource({ source, module: '', });
  ```
  */
-function namesInSource({
+export function namesInSource({
   source,
   module,
 }: {
@@ -193,7 +209,10 @@ function namesInSource({
   readonly module: string;
 },): {
   readonly tests: readonly string[];
-  readonly nested: readonly { readonly file: string; readonly name: string }[];
+  readonly nested: readonly {
+    readonly file: string;
+    readonly name: string
+  }[];
 } {
   /**
    The test names found in the source's own lines.
@@ -202,7 +221,10 @@ function namesInSource({
   /**
    The modules declared in files of their own.
    */
-  const nested: { readonly file: string; readonly name: string }[] = [];
+  const nested: {
+    readonly file: string;
+    readonly name: string
+  }[] = [];
   /**
    The pending attribute state: whether a test attribute waits for its function, and the path an attribute waits to declare.
    */
@@ -223,10 +245,15 @@ function namesInSource({
       state.pendingPath = quoted.split('"',)[0] ?? '';
       continue;
     }
-    if (state.pendingPath !== '' && line.startsWith('mod ',) && line.endsWith(';',)) {
+    if ((state.pendingPath !== '') && line.startsWith('mod ',)
+      && line.endsWith(';',)) {
       nested.push({
         file: state.pendingPath,
-        name: line.slice('mod '.length, -1,).trim(),
+        name: line.slice(
+          'mod '.length,
+          -1,
+        )
+          .trim(),
       },);
       state.pendingPath = '';
       continue;
@@ -242,7 +269,10 @@ function namesInSource({
        The function name before any generic list or argument list.
        */
       const afterFn: string = line.slice('fn '.length,);
-      tests.push(`${module}${afterFn.split('(',)[0]?.split('<',)[0]?.trim() ?? ''}`);
+      tests.push(`${module}${afterFn.split('(',)[0]
+        ?.split('<',)[0]
+        ?.trim()
+        ?? ''}`);
       state.pendingTest = false;
     }
   }
@@ -286,7 +316,8 @@ async function testsOf({
   ))
     .split('\n',)
     .filter(function notComment(line: string,): boolean {
-      return !line.trimStart().startsWith('//',);
+      return !line.trimStart()
+        .startsWith('//',);
     },)
     .join('\n',);
   /**
@@ -297,20 +328,27 @@ async function testsOf({
     module,
   },);
   strictEqual(
-    found.tests.length,
-    source.split('#[test]',).length - 1,
+    found.tests
+      .length,
+    source.split('#[test]',)
+      .length
+      - 1,
     `a test of ${file} is written in a form this check cannot read`,
   );
   /**
    The tests of the modules the file declares in files of their own.
    */
   const nested: readonly (readonly string[])[] = await Promise.all(
-    found.nested.map(function childTests(declared: { readonly file: string; readonly name: string },): Promise<readonly string[]> {
-      return testsOf({
-        file: declared.file,
-        module: `${module}${declared.name}::`,
-      },);
-    },),
+    found.nested
+      .map(function childTests(declared: {
+        readonly file: string;
+        readonly name: string
+      },): Promise<readonly string[]> {
+        return testsOf({
+          file: declared.file,
+          module: `${module}${declared.name}::`,
+        },);
+      },),
   );
   return [
     ...found.tests,
@@ -344,414 +382,12 @@ export async function checkTheListNamesEveryTest(): Promise<void> {
     ].toSorted(),
     'the add suite\'s expected lists and the tests its sources hold differ',
   );
-  for (const { name, sourceFile, } of ADD_SUITE_MODULES) {
-    const names = await testsOf({
-      file: sourceFile,
-      module: `${name}::`,
-    },);
-    if (names.length === 0)
-      throw new Error(`the add suite module ${name} holds no test in ${sourceFile}`,);
-    for (const fullName of names) {
-      if (!isAddSuiteTestName(fullName,))
-        throw new Error(`the add suite module ${name} holds test ${fullName}, which its selection does not take in`,);
-    }
-  }
   console.log('The ZFS add lists name every test the sources hold.',);
 }
 
 //endregion The list names every test the sources hold
 
-//region Every guest test module is selected or has another driver
 
-/**
- The source markers of a test module that asks whether this run is inside its guest.
- */
-const GUEST_TEST_GUARD_MARKERS: readonly string[] = [
-  '!guest()',
-  '!in_the_guest()',
-  '!in_this_guest()',
-  '!in_guest()',
-  'std::env::var(GUEST_VARIABLE)',
-  'std::env::var_os(GUEST_VARIABLE)',
-];
-
-/**
- The guest test modules whose tests another driver runs instead of the add suite.
- Every cli.e2e driver in this list is manual: no workflow or task starts one by itself.
- */
-const GUEST_MODULES_RUN_ELSEWHERE: readonly {
-  readonly modules: readonly string[];
-  readonly driver: string;
-  readonly task: string;
-}[] = [
-  {
-    modules: [
-      'zfs_adoption_guest',
-      'zfs_holder_scan_guest',
-      'zfs_sweep_guest',
-      'zfs_unmount_guest',
-    ],
-    driver: 'check_guest_adoption (adoption, holder-scan, sweep and unmount arms)',
-    task: '//package/git-policy/cli:e2e.mount-git-worktree-clone-datasets',
-  },
-  {
-    modules: ['zfs_lost_event_triggers_guest',],
-    driver: 'check_guest_lost_events',
-    task: '//package/git-policy/cli:e2e.lost-event-triggers',
-  },
-  {
-    modules: ['zfs_step_22_measurement',],
-    driver: 'measure_guest_zfs_step_22',
-    task: '//package/git-policy/cli:e2e.zfs-step-22-measurements',
-  },
-  {
-    modules: ['zfs_step_21_guest',],
-    driver: 'check_guest_zfs_step_21',
-    task: '//package/git-policy/cli:e2e.zfs-step-21-arms',
-  },
-  {
-    modules: ['zfs_shutdown_unmount_guest',],
-    driver: 'check_guest_shutdown_unmount',
-    task: '//package/git-policy/cli:e2e.shutdown-unmount',
-  },
-  {
-    modules: [
-      'the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_guest_tests',
-      'the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_reboot_guest_tests',
-      'the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_dataset_the_checkout_sits_on::underlay_entry_immutable_guest_tests',
-      'zfs_enclosed_unit_guest',
-      'zfs_refused_removal_guest',
-      'zfs_shutdown_stop_line_guest',
-    ],
-    driver: 'check_guest_checkout_boot',
-    task: '//package/git-policy/cli:e2e.zfs-checkout-boot',
-  },
-  {
-    modules: ['zfs_managed_lock_guest',],
-    driver: 'check_guest_git_lock',
-    task: '//package/git-policy/cli:e2e.managed-git-lock',
-  },
-  {
-    modules: [
-      'the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::clone_facts_guest_arm_tests',
-      'the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::clone_lines_guest_arm_tests',
-      'zfs_doctor_route_guest',
-    ],
-    driver: 'check_guest_doctor',
-    task: '//package/git-policy/cli:e2e.doctor-zfs-route',
-  },
-  {
-    modules: ['zfs_sanoid_coverage_guest',],
-    driver: 'check_guest_snapshot_schedule',
-    task: '//package/git-policy/cli:e2e.sanoid-coverage',
-  },
-  {
-    modules: ['zfs_slot_state_guest',],
-    driver: 'check_guest_slot_move',
-    task: '//package/git-policy/cli:e2e.zfs-slot-state',
-  },
-  {
-    modules: ['zfs_grammar_commands_guest',],
-    driver: 'check_guest_cancel_and_settle',
-    task: '//package/git-policy/cli:e2e.cancel-and-settle-commands',
-  },
-  {
-    modules: ['zfs_removal_refusal_guest',],
-    driver: 'check_guest_removal_lineage',
-    task: '//package/git-policy/cli:e2e.removal-lineage-proof',
-  },
-  {
-    modules: [
-      'zfs_removal_force_guest_arms',
-      'zfs_removal_force_guest_holders',
-      'zfs_removal_force_guest_lock_and_changes',
-      'zfs_removal_force_guest_plan',
-    ],
-    driver: 'check_guest_removal_force',
-    task: '//package/git-policy/cli:e2e.removal-force',
-  },
-  {
-    modules: [
-      'zfs_momentary_holder_guest',
-      'zfs_removal_slot_unmount_guest',
-      'zfs_step9_m_arms',
-    ],
-    driver: 'none: no driver starts these tests',
-    task: '',
-  },
-  {
-    modules: [
-      'making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_protocol_arm_tests',
-    ],
-    driver: 'the zfs-protocol-arm recipe step (no cli.e2e driver)',
-    task: '//package/zfs/request-to-openzfs-kernel-device:e2e',
-  },
-];
-
-/**
- Remove the comment lines that may mention a guard without a test asking it.
-
- @param source - file text
-
- @returns the text without its comment lines
- */
-function withoutCommentLines(source: string,): string {
-  return source
-    .split('\n',)
-    .filter(function notComment(line: string,): boolean {
-      return !line.trimStart()
-        .startsWith('//',);
-    },)
-    .join('\n',);
-}
-
-/**
- Every Rust source under one folder, skipping one subtree.
-
- @param directory - folder to walk
-
- @param skipped - absolute folder to skip, or empty text
-
- @returns the absolute file paths
- */
-async function rustFilesUnder(
-  directory: string,
-  skipped: string,
-): Promise<readonly string[]> {
-  const entries = await readdir(
-    directory,
-    { withFileTypes: true, },
-  );
-  const files: string[] = [];
-  for (const entry of entries) {
-    const path = join(
-      directory,
-      entry.name,
-    );
-    if (entry.isDirectory()) {
-      if (path !== skipped)
-        files.push(...await rustFilesUnder(
-          path,
-          skipped,
-        ),);
-      continue;
-    }
-    if (entry.isFile() && entry.name.endsWith('.rs',))
-      files.push(path,);
-  }
-  return files;
-}
-
-/**
- The declared module paths and files of the binary tests folder.
-
- @param file - source file in the binary tests folder
-
- @param module - module path of that file, empty at the binary tests root
-
- @returns each file with its module path
- */
-async function declaredModuleFiles({
-  file,
-  module,
-}: {
-  readonly file: string;
-  readonly module: string;
-},): Promise<readonly { readonly file: string; readonly module: string }[]> {
-  const source = withoutCommentLines(await readFile(
-    join(
-      testFolder,
-      file,
-    ),
-    'utf8',
-  ),);
-  const found = namesInSource({
-    source,
-    module,
-  },);
-  const result: { readonly file: string; readonly module: string }[] = [
-    {
-      file,
-      module,
-    },
-  ];
-  for (const child of found.nested) {
-    const childModule = (module === '') ? child.name : `${module}::${child.name}`;
-    result.push(...await declaredModuleFiles({
-      file: child.file,
-      module: childModule,
-    },),);
-  }
-  return result;
-}
-
-/**
- Every test module whose source asks whether this run is inside its guest.
-
- @returns each guarded module path and its file, plus every declared module path
- */
-async function guestGuardModulesInSources(): Promise<{
-  readonly guarded: readonly { readonly module: string; readonly file: string }[];
-  readonly declared: ReadonlySet<string>;
-}> {
-  const rootSource = withoutCommentLines(await readFile(
-    join(
-      testFolder,
-      'binary_tests.rs',
-    ),
-    'utf8',
-  ),);
-  const root = namesInSource({
-    source: rootSource,
-    module: '',
-  },);
-  const declaredFiles: { readonly file: string; readonly module: string }[] = [];
-  for (const child of root.nested) {
-    declaredFiles.push(...await declaredModuleFiles({
-      file: child.file,
-      module: child.name,
-    },),);
-  }
-  const guarded: { readonly module: string; readonly file: string }[] = [];
-  for (const entry of declaredFiles) {
-    const source = withoutCommentLines(await readFile(
-      join(
-        testFolder,
-        entry.file,
-      ),
-      'utf8',
-    ),);
-    if (!source.includes('#[test]',))
-      continue;
-    if (GUEST_TEST_GUARD_MARKERS.some(function holds(marker: string,): boolean {
-      return source.includes(marker,);
-    },))
-      guarded.push(entry,);
-  }
-  const sourceFolder = join(
-    thisCheckout,
-    'package/git-policy/cli/src',
-  );
-  const fixtureFolder = join(
-    thisCheckout,
-    'package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses',
-  );
-  const outsideFiles = await rustFilesUnder(
-    sourceFolder,
-    fixtureFolder,
-  );
-  const outsideSources = await Promise.all(outsideFiles.map(async function readOne(file: string,): Promise<{
-    readonly module: string;
-    readonly file: string;
-    readonly source: string;
-  }> {
-    const source = withoutCommentLines(await readFile(
-      file,
-      'utf8',
-    ),);
-    const module = relative(
-      sourceFolder,
-      file,
-    )
-      .replace(/\.rs$/u, '',)
-      .replace(/\/mod$/u, '',)
-      .split(sep,)
-      .join('::',);
-    return {
-      module,
-      file,
-      source,
-    };
-  },),);
-  for (const entry of outsideSources) {
-    if (!entry.source.includes('#[test]',))
-      continue;
-    if (!entry.source.includes('guest()',))
-      continue;
-    guarded.push({
-      module: entry.module,
-      file: entry.file,
-    },);
-  }
-  return {
-    guarded,
-    declared: new Set(declaredFiles.map(function nameOf(entry: { readonly module: string },): string {
-      return entry.module;
-    },),),
-  };
-}
-
-/**
- The guest test modules neither selected by the add suite nor named with another driver.
-
- @param modules - every guest test module path the sources hold
-
- @returns one sentence per module with no selection or driver entry
-
- @example
- ```ts
- unselectedGuestModuleProblems({ modules: ['zfs_new_guest'] });
- ```
- */
-export function unselectedGuestModuleProblems({
-  modules,
-}: {
-  readonly modules: readonly string[];
-},): readonly string[] {
-  const elsewhere = new Set(GUEST_MODULES_RUN_ELSEWHERE.flatMap(function modulesOf(entry: { readonly modules: readonly string[] },): readonly string[] {
-    return entry.modules;
-  },),);
-  const problems: string[] = [];
-  for (const module of modules) {
-    if (isAddSuiteTestName(`${module}::`,))
-      continue;
-    if (elsewhere.has(module,))
-      continue;
-    problems.push(`guest test module ${module} is neither in the add suite selection nor in the list naming the driver that runs it`,);
-  }
-  return problems;
-}
-
-/**
- Hold that every guest test module is in the add suite selection or named with the driver that runs it.
-
- Every cli.e2e driver in this list is manual: no workflow or task starts one by itself, and the three modules whose
- entry says no driver have nothing that starts them at all.
-
- @throws Error when a guarded module is in neither list, a selected module is not declared, or a new module is not refused
-
- @example
- ```ts
- await checkGuestModulesAreSelectedOrHaveADriver();
- ```
- */
-export async function checkGuestModulesAreSelectedOrHaveADriver(): Promise<void> {
-  const { guarded, declared, } = await guestGuardModulesInSources();
-  const problems = [
-    ...unselectedGuestModuleProblems({
-      modules: guarded.map(function moduleOf(entry: { readonly module: string },): string {
-        return entry.module;
-      },),
-    },),
-    ...ADD_SUITE_MODULES
-      .filter(function notDeclared(entry: { readonly name: string },): boolean {
-        return !declared.has(entry.name,);
-      },)
-      .map(function missing(entry: { readonly name: string },): string {
-        return `the add suite selection names module ${entry.name}, which binary_tests.rs does not declare`;
-      },),
-  ];
-  const newModuleProblems = unselectedGuestModuleProblems({
-    modules: ['a_guest_module_no_selection_or_driver_names',],
-  },);
-  if (newModuleProblems.length === 0)
-    throw new Error('a new guest test module that nobody runs was not refused',);
-  if (problems.length > 0)
-    throw new Error(problems.join('; ',),);
-  console.log('The add suite selection or another driver list holds every guest test module.',);
-}
-
-//endregion Every guest test module is selected or has another driver
 
 //region The build reads one checkout only
 
@@ -767,11 +403,11 @@ export async function checkGuestModulesAreSelectedOrHaveADriver(): Promise<void>
  await checkTheBuildReadsOneCheckout({ folder });
  ```
  */
-export async function checkTheBuildReadsOneCheckout({
+export function checkTheBuildReadsOneCheckout({
   folder,
 }: {
   readonly folder: string;
-},): Promise<void> {
+},): void {
   for (const step of [
     'zfs-add',
     'zfs-add-arm',
@@ -786,7 +422,8 @@ export async function checkTheBuildReadsOneCheckout({
       throw new Error(`step ${step} accepted the other checkout`,);
     } catch (error) {
       strictEqual(
-        String(error,).includes('cannot build',),
+        String(error,)
+          .includes('cannot build',),
         true,
         `step ${step} refuses another checkout: ${String(error,)}`,
       );

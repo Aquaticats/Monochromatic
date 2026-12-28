@@ -40,6 +40,9 @@ export function narrowAddSuiteTests({
     return name.includes(only,);
   },);
   if (selected.length === 0) {
+    /**
+     The selected module names the refusal lists.
+     */
     const modules = ADD_SUITE_MODULES.map(function nameOf(entry: { readonly name: string },): string {
       return entry.name;
     },)

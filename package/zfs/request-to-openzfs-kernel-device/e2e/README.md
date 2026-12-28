@@ -1193,8 +1193,7 @@ so the same archive and build folder serve both suites.
 The add suite's selected modules are one list in [`the-add-suite-selected-modules.ts`](the-add-suite-selected-modules.ts):
 `zfs_add_guest`,
 `zfs_add_changed_kind_guest`,
-`zfs_add_large_files_guest` and
-`zfs_landed_untouched_ignored_file_guest`.
+`zfs_add_large_files_guest` and `zfs_landed_untouched_ignored_file_guest`.
 The archive list,
 the plan,
 the narrowing word,

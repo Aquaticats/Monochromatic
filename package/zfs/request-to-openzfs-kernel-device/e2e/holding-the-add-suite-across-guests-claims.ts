@@ -7,6 +7,9 @@ import {
   holdTheAddSuiteGuestShareClaims,
 } from './holding-the-add-suite-guest-share-claims.ts';
 import {
+  holdTheAddSuiteSkipClaims,
+} from './holding-the-add-suite-skip-claims.ts';
+import {
   holdTheAddSuiteStopAndBackendClaims,
 } from './holding-the-add-suite-stop-and-backend-claims.ts';
 import {
@@ -74,24 +77,6 @@ const SAMPLE_LIST_JSON = JSON.stringify({
  The one passing guest log the lost-guest claim joins.
  */
 const SAMPLE_PASS_LOG = '        PASS [ 1.000s] (1/1) pkg::native_binary zfs_add_guest::a\n────────────\n     Summary [ 1.000s] 1 tests run: 1 passed, 0 failed';
-
-/**
- One guest log where a test printed the add guest's SKIP line and still got a PASS row.
- */
-const SAMPLE_SKIP_LOG = [
-  '       START [         ] monochromatic-git-policy-cli::native_binary zfs_add_guest::a',
-  'SKIP binary_zfs_add_guest: CLI_GIT_ZFS_ADD_GUEST is unset',
-  '        PASS [ 1.000s] (  1/1) pkg::native_binary zfs_add_guest::a',
-].join('\n',);
-
-/**
- One guest log where a test outside the split arms printed UNRUN and still got a PASS row.
- */
-const SAMPLE_UNRUN_LOG = [
-  '       START [         ] monochromatic-git-policy-cli::native_binary zfs_add_guest::a',
-  'UNRUN large-files: CLI_GIT_ZFS_ADD_LARGE_FILES is unset',
-  '        PASS [ 1.000s] (  1/1) pkg::native_binary zfs_add_guest::a',
-].join('\n',);
 
 /**
  The one cut-off guest log the cut-off claim joins.
@@ -358,46 +343,7 @@ export async function holdTheAddSuiteClaims({
     claim: 'a --suite-only word that matches no test is refused',
     holds: noTestWordRefused,
   },);
-  /**
-   The combined log of a test that printed the add guest's SKIP line.
-   */
-  const skippedMerge = mergeAddSuiteLogs({
-    parts: [
-      {
-        label: 'part-one',
-        assignedNames: ['zfs_add_guest::a',],
-        text: SAMPLE_SKIP_LOG,
-      },
-    ],
-    expectedNames: ['zfs_add_guest::a',],
-    splitArmNames: [],
-    elapsedSeconds: SAMPLE_ELAPSED_SECONDS,
-  },);
-  hold({
-    claim: 'a test of the add suite that prints its SKIP line is failed rather than passed',
-    holds: skippedMerge.failedNames.includes('zfs_add_guest::a',)
-      && !skippedMerge.passedNames.includes('zfs_add_guest::a',),
-  },);
-  /**
-   The combined log of a test outside the split arms that printed UNRUN.
-   */
-  const unrunMerge = mergeAddSuiteLogs({
-    parts: [
-      {
-        label: 'part-one',
-        assignedNames: ['zfs_add_guest::a',],
-        text: SAMPLE_UNRUN_LOG,
-      },
-    ],
-    expectedNames: ['zfs_add_guest::a',],
-    splitArmNames: [],
-    elapsedSeconds: SAMPLE_ELAPSED_SECONDS,
-  },);
-  hold({
-    claim: 'a test outside the split arms that prints UNRUN is failed rather than passed',
-    holds: unrunMerge.failedNames.includes('zfs_add_guest::a',)
-      && !unrunMerge.passedNames.includes('zfs_add_guest::a',),
-  },);
+  holdTheAddSuiteSkipClaims();
   /**
    Whether a repeat count that is no positive whole number is refused.
    */

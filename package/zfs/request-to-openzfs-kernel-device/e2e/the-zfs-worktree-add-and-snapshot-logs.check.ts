@@ -24,11 +24,13 @@ import {
 } from './fixture.run-the-zfs-worktree-add-tests.ts';
 import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
 import {
-  checkGuestModulesAreSelectedOrHaveADriver,
   checkSkippedTestsAreRefusedByName,
   checkTheBuildReadsOneCheckout,
   checkTheListNamesEveryTest,
 } from './the-add-suite-log-checks.ts';
+import {
+  checkGuestModulesAreSelectedOrHaveADriver,
+} from './the-guest-test-module-selection-check.ts';
 
 //region The log shape emitted by the guest's nextest with output capture off
 
@@ -44,6 +46,8 @@ const starting = '       START [         ] monochromatic-git-policy-cli::native_
 
 /**
  The rows of one arm that only says it has to run separately.
+
+ @returns the three rows the nextest output prints for that arm
  */
 function returnedAtOnce({
   name,
@@ -140,6 +144,8 @@ const { folder, } = await useTheHomeACheckWritesUnder({ name: 'zfs-add-logs', },
 
  @param expected - shell status required of the guest's evidence checks
 
+ @returns what the command printed
+
  @throws Error when the command fails to start or gives an unexpected verdict
 
  @example
@@ -206,12 +212,20 @@ async function check({
    What the command printed, so a refusal can be checked to name the test it refuses.
    */
   let said = '';
-  child.stdout?.on('data', function collectOut(chunk: unknown,): void {
-    said += String(chunk);
-  },);
-  child.stderr?.on('data', function collectErr(chunk: unknown,): void {
-    said += String(chunk);
-  },);
+  child.stdout
+    ?.on(
+    'data',
+    function collectOut(chunk: unknown,): void {
+      said += String(chunk);
+    },
+    );
+  child.stderr
+    ?.on(
+    'data',
+    function collectErr(chunk: unknown,): void {
+      said += String(chunk);
+    },
+    );
   await once(
     child,
     'close',
@@ -383,5 +397,5 @@ await checkSkippedTestsAreRefusedByName({
 },);
 await checkTheListNamesEveryTest();
 await checkGuestModulesAreSelectedOrHaveADriver();
-await checkTheBuildReadsOneCheckout({ folder, });
+checkTheBuildReadsOneCheckout({ folder, });
 console.log('ZFS add and batch logs accepted the expected runs and refused missing, skipped and misleading results.',);

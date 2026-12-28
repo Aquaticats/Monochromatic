@@ -40,7 +40,15 @@ export const ADD_SUITE_MODULES: readonly AddSuiteModule[] = [
 /**
  The module holding the ordinary add tests and the delegated account test.
  */
-export const ADD_SUITE_MAIN_MODULE: string = ADD_SUITE_MODULES[0]?.name ?? '';
+export const ADD_SUITE_MAIN_MODULE: string = (function mainModule(): string {
+  /**
+   The first selected module's name.
+   */
+  const [first,] = ADD_SUITE_MODULES;
+  if (first === undefined)
+    throw new Error('the add suite selection names no module',);
+  return first.name;
+})();
 
 /**
  The `test(<module>::)` terms that list the selected modules with nextest.
@@ -61,26 +69,6 @@ export function addSuiteListFilterset(): string {
 }
 
 /**
- The module a full nextest name belongs to when it is selected.
-
- @param name - a full nextest test name
-
- @returns the selected module name, or undefined when no selected module owns the name
-
- @example
- ```ts
- addSuiteModuleOfTest('zfs_add_guest::a_test');
- ```
- */
-export function addSuiteModuleOfTest(name: string,): string | undefined {
-  for (const { name: module, } of ADD_SUITE_MODULES) {
-    if (name.startsWith(`${module}::`,))
-      return module;
-  }
-  return undefined;
-}
-
-/**
  Whether a full nextest name belongs to a selected module.
 
  @param name - a full nextest test name
@@ -93,7 +81,11 @@ export function addSuiteModuleOfTest(name: string,): string | undefined {
  ```
  */
 export function isAddSuiteTestName(name: string,): boolean {
-  return addSuiteModuleOfTest(name,) !== undefined;
+  for (const { name: module, } of ADD_SUITE_MODULES) {
+    if (name.startsWith(`${module}::`,))
+      return true;
+  }
+  return false;
 }
 
 /**
@@ -109,8 +101,11 @@ export function isAddSuiteTestName(name: string,): boolean {
  ```
  */
 export function addSuiteMeasuredKeyOf(name: string,): string {
-  const module = addSuiteModuleOfTest(name,);
-  return (module === undefined) ? name : name.slice(module.length + 2,);
+  for (const { name: module, } of ADD_SUITE_MODULES) {
+    if (name.startsWith(`${module}::`,))
+      return name.slice(module.length + 2,);
+  }
+  return name;
 }
 
 //endregion The selected modules

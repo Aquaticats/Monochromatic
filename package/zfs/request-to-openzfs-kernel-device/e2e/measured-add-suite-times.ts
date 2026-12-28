@@ -2,9 +2,6 @@
 // on rented Google Cloud guests with 8 processors.
 // Each value is the PASS row duration nextest printed for that test, keyed below its selected module prefix.
 
-import {
-  addSuiteMeasuredKeyOf,
-} from './the-add-suite-selected-modules.ts';
 
 /**
  Measured seconds per test, used to fill two guests by measured time rather than test count.
@@ -158,19 +155,3 @@ export const MEASURED_ADD_SUITE_SECONDS: Readonly<Record<string, number>> = {
   'unfinished_add::a_typed_add_takes_the_claim_from_a_held_try_and_finishes': 8.01,
   'unfinished_add::an_add_typed_again_keeps_a_persons_edits_after_a_try_gave_way': 7.742,
 };
-
-/**
- Measured seconds of one full add-suite test name, or undefined when nobody measured it.
-
- @param name - full nextest test name
-
- @returns the measured seconds, or undefined for an unmeasured test
-
- @example
- ```ts
- measuredAddSuiteSecondsOf('zfs_add_guest::a_dirty_checkout_add_counts_the_git_listings_it_starts');
- ```
- */
-export function measuredAddSuiteSecondsOf(name: string,): number | undefined {
-  return MEASURED_ADD_SUITE_SECONDS[addSuiteMeasuredKeyOf(name,)];
-}

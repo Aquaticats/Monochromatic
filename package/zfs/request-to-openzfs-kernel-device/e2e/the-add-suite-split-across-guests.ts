@@ -7,11 +7,19 @@
 //        lightest guest uses the measured `step10-suite.log` times.
 
 import {
-  measuredAddSuiteSecondsOf,
+  MEASURED_ADD_SUITE_SECONDS,
 } from './measured-add-suite-times.ts';
+import {
+  addSuiteMeasuredKeyOf,
+} from './the-add-suite-selected-modules.ts';
 import {
   narrowedWordsOf,
 } from './the-add-suite-narrowing.ts';
+import {
+  resultNameOf,
+  resultSecondsOf,
+  startNameOf,
+} from './the-add-suite-result-rows.ts';
 import {
   isSummaryLine,
   isSummarySeparator,
@@ -101,7 +109,15 @@ const NOT_FOUND_INDEX = -1;
  ```
  */
 export function weightOfTest(name: string,): number {
-  return measuredAddSuiteSecondsOf(name,) ?? UNKNOWN_TEST_SECONDS;
+  /**
+   The key the measured map uses for this test.
+   */
+  const key = addSuiteMeasuredKeyOf(name,);
+  for (const [measured, seconds,] of Object.entries(MEASURED_ADD_SUITE_SECONDS,)) {
+    if (measured === key)
+      return seconds;
+  }
+  return UNKNOWN_TEST_SECONDS;
 }
 
 /**
@@ -254,186 +270,6 @@ export type MergedAddSuiteLog = {
 };
 
 /**
- Read the test name out of one nextest PASS or FAIL row.
-
- @param line - one line of a nextest log
-
- @returns the full test name, or empty text when the line is not a result row
-
- @example
- ```ts
- resultNameOf('        PASS [   1.000s] (  1/1) monochromatic-git-policy-cli::native_binary zfs_add_guest::a_test');
- ```
- */
-export function resultNameOf(line: string,): string {
-  /**
-   The line without its leading spaces.
-   */
-  const trimmed = line.trimStart();
-  if ((!trimmed.startsWith('PASS [',)) && (!trimmed.startsWith('FAIL [',)))
-    return '';
-  return nameAfterMarker(line,);
-}
-
-/**
- Read the test name out of one nextest START row.
-
- @param line - one line of a nextest log
-
- @returns the full test name, or empty text when the line is not a START row
-
- @example
- ```ts
- startNameOf('       START [         ] monochromatic-git-policy-cli::native_binary zfs_add_guest::a_test');
- ```
- */
-function startNameOf(line: string,): string {
-  const trimmed = line.trimStart();
-  if (!trimmed.startsWith('START [',))
-    return '';
-  return nameAfterMarker(line,);
-}
-
-/**
- Read the test name after the native-binary marker of one row.
-
- @param line - one nextest row holding the marker
-
- @returns the full test name, or empty text when the marker is absent
- */
-function nameAfterMarker(line: string,): string {
-  /**
-   Where the binary marker starts in the line.
-   */
-  const markerAt = line.indexOf(NATIVE_BINARY_MARKER,);
-  if (markerAt === NOT_FOUND_INDEX)
-    return '';
-  /**
-   The text after the binary marker.
-   */
-  const after = line.slice(markerAt + NATIVE_BINARY_MARKER.length,)
-    .trim();
-  /**
-   Where the test name ends.
-   */
-  const nameEnd = after.indexOf(' ',);
-  if (nameEnd === NOT_FOUND_INDEX)
-    return after;
-  return after.slice(
-    0,
-    nameEnd,
-  );
-}
-
-/**
- Read the duration in seconds out of one nextest PASS row.
-
- @param line - one line of a nextest log
-
- @returns the duration, or a negative number when the line holds none
-
- @example
- ```ts
- resultSecondsOf('        PASS [   1.234s] (  1/1) monochromatic-git-policy-cli::native_binary zfs_add_guest::a_test');
- ```
- */
-export function resultSecondsOf(line: string,): number {
-  /**
-   Where the result line's bracket opens.
-   */
-  const openAt = line.indexOf('[',);
-  if (openAt === NOT_FOUND_INDEX)
-    return NOT_FOUND_INDEX;
-  /**
-   Where the duration bracket closes.
-   */
-  const closeAt = line.indexOf(
-    ']',
-    openAt,
-  );
-  if (closeAt === NOT_FOUND_INDEX)
-    return NOT_FOUND_INDEX;
-  /**
-   The text inside the bracket, trimmed.
-   */
-  const inside = line.slice(
-    openAt + 1,
-    closeAt,
-  )
-    .trim();
-  if (!inside.endsWith('s',))
-    return NOT_FOUND_INDEX;
-  /**
-   The seconds text without its `s` suffix.
-   */
-  const secondsText = inside.slice(
-    0,
-    -1,
-  );
-  /**
-   The seconds value as a number.
-   */
-  const seconds = Number(secondsText,);
-  return Number.isFinite(seconds,) ? seconds : NOT_FOUND_INDEX;
-}
-
-/**
- Whether a log text prints SKIP or UNRUN at the start of a line.
-
- @param text - a guest nextest log
-
- @returns whether any line starts with those words
-
- @example
- ```ts
- logHasSkipOrUnrun('SKIP zfs_add_guest::a_test');
- ```
- */
-export function logHasSkipOrUnrun(text: string,): boolean {
-  for (const line of text.split('\n',)) {
-    if (line.startsWith('SKIP ',) || line.startsWith('UNRUN ',))
-      return true;
-  }
-  return false;
-}
-
-/**
- Whether a log text has a PASS row for exactly one test name.
-
- @param text - a guest nextest log
-
- @param name - the exact full nextest test name
-
- @returns whether the log has that PASS row
-
- @example
- ```ts
- logHasPass({ text: log, name: 'zfs_add_guest::a_test' });
- ```
- */
-export function logHasPass({
-  text,
-  name,
-}: {
-  readonly text: string;
-  readonly name: string;
-}): boolean {
-  for (const line of text.split('\n',)) {
-    /**
-     The test name this result row names.
-     */
-    const rowName = resultNameOf(line,);
-    /**
-     Whether this result row starts with PASS.
-     */
-    const trimmed = line.trimStart();
-    if ((rowName === name) && trimmed.startsWith('PASS [',))
-      return true;
-  }
-  return false;
-}
-
-/**
  Join every guest's log into one log and append one summary line in nextest's own words.
 
  Missing tests of a lost guest become `FAIL` rows; tests a cut-off share never ran are named as never ran and are not
@@ -551,6 +387,9 @@ export function mergeAddSuiteLogs({
       if (isSummarySeparator(line,) || isSummaryLine(line,))
         continue;
       lines.push(line,);
+      /**
+       The test this START row opens, if it is one.
+       */
       const started = startNameOf(line,);
       if (started !== '') {
         currentName = started;
@@ -566,6 +405,9 @@ export function mergeAddSuiteLogs({
          */
         const allowedUnrun = trimmed.startsWith('UNRUN ',) && splitArmSet.has(currentName,);
         if (!allowedUnrun) {
+          /**
+           The tests to mark failed, this test or the whole share.
+           */
           const failedNames = (currentName === '') ? part.assignedNames : [currentName,];
           for (const failedName of failedNames) {
             failed.add(failedName,);
