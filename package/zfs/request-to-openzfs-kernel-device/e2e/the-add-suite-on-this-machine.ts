@@ -88,7 +88,8 @@ function joinedModulesRequested(): boolean {
   /**
    The workflow's joined-module switch as text.
    */
-  const included = process.env.INCLUDE_JOINED;
+  const included = process.env
+    .INCLUDE_JOINED;
   return included === '1';
 }
 
