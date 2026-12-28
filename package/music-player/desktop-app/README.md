@@ -948,9 +948,9 @@ our fork's Symphonia handles Matroska cues and seeks without reopening the reade
   (`symphonia-codec-opus` exists but is not in its `all` feature set),
    so the dedicated library handles it.
    The encoder pre-skip and each packet's start and end trims are applied,
-   so an Opus song ends where the file says
-   (the Ogg granule position,
-   Matroska `DiscardPadding` or the MP4 edit list).
+   so an Opus song ends where the file says:
+   to the sample in Ogg and MP4,
+   to the millisecond in WebM and Matroska.
 - If Symphonia rejects HE-AAC or HE-AAC v2 in an MP4 container,
   the player looks for an installed FFmpeg.
   The fallback uses only the selected audio track,

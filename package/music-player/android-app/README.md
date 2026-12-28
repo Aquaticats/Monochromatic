@@ -78,6 +78,8 @@ our fork's Symphonia handles Matroska cues and seeks without reopening the reade
 Opus and M4A songs end where the file says:
 the encoder pre-skip and each Opus packet's start and end trims are applied,
 and the lead-in and padding an M4A file cuts are not played.
+Opus ends to the sample in Ogg and MP4,
+and to the millisecond in WebM and Matroska.
 
 A file manager or another app can hand one song or several to the player
 ([D171](../design/decisions.md),
