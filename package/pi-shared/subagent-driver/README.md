@@ -6683,8 +6683,7 @@ and the deadline.
 `src/wait-for-a-github-run-shows-what-is-red.unit.test.ts` covers the red-run report with saved excerpts of two real
 runs under `src/github-run-failure-fixtures/`,
 including a check on a job that ended `success`,
-the Rust test panic of
-another workflow,
+the Rust test panic of another workflow,
 a step that failed inside a job that ended `success`,
 a GitHub ask that failed,
 and a successful run
