@@ -149,6 +149,15 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its tests resolve disposable crates offline with the registry crates its fixture manifest names, and call the fs-id crate whose locked dependencies they build',
   },
   {
+    folder: 'package/git-policy/cli',
+    needs: [
+      'apt:git-lfs',
+      'apt:strace',
+      'user-namespaces',
+    ],
+    reason: 'its upload controls prove against git-lfs, its fault controls run under strace, and its private-namespace tests re-execute under unshare',
+  },
+  {
     folder: 'package/ide/app',
     needs: [
       ...WINDOW_TEST_NEEDS,
