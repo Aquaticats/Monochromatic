@@ -402,8 +402,8 @@ await describe({
             });
             expect(tested).toBeDefined();
             for (const id of ['create-release-alpha', 'publish-crate-alpha']) {
-              const job = jobs.find(function isNamed(job) {
-                return job.id === id;
+              const job = jobs.find(function isNamed(candidate) {
+                return candidate.id === id;
               });
               expect(job).toBeDefined();
               expect(everyNeedOf(job as (typeof jobs)[number])).not.toContain('create-release-alpha-tested');

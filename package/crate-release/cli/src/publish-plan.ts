@@ -443,10 +443,16 @@ export async function planPublish({
     releases: releaseLegs.filter(function waitsForTests({ alpha }) {
       return !alpha;
     }),
-    alphaReleases: releaseLegs.filter(function isUntestedAlpha({ alpha, requiresTestPass }) {
+    alphaReleases: releaseLegs.filter(function isUntestedAlpha({
+      alpha,
+      requiresTestPass,
+    }) {
       return alpha && (!requiresTestPass);
     }),
-    testedAlphaReleases: releaseLegs.filter(function isTestedAlpha({ alpha, requiresTestPass }) {
+    testedAlphaReleases: releaseLegs.filter(function isTestedAlpha({
+      alpha,
+      requiresTestPass,
+    }) {
       return alpha && requiresTestPass;
     }),
     speedChecks: [...new Set(publishing.flatMap(function speedCheckOf({ entry }: PublishingCrate) {

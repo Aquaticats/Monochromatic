@@ -1735,7 +1735,7 @@ await describe({
       name: 'puts the wrapper\'s alpha into the test matrix and the tested release list, and another crate\'s alpha into neither',
       fn: async () => {
         const testedCrate = 'monochromatic-git-policy-cli';
-        const otherCrate = 'monochromatic-nested-wayland-session';
+        const otherCrate = 'forbidden-strings';
         const wrapperRun = await runDetectProgram({
           eventName: dispatchEventName,
           versions: allCratesAt(alphaVersion),
