@@ -7880,14 +7880,13 @@ fn an_apparmor_profile_denying_fdinfo_still_runs_status_and_commit_in_a_zfs_work
     );
     let status_output: Output = output_of_within_bound(&mut status, COMMAND_CEILING)
         .expect("the status under the profile answers within the arm's ceiling");
-    let status: Output = status_output;
-    let status_said: String = String::from_utf8_lossy(status.stderr.as_slice()).into_owned();
+    let status_said: String = String::from_utf8_lossy(status_output.stderr.as_slice()).into_owned();
     assert!(
-        status.status.success(),
+        status_output.status.success(),
         "status in the mounted clone under the profile succeeds: {status_said}"
     );
     assert_eq!(
-        String::from_utf8_lossy(status.stdout.as_slice()).trim(),
+        String::from_utf8_lossy(status_output.stdout.as_slice()).trim(),
         "",
         "the clone is clean before the commit"
     );
