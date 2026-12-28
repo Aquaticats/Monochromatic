@@ -174,12 +174,12 @@ pub(crate) fn run_merge_after_a_lock_wait(
         };
     }
     let common_dir: Option<&Path> = common_directory_of(&forward.identity);
-    let before: MergeState = MergeState::now(
-        location.real_index_path.as_path(),
-        location.git_dir.as_path(),
-        common_dir,
-    );
     for attempt in 1..=ATTEMPTS {
+        let before: MergeState = MergeState::now(
+            location.real_index_path.as_path(),
+            location.git_dir.as_path(),
+            common_dir,
+        );
         let Ok(mut file) = scratch_file(forward.environment.as_slice(), SCRATCH_PLACES) else {
             return run_plainly(
                 forward.real_git.as_path(),
