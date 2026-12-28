@@ -697,7 +697,8 @@ fn a_saved_merge_that_captured_the_persons_work_stays_on_its_side_ref() {
 }
 /// What:
 ///  Capture the person's work at `f.txt`,
-///  save a merge over it on its side ref,
+///  put the branch's content back as the merge's clear does,
+///  save the merge over it on its side ref,
 ///  move `main` past that merge,
 ///  and recover as the next command does.
 /// Why:
@@ -724,6 +725,10 @@ fn recover_a_saved_merge_over_captured_f(
             .expect("the capture"),
         )
         .expect("kept");
+    // The clear before Git's update puts the branch's content back in the file and index, so the saved merge
+    // left the checkout clean before its branch moved and the capture is the only holder of the person's work.
+    std::fs::write(world.repo.join("f.txt"), b"f.txt base\n").expect("the branch's file");
+    git(world.repo.as_path(), &["add", "--", "f.txt"]);
     git(
         world.repo.as_path(),
         &[
