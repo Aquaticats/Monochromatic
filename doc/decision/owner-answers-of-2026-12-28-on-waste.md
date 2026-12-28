@@ -191,3 +191,22 @@ So free slots are not free room.
 Nothing starts from the list of issues by itself,
 a session keeps to one topic,
 and the questions of a topic come together with no other topic in between.
+
+## No detector for agents that get stuck
+
+Asked what happens when an agent goes in circles:
+
+> first,
+> most agents today don't do this (going around in circles,
+> if you meant get stuck on one thing,
+> then you didn't write well);
+> second,
+> neuralwatt has this builtin,
+> and we're likely going to migrate to them fully soon (in a month) for deepseek;
+> third,
+> it's extremely expensive for us to build such a detector.
+
+So nothing is proposed for building before three things are known:
+how often the problem happens,
+what building costs,
+and whether somebody already has it.
