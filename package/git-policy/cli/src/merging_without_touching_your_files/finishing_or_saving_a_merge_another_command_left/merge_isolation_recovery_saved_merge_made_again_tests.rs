@@ -709,7 +709,7 @@ fn a_saved_merge_that_captured_the_persons_work_stays_on_its_side_ref() {
 /// const [concluded, record, outcomes, said] = recoverASavedMergeOverCapturedF(world);
 /// ```
 fn recover_a_saved_merge_over_captured_f(
-    world: &World,
+    world: &World
 ) -> (String, PathBuf, Vec<MergeRecoveryOutcome>, String) {
     let context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let capture: crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture =
@@ -770,9 +770,9 @@ fn recover_a_saved_merge_over_captured_f(
 #[test]
 fn a_saved_merge_over_a_worktree_deletion_is_not_made_again() {
     let world: World = world("merge-recovery-made-again-keeps-worktree-deletion");
-    std::fs::remove_file(world.repo.join("f.txt")).expect("the person deletes f.txt from the worktree");
-    let (concluded, record, outcomes, text) =
-        recover_a_saved_merge_over_captured_f(&world);
+    std::fs::remove_file(world.repo.join("f.txt"))
+        .expect("the person deletes f.txt from the worktree");
+    let (concluded, record, outcomes, text) = recover_a_saved_merge_over_captured_f(&world);
     assert_eq!(outcomes.len(), 1, "the saved merge is settled: {text}");
     assert_eq!(
         outcomes[0].action,
@@ -784,16 +784,19 @@ fn a_saved_merge_over_a_worktree_deletion_is_not_made_again() {
         concluded,
         "the branch was not moved"
     );
-    assert!(
-        !world.repo.join("f.txt").exists(),
-        "the file stays deleted"
-    );
+    assert!(!world.repo.join("f.txt").exists(), "the file stays deleted");
     assert_eq!(
-        git_text(world.repo.as_path(), &["status", "--porcelain=v1", "--", "f.txt"]),
+        git_text(
+            world.repo.as_path(),
+            &["status", "--porcelain=v1", "--", "f.txt"]
+        ),
         " D f.txt",
         "the deletion stays only in the worktree"
     );
-    assert!(!record.exists(), "the record is gone after the capture is restored");
+    assert!(
+        !record.exists(),
+        "the record is gone after the capture is restored"
+    );
     assert_eq!(
         kept_refs(&world),
         vec![String::from(THE_SIDE_REF)],
@@ -820,8 +823,7 @@ fn a_saved_merge_over_a_worktree_deletion_is_not_made_again() {
 fn a_saved_merge_over_a_staged_deletion_is_not_made_again() {
     let world: World = world("merge-recovery-made-again-keeps-staged-deletion");
     git(world.repo.as_path(), &["rm", "--quiet", "--", "f.txt"]);
-    let (concluded, record, outcomes, text) =
-        recover_a_saved_merge_over_captured_f(&world);
+    let (concluded, record, outcomes, text) = recover_a_saved_merge_over_captured_f(&world);
     assert_eq!(outcomes.len(), 1, "the saved merge is settled: {text}");
     assert_eq!(
         outcomes[0].action,
@@ -833,16 +835,19 @@ fn a_saved_merge_over_a_staged_deletion_is_not_made_again() {
         concluded,
         "the branch was not moved"
     );
-    assert!(
-        !world.repo.join("f.txt").exists(),
-        "the file stays deleted"
-    );
+    assert!(!world.repo.join("f.txt").exists(), "the file stays deleted");
     assert_eq!(
-        git_text(world.repo.as_path(), &["status", "--porcelain=v1", "--", "f.txt"]),
+        git_text(
+            world.repo.as_path(),
+            &["status", "--porcelain=v1", "--", "f.txt"]
+        ),
         "D  f.txt",
         "the deletion stays staged"
     );
-    assert!(!record.exists(), "the record is gone after the capture is restored");
+    assert!(
+        !record.exists(),
+        "the record is gone after the capture is restored"
+    );
     assert_eq!(
         kept_refs(&world),
         vec![String::from(THE_SIDE_REF)],
@@ -872,8 +877,7 @@ fn a_saved_merge_over_two_differing_layers_is_not_made_again() {
         world.repo.as_path(),
         &["rm", "--quiet", "--cached", "--", "f.txt"],
     );
-    let (concluded, record, outcomes, text) =
-        recover_a_saved_merge_over_captured_f(&world);
+    let (concluded, record, outcomes, text) = recover_a_saved_merge_over_captured_f(&world);
     assert_eq!(outcomes.len(), 1, "the saved merge is settled: {text}");
     assert_eq!(
         outcomes[0].action,
@@ -891,11 +895,23 @@ fn a_saved_merge_over_two_differing_layers_is_not_made_again() {
         "the worktree layer stays as it was"
     );
     assert_eq!(
-        git_text(world.repo.as_path(), &["status", "--porcelain=v1", "--", "f.txt"]),
+        git_text(
+            world.repo.as_path(),
+            &[
+                "status",
+                "--porcelain=v1",
+                "--untracked-files=no",
+                "--",
+                "f.txt"
+            ]
+        ),
         "D  f.txt",
         "the index layer stays deleted"
     );
-    assert!(!record.exists(), "the record is gone after the capture is restored");
+    assert!(
+        !record.exists(),
+        "the record is gone after the capture is restored"
+    );
     assert_eq!(
         kept_refs(&world),
         vec![String::from(THE_SIDE_REF)],

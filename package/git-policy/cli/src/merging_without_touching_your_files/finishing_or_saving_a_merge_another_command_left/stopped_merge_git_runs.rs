@@ -271,7 +271,10 @@ pub(crate) fn capture_without_entries(
     // ```
     let mut old_listed: Vec<bool> = vec![false; capture.paths.len()];
     let mut head_listed: Vec<bool> = vec![false; capture.paths.len()];
-    for (listing, listed) in [(old_listing, &mut old_listed), (head_listing, &mut head_listed)] {
+    for (listing, listed) in [
+        (old_listing, &mut old_listed),
+        (head_listing, &mut head_listed),
+    ] {
         for (path, before) in crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::stopped_merge_git_runs::records(listing) {
             #[cfg(test)]
             {
