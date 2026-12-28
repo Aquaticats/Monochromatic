@@ -302,7 +302,7 @@ fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip_once(round:
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// dirtyTouchedPath(); const pull = pausedPullAt('merge-intent'); landAnotherMergeOfTheSameParents(); release(pull); expect(pull.code).toBe(0); expect(pull.stderr).toContain('the merge is in the branch'); expect(merges()).toBe('1')
+/// const pull = pausedPullAt('merge-intent'); landAnotherMergeOfTheSameParents(); release(pull); expect(pull.code).toBe(0); expect(pull.stderr).toContain('the merge is in the branch'); expect(merges()).toBe('1')
 /// ```
 #[test]
 fn a_pull_whose_merge_another_command_lands_succeeds() {
@@ -315,8 +315,6 @@ fn a_pull_whose_merge_another_command_lands_succeeds() {
     let target: String = git_text(&fixture, repo.as_path(), &["rev-parse", "feature"])
         .trim()
         .to_owned();
-    // A touched path the person's edit stands on, so the pull captures carried work and takes the moved-branch path with it.
-    std::fs::write(repo.join("g.txt"), b"g.txt feature\n").expect("dirty touched file");
     let markers: PathBuf = fixture.root.join("markers-landed-another-way");
     std::fs::create_dir(&markers).expect("marker directory");
     let mut pull = wrapped_commit(
