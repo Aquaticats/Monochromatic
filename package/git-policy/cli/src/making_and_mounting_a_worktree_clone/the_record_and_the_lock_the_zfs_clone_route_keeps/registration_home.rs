@@ -271,11 +271,11 @@ pub(crate) fn a_word_asks_a_live_process(path: &Path) -> bool {
     let Some(recorded_pid) = pid else {
         return false;
     };
-    let found = monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(recorded_pid);
-    let Ok(found) = found else {
+    let identity_result = monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(recorded_pid);
+    let Ok(maybe_identity) = identity_result else {
         return false;
     };
-    let Some(identity) = found else {
+    let Some(identity) = maybe_identity else {
         return false;
     };
     if let Some(recorded) = birth {
