@@ -74,6 +74,23 @@ pub fn commit_line(request: &CommitRequest) -> String {
     );
     put(
         &mut fields,
+        "namedPaths",
+        Value::Array(
+            request
+                .named_paths
+                .iter()
+                .map(|path| {
+                    change_json(&crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Change {
+                        path: path.clone(),
+                        mode: 0,
+                        blob: None,
+                    })
+                })
+                .collect(),
+        ),
+    );
+    put(
+        &mut fields,
         "message",
         Value::from(request.message.as_str()),
     );

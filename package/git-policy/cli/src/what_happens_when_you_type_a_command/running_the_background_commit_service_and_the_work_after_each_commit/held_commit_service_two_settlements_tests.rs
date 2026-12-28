@@ -135,6 +135,7 @@ fn two_settlements_of_one_record_at_once_land_it_once() {
         intent: &intent,
         locks: vec![git_dir.join("refs/heads/main.lock")],
         reflog: b"commit: held".as_slice(),
+        named_paths: Vec::new(),
     };
     let _held: Held = hold(holding).expect("the held record");
     let barrier: Arc<std::sync::Barrier> = Arc::new(std::sync::Barrier::new(2));

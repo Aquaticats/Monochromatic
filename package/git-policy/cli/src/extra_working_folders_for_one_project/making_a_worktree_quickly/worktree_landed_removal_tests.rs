@@ -405,6 +405,7 @@ fn hold_a_commit_in_the_worktree(
         behind_captures: Vec::new(),
         captures: Vec::new(),
         created: String::from("2026-01-01T00:00:00+00:00"),
+        named_paths: Vec::new(),
     };
     write(admin.as_path(), &record).expect("the record of the hold");
     assert_eq!(

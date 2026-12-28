@@ -182,6 +182,7 @@ fn held_batch(
         intent: &intent,
         locks: vec![git_dir.join("refs/heads/main.lock")],
         reflog: b"commit: the held edit".as_slice(),
+        named_paths: Vec::new(),
     };
     let held: Held = hold(holding).expect("the held record");
     let _context = context;
@@ -557,6 +558,7 @@ fn a_held_commit_lands_in_a_repository_whose_git_directory_is_beside_it() {
         intent: &intent,
         locks: vec![],
         reflog: b"commit: the held edit".as_slice(),
+        named_paths: Vec::new(),
     };
     let held: Held = hold(holding).expect("the held record");
     // No global option names the repository here, exactly as a plain command in that work tree carries none.

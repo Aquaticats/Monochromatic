@@ -101,6 +101,9 @@ pub struct Holding<'a> {
     pub intent: &'a crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent,
     /// The locks that stood when the branch write did not happen.
     pub locks: Vec<PathBuf>,
+    /// The exact path names each commit of the batch asked to record,
+    /// in the same order as the batch's commits.
+    pub named_paths: Vec<Vec<Vec<u8>>>,
     /// The message the branch move writes in the reflog,
     /// byte for byte.
     pub reflog: &'a [u8],
@@ -155,6 +158,7 @@ pub fn hold(holding: Holding<'_>) -> std::io::Result<Held> {
         old: holding.intent.old.clone(),
         new: holding.intent.new.clone(),
         commits: holding.intent.commits.clone(),
+        named_paths: holding.named_paths,
         index: holding.index.to_path_buf(),
         reflog: holding.reflog.to_vec(),
         locks: holding.locks,
@@ -221,6 +225,7 @@ fn text(held: &Held) -> String {
         format!("old={}", held.old),
         format!("new={}", held.new),
         format!("commits={}", held.commits.join(ITEM)),
+        format!("namedPathsHex={}", named_paths_text(held.named_paths.as_slice())),
         format!("reflogHex={}", hex_of_bytes(held.reflog.as_slice())),
         format!("locksHex={}", items_of_paths(held.locks.as_slice())),
         format!("behind={}", held.behind.join(ITEM)),
@@ -278,6 +283,79 @@ fn field_of_ref(
         true => format!("{key}={}\n{key}{HEX_SUFFIX}={}", reference, reference.hex()),
         false => format!("{key}{HEX_SUFFIX}={}", reference.hex()),
     };
+}
+
+/// What:
+///  The paths each commit asked to record as one line of hexadecimal bytes,
+///  one tab-separated item per commit,
+///  with `-` for a commit that asked none.
+/// Why:
+///  A path holds any byte but NUL,
+///  so the bytes of each commit's paths joined by NUL
+///  and written in hexadecimal keep every commit's place and every byte.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namedPathsText = (commits) => commits.map((paths) => paths.length === 0 ? '-' : hex(paths.join('\0'))).join('\t');
+/// ```
+fn named_paths_text(commits: &[Vec<Vec<u8>>]) -> String {
+    let mut items: Vec<String> = Vec::with_capacity(commits.len());
+    for paths in commits {
+        if paths.is_empty() {
+            items.push(String::from("-"));
+            continue;
+        }
+        let mut joined: Vec<u8> = Vec::new();
+        for path in paths {
+            joined.extend_from_slice(path.as_slice());
+            joined.push(0);
+        }
+        items.push(hex_of_bytes(joined.as_slice()));
+    }
+    return items.join(ITEM);
+}
+
+/// What:
+///  The paths each commit asked to record,
+///  read from their line;
+///  nothing for a record written before the field existed.
+/// Why:
+///  A missing field keeps the older release's behaviour,
+///  and a damaged one is no record rather than a changed one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namedPathsOf = (text) => valueOf(text, 'namedPathsHex') === undefined ? [] : value.split('\t').map((item) => item === '-' ? [] : bytesOfHex(item).split(0).filter(Boolean));
+/// ```
+fn named_paths_of(text: &str) -> Option<Vec<Vec<Vec<u8>>>> {
+    let Some(found) = value_of(text, "namedPathsHex") else {
+        return Some(Vec::new());
+    };
+    let mut commits: Vec<Vec<Vec<u8>>> = Vec::new();
+    for item in found.split(ITEM) {
+        if item == "-" {
+            commits.push(Vec::new());
+            continue;
+        }
+        let bytes: Vec<u8> = bytes_of_hex(item)?;
+        let mut paths: Vec<Vec<u8>> = Vec::new();
+        let mut path: Vec<u8> = Vec::new();
+        for byte in bytes {
+            if byte == 0 {
+                if path.is_empty() {
+                    return None;
+                }
+                paths.push(std::mem::take(&mut path));
+            } else {
+                path.push(byte);
+            }
+        }
+        if !path.is_empty() {
+            return None;
+        }
+        commits.push(paths);
+    }
+    return Some(commits);
 }
 
 /// The value of a field of a record's text.
@@ -347,6 +425,7 @@ fn parse(text: &str) -> Option<Held> {
         old: value_of(text, "old")?.to_string(),
         new: value_of(text, "new")?.to_string(),
         commits: items(text, "commits"),
+        named_paths: named_paths_of(text)?,
         reflog: bytes_of_hex(value_of(text, "reflogHex")?)?,
         locks: paths(text, "locksHex")?,
         behind: items(text, "behind"),

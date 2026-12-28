@@ -91,6 +91,15 @@ pub(crate) fn request_for_embedded(
         reference: ready.reference.clone(),
         base: ready.base.clone(),
         changes: ready.changes.clone().unwrap_or_default(),
+        named_paths: ready
+            .named_paths
+            .iter()
+            .map(|path| {
+                std::path::PathBuf::from(
+                    crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(path),
+                )
+            })
+            .collect(),
         message: made.message.clone(),
         author: Some(made.author.clone()),
         committer: made.committer.clone(),

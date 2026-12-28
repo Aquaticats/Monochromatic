@@ -242,6 +242,10 @@ pub struct Ready {
     /// a symbolic link or an executable,
     /// or there are too many.
     pub changes: Option<Vec<Change>>,
+    /// The exact path names the command asked this commit to record,
+    /// at repository-relative paths;
+    /// empty when it named none or only a pattern.
+    pub named_paths: Vec<Vec<u8>>,
     /// The policies' events,
     /// with the fix summary when a correction changed a file.
     pub events: Vec<PolicyEvent>,
@@ -394,6 +398,7 @@ impl ReadyShape {
             reference: self.reference.clone(),
             base: self.announced_base.clone(),
             changes,
+            named_paths: Vec::new(),
             events,
             uses_lfs: taken.layout.config_snapshot.as_ref().is_none_or(uses_lfs),
             scratch: scratch_dir,

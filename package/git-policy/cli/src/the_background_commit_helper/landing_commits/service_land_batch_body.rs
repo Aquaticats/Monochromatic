@@ -43,6 +43,7 @@ use crate::the_background_commit_helper::landing_commits::service_land_hold_a_ba
     ARefusedBatch,
     held_places_of,
     hold_the_batch,
+    named_paths_of,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words;
@@ -193,6 +194,7 @@ fn hold_behind_an_earlier_held_commit(
         outcomes,
         held_places,
         behind_earlier: true,
+        named_paths: named_paths_of(the.batch.as_slice()),
     };
     return hold_the_batch(refused);
 }

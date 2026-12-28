@@ -111,6 +111,7 @@ fn a_repository_with_a_built_commit(name: &str) -> (PathBuf, String, String, Com
         holder: String::new(),
         programs: None,
         staging: None,
+        named_paths: Vec::new(),
     };
     return (root, base, built, request);
 }

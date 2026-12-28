@@ -204,6 +204,23 @@ pub fn decode_client(line: &str) -> Result<ClientMessage, String> {
     if changes.len() > MAX_CHANGES {
         return Err(String::from("number of changes is not acceptable"));
     }
+    let mut named_paths: Vec<PathBuf> = Vec::new();
+    match value.get("namedPaths") {
+        None | Some(Value::Null) => {}
+        Some(Value::Array(entries)) => {
+            for entry in entries {
+                let path: PathBuf = path_bytes::read_field(entry, "path")?;
+                if !is_plain_path(path.as_path()) {
+                    return Err(String::from("named path is not acceptable"));
+                }
+                named_paths.push(path);
+            }
+        }
+        Some(_) => return Err(String::from("namedPaths is not acceptable")),
+    }
+    if named_paths.len() > MAX_CHANGES {
+        return Err(String::from("number of named paths is not acceptable"));
+    }
     let request = CommitRequest {
         id: field(&value, "id")?.to_string(),
         repository: path_bytes::read_field(&value, "repository")?,
@@ -219,6 +236,7 @@ pub fn decode_client(line: &str) -> Result<ClientMessage, String> {
         },
         base: field(&value, "base")?.to_string(),
         changes,
+        named_paths,
         message: field(&value, "message")?.to_string(),
         author: value
             .get("author")

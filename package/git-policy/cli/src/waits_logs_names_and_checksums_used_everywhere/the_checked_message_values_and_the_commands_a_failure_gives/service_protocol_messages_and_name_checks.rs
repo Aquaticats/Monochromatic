@@ -204,6 +204,15 @@ pub struct CommitRequest {
     pub base: String,
     /// The paths to change.
     pub changes: Vec<Change>,
+    /// What:
+    ///  The exact path names the command asked this commit to record,
+    ///  including a path whose worktree bytes equal the base and so appears in no change.
+    /// Why:
+    ///  A held commit that takes an earlier held commit's change back has no difference from the old branch on that path,
+    ///  so the settled replay would otherwise keep the earlier commit's version instead of applying the take-back.
+    ///  A release before this field names none,
+    ///  and then the replay behaves as it did before.
+    pub named_paths: Vec<PathBuf>,
     /// The commit message,
     /// exact bytes.
     pub message: String,

@@ -217,6 +217,7 @@ pub(crate) fn request(
         holder: String::new(),
         programs: None,
         staging: None,
+        named_paths: Vec::new(),
     };
 }
 
@@ -2965,6 +2966,7 @@ fn request_of_a_name_that_is_not_text(
         holder: String::new(),
         programs: None,
         staging: None,
+        named_paths: Vec::new(),
     };
     return (landed, name);
 }
@@ -4674,6 +4676,72 @@ fn a_held_second_commit_that_takes_the_first_change_back_lands_its_own_version()
 }
 
 /// What:
+///  A second held commit whose named file is exactly the old branch's bytes takes the earlier held change fully back,
+///  while its other named file changes.
+/// Why:
+///  The second commit's file has no difference from the old branch,
+///  so its name is absent from the diff that lists its changes;
+///  the names the command asked to record must still make the take-back land over the earlier held commit.
+#[test]
+fn a_held_second_commit_that_takes_a_file_back_to_the_old_bytes_lands_its_own_version() {
+    let (world, lock) = base_world("service-land-second-takes-back-exact");
+    plant_lock(lock.as_path());
+    let mut first: CommitRequest = request(
+        &world,
+        "first",
+        "f.txt",
+        "base one\nsame middle\nfirst two\n",
+    );
+    first.captured = 10;
+    let _held = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
+    std::fs::write(
+        world.repo.join("f.txt"),
+        b"base one\nsame middle\nbase two\n",
+    )
+    .expect("f back to the old bytes");
+    let mut second: CommitRequest = request(&world, "second", "g.txt", "second g\n");
+    second.named_paths = vec![PathBuf::from("f.txt"), PathBuf::from("g.txt")];
+    second.captured = 20;
+    let held_ahead: Option<Vec<PathBuf>> = locks_held_ahead(&world, first.reference.bytes());
+    let outcomes = crate::the_background_commit_helper::landing_commits::service_land::land_batch_with_held_ahead(
+        &world.context,
+        2,
+        std::slice::from_ref(&second),
+        held_ahead,
+    )
+    .expect("held");
+    assert!(
+        matches!(outcomes.as_slice(), [Outcome::Held { .. }]),
+        "the second commit waits behind the first: {outcomes:?}"
+    );
+    std::fs::remove_file(lock.as_path()).expect("lock goes");
+    settle_all(&world);
+    assert_eq!(
+        git_text(world.repo.as_path(), &["log", "--format=%s"]),
+        "message of second\nmessage of first\nbase\ninitial"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["show", "HEAD^:f.txt"]),
+        "base one\nsame middle\nfirst two"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["show", "HEAD:f.txt"]),
+        "base one\nsame middle\nbase two",
+        "the second commit's version of the file took the first commit's change back"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["show", "HEAD:g.txt"]),
+        "second g"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["status", "--porcelain=v1"]),
+        "",
+        "the index caught up"
+    );
+    remove(world.root.as_path());
+}
+
+/// What:
 ///  A second held commit lands on top of the first and of another commit that changed another line of the same file between
 ///  them,
 ///  keeping all three changes.
@@ -5128,6 +5196,7 @@ fn write_kept_merge_record(
         behind_captures: Vec::new(),
         captures: vec![10],
         created: String::from("2026-01-01T00:00:00+00:00"),
+        named_paths: Vec::new(),
     };
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::write(
         git_dir.as_path(),
@@ -5763,6 +5832,7 @@ fn a_batch_of_a_merge_conclusion_and_an_ordinary_commit_carries_both() {
         behind_captures: vec![10],
         captures: vec![20, 30],
         created: String::from("2026-01-01T00:00:00+00:00"),
+        named_paths: Vec::new(),
     };
     let replayed = crate::the_background_commit_helper::landing_commits::held_commit_replay::onto(
         &world.context.git,
