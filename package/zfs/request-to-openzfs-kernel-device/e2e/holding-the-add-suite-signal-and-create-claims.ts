@@ -266,7 +266,7 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
       'create-state': 'active',
       'run-commit-creates-machine': 'yes',
       'run-commit-exit': '1',
-      'run-commit-fails-when': 'create-under-way-started',
+      'run-commit-fails-when': 'create-under-way-started-create-under-way-part-1',
       'run-commit-message': 'mvm: the archive command failed while a guest create was under way',
       'run-commit-pull': 'no',
     },
@@ -319,7 +319,7 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
    */
   const machineAppeared = await waitForNamedEventFile(join(
     createSetup.state,
-    'create-machine-recorded',
+    `create-machine-recorded-${guestMachineName}`,
   ),);
   /**
    A listing after the suite is gone, which sweeps a machine recorded with the suite's process.

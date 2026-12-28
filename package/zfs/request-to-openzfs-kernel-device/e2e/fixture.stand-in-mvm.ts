@@ -940,7 +940,9 @@ if (verb === 'create') {
    The event file this create announces when it is under way, when a scenario names one.
    */
   const createAnnouncesUnderWayIn = await control({ controlName: 'create-announces-under-way-in', },);
-  await announceEventFile({ fileName: createAnnouncesUnderWayIn, },);
+  await announceEventFile({
+    fileName: (createAnnouncesUnderWayIn === '') ? '' : `${createAnnouncesUnderWayIn}-${name}`,
+  },);
   /**
    The event file this create waits for before it goes on, when a scenario makes a later step release it.
    */
@@ -982,7 +984,9 @@ if (verb === 'create') {
    The event file this create announces after recording its machine, when a scenario names one.
    */
   const createRecordedIn = await control({ controlName: 'create-recorded-in', },);
-  await announceEventFile({ fileName: createRecordedIn, },);
+  await announceEventFile({
+    fileName: (createRecordedIn === '') ? '' : `${createRecordedIn}-${name}`,
+  },);
   /**
    What this create says before it answers, which a scenario sets to show a provider's own refusal.
    */
