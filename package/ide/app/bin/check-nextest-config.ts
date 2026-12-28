@@ -32,9 +32,7 @@ import { containerBounds } from './container-bounds.ts';
  The PRIVATE_GROUP_OTHER_BITS value used by this script.
  */
 const PRIVATE_GROUP_OTHER_BITS = 0o077;
-/**
- The mode of the private agent scratch root.
- */
+/** The mode of the private agent scratch root. */
 const PRIVATE_AGENT_SCRATCH_MODE = 0o700;
 /**
  The VALUE_64 value used by this script.
@@ -306,7 +304,10 @@ async function run({
    The killed value.
    */
   const killed = (await run({
-    volumeArguments: ['--volume', `${crate  }:/work`],
+    volumeArguments: [
+      '--volume',
+      `${crate  }:/work`,
+    ],
     command: [
       'cargo',
       'nextest',
