@@ -393,7 +393,7 @@ pub(crate) mod add_proof_objects;
 pub(crate) mod add_proof_retry;
 
 /// Asking the commit service to take up what an add leaves for it.
-mod add_ask_the_commit_service;
+pub(crate) mod add_ask_the_commit_service;
 
 /// Naming the processes that keep an add's copy.
 pub(crate) mod add_proof_who_holds_the_copy;

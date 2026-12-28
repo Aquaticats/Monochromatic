@@ -17,7 +17,7 @@
 //! ```
 
 use super::unfinished_add_recovery_slots::Standing;
-use super::the_mount_request_and_seams_of_a_command_above_an_unmounted_clone::{
+use super::confirming_the_mount_of_a_command_above_an_unmounted_clone::{
     LiveMountWaitClock,
     MountBack,
     MountPresence,
