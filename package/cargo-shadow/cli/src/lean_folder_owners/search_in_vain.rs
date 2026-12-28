@@ -153,9 +153,9 @@ pub(super) struct RememberedSearch {
 /// ```ts
 /// const watchKeys = (main?: string): [string, string][] => main === undefined ? [] : ['worktrees', 'claude/worktrees'].map((rel) => [join(main, rel), dirKey(join(main, rel))]);
 /// ```
-pub(super) fn watch_keys(main: Option<&Path>) -> Vec<(PathBuf, String)> {
+pub(super) fn watch_keys(main_checkout: Option<&Path>) -> Vec<(PathBuf, String)> {
     // `let Some(..) = .. else` takes the main checkout out, or returns an empty list.
-    let Some(main) = main else {
+    let Some(found_main) = main_checkout else {
         // `Vec::new()` is an empty growable list.
         return Vec::new();
     };
@@ -167,8 +167,8 @@ pub(super) fn watch_keys(main: Option<&Path>) -> Vec<(PathBuf, String)> {
     // const directories = [join(main, '.git/worktrees'), join(main, '.claude/worktrees')]
     // ```
     let directories: [PathBuf; 2] = [
-        main.join(".git").join("worktrees"),
-        main.join(".claude").join("worktrees"),
+        found_main.join(".git").join("worktrees"),
+        found_main.join(".claude").join("worktrees"),
     ];
     // What: `Vec::new()` is an empty list that grows below.
     // Why: one row per watched directory.
@@ -236,8 +236,8 @@ pub(super) fn is_fresh(
 /// ```
 pub(super) fn read(state: Option<&Path>) -> Option<RememberedSearch> {
     // `?` leaves with nothing for a state directory that is absent.
-    let directory: &Path = state?;
-    let path: PathBuf = directory.join(SEARCH_FILE_NAME);
+    let state_directory: &Path = state?;
+    let path: PathBuf = state_directory.join(SEARCH_FILE_NAME);
     // `match` takes the text out of the read or answers nothing for any failure.
     let text: String = match read_unlinked_small_text(&path, SEARCH_READ_LIMIT) {
         Ok(found) => found,
@@ -293,8 +293,8 @@ pub(super) fn read(state: Option<&Path>) -> Option<RememberedSearch> {
             ["checkout", value] => {
                 checkouts.insert(PathBuf::from(unescape(value)));
             }
-            ["watch", directory, key] => {
-                watch.push((PathBuf::from(unescape(directory)), key.to_string()));
+            ["watch", watched, key] => {
+                watch.push((PathBuf::from(unescape(watched)), key.to_string()));
             }
             _ => return None,
         }
