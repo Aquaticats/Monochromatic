@@ -13,6 +13,7 @@
 import {
   link,
   mkdir,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -22,7 +23,12 @@ import {
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { BEAM_FULL_NAME_MAX_CHARS, } from '../dist/final/node/index.mjs';
+import {
+  BEAM_FULL_NAME_MAX_CHARS,
+  PROVIDER_RECORD_VERSION,
+  readProcessNamespace,
+  readProcessStartId,
+} from '../dist/final/node/index.mjs';
 import {
   createSandbox,
   fakeVirshEnv,
@@ -101,6 +107,125 @@ async function writeLocalTemplate({
     'warm template\n',
   );
   return path;
+}
+
+/**
+ Folder where the local backend keeps provider records.
+
+ @param sandbox - sandbox whose home holds the folder
+
+ @returns absolute folder path
+ */
+function providerRecordsDirectory(sandbox: Sandbox,): string {
+  return join(
+    sandbox.home,
+    '.local',
+    'share',
+    'mvm',
+    'provider-records',
+  );
+}
+
+/**
+ Writes one machine's run-owned provider record under a sandbox's home.
+
+ @param sandbox - sandbox whose home receives it
+
+ @param machineName - machine name without mvm's prefix
+
+ @param owner - owner process number and start time the record names
+ */
+async function writeRunRecord({
+  machineName,
+  owner,
+  sandbox,
+}: {
+  readonly machineName: string;
+  readonly owner: {
+    readonly pid: number;
+    readonly processNamespace: string;
+    readonly processStart: string;
+  };
+  readonly sandbox: Sandbox;
+},): Promise<void> {
+  /**
+   Folder holding provider records.
+   */
+  const directory = providerRecordsDirectory(sandbox,);
+  await mkdir(
+    directory,
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      directory,
+      `${machineName}.json`,
+    ),
+    JSON.stringify({
+      attempt: `record-of-${machineName}`,
+      createdAt: new Date()
+        .toISOString(),
+      name: machineName,
+      owner: 'run',
+      pid: owner.pid,
+      ...((owner.processNamespace === '') ? {} : { processNamespace: owner.processNamespace, }),
+      processStart: owner.processStart,
+      provider: 'libvirt',
+      state: 'creating',
+      version: PROVIDER_RECORD_VERSION,
+    },),
+  );
+}
+
+/**
+ Writes a run-commit lock link held by this test process for one template.
+
+ @param sandbox - sandbox whose home receives the lock
+
+ @param templateName - template name the lock guards
+ */
+async function writeLiveTemplateLock({
+  sandbox,
+  templateName,
+}: {
+  readonly sandbox: Sandbox;
+  readonly templateName: string;
+},): Promise<void> {
+  /**
+   Folder holding run-commit lock links.
+   */
+  const directory = join(
+    sandbox.home,
+    '.local',
+    'share',
+    'mvm',
+    'run-commit-locks',
+  );
+  await mkdir(
+    directory,
+    { recursive: true, },
+  );
+  /**
+   Start time of this test process.
+   */
+  const startId = await readProcessStartId(process.pid,);
+  /**
+   Process namespace of this test process.
+   */
+  const namespaceId = await readProcessNamespace();
+  /**
+   Owner text the lock link points at.
+   */
+  const ownerText = `mvm-run-commit-lock pid=${String(process.pid,)} start=${startId} token=fixtureholder${
+    (namespaceId === '') ? '' : `@ns=${namespaceId}`
+  }`;
+  await symlink(
+    ownerText,
+    join(
+      directory,
+      `${templateName}.lock`,
+    ),
+  );
 }
 
 /**
@@ -237,6 +362,199 @@ await describe({
             expect(refused.stderr,).toContain('nothing was removed',);
             expect(await entriesUnder({ path: localTemplatesDirectory(sandbox,), },),)
               .toContain('wt-busy.qcow2',);
+          },
+        },),
+        it({
+          name: 'removes the stale backing link of a machine that does not exist and the template with it',
+          fn: async () => {
+            await using sandbox = await createSandbox({ domains: [], },);
+            /**
+             Path of the kept template from the issue's case.
+             */
+            const templatePath = await writeLocalTemplate({
+              name: 'wt-stale',
+              sandbox,
+            },);
+            /**
+             Hidden backing link a cut-off run left between link and definition.
+             */
+            const linkPath = join(
+              localTemplatesDirectory(sandbox,),
+              '.wt-stale.wt-e1a2b3c4.backing.qcow2',
+            );
+            await link(
+              templatePath,
+              linkPath,
+            );
+            const removed = await runCli({
+              args: ['remove-template', 'wt-stale',],
+              env: fakeVirshEnv(sandbox,),
+              sandbox,
+            },);
+            expect(removed.exitCode === 0 ? '' : removed.stderr,).toBe('',);
+            expect(removed.exitCode,).toBe(0,);
+            expect(removed.stdout,).toContain('removed',);
+            expect(removed.stdout,).toContain('wt-stale',);
+            expect(await entriesUnder({ path: localTemplatesDirectory(sandbox,), },),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'keeps the template and its link while a live run is still making the machine',
+          fn: async () => {
+            await using sandbox = await createSandbox({ domains: [], },);
+            await writeLocalTemplate({
+              name: 'wt-making',
+              sandbox,
+            },);
+            await link(
+              join(
+                localTemplatesDirectory(sandbox,),
+                'wt-making.qcow2',
+              ),
+              join(
+                localTemplatesDirectory(sandbox,),
+                '.wt-making.wt-e1a2b3c4.backing.qcow2',
+              ),
+            );
+            await writeRunRecord({
+              machineName: 'wt-e1a2b3c4',
+              owner: {
+                pid: process.pid,
+                processNamespace: await readProcessNamespace(),
+                processStart: await readProcessStartId(process.pid,),
+              },
+              sandbox,
+            },);
+            const refused = await runCli({
+              args: ['remove-template', 'wt-making',],
+              env: fakeVirshEnv(sandbox,),
+              sandbox,
+            },);
+            expect(refused.exitCode,).toBe(1,);
+            expect(refused.stderr,).toContain('still used by a live run-commit making machine(s) wt-e1a2b3c4',);
+            expect(refused.stderr,).toContain('mvm --backend libvirt remove-template wt-making',);
+            expect(refused.stderr,).not.toContain('destroy wt-e1a2b3c4',);
+            expect(refused.stderr,).toContain('nothing was removed',);
+            expect(await entriesUnder({ path: localTemplatesDirectory(sandbox,), },),).toContain('wt-making.qcow2',);
+            expect(await entriesUnder({ path: localTemplatesDirectory(sandbox,), },),)
+              .toContain('.wt-making.wt-e1a2b3c4.backing.qcow2',);
+          },
+        },),
+        it({
+          name: 'keeps a template whose lock a live run holds and names the command that works after it',
+          fn: async () => {
+            await using sandbox = await createSandbox({ domains: [], },);
+            await writeLocalTemplate({
+              name: 'wt-locked',
+              sandbox,
+            },);
+            await writeLiveTemplateLock({
+              sandbox,
+              templateName: 'wt-locked',
+            },);
+            const refused = await runCli({
+              args: ['remove-template', 'wt-locked',],
+              env: fakeVirshEnv(sandbox,),
+              sandbox,
+            },);
+            expect(refused.exitCode,).toBe(1,);
+            expect(refused.stderr,).toContain('still used by a live run-commit holding its lock',);
+            expect(refused.stderr,).toContain('mvm --backend libvirt remove-template wt-locked',);
+            expect(refused.stderr,).toContain('nothing was removed',);
+            expect(await entriesUnder({ path: localTemplatesDirectory(sandbox,), },),)
+              .toEqual(['wt-locked.qcow2',],);
+          },
+        },),
+        it({
+          name: 'refuses a template whose linked machine libvirt defines and names the destroy command that works',
+          fn: async () => {
+            await using sandbox = await createSandbox({
+              domains: [{
+                name: 'mvm-wt-e1a2b3c4',
+                state: 'running',
+              },],
+            },);
+            await writeLocalTemplate({
+              name: 'wt-defined',
+              sandbox,
+            },);
+            await link(
+              join(
+                localTemplatesDirectory(sandbox,),
+                'wt-defined.qcow2',
+              ),
+              join(
+                localTemplatesDirectory(sandbox,),
+                '.wt-defined.wt-e1a2b3c4.backing.qcow2',
+              ),
+            );
+            const refused = await runCli({
+              args: ['remove-template', 'wt-defined',],
+              env: fakeVirshEnv(sandbox,),
+              sandbox,
+            },);
+            expect(refused.exitCode,).toBe(1,);
+            expect(refused.stderr,).toContain('still used by machine(s) wt-e1a2b3c4',);
+            expect(refused.stderr,).toContain('mvm --backend libvirt destroy wt-e1a2b3c4',);
+            expect(refused.stderr,).not.toContain('destroy <name>',);
+            expect(refused.stderr,).toContain('nothing was removed',);
+            expect(await entriesUnder({ path: localTemplatesDirectory(sandbox,), },),).toContain('wt-defined.qcow2',);
+            expect(await entriesUnder({ path: localTemplatesDirectory(sandbox,), },),)
+              .toContain('.wt-defined.wt-e1a2b3c4.backing.qcow2',);
+          },
+        },),
+        it({
+          name: 'leftovers names only the template remove-template removes, not the one a machine uses',
+          fn: async () => {
+            await using sandbox = await createSandbox({
+              domains: [{
+                name: 'mvm-wt-e1a2b3c4',
+                state: 'running',
+              },],
+            },);
+            await writeLocalTemplate({
+              name: 'wt-used',
+              sandbox,
+            },);
+            await writeLocalTemplate({
+              name: 'wt-free',
+              sandbox,
+            },);
+            await link(
+              join(
+                localTemplatesDirectory(sandbox,),
+                'wt-used.qcow2',
+              ),
+              join(
+                localTemplatesDirectory(sandbox,),
+                '.wt-used.wt-e1a2b3c4.backing.qcow2',
+              ),
+            );
+            const listed = await runCli({
+              args: ['leftovers',],
+              env: fakeVirshEnv(sandbox,),
+              sandbox,
+            },);
+            expect(listed.exitCode,).toBe(0,);
+            expect(listed.stdout,).toContain('mvm --backend libvirt remove-template wt-free',);
+            expect(listed.stdout,).not.toContain('mvm --backend libvirt remove-template wt-used',);
+            const used = await runCli({
+              args: ['remove-template', 'wt-used',],
+              env: fakeVirshEnv(sandbox,),
+              sandbox,
+            },);
+            expect(used.exitCode,).toBe(1,);
+            expect(used.stderr,).toContain('mvm --backend libvirt destroy wt-e1a2b3c4',);
+            const free = await runCli({
+              args: ['remove-template', 'wt-free',],
+              env: fakeVirshEnv(sandbox,),
+              sandbox,
+            },);
+            expect(free.exitCode,).toBe(0,);
+            expect(await entriesUnder({ path: localTemplatesDirectory(sandbox,), },),).toEqual([
+              '.wt-used.wt-e1a2b3c4.backing.qcow2',
+              'wt-used.qcow2',
+            ],);
           },
         },),
         it({

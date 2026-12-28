@@ -11,6 +11,7 @@
  @module
  */
 
+import { spawnSync, } from 'node:child_process';
 import {
   access,
   mkdtempDisposable,
@@ -57,11 +58,13 @@ assertMvmFoldersInsideHome({
 const {
   createContext,
   createLibvirtRunCommitPort,
+  createProviderRecordStore,
   linkRunCommitTemplate,
   listLocalRunCommitTemplates,
   localRunCommitBackingLinkPath,
   localRunCommitTemplateLines,
   localRunCommitTemplatePath,
+  PROVIDER_RECORD_VERSION,
   removeLocalRunCommitBackingLinks,
   removeLocalRunCommitTemplate,
   streamLocalRunCommitCommand,
@@ -464,6 +467,95 @@ await describe({
               },),
             );
             expect(await readFile(backing, 'utf8',),).toBe('base',);
+          },
+        },),
+        it({
+          name: 'the next run of a template removes the backing link a run killed between link and definition left',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(join(
+              scratchRoot(),
+              'mvm-libvirt-port-',
+            ),);
+            /**
+             Path of the worktree template the killed run was making a machine from.
+             */
+            const templatePath = join(
+              directory.path,
+              'wt-0123456789ab.qcow2',
+            );
+            await writeText({
+              path: templatePath,
+              text: 'base',
+            },);
+            /**
+             Backing link the killed run left before defining its machine.
+             */
+            const staleLinkPath = localRunCommitBackingLinkPath({
+              dir: directory.path,
+              machineName: 'wt-deadbeef',
+              templateName: 'wt-0123456789ab',
+            },);
+            await linkRunCommitTemplate({
+              backingLinkPath: staleLinkPath,
+              templatePath,
+            },);
+            /**
+             Child process that already ended, standing for the killed run's owner.
+             */
+            const ended = spawnSync(
+              process.execPath,
+              [ '--eval', '', ],
+            );
+            if (ended.pid === undefined)
+              throw new Error('the stand-in for an ended process reported no process number',);
+            /**
+             Records written under the disposable home.
+             */
+            const records = createProviderRecordStore({
+              dir: join(
+                home.path,
+                '.local',
+                'share',
+                'mvm',
+                'provider-records',
+              ),
+            },);
+            await records.writeCreating({
+              attempt: 'killed-between-link-and-definition',
+              createdAt: new Date()
+                .toISOString(),
+              name: 'wt-deadbeef',
+              owner: 'run',
+              pid: ended.pid,
+              processStart: '',
+              provider: 'libvirt',
+              state: 'creating',
+              version: PROVIDER_RECORD_VERSION,
+            },);
+            /**
+             Recording stand-in operations of the next run.
+             */
+            const { operations, } = standInOperations();
+            /**
+             Port of the next run of this template.
+             */
+            const port = createLibvirtRunCommitPort({
+              diskPathOf: (name) => join(
+                directory.path,
+                `${name}.qcow2`,
+              ),
+              operations,
+              templatesDirectory: directory.path,
+            },);
+            await port.createMachine({
+              name: 'wt-e1a2b3c4',
+              templateName: 'wt-0123456789ab',
+              templatePresent: true,
+            },);
+            expect(await readdir(directory.path,),)
+              .not.toContain('.wt-0123456789ab.wt-deadbeef.backing.qcow2',);
+            expect(await readdir(directory.path,),)
+              .toContain('.wt-0123456789ab.wt-e1a2b3c4.backing.qcow2',);
           },
         },),
         it({
