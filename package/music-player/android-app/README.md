@@ -955,6 +955,12 @@ They cover the Compose call sites that no pure function can reach:
   both buttons can be brought up at the largest text size on a small phone,
   and no text stays on the tabletop hinge.
   Each case was seen failing with the code it guards taken out.
+- the message of the empty player in the nodes Android gives TalkBack,
+  in `EmptyMessageSpeechWiringTest`:
+  for every state that draws the message,
+  one screen-reader-focusable heading and polite live region carries the whole text,
+  has no child stop,
+  and stands between the header and its first button in Android's accessibility tree.
 - the narrow header's Open action,
   in `OpenActionWiringTest` at 360 dp and `OpenActionWideHeaderWiringTest` at 900 dp (D166):
   a title that fits keeps the word `Open`,

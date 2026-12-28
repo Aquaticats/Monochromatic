@@ -9,6 +9,23 @@ Nothing was mended.
 
 This is **written by Claude**.
 
+## Correction: the empty player's message was reached
+
+Written by Claude on 2026-12-28,
+unapproved and non-final.
+The transcripts omit the focused message of the empty player.
+Their extraction took one logcat line per speech fragment,
+while TalkBack writes that fragment over two lines because its text holds a newline.
+The raw log holds the focus event between `Settings` and `Allow access`:
+`logcat/player-empty-inner-swipe-raw.logcat` lines 39 to 40 (`utteranceId=talkback_67`),
+`logcat/player-empty-inner-raw.logcat` lines 24 to 25 (`utteranceId=talkback_110`),
+and `logcat/player-empty-cover-raw.logcat` lines 17 to 18 (`utteranceId=talkback_197`),
+all with `TYPE_VIEW_ACCESSIBILITY_FOCUSED`.
+The player already gives TalkBack one screen-reader-focusable heading node with the whole message and no child,
+and `EmptyMessageSpeechWiringTest` in `package/music-player/android-app` pins that for every placeholder message.
+Issue 7366's premise does not hold for the released `0.2.1-alpha.6` build,
+and no player code changed for it.
+
 ## What ran
 
 - The released APK `music-player-0.2.1-alpha.6-android-x86_64.apk`,
