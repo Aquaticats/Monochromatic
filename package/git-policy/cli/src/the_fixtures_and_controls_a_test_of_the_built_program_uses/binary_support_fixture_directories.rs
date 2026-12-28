@@ -148,6 +148,38 @@ pub fn link_built_wrapper(
 ///  of the run's one stored copy of it,
 ///  or a copy of its bytes,
 ///  as `fixture_in` says) and `<root>/bin/git` (symbolic link to it).
+/// What:
+///  Mark any chain-record memory file this test process inherited or made close-on-exec.
+/// Why:
+///  A control whose fixture work calls the library in this process makes a chain record naming this process,
+///  and the record is a descriptor without close-on-exec so a wrapper that replaces itself can carry it;
+///  then every wrapper the control starts as a child of this process would read a marker naming its parent
+///  and refuse as if a wrapper had started it as Git.
+///  A wrapper a person starts from a shell has no such descriptor,
+///  so the harness closes it for its children.
+fn keep_the_test_process_chain_record_out_of_spawned_wrappers() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        let Ok(entries) = std::fs::read_dir("/proc/self/fd") else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let Ok(target) = std::fs::read_link(entry.path()) else {
+                continue;
+            };
+            let text: String = target.to_string_lossy().into_owned();
+            if !text.contains("monochromatic-git-policy-cli-chain-start") {
+                continue;
+            }
+            let Ok(number) = entry.file_name().to_string_lossy().parse::<libc::c_int>() else {
+                continue;
+            };
+            // SAFETY: `fcntl` with `F_SETFD` takes an integer descriptor and a flags word and touches no memory.
+            let _set = unsafe { libc::fcntl(number, libc::F_SETFD, libc::FD_CLOEXEC) };
+        }
+    });
+}
+
 pub fn fixture(name: &str) -> Fixture {
     return fixture_in(fixture_root().as_path(), run_fixture_root().as_path(), name);
 }
@@ -230,6 +262,7 @@ pub fn fixture_in(
     name: &str,
 ) -> Fixture {
     forbid_core_dumps();
+    keep_the_test_process_chain_record_out_of_spawned_wrappers();
     let root: PathBuf = made_fixture_folder(directory, "native-binary", name);
     for subdirectory in ["wrapper", "bin", "home"] {
         std::fs::create_dir(root.join(subdirectory)).expect("fixture directory");
