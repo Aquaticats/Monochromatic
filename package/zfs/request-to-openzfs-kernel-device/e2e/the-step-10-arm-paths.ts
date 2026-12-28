@@ -3,7 +3,10 @@
 // What:  the step 10 pool and its datasets, the wrapper's root and crate inside the guest, the environment each add
 //        step reads and the one test runner the prebuilt archive and the in-guest build each start.
 
-import { addPool, } from './fixture.remove-the-guests-own-pool.ts';
+import {
+  addPool,
+  sweepPool,
+} from './fixture.remove-the-guests-own-pool.ts';
 import { addNextest, } from './fixture.run-the-zfs-worktree-add-tests.ts';
 import {
   ZFS_ADD_TESTS_GUEST_FOLDER,
@@ -69,6 +72,36 @@ export const STEP10_ORIGIN_SNAPSHOT_ACCOUNT: string = 'frozenlooker';
  Measured in commit 61e4ed219cc with 3000 long files of 64 KiB and 30 short ones of 200 bytes.
  */
 export const STEP10_LARGE_FILES_COUNT: number = 3_000;
+
+/**
+ The unencrypted pool the other guest modules run their own layouts in.
+ */
+export const OTHER_GUEST_POOL: string = sweepPool.pool;
+
+/**
+ The folder under which the other guest modules mount their own checkouts.
+ */
+export const OTHER_GUEST_ROOT: string = '/home/zfs-other-guest-modules';
+
+/**
+ The checkout the sweep, unmount, shutdown, lock, slot and refusal modules walk.
+ */
+export const OTHER_GUEST_SWEEP_CHECKOUT: string = `${OTHER_GUEST_ROOT}/sweep-checkout`;
+
+/**
+ The checkout the holder-scan module walks.
+ */
+export const OTHER_GUEST_SCAN_CHECKOUT: string = `${OTHER_GUEST_ROOT}/scan-checkout`;
+
+/**
+ The checkout the management-grammar module walks.
+ */
+export const OTHER_GUEST_GRAMMAR_CHECKOUT: string = `${OTHER_GUEST_ROOT}/grammar-checkout`;
+
+/**
+ The pool the doctor module makes and reads.
+ */
+export const OTHER_GUEST_DOCTOR_POOL: string = 'zfsdoctorfixture';
 
 //endregion The step 10 arm's own paths
 
@@ -141,6 +174,55 @@ export function step10TestRunOf(options: Options,): Step10TestRun {
 }
 
 /**
+ The environment words the joined guest modules read: their guest names and fixture pools and checkouts.
+
+ @param hostname - the guest's host name
+
+ @param sbin - the OpenZFS userspace's sbin folder
+
+ @returns shell assignments naming each joined guest module's guest and fixture
+
+ @example
+ ```ts
+ otherGuestEnvironmentWords({ hostname: 'a-guest', sbin: '/opt/openzfs-2.4.4/sbin' });
+ ```
+ */
+export function otherGuestEnvironmentWords({
+  hostname,
+  sbin,
+}: {
+  readonly hostname: string;
+  readonly sbin: string;
+},): readonly string[] {
+  return [
+    `CLI_GIT_ZFS_ADOPTION_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_DOCTOR_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_DOCTOR_POOL=${OTHER_GUEST_DOCTOR_POOL}`,
+    `CLI_GIT_ZFS_ENCLOSED_UNIT_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_GRAMMAR_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_GRAMMAR_POOL=${OTHER_GUEST_POOL}`,
+    `CLI_GIT_ZFS_GRAMMAR_SBIN=${sbin}`,
+    `CLI_GIT_ZFS_GRAMMAR_CHECKOUT=${OTHER_GUEST_GRAMMAR_CHECKOUT}`,
+    `CLI_GIT_ZFS_LOCK_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_M_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_REMOVAL_FORCE_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_REMOVAL_REFUSAL_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_REMOVAL_SLOT_UNMOUNT_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_SCAN_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_SCAN_POOL=${OTHER_GUEST_POOL}`,
+    `CLI_GIT_ZFS_SCAN_SBIN=${sbin}`,
+    `CLI_GIT_ZFS_SCAN_CHECKOUT=${OTHER_GUEST_SCAN_CHECKOUT}`,
+    `CLI_GIT_ZFS_SHUTDOWN_UNMOUNT_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_SLOT_STATE_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_SWEEP_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_SWEEP_POOL=${OTHER_GUEST_POOL}`,
+    `CLI_GIT_ZFS_SWEEP_SBIN=${sbin}`,
+    `CLI_GIT_ZFS_SWEEP_CHECKOUT=${OTHER_GUEST_SWEEP_CHECKOUT}`,
+    `CLI_GIT_ZFS_UNMOUNT_GUEST=${hostname}`,
+  ];
+}
+
+/**
  The environment the add arms read inside the guest.
 
  @param options - the run's options, whose guest name and backend the environment carries
@@ -157,16 +239,23 @@ export function step10Environment(options: Options,): string {
    The sbin folder of the OpenZFS userspace that is actually loaded, so pool commands use its `zpool`.
    */
   const openZfsSbin = `${OPENZFS_PREFIX}/sbin`;
-  return `CLI_GIT_ZFS_ADD_GUEST=${options.backend
-    .hostnameOf(options.name)} ` +
-    `CLI_GIT_ZFS_ADD_ROOT=${STEP10_CHECKOUT_PATH} `
-    +
-    `CLI_GIT_ZFS_ADD_POOL=${STEP10_POOL} `
-    +
-    `CLI_GIT_ZFS_ADD_SBIN=${openZfsSbin} `
-    + `CLI_GIT_ZFS_ADD_LARGE_FILES=${String(STEP10_LARGE_FILES_COUNT,)} `
-    +
-    `CLI_GIT_ZFS_ORIGIN_SNAPSHOT_PARENT=/home/${STEP10_ORIGIN_SNAPSHOT_ACCOUNT}`;
+  /**
+   The guest's host name the marker variable names.
+   */
+  const hostname = options.backend
+    .hostnameOf(options.name,);
+  return [
+    `CLI_GIT_ZFS_ADD_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_ADD_ROOT=${STEP10_CHECKOUT_PATH}`,
+    `CLI_GIT_ZFS_ADD_POOL=${STEP10_POOL}`,
+    `CLI_GIT_ZFS_ADD_SBIN=${openZfsSbin}`,
+    `CLI_GIT_ZFS_ADD_LARGE_FILES=${String(STEP10_LARGE_FILES_COUNT,)}`,
+    `CLI_GIT_ZFS_ORIGIN_SNAPSHOT_PARENT=/home/${STEP10_ORIGIN_SNAPSHOT_ACCOUNT}`,
+    ...otherGuestEnvironmentWords({
+      hostname,
+      sbin: openZfsSbin,
+    },),
+  ].join(' ',);
 }
 
 //endregion The step 10 arm's environment

@@ -11,6 +11,7 @@ import { join, } from 'node:path';
 import {
   addPool,
   removeGuestPool,
+  sweepPool,
 } from './fixture.remove-the-guests-own-pool.ts';
 import {
   RECORD_TIMEOUT_MS,
@@ -108,7 +109,11 @@ export async function step10Teardown({
   const script = [
     'set -eu',
     `export ${step10OpenZfsOf(options,)}`,
+    // A selected module can leave a clone mounted under its fixture; unmount every ZFS mount before destroying pools.
+    'for target in $(findmnt --list --noheadings --output TARGET --type zfs | sort --reverse); do umount --force "$target" || umount --lazy --force "$target" || true; done',
     ...removeGuestPool(addPool,),
+    ...removeGuestPool(sweepPool,),
+    'for pool in $(zpool list -H -o name); do zpool destroy -f "$pool" || true; done',
     '{ echo "pools after the step 10 arms:"',
     'zpool list -H -o name || true',
     'echo "datasets after the step 10 arms:"',

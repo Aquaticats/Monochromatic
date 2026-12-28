@@ -35,6 +35,82 @@ export const ADD_SUITE_MODULES: readonly AddSuiteModule[] = [
     name: 'zfs_landed_untouched_ignored_file_guest',
     sourceFile: 'binary_zfs_landed_untouched_ignored_file_guest_tests.rs',
   },
+  {
+    name: 'zfs_adoption_guest',
+    sourceFile: 'binary_zfs_adoption_guest_tests.rs',
+  },
+  {
+    name: 'zfs_doctor_route_guest',
+    sourceFile: 'binary_zfs_doctor_route_guest_tests.rs',
+  },
+  {
+    name: 'zfs_enclosed_unit_guest',
+    sourceFile: 'binary_zfs_enclosed_unit_guest_tests.rs',
+  },
+  {
+    name: 'zfs_grammar_commands_guest',
+    sourceFile: 'binary_zfs_grammar_commands_guest_tests.rs',
+  },
+  {
+    name: 'zfs_holder_scan_guest',
+    sourceFile: 'binary_zfs_holder_scan_guest_tests.rs',
+  },
+  {
+    name: 'zfs_managed_lock_guest',
+    sourceFile: 'binary_zfs_managed_lock_guest_tests.rs',
+  },
+  {
+    name: 'zfs_momentary_holder_guest',
+    sourceFile: 'binary_zfs_momentary_holder_guest_tests.rs',
+  },
+  {
+    name: 'zfs_refused_removal_guest',
+    sourceFile: 'binary_zfs_refused_removal_guest_tests.rs',
+  },
+  {
+    name: 'zfs_removal_force_guest_arms',
+    sourceFile: 'binary_zfs_removal_force_guest_arms_tests.rs',
+  },
+  {
+    name: 'zfs_removal_force_guest_holders',
+    sourceFile: 'binary_zfs_removal_force_guest_holders_tests.rs',
+  },
+  {
+    name: 'zfs_removal_force_guest_lock_and_changes',
+    sourceFile: 'binary_zfs_removal_force_guest_lock_and_changes_tests.rs',
+  },
+  {
+    name: 'zfs_removal_force_guest_plan',
+    sourceFile: 'binary_zfs_removal_force_guest_plan_tests.rs',
+  },
+  {
+    name: 'zfs_removal_refusal_guest',
+    sourceFile: 'binary_zfs_removal_refusal_guest_tests.rs',
+  },
+  {
+    name: 'zfs_removal_slot_unmount_guest',
+    sourceFile: 'binary_zfs_removal_slot_unmount_guest_tests.rs',
+  },
+  {
+    name: 'zfs_shutdown_unmount_guest',
+    sourceFile: 'binary_zfs_shutdown_unmount_guest_tests.rs',
+  },
+  {
+    name: 'zfs_slot_state_guest',
+    sourceFile: 'binary_zfs_slot_state_guest_tests.rs',
+  },
+  {
+    name: 'zfs_step9_m_arms',
+    sourceFile: 'binary_zfs_step9_m_arms_tests.rs',
+  },
+  {
+    name: 'zfs_sweep_guest',
+    sourceFile: 'binary_zfs_sweep_guest_tests.rs',
+  },
+  {
+    name: 'zfs_unmount_guest',
+    sourceFile: 'binary_zfs_unmount_guest_tests.rs',
+  },
 ] as const;
 
 /**

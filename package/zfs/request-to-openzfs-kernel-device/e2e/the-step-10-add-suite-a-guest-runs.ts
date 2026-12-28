@@ -6,6 +6,7 @@
 import {
   removeGuestPool,
   addPool,
+  sweepPool,
 } from './fixture.remove-the-guests-own-pool.ts';
 import {
   ORIGIN_SNAPSHOT_ARM,
@@ -28,6 +29,10 @@ import {
   STEP10_CONTAINER,
   STEP10_FIXTURE_ROOT,
   STEP10_POOL,
+  OTHER_GUEST_GRAMMAR_CHECKOUT,
+  OTHER_GUEST_ROOT,
+  OTHER_GUEST_SCAN_CHECKOUT,
+  OTHER_GUEST_SWEEP_CHECKOUT,
   step10Environment,
   step10OpenZfsOf,
   step10TestRunOf,
@@ -145,6 +150,15 @@ export async function step10Pool({
     // identifier and time once it runs, and this line only makes the directory.
     `mkdir --parents /run/git-worktree-clone-mount-readiness`,
     `zfs list -o name,mountpoint,mounted,canmount -r ${  STEP10_POOL}`,
+    // The other selected guest modules run their own layouts in an unencrypted pool, so the sweep's own
+    // passphrase-encrypted dataset can be a child of it.
+    ...removeGuestPool(sweepPool,),
+    `mkdir --parents ${sweepPool.root}`,
+    `chmod 0755 ${sweepPool.root}`,
+    `truncate --size 1G ${sweepPool.root}/pool.img`,
+    `zpool create -o cachefile=none -O mountpoint=none ${sweepPool.pool} ${sweepPool.root}/pool.img`,
+    `mkdir --parents ${OTHER_GUEST_ROOT} ${OTHER_GUEST_SWEEP_CHECKOUT} ${OTHER_GUEST_SCAN_CHECKOUT} ${OTHER_GUEST_GRAMMAR_CHECKOUT}`,
+    `chmod 0755 ${OTHER_GUEST_ROOT}`,
     ...installZedProfileLines(fillZedLocalRules({
       rules: zedLocalRulesTemplate(),
       checkoutPath: ZED_GUEST_CHECKOUT_PATH_PATTERN,
