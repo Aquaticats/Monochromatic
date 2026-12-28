@@ -28,6 +28,7 @@ import {
   writeBackgroundMessage,
 } from './background-process.ts';
 import { createTimeLimitMsOf, } from './create-timeout.ts';
+import { removeLocalRunCommitBackingLinksOfGoneMachine, } from './libvirt/run-commit-template-use.ts';
 import {
   acquireRunCommitLock,
   RunCommitMachineBusyError,
@@ -383,8 +384,7 @@ export async function workOnEndedRunMachines({
     kind,
     records,
   },);
-  if (onThisComputer.length === 0)
-    return;
+  if (onThisComputer.length === 0) return;
   /**
    Whether any record has an owner that is no longer alive.
    */
@@ -442,10 +442,6 @@ export async function workOnEndedRunMachines({
     }
     return;
   }
-  /**
-   Machines the provider lists now.
-   */
-  const { machines, } = listing;
   for (const record of onThisComputer) {
     // oxlint-disable-next-line no-await-in-loop -- one machine at a time, each confirmed gone
     if (await records.ownerIsAlive(record,))
@@ -453,9 +449,10 @@ export async function workOnEndedRunMachines({
     /**
      Whether a row of the provider's listing still names the machine.
      */
-    const stands = machines.some(function sameName(machine,) {
-      return machine.name === record.name;
-    },);
+    const stands = listing.machines
+      .some(function sameName(machine,) {
+        return machine.name === record.name;
+      },);
     /**
      The record as it stands now, which a new run may have replaced meanwhile.
      */
@@ -467,6 +464,8 @@ export async function workOnEndedRunMachines({
       || (current.owner !== 'run'))
       continue;
     if (!stands) {
+      // oxlint-disable-next-line no-await-in-loop -- one machine's stale backing links at a time
+      if (current.provider === 'libvirt') await removeLocalRunCommitBackingLinksOfGoneMachine({ machineName: current.name, },);
       if (current.state === 'creating') {
         /**
          When the record's create began, in milliseconds since the Unix epoch.
