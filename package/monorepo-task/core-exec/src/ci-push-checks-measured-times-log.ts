@@ -6,6 +6,7 @@
 
 import {
   MEASURED_TIME_LISTS,
+  MEASURED_TIME_NAMESPACE_WORD,
   MEASURED_TIME_STOPPED_WORD,
 } from './ci-push-checks-measured-time.ts';
 
@@ -48,13 +49,14 @@ export function measurementsOfLog({ text, }: { readonly text: string; },): Reado
     /**
      The list name, item and milliseconds.
      */
-    const [list, item, measure, stoppedWord,] = words;
+    const [list, item, measure, marker,] = words;
     if ((list === undefined) || (item === undefined)
       || (measure === undefined)
       || (measure === '')
       || (!Number.isSafeInteger(Number(measure,),))
       || (!LIST_NAMES.includes(list,))
-      || (stoppedWord === MEASURED_TIME_STOPPED_WORD)) continue;
+      || (marker === MEASURED_TIME_STOPPED_WORD)
+      || (marker === MEASURED_TIME_NAMESPACE_WORD)) continue;
     /**
      The table of this list.
      */
@@ -100,13 +102,14 @@ export function stoppedMeasurementsOfLog({ text, }: { readonly text: string; },)
     /**
      The list name, item, limit and stopped word.
      */
-    const [list, item, limitText, stoppedWord,] = words;
+    const [list, item, limitText, stoppedWord, namespaceWord,] = words;
     if ((list === undefined) || (item === undefined)
       || (limitText === undefined)
       || (limitText === '')
       || (!Number.isSafeInteger(Number(limitText,),))
       || (!LIST_NAMES.includes(list,))
-      || (stoppedWord !== MEASURED_TIME_STOPPED_WORD)) continue;
+      || (stoppedWord !== MEASURED_TIME_STOPPED_WORD)
+      || (namespaceWord === MEASURED_TIME_NAMESPACE_WORD)) continue;
     /**
      The stopped items of this list.
      */

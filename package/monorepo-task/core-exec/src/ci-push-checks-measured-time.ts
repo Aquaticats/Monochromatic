@@ -6,6 +6,7 @@
  */
 
 import config from './ci-push-checks-measured-times-config.data.json' with { type: 'json', };
+import { NAMESPACE_RUNNER_PREFIX, } from './namespace-machine-setup-inputs.ts';
 
 /**
  The list names measured-time lines carry.
@@ -91,6 +92,12 @@ export function farLongerThanListedWarning({
 export const MEASURED_TIME_STOPPED_WORD = 'stopped';
 
 /**
+ The word a measured-time line ends with when it was measured on a Namespace machine, whose time does not renew a GitHub
+ machine's list.
+ */
+export const MEASURED_TIME_NAMESPACE_WORD = 'namespace';
+
+/**
  Prints an item's measured-time line when it passed, or its stopped line when its task reached its limit, and warns when
  it took far longer than its list said.
 
@@ -106,6 +113,8 @@ export const MEASURED_TIME_STOPPED_WORD = 'stopped';
 
  @param stoppedAtMilliseconds - the task limit that stopped the item, left out when the task ended by itself
 
+ @param runnerName - the runner the item ran on, from the environment when left out
+
  @internal
  */
 export function reportMeasuredTime({
@@ -115,6 +124,9 @@ export function reportMeasuredTime({
   listedMilliseconds,
   passed,
   stoppedAtMilliseconds,
+  runnerName = process.env
+    .RUNNER_NAME
+    ?? '',
 }: {
   readonly list: string;
   readonly item: string;
@@ -122,11 +134,16 @@ export function reportMeasuredTime({
   readonly listedMilliseconds: number;
   readonly passed: boolean;
   readonly stoppedAtMilliseconds?: number;
+  readonly runnerName?: string;
 },): void {
+  /**
+   The word naming a Namespace machine, empty for a GitHub machine.
+   */
+  const machineWord = runnerName.startsWith(NAMESPACE_RUNNER_PREFIX,) ? ` ${MEASURED_TIME_NAMESPACE_WORD}` : '';
   if (stoppedAtMilliseconds !== undefined) {
-    console.log(`measured-time ${list} ${item} ${String(stoppedAtMilliseconds)} ${MEASURED_TIME_STOPPED_WORD}`,);
+    console.log(`measured-time ${list} ${item} ${String(stoppedAtMilliseconds)} ${MEASURED_TIME_STOPPED_WORD}${machineWord}`,);
   }
-  else if (passed) console.log(`measured-time ${list} ${item} ${String(milliseconds)}`,);
+  else if (passed) console.log(`measured-time ${list} ${item} ${String(milliseconds)}${machineWord}`,);
   /**
    The warning for this item, empty when it is not long.
    */

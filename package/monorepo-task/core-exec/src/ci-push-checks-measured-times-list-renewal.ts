@@ -405,9 +405,13 @@ export async function renewedMeasuredTimeFiles({
    */
   const measurements = measurementsByListOf({ logs, },);
   /**
-   The tasks stopped at their limit, by list name and item.
+   The tasks whose newest GitHub observation is a stop at their limit, by list name and item.
    */
   const stopped = new Map<string, Map<string, number>>();
+  /**
+   The list and item pairs already observed in an earlier log, newest first.
+   */
+  const observed = new Set<string>();
   for (const log of logs) {
     for (const [list, items,] of stoppedMeasurementsOfLog({ text: log, },)) {
       /**
@@ -415,6 +419,12 @@ export async function renewedMeasuredTimeFiles({
        */
       const stoppedItems = stopped.get(list,) ?? new Map<string, number>();
       for (const [item, limit,] of items) {
+        /**
+         The key of this list and item.
+         */
+        const key = `${list}\n${item}`;
+        if (observed.has(key,)) continue;
+        observed.add(key,);
         stoppedItems.set(
           item,
           limit,
@@ -424,6 +434,11 @@ export async function renewedMeasuredTimeFiles({
         list,
         stoppedItems,
       );
+    }
+    for (const [list, items,] of measurementsOfLog({ text: log, },)) {
+      for (const item of items.keys()) {
+        observed.add(`${list}\n${item}`,);
+      }
     }
   }
   /**
