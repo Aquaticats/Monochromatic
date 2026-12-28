@@ -14,6 +14,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
@@ -842,14 +843,23 @@ await describe({
             ],
             state: world.state,
           },);
+          /**
+           What was said of a base that stayed, shown when one did.
+           */
+          const said: string[] = [];
           await removeOldBases({
             alias: world.alias,
             bases,
             keepDigest: 'keep',
             keepFolder: join(world.root, 'base',),
             nowMs,
-            onLine: function ignore() {},
+            onLine: function hear(line,) {
+              said.push(line,);
+            },
           },);
+          expect(said.filter(function stayed(line,) {
+            return line.startsWith('kept',);
+          },),).toEqual([],);
           const standing = await Promise.all(bases.map(async function stands(base,) {
             return await pathStands(base.folder,);
           },),);
@@ -858,6 +868,52 @@ await describe({
           },),);
           const left = JSON.parse(await readFile(join(world.state, 'utm.json',), 'utf8',),) as { readonly rows: unknown; };
           expect(left.rows,).toEqual([OWNER_ROW,],);
+        },);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'leaves the stand-in programs of the Mac as the first call put them',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          /**
+           Fixed current time for the age arithmetic.
+           */
+          const nowMs = Date.parse('2026-12-27T12:00:00.000Z',);
+          /**
+           Removes one old base, which starts the stand-in utmctl over ssh.
+           */
+          async function removeOne(uuid: string,): Promise<void> {
+            const base = await writeBaseAt({
+              digest: 'other',
+              folder: join(world.root, `base-${uuid}`,),
+              madeAt: new Date(nowMs - 90_000_000,).toISOString(),
+              uuid,
+            },);
+            await writeUtm({
+              rows: [{ name: `mvm-base-${uuid}`, status: 'stopped', uuid, },],
+              state: world.state,
+            },);
+            await removeOldBases({
+              alias: world.alias,
+              bases: [base,],
+              keepDigest: 'keep',
+              keepFolder: join(world.root, 'base',),
+              nowMs,
+              onLine: function ignore() {},
+            },);
+            expect(await pathStands(base.folder,),).toBe(false,);
+          }
+          /**
+           The stand-in program every delete starts.
+           */
+          const program = join(world.state, 'bin', 'utmctl',);
+          await removeOne('UUID-FIRST',);
+          const first = await stat(program,);
+          await removeOne('UUID-SECOND',);
+          const second = await stat(program,);
+          expect({ changed: second.mtimeMs, file: second.ino, },).toEqual({ changed: first.mtimeMs, file: first.ino, },);
         },);
       },
       timeout: 60_000,

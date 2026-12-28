@@ -13,7 +13,10 @@ import { spawn, } from 'node:child_process';
 import {
   appendFile,
   mkdir,
+  mkdtemp,
   readFile,
+  rename,
+  rm,
   unlink,
   writeFile,
 } from 'node:fs/promises';
@@ -113,20 +116,9 @@ async function pathStands(path: string,): Promise<boolean> {
 /**
  Writes the fake Mac programs into a folder.
 
- @returns folder holding the stand-in programs
+ @param bin - folder that receives the stand-in programs
  */
-async function ensureStandInBin(): Promise<string> {
-  /**
-   Folder holding stand-in programs.
-   */
-  const bin = join(
-    state,
-    'bin',
-  );
-  await mkdir(
-    bin,
-    { recursive: true, },
-  );
+async function writeStandInPrograms(bin: string,): Promise<void> {
   /**
    The utmctl stand-in: reads state/utm.json, logs calls, honours silent mode.
    */
@@ -505,6 +497,59 @@ fs.writeFileSync(out, mode === 'cut' ? png.subarray(0, 20) : png)
 `,
     { mode: 0o755, },
   );
+}
+
+/**
+ Puts the fake Mac programs in place, once for a state folder.
+
+ Several stand-in calls run at once, and a program that one of them is writing
+ cannot be started by another one ("Text file busy"). So a call writes all of
+ them into a folder of its own and puts that in place by a rename; the first one
+ wins, and nobody writes a program that stands.
+
+ @returns folder holding the stand-in programs
+ */
+async function ensureStandInBin(): Promise<string> {
+  /**
+   Folder holding stand-in programs.
+   */
+  const bin = join(
+    state,
+    'bin',
+  );
+  if (
+    await pathStands(join(
+      bin,
+      'utmctl',
+    ),)
+  )
+    return bin;
+  /**
+   Folder this call writes the programs into.
+   */
+  const own = await mkdtemp(join(
+    state,
+    'bin-of-one-call-',
+  ),);
+  await writeStandInPrograms(own,);
+  try {
+    await rename(
+      own,
+      bin,
+    );
+  }
+  catch (error: unknown) {
+    if (
+      (!Error.isError(error,))
+        || (!('code' in error))
+        || ((error.code !== 'ENOTEMPTY') && (error.code !== 'EEXIST'))
+    )
+      throw error;
+    await rm(
+      own,
+      { recursive: true, },
+    );
+  }
   return bin;
 }
 
