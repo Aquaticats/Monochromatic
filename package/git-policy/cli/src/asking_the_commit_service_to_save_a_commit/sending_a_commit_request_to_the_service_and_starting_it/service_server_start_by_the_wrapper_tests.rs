@@ -500,7 +500,7 @@ fn a_manager_s_start_that_made_nothing_answer_is_ended_through_the_worktree_s_no
         "the greeting the control started answers the wait: {attempt:?}"
     );
     let waited: std::io::Result<Option<std::process::ExitStatus>> = service.try_wait();
-    let service_ended: bool = matches!(waited, Ok(Some(_status)));
+    let service_ended: bool = matches!(waited.as_ref(), Ok(Some(_status)));
     if !service_ended {
         let _killed: std::io::Result<()> = service.kill();
         let _reaped: std::io::Result<std::process::ExitStatus> =
