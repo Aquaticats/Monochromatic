@@ -29583,6 +29583,11 @@ while another dead owner's saved merge is settled beside it if no live install m
 A merge saved on a side ref that cannot be finished now never stops a command while nothing of it has been installed:
 the line says where the merge is and what blocked it,
 and the command goes on.
+A carry of the person's captured work that fails after the merge landed is a begun merge's refusal even though the checkout wrote nothing more:
+it stops the command,
+keeps the record,
+and its line says the branch holds the merge and that the edits are kept,
+naming the record and the capture ref that hold their bytes.
 A merge saved on a side ref whose paths hold the person's own edits is installed once the lock is free:
 nothing of it is in the index or the checkout,
 and the capture the record keeps holds their bytes and their mode,
@@ -29605,6 +29610,8 @@ because a commit whose record and ref are both gone is collected by `git gc`
 A record that names no side ref and has nothing of the merge in the checkout does not stop a command either:
 another branch's checkout has nothing for it to finish and nothing of it was saved,
 so the record goes and the merge is run again on the branch it is for.
+The same record gives its captured work back and goes at once rather than waiting for a reference lock or a held commit,
+because no saved merge is left to install.
 Once its index has been written or a file of it moved aside it is a begun merge,
 so a refusal stops the command and says the merge is partly installed in that worktree;
 that is decided by what the index and the checkout hold when the refusal is made,
@@ -29615,7 +29622,8 @@ recovery keeps the record and lets the command go on,
 and a record without a side ref goes on the same way,
 while a begun merge's refusal still stops the command.
 While nothing of the merge is installed and a held commit of the worktree names its target or a lock that can refuse that target's write stands,
-recovery leaves the merge waiting whole and the command goes on.
+recovery leaves a saved merge waiting whole and the command goes on;
+a record that names no side ref gives its captured work back and goes at once instead.
 A saved merge held whole by a reference lock says one line for that command naming the lock and that a command run once it is free finishes the merge.
 A branch write that a reference lock refuses after the install puts back only the index entries and files
 still holding the merge's content,

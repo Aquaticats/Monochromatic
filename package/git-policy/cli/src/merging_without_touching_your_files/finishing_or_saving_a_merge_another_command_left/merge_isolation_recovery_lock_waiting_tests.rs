@@ -20,6 +20,7 @@ use super::fixtures::{
     deferred_record_of,
     place,
     record_of,
+    record_with_a_capture,
     world,
 };
 use super::readings::{
@@ -1285,5 +1286,71 @@ fn a_saved_merge_behind_a_branch_lock_that_stays_says_so_once_and_the_command_go
         world.new_oid,
         "the branch names the merge: {text}"
     );
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  A record without a side ref whose merge was killed before it installed anything gives the edits back.
+///  It drops the record at once,
+///  even while a branch lock stands.
+/// Why:
+///  The merge set the paths aside and was killed before the install.
+///  Nothing of it is in the checkout or on a side ref,
+///  so waiting for the branch lock left the person's edits out of their files,
+///  with no saved merge to finish.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const world = world(); write('f.txt', person); const capture = keepCapture(...); const record = recordWithCapture(world, id, capture); git(['checkout', '--', 'f.txt']); write('.git/refs/heads/main.lock', ''); const outcomes = await recover(...); expect(outcomes[0].action).toBe('discarded'); expect(read('f.txt')).toEqual(person); expect(exists(record)).toBe(false);
+/// ```
+#[test]
+fn a_record_without_a_side_ref_gives_the_edits_back_at_once_while_the_branch_is_locked() {
+    let world: World = world("merge-recovery-no-side-ref-behind-branch-lock");
+    let id: &str = "47474747-0000-4000-8000-000000000047";
+    let person: &[u8] = b"f.txt base\nthe person's line\n";
+    std::fs::write(world.repo.join("f.txt"), person).expect("the person's edit");
+    let context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
+    let capture = crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_ref::keep_capture(
+        &context,
+        world.repo.as_path(),
+        &crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_carry::capture_work(
+            &context,
+            world.repo.as_path(),
+            &[b"f.txt".to_vec()],
+        )
+        .expect("the capture"),
+    )
+    .expect("kept");
+    let record: PathBuf = record_with_a_capture(&world, id, &capture);
+    git(world.repo.as_path(), &["checkout", "--quiet", "--", "f.txt"]);
+    assert_eq!(
+        std::fs::read(world.repo.join("f.txt")).expect("f.txt"),
+        b"f.txt base\n",
+        "the merge set the person's edit aside before install"
+    );
+    let lock: PathBuf = world.git_dir.join("refs/heads/main.lock");
+    std::fs::write(lock.as_path(), b"").expect("the branch lock stands");
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("the edits come back and the command goes on");
+    let text: String = String::from_utf8_lossy(said.as_slice()).into_owned();
+    assert_eq!(
+        outcomes[0].action,
+        MergeRecoveryAction::Discarded,
+        "the record goes without waiting for the lock: {text}"
+    );
+    assert_eq!(
+        std::fs::read(world.repo.join("f.txt")).expect("f.txt"),
+        person,
+        "the person's edit is back in its file: {text}"
+    );
+    assert!(!record.exists(), "the record goes once the edits are back: {text}");
+    assert!(lock.is_file(), "the branch lock stays: {text}");
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", "main"]),
+        world.old_oid,
+        "the branch did not move: {text}"
+    );
+    let _removed = std::fs::remove_file(lock.as_path());
     remove(world.parent.as_path());
 }

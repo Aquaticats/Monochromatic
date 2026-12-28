@@ -124,6 +124,18 @@ pub(crate) fn waiting_before_the_install<W: std::io::Write + ?Sized>(
             branch_moved: false,
         }));
     }
+    // What: a record with no side ref and nothing of the merge installed has nothing to install later, so its captured work
+    //  goes back into the files and the record goes before any reference lock or held commit is waited for.
+    // Why:  the merge it names was killed before it installed anything, so waiting left the person's edits out of their
+    //  files while a lock stood, with no saved merge to finish.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!anyInstalled && intent.sideRef === undefined) return undefined;
+    // ```
+    if !any_installed && intent.side_ref.is_none() {
+        return None;
+    }
     // What: a merge waits whole while an earlier held commit of its branch is still kept off it or a lock can refuse its branch
     //  write.
     // Why:  installing now would put the merge ahead of that commit, and a lock refused after the install stops every command.

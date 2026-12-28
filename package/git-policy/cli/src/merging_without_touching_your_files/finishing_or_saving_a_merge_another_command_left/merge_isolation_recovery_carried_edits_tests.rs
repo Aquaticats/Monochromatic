@@ -549,3 +549,81 @@ fn settling_a_saved_merge_keeps_a_ref_that_names_the_merge() {
     );
     remove(world.parent.as_path());
 }
+
+/// What:
+///  A carry that fails after the merge landed stops the command and says the branch holds the merge.
+///  It names where the edits are kept for a record with no side ref.
+/// Why:
+///  The refusal took the branch that lets a command go on.
+///  It said this command wrote nothing of the merge,
+///  while the branch already held the merge,
+///  and the person's captured edits were only in the record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const capture = halfCarried(world, id); write('.gitattributes', 'f.txt filter=broken'); config('filter.broken.clean', 'false'); config('filter.broken.required', 'true'); const refused = await recover(...).catch(e => e); expect(refused.message).toContain('holds the merge'); expect(refused.message).toContain(record); expect(exists(record)).toBe(true);
+/// ```
+#[test]
+fn a_carry_that_fails_after_the_merge_landed_says_the_branch_holds_it_and_stops_the_command() {
+    let world: World = world("merge-recovery-failed-carry-after-landing");
+    let id: &str = "64646464-0000-4000-8000-000000000064";
+    let capture = half_carried(&world, id);
+    let record: PathBuf = intent_path(world.git_dir.as_path(), id);
+    let reference: String = capture
+        .reference
+        .clone()
+        .expect("the capture was kept on a ref");
+    std::fs::write(world.repo.join(".gitattributes"), b"f.txt filter=broken\n")
+        .expect("the attribute file");
+    git(
+        world.repo.as_path(),
+        &["config", "filter.broken.clean", "false"],
+    );
+    git(
+        world.repo.as_path(),
+        &["config", "filter.broken.required", "true"],
+    );
+    let mut said: Vec<u8> = Vec::new();
+    let refused = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect_err("a failed carry after the merge landed stops the command");
+    assert!(
+        refused.0.contains("holds the merge"),
+        "it says the branch holds the merge: {}",
+        refused.0
+    );
+    assert!(
+        refused.0.contains(&world.new_oid) && refused.0.contains("refs/heads/main"),
+        "it names the branch and the merge commit: {}",
+        refused.0
+    );
+    assert!(
+        refused.0.contains(record.to_string_lossy().as_ref()),
+        "it names the record that keeps the edits: {}",
+        refused.0
+    );
+    assert!(
+        refused.0.contains(&reference),
+        "it names the capture ref that holds their bytes: {}",
+        refused.0
+    );
+    assert!(
+        !refused.0.contains("wrote nothing of it"),
+        "it never says this command wrote nothing of the merge: {}",
+        refused.0
+    );
+    assert!(record.exists(), "the record keeps the edits: {}", refused.0);
+    assert_eq!(
+        std::fs::read(world.repo.join("f.txt")).expect("f.txt"),
+        b"f.txt feature\n",
+        "the merge's file stands until the carry can put the edits back: {}",
+        refused.0
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", "main"]),
+        world.new_oid,
+        "the branch holds the merge: {}",
+        refused.0
+    );
+    let _ = std::fs::remove_file(world.repo.join(".gitattributes"));
+    remove(world.parent.as_path());
+}
