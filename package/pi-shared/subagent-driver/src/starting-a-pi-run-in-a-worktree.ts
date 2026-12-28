@@ -192,10 +192,7 @@ export async function startAPiRunInAWorktree(request: WorktreeStartRequest,): Pr
   /**
    The `PATH` the session's own processes get, which a systemd unit does not inherit from the shell that started this command.
    */
-  const sessionPath = await sessionPathOfAStart({
-    run: runCommandWithChildProcess,
-    checkoutFolder: options.checkoutFolder,
-  },);
+  const sessionPath = await sessionPathOfAStart({ checkoutFolder: options.checkoutFolder, },);
 
   // Issue 1768: which git a session's own `PATH` resolves to is the first question of this start, because it decides whether any
   // later question asked through git can be trusted. A session whose git is the system binary never runs the wrapper, so this run
@@ -395,7 +392,7 @@ export async function startAPiRunInAWorktree(request: WorktreeStartRequest,): Pr
   },);
 
   /**
-   The unit that runs the driver, with the `PATH`, the node and the driver's own entry point the environment launcher gives this
+   The unit that runs the driver, with the `PATH`, the node and the driver's own entry point this start gives the
    package, and the checkout held read-only around the folders this run must write.
    */
   const unit = await runUnitOf(await unitRequestOfAStart({

@@ -2,8 +2,8 @@
  The request one run's unit is built from: the caps and the model, the folders the run reads and writes, the node and the driver's
  own entry point, and what the environment holds that the unit inherits only as a word.
 
- Split out of `start-pi-run-in-a-worktree.ts` so that file stays one screen long, and because the questions the launcher asks the
- environment launcher and this package's own built entries are the whole of what this module does.
+ Split out of `start-pi-run-in-a-worktree.ts` so that file stays one screen long, and because this package's own built entries and
+ the runtime directory the launcher was given are the whole of what this module does.
 
  @module
  */

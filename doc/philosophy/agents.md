@@ -2032,6 +2032,28 @@ move it onto the change.
 A restored,
 kept or imitated old state is the backwards move it replaces.
 
+#### Proactivity calibration: why a removal that nothing uses waits for nothing else (RWN)
+
+On 2026-12-28 the branch that deletes the environment launcher had moved every user of it,
+and still stood beside `main` until a whole run of the push checks would end.
+The one red job of that run came from a new Rust version and was red on `main` too.
+The owner,
+who had asked for the removal days before,
+read that it was not on `main` yet and wrote:
+"Add a standing rule to AGENTS.md:
+Removals that are due to happen and nothing is using don't wait for anything else."
+Minutes later the owner added:
+"On "using" - only count those that rely on it and would crash and burn money/time already burnt if removed."
+The rule is those two sentences.
+
+What follows from them is **written by Claude**:
+the one thing to look at before a removal is work under way that would be lost with it,
+such as a rented machine in the middle of a run.
+What only names the removed thing,
+or would fail at its next start with nothing lost,
+does not hold the removal up:
+it is moved in the same change or right after it.
+
 #### Measure-vs-ask: why a probe is read for the job before it ranks an option (QPJ)
 
 On 2026-12-20 a session ranked a design first because a probe of it ran.

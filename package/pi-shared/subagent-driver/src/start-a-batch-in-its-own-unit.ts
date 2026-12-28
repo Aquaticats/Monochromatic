@@ -183,10 +183,7 @@ if (driverBuild.stop === undefined) {
         errorOf: batchUnitOptionsErrorOf,
       },),
     outputFile: (outputGiven === '') ? batchOutputFileOf({ batchFile, },) : outputGiven,
-    pathOfSession: await sessionPathOfAStart({
-      run: runCommandWithChildProcess,
-      checkoutFolder,
-    },),
+    pathOfSession: await sessionPathOfAStart({ checkoutFolder, },),
     home: env.HOME ?? '',
     // The unit inherits nothing, and the gate it starts counts the pools: a pool this command reopened, or closed, is only that for
     // the batch when the unit is given the same setting.

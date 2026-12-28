@@ -6658,6 +6658,20 @@ The volume is left at 0 afterwards,
 and the owner turns it up
 (how it is checked and that it stays at 0 are **Written by Claude**).
 
+Changed 2026-12-28T03:50:00-05:00:
+the installs of 0.2.1-alpha.5 and 0.2.1-alpha.6 still used the phone's own volume,
+although the slider of D194 was there.
+The owner:
+"I introduced the volume slider just for this?"
+So a trial silences the player itself with that slider and leaves the phone's own volume alone.
+The row in Settings must read "0%,
+silent" before anything plays;
+otherwise nothing plays.
+The slider goes back to what it said before once playback is paused
+(that it goes back is **Written by Claude**:
+the owner uses this player,
+and it would be silent for no visible reason).
+
 ### D188. File details shows everything there is about a song (2026-12-26T19:48:00-05:00)
 
 The owner asked whether File details shows too little,
@@ -7043,6 +7057,10 @@ after a trial had played loudly from the phone at night:
 setting the volume of the app itself,
 defaults to 100%,
 and can be set to 0% easily."
+It is there so that a trial can silence the player and leave the device's own volume alone
+(the owner,
+2026-12-28:
+"I introduced the volume slider just for this?").
 
 It is in both apps,
 below "Auto-play on select".
@@ -7124,3 +7142,75 @@ This is **written by Claude**:
   so the Symphonia fork's move to the makers' newer main changes it with no further change.
 - The cache keeps levels only under the current identity and deletes the others on open,
   so the first open after an upgrade measures them again.
+
+### D197. What 1.0 of the music player waits for (2026-12-28T04:06:56-05:00)
+
+Asked through the question tool what must be finished before the player is called 1.0,
+the owner chose every piece offered:
+
+- "Search in CJK names":
+  a search finds a word anywhere in a Chinese or Japanese name,
+  where it finds only the start of such a name now.
+- "Desktop screen reader":
+  the control or row the keyboard lands on is spoken.
+- "Chinese text on Windows":
+  a trial on a Windows machine shows whether some Chinese characters appear as empty boxes there,
+  and if they do,
+  that is mended.
+- "TalkBack on Android":
+  one pass through the shipped pages with Android's screen reader,
+  and mends for what it finds.
+
+The question took two more things for granted,
+and the owner did not object:
+a plain release of everything the alphas brought,
+and a README that matches the code.
+
+This is **written by Claude**:
+
+- The pieces come from a review of the player last checked on 2026-12-26.
+  No record said before what 1.0 means.
+- Korean belongs to the first piece as well,
+  because the choice was named "CJK".
+- `cam` still does not match inside `Scamper`:
+  the new rule is for scripts written without spaces,
+  not for words of letters.
+
+### D198. A song whose level is not known starts at -3 dB (2026-12-28T04:06:56-05:00)
+
+The owner chose "Start at -3 dB",
+over -5 dB,
+which Claude recommended,
+and over staying at -1 dB.
+From there the level still moves by at most one decibel a second to the song's own.
+
+What was known when it was chosen,
+counted from the levels kept beside the owner's music on that day,
+4,424 measured songs:
+
+- Starting at -1 dB,
+  3,537 songs can go over the ceiling of -1 dBTP,
+  2,559 of them over full scale.
+- Starting at -3 dB,
+  1,701 can go over the ceiling,
+  851 of them over full scale.
+- Starting at -5 dB,
+  278 can go over the ceiling,
+  54 of them over full scale.
+
+These are the peaks of whole songs:
+a song goes over only when its loud part is heard before its level is known.
+So the README may not promise that the ceiling always holds;
+it says that the first play of a song can go over it.
+
+### D199. Every song keeps its own level, also between songs that belong together (2026-12-28T04:06:56-05:00)
+
+The owner chose "Leave it as it is",
+over a level that glides across the join,
+which Claude recommended,
+and over one level for a whole folder.
+
+Neighbouring songs of a folder in the owner's library differ by 0.46 dB in the middle case,
+by more than one decibel in 1,150 of 4,022 pairs,
+and by 7.57 dB at most.
+One level for each folder would have made half of the songs at least 1.28 dB quieter.

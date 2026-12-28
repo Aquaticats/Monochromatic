@@ -159,7 +159,9 @@ await describe({
              */
             const sessionBin = join(
               folder.path,
-              'session-bin',
+              'checkout',
+              '.cache',
+              'chromapm-bin',
             );
             /**
              The checkout the run works in.
@@ -200,6 +202,8 @@ await describe({
               checkout,
               { recursive: true, },
             );
+            await mkdir(join(checkout, '.chromapm',), { recursive: true, },);
+            await writeFile(join(checkout, '.chromapm', 'environment.list',), '.cache/chromapm-bin\n',);
             await mkdir(
               runs,
               { recursive: true, },
@@ -216,14 +220,6 @@ await describe({
               folder: launcherBin,
               name: 'git',
               body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\nesac\nexit 1\n`,
-            },);
-            /**
-             The environment launcher the launcher itself uses, which answers the session's `PATH`.
-             */
-            await writeProgram({
-              folder: launcherBin,
-              name: 'launcher',
-              body: `case "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\nesac\nexit 1\n`,
             },);
             /**
              The manager this test reads a unit's state from, which answers slowly enough that the unit's waiter has ended by the

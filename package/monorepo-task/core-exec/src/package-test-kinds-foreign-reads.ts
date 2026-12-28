@@ -86,11 +86,6 @@ export const FOREIGN_READ_EXEMPTIONS: readonly ForeignReadExemption[] = [
   },
   {
     folder: 'package/git-policy/cli.container-tests',
-    pattern: 'package/environment/launcher',
-    reason: 'a test asserts a generated script does not contain this path and never reads it from this checkout',
-  },
-  {
-    folder: 'package/git-policy/cli.container-tests',
     pattern: 'package/pi-shared/subagent-driver/src',
     reason: 'a test writes a stand-in for the landing command into a made-up checkout and never reads it from this checkout',
   },

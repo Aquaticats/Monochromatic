@@ -174,6 +174,8 @@ async function makeFolder({
   await mkdir(runs, { recursive: true, },);
   await mkdir(bins, { recursive: true, },);
   await mkdir(join(path, '.git',), { recursive: true, },);
+  await mkdir(join(path, '.chromapm',), { recursive: true, },);
+  await writeFile(join(path, '.chromapm', 'environment.list',), '',);
   await writeFile(join(runs, `batch-of-2026-11-29-${batch}.json`,), JSON.stringify(Object.keys(rounds,)
     .map(function entryOf(name,) {
       return { name, branch: `feat/${name}`, };
@@ -204,11 +206,6 @@ async function makeFolder({
       `printf '%s\\n' 'the stand-in systemd-run started no unit' >&2`,
       'exit 1',
     ].join('\n',),
-  },);
-  await writeProgram({
-    folder: bins,
-    name: 'launcher',
-    body: `printf '%s\\n' '/bin:/usr/bin'`,
   },);
   await writeProgram({
     folder: bins,

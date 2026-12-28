@@ -1,12 +1,65 @@
-# Music player: release 0.2.0 and what is left after it
+# Music player: current state and open work
 
-State of 2026-12-27 22:23 (UTC-05:00).
-Written by the coordinating session,
-which keeps it current;
-an item that lands is deleted here.
+State of 2026-12-28 04:06 (UTC-05:00).
+The coordinating session wrote it at 03:25 of that day,
+when the owner closed it;
+the section "Before 1.0" came after that.
+Whoever works on the player next keeps this current,
+and an item that lands is deleted here.
+Nothing was half done at that time:
+no unit,
+agent,
+workflow run or rented machine of that session was left running.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
+
+## Before 1.0
+
+The owner chose what 1.0 waits for on 2026-12-28
+([D197](../../package/music-player/design/decisions.md)).
+In this order (**Written by Claude**):
+
+1.  Search finds a word anywhere in a Chinese,
+    Japanese or Korean name.
+    The rule is `WORD_SEPARATORS` and `is_word_start`
+    in `package/music-player/search-core/src/search_matcher.rs`,
+    and the index,
+    the rank and the query scan of that crate follow it
+    ([7339](https://github.com/Aquaticats/Monochromatic/issues/7339)).
+2.  A song whose level is not known starts at -3 dB in both apps
+    (D198),
+    and the README says that a first play can go over the ceiling
+    ([7341](https://github.com/Aquaticats/Monochromatic/issues/7341)).
+3.  The desktop app speaks what the keyboard lands on.
+    `FocusStop` in `package/music-player/desktop-app/ui/focus.slint` has no name for a screen reader.
+    With Orca on 2026-12-22,
+    7 of 133 key presses that moved the keyboard were followed by speech.
+    The review that measured this tried a mend in a copy that is not in this repository:
+    126 of 131 were spoken,
+    and 23 window tests broke,
+    most of them because they look for the names in their old place.
+    On 2026-12-28 the released 0.2.1-alpha.6 was as silent with Orca 51.2
+    ([7348](https://github.com/Aquaticats/Monochromatic/issues/7348)).
+4.  A trial on an English Windows shows whether Chinese characters appear as empty boxes
+    (Slint issue 14829).
+5.  One pass with TalkBack through the shipped Android pages,
+    going from item to item.
+    On 2026-12-24 rows,
+    headings and messages were heard by touch;
+    going through by swiping was not tried
+    ([7344](https://github.com/Aquaticats/Monochromatic/issues/7344)).
+    What it finds becomes pieces of its own.
+6.  The README leads with what the player is and how to install it;
+    the gallery moves to a page of its own
+    ([7346](https://github.com/Aquaticats/Monochromatic/issues/7346)).
+7.  A plain release with everything the alphas brought.
+
+Not decided:
+whether 1.0 stops being marked as a pre-release at GitHub,
+as every release is now,
+and whether it waits for the Apple developer account,
+which is asked about on 2027-01-31.
 
 ## Release 0.2.0 is out
 
@@ -210,7 +263,8 @@ and 4 lost their mend in a later change.
   also in upstream's newest code.
   A test for the new File details dialog found it on 2026-12-26.
   The app keeps itself from such a call.
-  A patch and a text for upstream are prepared;
+  [The page](../troubleshooting/uniffi-jni-closed-object-refuses-calls.md) has the cause,
+  a patch with its tests and a text for upstream;
   nothing is sent before the owner has read the text.
 - With the CI session:
   the checks of the Android app at GitHub
@@ -233,20 +287,48 @@ and 4 lost their mend in a later change.
 The owner allows trials at any time.
 Every release goes on it and on the owner's computer,
 alphas too ([D187](../../package/music-player/design/decisions.md)).
-Nothing plays on the phone before its volume reads 0
+Before anything plays there,
+the player's own slider in Settings goes to 0 and must read "0%,
+silent";
+the phone's own volume is left alone
 (the same decision,
 and step 9 of "Cut a release" in the [release runbook](../runbook/release-the-music-player.md)).
-[Why Android ignored the command that sets the volume](../troubleshooting/android-ignores-a-volume-command-from-adb-without-an-error.md) is known,
-and the check of the volume never said silent while a volume was up in eight states of an emulator.
-On the phone itself `cmd audio set-volume 3 0` was not tried yet while a volume was up:
-when 0.2.1-alpha.5 and 0.2.1-alpha.6 were installed the volume stood at 0 already.
-0.2.1-alpha.6 is on the phone and on the computer;
-the player that runs there since 2026-12-27 09:05 is still alpha.4,
-until the owner quits it and starts it again.
+[The program for it](../runbook/set-the-players-own-volume-on-a-phone.ts) was tried on the phone on 2026-12-28:
+from 100% to "0%,
+silent" and back.
+The phone's own volume still stands at 0,
+where the owner put it on 2026-12-27:
+the owner turns it up.
+0.2.1-alpha.6 is on the phone and on the computer.
 
 - One write of levels opens its file once and comes at most every half minute.
-  What that saves there is measured with `measure-9.sh` in the session's folder the next time songs are measured:
+  What that saves there is measured the next time songs are measured,
+  with [the program beside the first measurement](../audit/music-player-what-writing-levels-costs-on-the-owners-phone-2026-12-25.md):
   the version that takes Symphonia from the fork measures every song once more.
+
+## To look at once
+
+- The nightly run of 2026-12-27
+  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52099269565))
+  was red for the desktop player in Clippy and in `test.alpine`.
+  Both were mended the same morning (`5059485ed45`,
+  `a7e14f6e7e6`);
+  no nightly run has ended since,
+  so look at the next one.
+- The icon for macOS 27 landed on 2026-12-28 without its own run on Windows and the Mac.
+  The nightly check `music-player-desktop-tests` of `push-checks` runs those tests:
+  look whether it is green.
+- The trials of notifications and media keys on a rented Mac are on the branch
+  `ci/desktop-notification-tried-on-a-mac-with-a-free-signature`,
+  which is not for `main`.
+  Its worktree `.claude/worktrees/mac-notifications-tried-with-a-free-signature` is clean and pushed,
+  but `git worktree remove` refuses it,
+  because it cannot compare the `.icns` file,
+  which holds a carriage return.
+- Three issues of 2026-12-28 about waste wait for a session of their own:
+  [7336](https://github.com/Aquaticats/Monochromatic/issues/7336),
+  [7337](https://github.com/Aquaticats/Monochromatic/issues/7337)
+  and [7338](https://github.com/Aquaticats/Monochromatic/issues/7338).
 
 ## Not before
 

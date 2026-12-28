@@ -61,10 +61,6 @@
         "kind": "workspace",
         "path": "package/css/cli"
       },
-      "@monochromatic-dev/environment-launcher": {
-        "kind": "workspace",
-        "path": "package/environment/launcher"
-      },
       "@monochromatic-dev/git-clone-size-cli": {
         "kind": "workspace",
         "path": "package/git-clone-size/cli"
@@ -2704,26 +2700,10 @@
         "version": "3.0.2"
       }
     },
-    "package/environment/launcher": {
-      "@monochromatic-dev/caught-value-core": {
-        "kind": "workspace",
-        "path": "package/caught-value/core"
-      },
-      "@monochromatic-dev/config-rolldown": {
-        "kind": "workspace",
-        "path": "package/config/rolldown"
-      },
+    "package/environment/checkout-folders-on-search-path": {
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
         "path": "package/config/typescript"
-      },
-      "@monochromatic-dev/fs-path-core": {
-        "kind": "workspace",
-        "path": "package/fs-path/core"
-      },
-      "@monochromatic-dev/terminal-recording-recorder": {
-        "kind": "workspace",
-        "path": "package/terminal-recording/recorder"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
@@ -3964,6 +3944,10 @@
       "@monochromatic-dev/download-retry-core": {
         "kind": "workspace",
         "path": "package/download-retry/core"
+      },
+      "@monochromatic-dev/environment-checkout-folders-on-search-path": {
+        "kind": "workspace",
+        "path": "package/environment/checkout-folders-on-search-path"
       },
       "@monochromatic-dev/installing-a-user-unit-core-ts": {
         "kind": "workspace",
@@ -5864,6 +5848,10 @@
       "@monochromatic-dev/env-local-json-core": {
         "kind": "workspace",
         "path": "package/env-local-json/core"
+      },
+      "@monochromatic-dev/environment-checkout-folders-on-search-path": {
+        "kind": "workspace",
+        "path": "package/environment/checkout-folders-on-search-path"
       },
       "@monochromatic-dev/installing-a-user-unit-core-ts": {
         "kind": "workspace",
