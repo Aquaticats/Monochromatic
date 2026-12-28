@@ -266,6 +266,19 @@ pub(crate) fn wire_callbacks(app: &AppWindow) {
 }
 
 /// What:
+/// `remember_editor_focus` stores whether the editor's text field has the keyboard,
+/// and changes nothing in the window.
+/// Why:
+/// no window value depends on it,
+/// and showing the editor anew here would replace its field model
+/// and destroy the Insert button that just took the keyboard from the field.
+fn remember_editor_focus(focused: bool) {
+    if let Some(editor) = current_editor() {
+        store_editor(editor.with_focus(focused));
+    }
+}
+
+/// What:
 /// `wire_editor` registers the editor's text,
 /// focus,
 /// insert,
@@ -285,13 +298,7 @@ fn wire_editor(app: &AppWindow) {
             );
         }
     });
-    app.on_editor_focus_changed(move |focused| {
-        if let Some(editor) = current_editor() {
-            store_editor(editor.with_focus(focused));
-        }
-        // No window value depends on the field's focus, and reprojecting here would replace the editor's field model
-        // and destroy the Insert button that just took focus from the field.
-    });
+    app.on_editor_focus_changed(remember_editor_focus);
     let insert_weak = app.as_weak();
     app.on_editor_insert_field(move |index| {
         if let Some(window) = insert_weak.upgrade() {

@@ -106,8 +106,8 @@ fn assert_every_control_named(app: &AppWindow) {
 /// every page walk reports the same three values beside a failed assertion.
 fn focused_control(app: &AppWindow) -> (String, AccessibleRole, String) {
     let label = focus_label(app);
-    let (role, name) = focused_accessible(app);
-    let name = name.unwrap_or_default();
+    let (role, spoken) = focused_accessible(app);
+    let name = spoken.unwrap_or_default();
     if role != AccessibleRole::None {
         assert!(
             !name.trim().is_empty(),
@@ -291,8 +291,7 @@ fn the_player_controls_are_named_when_the_keyboard_reaches_them() {
 /// checks which one is chosen and picks another by its default action.
 /// Why:
 /// each order is its own radio button for a screen reader's own navigation;
-/// the keyboard stop delegates focus to the
-/// chosen segment so the current order is reported once when Tab lands there.
+/// the keyboard stop delegates focus to the chosen segment so the current order is reported once when Tab lands there.
 #[test]
 fn the_four_play_orders_are_found_by_name_show_which_is_chosen_and_choose_another() {
     let (app, host) = fresh_window_at(850.0, 900.0);
@@ -425,10 +424,10 @@ fn the_deck_as_a_button_tells_its_role_and_what_plays_and_its_open_controls_are_
     let mut deck_controls: Vec<String> = Vec::new();
     for _ in 0..5 {
         tap(&app, "Tab");
-        let (label, role, name) = focused_control(&app);
-        assert_ne!(role, AccessibleRole::None);
-        assert!(!name.is_empty());
-        deck_controls.push(label);
+        let (stop, stop_role, stop_name) = focused_control(&app);
+        assert_ne!(stop_role, AccessibleRole::None);
+        assert!(!stop_name.is_empty());
+        deck_controls.push(stop);
     }
     deck_controls.sort();
     assert_eq!(
@@ -476,8 +475,7 @@ fn the_search_controls_are_named_when_the_keyboard_reaches_them() {
 /// What:
 /// `the_text_size_page_controls_are_named_when_focused` checks the page's Back,
 /// reset,
-/// every stepper button and the
-/// typed number field.
+/// every stepper button and the typed number field.
 /// Why:
 /// the number is a spinbox at rest and a text field while typing,
 /// and its buttons and labels are reused four times.
@@ -492,12 +490,12 @@ fn the_text_size_page_controls_are_named_when_focused() {
     assert_eq!(app.get_route(), 5, "the Text size page opened");
     assert_every_control_named(&app);
     assert_eq!(focus_label(&app), "text-size-0-number");
-    let (role, name) = focused_accessible(&app);
-    let name = name.unwrap_or_default();
-    assert_eq!(role, AccessibleRole::Spinbox);
+    let (number_role, number_spoken) = focused_accessible(&app);
+    let number_name = number_spoken.unwrap_or_default();
+    assert_eq!(number_role, AccessibleRole::Spinbox);
     assert!(
-        name.starts_with("Pane titles, ") && name.ends_with(" pixels"),
-        "the resting number says {name}"
+        number_name.starts_with("Pane titles, ") && number_name.ends_with(" pixels"),
+        "the resting number says {number_name}"
     );
     let mut seen: Vec<String> = Vec::new();
     for _ in 0..40 {
@@ -507,7 +505,7 @@ fn the_text_size_page_controls_are_named_when_focused() {
             break;
         }
         seen.push(label.clone());
-        let setting = [
+        let stepper_row = [
             ("text-size-0", "Pane titles"),
             ("text-size-1", "Group heading letter"),
             ("text-size-2", "Folder names"),
@@ -525,17 +523,17 @@ fn the_text_size_page_controls_are_named_when_focused() {
                 assert_eq!(name, "Reset text sizes");
             }
             _ if label.ends_with("-minus") => {
-                let (_, setting) = setting.expect("a stepper row");
+                let (_, setting) = stepper_row.expect("a stepper row");
                 assert_eq!(role, AccessibleRole::Button);
                 assert_eq!(name, format!("Smaller {setting}"));
             }
             _ if label.ends_with("-plus") => {
-                let (_, setting) = setting.expect("a stepper row");
+                let (_, setting) = stepper_row.expect("a stepper row");
                 assert_eq!(role, AccessibleRole::Button);
                 assert_eq!(name, format!("Larger {setting}"));
             }
             _ if label.ends_with("-number") => {
-                let (_, setting) = setting.expect("a stepper row");
+                let (_, setting) = stepper_row.expect("a stepper row");
                 assert_eq!(role, AccessibleRole::Spinbox);
                 assert!(
                     name.starts_with(&format!("{setting}, ")) && name.ends_with(" pixels"),
@@ -543,7 +541,7 @@ fn the_text_size_page_controls_are_named_when_focused() {
                 );
             }
             _ if label.ends_with("-field") => {
-                let (_, setting) = setting.expect("a stepper row");
+                let (_, setting) = stepper_row.expect("a stepper row");
                 assert_eq!(role, AccessibleRole::TextInput);
                 assert_eq!(name, setting);
             }
@@ -562,8 +560,7 @@ fn the_text_size_page_controls_are_named_when_focused() {
 
 /// What:
 /// `the_memory_page_controls_are_named_when_focused` checks the single memory stepper's controls,
-/// the reset row and
-/// Back.
+/// the reset row and Back.
 /// Why:
 /// the memory page gives its buttons descriptions with the next allowed size instead of the default wording.
 #[test]
@@ -577,12 +574,12 @@ fn the_memory_page_controls_are_named_when_focused() {
     assert_eq!(app.get_route(), 6, "the Memory page opened");
     assert_every_control_named(&app);
     assert_eq!(focus_label(&app), "memory-number");
-    let (role, name) = focused_accessible(&app);
-    let name = name.unwrap_or_default();
-    assert_eq!(role, AccessibleRole::Spinbox);
+    let (number_role, number_spoken) = focused_accessible(&app);
+    let number_name = number_spoken.unwrap_or_default();
+    assert_eq!(number_role, AccessibleRole::Spinbox);
     assert!(
-        name.starts_with("Memory for track levels, ") && name.ends_with(" megabytes"),
-        "the resting number says {name}"
+        number_name.starts_with("Memory for track levels, ") && number_name.ends_with(" megabytes"),
+        "the resting number says {number_name}"
     );
     let mut seen: Vec<String> = Vec::new();
     for _ in 0..20 {
@@ -646,8 +643,7 @@ fn the_memory_page_controls_are_named_when_focused() {
 /// What:
 /// `the_settings_and_editor_controls_are_named_when_focused` checks Settings' Back,
 /// the Template field,
-/// the insert
-/// field buttons,
+/// the insert field buttons,
 /// the editor's reset and Back,
 /// and the Licenses page's Back.
 /// Why:
@@ -762,16 +758,21 @@ fn the_settings_and_editor_controls_are_named_when_focused() {
             .any(|label| return label.starts_with("insert-field-")),
         "{seen:?}"
     );
-    let (app, _host) = fresh_window_at(443.0, 900.0);
-    load_library(&app);
-    crate::ui_settings::open_settings(&app);
+    let (licenses_app, _licenses_host) = fresh_window_at(443.0, 900.0);
+    load_library(&licenses_app);
+    crate::ui_settings::open_settings(&licenses_app);
     advance(32);
-    app.invoke_settings_open_licenses();
+    licenses_app.invoke_settings_open_licenses();
     advance(32);
-    assert_eq!(app.get_route(), 4, "the Licenses page opened");
-    assert_every_control_named(&app);
-    tab_controls_until(&app, "licenses-back");
-    assert_focused_name(&app, "licenses-back", AccessibleRole::Button, "Back");
+    assert_eq!(licenses_app.get_route(), 4, "the Licenses page opened");
+    assert_every_control_named(&licenses_app);
+    tab_controls_until(&licenses_app, "licenses-back");
+    assert_focused_name(
+        &licenses_app,
+        "licenses-back",
+        AccessibleRole::Button,
+        "Back",
+    );
 }
 
 /// What:
