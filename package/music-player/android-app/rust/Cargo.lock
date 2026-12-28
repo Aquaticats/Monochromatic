@@ -788,7 +788,7 @@ version = "0.1.0-alpha.1"
 
 [[package]]
 name = "musicplayer-native"
-version = "0.2.1-alpha.5"
+version = "0.2.1-alpha.6"
 dependencies = [
  "jni",
  "libc",
