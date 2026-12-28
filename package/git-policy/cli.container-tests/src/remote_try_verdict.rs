@@ -105,7 +105,7 @@ pub fn try_verdict_of(
         problems.push(String::from("rustfmt did not run green"));
     }
     let needed_fetches: usize = match step {
-        TryStep::Compile | TryStep::Tests(_) => 3,
+        TryStep::Compile | TryStep::Tests(_) | TryStep::ContainerTests(_) => 3,
         TryStep::Siblings | TryStep::Whole => 6,
     };
     if !fetches_green(report, needed_fetches) {
@@ -121,6 +121,9 @@ pub fn try_verdict_of(
         }
         TryStep::Tests(_) => {
             judge_test_run(report, &mut problems);
+        }
+        TryStep::ContainerTests(_) => {
+            judge_container_tests_run(report, &mut problems);
         }
         TryStep::Siblings => {
             for sidecar in ["cli.fuzz", "cli.bench", "cli.mutation"] {
@@ -140,6 +143,7 @@ pub fn try_verdict_of(
         }
         TryStep::Whole => {
             judge_test_run(report, &mut problems);
+            judge_container_tests_run(report, &mut problems);
             if !has_green(report, "CLIPPY") {
                 problems.push(String::from("Clippy of the wrapper crate was not green"));
             }
@@ -243,10 +247,12 @@ fn judge_test_run(
         )),
         Some(_count) => {}
     }
-    let tests_record: Option<&crate::remote_try_log::StepRecord> = report
-        .steps
-        .iter()
-        .find(|record| return record.name == "TESTS");
+    let tests_record: Option<&crate::remote_try_log::StepRecord> =
+        report.steps.iter().find(|record| {
+            return record.name == "TESTS"
+                && !record.detail.ends_with("cli.container-tests")
+                && !record.detail.ends_with("cli.fuzz");
+        });
     let Some(record) = tests_record else {
         problems.push(String::from("the test step did not run"));
         return;
@@ -254,6 +260,42 @@ fn judge_test_run(
     if record.status != 0 && report.reds.is_empty() {
         problems.push(format!(
             "the test step exited {} and no nextest failure line named a test",
+            record.status
+        ));
+    }
+}
+
+/// Add the container-tests run's problems:
+/// no summary,
+/// no test run,
+/// a missing record,
+/// or a failed record that named no red test.
+fn judge_container_tests_run(
+    report: &crate::remote_try_log::LogReport,
+    problems: &mut Vec<String>,
+) {
+    match report.container_tests_run {
+        None => problems.push(String::from(
+            "the cli.container-tests run printed no Summary line, so no test is known to have run",
+        )),
+        Some(0) => problems.push(String::from(
+            "the cli.container-tests run matched no test, which is an error and not a success",
+        )),
+        Some(_count) => {}
+    }
+    let tests_record: Option<&crate::remote_try_log::StepRecord> =
+        report.steps.iter().find(|record| {
+            return record.name == "TESTS" && record.detail.ends_with("cli.container-tests");
+        });
+    let Some(record) = tests_record else {
+        problems.push(String::from(
+            "the cli.container-tests test step did not run",
+        ));
+        return;
+    };
+    if record.status != 0 && report.reds.is_empty() {
+        problems.push(format!(
+            "the cli.container-tests test step exited {} and no nextest failure line named a test",
             record.status
         ));
     }

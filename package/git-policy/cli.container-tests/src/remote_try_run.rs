@@ -78,6 +78,13 @@ fn request_words_of(step: &TryStep) -> String {
     return match step {
         TryStep::Compile => String::from("compile"),
         TryStep::Siblings => String::from("siblings"),
+        TryStep::ContainerTests(words) => {
+            if words.is_empty() {
+                String::from("container-tests")
+            } else {
+                format!("container-tests {}", words.join(" "))
+            }
+        }
         TryStep::Whole => String::from("whole"),
         TryStep::Tests(words) => format!("tests {}", words.join(" ")),
     };
@@ -92,6 +99,7 @@ fn log_path_of(
     let step_word: &str = match step {
         TryStep::Compile => "compile",
         TryStep::Siblings => "siblings",
+        TryStep::ContainerTests(_words) => "container-tests",
         TryStep::Whole => "whole",
         TryStep::Tests(_words) => "tests",
     };

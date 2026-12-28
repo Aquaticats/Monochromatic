@@ -29,6 +29,9 @@ fn setup_lines() -> Vec<String> {
             "tests() { b=$(date +%s); as_a_person cargo nextest run --locked --features test-only-switches --no-fail-fast --no-tests=fail --status-level fail --final-status-level fail --failure-output final \"$@\" > /tmp/g.log 2>&1; s=$?; echo \"TESTS $s after $(( $(date +%s) - b )) s\"; clean /tmp/g.log; }",
         ),
         String::from(
+            "container_tests() { b=$(date +%s); as_a_person cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin build_fresh -- > /tmp/b.log 2>&1; s=$?; if [ $s -ne 0 ]; then echo \"TESTS 1 after $(( $(date +%s) - b )) s cli.container-tests\"; clean /tmp/b.log; return; fi; as_a_person bash -c 'cd ../cli.container-tests && exec cargo nextest run --locked --offline --no-fail-fast --no-tests=fail --status-level fail --final-status-level fail --failure-output final \"$@\"' person \"$@\" > /tmp/g.log 2>&1; s=$?; echo \"TESTS $s after $(( $(date +%s) - b )) s cli.container-tests\"; clean /tmp/g.log; }",
+        ),
+        String::from(
             "others() { for c in cli.fuzz cli.bench cli.mutation; do (cd /root/mvm-run-commit/repository/$P/$c && cargo clippy --locked --all-targets -- -D warnings) > /tmp/l.log 2>&1; s=$?; echo \"CLIPPY $s $c\"; clean /tmp/l.log | grep -aE '^(error|warning)(\\[|:)' -A9 | head -n 60; done; (cd /root/mvm-run-commit/repository/$P/cli.fuzz && cargo nextest run --locked --no-fail-fast --no-tests=fail --status-level fail --final-status-level fail) > /tmp/g.log 2>&1; s=$?; echo \"TESTS $s cli.fuzz\"; clean /tmp/g.log; }",
         ),
         String::from(
@@ -45,7 +48,7 @@ fn setup_lines() -> Vec<String> {
 fn step_lines() -> Vec<String> {
     return vec![
         String::from(
-            "case \"$1\" in compile) clippy ;; siblings) back; others ;; tests) shift; tests \"$@\" ;; whole) tests; clippy; back; for c in cli.container-tests cli.e2e; do pants --no-pantsd export-codegen //$P/$c:lint.types > /tmp/l.log 2>&1; s=$?; echo \"TYPES $s $c\"; done; others ;; esac",
+            "case \"$1\" in compile) clippy ;; siblings) back; others ;; tests) shift; tests \"$@\" ;; container-tests) shift; container_tests \"$@\" ;; whole) tests; clippy; container_tests; back; for c in cli.container-tests cli.e2e; do pants --no-pantsd export-codegen //$P/$c:lint.types > /tmp/l.log 2>&1; s=$?; echo \"TYPES $s $c\"; done; others ;; esac",
         ),
         String::from("echo \"END 0\""),
     ];
@@ -63,6 +66,11 @@ pub fn guest_script_of(step: &TryStep) -> String {
         TryStep::Compile => vec![String::from("compile")],
         TryStep::Siblings => vec![String::from("siblings")],
         TryStep::Whole => vec![String::from("whole")],
+        TryStep::ContainerTests(filters) => {
+            let mut words: Vec<String> = vec![String::from("container-tests")];
+            words.extend(filters.iter().cloned());
+            words
+        }
         TryStep::Tests(filters) => {
             let mut words: Vec<String> = vec![String::from("tests")];
             words.extend(filters.iter().cloned());
