@@ -34,6 +34,14 @@ const RULES_SOURCE = join(
 );
 
 /**
+ The local rules template text read once at module load.
+ */
+const RULES_TEMPLATE: string = await readFile(
+  RULES_SOURCE,
+  'utf8',
+);
+
+/**
  The packaged `zed` profile from the apparmor.d project, GPL-2.0-only, at the last release whose profile
  still uses `abi <abi/4.0>`, which Ubuntu 24.04's AppArmor 4.0.1 parser reads.
  */
@@ -123,45 +131,67 @@ export function fillZedLocalRules({
 }
 
 /**
+ The zed rule control table, whose method is bound into the named export.
+ */
+/**
+ The shape of the zed rule control table.
+ */
+type ZedRuleControls = {
+  readonly applyZedControl: (
+    rules: string,
+    control?: string,
+  ) => string;
+};
+
+/**
+ The zed rule control table, whose method is bound into the named export.
+ */
+const zedRuleControls: ZedRuleControls = {
+  /**
+   Take the two origin snapshot folder lines out of rules text for the control that must be red without them.
+
+   @param rules - filled local rules
+
+   @param control - value of the control variable, or empty text
+
+   @returns the rules with both folder lines dropped when the control names it, otherwise unchanged
+   */
+  applyZedControl(
+    rules: string,
+    control: string = process.env[ZED_CONTROL_VARIABLE] ?? '',
+  ): string {
+    if (control !== ZED_CONTROL_WITHOUT_ORIGIN_SNAPSHOT_RULES)
+      return rules;
+    /**
+     Every line of the rules text.
+     */
+    const lines: readonly string[] = rules.split(
+      '\n',
+    );
+    /**
+     The lines the control keeps.
+     */
+    const kept = lines.filter(function keeps(line: string,): boolean {
+      return (!line.includes('git-worktree-clone-mount-sweeps/origin-snapshots/{,**} rwlk,'))
+        && (!line.includes('git-worktree-origin-snapshot-mount-results/{,**} rwlk,'));
+    },);
+    return kept.join(
+      '\n',
+    );
+  },
+};
+
+/**
  Take the two origin snapshot folder lines out of rules text for the control that must be red without them.
-
- @param rules - filled local rules
-
- @param control - value of the control variable, or empty text
-
- @returns the rules with both folder lines dropped when the control names it, otherwise unchanged
 
  @example
  ```ts
- applyZedControl({ rules, control: 'without-origin-snapshot-rules' });
+ applyZedControl(rules, 'without-origin-snapshot-rules');
  ```
  */
-export function applyZedControl({
-  rules,
-  control = process.env[ZED_CONTROL_VARIABLE] ?? '',
-}: {
-  readonly rules: string;
-  readonly control?: string;
-},): string {
-  if (control !== ZED_CONTROL_WITHOUT_ORIGIN_SNAPSHOT_RULES)
-    return rules;
-  /**
-   Every line of the rules text.
-   */
-  const lines: readonly string[] = rules.split(
-    '\n',
-  );
-  /**
-   The lines the control keeps.
-   */
-  const kept = lines.filter(function keeps(line: string,): boolean {
-    return (!line.includes('git-worktree-clone-mount-sweeps/origin-snapshots/{,**} rwlk,'))
-      && (!line.includes('git-worktree-origin-snapshot-mount-results/{,**} rwlk,'));
-  },);
-  return kept.join(
-    '\n',
-  );
-}
+export const applyZedControl: ZedRuleControls['applyZedControl'] = zedRuleControls
+  .applyZedControl
+  .bind(zedRuleControls,);
 
 /**
  The guest shell lines that install the packaged `zed` profile with the filled-in local rules in enforce mode.
@@ -180,9 +210,7 @@ export function installZedProfileLines(rulesText: string,): readonly string[] {
   /**
    The rules with the red control applied.
    */
-  const rules = applyZedControl({
-    rules: rulesText,
-  },);
+  const rules = applyZedControl(rulesText,);
   return [
     'set -eu',
     'mkdir --parents /etc/apparmor.d/local /etc/apparmor.d/abstractions',
@@ -238,12 +266,9 @@ export function refuseZedDenialsLines(): readonly string[] {
 
  @example
  ```ts
- await zedLocalRulesTemplate();
+ zedLocalRulesTemplate();
  ```
  */
-export async function zedLocalRulesTemplate(): Promise<string> {
-  return await readFile(
-    RULES_SOURCE,
-    'utf8',
-  );
+export function zedLocalRulesTemplate(): string {
+  return RULES_TEMPLATE;
 }

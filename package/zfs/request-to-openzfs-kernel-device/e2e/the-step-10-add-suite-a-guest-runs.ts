@@ -160,7 +160,7 @@ export async function step10Pool({
     `mkdir --parents ${OTHER_GUEST_ROOT} ${OTHER_GUEST_SWEEP_CHECKOUT} ${OTHER_GUEST_SCAN_CHECKOUT} ${OTHER_GUEST_GRAMMAR_CHECKOUT}`,
     `chmod 0755 ${OTHER_GUEST_ROOT}`,
     ...installZedProfileLines(fillZedLocalRules({
-      rules: await zedLocalRulesTemplate(),
+      rules: zedLocalRulesTemplate(),
       checkoutPath: ZED_GUEST_CHECKOUT_PATH_PATTERN,
       accountHome: ZED_GUEST_ACCOUNT_HOME_PATTERN,
     }),),
