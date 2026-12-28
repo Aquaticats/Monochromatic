@@ -108,6 +108,12 @@ const POSITIONS_PER_SWEEP: usize = 48;
 /// and twelve positions keep the worst measured rate inside the five-minute per-test limit.
 const POSITIONS_PER_CALL: usize = 12;
 
+/// The switch a control sets to shorten the wait for a commit service to greet.
+const SERVICE_START_WAIT_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_START_WAIT_MS";
+
+/// The whole milliseconds the fault controls of this file give that wait.
+const CONTROL_SERVICE_START_WAIT_MILLIS: &str = "200";
+
 /// How long each call of the slow-storage control returns late,
 /// in microseconds:
 /// a slow disk's flush.
@@ -391,15 +397,6 @@ fn took_effect(trace: &str) -> bool {
         || trace.contains("+++ killed by SIGKILL +++");
 }
 
-/// Print one timing lap of a probe run.
-fn timing(
-    label: &str,
-    lap: &mut std::time::Instant,
-) {
-    eprintln!("TIMING {label} ms={}", lap.elapsed().as_millis());
-    *lap = std::time::Instant::now();
-}
-
 /// What:
 ///  Wait until the trace shows the fault,
 ///  for as long as the tracer may still be writing the calls' endings.
@@ -499,6 +496,10 @@ fn the_commit_of_a_case(
     manager: Option<&Path>,
 ) -> Command {
     let mut command: Command = unbounded_wrapper(fixture, repo, COMMIT_ARGUMENTS);
+    command.env(
+        SERVICE_START_WAIT_VARIABLE,
+        CONTROL_SERVICE_START_WAIT_MILLIS,
+    );
     if let Some(runtime) = manager {
         with_the_fixtures_manager(&mut command, runtime);
     }
@@ -517,7 +518,6 @@ fn service_case(
     found: &Found,
     recover: Recovery,
 ) -> Result<(), String> {
-    let mut lap: std::time::Instant = std::time::Instant::now();
     let (fixture, trace, repo, manager) = a_fixture_whose_service_is_started_by(
         label,
         service,
@@ -530,7 +530,6 @@ fn service_case(
     //       and a pack with no index that this listing never held whole is a new one, which the read reports.
     let packs_before: Vec<String> =
         packs_a_directory_holds_complete(repo.join(".git/objects/pack").as_path());
-    timing(&format!("case {label} setup"), &mut lap);
     // A service that is killed is started again by the user manager at the client's next connection; a failing disk does not end it.
     let run = || {
         return run_watched(
@@ -546,7 +545,6 @@ fn service_case(
     let said: String =
         String::from_utf8_lossy(&[output.stdout.as_slice(), output.stderr.as_slice()].concat())
             .into_owned();
-    timing(&format!("case {label} commit"), &mut lap);
     // What: The services this fixture started, read before its stop forgets them.
     // Why:  A case's claim is that the fault is armed on the process that writes its commit;
     //       a service this fixture started in front of the commit is not that process,
@@ -561,7 +559,6 @@ fn service_case(
         })
         .unwrap_or_default();
     end_the_pressure(&fixture);
-    timing(&format!("case {label} end-pressure"), &mut lap);
     let traced: String = std::fs::read_to_string(&trace).unwrap_or_default();
     if matches!(service, WhichService::TheCommandsOwn) {
         assert!(
@@ -595,9 +592,7 @@ fn service_case(
             // The fault this case armed, so a red says which calls its kill or break plan hit as well as what it left.
             return format!("{message}\nthe fault: {}", fault.specification());
         });
-    timing(&format!("case {label} recover"), &mut lap);
     remove_settled(&fixture);
-    timing(&format!("case {label} remove"), &mut lap);
     return verdict;
 }
 
@@ -608,10 +603,8 @@ fn service_call_count(
     follow: bool,
     service: WhichService,
 ) -> usize {
-    let mut lap: std::time::Instant = std::time::Instant::now();
     let (fixture, trace, repo, manager) =
         a_fixture_whose_service_is_started_by("count-service", service, syscall, None, follow);
-    timing(&format!("count {syscall} setup"), &mut lap);
     let output: Output = run_watched(
         &fixture,
         &mut the_commit_of_a_case(&fixture, repo.as_path(), manager.as_deref()),
@@ -623,7 +616,6 @@ fn service_call_count(
         String::from_utf8_lossy(output.stderr.as_slice())
     );
     end_the_pressure(&fixture);
-    timing(&format!("count {syscall} run-and-end"), &mut lap);
     let traced: Result<String, std::io::Error> = std::fs::read_to_string(&trace);
     let count: usize = busiest_count(traced.as_deref().unwrap_or_default(), syscall);
     assert!(
@@ -634,8 +626,43 @@ fn service_call_count(
         })
     );
     remove_settled(&fixture);
-    timing(&format!("count {syscall} remove"), &mut lap);
     return count;
+}
+
+/// The busiest process's number of calls of each of `calls` in one commit whose service is started by `service`
+/// under the tracer,
+/// counted from one trace.
+fn service_call_counts(
+    calls: &[&'static str],
+    follow: bool,
+    service: WhichService,
+) -> Vec<(&'static str, usize)> {
+    let watched: String = calls.join(",");
+    let (fixture, trace, repo, manager) = a_fixture_whose_service_is_started_by(
+        "count-service",
+        service,
+        watched.as_str(),
+        None,
+        follow,
+    );
+    let output: Output = run_watched(
+        &fixture,
+        &mut the_commit_of_a_case(&fixture, repo.as_path(), manager.as_deref()),
+    );
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the counting commit lands: {}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    end_the_pressure(&fixture);
+    let traced: String = std::fs::read_to_string(&trace).unwrap_or_default();
+    let counts: Vec<(&'static str, usize)> = calls
+        .iter()
+        .map(|syscall| return (*syscall, busiest_count(traced.as_str(), syscall)))
+        .collect();
+    remove_settled(&fixture);
+    return counts;
 }
 
 /// Sweeps one fault over the calls of the service `service` starts:
@@ -652,14 +679,7 @@ fn sweep_service(
     if !strace_available_or_acknowledged(label) {
         return;
     }
-    let mut lap: std::time::Instant = std::time::Instant::now();
-    let counts: Vec<(&'static str, usize)> = calls
-        .iter()
-        .map(|syscall| {
-            return (*syscall, service_call_count(syscall, follow, service));
-        })
-        .collect();
-    timing(&format!("sweep {label} counts"), &mut lap);
+    let counts: Vec<(&'static str, usize)> = service_call_counts(calls, follow, service);
     require_every_listed_call_is_made(label, counts.as_slice());
     let points: Vec<(&'static str, usize)> = sweep_points(counts.as_slice(), POSITIONS_PER_SWEEP);
     assert!(
@@ -688,7 +708,6 @@ fn sweep_service(
             recover,
         );
     });
-    timing(&format!("sweep {label} cases"), &mut lap);
     assert!(
         failures.is_empty(),
         "{} of {} faults left the repository unrecovered (call counts {counts:?}):\n{}",
@@ -725,9 +744,7 @@ fn sweep_service_call(
         KILL_CALLS.contains(&syscall),
         "{label} has no kill control for {syscall}, so a control here would test what its list does not name"
     );
-    let mut lap: std::time::Instant = std::time::Instant::now();
     let count: usize = service_call_count(syscall, false, WhichService::TheFixturesOwn);
-    timing(&format!("sweepcall {label} {syscall} count"), &mut lap);
     require_every_listed_call_is_made(label, &[(syscall, count)]);
     let points: Vec<(&'static str, usize)> = sweep_points(&[(syscall, count)], POSITIONS_PER_CALL);
     let found: Found = Found {
@@ -770,15 +787,8 @@ fn require_the_service_kill_list_is_made() {
     if !strace_available_or_acknowledged("the service kill list") {
         return;
     }
-    let counts: Vec<(&'static str, usize)> = KILL_CALLS
-        .iter()
-        .map(|syscall| {
-            return (
-                *syscall,
-                service_call_count(syscall, false, WhichService::TheFixturesOwn),
-            );
-        })
-        .collect();
+    let counts: Vec<(&'static str, usize)> =
+        service_call_counts(KILL_CALLS, false, WhichService::TheFixturesOwn);
     require_every_listed_call_is_made("the service kill list", counts.as_slice());
 }
 
@@ -1136,6 +1146,10 @@ fn traced_wrapper(
     for (name, value) in environment {
         command.env(name, value);
     }
+    command.env(
+        SERVICE_START_WAIT_VARIABLE,
+        CONTROL_SERVICE_START_WAIT_MILLIS,
+    );
     command.current_dir(directory);
     return command;
 }
@@ -1176,13 +1190,8 @@ fn flow_call_count(
     flow: &Flow,
     syscall: &'static str,
 ) -> usize {
-    let mut lap: std::time::Instant = std::time::Instant::now();
     let fixture: Fixture = fixture(format!("count-{}", flow.name).as_str());
     let repo: PathBuf = (flow.setup)(&fixture);
-    timing(
-        &format!("flowcount {} {syscall} setup", flow.name),
-        &mut lap,
-    );
     let trace: PathBuf = fixture.root.join("wrapper-trace.txt");
     let output: Output = run_watched(
         &fixture,
@@ -1203,17 +1212,50 @@ fn flow_call_count(
         flow.name,
         String::from_utf8_lossy(output.stderr.as_slice())
     );
-    timing(&format!("flowcount {} {syscall} run", flow.name), &mut lap);
     let count: usize = busiest_count(
         std::fs::read_to_string(&trace).unwrap_or_default().as_str(),
         syscall,
     );
     remove_settled(&fixture);
-    timing(
-        &format!("flowcount {} {syscall} remove", flow.name),
-        &mut lap,
-    );
     return count;
+}
+
+/// The number of calls of each of `syscalls` the busiest process of `flow`'s wrapper makes with no fault,
+/// counted from one trace.
+fn flow_call_counts(
+    flow: &Flow,
+    syscalls: &[&'static str],
+) -> Vec<(&'static str, usize)> {
+    let watched: String = syscalls.join(",");
+    let fixture: Fixture = fixture(format!("count-{}", flow.name).as_str());
+    let repo: PathBuf = (flow.setup)(&fixture);
+    let trace: PathBuf = fixture.root.join("wrapper-trace.txt");
+    let output: Output = run_watched(
+        &fixture,
+        &mut traced_wrapper(
+            &fixture,
+            repo.as_path(),
+            flow.arguments,
+            trace.as_path(),
+            watched.as_str(),
+            None,
+            flow.environment,
+        ),
+    );
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the counting run of {} ends well: {}",
+        flow.name,
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    let traced: String = std::fs::read_to_string(&trace).unwrap_or_default();
+    let counts: Vec<(&'static str, usize)> = syscalls
+        .iter()
+        .map(|syscall| return (*syscall, busiest_count(traced.as_str(), syscall)))
+        .collect();
+    remove_settled(&fixture);
+    return counts;
 }
 
 /// Whether a fixture root on `root`'s file system has `flow` make `call`:
@@ -1323,12 +1365,8 @@ fn require_the_kill_list_is_made(flow: &Flow) {
         return;
     }
     let root: PathBuf = fixture_root();
-    let counts: Vec<(&'static str, usize)> = kill_calls(flow, root.as_path())
-        .into_iter()
-        .map(|syscall| {
-            return (syscall, flow_call_count(flow, syscall));
-        })
-        .collect();
+    let calls: Vec<&'static str> = kill_calls(flow, root.as_path());
+    let counts: Vec<(&'static str, usize)> = flow_call_counts(flow, calls.as_slice());
     require_every_listed_call_is_made(flow.name, counts.as_slice());
 }
 

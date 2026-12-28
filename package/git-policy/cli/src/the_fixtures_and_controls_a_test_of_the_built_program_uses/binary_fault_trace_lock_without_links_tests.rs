@@ -59,6 +59,12 @@ use std::process::Output;
 /// The calls a filesystem that places no file whole refuses.
 const REFUSED_CALLS: &str = "link,linkat,renameat2";
 
+/// The switch a control sets to shorten the wait for a commit service to greet.
+const SERVICE_START_WAIT_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_START_WAIT_MS";
+
+/// The whole milliseconds the controls of this file give that wait.
+const CONTROL_SERVICE_START_WAIT_MILLIS: &str = "200";
+
 /// The instants a kill is tested at:
 /// the two steps of taking the lock by exclusive creation,
 /// then every point of a batch.
@@ -72,7 +78,6 @@ fn kill_points() -> Vec<&'static str> {
 /// then the recovery the person
 ///  or the next landing makes.
 fn kill_case(point: &str) -> Result<(), String> {
-    let mut lap: std::time::Instant = std::time::Instant::now();
     let label: String = format!("lockless-kill-{point}");
     let fixture: Fixture = fixture(label.as_str());
     let trace: PathBuf = fixture.root.join("service-trace.txt");
@@ -94,28 +99,21 @@ fn kill_case(point: &str) -> Result<(), String> {
         ..ServiceLaunch::default()
     };
     let repo: PathBuf = staged_repository(&fixture, "repo");
-    eprintln!(
-        "TIMING lockcase {label} setup ms={}",
-        lap.elapsed().as_millis()
-    );
-    lap = std::time::Instant::now();
     // The packs the pack directory holds complete before the faulted command starts.
     let packs_before: Vec<String> =
         packs_a_directory_holds_complete(repo.join(".git/objects/pack").as_path());
-    let output: Output = run_watched(
-        &fixture,
-        &mut unbounded_wrapper(&fixture, repo.as_path(), COMMIT_ARGUMENTS),
+    let mut command: std::process::Command =
+        unbounded_wrapper(&fixture, repo.as_path(), COMMIT_ARGUMENTS);
+    command.env(
+        SERVICE_START_WAIT_VARIABLE,
+        CONTROL_SERVICE_START_WAIT_MILLIS,
     );
+    let output: Output = run_watched(&fixture, &mut command);
     let said: String =
         String::from_utf8_lossy(&[output.stdout.as_slice(), output.stderr.as_slice()].concat())
             .into_owned();
     // The fault ends: the services stop and the next one starts as in production, on a filesystem that works.
     end_the_pressure(&fixture);
-    eprintln!(
-        "TIMING lockcase {label} run ms={}",
-        lap.elapsed().as_millis()
-    );
-    lap = std::time::Instant::now();
     let traced: String = std::fs::read_to_string(&trace).unwrap_or_default();
     if !traced.contains("+++ killed by SIGKILL +++")
         || !traced.contains("(INJECTED)")
@@ -140,10 +138,13 @@ fn kill_case(point: &str) -> Result<(), String> {
         // A wrapped `git add` would remove this lock itself (`binary_dead_index_lock_tests.rs`), so none runs here.
         // A commit through a new service meets the lock. The service that made it is dead, nothing holds it and it is empty,
         //  so the owner's answer applies (2026-11-07, "Service removes it"): the new service removes it and the commit lands.
-        let landed: Output = run_watched(
-            &fixture,
-            &mut unbounded_wrapper(&fixture, repo.as_path(), COMMIT_ARGUMENTS),
+        let mut command: std::process::Command =
+            unbounded_wrapper(&fixture, repo.as_path(), COMMIT_ARGUMENTS);
+        command.env(
+            SERVICE_START_WAIT_VARIABLE,
+            CONTROL_SERVICE_START_WAIT_MILLIS,
         );
+        let landed: Output = run_watched(&fixture, &mut command);
         if landed.status.code() != Some(0) {
             return Err(format!(
                 "{label}: a commit over an empty lock nothing holds must land, exit {:?}: {}",
@@ -158,11 +159,6 @@ fn kill_case(point: &str) -> Result<(), String> {
         }
         end_the_pressure(&fixture);
     }
-    eprintln!(
-        "TIMING lockcase {label} checks ms={}",
-        lap.elapsed().as_millis()
-    );
-    lap = std::time::Instant::now();
     let verdict: Result<(), String> = recovers_after_service_death(
         &fixture,
         repo.as_path(),
@@ -170,16 +166,7 @@ fn kill_case(point: &str) -> Result<(), String> {
         said.as_str(),
         packs_before.as_slice(),
     );
-    eprintln!(
-        "TIMING lockcase {label} recover ms={}",
-        lap.elapsed().as_millis()
-    );
-    lap = std::time::Instant::now();
     remove_settled(&fixture);
-    eprintln!(
-        "TIMING lockcase {label} remove ms={}",
-        lap.elapsed().as_millis()
-    );
     return verdict;
 }
 

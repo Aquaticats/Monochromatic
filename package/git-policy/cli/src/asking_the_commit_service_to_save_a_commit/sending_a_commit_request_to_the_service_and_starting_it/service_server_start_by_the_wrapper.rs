@@ -45,7 +45,7 @@
 
 /// `ClientFailure` is the failure a person reads for a start that sent no greeting.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::START_WAIT;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::start_wait;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_files_of_a_stopped_instance_note_beside_socket::note_worktree;
 /// `ServiceHost` is what one command knows about this worktree's service,
 /// and what a start is handed.
@@ -133,7 +133,7 @@ impl ServerTheCallerKnows for ServerToStart {
 /// start(server) // greeted | another-command-starts-it | did-not-greet(log)
 /// ```
 pub fn start(server: &ServerToStart) -> StartAttempt {
-    return start_within(server, START_WAIT);
+    return start_within(server, start_wait());
 }
 
 /// What:
@@ -337,7 +337,7 @@ fn not_greeted(
 /// switch (start(host.server())) { case 'greeted': case 'another-command-starts-it': return; case 'did-not-greet': throw couldNotStart({ program: host.server().program, log }) }
 /// ```
 pub(crate) fn start_the_server_of(host: &ServiceHost) -> Result<(), ClientFailure> {
-    return start_the_server_within(host, START_WAIT);
+    return start_the_server_within(host, start_wait());
 }
 
 /// What:

@@ -46,6 +46,33 @@ use std::time::{
 /// it ends when the manager says the start failed.
 pub const START_WAIT: Duration = Duration::from_secs(10);
 
+/// The switch a control sets to shorten the wait for a commit service to greet,
+/// in whole milliseconds.
+/// Why:
+///  A control of a service whose start fails has to reach the wait's end,
+///  and waiting the shipping ten seconds for each such control would add ten seconds to every fault case;
+///  production reads `START_WAIT`.
+#[cfg(feature = "test-only-switches")]
+const START_WAIT_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_START_WAIT_MS";
+
+/// The wait for a commit service to greet:
+/// the value a control states,
+/// or `START_WAIT`.
+/// Why:
+///  A control of a start that does not greet reaches the end in a moment instead of ten seconds,
+///  and production reads the constant whose measurement and reason are beside `START_WAIT`.
+pub(crate) fn start_wait() -> Duration {
+    // A release build reads no switch and keeps the shipping wait.
+    #[cfg(feature = "test-only-switches")]
+    if let Some(text) = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(START_WAIT_VARIABLE)
+        && let Ok(milliseconds) = text.parse::<u64>()
+        && milliseconds > 0
+    {
+        return Duration::from_millis(milliseconds);
+    }
+    return START_WAIT;
+}
+
 /// What the client heard from the service in one read.
 pub(crate) enum Heard {
     /// A message.
@@ -569,7 +596,7 @@ pub fn ask_to_retire(address: &Bind) {
     else {
         return;
     };
-    let _timeout = stream.set_read_timeout(Some(START_WAIT));
+    let _timeout = stream.set_read_timeout(Some(start_wait()));
     let mut reader: BufReader<UnixStream> = BufReader::new(stream);
     let Some(ServiceMessage::Welcome {
         version,

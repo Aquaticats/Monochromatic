@@ -25,7 +25,7 @@
 //! ```
 
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::START_WAIT;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::start_wait;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::ServiceHost;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_server_start_by_the_wrapper::{
@@ -170,7 +170,7 @@ pub(crate) fn replace_the_stopped_service(server: &ServerToStart) -> bool {
     // ```ts
     // if (!theAddressIsFreeWithin(server.address, START_WAIT)) return false;
     // ```
-    if !the_address_is_free_within(&server.address, START_WAIT) {
+    if !the_address_is_free_within(&server.address, start_wait()) {
         return false;
     }
     // What: `matches!` asks whether the start this command made greeted.
@@ -180,7 +180,7 @@ pub(crate) fn replace_the_stopped_service(server: &ServerToStart) -> bool {
     // ```ts
     // return startWithin(server, START_WAIT) === 'greeted';
     // ```
-    return matches!(start_within(server, START_WAIT), StartAttempt::Greeted);
+    return matches!(start_within(server, start_wait()), StartAttempt::Greeted);
 }
 
 /// What:
