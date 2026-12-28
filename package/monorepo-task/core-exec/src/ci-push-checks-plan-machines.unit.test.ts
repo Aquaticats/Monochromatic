@@ -351,7 +351,7 @@ await describe({
         const rustTestsMatrix = JSON.parse(planned.decisions[0]?.matrix ?? '[]',) as readonly { readonly namespace?: boolean; }[];
         expect(rustTestsMatrix[0]?.namespace,).toBe(true,);
         const rustLintMatrix = JSON.parse(planned.decisions[1]?.matrix ?? '[]',) as readonly { readonly namespace?: boolean; }[];
-        expect(rustLintMatrix[0]?.namespace,).toBeUndefined();
+        expect(rustLintMatrix[0]?.namespace,).toBe(true,);
         const unmeasured = await planMachinesOf(planInputOf({ packages: 'package/no-measure/core-rust', },),);
         expect(unmeasured.log,).toContain('assumed',);
         expect(unmeasured.log,).toContain('no measured time',);

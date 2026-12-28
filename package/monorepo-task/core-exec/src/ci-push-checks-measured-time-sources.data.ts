@@ -47,8 +47,8 @@ const SOURCES: Readonly<Record<string, Readonly<Record<string, MeasuredTimeSourc
   },
   'rust-lint': {
     'package/ide/app': {
-      run: 52_367_863_690,
-      machine: 'namespace',
+      run: 52_099_269_565,
+      machine: 'github',
     },
   },
 };
