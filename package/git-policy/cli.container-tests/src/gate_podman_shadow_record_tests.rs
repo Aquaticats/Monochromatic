@@ -181,15 +181,11 @@ fn run_preparation_with_tags(
             return format!("  {{\"tag_name\": \"{tag}\", \"version\": \"{version}\"}}");
         })
         .collect();
-    fs::write(
-        &releases_file,
-        format!("[\n{}\n]\n", releases.join(",\n")),
-    )
-    .expect("releases write");
+    fs::write(&releases_file, format!("[\n{}\n]\n", releases.join(",\n"))).expect("releases write");
     let calls = root.join("calls.log");
     fs::write(&calls, "").expect("calls write");
     let curl = format!(
-        "#!/bin/sh\nprintf 'curl %s\\n' \"$*\" >> '{}'\nout=\nprev=\nlast=\nfor arg in \"$@\"; do if test \"$prev\" = --output; then out=\"$arg\"; fi; prev=\"$arg\"; last=\"$arg\"; done\ncase \"$last\" in\n  *matching-refs/tags/*) cp '{}' \"$out\" ;;\n  *releases?per_page=*) cp '{}' \"$out\" ;;\n  *sha256sums.txt) printf '0000000000000000000000000000000000000000000000000000000000000000  %s\\n' \"${{last##*/}}\" > \"$out\" ;;\n  *) printf 'archive\\n' > \"$out\" ;;\nesac\nexit 0\n",
+        "#!/bin/sh\nprintf 'curl %s\\n' \"$*\" >> '{}'\nout=\nprev=\nlast=\nfor arg in \"$@\"; do if test \"$prev\" = --output; then out=\"$arg\"; fi; prev=\"$arg\"; last=\"$arg\"; done\ncase \"$last\" in\n  *matching-refs/tags/*) cp '{}' \"$out\" ;;\n  *releases?per_page=*) cp '{}' \"$out\" ;;\n  *sha256sums.txt) name=${{last##*/}}; version=${{name#monochromatic-podman-shadow-}}; version=${{version%-sha256sums.txt}}; printf '0000000000000000000000000000000000000000000000000000000000000000  monochromatic-podman-shadow-%s-x86_64-unknown-linux-gnu.tar.gz\\n' \"$version\" > \"$out\" ;;\n  *) printf 'archive\\n' > \"$out\" ;;\nesac\nexit 0\n",
         calls.to_string_lossy(),
         refs_file.to_string_lossy(),
         releases_file.to_string_lossy(),
@@ -245,13 +241,11 @@ fn the_newest_tag_is_chosen_by_version_not_by_its_place_in_the_tag_list() {
     ];
     let selected = run_preparation_with_tags("gate-podman-shadow-tags-release-", &tags);
     assert!(
-        selected.ends_with(
-            "monochromatic-podman-shadow-0.1.0-x86_64-unknown-linux-gnu/podman-shadow"
-        ),
+        selected
+            .ends_with("monochromatic-podman-shadow-0.1.0-x86_64-unknown-linux-gnu/podman-shadow"),
         "{selected}"
     );
-    let alpha_selected =
-        run_preparation_with_tags("gate-podman-shadow-tags-alpha-", &tags[..2]);
+    let alpha_selected = run_preparation_with_tags("gate-podman-shadow-tags-alpha-", &tags[..2]);
     assert!(
         alpha_selected.ends_with(
             "monochromatic-podman-shadow-0.1.0-alpha.10-x86_64-unknown-linux-gnu/podman-shadow"

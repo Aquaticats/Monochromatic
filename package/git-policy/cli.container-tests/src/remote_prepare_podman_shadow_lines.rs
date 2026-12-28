@@ -28,8 +28,7 @@ pub const RENTED_PODMAN_SHADOW_STATE: &str = "/home/ubuntu/.local/state/podman-l
 ///  The matching-refs endpoint lists every tag of this crate without a page,
 ///  however old,
 ///  and a version is never written into the source.
-pub const PODMAN_SHADOW_TAGS_URL: &str =
-    "https://api.github.com/repos/Aquaticats/Monochromatic/git/matching-refs/tags/monochromatic-podman-shadow-v";
+pub const PODMAN_SHADOW_TAGS_URL: &str = "https://api.github.com/repos/Aquaticats/Monochromatic/git/matching-refs/tags/monochromatic-podman-shadow-v";
 
 /// What:
 ///  The tag prefix of the repository's podman-shadow releases.

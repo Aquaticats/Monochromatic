@@ -90,7 +90,7 @@ fn prepare_script_with_matching_marker_uses_image_and_installs_nothing() {
         !calls.lines().any(|line| {
             return line.starts_with("curl ")
                 && !line.contains("api.github.com/repos/Aquaticats/Monochromatic/releases")
-                && !line.contains("podman-shadow")
+                && !line.contains("podman-shadow");
         }),
         "no download ran but the podman-shadow release: {calls}"
     );
@@ -348,7 +348,7 @@ fn gate_preparation_with_matching_marker_uses_image_and_installs_nothing() {
         !calls.lines().any(|line| {
             return line.starts_with("curl ")
                 && !line.contains("api.github.com/repos/Aquaticats/Monochromatic/releases")
-                && !line.contains("podman-shadow")
+                && !line.contains("podman-shadow");
         }),
         "no download ran but the podman-shadow release: {calls}"
     );
