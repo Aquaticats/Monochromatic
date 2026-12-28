@@ -140,7 +140,7 @@ function workdirOf({
   /**
    The target's own text.
    */
-  const text = target.text;
+  const { text, } = target;
   /**
    Where its value begins.
    */
