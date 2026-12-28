@@ -19,8 +19,7 @@ export type PackagePlanner = {
    */
   readonly matrixOf: (request: {
     readonly packages: string;
-    readonly runnerName: string;
-    readonly machines: string;
+    readonly takesNamespaceMachine: boolean;
     readonly lintedFolders?: Iterable<string>;
   },) => string | Promise<string>;
   /**
