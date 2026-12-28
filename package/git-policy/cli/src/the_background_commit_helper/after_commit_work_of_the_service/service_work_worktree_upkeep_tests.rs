@@ -124,12 +124,12 @@ fn a_checkout_with_saved_copies(
         });
     let discarded: PathBuf = root.join(".git/monochromatic-git-policy-cli/discarded");
     let made_at = |millis: i64| -> PathBuf {
-        let name: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::format_iso_milliseconds(millis)
+        let made: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::format_iso_milliseconds(millis)
             .chars()
             .take(19)
             .map(|each| return if each == ':' { '-' } else { each })
             .collect();
-        let copy: PathBuf = discarded.join(name);
+        let copy: PathBuf = discarded.join(made);
         std::fs::create_dir_all(copy.as_path()).expect("the folder of a saved copy");
         std::fs::write(copy.join("index.lock-inode-1"), b"lock").expect("a saved copy");
         return copy;

@@ -198,7 +198,6 @@
     "the_decision_one_command_ends_in::Action": "(removed)",
     "the_decision_one_command_ends_in::PushForward": "push_stacking",
     "worktree_copy_forward::run_forwarded_git": "forwarded_command",
-    "fresh_saved_directory::SavedCopy": "conflict_side_notice",
     "real_git::RealGitNotFound": "real_git_candidate",
     "real_git::ResolutionInputs": "real_git_candidate",
     "real_git::SearchedCandidate": "real_git_candidate",
