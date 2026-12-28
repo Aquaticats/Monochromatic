@@ -705,6 +705,9 @@ fn a_drain_with_a_running_look_does_not_spin_and_the_try_comes_when_it_ends() {
     let home: PathBuf = home_folder(common.as_path());
     drop(release);
     wait_for_try_end(home.as_path());
+    wait_until_within(Duration::from_secs(30), "the look to end", &|| {
+        return busy.load(Ordering::SeqCst) == 0;
+    });
     assert_eq!(
         looks_reached(LookKind::UnfinishedAdds, common.as_path()),
         looks_before + 1,
