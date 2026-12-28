@@ -587,7 +587,7 @@ fn flac_32_bit_plays_without_ffmpeg() {
     )
     .expect("FFmpeg opens the 32-bit FLAC reference");
     let mut expected = rest(reference.as_mut());
-    let mut decoded = rest(open(&path).expect("the 32-bit FLAC opens again").as_mut());
+    let decoded = rest(open(&path).expect("the 32-bit FLAC opens again").as_mut());
     assert_eq!(
         decoded.len(),
         expected.len(),
