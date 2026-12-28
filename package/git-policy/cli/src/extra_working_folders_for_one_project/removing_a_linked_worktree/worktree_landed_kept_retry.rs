@@ -241,7 +241,7 @@ pub(super) fn record_name(worktree: &Path) -> String {
 /// ```ts
 /// const text = JSON.stringify({ v: 1, ...record }) + '\n';
 /// ```
-fn encode(record: &RememberedKept) -> String {
+pub(super) fn encode(record: &RememberedKept) -> String {
     let mut fields: Map<String, Value> = Map::new();
     fields.insert(String::from("v"), Value::from(VERSION));
     path_bytes::write_field(&mut fields, "worktree", record.worktree.as_path());
