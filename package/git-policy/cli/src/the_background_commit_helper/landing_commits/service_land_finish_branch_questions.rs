@@ -225,29 +225,30 @@ pub(crate) fn decision_for(
     intent: &Intent,
 ) -> Option<Recovery> {
     let mut current: String = current_value(git, intent)?;
-    // What: A branch that still names the old commit while a reference lock stands is being moved by a Git child of the
-    //       killed service; wait, bounded, for that write to finish before deciding the batch never landed.
+    // What: A branch that still names the old commit while the landing's branch-move marker stands is being moved by the
+    //       killed service's Git child; wait, bounded, for that branch move before deciding the batch never landed.
     // Why:  A kill of the service does not stop its Git child at once, and a Drop decided here would remove the intent of
     //       a commit that the child then moves onto the branch, leaving its index update unrecorded and moving no more.
-    if current == intent.old {
+    let marker: std::path::PathBuf =
+        crate::the_background_commit_helper::landing_commits::service_land_branch_move_transaction::branch_move_marker_path(
+            intent.git_dir.as_path(),
+            intent.seq,
+        );
+    if current == intent.old && marker.symlink_metadata().is_ok() {
         let until: std::time::Instant =
             std::time::Instant::now()
                 + crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::how_long_a_git_step_is_waited_for::reference_lock_wait();
         while std::time::Instant::now() < until {
-            let standing: bool = crate::running_the_real_git_program::clearing_leftover_reference_locks::finding_reference_lock_files::ref_lock_candidates(
-                std::slice::from_ref(&intent.common_dir),
-            )
-            .iter()
-            .any(|candidate| candidate.lock.symlink_metadata().is_ok());
-            if !standing {
-                break;
-            }
             std::thread::sleep(crate::the_background_commit_helper::landing_commits::service_land_reference_lock::REFERENCE_LOCK_POLL);
             let now: String = current_value(git, intent)?;
             if now != intent.old {
                 current = now;
                 break;
             }
+        }
+        let _removed = std::fs::remove_file(marker.as_path());
+        if current == intent.old {
+            current = current_value(git, intent)?;
         }
     }
     let decided_without_ancestry: bool =
