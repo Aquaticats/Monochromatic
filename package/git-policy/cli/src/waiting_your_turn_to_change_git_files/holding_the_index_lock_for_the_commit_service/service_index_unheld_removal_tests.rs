@@ -142,7 +142,7 @@ fn outside_the_first_namespaces() -> bool {
 /// The real platform with its namespace question answered `First`.
 fn platform_in_the_first_namespaces() -> Platform<'static> {
     return Platform {
-        in_the_first_namespaces: in_the_first_namespaces,
+        in_the_first_namespaces,
         ..SYSTEM
     };
 }
@@ -1633,7 +1633,11 @@ fn a_cut_index_lock_is_removed_on_the_proof_of_an_empty_one() {
     let whole: Vec<u8> = index_with_extensions("cut-index-removed-source", "2");
     let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
     std::fs::write(&lock, cut.as_slice()).expect("a cut index lock");
-    let outcome: Unheld = remove_if_unowned(&platform_in_the_first_namespaces(), &index, &complete_and_empty);
+    let outcome: Unheld = remove_if_unowned(
+        &platform_in_the_first_namespaces(),
+        &index,
+        &complete_and_empty,
+    );
     let Unheld::Removed(proof) = outcome else {
         panic!("a cut index lock was not removed: {outcome:?}");
     };
@@ -1932,7 +1936,11 @@ fn a_cut_index_lock_with_a_record_of_the_gone_process_is_removed() {
         record_text(&[("child", pid, identity)]),
     )
     .expect("the record of our killed command");
-    let outcome: Unheld = remove_if_unowned(&platform_in_the_first_namespaces(), &index, &complete_and_empty);
+    let outcome: Unheld = remove_if_unowned(
+        &platform_in_the_first_namespaces(),
+        &index,
+        &complete_and_empty,
+    );
     assert!(
         matches!(outcome, Unheld::Removed(_)),
         "a recorded gone process lets the cut lock go: {outcome:?}"

@@ -804,8 +804,7 @@ fn a_service_that_cannot_see_every_process_keeps_a_cut_lock_and_tells_the_person
         SETTLED_PATIENCE,
         &|| {
             let log: String = service_log(fixture.root.as_path());
-            return log.contains("kept the index lock")
-                && log.contains("cannot see every process");
+            return log.contains("kept the index lock") && log.contains("cannot see every process");
         },
         &|| return service_log(fixture.root.as_path()),
     );
@@ -852,7 +851,11 @@ fn a_service_outside_the_first_namespaces_still_removes_an_empty_lock() {
     let said: String = said_by(&observed);
     assert_eq!(observed.code, Some(0), "{said}");
     assert!(!lock.exists(), "the empty lock is gone: {said}");
-    assert_one_set_aside(repo.as_path(), inode, "empty lock outside the first namespaces");
+    assert_one_set_aside(
+        repo.as_path(),
+        inode,
+        "empty lock outside the first namespaces",
+    );
     assert_eq!(
         git_text(&fixture, repo.as_path(), &["log", "-1", "--format=%s"]).trim(),
         "mine",

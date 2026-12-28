@@ -236,10 +236,7 @@ pub(crate) fn remove_a_dead_lock_and_say_so<W: Write + ?Sized>(
             gone
         }
         Unheld::KeptForAnUnseenGit => {
-            let line: String = format!(
-                "{}\n",
-                kept_for_an_unseen_git_words(lock.as_path())
-            );
+            let line: String = format!("{}\n", kept_for_an_unseen_git_words(lock.as_path()));
             let _noted = out.write_all(line.as_bytes());
             false
         }

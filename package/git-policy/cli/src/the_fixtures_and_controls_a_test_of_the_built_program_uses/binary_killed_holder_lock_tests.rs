@@ -1879,12 +1879,17 @@ fn unreadable_holder(
 }
 
 /// A process table fixture whose namespace links say a command stands in the computer's first process and user namespaces.
-fn process_table_in_first_namespaces(fixture: &Fixture, name: &str) -> PathBuf {
+fn process_table_in_first_namespaces(
+    fixture: &Fixture,
+    name: &str,
+) -> PathBuf {
     let table: PathBuf = fixture.root.join(format!("process-table-{name}"));
     let links: PathBuf = table.join("self").join("ns");
     std::fs::create_dir_all(links.as_path()).expect("the namespace folder");
-    std::os::unix::fs::symlink("pid:[4026531836]", links.join("pid")).expect("the process namespace link");
-    std::os::unix::fs::symlink("user:[4026531837]", links.join("user")).expect("the user namespace link");
+    std::os::unix::fs::symlink("pid:[4026531836]", links.join("pid"))
+        .expect("the process namespace link");
+    std::os::unix::fs::symlink("user:[4026531837]", links.join("user"))
+        .expect("the user namespace link");
     return table;
 }
 
@@ -1912,7 +1917,10 @@ fn a_cut_index_lock_left_by_a_killed_command_of_ours_is_cleared() {
         repo.as_path(),
         &["status", "--porcelain=v1"],
         "index.lock",
-        &[("CLI_GIT_TEST_ONLY_COMMAND_PROCESS_TABLE", table_text.as_str())],
+        &[(
+            "CLI_GIT_TEST_ONLY_COMMAND_PROCESS_TABLE",
+            table_text.as_str(),
+        )],
     );
     assert_eq!(
         after.code,

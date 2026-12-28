@@ -144,7 +144,9 @@ pub(super) fn clear_the_dead_index_lock(
         steps.out.borrow_mut().push(told_words(proof));
     }
     if let Unheld::KeptForAnUnseenGit = &outcome {
-        return Err(StepRefusal::refused(kept_for_an_unseen_git_words(lock.as_path())));
+        return Err(StepRefusal::refused(kept_for_an_unseen_git_words(
+            lock.as_path(),
+        )));
     }
     if std::fs::symlink_metadata(lock.as_path()).is_ok() {
         return Err(StepRefusal::refused(format!(
