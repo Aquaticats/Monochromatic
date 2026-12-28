@@ -30,6 +30,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { standingGitProgram, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import {
   baseFileNameAtWindows,
@@ -44,6 +45,7 @@ import {
   readHyperVNotes,
   resultTargetsForOs,
   RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
+  RUN_COMMIT_FETCH_BOUNDS,
   runCommitInAMachine,
   runCommitWithPorts,
   windowsBaseDevToolsDigestOf,
@@ -412,6 +414,11 @@ await describe({
           'GIT_TERMINAL_PROMPT',
           'GIT_LFS_SKIP_SMUDGE',
           'GIT_ASKPASS',
+          `$env:GIT_HTTP_LOW_SPEED_LIMIT = '${String(RUN_COMMIT_FETCH_BOUNDS.localLowSpeedLimitBytesPerSecond,)}'`,
+          `$env:GIT_HTTP_LOW_SPEED_TIME = '${String(RUN_COMMIT_FETCH_BOUNDS.lowSpeedTimeSeconds,)}'`,
+          `for ($fetchAttempt = 1; $fetchAttempt -le ${String(RUN_COMMIT_FETCH_BOUNDS.attempts,)}; $fetchAttempt++)`,
+          String.raw`Join-Path $d '.git\shallow.lock'`,
+          'mvm run-commit: fetch attempt',
           'mvm run-commit: step',
           '{0:N2}s',
           'exit 125',
@@ -625,7 +632,7 @@ await describe({
         },);
         const unpushedWorld = await worldOf({},);
         const unpushed = await copyGitRepository({ root: join(ROOT, 'unpushed-git',), },);
-        execFileSync(`git`, ['-C', unpushed.work, 'commit', '--allow-empty', '--quiet', '--message', 'local only',], {
+        execFileSync(standingGitProgram, ['-C', unpushed.work, 'commit', '--allow-empty', '--quiet', '--message', 'local only',], {
           env: {
             ...process.env,
             GIT_CONFIG_GLOBAL: '/dev/null',

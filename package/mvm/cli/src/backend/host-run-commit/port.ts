@@ -19,6 +19,7 @@ import type {
   BackendKind,
   CreatedMachine,
 } from '../types.ts';
+import { RUN_COMMIT_FETCH_BOUNDS, } from '../run-commit/commit-fetch-retry.ts';
 import type { RunCommitPort, } from '../run-commit/port.ts';
 import type { GuestCommandOutcome, } from '../run-commit/connection-lost.ts';
 
@@ -172,6 +173,7 @@ export function createHostRunCommitPort({
    */
   const streamOutcome = operations.streamCommandOutcome;
   return {
+    checkoutFetchLowSpeedLimitBytesPerSecond: RUN_COMMIT_FETCH_BOUNDS.localLowSpeedLimitBytesPerSecond,
     kind,
     async createMachine(request,): Promise<CreatedMachine> {
       rl.debug(`creating ${label} run-commit machine ${request.name}`,);

@@ -1,0 +1,27 @@
+2026-12-28T21:27:21.9917262Z running 1 test
+2026-12-28T21:27:21.9917365Z 
+2026-12-28T21:27:21.9917883Z thread 'zfs_add_guest::unfinished_add::an_add_cut_off_after_its_clean_step_settles_by_itself' (5354) panicked at src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_add_unfinished_guest_tests.rs:134:5:
+2026-12-28T21:27:21.9919778Z monochromatic-git-policy-cli: the unfinished ZFS add at `unfinished-after-clean` stays; `git -C /home/zfs-step-10-fixture/monochromatic-git-checkout worktree remove --force -- /home/zfs-step-10-fixture/monochromatic-git-checkout/.claude/worktrees/unfinished-after-clean` removes it with whatever was changed in it, and `git monochromatic-git-policy-cli doctor` names the reason
+2026-12-28T21:27:21.9921417Z 
+2026-12-28T21:27:21.9921670Z note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+2026-12-28T21:27:21.9922195Z test zfs_add_guest::unfinished_add::an_add_cut_off_after_its_clean_step_settles_by_itself ... FAILED
+2026-12-28T21:27:21.9922483Z 
+2026-12-28T21:27:21.9922565Z failures:
+2026-12-28T21:27:21.9922664Z 
+2026-12-28T21:27:21.9922737Z failures:
+2026-12-28T21:27:21.9923005Z     zfs_add_guest::unfinished_add::an_add_cut_off_after_its_clean_step_settles_by_itself
+2026-12-28T21:27:21.9923259Z 
+2026-12-28T21:27:21.9923469Z test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2149 filtered out; finished in 6.93s
+2026-12-28T21:27:21.9923750Z 
+2026-12-28T21:27:21.9924108Z         FAIL [   6.936s] (17/19) monochromatic-git-policy-cli::native_binary zfs_add_guest::unfinished_add::an_add_cut_off_after_its_clean_step_settles_by_itself
+2026-12-28T21:27:21.9924853Z        START [         ] (18/19) monochromatic-git-policy-cli::native_binary zfs_add_guest::untouched_clone::a_rollback_waits_for_the_mount_a_killed_add_asked_for
+2026-12-28T21:27:21.9938873Z      Summary [  81.442s] 19 tests run: 18 passed, 1 failed, 2131 skipped
+2026-12-28T21:27:21.9939477Z         FAIL [   6.936s] (17/19) monochromatic-git-policy-cli::native_binary zfs_add_guest::unfinished_add::an_add_cut_off_after_its_clean_step_settles_by_itself
+2026-12-28T21:27:21.9939970Z error: test run failed
+2026-12-28T21:27:21.9940086Z 
+2026-12-28T21:27:21.9940479Z file:///home/runner/work/Monochromatic/Monochromatic/package/zfs/request-to-openzfs-kernel-device/e2e/the-add-suite-on-this-machine.ts:438
+2026-12-28T21:27:21.9941250Z     throw new Error(`share ${String(shareIndex,)} failed ${String(merged.failedNames
+2026-12-28T21:27:21.9941582Z           ^
+2026-12-28T21:27:21.9941682Z 
+2026-12-28T21:27:21.9941932Z Error: share 10 failed 1 tests: zfs_add_guest::unfinished_add::an_add_cut_off_after_its_clean_step_settles_by_itself
+2026-12-28T21:27:21.9942726Z     at runThisMachineAddSuiteShare (file:///home/runner/work/Monochromatic/Monochromatic/package/zfs/request-to-openzfs-kernel-device/e2e/the-add-suite-on-this-machine.ts:438:11)

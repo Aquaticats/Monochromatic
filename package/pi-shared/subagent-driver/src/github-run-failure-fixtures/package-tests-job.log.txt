@@ -1,0 +1,20 @@
+2026-12-28T21:43:19.7671694Z (node:8833) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+2026-12-28T21:43:19.7672226Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-28T21:43:19.7672587Z [PASS] ci-push-checks-guard-inspections.unit.test.ts: 12 tests
+2026-12-28T21:43:19.7673508Z ##[error]//package/logger/core:build failed
+2026-12-28T21:43:19.7674535Z [PASS] ci-push-checks-heavy-linux-logic.unit.test.ts: 6 tests
+2026-12-28T21:43:19.7674883Z [PASS] ci-push-checks-container-tests.unit.test.ts: 31 tests
+2026-12-28T21:43:27.9457125Z task-time //package/monorepo-task/core-exec:test:tsrs-failure 5706
+2026-12-28T21:43:27.9464051Z ##[error]package/monorepo-task/core-exec is red: its test task ended with exit status 1 (after 260.6 s)
+2026-12-28T21:43:27.9465904Z ##[endgroup]
+2026-12-28T21:43:27.9466135Z 0 package(s) passed, 1 red
+2026-12-28T21:43:27.9466436Z red package/monorepo-task/core-exec: its test task ended with exit status 1
+2026-12-28T21:43:27.9466802Z     unit test file failed: src/depends.unit.test.ts after 7 s
+2026-12-28T21:43:27.9467140Z         throw new Error(`test files failed: ${failures.join(', ',)}`,);
+2026-12-28T21:43:27.9467660Z     Error: test files failed: /home/runner/work/Monochromatic/Monochromatic/package/monorepo-task/core-exec/src/depends.unit.test.ts
+2026-12-28T21:43:28.1039709Z ##[endgroup]
+2026-12-28T21:43:28.2075560Z ##[error]package-tests (type check and test the changed TypeScript packages) did not pass: its step ended "failure".
+Run it again at the repository root with:
+pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.unit
+2026-12-28T21:43:28.2078703Z Failed in the job "package-tests": package-tests
+2026-12-28T21:43:28.2125017Z ##[error]Process completed with exit code 1.

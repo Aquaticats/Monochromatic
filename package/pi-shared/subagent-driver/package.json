@@ -568,6 +568,9 @@
         "workspace": true,
         "session": true,
         "manual": true,
+        "binaries": [
+          "gh"
+        ],
         "env": [
           "FORBIDDEN_STRINGS_RULES",
           "PNPM_CONFIG_STORE_DIR",

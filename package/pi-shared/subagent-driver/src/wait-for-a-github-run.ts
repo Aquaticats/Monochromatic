@@ -4,9 +4,11 @@
  `keep-the-list-of-github-runs` writes, then prints the run's line and ends with the run's outcome. See `README.md` for the
  options.
 
- It never asks GitHub. When the list's first line is older than some asks in a row should take, nobody is renewing the list, so
- this command ends with its own status and says since when nobody has written it and how to start the writer. That is the
- failure the scratch writer's disappearance left on 2026-12-26: a loop reading a list that stands still never ends.
+ It asks GitHub nothing while a run goes or after it succeeded. When a run ended with a conclusion other than success, its
+ end asks GitHub for the run's jobs and the job logs, and prints every red check by name with its job's number and the first
+ lines that say what is red. When the list's first line is older than some asks in a row should take, nobody is renewing the
+ list, so this command ends with its own status and says since when nobody has written it and how to start the writer. That is
+ the failure the scratch writer's disappearance left on 2026-12-26: a loop reading a list that stands still never ends.
 
  @module
  */
@@ -32,6 +34,7 @@ import {
   parseGithubRunsList,
   readGithubRunsListOrNothing,
 } from './github-runs-list.ts';
+import { failureReportOfRun, } from './github-run-failure-report.ts';
 import { optionIn, } from './option-in.ts';
 import { parseCommandLine, } from './parse-command-line-options.ts';
 import {
@@ -423,7 +426,16 @@ async function waitForRun(): Promise<number> {
         if (state.status === 'completed') {
           process.stdout
             .write(`${runLine}\n`,);
-          return (state.conclusion === 'success') ? WAIT_RUN_SUCCEEDED_STATUS : WAIT_RUN_OTHER_CONCLUSION_STATUS;
+          if (state.conclusion === 'success') return WAIT_RUN_SUCCEEDED_STATUS;
+          /**
+           What failed in the red run, and what GitHub did not answer.
+           */
+          const report = await failureReportOfRun({ runId, },);
+          for (const line of report.lines) process.stdout
+            .write(`${line}\n`,);
+          for (const problem of report.problems) process.stderr
+            .write(`${problem}\n`,);
+          return WAIT_RUN_OTHER_CONCLUSION_STATUS;
         }
       }
     }

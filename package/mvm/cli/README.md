@@ -460,6 +460,7 @@ an empty `GIT_CONFIG_GLOBAL`,
 `GIT_CONFIG_NOSYSTEM=1`,
 `GIT_TERMINAL_PROMPT=0`,
 `GIT_LFS_SKIP_SMUDGE=1` and an empty `GIT_ASKPASS`,
+with Git's low-speed abort set as on the POSIX guest and the fetch tried three times on the same machine,
 printing one line with each step's seconds on standard error while it runs,
 and native programs go through the `Invoke-MvmNative` wrapper so PowerShell 5.1 judges them by exit code alone.
 The command phase runs in the checkout with the same Git environment:
@@ -1530,6 +1531,32 @@ The check first asks the remote for the tips of its branches and tags,
 fetches those tips into the checkout's object store with no branch,
 remote-tracking or tag name written when the commit is none of them,
 and reads reachability from them.
+The guest gives Git's fetch a low-speed abort for the machine,
+and the command that follows has none:
+a rented data-centre machine (Beam,
+Google Cloud,
+AWS) uses 1,000,000 bytes a second for 60 seconds,
+the value this repository's GitHub workflows use,
+and a machine behind the owner's own line (Hyper-V,
+libvirt,
+UTM,
+Podman) uses 100,000 bytes a second for 60 seconds.
+A healthy fetch at Beam took 5 to 40 seconds for this repository's 288 MB pack,
+and two healthy fetches carried nothing for their first 20 seconds while GitHub prepared the pack,
+so the 60 second window does not end a healthy fetch;
+a connection that trickles at some 70 kilobytes a second,
+as two did at Beam,
+is ended,
+as [the troubleshooting record](../../../doc/troubleshooting/beam-git-fetch-trickles-on-one-connection.md) describes.
+The guest removes a half-written `shallow.lock` before each try and tries the fetch three times on the same machine,
+where a new fetch opens a new connection.
+It prints one line on standard error for each failed try and for a later try that succeeds,
+such as `mvm run-commit: fetch attempt 1 of 3 failed with exit status 128; trying again`,
+`mvm run-commit: fetch attempt 2 of 3 succeeded` or
+`mvm run-commit: fetch attempt 3 of 3 failed with exit status 128; giving up`.
+When every try fails,
+setup ends with status 125 before the command starts,
+so no template is kept from the run and the caller may take another machine.
 The guest resets tracked files to that exact commit and deletes every other file,
 so a later run starts with the same files as a first one and no test reads what an earlier run built.
 Only folders whose own tool compares them with their sources stay in the worktree's template:

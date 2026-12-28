@@ -1,0 +1,11 @@
+2026-12-28T21:29:35.9798560Z file:///home/runner/work/Monochromatic/Monochromatic/package/zfs/request-to-openzfs-kernel-device/e2e/the-add-suite-on-this-machine-check.ts:309
+2026-12-28T21:29:35.9799406Z     throw new Error(`the add suite's ran names do not match the archive's names: ${coverageProblems.join('; ',)}`,);
+2026-12-28T21:29:35.9799913Z           ^
+2026-12-28T21:29:35.9800112Z 
+2026-12-28T21:29:35.9800545Z Error: the add suite's ran names do not match the archive's names: ran 2 times: zfs_add_guest::unfinished_add::an_add_cut_off_after_its_clean_step_settles_by_itself
+2026-12-28T21:29:35.9802207Z     at runThisMachineAddSuiteCheck (file:///home/runner/work/Monochromatic/Monochromatic/package/zfs/request-to-openzfs-kernel-device/e2e/the-add-suite-on-this-machine-check.ts:309:11)
+2026-12-28T21:29:35.9803217Z     at async file:///home/runner/work/Monochromatic/Monochromatic/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts:317:1
+2026-12-28T21:29:35.9917485Z NOT RUN zfs_add_guest::a_flushed_draft_in_an_unmounted_clone_survives_the_power_cut: the reboot and power-cut arms need libvirt; zfs-add-boot-* and zfs-add-power-* run them there
+2026-12-28T21:29:35.9918397Z ────────────
+2026-12-28T21:29:35.9918851Z      Summary [ 0.000s] 165 tests run: 164 passed (2 slow), 1 failed, 0 skipped, only 165 of 216 tests ran
+2026-12-28T21:29:35.9919220Z 

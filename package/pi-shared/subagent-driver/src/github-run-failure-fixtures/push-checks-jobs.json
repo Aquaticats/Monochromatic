@@ -1,0 +1,306 @@
+{
+  "jobs": [
+    {
+      "completedAt": "2026-12-28T21:44:17Z",
+      "conclusion": "success",
+      "databaseId": 162054638268,
+      "name": "TypeScript package type checks and tests (2/3)",
+      "startedAt": "2026-12-28T21:37:33Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-28T21:39:25Z",
+          "conclusion": "skipped",
+          "name": "Install the pinned forbidden-strings scanner for the packages that need it",
+          "number": 6,
+          "startedAt": "2026-12-28T21:39:25Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:39:27Z",
+          "conclusion": "skipped",
+          "name": "Install the locked Rust toolchain for the packages that need it",
+          "number": 8,
+          "startedAt": "2026-12-28T21:39:27Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:44:12Z",
+          "conclusion": "success",
+          "name": "Build, type check and test the packages this push selected",
+          "number": 10,
+          "startedAt": "2026-12-28T21:39:29Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:44:12Z",
+          "conclusion": "skipped",
+          "name": "record package-tests ci-push-checks-package-tests-v2 state=0 part=2/3",
+          "number": 11,
+          "startedAt": "2026-12-28T21:44:12Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:44:12Z",
+          "conclusion": "skipped",
+          "name": "Keep what a red window test left",
+          "number": 12,
+          "startedAt": "2026-12-28T21:44:12Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:44:12Z",
+          "conclusion": "success",
+          "name": "End this job red when a check failed",
+          "number": 13,
+          "startedAt": "2026-12-28T21:44:12Z",
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "completedAt": "2026-12-28T21:40:42Z",
+      "conclusion": "success",
+      "databaseId": 162054638286,
+      "name": "Rust Clippy and rustfmt (1/2)",
+      "startedAt": "2026-12-28T21:37:25Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-28T21:40:40Z",
+          "conclusion": "success",
+          "name": "Check the formatting and Clippy of the selected crates",
+          "number": 11,
+          "startedAt": "2026-12-28T21:38:53Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:40:40Z",
+          "conclusion": "skipped",
+          "name": "record rust-lint ci-push-checks-rust-lint-v1 state=1:package/git-policy/cli part=1/2",
+          "number": 12,
+          "startedAt": "2026-12-28T21:40:40Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:40:40Z",
+          "conclusion": "success",
+          "name": "End this job red when a check failed",
+          "number": 13,
+          "startedAt": "2026-12-28T21:40:40Z",
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "completedAt": "2026-12-28T21:43:30Z",
+      "conclusion": "failure",
+      "databaseId": 162054638291,
+      "name": "TypeScript package type checks and tests (1/3)",
+      "startedAt": "2026-12-28T21:37:21Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-28T21:43:27Z",
+          "conclusion": "success",
+          "name": "Build, type check and test the packages this push selected",
+          "number": 10,
+          "startedAt": "2026-12-28T21:39:07Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:43:27Z",
+          "conclusion": "skipped",
+          "name": "record package-tests ci-push-checks-package-tests-v2 state=1:package/monorepo-task/core-exec part=1/3",
+          "number": 11,
+          "startedAt": "2026-12-28T21:43:27Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:43:28Z",
+          "conclusion": "failure",
+          "name": "End this job red when a check failed",
+          "number": 13,
+          "startedAt": "2026-12-28T21:43:28Z",
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "completedAt": "2026-12-28T21:39:33Z",
+      "conclusion": "success",
+      "databaseId": 162054638316,
+      "name": "Rust Clippy and rustfmt (2/2)",
+      "startedAt": "2026-12-28T21:37:25Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-28T21:39:31Z",
+          "conclusion": "success",
+          "name": "Check the formatting and Clippy of the selected crates",
+          "number": 11,
+          "startedAt": "2026-12-28T21:38:58Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:39:31Z",
+          "conclusion": "skipped",
+          "name": "record rust-lint ci-push-checks-rust-lint-v1 state=0 part=2/2",
+          "number": 12,
+          "startedAt": "2026-12-28T21:39:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:39:31Z",
+          "conclusion": "success",
+          "name": "End this job red when a check failed",
+          "number": 13,
+          "startedAt": "2026-12-28T21:39:31Z",
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "completedAt": "2026-12-28T21:47:13Z",
+      "conclusion": "success",
+      "databaseId": 162054639257,
+      "name": "Rust crate tests (1/2)",
+      "startedAt": "2026-12-28T21:37:28Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-28T21:38:22Z",
+          "conclusion": "skipped",
+          "name": "Save the Git packages this leg installed",
+          "number": 9,
+          "startedAt": "2026-12-28T21:38:22Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:47:10Z",
+          "conclusion": "success",
+          "name": "Test the crates this push selected",
+          "number": 14,
+          "startedAt": "2026-12-28T21:38:49Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:47:10Z",
+          "conclusion": "skipped",
+          "name": "Save the nested compositor build",
+          "number": 15,
+          "startedAt": "2026-12-28T21:47:10Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:47:10Z",
+          "conclusion": "success",
+          "name": "record rust-tests ci-push-checks-rust-tests-v3 state=0 part=1/2 looked=11:package/disk-stored-names/core-rust,package/forbidden-strings/cli,package/fy/cli-rust,package/git-policy/cli,package/git-policy/cli.bench,package/git-policy/cli.e2e,package/git-policy/cli.mutation,package/nearest-vectors/core-rust,package/nested-wayland-session/starting-a-program-in-a-test-rust,package/system-monitor/core-rust,package/wg/cli-quicker-exempt",
+          "number": 16,
+          "startedAt": "2026-12-28T21:47:10Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:47:10Z",
+          "conclusion": "skipped",
+          "name": "Keep what a red window test left",
+          "number": 17,
+          "startedAt": "2026-12-28T21:47:10Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:47:10Z",
+          "conclusion": "success",
+          "name": "End this job red when a check failed",
+          "number": 18,
+          "startedAt": "2026-12-28T21:47:10Z",
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "completedAt": "2026-12-28T21:44:33Z",
+      "conclusion": "success",
+      "databaseId": 162054639355,
+      "name": "Rust crate tests (2/2)",
+      "startedAt": "2026-12-28T21:37:28Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-28T21:38:20Z",
+          "conclusion": "skipped",
+          "name": "Restore the Git packages this leg may reuse",
+          "number": 7,
+          "startedAt": "2026-12-28T21:38:20Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:38:31Z",
+          "conclusion": "skipped",
+          "name": "Save the Git packages this leg installed",
+          "number": 9,
+          "startedAt": "2026-12-28T21:38:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:44:31Z",
+          "conclusion": "success",
+          "name": "Test the crates this push selected",
+          "number": 14,
+          "startedAt": "2026-12-28T21:39:26Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:44:31Z",
+          "conclusion": "skipped",
+          "name": "Save the nested compositor build",
+          "number": 15,
+          "startedAt": "2026-12-28T21:44:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:44:31Z",
+          "conclusion": "success",
+          "name": "record rust-tests ci-push-checks-rust-tests-v3 state=1:package/zfs/request-to-openzfs-kernel-device part=2/2 looked=8:package/git-policy/cli.container-tests,package/git-policy/cli.fuzz,package/ide/app,package/linter/monochromatic-lint,package/nested-wayland-session/cli,package/search-shadow/cli,package/system-monitor/app,package/zfs/request-to-openzfs-kernel-device",
+          "number": 16,
+          "startedAt": "2026-12-28T21:44:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:44:31Z",
+          "conclusion": "success",
+          "name": "End this job red when a check failed",
+          "number": 18,
+          "startedAt": "2026-12-28T21:44:31Z",
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "completedAt": "2026-12-28T21:47:30Z",
+      "conclusion": "failure",
+      "databaseId": 162060259942,
+      "name": "one status for this commit",
+      "startedAt": "2026-12-28T21:47:23Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-28T21:47:29Z",
+          "conclusion": "skipped",
+          "name": "Download the Kotlin linter outcome the Android job published",
+          "number": 4,
+          "startedAt": "2026-12-28T21:47:29Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:47:29Z",
+          "conclusion": "failure",
+          "name": "Compare what was planned with what concluded",
+          "number": 5,
+          "startedAt": "2026-12-28T21:47:29Z",
+          "status": "completed"
+        }
+      ]
+    }
+  ]
+}

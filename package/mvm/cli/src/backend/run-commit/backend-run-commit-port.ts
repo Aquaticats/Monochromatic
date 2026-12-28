@@ -16,6 +16,7 @@ import type {
   BackendKind,
   CreatedMachine,
 } from '../types.ts';
+import { RUN_COMMIT_FETCH_BOUNDS, } from './commit-fetch-retry.ts';
 import type { RunCommitPort, } from './port.ts';
 
 //region Constants
@@ -59,6 +60,7 @@ export function containerRunCommitPort({
   readonly provider: string;
 },): RunCommitPort {
   return {
+    checkoutFetchLowSpeedLimitBytesPerSecond: RUN_COMMIT_FETCH_BOUNDS.localLowSpeedLimitBytesPerSecond,
     async createMachine(request,): Promise<CreatedMachine> {
       return await backend.create({
         forOneCommand: true,

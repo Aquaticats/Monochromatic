@@ -254,6 +254,13 @@ export type RunCommitPort = {
    */
   readonly writesGuestMetrics?: boolean;
   /**
+   Bytes per second below which this machine's checkout fetch counts as
+   stalled; omitted for a rented data-centre machine, whose script takes the
+   rented GitHub-workflow value, and set to the lower value for a machine
+   behind the owner's own line.
+   */
+  readonly checkoutFetchLowSpeedLimitBytesPerSecond?: number;
+  /**
    Guest setup and command scripts this port builds itself instead of the
    shared POSIX scripts.
    */
