@@ -11,7 +11,11 @@
 //! and then no key reaches the window,
 //! which only a window test shows.
 
-use i_slint_backend_testing::AccessibleRole;
+use i_slint_backend_testing::{
+    AccessibleLiveness,
+    AccessibleRole,
+    ElementHandle,
+};
 use slint::ComponentHandle;
 use slint::platform::WindowEvent;
 
@@ -65,6 +69,25 @@ fn turns() {
 fn a_shortcut_works(app: &AppWindow) -> bool {
     chord(app, &["Ctrl"], "f");
     return app.get_route() == crate::ui_screen_view::Route::Search.to_int();
+}
+
+/// What:
+/// the text of a message is marked as one to be read when it appears.
+/// Why:
+/// the message goes by itself,
+/// and Orca said nothing of an ordinary text that came and went.
+#[test]
+fn a_screen_reader_is_told_of_a_message_when_it_comes() {
+    let app = window();
+    crate::ui_overlays::show_notice(&app, "Copied");
+    settle();
+    let texts: Vec<ElementHandle> =
+        ElementHandle::find_by_accessible_label(&app, "Copied").collect();
+    assert_eq!(texts.len(), 1, "one text says the message");
+    assert_eq!(
+        texts[0].accessible_live_region(),
+        Some(AccessibleLiveness::Polite)
+    );
 }
 
 /// What:

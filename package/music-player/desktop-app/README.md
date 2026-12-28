@@ -3036,6 +3036,10 @@ the query field keeps the keyboard for typing,
 and the focused element is the ringed result row while there is one and the query field otherwise.
 Every row keeps its own role,
 name and default action for a screen reader's own keys.
+A message at the bottom of the page,
+such as `Moved to trash` with Undo,
+is said when it comes,
+wherever the keyboard is.
 
 ### Key hint badges
 

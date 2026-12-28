@@ -19,6 +19,7 @@ use slint::ComponentHandle;
 
 use crate::AppWindow;
 use crate::ui_test_support::{
+    advance,
     focus_label,
     fresh_window_at,
     load_library,
@@ -147,6 +148,59 @@ fn assert_seek_time(
     assert_eq!(item.maximum, Some(200.0), "the slider's maximum");
 }
 
+/// Longer than the pause the bar makes before it gives a new time (`withheld-time` in `ui/deck.slint`).
+const PAST_THE_PAUSE_MS: u64 = 200;
+
+/// What:
+/// `assert_time_comes_after_a_pause` checks that the description is empty right after the time jumped,
+/// and that the new time follows it.
+/// Why:
+/// Orca keeps silent about a description that is nearly the same as the one before,
+/// and it says one that follows an empty one.
+fn assert_time_comes_after_a_pause(
+    app: &AppWindow,
+    expected_time: &str,
+) {
+    let item = focused_item(app);
+    assert_eq!(
+        item.value.as_deref(),
+        Some(expected_time),
+        "the value is new at once"
+    );
+    assert_eq!(
+        item.description.as_deref().unwrap_or_default(),
+        "",
+        "the description is empty first"
+    );
+    advance(PAST_THE_PAUSE_MS);
+    assert_seek_time(app, expected_time);
+}
+
+/// What:
+/// `a_held_seek_key_gives_one_time_at_its_end` repeats Right the way a held key does.
+/// Why:
+/// a person who holds the key wants to hear where it stopped,
+/// and not every place on the way.
+#[test]
+fn a_held_seek_key_gives_one_time_at_its_end() {
+    let (app, _host) = fresh_window_at(850.0, 900.0);
+    load_library(&app);
+    tab_to_seek(&app);
+    for step in 1..=6_u32 {
+        tap(&app, "Right");
+        apply_position(&app, f64::from(step).mul_add(5.0, 100.0));
+        // A keyboard repeats a held key about thirty times a second.
+        advance(33);
+        assert_eq!(
+            focused_item(&app).description.unwrap_or_default(),
+            "",
+            "nothing is said on the way, step {step}"
+        );
+    }
+    advance(PAST_THE_PAUSE_MS);
+    assert_seek_time(&app, "2:10 of 3:20");
+}
+
 /// What:
 /// `slint_hands_accesskit_a_named_slider_with_the_time_in_the_song` checks what Slint hands
 /// AccessKit for the focused seek bar.
@@ -200,12 +254,12 @@ fn a_jump_from_elsewhere_gives_the_new_time_while_the_keyboard_rests_on_the_bar(
     assert_seek_time(&app, "1:40 of 3:20");
     // The next song begins, and plays on without a word for each second.
     apply_position(&app, 0.0);
-    assert_seek_time(&app, "0:00 of 3:20");
+    assert_time_comes_after_a_pause(&app, "0:00 of 3:20");
     apply_position(&app, 1.0);
     assert_seek_time(&app, "0:00 of 3:20");
     // A click on the bar or a media key moves the song.
     apply_position(&app, 60.0);
-    assert_seek_time(&app, "1:00 of 3:20");
+    assert_time_comes_after_a_pause(&app, "1:00 of 3:20");
 }
 
 /// What:
@@ -232,7 +286,7 @@ fn each_seek_key_gives_the_new_time_once_and_seeks_as_before() {
         tap(&app, key);
         assert_eq!(host.sent_texts(), [expected_seek], "{key}");
         assert_eq!(focus_label(&app), "seek", "{key} keeps the keyboard");
-        assert_seek_time(&app, expected_time);
+        assert_time_comes_after_a_pause(&app, expected_time);
         apply_position(&app, position);
         assert_seek_time(&app, expected_time);
     }

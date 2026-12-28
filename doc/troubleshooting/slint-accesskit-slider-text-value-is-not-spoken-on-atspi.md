@@ -219,6 +219,15 @@ Tradeoffs:
 - Carrying numeric seconds as the accessible value:
   Orca presents it as a bare number and percentage,
   not clock text.
+- Changing the description from one time to the next:
+  Orca keeps silent when the new description is at least 85 percent the same as the old one
+  (`_strings_are_redundant` in `ax_utilities_event.py`,
+  Python's `SequenceMatcher`),
+  and "0:05 of 0:40" is 92 percent the same as "0:00 of 0:40".
+  A description that follows an empty one is always said.
+  So after a jump the bar's description is empty for 150 ms,
+  and then the new time comes;
+  a held key gives one time at its end.
 - Updating the description or value every position tick while focused:
   Orca announces each focused description or value change.
 - Trying to add a `valuetext` property in Slint markup:
@@ -234,6 +243,25 @@ and Orca reads the text alternative only from `valuetext` or `Value.GetText`,
 neither of which AccessKit's AT-SPI adapter implements.
 The repository's fix stays at its own boundary (the seek stop's description and snapshot).
 
-Unapproved and non-final:
-this round wrote this record from installed source and the window tests;
-the coordinating session's real-Orca run is open.
+## Heard with Orca
+
+On 2026-12-28 with Orca 51.2 in a container,
+with a virtual sound device and a song that played.
+This is **written by Claude**.
+
+- On landing:
+  "Track position slider",
+  then "0:03 of 0:40".
+- Nine seconds of rest while the song went from 0:03 to 0:14:
+  nothing.
+- Right,
+  Right,
+  Left,
+  Home:
+  "0:19 of 0:40",
+  "0:25 of 0:40",
+  "0:22 of 0:40",
+  "0:00 of 0:40".
+- Another song by `Ctrl+Right`:
+  its title,
+  then "0:00 of 0:40".

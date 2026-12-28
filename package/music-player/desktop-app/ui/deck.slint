@@ -456,7 +456,22 @@ export component TransportDeck inherits Rectangle {
     // Moves the seek bar to `seconds` and gives the screen reader that new time once.
     function seek-to(seconds: float) {
         root.spoken-position = seconds;
+        root.time-withheld = true;
+        withheld-time.restart();
         root.seek(seconds);
+    }
+    // True for a moment after the time on the bar jumped while the keyboard is on it. Orca keeps silent about a
+    // description that is nearly the same as the one before, as "0:05 of 0:40" after "0:00 of 0:40" is, and it says a
+    // description that follows an empty one. So the description is empty first and the new time comes after it.
+    property <bool> time-withheld: false;
+    // 150 ms is longer than the pause between two repeats of a held key, so a held key gives one time at its end, and
+    // short enough that the time seems to answer the key.
+    withheld-time := Timer {
+        interval: 150ms;
+        running: root.time-withheld;
+        triggered => {
+            root.time-withheld = false;
+        }
     }
 
     // The confirmed desktop study leaves six logical pixels between the visible
@@ -663,6 +678,10 @@ export component TransportDeck inherits Rectangle {
             || (abs(root.position-seconds - root.earlier-position) >= root.jump-seconds
                 && abs(root.position-seconds - root.spoken-position) >= root.jump-seconds)) {
             root.spoken-position = root.position-seconds;
+            if (seek-stop.has-focus) {
+                root.time-withheld = true;
+                withheld-time.restart();
+            }
         }
         root.earlier-position = root.position-seconds;
     }
@@ -815,7 +834,7 @@ export component TransportDeck inherits Rectangle {
         accessible-value: root.spoken-time;
         // On Linux the value of a slider reaches a screen reader only as a number, so the time goes into the description
         // there. Windows and macOS hand the value on as it is, and a second time would only repeat it.
-        accessible-description: Platform.os == OperatingSystemType.linux ? root.spoken-time : "";
+        accessible-description: Platform.os == OperatingSystemType.linux && !root.time-withheld ? root.spoken-time : "";
         accessible-value-minimum: 0;
         accessible-value-maximum: root.duration-seconds;
         zone: 3;
