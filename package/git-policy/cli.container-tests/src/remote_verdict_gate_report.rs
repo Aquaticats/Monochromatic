@@ -2,6 +2,8 @@
 //! printing every report line,
 //! ending the call's machine and deciding the call's final verdict.
 
+/// Import the reader that prints the podman shadow proof and refuses a record without it.
+use crate::gate_podman_shadow_record::podman_shadow_verdict_lines_of;
 /// Import the guest backend record that spells the machine's words for deleting a machine.
 use crate::guest_options_backend::GuestBackend;
 /// Import the guest facts record naming the guest and log folder the report reads for.
@@ -68,8 +70,9 @@ use crate::remote_verdict_script_constants::{
 use crate::remote_verdict_verdict::{
     ChecksAnswerLines,
     checks_answer_lines_of,
-    gate_verdict_with_btrfs_not_run_of,
+    gate_verdict_with_podman_shadow_of,
 };
+/// Import the reader that prints the podman shadow proof and refuses a record without it.
 /// Import the summary readers that pick the stage,
 /// control and failed-tail lines out of a log.
 use crate::rented_options_summary::{
@@ -304,6 +307,14 @@ pub fn finish_rented_gate_call<Machine: RemoteGateMachineOperations + ?Sized>(
             console.stdout_line(line.as_str());
         }
     }
+    let mut podman_shadow_accepted: bool = true;
+    if let Some(files) = &gate {
+        let (lines, accepted) = podman_shadow_verdict_lines_of(files.log.as_str());
+        podman_shadow_accepted = accepted;
+        for line in lines {
+            console.stdout_line(line.as_str());
+        }
+    }
     // `unwrap_or_else` reads the checks of this machine only when none ran beside it.
     let checks: ChecksAnswerLines = answered_beside.unwrap_or_else(|| {
         return checks_answer_lines_of(checks_text.as_str(), checks_deadline_seconds);
@@ -319,11 +330,12 @@ pub fn finish_rented_gate_call<Machine: RemoteGateMachineOperations + ?Sized>(
         }
     }
     let final_status: i32 = match &gate {
-        Some(files) => gate_verdict_with_btrfs_not_run_of(
+        Some(files) => gate_verdict_with_podman_shadow_of(
             status,
             pid_namespace_controls_ran(files.log.as_str()),
             checks.every_check_passed,
             btrfs_not_run_controls_of(files.log.as_str()).unacknowledged_controls,
+            podman_shadow_accepted,
         ),
         None => {
             if status == 0 && checks.every_check_passed {

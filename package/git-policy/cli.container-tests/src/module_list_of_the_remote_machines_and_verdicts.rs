@@ -179,6 +179,15 @@ pub mod remote_prepare_gate_step;
 #[path = "gate_git_release_line.rs"]
 pub mod gate_git_release_line;
 
+/// The gate record's proof that our podman shadow stood in front,
+/// and the verdict over it.
+#[path = "gate_podman_shadow_record.rs"]
+pub mod gate_podman_shadow_record;
+
+/// The shell lines that fetch the newest podman-shadow release and record its proof.
+#[path = "remote_prepare_podman_shadow_lines.rs"]
+pub mod remote_prepare_podman_shadow_lines;
+
 /// Container limits and podman argument arrays for the rented gate's containers.
 #[path = "remote_prepare_gate_images_bounds.rs"]
 pub mod remote_prepare_gate_images_bounds;
