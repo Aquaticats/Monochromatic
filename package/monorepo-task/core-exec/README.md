@@ -4331,8 +4331,7 @@ Their other tests therefore run twice,
 once on each system.
 
 A crate's Rust tests under any other target name are not run by this check:
-`package/mutation-test/cli-cargo-mutants` declares them as `rust.test`,
-and `package/git-policy/cli` its own crate's under `native.test.*`.
+`package/git-policy/cli` declares its own crate's under `native.test.*`.
 
 #### Which crates a push selects
 
@@ -6188,6 +6187,7 @@ for a test exemption that no longer holds,
 for a repository-reading test whose quick check failed
 ("The declared inputs are not complete" below),
 for a Rust crate without a format check,
+for a crate whose Rust tests no push check runs ("Rust tests a push check runs" below),
 for a test,
 lint or inspection task no job runs that no list names
 (["Test, lint and inspection tasks no job runs"](#test-lint-and-inspection-tasks-no-job-runs)),
@@ -6367,6 +6367,17 @@ A crate somebody else is changing is left out with an entry of the excuse list,
 `rust-format-check`,
 whose words say who has it.
 
+#### Rust tests a push check runs
+
+Every crate under `package/` with a Rust test file needs a task that a push check runs for its tests.
+A task tests the crate when its own work runs Cargo tests for it,
+from a parent folder or through a script included,
+or when a Windows crate-test check selects the crate.
+A task that only runs another crate's tests after itself tests none of its own.
+A crate another session is bringing into a push check is left out with an entry of the excuse list,
+`rust-tests-not-run`,
+whose words say who has it.
+
 #### The list of excuses
 
 `unit_test_exempt_packages.json` at the repository root is the one list,
@@ -6385,7 +6396,8 @@ read by this check and by the unit test runner (`own-tests`).
 
 The other kinds are `uses-the-built-file`,
 `runs-in-a-browser`,
-`large-or-hostile-input` and `rust-format-check`.
+`large-or-hostile-input`,
+`rust-format-check` and `rust-tests-not-run`.
 An entry that excuses nothing any more is refused,
 so it goes when its gap closes.
 
@@ -6707,8 +6719,10 @@ and the id in the step's name is what tells their records apart:
   `pnpr-config-drift`.
 - `ci-push-checks-plugin-bundles-v2`:
   `plugin-bundles`.
-- `ci-push-checks-package-test-kinds-v1`:
+- `ci-push-checks-package-test-kinds-v2`:
   `package-test-kinds`.
+  `v2` is the bump the Rust tests a push check runs rule took:
+  a `v1` record was written before a crate whose Rust tests no push check ran turned the check red.
 - `ci-push-checks-manifests-v1`:
   `catalog-specifiers`.
 - `ci-push-checks-task-v1`:

@@ -548,7 +548,7 @@ const QUICK_CHECKS: readonly PushCheck[] = [
     tier: 'quick',
     platform: 'linux',
     job: 'quick',
-    marker: `${MARKER_MASTHEAD}-package-test-kinds-v1`,
+    marker: `${MARKER_MASTHEAD}-package-test-kinds-v2`,
     reads: ['package/',],
     wholeTree: false,
     alwaysRun: true,

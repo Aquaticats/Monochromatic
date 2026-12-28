@@ -13,16 +13,6 @@
 use super::*;
 /// Import the hang limit a wait for another thread gives up after.
 use monochromatic_waiting_in_tests::A_HANG;
-/// Import the handle that watches a shared value without keeping it.
-/// What:
-///     `Weak` points at what an `Arc` holds and does not count as a holder.
-/// Why:
-///     A test sees by it when a worker has let its hooks go,
-/// which is when the worker has ended.
-///
-/// In TS you'd write (pseudocode):
-/// // Built in: `WeakRef`.
-use std::sync::Weak;
 /// Import the flag a test sets when the drive is to change its pace.
 /// What:
 ///     `AtomicBool` is a true or false that several threads read and write.
@@ -233,22 +223,6 @@ fn start_again_watched(
     }
     again.music_folder_test_hooks = None;
     return (again, worker);
-}
-
-/// Wait until the worker that holds the watched hooks has ended,
-/// so everything it was asked to write is on the drive.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function workerEnded(worker: WeakRef<DesktopTestHooks>): Promise<void>
-/// ```
-fn worker_ended(worker: &Weak<DesktopTestHooks>) {
-    // Its last write is forced to a real disk, so only a hang ends the wait.
-    let deadline = Instant::now() + A_HANG;
-    while worker.strong_count() > 0 {
-        assert!(Instant::now() < deadline, "the folder's worker did not end");
-        std::thread::sleep(Duration::from_millis(1));
-    }
 }
 
 /// A rig whose folder has its cache,
