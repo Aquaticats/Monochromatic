@@ -300,12 +300,6 @@ struct MergeState {
     merge_head: MergeFileState,
     /// The Git directory's `MERGE_AUTOSTASH` state.
     merge_autostash: MergeFileState,
-    /// The Git directory's HEAD bytes,
-    /// restored to show the old comparison.
-    head: Option<Vec<u8>>,
-    /// The real index bytes,
-    /// restored to show the old comparison.
-    index: Option<Vec<u8>>,
 }
 
 impl MergeState {
