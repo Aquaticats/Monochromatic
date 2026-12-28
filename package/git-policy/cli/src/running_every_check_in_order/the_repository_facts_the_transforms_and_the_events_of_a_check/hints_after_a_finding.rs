@@ -209,6 +209,13 @@ pub fn finding_hint(
                  peerDependencies take * or catalog:.",
             );
         }
+        ("mono/catalog-specifiers", "missing-catalog-entry", _) => {
+            return Some(
+                "Hint: add the package named in the message to the catalog block the message names in \
+                 pnpm-workspace.yaml, or write workspace:* for a package of this workspace; an entry in overrides is \
+                 not a catalog entry.",
+            );
+        }
         ("mono/catalog-specifiers", "non-string-specifier", _) => {
             return Some(
                 "Hint: if you are writing a dependency version, make it a string such as catalog: or workspace:*; \

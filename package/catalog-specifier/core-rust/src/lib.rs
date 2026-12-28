@@ -29,6 +29,8 @@ mod check;
 mod finding;
 /// Declares the module holding the accepted-specifier grammar.
 mod grammar;
+/// Declares the module holding the workspace catalog reader.
+mod workspace;
 
 /// What:
 /// `pub use check::{...};` re-exports the three check functions at the crate root,
@@ -55,6 +57,11 @@ pub use finding::{
 pub use grammar::{
     SectionKind,
     is_allowed_specifier,
+};
+/// Re-exports the workspace catalog reader and the default catalog's name.
+pub use workspace::{
+    DEFAULT_CATALOG_NAME,
+    WorkspaceCatalog,
 };
 
 /// What:
