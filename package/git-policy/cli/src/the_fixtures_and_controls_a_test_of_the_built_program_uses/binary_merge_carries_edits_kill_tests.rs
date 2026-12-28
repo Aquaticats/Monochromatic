@@ -80,6 +80,10 @@ const SAVED_DURING_THE_MERGE: &str = "a line saved while the merge ran";
 /// which is far longer than a start takes and short of the command's own bound.
 const MARKER_PATIENCE: Duration = Duration::from_secs(100);
 
+/// How long a paused merge may take to end,
+/// keeping the marker patience's margin for the whole command.
+const COMMAND_PATIENCE: Duration = MARKER_PATIENCE;
+
 /// How often a control looks for a marker.
 const MARKER_POLL: Duration = Duration::from_millis(20);
 
@@ -249,12 +253,41 @@ pub(super) fn paused_at(
     repo: &Path,
     phase: &str,
 ) -> Paused {
+    return paused_at_arguments(fixture, repo, phase, &["merge", "--no-edit", "feature"]);
+}
+
+/// Start a merge with the given arguments that stops at one phase,
+/// with the marker written and the merge waiting.
+pub(super) fn paused_at_arguments(
+    fixture: &Fixture,
+    repo: &Path,
+    phase: &str,
+    arguments: &[&str],
+) -> Paused {
+    return paused_at_signals(fixture, repo, &[phase], arguments);
+}
+
+/// Start a merge that stops at each of `phases` in order,
+/// with the markers written to one directory.
+pub(super) fn paused_at_signals(
+    fixture: &Fixture,
+    repo: &Path,
+    phases: &[&str],
+    arguments: &[&str],
+) -> Paused {
+    let first: &str = phases.first().expect("at least one phase");
     let markers: PathBuf = fixture
         .root
-        .join(format!("markers-{phase}-{}", std::process::id()));
+        .join(format!("markers-{first}-{}", std::process::id()));
     std::fs::create_dir(&markers).expect("marker directory");
-    let signal: String = format!("{phase}:pause:{}", markers.display());
-    let mut command: Command = wrapped_commit(fixture, repo, &["merge", "--no-edit", "feature"]);
+    let signal: String = phases
+        .iter()
+        .map(|phase| {
+            return format!("{phase}:pause:{}", markers.display());
+        })
+        .collect::<Vec<String>>()
+        .join("\n");
+    let mut command: Command = wrapped_commit(fixture, repo, arguments);
     command
         .env(PHASE_SIGNAL_VARIABLE, signal)
         .stdout(Stdio::piped())
@@ -264,14 +297,14 @@ pub(super) fn paused_at(
         child,
         markers,
     };
-    paused.wait_for(phase);
+    paused.wait_for(first);
     return paused;
 }
 
 impl Paused {
     /// Wait until the merge reached its marker,
     /// which is what says the test may act before the merge goes on.
-    fn wait_for(
+    pub(super) fn wait_for(
         &self,
         phase: &str,
     ) {
@@ -287,13 +320,17 @@ impl Paused {
         }
     }
 
-    /// Let the merge go on and read everything it said.
-    pub(super) fn released(
-        self,
+    /// Release one phase the merge is waiting at.
+    pub(super) fn release_phase(
+        &self,
         phase: &str,
-    ) -> Output {
+    ) {
         std::fs::write(self.markers.join(format!("{phase}.release")), b"")
             .expect("the release file");
+    }
+
+    /// Wait for the merge to end and read everything it said.
+    pub(super) fn finish(self) -> Output {
         // What: `supervised_wait` waits for the merge under the bound the whole harness keeps (`SHARED.backstop`,
         //       600 s) and reads both of its pipes on threads of its own.
         // Why:  `wait_with_output` waits for the child with no end, and a merge whose release never arrived would hold the
@@ -306,6 +343,62 @@ impl Paused {
         // return supervisedWait(self.child, EMPTY_INPUT, () => {});   // throws when the bound ended the merge
         // ```
         return supervised_wait(self.child, &[], || {});
+    }
+
+    /// Let the merge go on and read everything it said.
+    pub(super) fn released(
+        self,
+        phase: &str,
+    ) -> Output {
+        self.release_phase(phase);
+        return self.finish();
+    }
+
+    /// Let the merge go on,
+    /// run `act` once when a standard-error line contains `needle`,
+    /// and read everything it said.
+    pub(super) fn released_acting_on_line(
+        self,
+        phase: &str,
+        needle: &str,
+        act: &mut dyn FnMut(),
+    ) -> Output {
+        std::fs::write(self.markers.join(format!("{phase}.release")), b"")
+            .expect("the release file");
+        let mut child: Child = self.child;
+        let mut standard_output = child.stdout.take().expect("piped stdout");
+        let output_reader = std::thread::spawn(move || {
+            let mut bytes: Vec<u8> = Vec::new();
+            let _read = std::io::Read::read_to_end(&mut standard_output, &mut bytes);
+            return bytes;
+        });
+        let mut errors = std::io::BufReader::new(child.stderr.take().expect("piped stderr"));
+        let mut stderr: Vec<u8> = Vec::new();
+        let mut acted: bool = false;
+        loop {
+            let line_start: usize = stderr.len();
+            if std::io::BufRead::read_until(&mut errors, b'\n', &mut stderr)
+                .expect("read standard error")
+                == 0
+            {
+                break;
+            }
+            if !acted && String::from_utf8_lossy(&stderr[line_start..]).contains(needle) {
+                acted = true;
+                act();
+            }
+        }
+        let status = monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
+            child,
+            COMMAND_PATIENCE,
+        )
+        .expect("the merge finishes within the command bound");
+        let stdout: Vec<u8> = output_reader.join().expect("standard output reader");
+        return Output {
+            status,
+            stdout,
+            stderr,
+        };
     }
 }
 

@@ -476,7 +476,12 @@ pub(crate) fn ask_to_give_way(
     home: &Path,
     slot: &str,
 ) -> std::io::Result<()> {
-    let text: String = format!("pid={}\n", std::process::id());
+    let birth = monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity().unwrap_or_default();
+    let text: String = if birth.is_empty() {
+        format!("pid={}\n", std::process::id())
+    } else {
+        format!("pid={}\nbirth={birth}\n", std::process::id())
+    };
     return replace_private_file(home.join(give_way_name(slot)).as_path(), text.as_bytes());
 }
 
@@ -528,17 +533,7 @@ pub(crate) fn the_live_owner_is_a_try_to_settle(
 
 /// Whether the word at `marker` is one of a command that still runs.
 pub(crate) fn a_command_asks(marker: &Path) -> bool {
-    let Ok(bytes) = read_regular_file(marker, ATTEMPT_LIMIT) else {
-        return false;
-    };
-    let text: std::borrow::Cow<'_, str> = String::from_utf8_lossy(bytes.as_slice());
-    let Some(number) = text.trim().strip_prefix("pid=") else {
-        return false;
-    };
-    let Ok(pid) = number.parse::<u32>() else {
-        return false;
-    };
-    return a_process_runs(pid);
+    return crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::a_word_asks_a_live_process(marker);
 }
 
 // What: `thread_local!` declares a variable of which every thread has its own.

@@ -1,9 +1,14 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-27 22:23 (UTC-05:00).
+State of 2026-12-28 03:25 (UTC-05:00).
 Written by the coordinating session,
-which keeps it current;
-an item that lands is deleted here.
+which the owner closed then:
+whoever works on the player next keeps this current,
+and an item that lands is deleted here.
+Nothing was half done at that time:
+no unit,
+agent,
+workflow run or rented machine of that session was left running.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
@@ -87,6 +92,19 @@ beside its other checks,
 so nothing waits longer for it:
 `gh workflow run push-checks.yml --ref <branch> --field packages=changed`
 (["Checking a branch before it lands"](../../package/monorepo-task/core-exec/README.md#checking-a-branch-before-it-lands)).
+On Linux that run is the whole check of the desktop player:
+on 2026-12-28 it ran all 2,624 tests of the app,
+Clippy for Linux and Windows,
+rustfmt and the closure rule within eight minutes
+([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52246772308)).
+So none of it runs a second time on a rented machine or on this computer
+(the owner,
+2026-12-28:
+"My impression:
+We don't need to run the linux check on here or a rented machine?",
+"Please don't waste more.").
+A rented machine is for what GitHub does not run,
+such as showing that a new test fails without its mend.
 Two changes of the player broke a lint rule on `main` on 2026-12-27,
 one in a workflow and one in Rust,
 because only their own tests had run before
@@ -115,6 +133,11 @@ A new name starts without one
 against 3 to 4 with a prepared disk),
 and because all sessions share one disk quota,
 it pushes out the oldest prepared disk of another.
+On 2026-12-28 every prepared disk was deleted at the owner's word,
+because keeping one costs more than the machine time it saves
+([issue 7336](https://github.com/Aquaticats/Monochromatic/issues/7336)):
+until that issue is settled,
+remove the disk after the last run of a piece of work with `mvm --backend gcloud remove-template <name>`.
 
 ## The open issues at GitHub
 
@@ -154,7 +177,10 @@ and 4 lost their mend in a later change.
   and a jump in a WebM or Matroska file lands at the place asked for,
   also when the file's index points into the middle of a section,
   as it does for films.
-  Both are mends of our fork,
+  The icon shows on macOS 27 again,
+  where the Dock and notifications had an empty square
+  ([why](../troubleshooting/png2icns-writes-pictures-macos-27-does-not-show.md)).
+  The first two are mends of our fork,
   found by [comparing the owner's library with FFmpeg](../audit/music-player-songs-of-a-real-library-decoded-like-ffmpeg-2026-12-28.md).
   The whole Linux check,
   the tests of the Android engine and the repository's own checks passed with them;
@@ -189,7 +215,8 @@ and 4 lost their mend in a later change.
   also in upstream's newest code.
   A test for the new File details dialog found it on 2026-12-26.
   The app keeps itself from such a call.
-  A patch and a text for upstream are prepared;
+  [The page](../troubleshooting/uniffi-jni-closed-object-refuses-calls.md) has the cause,
+  a patch with its tests and a text for upstream;
   nothing is sent before the owner has read the text.
 - With the CI session:
   the checks of the Android app at GitHub
@@ -212,20 +239,41 @@ and 4 lost their mend in a later change.
 The owner allows trials at any time.
 Every release goes on it and on the owner's computer,
 alphas too ([D187](../../package/music-player/design/decisions.md)).
-Nothing plays on the phone before its volume reads 0
+Before anything plays there,
+the player's own slider in Settings goes to 0 and must read "0%,
+silent";
+the phone's own volume is left alone
 (the same decision,
 and step 9 of "Cut a release" in the [release runbook](../runbook/release-the-music-player.md)).
-[Why Android ignored the command that sets the volume](../troubleshooting/android-ignores-a-volume-command-from-adb-without-an-error.md) is known,
-and the check of the volume never said silent while a volume was up in eight states of an emulator.
-On the phone itself `cmd audio set-volume 3 0` was not tried yet while a volume was up:
-when 0.2.1-alpha.5 and 0.2.1-alpha.6 were installed the volume stood at 0 already.
-0.2.1-alpha.6 is on the phone and on the computer;
-the player that runs there since 2026-12-27 09:05 is still alpha.4,
-until the owner quits it and starts it again.
+[The program for it](../runbook/set-the-players-own-volume-on-a-phone.ts) was tried on the phone on 2026-12-28:
+from 100% to "0%,
+silent" and back.
+The phone's own volume still stands at 0,
+where the owner put it on 2026-12-27:
+the owner turns it up.
+0.2.1-alpha.6 is on the phone and on the computer.
 
 - One write of levels opens its file once and comes at most every half minute.
-  What that saves there is measured with `measure-9.sh` in the session's folder the next time songs are measured:
+  What that saves there is measured the next time songs are measured,
+  with [the program beside the first measurement](../audit/music-player-what-writing-levels-costs-on-the-owners-phone-2026-12-25.md):
   the version that takes Symphonia from the fork measures every song once more.
+
+## To look at once
+
+- The icon for macOS 27 landed on 2026-12-28 without its own run on Windows and the Mac.
+  The nightly check `music-player-desktop-tests` of `push-checks` runs those tests:
+  look whether it is green.
+- The trials of notifications and media keys on a rented Mac are on the branch
+  `ci/desktop-notification-tried-on-a-mac-with-a-free-signature`,
+  which is not for `main`.
+  Its worktree `.claude/worktrees/mac-notifications-tried-with-a-free-signature` is clean and pushed,
+  but `git worktree remove` refuses it,
+  because it cannot compare the `.icns` file,
+  which holds a carriage return.
+- Three issues of 2026-12-28 about waste wait for a session of their own:
+  [7336](https://github.com/Aquaticats/Monochromatic/issues/7336),
+  [7337](https://github.com/Aquaticats/Monochromatic/issues/7337)
+  and [7338](https://github.com/Aquaticats/Monochromatic/issues/7338).
 
 ## Not before
 
@@ -233,15 +281,10 @@ until the owner quits it and starts it again.
   the Apple developer account,
   which only takes away the warning a Mac shows when the app is opened for the first time.
   The owner said to be asked again on that day.
-  Notifications and media keys on the Mac do not wait for it
-  (corrected on 2026-12-28,
-  **Written by Claude**):
-  the release carries an ad-hoc signature,
-  and other projects post notifications with one.
-  Open is whether macOS 27 asks for the permission of such an app,
-  whether the permission outlives an update,
-  and that nobody has pressed a media key or seen a notification of the player on a Mac;
-  a rented Mac with macOS 27 can show it.
+  Notifications and media keys on the Mac do not wait for it:
+  both work in the released player,
+  which is signed ad hoc
+  ([the record](../audit/music-player-notifications-and-media-keys-on-a-mac-signed-ad-hoc-2026-12-28.md)).
 
 ## Seen and left
 

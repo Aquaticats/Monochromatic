@@ -313,6 +313,9 @@ async fn run_awaiting(
             wakes.push(queued);
         }
         while !wakes.is_empty() {
+            if monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping() {
+                return;
+            }
             let mut left: Vec<Wake> = Vec::new();
             let mut soonest: Option<Duration> = None;
             let mut looked_at: Vec<PathBuf> = Vec::new();

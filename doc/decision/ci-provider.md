@@ -32,6 +32,10 @@ And at about 01:50:
 
 So a job belongs on a Namespace machine when the whole run is over at least twelve minutes sooner with it,
 and a release counts as a run somebody may wait for.
+Not every job of a release goes there:
+"I only said most of them probably should be",
+the owner added,
+so each one is judged by that measure.
 The code does not measure the entire run yet:
 `takesNamespaceMachine` in `package/monorepo-task/core-exec/src/ci-push-checks-where-the-rust-jobs-run.ts`
 compares the summed time of one check with the twelve minutes.

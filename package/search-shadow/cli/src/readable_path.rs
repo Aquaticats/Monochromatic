@@ -65,7 +65,7 @@ pub fn readable_path(path: &Path) -> String {
     // What:     `format!("{path:?}")` builds the text with the path's debug form: quotes around it, `\xHH` for a byte
     // that is not valid UTF-8, and `\\` where the name really holds a backslash.
     // Why:      The quotes and the doubled backslash make the text unambiguous, so a reader can tell the byte `0xFF`
-    // from a name that literally spells `\xFF`.
+    // from a name that literally spells `\xff`.
     //
     // In TS you'd write (pseudocode):
     // ```ts

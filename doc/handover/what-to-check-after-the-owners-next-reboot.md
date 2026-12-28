@@ -28,10 +28,14 @@ then start the held issues (task 1126).
 
 ## The journal stores from the boot's start, and keeps the kernel's first lines
 
-At the boots of 2026-12-15 and 2026-12-19,
-the second after a clean reboot,
+At the boots of 2026-12-15,
+2026-12-19 and 2026-12-28,
+the last two after a clean reboot,
 journald stored no system entry until it was rotated,
-so the larger journal cap's test could not be read either time.
+so the larger journal cap's test could not be read at any of them.
+The third boot's evidence lacks the kernel ring lines of journald (`sudo dmesg`)
+and the inode of its open descriptor (`sudo stat --dereference /proc/<pid>/fd/<number>`):
+take these two first at the next boot.
 Within a few minutes of the next boot,
 read `sudo journalctl --system --boot --lines=+1 --no-pager`.
 When it prints `-- No entries --`,

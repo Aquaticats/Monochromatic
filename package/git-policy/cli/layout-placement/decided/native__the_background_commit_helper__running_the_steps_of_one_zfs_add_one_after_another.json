@@ -514,5 +514,11 @@
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
     "file": "add_proof_settle_attempt_records",
     "why": "It clears the records of one proof attempt after its clone is gone, the tail that a running retry and a later add that resumes it share, and stands with the steps of that add."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/confirming_the_mount_of_a_command_above_an_unmounted_clone.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "confirming_the_mount_of_a_command_above_an_unmounted_clone",
+    "why": "It reads whether a filled clone is mounted through two independent readings, never turning a failed reading into not mounted and confirming an absent reading before a command is refused or a mount is asked for."
   }
 }

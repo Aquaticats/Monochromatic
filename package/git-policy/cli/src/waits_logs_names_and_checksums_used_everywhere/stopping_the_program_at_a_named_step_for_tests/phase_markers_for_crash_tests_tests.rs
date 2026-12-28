@@ -31,6 +31,8 @@ fn phases_are_named_in_transaction_order() {
             "merge-clear-file",
             "merge-cleared",
             "merge-applied",
+            "merge-before-native-git",
+            "merge-before-retry-state-read",
             "merge-saved-record-written",
             "merge-saved-made-again-made",
             "merge-recovery-planned",

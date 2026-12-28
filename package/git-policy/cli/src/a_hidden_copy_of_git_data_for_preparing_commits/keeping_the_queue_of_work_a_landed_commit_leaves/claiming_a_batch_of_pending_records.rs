@@ -20,7 +20,6 @@ use super::work_item_claim_taking::{
     ClaimsOfALook,
     stamp_modification_time,
     take_entry,
-    unfinished_add_waits_for_slot_claim,
     waiting_push_record,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
@@ -35,7 +34,126 @@ use std::path::{
     Path,
     PathBuf,
 };
-use std::time::SystemTime;
+use std::time::{
+    Duration,
+    SystemTime,
+};
+
+/// What:
+///  How long until the pending unfinished-add record `id` is worth looking at again,
+///  or nothing when it may be claimed now.
+/// Why:
+///  A paused record waits until its modification time;
+///  a record waiting on a live claim,
+///  ask or pass claim is looked at after `pause_before_the_next_look`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function unfinishedAddWait(workDir: string, id: string, queued: number): number | undefined;
+/// ```
+pub(crate) fn unfinished_add_wait(
+    work_dir: &Path,
+    id: &str,
+    queued: SystemTime,
+) -> Option<Duration> {
+    if !id.starts_with(format!("{}-", WorkKind::Maintenance.name()).as_str()) {
+        return None;
+    }
+    let text = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(state_directory(work_dir, PENDING).join(id).as_path()).ok()?;
+    let item = WorkItem::decode(text.as_str()).ok()?;
+    if item.kind != WorkKind::Maintenance
+        || item.branch_ref
+            != crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::UNFINISHED_ADD_REFERENCE
+        || item.parent.is_empty()
+    {
+        return None;
+    }
+    let now: SystemTime = SystemTime::now();
+    if queued > now {
+        return Some(queued.duration_since(now).unwrap_or_default());
+    }
+    let home = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(item.git_dir.as_path());
+    let prefix = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::claim_prefix(item.parent.as_str());
+    let slot_claim_lives: bool = matches!(
+        crate::converting_the_main_checkout::single_owner_claim::live_owner_of(
+            home.as_path(),
+            prefix.as_os_str(),
+        ),
+        Ok(Some(_))
+    );
+    let give_way: PathBuf = home.join(format!("{}.give-way", item.parent));
+    let ask_lives: bool = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::a_word_asks_a_live_process(give_way.as_path());
+    let pass_folder = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::given_up_folder(item.git_dir.as_path());
+    let pass_lives: bool = matches!(
+        crate::converting_the_main_checkout::single_owner_claim::live_owner_of(
+            pass_folder.as_path(),
+            std::ffi::OsStr::new(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::UNFINISHED_ADD_PASS_CLAIM),
+        ),
+        Ok(Some(_))
+    );
+    if !slot_claim_lives && !ask_lives && !pass_lives {
+        return None;
+    }
+    return Some(pause_before_the_next_look(
+        now.duration_since(queued).unwrap_or_default(),
+    ));
+}
+
+/// What:
+///  How long a record that has waited `waited` rests before the service looks at it again:
+///  as long as it has waited already,
+///  at least `LOOK_AGAIN_AFTER` and at most `WITHDRAW_CEILING`.
+///  `clamp` keeps a value between two bounds.
+/// Why:
+///  A record is found free at the latest after twice the time its reason lasted,
+///  and a reason that lasts long still costs few looks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pauseBeforeTheNextLook = (waited: number) => Math.min(Math.max(waited, LOOK_AGAIN_AFTER), WITHDRAW_CEILING);
+/// ```
+pub(crate) fn pause_before_the_next_look(waited: Duration) -> Duration {
+    return waited.clamp(
+        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER,
+        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING,
+    );
+}
+
+/// Whether the pending maintenance record `id` waits for a claim,
+/// an ask or a pass claim,
+/// or for its pause to end.
+pub(crate) fn unfinished_add_waits_for_slot_claim(
+    work_dir: &Path,
+    id: &str,
+    queued: SystemTime,
+) -> bool {
+    return unfinished_add_wait(work_dir, id, queued).is_some();
+}
+
+/// What:
+///  The earliest wait among the pending unfinished-add records of `work_dir`,
+///  or nothing when none waits;
+///  the drain names it in its next wait.
+/// Why:
+///  The drain names that moment in its wait so the service comes back without a busy wait,
+///  and stays alive because no later start is certain.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function unfinishedAddWaitInPending(workDir: string): number | undefined;
+/// ```
+pub(crate) fn unfinished_add_wait_in_pending(work_dir: &Path) -> Option<Duration> {
+    let mut earliest: Option<Duration> = None;
+    for (id, queued) in entries_oldest_first(work_dir, PENDING) {
+        if let Some(wait) = unfinished_add_wait(work_dir, id.as_str(), queued) {
+            earliest = Some(match earliest {
+                Some(known) => known.min(wait),
+                None => wait,
+            });
+        }
+    }
+    return earliest;
+}
 
 /// What:
 ///  Claim a small batch of pending items for one look of the drain:
@@ -126,7 +244,7 @@ pub(crate) fn claim_batch_of(
                 waiting_for_relink.push(String::from(id));
                 continue;
             }
-            if unfinished_add_waits_for_slot_claim(work_dir, id.as_str()) {
+            if unfinished_add_waits_for_slot_claim(work_dir, id.as_str(), *queued) {
                 waiting_for_slot.push(String::from(id));
                 continue;
             }

@@ -236,6 +236,41 @@ pub(crate) fn enqueue_again_when_not_held(
     return Ok(*answer);
 }
 
+/// What:
+///  Whether a pending record already asks a try to settle the unfinished add of `slot`,
+///  whatever id that record has.
+/// Why:
+///  A try skipped by a look queues its own follow-up record,
+///  and a later command asking again must not queue a second one for the same slot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function unfinishedAddRecordIsPending(workDir: string, slot: string): boolean;
+/// ```
+pub(crate) fn unfinished_add_record_is_pending(
+    work_dir: &Path,
+    slot: &str,
+) -> bool {
+    for (id, _modified) in entries_oldest_first(work_dir, PENDING) {
+        let path = state_directory(work_dir, PENDING).join(id.as_str());
+        let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()) else {
+            continue;
+        };
+        let Ok(item) = WorkItem::decode(text.as_str()) else {
+            continue;
+        };
+        if item.kind
+            == crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Maintenance
+            && item.branch_ref
+                == crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::UNFINISHED_ADD_REFERENCE
+            && item.parent == slot
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 fn write_the_round(
     work_dir: &Path,
     items: &[WorkItem],

@@ -73,10 +73,10 @@ pub(crate) fn note_claims_left_waiting(
             None => LOOK_AGAIN_AFTER_DEFERRING,
         });
     }
-    if !claims.waiting_for_slot.is_empty() {
+    if let Some(wait) = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::claiming_a_batch_of_pending_records::unfinished_add_wait_in_pending(work_dir) {
         *look_again = Some(match *look_again {
-            Some(sooner) => sooner.min(LOOK_AGAIN_AFTER_DEFERRING),
-            None => LOOK_AGAIN_AFTER_DEFERRING,
+            Some(sooner) => sooner.min(wait),
+            None => wait,
         });
     }
 }

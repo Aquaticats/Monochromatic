@@ -161,7 +161,7 @@ and the verdict.
   no shell-facing code.
 - `package/async-prompt/cli` (bins:
   async-prompt):
-  see F4.
+  every shell.
 - `package/async-time/core`:
   library,
   config or binless entry;
@@ -176,7 +176,7 @@ and the verdict.
   no shell-facing code.
 - `package/before-enter/cli` (bins:
   before-enter):
-  see F2.
+  every shell.
 - `package/browser-selector/desktop-app`:
   plain program;
   shell-neutral.
@@ -462,9 +462,6 @@ and the verdict.
   env-local-json):
   plain program;
   shell-neutral.
-- `package/environment/launcher` (bins:
-  launcher):
-  see F6 and F24.
 - `package/figma/kiwi`:
   library,
   config or binless entry;
@@ -475,9 +472,11 @@ and the verdict.
   no shell-facing code.
 - `package/file-enforcer/cli` (bins:
   file-enforcer):
-  see F7 and F24.
+  see F24.
 - `package/file-enforcer/core-rust`:
-  see F7.
+  library,
+  config or binless entry;
+  no shell-facing code.
 - `package/file-read-ahead/core-rust`:
   library,
   config or binless entry;
@@ -1186,7 +1185,7 @@ and the verdict.
   see F24.
 - `package/terminal-recording/recorder` (bins:
   terminal-recorder):
-  see F16 and F24.
+  see F24.
 - `package/terminal-recording/windows-desktop-video` (bins:
   windows-desktop-video):
   see F17 and F24.
@@ -1429,11 +1428,6 @@ its commit is the last one that names it here (`git log -S'### F1 ' -- <this pag
 
 Still open:
 
-- F16:
-  the recorder makes recordings in bash,
-  fish and zsh,
-  and PowerShell is being built.
-  Then F2 and F4 get a recording for each shell.
 - F17:
   the program that films Windows Terminal starts the Windows PowerShell 5.1 that Windows brings.
 - F18 and F23:
@@ -1443,9 +1437,6 @@ Still open:
 
 Not done:
 
-- F6 and F7.
-  `environment/launcher` and the files `.cache/path.*` go away,
-  and the hook of `chromapm` takes their place.
 - F14.
   Codex offers its hook only events of its Bash tool.
   When that changes,
@@ -1464,99 +1455,6 @@ Each finding names the file and line,
 what a person in the missing shell meets,
 what was tried in a real shell where possible,
 and the smallest mend.
-
-### F2 `before-enter`, beyond the known PowerShell hook work
-
-- Files:
-  `package/before-enter/cli/src/reading_shell_text/shell_names.rs:33` to `66`,
-  `src/reading_shell_text/commands_in_a_line.rs:140` to `142`,
-  `README.md:5` to `6`,
-  `30`,
-  `150`,
-  `153`.
-- Meets:
-  `before-enter init pwsh` and `before-enter explain --shell=pwsh` are refused;
-  there is no PowerShell grammar,
-  variable-assignment rule or quoting rule,
-  so even with a PowerShell hook the typed line cannot be checked;
-  recordings use the bash hook only.
-- Tried:
-  the built `before-enter init pwsh` and `before-enter explain --shell=pwsh`
-  both exited 2 with possible values `bash, zsh, fish`.
-- Mend:
-  add PowerShell to `Shell`,
-  its word and quote reader,
-  its tree-sitter command grammar,
-  and `check` and `explain` tests;
-  record the hook in each of the four shells after F16.
-
-### F4 `async-prompt`, beyond the known self-install work
-
-- Files:
-  `package/async-prompt/cli/README.md:50`,
-  `src/printing_the_hook_for_a_shell/hook_text_for_each_shell.rs:107` to `113`.
-- Meets:
-  all four hook texts exist,
-  but the README says the recordings use the bash hook in `~/.bashrc`;
-  no fish,
-  zsh or pwsh demonstration exists.
-- Tried:
-  `async-prompt init pwsh` exited 0 and printed the PowerShell hook.
-- Mend:
-  record the other three shells after the recorder supports them in F16;
-  the missing self-install is already the known work.
-
-### F6 `environment/launcher` prints assignments for bash and fish only
-
-- Files:
-  `package/environment/launcher/src/cli-arguments.ts:102` to `108`,
-  `src/shell-output.ts:12`,
-  `100` to `111`,
-  `README.md:87` to `88`,
-  `119` to `121`.
-- Meets:
-  `launcher shell --shell zsh` is refused although zsh reads the bash export form;
-  `launcher shell --shell pwsh` is refused and no `$env:` form exists;
-  the README shows an `export PATH=...` line and `eval`/`source` for bash and fish only.
-- Tried:
-  the committed bundle `bin.mjs shell --shell zsh`,
-  `--shell pwsh` and `--shell powershell` each exited 2 with `unsupported shell ...; use bash or fish`;
-  `--shell bash` and `--shell fish` printed assignments.
-- Mend:
-  accept `zsh` with POSIX assignments and `pwsh` with `$env:NAME =` lines,
-  update usage text,
-  and add zsh and pwsh lines and tests to the README.
-
-### F7 `file-enforcer` `shell-path` writes only bash and fish files
-
-- Files:
-  `package/file-enforcer/core-rust/src/kind_shell_path.rs:81` to `86`,
-  `179` to `204`,
-  `src/config_types.rs:184` to `197`,
-  `src/kind_shell_path_shell_files.rs:2` to `3`,
-  `110` to `111`,
-  `200`,
-  `package/file-enforcer/cli/README.md:296` to `303`,
-  `file-enforcer.config.jsonc:472` to `477`.
-- Meets:
-  the rule writes `.cache/path.bash` and `.cache/path.fish` only;
-  zsh reads `path.bash` with an unset `BASH_SOURCE` and places the wrong root,
-  fish rejects the bash `case` syntax,
-  and pwsh has no generated file to load;
-  zsh and pwsh users never get the checkout's tool folders or agent prepends on `PATH`.
-- Tried:
-  sourcing the generated `.cache/path.bash`:
-  bash contained `.cache/chromapm-bin`,
-  zsh exited 0 without it,
-  fish reported `'case' builtin not inside of switch block` without it,
-  and pwsh `source` failed as an unknown command and `. ` did not add it.
-- Mend:
-  add `zshOutput` using zsh's own sourced-file path and `pwshOutput` using `$PSScriptRoot`,
-  update the schema,
-  renderer and tests,
-  update the README loading lines,
-  and regenerate the `.cache/path.*` files.
-  Split the zsh and pwsh fields into two tasks.
 
 ### F14 `codex-plugin/bash-limit` handles Bash events and POSIX shell source only
 
@@ -1579,29 +1477,6 @@ and the smallest mend.
 - Mend:
   name the Bash boundary in the diagnostic and refuse other tool names clearly,
   and if Codex supports another shell add its membership write and quoting per shell.
-
-### F16 `terminal-recording/recorder` records in bash only
-
-- Files:
-  `package/terminal-recording/recorder/src/environment-process.ts:339` to `341`,
-  `README.md:516` to `525`,
-  scenario `sampleFiles` written to `.bashrc` in many packages.
-- Meets:
-  every recording starts `/bin/bash --noprofile --rcfile /recording/input/recording-bashrc -i`;
-  the startup file sets a bash `PS1`,
-  clears `HISTFILE` and sources `.bashrc`;
-  no scenario can choose fish,
-  zsh or pwsh,
-  so the known five READMEs record the bash hook only.
-- Tried:
-  source and README inspection;
-  the recording container was not started;
-  the bash-only startup is what the scenario `.bashrc` files target.
-- Mend:
-  add a scenario shell field and per-shell startup and prompt files,
-  and record tests for each shell;
-  split fish,
-  zsh and pwsh into separate tasks.
 
 ### F17 `terminal-recording/windows-desktop-video` uses Windows PowerShell 5.1
 
@@ -1732,7 +1607,6 @@ User-facing lines:
 - `export` or environment assignment,
   failing in pwsh,
   and in fish for standalone assignment and for `${VAR:-default}`:
-  `package/environment/launcher/README.md:88` and `120` to `121`,
   `package/file-enforcer/cli/README.md:296` to `303`,
   `package/pi-plugin/bash-poke/README.md:248`.
 - Smallest mend for each line:
@@ -1774,7 +1648,6 @@ and `package/cpu-temperature/cli/README.md:82` to `84` (a unit config file).
   `chromapm`,
   `secret`,
   `async-prompt`,
-  the launcher bundle,
   the search-fetch migration,
   the shell-script classifier,
   the start-file masking reader and `task-command --shell`.
@@ -1799,27 +1672,9 @@ and `package/cpu-temperature/cli/README.md:82` to `84` (a unit config file).
   no probe shell,
   container or transient unit of this run remained after it.
 
-## Open questions and limits
+## Limits
 
-- F11 to F13 ask whether Claude Code's PowerShell tool should get full checks,
-  filtering and titles,
-  or an explicit refusal while the Bash tools are adapted.
-- F2 asks whether `before-enter` should parse PowerShell typed lines with its own grammar,
-  or accept fewer checks there;
-  the owner's decision asks for all four shells.
-- F20 asks whether `task-command --shell` should gain shell selection
-  or keep the POSIX `/bin/sh` and `cmd.exe` contract and say so.
-- F21 asks which shell printed `wg-quicker` teardown commands should target,
-  or whether the tool should print both a POSIX and a PowerShell form.
-- F1 fish background handling needs either a fish wrapper for rule programs
-  or an owner limit recorded in the README.
-- F17 and the Windows parts of F11 to F14 were not run because the rules in the brief put Windows out of scope,
-  and this run chose not to rent a Windows guest through `mvm`;
-  they rest on source reading and need a Windows check.
-- The recordings for the five hooked tools will grow when each shell is added;
-  the owner may choose which recordings stay in the READMEs.
-- The probes and their measurements are in this run's keep folder beside the report at `keep/shell-syntax-probe.txt`,
-  `keep/tool-probe.txt`,
-  `keep/tool-probe-more.txt`,
-  `keep/extra-probes-2026-12-27T06-15.txt` and `keep/check-files.txt`;
-  they are not cited as evidence in place of the source lines and real-shell results stated here.
+- F17 rests on reading the source.
+  It needs a check on Windows.
+- What F11 to F13 changed for Windows was read and tested on Linux,
+  not run on Windows.

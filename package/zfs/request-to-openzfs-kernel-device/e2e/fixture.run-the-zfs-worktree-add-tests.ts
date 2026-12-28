@@ -186,6 +186,7 @@ export const asRoot = [
   'an_add_after_pointer_preparation_keeps_a_draft_without_a_rollback_digest',
   'a_persons_draft_after_mount_is_not_an_input_to_a_fresh_retry',
   'an_unproved_mount_only_blocks_commands_that_need_that_worktree',
+  'an_apparmor_profile_denying_fdinfo_still_runs_status_and_commit_in_a_zfs_worktree_clone',
   'a_clone_mounted_before_the_add_can_record_its_receipt_can_be_removed',
   'an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal',
   'grants::every_withheld_permission_refuses_or_warns_as_the_record_says',
