@@ -291,10 +291,11 @@ fn listening() -> (TcpListener, u16) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function hold(script) { return new Held(spawnOwned(['sh', '-c', script], { stdin: 'null', stdout: 'null', stderr: 'null' })) }
+/// function hold(script) { return new Held(spawnOwned(['bash', '-c', script], { stdin: 'null', stdout: 'null', stderr: 'null' })) }
 /// ```
 fn hold(script: &str) -> Held {
-    let mut command: Command = Command::new("sh");
+    // `bash` and not `sh`: the scripts use `/dev/tcp`, a bash feature, and `sh` is dash on Ubuntu.
+    let mut command: Command = Command::new("bash");
     // `args` gives the script as the shell's one argument; the three null devices keep the child off this test's own
     //  streams, so nothing it says is read as the run's output and nothing holds a pipe open after it is gone.
     command

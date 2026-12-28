@@ -502,8 +502,8 @@ await describe({
                 .toSorted()).toEqual(published.filter(function isTested(crate) {
                   return !untested.includes(crate);
                 }));
-              // The wrapper is the only one today, and the jobs that publish it hear why from their matrix entry.
-              expect(untested).toEqual(['monochromatic-git-policy-cli']);
+              // No crate is one today; the jobs that publish one would hear why from their matrix entry.
+              expect(untested).toEqual([]);
               for (const leg of plan.publishStages.flat())
                 expect(leg.notTestedBecause).toBe(registry.get(leg.crate)?.publishSettings.notTestedBecause);
               for (const leg of plan.releases)
