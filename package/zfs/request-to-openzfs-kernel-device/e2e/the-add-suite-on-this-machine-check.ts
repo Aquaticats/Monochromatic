@@ -22,6 +22,9 @@ import {
   addSuiteCoverageProblemsOf,
 } from './the-add-suite-ran-name-coverage.ts';
 import {
+  ADD_SUITE_MAIN_MODULE,
+} from './the-add-suite-selected-modules.ts';
+import {
   mergeAddSuiteLogs,
   resultNameOf,
   type AddSuitePartLog,
@@ -256,7 +259,7 @@ export async function runThisMachineAddSuiteCheck(options: Options,): Promise<vo
    */
   const splitArmNames = splitArms
     .map(function fullName(arm: { readonly name: string }): string {
-      return `zfs_add_guest::${arm.name}`;
+      return `${ADD_SUITE_MAIN_MODULE}::${arm.name}`;
     },)
     .filter(function selected(name: string,): boolean {
       return saved.names

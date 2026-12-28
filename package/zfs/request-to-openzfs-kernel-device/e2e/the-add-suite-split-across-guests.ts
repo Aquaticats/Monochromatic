@@ -7,11 +7,8 @@
 //        lightest guest uses the measured `step10-suite.log` times.
 
 import {
-  MEASURED_ADD_SUITE_SECONDS,
+  measuredAddSuiteSecondsOf,
 } from './measured-add-suite-times.ts';
-import {
-  ADD_TEST_PREFIX,
-} from './reading-the-add-suite-test-names-from-a-list.ts';
 import {
   narrowedWordsOf,
 } from './the-add-suite-narrowing.ts';
@@ -104,11 +101,7 @@ const NOT_FOUND_INDEX = -1;
  ```
  */
 export function weightOfTest(name: string,): number {
-  /**
-   The name below the module prefix the measured map keys use.
-   */
-  const short = name.startsWith(ADD_TEST_PREFIX,) ? name.slice(ADD_TEST_PREFIX.length,) : name;
-  return MEASURED_ADD_SUITE_SECONDS[short] ?? UNKNOWN_TEST_SECONDS;
+  return measuredAddSuiteSecondsOf(name,) ?? UNKNOWN_TEST_SECONDS;
 }
 
 /**
@@ -279,6 +272,36 @@ export function resultNameOf(line: string,): string {
   const trimmed = line.trimStart();
   if ((!trimmed.startsWith('PASS [',)) && (!trimmed.startsWith('FAIL [',)))
     return '';
+  return nameAfterMarker(line,);
+}
+
+/**
+ Read the test name out of one nextest START row.
+
+ @param line - one line of a nextest log
+
+ @returns the full test name, or empty text when the line is not a START row
+
+ @example
+ ```ts
+ startNameOf('       START [         ] monochromatic-git-policy-cli::native_binary zfs_add_guest::a_test');
+ ```
+ */
+function startNameOf(line: string,): string {
+  const trimmed = line.trimStart();
+  if (!trimmed.startsWith('START [',))
+    return '';
+  return nameAfterMarker(line,);
+}
+
+/**
+ Read the test name after the native-binary marker of one row.
+
+ @param line - one nextest row holding the marker
+
+ @returns the full test name, or empty text when the marker is absent
+ */
+function nameAfterMarker(line: string,): string {
   /**
    Where the binary marker starts in the line.
    */
@@ -489,6 +512,10 @@ export function mergeAddSuiteLogs({
    Tests whose cut-off share never ran them.
    */
   const neverRan = new Set<string>();
+  /**
+   The split arms allowed to print UNRUN when the run cannot cycle its guest.
+   */
+  const splitArmSet = new Set(splitArmNames,);
   for (const part of parts) {
     lines.push(`==== guest ${part.label} ====`,);
     if (part.text === undefined) {
@@ -516,16 +543,44 @@ export function mergeAddSuiteLogs({
      Every line of this guest's log.
      */
     const partLines = partText.split('\n',);
+    /**
+     The test whose START row opened the output section now being read.
+     */
+    let currentName = '';
     for (const line of partLines) {
       if (isSummarySeparator(line,) || isSummaryLine(line,))
         continue;
       lines.push(line,);
+      const started = startNameOf(line,);
+      if (started !== '') {
+        currentName = started;
+        continue;
+      }
+      /**
+       The line without leading spaces, for the SKIP and UNRUN markers.
+       */
+      const trimmed = line.trimStart();
+      if (trimmed.startsWith('SKIP ',) || trimmed.startsWith('UNRUN ',)) {
+        /**
+         Whether the line is an UNRUN of a split arm the suite names as not run.
+         */
+        const allowedUnrun = trimmed.startsWith('UNRUN ',) && splitArmSet.has(currentName,);
+        if (!allowedUnrun) {
+          const failedNames = (currentName === '') ? part.assignedNames : [currentName,];
+          for (const failedName of failedNames) {
+            failed.add(failedName,);
+            lines.push(`        FAIL [   0.000s] (  1/1) monochromatic-git-policy-cli::native_binary ${failedName} (${trimmed.startsWith('SKIP ',) ? 'printed a SKIP line' : 'printed an UNRUN line outside the split arms'})`,);
+          }
+        }
+        continue;
+      }
       /**
        The test name this row names, if it is a result row.
        */
       const name = resultNameOf(line,);
       if (name === '')
         continue;
+      currentName = '';
       seenInPart.add(name,);
       if (line.trimStart()
         .startsWith('FAIL [',)) {

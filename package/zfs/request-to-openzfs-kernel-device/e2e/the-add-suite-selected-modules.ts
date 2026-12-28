@@ -23,6 +23,18 @@ export const ADD_SUITE_MODULES: readonly AddSuiteModule[] = [
     name: 'zfs_add_guest',
     sourceFile: 'binary_zfs_add_guest_tests.rs',
   },
+  {
+    name: 'zfs_add_changed_kind_guest',
+    sourceFile: 'binary_zfs_add_changed_kind_guest_tests.rs',
+  },
+  {
+    name: 'zfs_add_large_files_guest',
+    sourceFile: 'binary_zfs_add_large_files_guest_tests.rs',
+  },
+  {
+    name: 'zfs_landed_untouched_ignored_file_guest',
+    sourceFile: 'binary_zfs_landed_untouched_ignored_file_guest_tests.rs',
+  },
 ] as const;
 
 /**

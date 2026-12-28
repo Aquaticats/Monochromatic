@@ -4,6 +4,9 @@ import {
   asAccount,
 } from './fixture.run-the-zfs-worktree-add-tests.ts';
 import {
+  ADD_SUITE_MAIN_MODULE,
+} from './the-add-suite-selected-modules.ts';
+import {
   logHasPass,
   logHasSkipOrUnrun,
 } from './the-add-suite-split-across-guests.ts';
@@ -65,7 +68,7 @@ export function accountFailureOf({
     return 'the guest carrying the account arm returned no account log';
   return accountLogFailure({
     text: accountLog,
-    name: `zfs_add_guest::${asAccount}`,
+    name: `${ADD_SUITE_MAIN_MODULE}::${asAccount}`,
   },);
 }
 

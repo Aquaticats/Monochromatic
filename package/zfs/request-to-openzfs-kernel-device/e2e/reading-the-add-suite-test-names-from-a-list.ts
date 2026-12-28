@@ -1,13 +1,10 @@
-// Reading the full `zfs_add_guest` test names out of the rented machine's nextest list JSON.
+// Reading the selected add-suite test names out of the rented machine's nextest list JSON.
+
+import {
+  isAddSuiteTestName,
+} from './the-add-suite-selected-modules.ts';
 
 //region Constants
-
-/**
- The prefix of a test module name in the add suite.
- */
-export const ADD_TEST_PREFIX = 'zfs_add_guest::';
-
-//endregion Constants
 
 //region Reading the list
 
@@ -23,7 +20,8 @@ function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
 }
 
 /**
- Read the full nextest test names of `zfs_add_guest` from a `cargo nextest list --message-format json` answer.
+ Read the full nextest test names of the add suite's selected modules from a
+ `cargo nextest list --message-format json` answer.
 
  @param jsonText - the JSON the archive build step wrote
 
@@ -63,12 +61,12 @@ export function addSuiteTestNamesFromListJson(jsonText: string,): readonly strin
     if (!isRecord(testcases,))
       continue;
     for (const testName of Object.keys(testcases,)) {
-      if (testName.startsWith(ADD_TEST_PREFIX,))
+      if (isAddSuiteTestName(testName,))
         names.push(testName,);
     }
   }
   if (names.length === 0)
-    throw new Error('the add tests archive listed no zfs_add_guest test',);
+    throw new Error('the add tests archive listed no test of the add suite',);
   return names.toSorted();
 }
 
