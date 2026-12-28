@@ -80,6 +80,10 @@ export type Finding =
       readonly example: string;
     }
     | {
+      readonly problem: 'no-run-rust-tests';
+      readonly folder: string;
+    }
+    | {
       readonly problem: 'stale';
       readonly folder: string;
       readonly excuse: Excuse;

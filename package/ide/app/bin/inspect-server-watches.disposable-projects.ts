@@ -8,6 +8,7 @@ import { execFileProcess } from './async-child-process.ts';
 import { typescriptInStore } from './typescript-in-store.ts';
 import { homedir } from 'node:os';
 import {
+  chmod,
   mkdir,
   mkdtemp,
   realpath,
@@ -18,6 +19,10 @@ import {
  The PRIVATE_GROUP_OTHER_BITS value used by this script.
  */
 const PRIVATE_GROUP_OTHER_BITS = 0o077;
+/**
+ The mode of the private agent scratch root.
+ */
+const PRIVATE_AGENT_SCRATCH_MODE = 0o700;
 /**
  The VALUE_3_000 value used by this script.
  */
@@ -84,6 +89,17 @@ const privateRoot = join(
   homedir(),
   'temp',
   'agent'
+);
+await mkdir(
+  privateRoot,
+  {
+    recursive: true,
+    mode: PRIVATE_AGENT_SCRATCH_MODE,
+  },
+);
+await chmod(
+  privateRoot,
+  PRIVATE_AGENT_SCRATCH_MODE,
 );
 if (((await stat(privateRoot))
   .mode

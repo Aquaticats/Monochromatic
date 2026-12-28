@@ -6916,6 +6916,7 @@ That stays so until Symphonia releases the fix,
 which others have reported and written
 ([what is open there](../../../doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md));
 on 2026-12-27 it was not merged.
+Since the same evening it no longer waits for that (D195).
 The two other ways were weighed and are worse:
 a decoder of our own means carrying a patch of several hundred lines,
 and refusing every such file also takes away those that play right.
@@ -7057,3 +7058,37 @@ This is **written by Claude**:
   never in the music folder,
   so the phone does not make the computer quiet.
 - It holds from the first sound after a start.
+
+### D195. The player takes Symphonia from a fork of our own (2026-12-27T21:18:58-05:00)
+
+The question was what happens to FLAC with 32 bits per sample where no FFmpeg is installed.
+The answers offered were a corrected copy of our own,
+not playing such files,
+and waiting for Symphonia.
+The owner:
+"We're forking Symphonia.
+To our Aquaticat gh account.
+And we fold in the fixes we know to it."
+
+What this means (**Written by Claude**):
+
+- The fork is [`Aquaticat/Symphonia`](https://github.com/Aquaticat/Symphonia),
+  public like the owner's other forks.
+  Its `main` is the makers' newest `main` with our fixes on top,
+  one commit for each fault,
+  each with a test that fails without it.
+- "The fixes we know" are the faults our own pages prove
+  ([which files Symphonia refuses](../../../doc/planning/which-files-symphonia-refuses-and-ffmpeg-reads.md)
+  and the pages it leads to),
+  and what the makers' `main` has mended since their last release.
+  What Symphonia does not have at all,
+  such as HE-AAC,
+  is no fault and stays as it is.
+- Both apps and `package/audio-file-facts/core-rust` take Symphonia from the fork.
+- A detour to FFmpeg (D190) or a workaround in the player goes when the fork reads the file right by itself.
+  FFmpeg stays for what Symphonia does not have.
+- It ends the wait D190 names for FLAC with 32 bits:
+  such a file then plays right on Android and on a computer without FFmpeg too.
+- Our fix goes from the fork when the makers have one of their own.
+- Nothing is sent to the makers from the fork.
+  The owner's own reports go on as before.

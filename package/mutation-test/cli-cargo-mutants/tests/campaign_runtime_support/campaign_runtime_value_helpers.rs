@@ -12,6 +12,17 @@
 //! ```
 
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_runtime_error::CampaignRuntimeError;
+/// Import constants of the disk-weight decision.
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_constants::{
+    CGROUP_ROOT,
+    DISK_WEIGHT_OFF,
+    DISK_WEIGHT_SWITCH,
+    LOWEST_DISK_WEIGHT,
+};
+/// Import the disk-weight support probe.
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight::disk_weight_support_of;
+/// Import the disk-weight support answer type.
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight_types::DiskWeightSupport;
 use serde_json::{
     Map,
     Value,
@@ -297,6 +308,78 @@ pub fn assert_error(
 }
 
 /// What:
+///  `host_lacks_disk_weight` says whether this host's container limits omit the disk weight.
+/// Why:
+///  The runtime drops the two weight options when the switch is off or the cgroup tree proves io.weight absent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.env.CONTAINER_LIMIT_DISK_WEIGHT === 'off' || diskWeightSupportOf() === 'absent';
+/// ```
+fn host_lacks_disk_weight() -> bool {
+    // What: Read the disk-weight switch from the test process.
+    // Why: The runtime reads the same environment value.
+    let switch_value: Option<String> = std::env::var(DISK_WEIGHT_SWITCH).ok();
+    if switch_value.as_deref() == Some(DISK_WEIGHT_OFF) {
+        return true;
+    }
+    // What: Ask the same cgroup probe the runtime asks.
+    // Why: Only a proved absence drops the expected weight options.
+    return disk_weight_support_of(Path::new(CGROUP_ROOT), None, None) == DiskWeightSupport::Absent;
+}
+
+/// What:
+///  `without_absent_disk_weight` removes the two captured disk-weight arguments from an expected value.
+/// Why:
+///  The captured fixture holds the arguments of a host with io.weight,
+///  and a replay host that proves it absent must expect none of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// removeStrings(expected, ['--blkio-weight=10', '--cgroup-conf=io.weight=10']);
+/// ```
+fn without_absent_disk_weight(
+    value: &Value,
+    blkio_weight_argument: &str,
+    cgroup_weight_argument: &str,
+) -> Value {
+    // What: Filter arrays and descend into their kept elements.
+    // Why: The arguments sit inside nested call and hook-context arrays.
+    if let Value::Array(items) = value {
+        let mut kept: Vec<Value> = Vec::<Value>::new();
+        for item in items {
+            if let Value::String(text_value) = item
+                && (text_value.as_str() == blkio_weight_argument
+                    || text_value.as_str() == cgroup_weight_argument)
+            {
+                continue;
+            }
+            kept.push(without_absent_disk_weight(
+                item,
+                blkio_weight_argument,
+                cgroup_weight_argument,
+            ));
+        }
+        return Value::Array(kept);
+    }
+    // What: Descend into every object value.
+    // Why: Calls and hook contexts are nested JSON objects.
+    if let Value::Object(map) = value {
+        let mut normalized: Map<String, Value> = Map::new();
+        for (key, item) in map {
+            normalized.insert(
+                key.clone(),
+                without_absent_disk_weight(item, blkio_weight_argument, cgroup_weight_argument),
+            );
+        }
+        return Value::Object(normalized);
+    }
+    // What: Keep every scalar unchanged.
+    // Why: Only the two argument strings differ between hosts.
+    return value.clone();
+}
+
+/// What:
 ///  `assert_value` compares one actual JSON value with its captured expected value.
 /// Why:
 ///  Every returned field,
@@ -316,5 +399,19 @@ pub fn assert_value(
     // What: Normalize the actual value and compare complete JSON trees.
     // Why:  Lists and objects must hold every captured element.
     let normalized: Value = normalize_value(actual, root);
-    assert_eq!(&normalized, expected, "value differs in {id}");
+    // What: Adjust the captured expected value when this host lacks io.weight.
+    // Why:  The capture host's two disk-weight arguments are not expected where the runtime omits them.
+    let expected_value: Value = if host_lacks_disk_weight() {
+        let blkio_weight_argument: String = format!("--blkio-weight={LOWEST_DISK_WEIGHT}");
+        let cgroup_weight_argument: String =
+            format!("--cgroup-conf=io.weight={LOWEST_DISK_WEIGHT}");
+        without_absent_disk_weight(
+            expected,
+            blkio_weight_argument.as_str(),
+            cgroup_weight_argument.as_str(),
+        )
+    } else {
+        expected.clone()
+    };
+    assert_eq!(&normalized, &expected_value, "value differs in {id}");
 }

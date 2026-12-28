@@ -31,6 +31,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::{
     check_the_folder,
+    in_a_control_between_the_record_check_and_its_read,
     is_a_plan_entry,
     read_the_plan,
     read_the_plan_at,
@@ -40,6 +41,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     PlanRefusal,
     PlanRefusalCause,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{
     Path,
@@ -178,6 +180,36 @@ fn a_folder_whose_mode_is_not_0700_is_refused_and_a_private_one_is_read() {
         .expect("the private folder comes back");
     read_the_plan(common.as_path(), guid(SAMPLE_CLONE_GUID))
         .expect("the record reads once its folder is private again");
+}
+
+/// What:
+///  A record swapped at its name after it was checked is not the record read.
+/// Why:
+///  The folder belongs to the account;
+///  another process of the account can replace the name between the check and the read,
+///  so the read must stay on the file the check examined.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const guard = inAControlBetweenTheRecordCheckAndItsRead((record) => { rename(record, aside); write(record, swappedPlan); });
+/// expect(readThePlan(common, guid).head).toBe('present');
+/// ```
+#[test]
+fn a_record_swapped_at_its_name_after_its_check_is_not_the_one_read() {
+    let (common, _path) = a_written_sample("record-swapped");
+    let _guard = in_a_control_between_the_record_check_and_its_read(|record: &Path| {
+        let aside: PathBuf = record.with_extension("moved");
+        std::fs::rename(record, aside.as_path()).expect("the checked record moves aside");
+        let swapped: Vec<u8> = replaced(sample_bytes().as_slice(), "head=present", "head=gone");
+        std::fs::write(record, swapped.as_slice()).expect("another plan takes the name");
+    });
+    let plan: DestructionPlan = read_the_plan(common.as_path(), guid(SAMPLE_CLONE_GUID))
+        .expect("the checked record is the one read");
+    assert_eq!(
+        plan.head,
+        HeadWord::Present,
+        "the record that took the name after the check is not read"
+    );
 }
 
 /// The account that owns one folder.
