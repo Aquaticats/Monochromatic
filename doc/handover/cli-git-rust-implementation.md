@@ -867,10 +867,12 @@ The old Mise hold ended with the reboot of 2026-12-19.
     call both workflows from `cargo-publish.yml`,
     and let the next release's preparation name the red tests of the last check.
   - With the owner's next touch of the key,
-    both asked in one question:
+    asked in one sitting:
     the root half of that release,
-    and the drop-in of [the silent journal's page][silent-journal],
-    section "Mount /var/log before the flush".
+    the drop-in of [the silent journal's page][silent-journal],
+    section "Mount /var/log before the flush",
+    and the question on finished worktrees in [questions for the owner][owner-questions],
+    which needs no touch.
 - The starter `start-each-waiting-brief-after-the-reboot-20261219-2055` and the agent watch run again.
   [What to check after the owner's next reboot][next-reboot] lists the checks.
 - The misuse work stands in [its survey][misuse-survey];
