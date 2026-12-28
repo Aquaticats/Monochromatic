@@ -4892,28 +4892,16 @@ named for the clone's GUID and the attempt's number,
 with the request's nonce,
 operation and dataset and the attempt's outcome on its one line.
 
-The check every forwarded command makes in that folder,
-one `stat` when no folder stands,
-is built in
-`src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount/unanswered_requests_before_a_command.rs`
-and called from the forwarded command's lifecycle in
-`src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_wrapped_command_does.rs`,
-after configuration and the shadow sweep,
-before the commit path and before the child Git starts.
-The use that call adds is one `rust/folder-uses-links` finding,
-which no line of the layout allow list may record;
-the record's amendment of 2026-11-28 lets such a wiring merge with its finding unrecorded
-(`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`).
-[The check before a command and the retry schedule](SPEC.md#the-check-before-a-command-and-the-retry-schedule) in `SPEC.md`
-lists the folders that use it and why the package's lint reports one finding.
-
+Every forwarded command checks that folder once before Git starts,
+which is one `stat` when no folder stands.
 The check was measured before it shipped:
-the wired wrapper answered inside the control's own spread,
+the wrapper with it answered inside the spread of the one without it,
 so one check is below what the measurement resolves.
 [The check before a command and the retry schedule](SPEC.md#the-check-before-a-command-and-the-retry-schedule) in `SPEC.md`
-gives the arms,
-the rounds,
-and the numbers.
+gives where the check runs,
+the folders that use it and why the package's lint reports one finding,
+and the measurement's arms,
+rounds and numbers.
 
 Linux builds enable automatic retry by default.
 If the mount or unmount still has no matching receipt after 250 ms,
@@ -13176,8 +13164,7 @@ A commit whose Git directory sits beside its work tree,
 or one an environment variable names,
 lands in that repository,
 and the one the shell happens to be in gains no object and no commit.
-The wrapper's own Git starts run in the directory the `-C` chain reached,
-so they receive the caller's other global options without that `-C`.
+[Scope and phases](SPEC.md#scope-and-phases) in `SPEC.md` gives how the wrapper's own Git runs keep that selection.
 
 A service that is ended by a signal ends the Git processes it waits on (pushes,
 queries,
