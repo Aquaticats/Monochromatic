@@ -23,6 +23,7 @@ import {
   type ProgramResult,
   runProgram,
   runProgramOrEnd,
+  StepExitError,
 } from './github-actions-step-support.ts';
 import { loadDownloadRetry, } from './load-download-retry.ts';
 import { fingerprintsOfKeyFile, } from './music-player-release-public-flatpak-signing-keys.ts';
@@ -232,7 +233,7 @@ class AptUpdateFailureError extends Error {
  const answer = aptAnswerOf(result);
  ```
  */
-function aptAnswerOf(result: ProgramResult,): string {
+export function aptAnswerOf(result: ProgramResult,): string {
   /**
    Both streams joined, split into lines.
    */
@@ -261,11 +262,11 @@ function aptAnswerOf(result: ProgramResult,): string {
 
  @param cwd - Folder to run APT in
 
- @throws {@link StepExitError} With APT's status when the install fails
+ @returns What APT left, so the caller can fall back to the archive when the set no longer installs
 
  @example
  ```ts
- await installCachedPackages({ cacheFolder, fileNames, cwd });
+ const result = await installCachedPackages({ cacheFolder, fileNames, cwd });
  ```
  */
 export async function installCachedPackages({
@@ -276,8 +277,8 @@ export async function installCachedPackages({
   readonly cacheFolder: string;
   readonly fileNames: readonly string[];
   readonly cwd: string;
-},): Promise<void> {
-  await runProgramOrEnd({
+},): Promise<ProgramResult> {
+  return await runProgram({
     file: 'sudo',
     args: [
       'apt-get',
@@ -297,6 +298,9 @@ export async function installCachedPackages({
       },),
     ],
     cwd,
+    captureStdout: true,
+    captureStderr: true,
+    echoCaptured: true,
   },);
 }
 
@@ -523,11 +527,15 @@ export async function installFromArchive({
     folder: cacheFolder,
     fileNames,
   },);
-  await installCachedPackages({
+  /**
+   What installing the downloaded packages left.
+   */
+  const installed = await installCachedPackages({
     cacheFolder,
     fileNames,
     cwd: work,
   },);
+  if (installed.status !== 0) throw new StepExitError(installed.status,);
   return true;
 }
 

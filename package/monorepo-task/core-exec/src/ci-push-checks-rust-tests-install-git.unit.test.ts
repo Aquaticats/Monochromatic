@@ -11,6 +11,7 @@
 
 import {
   readFile,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -184,6 +185,7 @@ async function main() {
       console.log('E: no package index was fetched');
       return 100;
     }
+    fs.writeFileSync(path.join(folder, 'downloaded-in-this-run'), '');
     fs.mkdirSync(cacheFolder, { recursive: true });
     const names = scenario.newerGit === false
       ? ['git_2.55.0_amd64.deb', 'git-doc_2.55.0_all.deb']
@@ -193,6 +195,11 @@ async function main() {
   }
   if (args.includes('install')) {
     const debs = args.filter((argument) => argument.endsWith('.deb'));
+    if (args.includes('--no-download') && scenario.missingDependency === true && !fs.existsSync(path.join(folder, 'downloaded-in-this-run'))) {
+      console.log('E: Unable to satisfy dependencies');
+      console.log('E:   git : Depends: libnewdep1 (>= 1.0) but it is not installable');
+      return 100;
+    }
     if (args.includes('--no-download') && debs.some((deb) => !fs.existsSync(deb))) {
       console.log('E: a cached package is missing');
       return 100;
@@ -666,6 +673,82 @@ await describe({
       },
     },),
     it({
+      name: 'falls back to the archive when the kept set no longer installs, and renews the entry',
+      fn: async () => {
+        await using directory = await usingTempDirectory({ prefix: 'git-apt-renew-', },);
+        /**
+         The shared cache folder both runs use.
+         */
+        const cacheFolder = join(
+          directory.path,
+          'git-apt-packages',
+        );
+        await using server = await aptServer({ failures: 0, },);
+        const first = await installed({
+          before: OLDER,
+          repositoryUrl: server.url,
+          cacheFolder,
+        },);
+        expect(first.run.status,).toBe(0,);
+        await writeFile(join(cacheFolder, 'stale-from-old-image.deb',), 'stale',);
+        /**
+         Requests the archive had answered before the second run.
+         */
+        const requestsBefore = server.requests.length;
+        const second = await installed({
+          before: OLDER,
+          repositoryUrl: server.url,
+          cacheFolder,
+          scenario: { missingDependency: true, },
+        },);
+        expect(second.run.status,).toBe(0,);
+        expect(second.run.stdout,).toContain('did not install',);
+        expect(second.run.stdout,).toContain('Depends: libnewdep1',);
+        expect(second.run.stdout,).toContain(`come from ${server.url} instead`,);
+        expect(server.requests.length,).toBeGreaterThan(requestsBefore,);
+        expect(second.apt.some(function downloads(args: readonly string[],): boolean {
+          return args.includes('--download-only');
+        },),).toBe(true,);
+        expect(second.apt.some(function installsOld(args: readonly string[],): boolean {
+          return args.includes('--no-download') && args.includes('install');
+        },),).toBe(true,);
+        expect(await readFile(join(cacheFolder, GIT_PACKAGES_CHECKSUMS_FILE_NAME,), 'utf8',),).toContain('.deb',);
+        expect(await stat(join(cacheFolder, 'stale-from-old-image.deb',), { throwIfNoEntry: false, },),).toBeUndefined();
+      },
+    },),
+    it({
+      name: 'ends red naming both the kept set and the server when neither gives Git',
+      fn: async () => {
+        await using directory = await usingTempDirectory({ prefix: 'git-apt-both-red-', },);
+        /**
+         The shared cache folder both runs use.
+         */
+        const cacheFolder = join(
+          directory.path,
+          'git-apt-packages',
+        );
+        await using server = await aptServer({ failures: 0, },);
+        const first = await installed({
+          before: OLDER,
+          repositoryUrl: server.url,
+          cacheFolder,
+        },);
+        expect(first.run.status,).toBe(0,);
+        await using dead = await aptServer({ failures: 100, },);
+        const second = await installed({
+          before: OLDER,
+          repositoryUrl: dead.url,
+          cacheFolder,
+          scenario: { missingDependency: true, },
+        },);
+        expect(second.run.status,).toBe(1,);
+        expect(`${second.run.stdout}${second.run.stderr}`,).toContain('did not install',);
+        expect(`${second.run.stdout}${second.run.stderr}`,).toContain('Depends: libnewdep1',);
+        expect(`${second.run.stdout}${second.run.stderr}`,).toContain(dead.url,);
+        expect(`${second.run.stdout}${second.run.stderr}`,).toContain('nor given by the server',);
+      },
+    },),
+    it({
       name: 'compares releases by their numbers and not by their letters',
       fn: async () => {
         expect(isOlderGit({ release: 'git version 2.9.5', than: '2.56.0', },),).toBe(true,);
@@ -681,7 +764,8 @@ await describe({
         expect(gitPackagesCacheKey({
           git: WANTED,
           ubuntuRelease: 'resolute',
-        },),).toBe(`git-apt-packages-v1-${WANTED}-resolute`,);
+          imageDigest: 'a'.repeat(64),
+        },),).toBe(`git-apt-packages-v1-${WANTED}-resolute-${'a'.repeat(64)}`,);
       },
     },),
     it({

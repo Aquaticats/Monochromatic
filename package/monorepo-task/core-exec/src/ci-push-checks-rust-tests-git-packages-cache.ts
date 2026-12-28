@@ -1,9 +1,11 @@
 /**
  The key, folder, and checksum manifest of the Git packages the Rust tests prepare-runner keeps in the job's cache.
 
- The key holds the Git release the leg asks for and the Ubuntu release, so a cache entry is used only by a leg on the same
- Ubuntu release that asks for the same Git release. The manifest records the SHA-256 checksum of every cached `.deb`
- package; a file that is missing or no longer matches its recorded checksum is never installed.
+ The key holds the Git release the leg asks for, the Ubuntu release, and a digest of the runner image's installed
+ packages, so a cache entry is used only on an image whose packages match the ones the cached set was made against; a
+ newer image restores the family's newest entry through its prefix, falls back to the archive when that set cannot
+ install, and saves the renewed set under the new image's key. The manifest records the SHA-256 checksum of every cached
+ `.deb` package; a file that is missing or no longer matches its recorded checksum is never installed.
 
  Imports only `node:` modules and sibling files that do, because the job runs it with the runner's Node.
 
@@ -71,23 +73,57 @@ const NO_CHECKSUM_MANIFEST: unique symbol = Symbol('the folder holds no valid Gi
 //region Key and Ubuntu release
 
 /**
- The cache key of Git's packages for one Git release on one Ubuntu release.
+ The cache key of Git's packages for one Git release on one Ubuntu release on one runner image.
 
  @param git - The Git release the leg asks for, such as `2.56.0`
 
  @param ubuntuRelease - The Ubuntu codename, such as `resolute`
 
+ @param imageDigest - Digest of the runner image's installed packages, from {@link runnerImageDigestOf}
+
  @returns The cache key
 
- @throws {@link Error} When either part is empty
+ @throws {@link Error} When any part is empty
 
  @example
  ```ts
- gitPackagesCacheKey({ git: '2.56.0', ubuntuRelease: 'resolute' });
- // 'git-apt-packages-v1-2.56.0-resolute'
+ gitPackagesCacheKey({ git: '2.56.0', ubuntuRelease: 'resolute', imageDigest: digest });
  ```
  */
 export function gitPackagesCacheKey({
+  git,
+  ubuntuRelease,
+  imageDigest,
+}: {
+  readonly git: string;
+  readonly ubuntuRelease: string;
+  readonly imageDigest: string;
+},): string {
+  if (
+    (git === '')
+      || (ubuntuRelease === '')
+      || (imageDigest === '')
+  )
+    throw new Error('the Git package cache key needs a Git release, an Ubuntu release and a runner image digest',);
+  return `${GIT_PACKAGES_CACHE_FAMILY}-${git}-${ubuntuRelease}-${imageDigest}`;
+}
+
+/**
+ The cache key prefix of Git's packages for one Git release on one Ubuntu release, across runner images.
+
+ @param git - The Git release the leg asks for
+
+ @param ubuntuRelease - The Ubuntu codename
+
+ @returns The restore prefix, ending in `-`
+
+ @example
+ ```ts
+ gitPackagesCacheKeyPrefix({ git: '2.56.0', ubuntuRelease: 'resolute' });
+ // 'git-apt-packages-v1-2.56.0-resolute-'
+ ```
+ */
+export function gitPackagesCacheKeyPrefix({
   git,
   ubuntuRelease,
 }: {
@@ -95,8 +131,38 @@ export function gitPackagesCacheKey({
   readonly ubuntuRelease: string;
 },): string {
   if ((git === '') || (ubuntuRelease === ''))
-    throw new Error('the Git package cache key needs both a Git release and an Ubuntu release',);
-  return `${GIT_PACKAGES_CACHE_FAMILY}-${git}-${ubuntuRelease}`;
+    throw new Error('the Git package cache key prefix needs both a Git release and an Ubuntu release',);
+  return `${GIT_PACKAGES_CACHE_FAMILY}-${git}-${ubuntuRelease}-`;
+}
+
+/**
+ A digest of the runner's installed package list and image version, which changes when the image's dependencies do.
+
+ Reads `/var/lib/dpkg/status` and the `ImageVersion` variable. The cached Git packages install on an image only while its
+ installed package versions match the ones the set was downloaded against; a dependency missing or newer on a new image
+ changes this digest, so the renewed set is saved under a new key.
+
+ @returns A lowercase SHA-256 digest
+
+ @example
+ ```ts
+ const digest = await runnerImageDigestOf({ cwd: process.cwd() });
+ ```
+ */
+export async function runnerImageDigestOf({ cwd: _cwd }: { readonly cwd: string; },): Promise<string> {
+  /**
+   The installed package list the image carries.
+   */
+  const status = await readFile('/var/lib/dpkg/status',);
+  /**
+   The image version the runner names, empty when none.
+   */
+  const { ImageVersion: imageVersion = '', } = process.env;
+  return createHash('sha256',)
+    .update(imageVersion,)
+    .update('\0',)
+    .update(status,)
+    .digest('hex',);
 }
 
 /**

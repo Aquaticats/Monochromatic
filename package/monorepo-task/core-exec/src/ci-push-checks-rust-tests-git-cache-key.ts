@@ -16,6 +16,8 @@
 
 import {
   gitPackagesCacheKey,
+  gitPackagesCacheKeyPrefix,
+  runnerImageDigestOf,
   ubuntuReleaseCodenameOf,
 } from './ci-push-checks-rust-tests-git-packages-cache.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
@@ -48,7 +50,7 @@ async function nameGitPackagesCacheKey(): Promise<void> {
   if (needs.git === '') {
     await appendToRunnerFile({
       variable: 'GITHUB_OUTPUT',
-      text: 'key=\n',
+      text: 'key=\nprefix=\n',
     },);
     say('This leg asks for no Git release, so it names no Git package cache key',);
     return;
@@ -58,15 +60,27 @@ async function nameGitPackagesCacheKey(): Promise<void> {
    */
   const ubuntuRelease = await ubuntuReleaseCodenameOf({ cwd: process.cwd(), },);
   /**
-   The cache key of those packages for the Git release this leg asks for.
+   A digest of this runner image's installed packages.
+   */
+  const imageDigest = await runnerImageDigestOf({ cwd: process.cwd(), },);
+  /**
+   The cache key of those packages for the Git release this leg asks for and this runner's image.
    */
   const key = gitPackagesCacheKey({
+    git: needs.git,
+    ubuntuRelease,
+    imageDigest,
+  },);
+  /**
+   The prefix that lets a new image restore the family's newest entry, in case it renewed the set.
+   */
+  const prefix = gitPackagesCacheKeyPrefix({
     git: needs.git,
     ubuntuRelease,
   },);
   await appendToRunnerFile({
     variable: 'GITHUB_OUTPUT',
-    text: `key=${key}\n`,
+    text: `key=${key}\nprefix=${prefix}\n`,
   },);
   say(`The Git package cache key of this leg is ${key}`,);
 }

@@ -55,6 +55,7 @@ export {
   GIT_PACKAGES_CACHE_FOLDER_VARIABLE,
   GIT_PACKAGES_CHECKSUMS_FILE_NAME,
   gitPackagesCacheKey,
+  gitPackagesCacheKeyPrefix,
 } from './ci-push-checks-rust-tests-git-packages-cache.ts';
 export { isOlderGit, } from './git-releases-compared.ts';
 export { stepsNeededBy, } from './ci-push-checks-package-tests-runner-needs.ts';

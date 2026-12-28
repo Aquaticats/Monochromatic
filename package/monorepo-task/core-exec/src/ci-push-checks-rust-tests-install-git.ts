@@ -26,6 +26,7 @@ import {
 } from 'node:path';
 
 import {
+  aptAnswerOf,
   GIT_APT_REPOSITORY_URL,
   GIT_APT_UPDATE_RETRY_BOUND_MILLISECONDS,
   GIT_APT_UPDATE_RETRY_FIRST_WAIT_MILLISECONDS,
@@ -46,6 +47,7 @@ import {
   requiredEnvironment,
   runProgram,
   say,
+  StepExitError,
 } from './github-actions-step-support.ts';
 
 //region Constants
@@ -175,15 +177,50 @@ async function installPackages({
   readonly cacheFilled: boolean;
 }> {
   if ((cacheFolder !== undefined) && (cache.kind === 'valid')) {
-    await installCachedPackages({
+    /**
+     What installing the verified cached packages left.
+     */
+    const cached = await installCachedPackages({
       cacheFolder,
       fileNames: cache.files,
       cwd: work,
     },);
-    return {
+    if (cached.status === 0) return {
       fromCache: true,
       cacheFilled: false,
     };
+    /**
+     What APT said when the verified set did not install.
+     */
+    const cachedWords = aptAnswerOf(cached,);
+    /**
+     The one line naming why the kept set was not used.
+     */
+    const why = `The verified cache at ${cacheFolder} did not install because the runner image changed the packages it depends on, so the packages come from ${repositoryUrl} instead: apt-get ended with status ${String(cached.status,)} and said: ${cachedWords}`;
+    say(why,);
+    try {
+      /**
+       Whether the archive filled the cache folder with the renewed set.
+       */
+      const cacheFilled = await installFromArchive({
+        suite,
+        work,
+        repositoryUrl,
+        retry,
+        cacheFolder,
+      },);
+      return {
+        fromCache: false,
+        cacheFilled,
+      };
+    }
+    catch (error) {
+      if (!(error instanceof StepExitError)) throw error;
+      failWith({
+        message: `::error::Git's packages could not be installed from the verified cache at ${cacheFolder} (apt-get ended with status ${String(cached.status,)} and said: ${cachedWords}), nor given by the server at ${repositoryUrl} (that side ended with status ${String(error.status,)}).`,
+        status: error.status,
+      },);
+    }
   }
   /**
    Whether the archive filled the cache folder.
