@@ -117,6 +117,18 @@ impl ComparesRegularFileBytes for RememberedComparisons<'_> {
     ) -> Result<bool, WorktreeCopyError> {
         let before_left: Option<FileIdentity> = identity_of_path(left);
         let before_right: Option<FileIdentity> = identity_of_path(right);
+        if let (Some(left_identity), Some(right_identity)) = (before_left, before_right)
+            && let Some(same) = self.memory.lookup(
+                self.worktree_root,
+                left,
+                right,
+                left_identity,
+                right_identity,
+            )
+        {
+            self.used_remembered.set(true);
+            return Ok(same);
+        }
         let same: bool = regular_file_bytes_equal_with(left, right, self.opener)?;
         let after_left: Option<FileIdentity> = identity_of_path(left);
         let after_right: Option<FileIdentity> = identity_of_path(right);
