@@ -6978,7 +6978,6 @@ Git's words must name `index.lock` and `File exists`,
 and `MERGE_HEAD`,
 `MERGE_AUTOSTASH`,
 `refs/stash`,
-`ORIG_HEAD`,
 the index and the `HEAD` reference must be unchanged before and after it.
 A lock that never goes ends at the bound with Git's refusal and an unchanged checkout.
 The endings that change nothing in the branch,

@@ -12,7 +12,6 @@
 //!  absent `MERGE_HEAD`,
 //!  unchanged `MERGE_AUTOSTASH`,
 //!  `refs/stash`,
-//!  `ORIG_HEAD`,
 //!  index bytes and `HEAD` reference tell the two apart.
 //!
 //! In TS you'd write (pseudocode):
@@ -253,7 +252,7 @@ pub(crate) fn run_merge_after_a_lock_wait(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type MergeState = { index, headPointer, headValue, origHead, mergeHead, mergeAutostash, stash };
+/// type MergeState = { index, headPointer, headValue, mergeHead, mergeAutostash, stash };
 /// ```
 #[derive(Eq, PartialEq)]
 struct MergeState {
@@ -263,8 +262,6 @@ struct MergeState {
     head_pointer: Option<Vec<u8>>,
     /// The object name `HEAD` resolves to.
     head_value: Option<String>,
-    /// The Git directory's `ORIG_HEAD` bytes.
-    orig_head: Option<Vec<u8>>,
     /// The Git directory's `MERGE_HEAD` bytes.
     merge_head: Option<Vec<u8>>,
     /// The Git directory's `MERGE_AUTOSTASH` bytes.
@@ -295,7 +292,6 @@ impl MergeState {
             head_pointer: read_plain_file(git_dir.join(HEAD_REFERENCE).as_path(), GIT_FILE_LIMIT)
                 .ok(),
             head_value: head_name(references, git_dir),
-            orig_head: read_plain_file(git_dir.join("ORIG_HEAD").as_path(), GIT_FILE_LIMIT).ok(),
             merge_head: read_plain_file(git_dir.join("MERGE_HEAD").as_path(), GIT_FILE_LIMIT).ok(),
             merge_autostash: read_plain_file(
                 git_dir.join(MERGE_AUTOSTASH_FILE).as_path(),

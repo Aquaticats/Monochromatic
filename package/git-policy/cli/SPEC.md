@@ -14854,7 +14854,6 @@ and runs Git again at most the forwarded writer's `ATTEMPTS`.
 `MERGE_HEAD`,
 `MERGE_AUTOSTASH`,
 `refs/stash`,
-`ORIG_HEAD`,
 the real index bytes and the `HEAD` file and its resolved reference are compared before and after the failed attempt;
 any change means the merge changed something,
 so its refusal is shown at once and Git is never run twice.
