@@ -653,10 +653,8 @@ fn an_ordinary_add_ignored_file_without_a_good_record_stays() {
         ),
     ] {
         let fixture: Fixture = a_repository_with_a_worktree(label, "*.secret\n");
-        let folder: PathBuf = fixture.worktree.join("local");
-        std::fs::create_dir_all(folder.as_path()).expect("the folder");
         std::fs::write(
-            folder.join("draft.secret").as_path(),
+            fixture.worktree.join("draft.secret").as_path(),
             b"as the add gave it\n",
         )
         .expect("the add's copied file");
@@ -667,9 +665,8 @@ fn an_ordinary_add_ignored_file_without_a_good_record_stays() {
             )
             .expect("the add's record");
         }
-        std::fs::create_dir_all(fixture.main.join("local").as_path()).expect("main's folder");
         std::fs::write(
-            fixture.main.join("local/draft.secret").as_path(),
+            fixture.main.join("draft.secret").as_path(),
             b"main's newer bytes\n",
         )
         .expect("main's newer file");
