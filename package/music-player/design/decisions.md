@@ -6545,6 +6545,14 @@ wherever it runs.
 
 ### D185. Alphas come out without being asked about (2026-12-26T04:22:00-05:00)
 
+Narrowed on 2026-12-28 by the owner:
+"Change the alpha rule(s) to say auto publish only triggers for critical bug fix/perf work."
+Any other alpha is asked about first
+(`AGENTS.md` rule `ALR`).
+What an alpha leaves out,
+as told here,
+holds on.
+
 The owner:
 "I'm granting you standing authorization to release alphas."
 And a moment later,
@@ -7231,7 +7239,7 @@ This is **written by Claude**:
 
 - It lands on `main` as it is finished,
   and no version is raised for it.
-- The standing permission for alphas (D185) is not used for it.
+- The standing permission for alphas covers only critical bug fix/perf work since the same day (D185).
 - Issues it mends stay open,
   because no release has the mend.
 - D197 stands:

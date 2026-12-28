@@ -2159,7 +2159,7 @@ Older entries of agents were tagged on the same day.
 No record says which model wrote those,
 so their tag says only that an agent did.
 
-#### Before declaring work complete: why an alpha on GitHub needs no question (ALR)
+#### When to release: which alphas on GitHub need no question (ALR)
 
 On 2026-12-26 a release of the music player had failed twice on tests that are red now and then,
 and the owner wrote to the session that ran it:
@@ -2169,8 +2169,18 @@ The owner then asked for a rule:
 
 > Make this an AGENTS.md rule alpha \* gh releases of anything is pre-authorized.
 
-So it holds for every package and every session.
-It speaks of GitHub releases only:
+So it held for every package and every session,
+whatever the alpha brought.
+The music player then had six alphas within two days.
+On 2026-12-28 the owner wanted no release of the work that followed them,
+"too insignificant even for an alpha",
+and then narrowed the rule:
+
+> Change the alpha rule(s) to say auto publish only triggers for critical bug fix/perf work.
+
+Every other alpha is asked about first,
+which is how **Claude** read the words.
+The rule speaks of GitHub releases only:
 a store,
 a package registry and a version without `-alpha.N` are as before.
 What such a release leaves out is a rule of its own,

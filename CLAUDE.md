@@ -2166,8 +2166,11 @@ for a critical fix,
 or when the component has no planned changes.
 
 ALR:
-An alpha (`-alpha.N`) GitHub release of anything is pre-authorized:
-make it without asking the owner.
+Auto publish an alpha (`-alpha.N`) GitHub release,
+of anything,
+only for critical bug fix/perf work.
+Any other alpha:
+ask the owner first.
 
 ## Architecture decisions
 

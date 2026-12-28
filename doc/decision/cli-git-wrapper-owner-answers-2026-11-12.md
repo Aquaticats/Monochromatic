@@ -255,6 +255,10 @@ Each pick is quoted as the owner gave it.
   the installer `mpm-shadow`,
   the Pi driver packages) may be bumped and published without asking;
   anything that is not an alpha is asked first.
+- Narrowed on 2026-12-28:
+  the owner lets only alphas for critical bug fix/perf work go out unasked,
+  for these tools as for everything else
+  (`AGENTS.md` rule `ALR`).
 - Widened on 2026-11-30 (written 2026-11-30T06:39:53-05:00):
   the owner chose "Release both,
   add them (Recommended)",
