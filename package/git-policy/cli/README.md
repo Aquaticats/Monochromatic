@@ -3009,7 +3009,7 @@ why,
 and the `sudo rm --recursive --one-file-system` command that deletes it.
 Everything else in the worktree is deleted,
 and a command that leaves something ends with a failing status.
-The folder is then treated as a [leftover folder](#a-commit-service-that-cannot-see-every-program-removes-nothing):
+The folder is then treated as a [leftover folder](#what-the-commit-services-own-removal-keeps):
 the commit service removes it by itself later only if nothing in it differs from what `main` holds or ignores.
 
 ## Other processes changing files
