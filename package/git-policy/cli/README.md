@@ -6920,6 +6920,11 @@ Now the merge runs and the person's work is carried across it:
 - A merge killed after it cleared those paths puts the captured bytes back
   when it turns out the merge never landed,
   and carries them when it did.
+  A record with no side reference and nothing of the merge installed gives them back at once,
+  before waiting for a branch lock or a held commit.
+  A carry that fails after the merge landed stops the command and says the branch holds the merge and that the edits are kept,
+  naming the record and the capture ref that hold their bytes;
+  the record stays.
   A layer the person saved again while the merge ran stays as they left it,
   and is named.
 - What Git's own update left at each path is written beside the merge's record
@@ -7516,10 +7521,12 @@ through the steps of a first merge:
 built files,
 the word-level second pass,
 the version rises and the checks of the paths it writes.
-A merge saved behind an earlier held commit of its branch waits whole and the command goes on
+A saved merge behind an earlier held commit of its branch waits whole and the command goes on
 while nothing of the merge is installed and that held commit or a lock that can refuse the branch write stands;
 a held commit whose lock still stands holds the merge whole,
 while one that conflicts or whose lock is gone waits for no lock and holds nothing back.
+A record whose merge was killed before it installed anything and that names no side reference waits for neither:
+recovery gives the captured edits back and drops the record at once.
 A saved merge held whole by such a lock says one line for that command naming the lock and that the next command after it goes finishes the merge.
 A branch that moved between recovery's reading of it and the look before the install wrote nothing,
 so the record stays and the command goes on,
