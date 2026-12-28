@@ -79,6 +79,7 @@ use super::an_ignored_file_unchanged_since_a_second::{AddMoment, unchanged_since
 use super::worktree_landed_ignored_file_comparisons::{
     RememberedComparisons,
 };
+#[cfg(test)]
 use super::worktree_landed_ignored_file_memory::{
     ComparisonMemory,
 };

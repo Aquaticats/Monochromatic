@@ -213,50 +213,6 @@ pub(crate) struct ClaimsOfALook {
     pub(crate) waiting_for_slot: Vec<String>,
 }
 
-/// Whether the pending maintenance record `id` asks a try for a slot whose live command holds the claim or asks a try to let go.
-/// Why:
-///  A claim held for minutes must not make a new record or run another maintenance on every look;
-///  a command that asked a try to let go is still working there;
-///  the record stays pending and the drain looks again after its deferring pause.
-pub(crate) fn unfinished_add_waits_for_slot_claim(
-    work_dir: &Path,
-    id: &str,
-) -> bool {
-    if !id.starts_with(format!("{}-", WorkKind::Maintenance.name()).as_str()) {
-        return false;
-    }
-    let text: String = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(state_directory(work_dir, PENDING).join(id).as_path()) {
-        Ok(text) => text,
-        Err(_unreadable) => return false,
-    };
-    let item: WorkItem = match WorkItem::decode(text.as_str()) {
-        Ok(decoded) => decoded,
-        Err(_refused) => return false,
-    };
-    if item.kind != WorkKind::Maintenance
-        || item.branch_ref
-            != crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::UNFINISHED_ADD_REFERENCE
-        || item.parent.is_empty()
-    {
-        return false;
-    }
-    let home = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(item.git_dir.as_path());
-    let prefix = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::claim_prefix(item.parent.as_str());
-    if matches!(
-        crate::converting_the_main_checkout::single_owner_claim::live_owner_of(
-            home.as_path(),
-            prefix.as_os_str(),
-        ),
-        Ok(Some(_))
-    ) {
-        return true;
-    }
-    let give_way = home.join(format!("{}.give-way", item.parent));
-    let pid = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(give_way.as_path()).ok()
-        .and_then(|text| text.trim().strip_prefix("pid=").and_then(|number| number.parse::<u32>().ok()));
-    return pid.is_some_and(|pid| Path::new("/proc").join(pid.to_string()).exists());
-}
-
 /// What:
 ///  The reading of the pending push record `id` while it waits for the programs of a command that still lives,
 ///  or nothing when this look may claim it.

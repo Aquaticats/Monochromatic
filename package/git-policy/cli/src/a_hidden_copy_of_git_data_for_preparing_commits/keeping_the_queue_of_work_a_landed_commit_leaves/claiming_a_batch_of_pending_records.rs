@@ -20,7 +20,6 @@ use super::work_item_claim_taking::{
     ClaimsOfALook,
     stamp_modification_time,
     take_entry,
-    unfinished_add_waits_for_slot_claim,
     waiting_push_record,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
@@ -36,6 +35,52 @@ use std::path::{
     PathBuf,
 };
 use std::time::SystemTime;
+
+/// Whether the pending maintenance record `id` asks a try for a slot whose live command holds the claim or asks a try to let go.
+/// Why:
+///  A claim held for minutes must not make a new record or run another maintenance on every look;
+///  a command that asked a try to let go is still working there;
+///  the record stays pending and the drain looks again after its deferring pause.
+pub(crate) fn unfinished_add_waits_for_slot_claim(
+    work_dir: &Path,
+    id: &str,
+) -> bool {
+    if !id.starts_with(format!("{}-", WorkKind::Maintenance.name()).as_str()) {
+        return false;
+    }
+    let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(state_directory(work_dir, PENDING).join(id).as_path()) else {
+        return false;
+    };
+    let Ok(item) = WorkItem::decode(text.as_str()) else {
+        return false;
+    };
+    if item.kind != WorkKind::Maintenance
+        || item.branch_ref
+            != crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::UNFINISHED_ADD_REFERENCE
+        || item.parent.is_empty()
+    {
+        return false;
+    }
+    let home = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(item.git_dir.as_path());
+    let prefix = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::claim_prefix(item.parent.as_str());
+    if matches!(
+        crate::converting_the_main_checkout::single_owner_claim::live_owner_of(
+            home.as_path(),
+            prefix.as_os_str(),
+        ),
+        Ok(Some(_))
+    ) {
+        return true;
+    }
+    let give_way: PathBuf = home.join(format!("{}.give-way", item.parent));
+    if let Ok(mark) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(give_way.as_path())
+        && let Some(number) = mark.trim().strip_prefix("pid=")
+        && let Ok(found) = number.parse::<u32>()
+    {
+        return Path::new("/proc").join(found.to_string()).exists();
+    }
+    return false;
+}
 
 /// What:
 ///  Claim a small batch of pending items for one look of the drain:
