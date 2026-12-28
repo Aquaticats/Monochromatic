@@ -844,7 +844,7 @@ fn a_typed_push_does_not_move_a_branch_another_worktree_is_bisecting() {
     git(
         &fixture,
         linked.as_path(),
-        &["bisect", "start", "HEAD", "HEAD"],
+        &["bisect", "start", "HEAD", "HEAD~1"],
     );
     let observed = run_wrapped(
         &fixture,

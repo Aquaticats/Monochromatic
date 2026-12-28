@@ -5353,7 +5353,7 @@ fn a_push_whose_gate_records_did_not_answer_is_tried_again_and_sends_nothing() {
             "the words say nothing was sent: {said}"
         );
         assert!(
-            said.contains("tries again"),
+            said.contains("push is tried again"),
             "the words say the push is tried again: {said}"
         );
         assert_eq!(
