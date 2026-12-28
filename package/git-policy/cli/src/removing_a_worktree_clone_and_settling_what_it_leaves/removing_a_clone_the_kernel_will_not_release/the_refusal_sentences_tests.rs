@@ -588,7 +588,7 @@ fn every_cause_names_what_the_read_found() {
         );
         assert!(
             quoted_slot
-                .contains(format!("'{}'\\''s a slot'", control_home("user", "work/it")).as_str()),
+                .contains(format!("\"{}'s a slot\"", control_home("user", "work/it")).as_str()),
             "{cause:?}: {quoted_slot}"
         );
     }

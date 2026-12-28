@@ -959,7 +959,7 @@ fn the_words_for_a_claim_that_cannot_be_judged_give_the_removal() {
         "/repo/it's here/cli-reclaim-x-0",
         "process 4242",
         "cannot",
-        "rm -- '/repo/it'\\''s here/cli-reclaim-x-0'",
+        "rm -- \"/repo/it's here/cli-reclaim-x-0\"",
     ] {
         assert!(words.contains(needed), "missing {needed}: {words}");
     }
