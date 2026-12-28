@@ -795,6 +795,10 @@ fn a_scratch_commit_that_outlasts_the_ceiling_is_stopped_and_nothing_is_committe
     let began: std::time::Instant = std::time::Instant::now();
     let served = observe(&mut command, b"");
     let lasted: Duration = began.elapsed();
+    assert!(
+        lasted < Duration::from_secs(10),
+        "the stop ended the step at the control's ceiling, not the shipping minute: {lasted:?}"
+    );
     let stderr: String = String::from_utf8_lossy(&served.stderr).into_owned();
     assert_eq!(served.code, Some(1), "{stderr}");
     assert!(
