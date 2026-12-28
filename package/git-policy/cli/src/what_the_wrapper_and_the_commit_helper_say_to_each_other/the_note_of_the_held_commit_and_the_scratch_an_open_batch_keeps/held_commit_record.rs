@@ -225,7 +225,10 @@ fn text(held: &Held) -> String {
         format!("old={}", held.old),
         format!("new={}", held.new),
         format!("commits={}", held.commits.join(ITEM)),
-        format!("namedPathsHex={}", named_paths_text(held.named_paths.as_slice())),
+        format!(
+            "namedPathsHex={}",
+            named_paths_text(held.named_paths.as_slice())
+        ),
         format!("reflogHex={}", hex_of_bytes(held.reflog.as_slice())),
         format!("locksHex={}", items_of_paths(held.locks.as_slice())),
         format!("behind={}", held.behind.join(ITEM)),

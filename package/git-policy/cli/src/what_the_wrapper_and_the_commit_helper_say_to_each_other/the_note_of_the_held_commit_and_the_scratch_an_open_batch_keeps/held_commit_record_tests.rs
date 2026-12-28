@@ -183,10 +183,7 @@ fn a_record_that_cannot_be_read_is_kept_and_named() {
 fn a_record_with_named_paths_reads_them_back() {
     let (root, git_dir) = fixture("held-record-named-paths");
     let mut held: Held = held_of(git_dir.as_path(), 7);
-    held.named_paths = vec![
-        vec![b"f.txt".to_vec(), b"a\xff.txt".to_vec()],
-        Vec::new(),
-    ];
+    held.named_paths = vec![vec![b"f.txt".to_vec(), b"a\xff.txt".to_vec()], Vec::new()];
     write(git_dir.as_path(), &held).expect("the record is published");
     let (found, damaged) = list(git_dir.as_path());
     assert!(damaged.is_empty(), "nothing is damaged: {damaged:?}");
