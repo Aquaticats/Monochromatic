@@ -291,6 +291,8 @@ fn an_apostrophe_uses_double_quotes_when_double_quotes_are_literal_and_the_note_
     assert_eq!(shell_quote(b"a\\\\b"), "'a'\\\\\\\\'b'");
     assert!(!printed_word_is_for_pwsh(b"a\\\\b"));
     assert!(!printed_word_is_for_pwsh(b"--%"));
+    assert_eq!(shell_quote(b",ab"), "',ab'");
+    assert!(printed_word_is_for_pwsh(b",ab"));
     // What: the fallback word for an apostrophe and a dollar sign, which no common spelling holds.
     // Why:  pwsh is told to type its own spelling, with the apostrophe doubled inside single quotes.
     //

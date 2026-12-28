@@ -151,7 +151,8 @@ fn escaped_byte(byte: u8) -> String {
 
 /// What:
 ///  Whether every byte of a value is one a shell reads back unquoted,
-///  and the value does not begin with `=` or `@`,
+///  and the value does not begin with `=`,
+///  `@` or `,`,
 ///  and the value is not `--%`.
 /// Why:
 ///   A value of only bare bytes needs no quotes,
@@ -164,15 +165,17 @@ fn escaped_byte(byte: u8) -> String {
 ///  ksh and fish.
 ///  pwsh 7.7.1 reads a bare word beginning with `@` as a splat of a variable,
 ///  so `@ab` passes no word at all,
-///  and reads `--%` as its stop-parsing token even inside quotes,
-///  so neither is printed bare.
+///  and reads `--%` as its stop-parsing token even inside quotes;
+///  a bare word beginning with `,` is read there as a list holding the quoted text,
+///  measured `,ab` passing `272c61620027`,
+///  so the three are not printed bare.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// value.length > 0 && value[0] !== 0x3d && value[0] !== 0x40 && value !== '--%' && bytes.every((byte) => isBare(byte))
+/// value.length > 0 && ![0x3d, 0x40, 0x2c].includes(value[0]) && value !== '--%' && bytes.every((byte) => isBare(byte))
 /// ```
 fn reads_as_bare(value: &[u8]) -> bool {
-    if value.first() == Some(&b'=') || value.first() == Some(&b'@') || value == b"--%" {
+    if matches!(value.first(), Some(b'=' | b'@' | b',')) || value == b"--%" {
         return false;
     }
     for byte in value {
