@@ -11048,7 +11048,6 @@ run_shell_command(
     command="cargo fetch --locked --manifest-path ../cli.container-tests/Cargo.toml && cargo build --locked --manifest-path ../cli.container-tests/Cargo.toml --bin run_github_release_check --bin run_remote_verification_program --bin gate_verdict",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
-    log_output=True,
 )
 
 # task //package/git-policy/cli:native:rented:try

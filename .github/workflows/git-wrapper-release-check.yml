@@ -25,8 +25,6 @@ on:
   push:
     branches:
       - feat/git-policy-cli-the-release-check-runs-at-github
-    paths:
-      - .github/workflows/git-wrapper-release-check.yml
 
 permissions:
   contents: read
