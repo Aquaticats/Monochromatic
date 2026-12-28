@@ -34,60 +34,111 @@ use std::path::{
     Path,
     PathBuf,
 };
-use std::time::SystemTime;
+use std::time::{
+    Duration,
+    SystemTime,
+};
 
-/// Whether the pending maintenance record `id` asks a try for a slot whose live command holds the claim or asks a try to let go.
+/// What:
+///  How long until the pending unfinished-add record `id` is worth looking at again,
+///  or nothing when it may be claimed now.
 /// Why:
-///  A claim held for minutes must not make a new record or run another maintenance on every look;
-///  a command that asked a try to let go is still working there;
-///  the record stays pending and the drain looks again after its deferring pause.
-pub(crate) fn unfinished_add_waits_for_slot_claim(
+///  A paused record waits until its modification time;
+///  a record waiting on a live claim,
+///  ask or pass claim is looked at with a growing pause bounded by `WITHDRAW_CEILING`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function unfinishedAddWait(workDir: string, id: string, queued: number): number | undefined;
+/// ```
+pub(crate) fn unfinished_add_wait(
     work_dir: &Path,
     id: &str,
     queued: SystemTime,
-) -> bool {
+) -> Option<Duration> {
     if !id.starts_with(format!("{}-", WorkKind::Maintenance.name()).as_str()) {
-        return false;
+        return None;
     }
-    if queued > SystemTime::now() {
-        return true;
-    }
-    let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(state_directory(work_dir, PENDING).join(id).as_path()) else {
-        return false;
-    };
-    let Ok(item) = WorkItem::decode(text.as_str()) else {
-        return false;
-    };
+    let text = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(state_directory(work_dir, PENDING).join(id).as_path()).ok()?;
+    let item = WorkItem::decode(text.as_str()).ok()?;
     if item.kind != WorkKind::Maintenance
         || item.branch_ref
             != crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::UNFINISHED_ADD_REFERENCE
         || item.parent.is_empty()
     {
-        return false;
+        return None;
+    }
+    let now: SystemTime = SystemTime::now();
+    if queued > now {
+        return Some(queued.duration_since(now).unwrap_or_default());
     }
     let home = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(item.git_dir.as_path());
     let prefix = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::claim_prefix(item.parent.as_str());
-    if matches!(
+    let slot_claim_lives: bool = matches!(
         crate::converting_the_main_checkout::single_owner_claim::live_owner_of(
             home.as_path(),
             prefix.as_os_str(),
         ),
         Ok(Some(_))
-    ) {
-        return true;
-    }
+    );
     let give_way: PathBuf = home.join(format!("{}.give-way", item.parent));
-    if crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::a_word_asks_a_live_process(give_way.as_path()) {
-        return true;
-    }
+    let ask_lives: bool = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::a_word_asks_a_live_process(give_way.as_path());
     let pass_folder = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::given_up_folder(item.git_dir.as_path());
-    return matches!(
+    let pass_lives: bool = matches!(
         crate::converting_the_main_checkout::single_owner_claim::live_owner_of(
             pass_folder.as_path(),
             std::ffi::OsStr::new(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::UNFINISHED_ADD_PASS_CLAIM),
         ),
         Ok(Some(_))
     );
+    if !slot_claim_lives && !ask_lives && !pass_lives {
+        return None;
+    }
+    let elapsed: Duration = now.duration_since(queued).unwrap_or_default();
+    let step: u128 = crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER.as_millis().max(1);
+    let attempt: u32 = u32::try_from(elapsed.as_millis() / step)
+        .unwrap_or(u32::MAX)
+        .saturating_add(1);
+    let first = crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER;
+    let bound = crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING;
+    let doublings: u32 = attempt.saturating_sub(1).min(30);
+    return Some(first.saturating_mul(1_u32 << doublings).min(bound));
+}
+
+/// Whether the pending maintenance record `id` waits for a claim,
+/// an ask or a pass claim,
+/// or for its pause to end.
+pub(crate) fn unfinished_add_waits_for_slot_claim(
+    work_dir: &Path,
+    id: &str,
+    queued: SystemTime,
+) -> bool {
+    return unfinished_add_wait(work_dir, id, queued).is_some();
+}
+
+/// What:
+///  The earliest wait among the pending unfinished-add records of `work_dir`,
+///  or nothing when none waits;
+///  the drain names it in its next wait.
+/// Why:
+///  The drain names that moment in its wait so the service comes back without a busy wait,
+///  and stays alive because no later start is certain.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function unfinishedAddWaitInPending(workDir: string): number | undefined;
+/// ```
+pub(crate) fn unfinished_add_wait_in_pending(work_dir: &Path) -> Option<Duration> {
+    let mut earliest: Option<Duration> = None;
+    for (id, queued) in entries_oldest_first(work_dir, PENDING) {
+        if let Some(wait) = unfinished_add_wait(work_dir, id.as_str(), queued) {
+            earliest = Some(match earliest {
+                Some(known) => known.min(wait),
+                None => wait,
+            });
+        }
+    }
+    return earliest;
 }
 
 /// What:

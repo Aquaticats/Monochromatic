@@ -7241,6 +7241,12 @@ A try whose look meets a live slot claim,
 a live ask to give way or a pass claim another service holds queues one pending upkeep record of unfinished-add work and returns without sleeping,
 and the claim step leaves that record pending while that reason stands,
 so the work queue brings the try back after it ends without running maintenance or making a new record meanwhile.
+The drain names the next moment worth looking in its wait,
+which is the end of a paused record's modification time,
+or a growing interval from `LOOK_AGAIN_AFTER` up to `WITHDRAW_CEILING` for a live claim or ask;
+the service keeps that wait in its retry schedule and counts it busy,
+so it does not end idle while a waiting record stands,
+and it looks when the wait ends.
 The give-way word is judged by its process number and start,
 not by the number alone.
 A look asked for while one of its kind runs marks the running look to look once more when it ends;

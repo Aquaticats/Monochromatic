@@ -1242,6 +1242,8 @@ run the real Git unchanged.
   asked it to let go or another service holds the pass claim,
   leaves one pending upkeep record for that slot,
   which waits without maintenance or a new record while that reason stands and brings the try back after it ends;
+  the drain waits until the end of a paused record or a growing interval bounded by `WITHDRAW_CEILING`,
+  and a service with only that wait keeps itself busy until the look happens;
   a look asked for while another runs looks once more when it ends,
   and a stopping service starts no look and leaves its record pending.
   Give-way words are judged by process number and start,

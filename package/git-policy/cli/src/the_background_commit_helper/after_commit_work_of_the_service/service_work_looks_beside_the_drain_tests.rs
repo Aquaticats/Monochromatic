@@ -41,6 +41,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
     ChildTest,
     passed,
+    started,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
@@ -50,6 +51,10 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 };
 use std::future::Future;
 use std::pin::Pin;
+use std::process::{
+    Child,
+    Stdio,
+};
 use std::sync::atomic::{
     AtomicBool,
     Ordering,
@@ -765,8 +770,8 @@ fn a_drain_with_a_held_pass_claim_does_not_spin_and_the_try_comes_after_it_is_gi
     remove(root.as_path());
 }
 
-/// A record whose home cannot be written waits with a growing pause and a bound,
-/// making at most a named small number of maintenance runs in a second,
+/// A record whose home cannot be written waits until its pause ends,
+/// makes no maintenance while paused,
 /// and its try comes once the folder is writable and the pause is over.
 #[test]
 fn a_drain_with_a_folder_that_cannot_be_written_does_not_spin() {
@@ -783,19 +788,24 @@ fn a_drain_with_a_folder_that_cannot_be_written_does_not_spin() {
     enqueue(work.as_path(), &item).expect("the record is queued");
     let maintenances: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     let handler: UpkeepStartingLooks = handler_counting(&maintenances);
-    let started: Instant = Instant::now();
-    while started.elapsed() < Duration::from_secs(1) {
-        let _wait = drain(common.as_path(), &handler, &ClaimTime::read());
-        std::thread::sleep(Duration::from_millis(10));
-    }
-    assert!(
-        maintenances.load(Ordering::SeqCst) <= MOST_MAINTENANCES_IN_A_SECOND,
-        "at most {MOST_MAINTENANCES_IN_A_SECOND} maintenances ran in a second, and {} ran",
-        maintenances.load(Ordering::SeqCst)
-    );
+    let _first: Option<Duration> = drain(common.as_path(), &handler, &ClaimTime::read());
     wait_until_within(Duration::from_secs(30), "the paused record", &|| {
         return pending_records(common.as_path()) == 1;
     });
+    let before: usize = maintenances.load(Ordering::SeqCst);
+    let pause: Duration = drain(common.as_path(), &handler, &ClaimTime::read())
+        .expect("the drain names the end of the pause");
+    assert!(pause > Duration::ZERO, "the pause is still ahead");
+    assert!(
+        pause <= crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::FIRST_PAUSE,
+        "the first pause is bounded by FIRST_PAUSE: {pause:?}"
+    );
+    let _still_paused: Option<Duration> = drain(common.as_path(), &handler, &ClaimTime::read());
+    assert_eq!(
+        maintenances.load(Ordering::SeqCst),
+        before,
+        "no maintenance runs while the pause stands"
+    );
     std::fs::set_permissions(home.as_path(), std::fs::Permissions::from_mode(0o700))
         .expect("the record folder is writable again");
     let pending = std::fs::read_dir(work.join("pending"))
@@ -811,15 +821,208 @@ fn a_drain_with_a_folder_that_cannot_be_written_does_not_spin() {
     file.set_modified(std::time::SystemTime::now() - Duration::from_secs(1))
         .expect("the pause is over");
     drop(file);
+    let _after: Option<Duration> = drain(common.as_path(), &handler, &ClaimTime::read());
+    wait_for_try_end(home.as_path());
+    assert!(maintenances.load(Ordering::SeqCst) > before, "the try ran");
+    remove(root.as_path());
+}
+
+const HOLDING_SLOT_CLAIM_FOR_A_CONTROL: &str = "TEST_ONLY_HOLDING_SLOT_CLAIM_FOR_A_CONTROL";
+const HOLDING_GIVE_WAY_FOR_A_CONTROL: &str = "TEST_ONLY_HOLDING_GIVE_WAY_FOR_A_CONTROL";
+
+/// The child body that takes the slot claim and waits on its standard input until killed.
+#[test]
+fn the_child_that_holds_the_slot_claim_for_a_control() {
+    let Some(home) = std::env::var_os(HOLDING_SLOT_CLAIM_FOR_A_CONTROL) else {
+        return;
+    };
+    let home: PathBuf = PathBuf::from(home);
+    let _claim = match crate::converting_the_main_checkout::single_owner_claim::take_claim(
+        home.as_path(),
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::claim_prefix("topic").as_os_str(),
+    ) {
+        Ok(crate::converting_the_main_checkout::single_owner_claim::ClaimOutcome::Held(claim)) => claim,
+        _ => panic!("the child takes the slot claim"),
+    };
+    std::fs::write(home.join("topic.ready"), b"ready").expect("the child says ready");
+    use std::io::Read as _;
+    let mut input: String = String::new();
+    let _read: std::io::Result<usize> = std::io::stdin().read_to_string(&mut input);
+}
+
+/// The child body that leaves a give-way word and waits on its standard input until killed.
+#[test]
+fn the_child_that_asks_to_give_way_for_a_control() {
+    let Some(home) = std::env::var_os(HOLDING_GIVE_WAY_FOR_A_CONTROL) else {
+        return;
+    };
+    let home: PathBuf = PathBuf::from(home);
+    crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::ask_to_give_way(home.as_path(), "topic").expect("the child asks to give way");
+    std::fs::write(home.join("topic.ready"), b"ready").expect("the child says ready");
+    use std::io::Read as _;
+    let mut input: String = String::new();
+    let _read: std::io::Result<usize> = std::io::stdin().read_to_string(&mut input);
+}
+
+fn child_test_name(name: &str) -> String {
+    let module: &str = module_path!()
+        .split_once("::")
+        .expect("a module below the crate")
+        .1;
+    return format!("{module}::{name}");
+}
+
+fn start_a_child_with_home(
+    name: &str,
+    variable: &str,
+    home: &Path,
+) -> Child {
+    let exact: String = child_test_name(name);
+    let environment: [(&str, &std::ffi::OsStr); 1] = [(variable, home.as_os_str())];
+    return started(ChildTest {
+        exact_test: exact.as_str(),
+        environment: environment.as_slice(),
+        standard_input: Stdio::piped(),
+        standard_output: Stdio::null(),
+        standard_error: Stdio::null(),
+        ..ChildTest::default()
+    });
+}
+
+fn kill_the_child(mut child: Child) {
+    let _killed: std::io::Result<()> = child.kill();
+    let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+}
+
+/// A slot claim whose holder is killed leaves a wait in the drain,
+/// and the scheduled look makes the try with no command run.
+#[test]
+fn a_slot_claim_holder_killed_without_a_command_still_brings_the_try() {
+    let root: PathBuf = fixture("looks-killed-slot-claim");
+    let repository_path: PathBuf = repository(root.as_path(), "repo");
+    let common: PathBuf = plant_an_unfinished_add(repository_path.as_path());
+    let work: PathBuf = work_directory(common.as_path());
+    let home: PathBuf = home_folder(common.as_path());
+    let item: WorkItem = unfinished_add_item(repository_path.as_path(), common.as_path());
+    assert!(is_acceptable(&item, common.as_path()));
+    enqueue(work.as_path(), &item).expect("the record is queued");
+    let holder: Child = start_a_child_with_home(
+        "the_child_that_holds_the_slot_claim_for_a_control",
+        HOLDING_SLOT_CLAIM_FOR_A_CONTROL,
+        home.as_path(),
+    );
+    wait_until_within(Duration::from_secs(30), "the child slot claim", &|| {
+        return home.join("topic.ready").exists();
+    });
+    let maintenances: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let handler: UpkeepStartingLooks = handler_counting(&maintenances);
+    let wait: Duration = drain(common.as_path(), &handler, &ClaimTime::read())
+        .expect("the drain names a later look");
+    assert!(wait >= crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER);
+    assert!(wait <= crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING);
+    assert_eq!(
+        maintenances.load(Ordering::SeqCst),
+        0,
+        "no maintenance while the claim lives"
+    );
+    kill_the_child(holder);
+    let _scheduled_look: Option<Duration> = drain(common.as_path(), &handler, &ClaimTime::read());
+    wait_for_try_end(home.as_path());
+    assert!(maintenances.load(Ordering::SeqCst) >= 1, "the try ran");
+    remove(root.as_path());
+}
+
+/// A give-way asker that is killed leaves a wait in the drain,
+/// and the scheduled look makes the try with no command run.
+#[test]
+fn a_give_way_asker_killed_without_a_command_still_brings_the_try() {
+    let root: PathBuf = fixture("looks-killed-asker");
+    let repository_path: PathBuf = repository(root.as_path(), "repo");
+    let common: PathBuf = plant_an_unfinished_add(repository_path.as_path());
+    let work: PathBuf = work_directory(common.as_path());
+    let home: PathBuf = home_folder(common.as_path());
+    let item: WorkItem = unfinished_add_item(repository_path.as_path(), common.as_path());
+    assert!(is_acceptable(&item, common.as_path()));
+    enqueue(work.as_path(), &item).expect("the record is queued");
+    let asker: Child = start_a_child_with_home(
+        "the_child_that_asks_to_give_way_for_a_control",
+        HOLDING_GIVE_WAY_FOR_A_CONTROL,
+        home.as_path(),
+    );
+    wait_until_within(Duration::from_secs(30), "the child asker", &|| {
+        return home.join("topic.ready").exists();
+    });
+    let maintenances: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let handler: UpkeepStartingLooks = handler_counting(&maintenances);
+    let wait: Duration = drain(common.as_path(), &handler, &ClaimTime::read())
+        .expect("the drain names a later look");
+    assert!(wait >= crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER);
+    assert_eq!(
+        maintenances.load(Ordering::SeqCst),
+        0,
+        "no maintenance while the ask lives"
+    );
+    kill_the_child(asker);
+    let _scheduled_look: Option<Duration> = drain(common.as_path(), &handler, &ClaimTime::read());
+    wait_for_try_end(home.as_path());
+    assert!(maintenances.load(Ordering::SeqCst) >= 1, "the try ran");
+    remove(root.as_path());
+}
+
+/// A service with only a waiting record stays busy for its scheduled look,
+/// and can become idle again once the record is gone.
+#[test]
+fn a_service_with_only_a_waiting_record_stays_busy_until_its_record_is_gone() {
+    let root: PathBuf = fixture("looks-waiting-keeps-busy");
+    let repository_path: PathBuf = repository(root.as_path(), "repo");
+    let common: PathBuf = plant_an_unfinished_add(repository_path.as_path());
+    let work: PathBuf = work_directory(common.as_path());
+    let home: PathBuf = home_folder(common.as_path());
+    let item: WorkItem = unfinished_add_item(repository_path.as_path(), common.as_path());
+    assert!(is_acceptable(&item, common.as_path()));
+    enqueue(work.as_path(), &item).expect("the record is queued");
+    crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::ask_to_give_way(home.as_path(), "topic").expect("the word to give way stands");
+    let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context());
+    let (control, taken) = tokio::sync::mpsc::unbounded_channel::<(PathBuf, Option<crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_review_credential_that_hides_its_value::service_review_key::ReviewKey>)>();
+    let busy_for_task: Arc<AtomicUsize> = Arc::clone(&busy);
+    let common_for_task: PathBuf = common.clone();
+    let running = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
+        let mut receiver = taken;
+        crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_work_loop_awaiting::work_loop_awaiting(
+            &mut receiver,
+            &handlers,
+            &busy_for_task,
+            crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retrying_a_stopped_push::PushRetries::with_first_pause(Duration::from_secs(10)),
+            crate::pushing_after_a_commit_and_pushing_by_hand::keeping_the_git_directories_the_service_was_woken_for::service_claim_watch::ClaimWatch::in_memory(),
+        ).await;
+    }).expect("the runtime starts the work loop");
+    control
+        .send((common_for_task.clone(), None))
+        .expect("the wake");
     wait_until_within(
         Duration::from_secs(30),
-        "the try to come after the folder is writable",
+        "the waiting record to hold the service busy",
         &|| {
-            let _wait = drain(common.as_path(), &handler, &ClaimTime::read());
-            return read_attempt(home.as_path(), "topic", Some(NONCE))
-                .is_some_and(|attempt| return attempt.state != AttemptState::Running);
+            return busy.load(Ordering::SeqCst) > 0;
         },
     );
+    crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::withdraw_the_word_to_give_way(home.as_path(), "topic");
+    let _removed: std::io::Result<()> = std::fs::remove_dir_all(work.join("pending"));
+    control
+        .send((common_for_task, None))
+        .expect("the wake after the record");
+    wait_until_within(
+        Duration::from_secs(30),
+        "the service to become idle again",
+        &|| {
+            return busy.load(Ordering::SeqCst) == 0;
+        },
+    );
+    drop(control);
+    wait_until_within(Duration::from_secs(30), "the loop to end", &|| {
+        return running.is_finished();
+    });
     remove(root.as_path());
 }
 
