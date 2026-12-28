@@ -13917,10 +13917,11 @@ all durations in whole milliseconds taken from the monotonic clock:
   The list holds at most 64 steps (`MAX_STEP_RUNS`),
   and `stepsDropped` counts the steps that came after.
   [Git steps, tools and checks end only on no progress](SPEC.md#git-steps-tools-and-checks-end-only-on-no-progress) in `SPEC.md`
-  gives how the bound was measured.
+  gives how the bound was measured,
+  what a step's `arguments` holds,
+  and the form the service's `answered` line carries the list in.
   `quietMs` and `longestQuietMs` stay as they were.
-  The service's `answered` line ends with `steps="git rev-parse@3+4;..."` (`name@offset+duration`,
-  the offset from the request's acceptance) and `steps_dropped=<count>`.
+  The service's `answered` line ends with the same list as `steps` and `steps_dropped`.
 
 The landing's own figures are on the same line and in the record's `landing`:
 
