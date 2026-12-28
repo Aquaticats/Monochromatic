@@ -477,8 +477,10 @@ fn removing_an_entry_still_in_use_is_refused() {
         "pnpm-workspace.yaml",
         b"packages:\n  - 'package/*/*'\ncatalog:\n",
     );
-    let found: Vec<PolicyFinding> =
-        findings_of(direct_outcome(repo.as_path(), &os(&["pnpm-workspace.yaml"])));
+    let found: Vec<PolicyFinding> = findings_of(direct_outcome(
+        repo.as_path(),
+        &os(&["pnpm-workspace.yaml"]),
+    ));
     assert_eq!(
         code_and_path(found.as_slice()),
         vec![(

@@ -8634,8 +8634,11 @@ and a configuration that does not name a policy behaves exactly as it did before
    after a landed commit,
    before a push,
    and for `check`.
-  Before a push it judges the spelling only and looks up no catalog entry:
-   each commit was judged with the list of its own commit when it was made,
+  When `git add` stages and before a push it judges the spelling only and looks up no catalog entry.
+  A `git add` stages one part of a commit:
+   the new manifest of a package comes first and the list after it,
+   and the commit judges both together.
+  Before a push each commit was judged with the list of its own commit when it was made,
    and the push checks judge the whole tree again.
   It proposes no correction,
    so `fix` skips it.
