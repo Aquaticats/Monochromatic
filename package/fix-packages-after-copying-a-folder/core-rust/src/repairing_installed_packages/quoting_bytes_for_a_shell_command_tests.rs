@@ -42,28 +42,27 @@ fn each_kind_of_value_gets_its_form() {
         shell_quote(b"/mnt/work; sudo reboot"),
         "'/mnt/work; sudo reboot'"
     );
-    // What: `'it'`, then the escaped quote `\\'`, then `'s'`, so the text holds two quotes side by side.
-    // Why:  the closing quote of one run and the opening quote of the next stand either side of the escaped quote,
-    //       and a reader who expects one quote there would edit the form of the text and not the form of the word.
+    // What: the apostrophe is held inside double quotes, which bash, zsh, ksh, fish and pwsh all read as one word.
+    // Why:  the old single-quote escape `'it'\\''s'` is three pieces in a row, and pwsh makes three arguments of it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(shellQuote(Buffer.from("it's"))).toBe("'it'\\''s'");
+    // expect(shellQuote(Buffer.from("it's"))).toBe('"it\\'s"');
     // ```
-    assert_eq!(shell_quote(b"it's"), "'it'\\''s'");
+    assert_eq!(shell_quote(b"it's"), "\"it's\"");
     assert_eq!(shell_quote("naïve dir".as_bytes()), "'naïve dir'");
     assert_eq!(
         shell_quote(b"$(id)`id`\"x\" \\y"),
-        "'$(id)`id`\"x\" '\\\\'y'"
+        "'$(id)`id`\"x\" \\y'"
     );
-    // What: a backslash is written outside the quotes, because fish reads `\\` and `\'` inside single quotes as escapes.
-    // Why:  the printed word then holds no backslash a shell of the four reads differently.
+    // What: a backslash before an ordinary character stays inside the single quotes, which fish also keeps literal.
+    // Why:  the printed word is one piece, so pwsh reads one word, and fish keeps the backslash before a letter.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(shellQuote(Buffer.from('a\\b'))).toBe("'a'\\\\'b'");
+    // expect(shellQuote(Buffer.from('a\\b'))).toBe("'a\\b'");
     // ```
-    assert_eq!(shell_quote(b"a\\b"), "'a'\\\\'b'");
+    assert_eq!(shell_quote(b"a\\b"), "'a\\b'");
     assert_eq!(shell_quote(b"a\\"), "'a'\\\\");
 }
 
@@ -72,16 +71,15 @@ fn each_kind_of_value_gets_its_form() {
 /// and a line break is printed as the line break itself.
 #[test]
 fn controls_are_written_by_a_printf_and_a_line_break_is_printed() {
-    // What: the byte kinds, in the order the value holds them: a tab is an octal escape in a substitution, and the
-    //       line breaks either side of it sit in the literal runs.
-    // Why:  this is the whole of the form the four shells read the same, and the two exact strings are what a reader
-    //       compares the module's doc with.
+    // What: the byte kinds, in the order the value holds them: a tab and a line break both sit inside the one pair
+    //       of single quotes.
+    // Why:  every shell of the four reads a literal tab inside single quotes as a tab, so pwsh reads the word too.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(shellQuote(Buffer.from('a\nb\tc'))).toBe(`'a\nb'"$(printf '\\011')"'c'`);
+    // expect(shellQuote(Buffer.from('a\nb\tc'))).toBe("'a\nb\tc'");
     // ```
-    assert_eq!(shell_quote(b"a\nb\tc"), "'a\nb'\"$(printf '\\011')\"'c'");
+    assert_eq!(shell_quote(b"a\nb\tc"), "'a\nb\tc'");
     assert_eq!(shell_quote(b"a\x1b[0m"), "'a'\"$(printf '\\033')\"'[0m'");
     assert_eq!(shell_quote(b"work-\xff"), "'work-'\"$(printf '\\377')\"");
     assert_eq!(
@@ -259,4 +257,59 @@ fn a_dot_slash_puts_a_folder_in_front_of_every_value() {
     );
     let broken: String = operand_under_a_dot_slash(b"-work-\xff");
     assert_eq!(words_of(broken.as_str()), vec![b"./-work-\xff".to_vec()]);
+}
+
+/// What:
+///  A name with an apostrophe and nothing double quotes expand is one double-quoted word all five shells read,
+///  while a name with an apostrophe and a dollar sign takes the fallback spelling and the pwsh sentence.
+/// Why:
+///  the form is chosen by what each shell does with the bytes,
+///  and the test pins both branches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(shellQuote(Buffer.from("it's"))).toBe('"it\'s"');
+/// expect(printedWordIsForPwsh(Buffer.from("it's$x"))).toBe(false);
+/// ```
+#[test]
+fn an_apostrophe_uses_double_quotes_when_double_quotes_are_literal_and_the_note_names_pwsh_otherwise() {
+    // What: the common double-quoted word for an apostrophe with only literal characters.
+    // Why:  bash, zsh, ksh, fish and pwsh all read it as the same one word.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(shellQuote(Buffer.from("it's"))).toBe('"it\'s"');
+    // ```
+    assert_eq!(shell_quote(b"it's"), "\"it's\"");
+    assert!(printed_word_is_for_pwsh(b"it's"));
+    assert_eq!(shell_quote(b"a\tb"), "'a\tb'");
+    assert!(printed_word_is_for_pwsh(b"a\tb"));
+    assert_eq!(shell_quote(b"a\\b"), "'a\\b'");
+    assert!(printed_word_is_for_pwsh(b"a\\b"));
+    assert_eq!(shell_quote(b"a\\\\b"), "'a'\\\\'b'");
+    assert!(!printed_word_is_for_pwsh(b"a\\\\b"));
+    assert!(!printed_word_is_for_pwsh(b"--%"));
+    // What: the fallback word for an apostrophe and a dollar sign, which no common spelling holds.
+    // Why:  pwsh is told to type its own spelling, with the apostrophe doubled inside single quotes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const printed = shellQuote(Buffer.from("a's$note_check")); const note = pwshNoteForLine(printed);
+    // ```
+    let printed: String = shell_quote(b"a's$note_check");
+    assert!(!printed_word_is_for_pwsh(b"a's$note_check"));
+    let note: String = pwsh_note_for_line(printed.as_str()).expect("the note for a fallback word");
+    assert!(note.contains("Not for pwsh"), "{note}");
+    assert!(note.contains("in pwsh type `'a''s$note_check'` instead"), "{note}");
+    // What: the fallback spelling of a byte that is not UTF-8 has no pwsh spelling at all.
+    // Why:  pwsh hands a native program text and cannot carry a byte outside UTF-8, so the note says so.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const impossible = shellQuote(Buffer.from([0x6e, 0xfe])); expect(pwshNoteForLine(impossible)).toContain('cannot pass this name');
+    // ```
+    let impossible: String = shell_quote(b"n-\xfe-note");
+    assert!(!printed_word_is_for_pwsh(b"n-\xfe-note"));
+    let note: String = pwsh_note_for_line(impossible.as_str()).expect("the note for a non-UTF-8 word");
+    assert!(note.contains("Not for pwsh, which cannot pass this name."), "{note}");
 }

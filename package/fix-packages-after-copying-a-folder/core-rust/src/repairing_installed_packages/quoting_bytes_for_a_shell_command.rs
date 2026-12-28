@@ -11,6 +11,13 @@
 //!
 //! What one word is spelled from:
 //!  a value of safe characters is printed as it is;
+//!  a value with no single quote and no backslash before a backslash,
+//!  quote,
+//!  tab or line break is one pair of single quotes around the whole value;
+//!  a value with no `"`,
+//!  `$`,
+//!  backquote,
+//!  backslash or `!` and no control other than tab or line break is one pair of double quotes;
 //!  every other value is a run of three kinds of piece,
 //!  in the value's own byte order:
 //!  a **literal run**,
@@ -72,6 +79,18 @@
 //!  A NUL byte is no word a program can receive,
 //!  so no spelling of one is offered.
 //!
+//! pwsh 7+:
+//!  pwsh reads one single-quoted or double-quoted word as one argument,
+//!  and reads a run of pieces side by side as several arguments,
+//!  so it reads no `\'`,
+//!  no `\\` outside quotes and no `"$(printf ...)"` as part of a word.
+//!  The quoter therefore chooses a single-piece spelling whenever one exists for all four shells and pwsh.
+//!  A value with no common spelling keeps the form bash,
+//!  zsh,
+//!  ksh and fish read,
+//!  and `pwsh_note_for_line` adds one short sentence naming what to type in pwsh
+//!  (or that pwsh cannot pass a byte outside UTF-8).
+//!
 //! What the four shells are for:
 //!  the printed command is for bash,
 //!  zsh,
@@ -130,7 +149,8 @@ fn escaped_byte(byte: u8) -> String {
 
 /// What:
 ///  Whether every byte of a value is one a shell reads back unquoted,
-///  and the value does not begin with `=`.
+///  and the value does not begin with `=` or `@`,
+///  and the value is not `--%`.
 /// Why:
 ///   A value of only bare bytes needs no quotes,
 ///  except one that begins with `=`,
@@ -140,13 +160,17 @@ fn escaped_byte(byte: u8) -> String {
 ///  measured,
 ///  `printf '%s' =ab` prints nothing in zsh and the three characters in bash,
 ///  ksh and fish.
+///  pwsh 7.7.1 reads a bare word beginning with `@` as a splat of a variable,
+///  so `@ab` passes no word at all,
+///  and reads `--%` as its stop-parsing token even inside quotes,
+///  so neither is printed bare.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// value.length > 0 && value[0] !== 0x3d && bytes.every((byte) => isBare(byte))
+/// value.length > 0 && value[0] !== 0x3d && value[0] !== 0x40 && value !== '--%' && bytes.every((byte) => isBare(byte))
 /// ```
 fn reads_as_bare(value: &[u8]) -> bool {
-    if value.first() == Some(&b'=') {
+    if value.first() == Some(&b'=') || value.first() == Some(&b'@') || value == b"--%" {
         return false;
     }
     for byte in value {
@@ -155,6 +179,457 @@ fn reads_as_bare(value: &[u8]) -> bool {
         }
     }
     return true;
+}
+
+/// What:
+///  The single-quoted spelling of a value when bash,
+///  zsh,
+///  ksh,
+///  fish and pwsh 7+ all read it to the value's own bytes.
+/// Why:
+///   Single quotes are literal in all five shells,
+///  except that fish reads a backslash before a backslash,
+///  a single quote,
+///  a line break or a tab as an escape,
+///  and pwsh doubles a single quote to hold one.
+///  A value with no single quote and no backslash before one of those four
+///  can therefore be one pair of single quotes everywhere,
+///  including a literal tab or line break,
+///  so a name with an ordinary backslash needs no shell-specific sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const singleQuotedReadByAll = (value: Buffer): string | undefined => {
+///   const text = decodeUtf8(value); if (text === undefined || text.includes("'")) return undefined;
+///   if ([...text].some((c) => c !== '\n' && c !== '\t' && isControl(c))) return undefined;
+///   for (let i = 0; i < text.length; i++) if (text[i] === '\\' && (i + 1 === text.length || "\\'\n\t".includes(text[i + 1]))) return undefined;
+///   return `'${text}'`;
+/// };
+/// ```
+fn single_quoted_word_read_by_all(value: &[u8]) -> Option<String> {
+    // What: the value as UTF-8 text, or nothing when a byte is not UTF-8 and must be written by printf.
+    // Why:  a single-quoted pwsh string is text and cannot carry a byte outside UTF-8.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let text: string; try { text = value.toString('utf8'); } catch { return undefined; }
+    // ```
+    let text: &str = match std::str::from_utf8(value) {
+        Ok(decoded) => decoded,
+        Err(_) => return None,
+    };
+    // What: whether the value holds a single quote, which ends the run before pwsh can double it.
+    // Why:  each shell holds a single quote differently, so no single pair of quotes carries one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (text.includes("'")) return undefined;
+    // ```
+    if text.contains('\'') {
+        return None;
+    }
+    // What: every character that is a control other than a tab or a line break fails the form.
+    // Why:  an ESC or carriage return printed raw drives the terminal that prints the command.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const character of text) if (character !== '\n' && character !== '\t' && isControl(character)) return undefined;
+    // ```
+    for character in text.chars() {
+        if character == '\n' || character == '\t' {
+            continue;
+        }
+        if is_control(character) {
+            return None;
+        }
+    }
+    // What: the bytes of the text, read only to look at the byte after each backslash.
+    // Why:  fish gives a backslash before a backslash,
+    //  a quote,
+    //  a line break or a tab the meaning of an escape,
+    //  while the other four keep it literal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bytes = Buffer.from(text, 'utf8');
+    // ```
+    let bytes: &[u8] = text.as_bytes();
+    // What: where the scan stands in the bytes.
+    // Why:  the byte after a backslash is the one that decides whether fish reads the run differently.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let at = 0;
+    // ```
+    let mut at: usize = 0;
+    while at < bytes.len() {
+        if bytes[at] == b'\\' {
+            let next: &u8 = match bytes.get(at + 1) {
+                Some(byte) => byte,
+                None => return None,
+            };
+            if matches!(*next, b'\\' | b'\'' | b'\n' | b'\t') {
+                return None;
+            }
+        }
+        at += 1;
+    }
+    // What: one pair of single quotes around the whole text.
+    // Why:  every shell of the five reads this run to exactly the value's bytes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `'${text}'`;
+    // ```
+    return Some(format!("'{text}'"));
+}
+
+/// What:
+///  The double-quoted spelling of a value when bash,
+///  zsh,
+///  ksh,
+///  fish and pwsh 7+ all read it to the value's own bytes.
+/// Why:
+///  A value with an apostrophe cannot be one single-quoted run in pwsh,
+///  and a double-quoted run holds an apostrophe literally in all five shells.
+///  The characters the five shells expand or escape inside double quotes
+///  (`"`,
+///  `$`,
+///  backquote,
+///  backslash,
+///  and `!` where bash and zsh expand history in an interactive shell)
+///  and a control other than a tab or a line break keep this form away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const doubleQuotedReadByAll = (value: Buffer): string | undefined => {
+///   const text = decodeUtf8(value); if (text === undefined) return undefined;
+///   for (const c of text) { if ('"$`\\!'.includes(c)) return undefined; if (c !== '\n' && c !== '\t' && isControl(c)) return undefined; }
+///   return `"${text}"`;
+/// };
+/// ```
+fn double_quoted_word_read_by_all(value: &[u8]) -> Option<String> {
+    // What: the value as UTF-8 text, or nothing when a byte is not UTF-8.
+    // Why:  a double-quoted pwsh string is text and cannot hold a byte outside UTF-8.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let text: string; try { text = value.toString('utf8'); } catch { return undefined; }
+    // ```
+    let text: &str = match std::str::from_utf8(value) {
+        Ok(decoded) => decoded,
+        Err(_) => return None,
+    };
+    for character in text.chars() {
+        // What: whether this character is expanded or treated as an escape inside double quotes by any of the five.
+        // Why:  the form is only common when every character inside the quotes is literal in every shell.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if ('"$`\\!'.includes(character)) return undefined;
+        // ```
+        if matches!(character, '"' | '$' | '`' | '\\' | '!') {
+            return None;
+        }
+        if character == '\n' || character == '\t' {
+            continue;
+        }
+        if is_control(character) {
+            return None;
+        }
+    }
+    // What: one pair of double quotes around the whole text.
+    // Why:  every shell of the five reads this run to exactly the value's bytes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `"${text}"`;
+    // ```
+    return Some(format!("\"{text}\""));
+}
+
+/// What:
+///  The spelling pwsh 7+ alone reads for a value that has no common spelling,
+///  or nothing when pwsh cannot carry the value at all.
+/// Why:
+///  The person at pwsh is told what to type in place of the printed word.
+///  pwsh's single-quoted string is literal and doubles each single quote,
+///  so every printable UTF-8 text with a tab or line break has one;
+///  a byte outside UTF-8 and a control other than those two have none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pwshSingleQuoted = (value: Buffer): string | undefined => {
+///   const text = decodeUtf8(value); if (text === undefined || text === '--%') return undefined;
+///   if ([...text].some((c) => c !== '\n' && c !== '\t' && isControl(c))) return undefined;
+///   return `'${text.replaceAll("'", "''")}'`;
+/// };
+/// ```
+fn pwsh_single_quoted_word(value: &[u8]) -> Option<String> {
+    // What: the value as UTF-8 text, or nothing when a byte is not UTF-8.
+    // Why:  pwsh hands a native program text, never a byte that is not UTF-8.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let text: string; try { text = value.toString('utf8'); } catch { return undefined; }
+    // ```
+    let text: &str = match std::str::from_utf8(value) {
+        Ok(decoded) => decoded,
+        Err(_) => return None,
+    };
+    // What: whether the value is exactly pwsh's stop-parsing token.
+    // Why:  pwsh drops a word that is `--%` even when it is quoted, so no spelling passes it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (text === '--%') return undefined;
+    // ```
+    if text == "--%" {
+        return None;
+    }
+    for character in text.chars() {
+        if character == '\n' || character == '\t' {
+            continue;
+        }
+        if is_control(character) {
+            return None;
+        }
+    }
+    // What: the text with every single quote doubled inside one pair of single quotes.
+    // Why:  pwsh reads that as the value's own characters, with no expansion.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `'${text.replaceAll("'", "''")}'`;
+    // ```
+    return Some(format!("'{}'", text.replace('\'', "''")));
+}
+
+/// What:
+///  Whether the spelling `shell_quote` answers for a value is read by pwsh 7+ to the value's own bytes.
+/// Why:
+///  A control asks pwsh only for the words whose common spelling is for it,
+///  and asks the fallback sentence for the rest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const printedWordIsForPwsh = (value: Buffer): boolean => value.length === 0 || readsAsBare(value) || (value.toString('latin1') !== '--%' && (singleQuotedReadByAll(value) !== undefined || doubleQuotedReadByAll(value) !== undefined));
+/// ```
+pub fn printed_word_is_for_pwsh(value: &[u8]) -> bool {
+    if value.is_empty() || reads_as_bare(value) {
+        return true;
+    }
+    if value == b"--%" {
+        return false;
+    }
+    return single_quoted_word_read_by_all(value).is_some() || double_quoted_word_read_by_all(value).is_some();
+}
+
+/// What:
+///  The fallback spellings this process has printed,
+///  each with the spelling pwsh alone reads for the same bytes or nothing when pwsh cannot carry it.
+/// Why:
+///   A printed command line is built in many places,
+///  and the final line a person reads adds one short sentence naming what to type in pwsh
+///  when any word of it has no common spelling.
+///  The registry lets that final line find the fallback words the quoter actually printed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fallbackSpellings = new Map<string, string | undefined>();
+/// ```
+static FALLBACK_SPELLINGS: std::sync::OnceLock<std::sync::Mutex<Vec<(String, Option<String>)>>> =
+    std::sync::OnceLock::new();
+
+/// What:
+///  Remember one fallback spelling and the spelling pwsh alone reads for its value.
+/// Why:
+///  The line writer reads the registry to say what the person at pwsh should type instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rememberFallback = (value: Buffer, spelling: string): void => {
+///   if (!fallbackSpellings.has(spelling)) fallbackSpellings.set(spelling, pwshSingleQuoted(value));
+/// };
+/// ```
+fn remember_fallback(
+    value: &[u8],
+    spelling: &str,
+) {
+    // What: the registry, made on the first fallback spelling.
+    // Why:  no command that prints only common spellings starts a lock or keeps a list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const registry = fallbackSpellings; // already a Map here
+    // ```
+    let registry: &std::sync::OnceLock<std::sync::Mutex<Vec<(String, Option<String>)>>> =
+        FALLBACK_SPELLINGS.get_or_init(|| std::sync::Mutex::new(Vec::new()));
+    // What: the list behind the lock, or the list a panicking holder left.
+    // Why:  one panic while holding the lock must not make every later printed command fail.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entries = registry; // JS has no poisoned lock
+    // ```
+    let mut entries = match registry.lock() {
+        Ok(entries) => entries,
+        Err(poisoned) => poisoned.into_inner(),
+    };
+    for entry in entries.iter() {
+        if entry.0 == spelling {
+            return;
+        }
+    }
+    entries.push((String::from(spelling), pwsh_single_quoted_word(value)));
+}
+
+/// What:
+///  The one short sentence a printed line adds when it holds a fallback word,
+///  naming what to type in pwsh instead,
+///  or nothing when the line holds no fallback word or already states the sentence.
+/// Why:
+///   The four shells the printed command is for are bash,
+///  zsh,
+///  ksh and fish,
+///  and pwsh reads the fallback spelling differently;
+///  the person at pwsh reads which shell it is not for and the word to type there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pwshNoteForLine = (line: string): string | undefined => {
+///   if (line.includes('Not for pwsh')) return undefined;
+///   const found = [...fallbackSpellings].filter(([spelling]) => line.includes(spelling));
+///   if (found.length === 0) return undefined;
+///   if (found.some(([, word]) => word === undefined)) return 'Not for pwsh, which cannot pass this name.';
+///   const words = [...new Set(found.map(([, word]) => word))].map((word) => `\`${word}\``).join(' or ');
+///   return `Not for pwsh; in pwsh type ${words} instead.`;
+/// };
+/// ```
+pub fn pwsh_note_for_line(line: &str) -> Option<String> {
+    // What: whether the line already carries the sentence, so a second writer adds it once.
+    // Why:  a line may pass through more than one writer, and the sentence is said once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (line.includes('Not for pwsh')) return undefined;
+    // ```
+    if line.contains("Not for pwsh") {
+        return None;
+    }
+    // What: the registry, or nothing before any fallback spelling was printed.
+    // Why:  a process that printed only common spellings has no fallback word to name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const registry = fallbackSpellings; if (registry === undefined) return undefined;
+    // ```
+    let registry = match FALLBACK_SPELLINGS.get() {
+        Some(registry) => registry,
+        None => return None,
+    };
+    // What: the registered spellings, or the list a panicking holder left.
+    // Why:  a poisoned lock still holds every spelling the process printed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entries = registry;
+    // ```
+    let entries = match registry.lock() {
+        Ok(entries) => entries,
+        Err(poisoned) => poisoned.into_inner(),
+    };
+    // What: the spellings longest first, so a longer word is found before a word it contains.
+    // Why:  one fallback spelling may be a prefix of another, and the longer one names the whole word.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ordered = [...entries].sort((a, b) => b[0].length - a[0].length);
+    // ```
+    let mut ordered: Vec<&(String, Option<String>)> = entries.iter().collect();
+    ordered.sort_by(|left, right| return right.0.len().cmp(&left.0.len()));
+    // What: the line with each found spelling blanked out, so a shorter spelling inside it is not found again.
+    // Why:  each fallback word is named once, and its own characters do not hide or repeat another word.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let remaining = line;
+    // ```
+    let mut remaining: String = String::from(line);
+    // What: the pwsh words to type, each once, in the order found.
+    // Why:  the sentence names the replacement for every fallback word the line holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const replacements: string[] = [];
+    // ```
+    let mut replacements: Vec<String> = Vec::new();
+    // What: whether one found fallback word has no spelling pwsh can carry.
+    // Why:  the sentence then says pwsh cannot pass the name rather than naming a replacement.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let impossible = false;
+    // ```
+    let mut impossible: bool = false;
+    for entry in ordered {
+        let spelling: &str = entry.0.as_str();
+        // What: each place in the line this spelling still stands.
+        // Why:  one command may name the same awkward path twice.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // while (remaining.includes(spelling)) { ... }
+        // ```
+        while remaining.contains(spelling) {
+            let Some(index) = remaining.find(spelling) else {
+                break;
+            };
+            // What: the same length of spaces, so the found word cannot be found again.
+            // Why:  a second scan of the shorter words must not match inside this one.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // remaining = remaining.slice(0, index) + ' '.repeat(spelling.length) + remaining.slice(index + spelling.length);
+            // ```
+            let blank: String = " ".repeat(spelling.len());
+            remaining.replace_range(index..index + spelling.len(), blank.as_str());
+            match &entry.1 {
+                Some(word) => {
+                    if !replacements.contains(word) {
+                        replacements.push(word.clone());
+                    }
+                }
+                None => impossible = true,
+            }
+        }
+    }
+    if impossible {
+        return Some(String::from("Not for pwsh, which cannot pass this name."));
+    }
+    if replacements.is_empty() {
+        return None;
+    }
+    // What: each pwsh word in backticks, joined as alternatives.
+    // Why:  the person reads the exact word to type in place of the printed one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const words = replacements.map((word) => `\`${word}\``).join(' or ');
+    // ```
+    let words: String = replacements
+        .iter()
+        .map(|word| return format!("`{word}`"))
+        .collect::<Vec<String>>()
+        .join(" or ");
+    // What: the one sentence the printed line adds.
+    // Why:  it states the command is not for pwsh and names what to type there instead.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `Not for pwsh; in pwsh type ${words} instead.`;
+    // ```
+    return Some(format!("Not for pwsh; in pwsh type {words} instead."));
 }
 
 /// What:
@@ -364,6 +839,13 @@ impl SpelledWord {
 /// ```
 pub fn shell_quote(value: &[u8]) -> String {
     if value.is_empty() {
+        // What: two single quotes, which every shell of the five reads as one empty word.
+        // Why:  an empty word must reach the program as an argument, not disappear.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return "''";
+        // ```
         return String::from("''");
     }
     if reads_as_bare(value) {
@@ -375,6 +857,36 @@ pub fn shell_quote(value: &[u8]) -> String {
         // return value.toString('latin1');
         // ```
         return value.iter().copied().map(char::from).collect();
+    }
+    // What: whether the value is pwsh's stop-parsing token, which no pwsh quote makes a word.
+    // Why:  it must take the fallback sentence so the person at pwsh is told the command is not for it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const notStopParsingToken = value.toString('latin1') !== '--%';
+    // ```
+    let not_stop_parsing_token: bool = value != b"--%";
+    if not_stop_parsing_token {
+        if let Some(word) = single_quoted_word_read_by_all(value) {
+            // What: the whole value inside one pair of single quotes, which all five shells read the same.
+            // Why:  a plain printable name keeps the spelling the old form gave it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return word;
+            // ```
+            return word;
+        }
+        if let Some(word) = double_quoted_word_read_by_all(value) {
+            // What: the whole value inside one pair of double quotes, which all five shells read the same.
+            // Why:  a name with an apostrophe can reach pwsh this way without an escape it does not read.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return word;
+            // ```
+            return word;
+        }
     }
     // What: the word being spelled, one piece at a time, in the value's own byte order.
     // Why:  the three pieces a word is made of have to be written in that order and only once each run ends.
@@ -416,7 +928,16 @@ pub fn shell_quote(value: &[u8]) -> String {
             spelled.escaped_byte(*byte);
         }
     }
-    return spelled.finish();
+    // What: the old POSIX and fish spelling, used for a word no common spelling carries.
+    // Why:  it still reaches bash, zsh, ksh and fish as the value's bytes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fallback = spelled.finish();
+    // ```
+    let fallback: String = spelled.finish();
+    remember_fallback(value, fallback.as_str());
+    return fallback;
 }
 
 /// What:
