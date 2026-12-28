@@ -351,7 +351,10 @@ export async function outcomeOf({
   /**
    The time limit this crate's tasks take, or nothing for the usual one.
    */
-  const prerequisiteLimit = limitOf(prerequisite, { namespaceMachine: tools.namespaceMachine === true, },);
+  const prerequisiteLimit = limitOf({
+    prerequisite,
+    namespaceMachine: tools.namespaceMachine === true,
+  },);
   /**
    The tasks to run: what the crate needs first, then the quick format check, then Clippy.
    */

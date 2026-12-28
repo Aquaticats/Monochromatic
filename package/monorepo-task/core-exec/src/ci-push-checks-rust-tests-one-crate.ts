@@ -205,7 +205,10 @@ async function failedStepOf({
     const run = await runNeeded({
       step,
       cwd,
-      ...limitOf(prerequisite, { namespaceMachine, }),
+      ...limitOf({
+        prerequisite,
+        namespaceMachine,
+      },),
     },);
     /**
      Why it is red, or an empty string.
@@ -382,7 +385,10 @@ export async function outcomeOfCrate({
   const request = {
     folder,
     cwd,
-    ...limitOf(prerequisite, { namespaceMachine, }),
+    ...limitOf({
+      prerequisite,
+      namespaceMachine,
+    },),
     write,
   } as const;
   /**

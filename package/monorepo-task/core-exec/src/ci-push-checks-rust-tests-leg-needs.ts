@@ -348,16 +348,26 @@ export function prerequisiteOf({
 
  @example
  ```ts
- limitOf(NOTHING_FOUND); // {}
+ limitOf({ prerequisite: NOTHING_FOUND }); // {}
  ```
  */
-export function limitOf(
-  prerequisite: Absence<RustJobPrerequisite>,
-  { namespaceMachine = false, }: { readonly namespaceMachine?: boolean; } = {},
-): { readonly limitMilliseconds?: number; } {
+export function limitOf({
+  prerequisite,
+  namespaceMachine = false,
+}: {
+  readonly prerequisite: Absence<RustJobPrerequisite>;
+  readonly namespaceMachine?: boolean;
+},): { readonly limitMilliseconds?: number; } {
   if (!prerequisite.present) return {};
-  if (namespaceMachine && (prerequisite.value.onlyWithoutNamespace === true)) return {};
-  return { limitMilliseconds: prerequisite.value.limitMilliseconds, };
+  /**
+   Whether this limit applies only without a Namespace machine.
+   */
+  const githubOnly = prerequisite.value
+    .onlyWithoutNamespace
+    === true;
+  if (namespaceMachine && githubOnly) return {};
+  return { limitMilliseconds: prerequisite.value
+    .limitMilliseconds, };
 }
 
 /**
