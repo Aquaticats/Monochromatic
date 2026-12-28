@@ -35,6 +35,8 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the
     fast_forward_recorded,
 };
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::BranchMove;
+#[cfg(test)]
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::SHIPPED_MOVE;
 /// Import the probe's Git runner and its awaited queries.
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::{
     PushGit,

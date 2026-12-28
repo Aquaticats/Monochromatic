@@ -43,8 +43,11 @@ where
     Value: Send + 'static,
     JobFn: FnOnce() -> Value + Send + 'static,
 {
-    let idle: &Mutex<Vec<Worker>> = IDLE_WORKERS.get_or_init(|| Mutex::new(Vec::new()));
-    let reused: Option<Worker> = idle.lock().ok().and_then(|mut workers| workers.pop());
+    let idle: &Mutex<Vec<Worker>> = IDLE_WORKERS.get_or_init(|| return Mutex::new(Vec::new()));
+    let reused: Option<Worker> = idle
+        .lock()
+        .ok()
+        .and_then(|mut workers| return workers.pop());
     let worker: Worker = match reused {
         Some(worker) => worker,
         None => {
