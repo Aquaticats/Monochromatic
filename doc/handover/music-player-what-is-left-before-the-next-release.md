@@ -154,7 +154,10 @@ and 4 lost their mend in a later change.
   and a jump in a WebM or Matroska file lands at the place asked for,
   also when the file's index points into the middle of a section,
   as it does for films.
-  Both are mends of our fork,
+  The icon shows on macOS 27 again,
+  where the Dock and notifications had an empty square
+  ([why](../troubleshooting/png2icns-writes-pictures-macos-27-does-not-show.md)).
+  The first two are mends of our fork,
   found by [comparing the owner's library with FFmpeg](../audit/music-player-songs-of-a-real-library-decoded-like-ffmpeg-2026-12-28.md).
   The whole Linux check,
   the tests of the Android engine and the repository's own checks passed with them;
@@ -233,18 +236,10 @@ until the owner quits it and starts it again.
   the Apple developer account,
   which only takes away the warning a Mac shows when the app is opened for the first time.
   The owner said to be asked again on that day.
-  Notifications and media keys on the Mac do not wait for it
-  (corrected on 2026-12-28,
-  **Written by Claude**):
-  the release carries an ad-hoc signature,
-  and other projects post notifications with one.
-  On a rented Mac with macOS 27.3.1 a small app signed ad hoc was asked for the permission,
-  its notification appeared,
-  and after a second build signed anew the permission still held
-  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52244947641)).
-  Open is the same with the released player,
-  and a pressed media key:
-  the trial is on the branch `ci/desktop-notification-tried-on-a-mac-with-a-free-signature`.
+  Notifications and media keys on the Mac do not wait for it:
+  both work in the released player,
+  which is signed ad hoc
+  ([the record](../audit/music-player-notifications-and-media-keys-on-a-mac-signed-ad-hoc-2026-12-28.md)).
 
 ## Seen and left
 
