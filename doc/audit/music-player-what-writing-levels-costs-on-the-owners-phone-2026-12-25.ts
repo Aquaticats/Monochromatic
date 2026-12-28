@@ -3,8 +3,7 @@
  Measures on a phone what the player's measuring of songs costs while it writes levels: songs a minute, the processor
  time of the player and of Android's media service, and how often a write made Android scan the folder.
 
- It plays nothing. It sets the media volume to 0, reads it back twice and stops when it does not read 0; it never raises
- the volume again, also not at its end.
+ It plays nothing, so it leaves every volume alone.
 
  @example
  ```sh
@@ -85,21 +84,6 @@ function phone(line: string,): string {
 }
 
 /**
- Turns the media volume to 0 and reads it back.
-
- @throws Error when the volume cannot be read or is not 0
- */
-function silence(): void {
-  phone('cmd audio set-volume 3 0',);
-  /**
-   The media volume Android reports, or undefined when it reports none.
-   */
-  const volume = /STREAM_MUSIC:[\s\S]*?streamVolume:(\d+)/.exec(phone('dumpsys audio',),)?.[1];
-  if (volume !== '0')
-    throw new Error(`the media volume reads ${volume ?? 'nothing'} and not 0, so nothing is started`,);
-}
-
-/**
  Finds a process of the phone.
 
  @param name - process name
@@ -176,16 +160,13 @@ async function watch(name: string,): Promise<void> {
   );
 }
 
-silence();
 phone('input keyevent KEYCODE_HOME',);
 await wait(SETTLE_MILLISECONDS,);
 await watch('another app in front',);
-silence();
 phone(`am start -n ${PLAYER}/.MainActivity`,);
 await wait(SETTLE_MILLISECONDS,);
 await watch('player in front',);
 phone('input keyevent KEYCODE_SLEEP',);
 await wait(SETTLE_MILLISECONDS,);
 await watch('screen off',);
-silence();
-console.log('ended; the media volume stays at 0',);
+console.log('ended',);

@@ -56,12 +56,9 @@ in the first three of those states:
 node music-player-what-writing-levels-costs-on-the-owners-phone-2026-12-25.ts <serial>
 ```
 
-It plays nothing,
-turns the media volume to 0,
-stops when that does not read back as 0,
-and leaves it at 0
+It plays nothing and leaves every volume alone.
+The script of 2026-12-25 changed the phone's own volume and turned it up again at its end;
+it was not kept for that reason
 ([D187](../../package/music-player/design/decisions.md)).
-The script of 2026-12-25 turned the volume up again at its end;
-it was not kept for that reason.
 The program was tried against a stand-in for `adb`,
 not yet on a phone.

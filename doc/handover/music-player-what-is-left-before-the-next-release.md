@@ -239,13 +239,18 @@ and 4 lost their mend in a later change.
 The owner allows trials at any time.
 Every release goes on it and on the owner's computer,
 alphas too ([D187](../../package/music-player/design/decisions.md)).
-Nothing plays on the phone before its volume reads 0
+Before anything plays there,
+the player's own slider in Settings goes to 0 and must read "0%,
+silent";
+the phone's own volume is left alone
 (the same decision,
 and step 9 of "Cut a release" in the [release runbook](../runbook/release-the-music-player.md)).
-[Why Android ignored the command that sets the volume](../troubleshooting/android-ignores-a-volume-command-from-adb-without-an-error.md) is known,
-and the check of the volume never said silent while a volume was up in eight states of an emulator.
-On the phone itself `cmd audio set-volume 3 0` was not tried yet while a volume was up:
-when 0.2.1-alpha.5 and 0.2.1-alpha.6 were installed the volume stood at 0 already.
+[The program for it](../runbook/set-the-players-own-volume-on-a-phone.ts) was tried on the phone on 2026-12-28:
+from 100% to "0%,
+silent" and back.
+The phone's own volume still stands at 0,
+where the owner put it on 2026-12-27:
+the owner turns it up.
 0.2.1-alpha.6 is on the phone and on the computer.
 
 - One write of levels opens its file once and comes at most every half minute.
