@@ -77,14 +77,14 @@ pub(crate) fn carry(
                 }
             }
             if !wanted.is_empty() {
-                let before =
+                let before_entries =
                     crate::what_a_landed_commit_owes_the_index::owed_index_entries::tree_entries(
                         git,
                         held.repository.as_path(),
                         current,
                         wanted.as_slice(),
                     );
-                let after =
+                let after_entries =
                     crate::what_a_landed_commit_owes_the_index::owed_index_entries::tree_entries(
                         git,
                         held.repository.as_path(),
