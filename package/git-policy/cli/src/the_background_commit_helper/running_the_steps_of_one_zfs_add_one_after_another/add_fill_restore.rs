@@ -39,7 +39,7 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_git::RouteGit;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::ConversionEnvironment;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::for_context;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore::restore_dirty;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore::restore_dirty_carrying;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::Target;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use super::add_proof_clean_removes_record::publish_clean_removes;
@@ -149,7 +149,7 @@ pub(super) fn restore_the_clone(
     )?;
     end_step_with(
         begin_step("zfsRestore"),
-        restore_dirty(
+        restore_dirty_carrying(
             input.source,
             &target,
             input.clone_root,

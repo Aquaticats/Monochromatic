@@ -239,6 +239,29 @@ pub fn restore_dirty(
     run_git_step: &mut dyn GitRunner,
     context: &GitContext,
     conversion: &ConversionEnvironment,
+) -> Result<(), String> {
+    return restore_dirty_carrying(
+        source,
+        target,
+        stage,
+        run_git_step,
+        context,
+        conversion,
+        None,
+    );
+}
+
+/// Restore the stage with ignored paths already listed by the caller.
+///
+/// # Errors
+/// As .
+pub(crate) fn restore_dirty_carrying(
+    source: &SnapshotSource,
+    target: &Target,
+    stage: &Path,
+    run_git_step: &mut dyn GitRunner,
+    context: &GitContext,
+    conversion: &ConversionEnvironment,
     carried_before: Option<&[Vec<u8>]>,
 ) -> Result<(), String> {
     if stage == source.root.as_path()

@@ -203,7 +203,7 @@ pub(crate) fn serve_snapshot(
     if source.dirty.is_some() || state == CopyState::ChangedUnderCopy {
         let restore_dirty_entered: bool = begin_step("restoreDirty");
         let restore_dirty_outcome =
-            restore_dirty(source, &target, stage, run_git, context, &environment, None);
+            restore_dirty(source, &target, stage, run_git, context, &environment);
         end_step(restore_dirty_entered);
         restore_dirty_outcome?;
     } else {
