@@ -112,10 +112,10 @@ fn check_menu_stop(app: &AppWindow) {
         Some(title.as_str()),
         "the group carries the song's name"
     );
-    assert_eq!(
+    assert_ne!(
         stop.accessible_live_region(),
         Some(AccessibleLiveness::Polite),
-        "the song's name is announced when the menu opens"
+        "a live region passes on to every entry, and a screen reader then says entries that have no ring"
     );
     let named_in_menu = stop
         .query_descendants()

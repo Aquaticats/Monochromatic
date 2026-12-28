@@ -64,12 +64,11 @@ export component TrackMenu inherits Rectangle {
     // entry that has the ring (the first entry before any key moves it): Slint finds that entry among the accessible
     // elements inside the card by its `accessible-item-index`. Slint has no menu or menu-item role (its roles reach
     // AccessKit as a list, group, button and so on), so a group of buttons is the closest fit for a menu of commands:
-    // the group gives what the menu belongs to and each entry is a button that runs one action. The polite live region
-    // announces the song's name when the menu appears, because a screen reader moving onto the first entry hears the
-    // entry and not the group's name.
+    // the group gives what the menu belongs to and each entry is a button that runs one action. A screen reader that
+    // comes into the group says its name before the first entry, so the group is no live region: that would pass on to
+    // every entry, and Orca then said some of them before the one that has the ring.
     accessible-role: groupbox;
     accessible-label: root.title;
-    accessible-live-region: AccessibleLiveness.polite;
     // A menu opened by the pointer has no ring yet (-1); the first entry is still the one assistive technology is given.
     accessible-delegate-focus: max(0, root.ring);
     border-radius: 12px;

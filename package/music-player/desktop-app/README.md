@@ -3056,7 +3056,7 @@ is said when it comes,
 wherever the keyboard is.
 
 In the song menu the card is a group named by the song at its top,
-with the song's name announced politely when the menu opens.
+and a screen reader says that name as the keyboard comes into it.
 Slint offers no menu or menu-item role,
 so a group of buttons is the closest fit for a menu of commands:
 the group gives what the menu belongs to and each entry is a button that runs one action.
