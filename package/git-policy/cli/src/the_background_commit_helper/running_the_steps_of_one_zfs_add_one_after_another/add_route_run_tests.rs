@@ -978,8 +978,8 @@ fn two_adds_asking_one_try_leave_one_going_on_and_refuse_the_other_as_today() {
 #[test]
 fn a_claim_that_waits_for_a_try_writes_the_claim_step_and_the_holder() {
     use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-    use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE;
-    use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{begin, finish};
+    use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::{ADD_TIMING_FILE, finish};
+    use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin;
     run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_claim_that_waits_for_a_try_writes_the_claim_step_and_the_holder",
