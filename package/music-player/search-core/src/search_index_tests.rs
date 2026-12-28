@@ -360,7 +360,16 @@ fn mixed_script_names_match_the_oracle() {
     ]);
     let index: SearchIndex = index_of(&names);
     for query in [
-        "ラジオ", "いう", "랑해", "ㅏ", "music", "ライブ", "愛情", "cam", "東京", "東京 ラ",
+        "ラジオ",
+        "いう",
+        "랑해",
+        "ㅏ",
+        "music",
+        "ライブ",
+        "愛情",
+        "cam",
+        "東京",
+        "東京 ラ",
     ] {
         assert_same(&index, &names, query, "mixed scripts");
     }

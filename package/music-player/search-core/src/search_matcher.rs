@@ -30,18 +30,11 @@ use unicode_normalization::UnicodeNormalization;
 /// Tests whether a character is a non-spacing mark.
 use crate::non_spacing_mark::is_non_spacing_mark;
 
-/// What:
-///      `const WORD_SEPARATORS: [char; 7]`.
-///  The characters after which a new word begins inside a normalized name.
-/// Why:
-///       A term may start a name or start a word after one of these,
-///  but never in the middle of a word.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const WORD_SEPARATORS = new Set([" ", "-", "_", ".", "(", "[", "/"]);
-/// ```
-pub(crate) const WORD_SEPARATORS: [char; 7] = [' ', '-', '_', '.', '(', '[', '/'];
+/// Imports the shared start rule and the inside-run test for matching and highlighting.
+use crate::search_matcher_term_start::{
+    may_term_begin,
+    starts_inside_run,
+};
 
 /// What:
 ///      `pub const TIER_WHOLE_NAME: i32 = 0`.
@@ -69,11 +62,10 @@ pub const TIER_NAME_PREFIX: i32 = 1;
 
 /// What:
 ///      `pub const TIER_WORD_START: i32 = 2`.
-///  The weakest tier,
-///  where every term starts some word of the name.
+///  The tier where every term starts some word of the name.
 /// Why:
 ///       No term-first prefix rule applies,
-///  so this is the loosest match that still counts.
+///  and a word-start match ranks above a match inside a CJK run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -288,26 +280,58 @@ pub fn search_terms(query: &str) -> Vec<String> {
 }
 
 /// What:
-///      `fn is_word_start(normalized: &[char], index: usize) -> bool`.
-///  Tests whether a term may begin at an index.
+///      `fn may_begin_at(normalized: &[char], index: usize) -> bool`.
+///  Tests whether a term may begin at a character index of a normalized text.
 /// Why:
-///       A term matches only at the start of the text or right after a word separator,
-///  so `cam` never matches inside `Scamper`.
+///       This reads the character before the index and asks the shared start rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const isWordStart = (s: string, i: number) => i === 0 || WORD_SEPARATORS.has(s[i - 1]);
+/// const mayBeginAt = (chars: string[], i: number) => mayTermBegin(chars[i - 1], chars[i]);
 /// ```
-fn is_word_start(
+fn may_begin_at(
     normalized: &[char],
     index: usize,
 ) -> bool {
-    return index == 0 || WORD_SEPARATORS.contains(&normalized[index - 1]);
+    // Index zero has no character before it, so pass absent.
+    let before: Option<char> = if index == 0 {
+        None
+    } else {
+        // Borrow the character one place before the start.
+        Some(normalized[index - 1])
+    };
+    // Ask the shared rule whether a term may begin at this character.
+    return may_term_begin(before, normalized[index]);
 }
 
 /// What:
-///      `fn word_start_occurrences(normalized: &[char], term: &[char]) -> Vec<usize>`.
-///  Lists every index where the term begins a word.
+///      `fn starts_inside_run_at(normalized: &[char], index: usize) -> bool`.
+///  Tests whether a term at a character index begins inside a CJK run.
+/// Why:
+///       The tier rule needs the same answer the shared start rule gives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const startsInsideRunAt = (chars: string[], i: number) => startsInsideRun(chars[i - 1], chars[i]);
+/// ```
+fn starts_inside_run_at(
+    normalized: &[char],
+    index: usize,
+) -> bool {
+    // Index zero has no character before it, so it cannot be inside a run.
+    let before: Option<char> = if index == 0 {
+        None
+    } else {
+        // Borrow the character one place before the start.
+        Some(normalized[index - 1])
+    };
+    // Ask the shared rule whether this start is inside a CJK run.
+    return starts_inside_run(before, normalized[index]);
+}
+
+/// What:
+///      `fn match_occurrences(normalized: &[char], term: &[char]) -> Vec<usize>`.
+///  Lists every index where the term may begin.
 ///  An empty term has no occurrences.
 /// Why:
 ///       Both matching and highlighting need every occurrence,
@@ -315,9 +339,9 @@ fn is_word_start(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function wordStartOccurrences(s: string, term: string): number[] { /* every indexOf hit that isWordStart */ }
+/// function matchOccurrences(s: string[], term: string[]): number[] { /* every hit that mayBeginAt */ }
 /// ```
-fn word_start_occurrences(
+fn match_occurrences(
     normalized: &[char],
     term: &[char],
 ) -> Vec<usize> {
@@ -326,11 +350,50 @@ fn word_start_occurrences(
         return occurrences;
     }
     for start in 0..=(normalized.len() - term.len()) {
-        if normalized[start..start + term.len()] == *term && is_word_start(normalized, start) {
+        // Check the term's characters and then whether a term may begin there.
+        if normalized[start..start + term.len()] == *term && may_begin_at(normalized, start) {
             occurrences.push(start);
         }
     }
     return occurrences;
+}
+
+/// What:
+///      `fn term_match_kind(normalized: &[char], term: &[char]) -> Option<bool>`.
+///  Tells whether a term matches only inside a CJK run or at a word start.
+///  `Some(true)` means a word-start occurrence exists,
+///  `Some(false)` means only inside-run occurrences exist,
+///  and `None` means no occurrence at all.
+/// Why:
+///       The tier rule must prefer any word-start occurrence of a term over an inside-run one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function termMatchKind(s: string[], term: string[]): boolean | null { /* true if word start, false if only inside */ }
+/// ```
+fn term_match_kind(
+    normalized: &[char],
+    term: &[char],
+) -> Option<bool> {
+    if term.is_empty() || term.len() > normalized.len() {
+        return None;
+    }
+    // Remember whether an allowed occurrence inside a CJK run was seen.
+    let mut inside_run: bool = false;
+    for start in 0..=(normalized.len() - term.len()) {
+        if normalized[start..start + term.len()] != *term || !may_begin_at(normalized, start) {
+            continue;
+        }
+        // A word-start occurrence is the better kind and can end the scan at once.
+        if !starts_inside_run_at(normalized, start) {
+            return Some(true);
+        }
+        inside_run = true;
+    }
+    if inside_run {
+        return Some(false);
+    }
+    return None;
 }
 
 /// What:
@@ -416,7 +479,7 @@ fn merge_overlapping(ranges: Vec<SearchHighlight>) -> Vec<SearchHighlight> {
 /// What:
 ///      `pub fn highlight_ranges(text: &str, query: &str) -> Vec<SearchHighlight>`.
 ///  Finds every query term occurrence
-///  that starts a word of the text,
+///  that may begin in the text,
 ///  in the text's own character offsets.
 /// Why:
 ///       Each visible match is emphasized in place,
@@ -424,7 +487,7 @@ fn merge_overlapping(ranges: Vec<SearchHighlight>) -> Vec<SearchHighlight> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function highlightRanges(text: string, query: string): Range[] { /* word-start hits, mapped back */ }
+/// function highlightRanges(text: string, query: string): Range[] { /* all allowed hits, mapped back */ }
 /// ```
 pub fn highlight_ranges(
     text: &str,
@@ -442,7 +505,7 @@ pub fn highlight_ranges(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function highlightRangesForTerms(text: string, terms: string[]): Range[] { /* word-start hits, mapped back */ }
+/// function highlightRangesForTerms(text: string, terms: string[]): Range[] { /* all allowed hits, mapped back */ }
 /// ```
 pub fn highlight_ranges_for_terms(
     text: &str,
@@ -455,7 +518,7 @@ pub fn highlight_ranges_for_terms(
     let mut ranges: Vec<SearchHighlight> = Vec::new();
     for term in terms {
         let term_chars: Vec<char> = chars_of(term);
-        for occurrence in word_start_occurrences(&normalized.chars, &term_chars) {
+        for occurrence in match_occurrences(&normalized.chars, &term_chars) {
             let last: usize = occurrence + term_chars.len() - 1;
             ranges.push(SearchHighlight {
                 start: to_offset(normalized.origin_starts[occurrence]),
@@ -473,11 +536,12 @@ pub fn highlight_ranges_for_terms(
 /// Why:
 ///       Results sort by tier,
 ///  so an exact name precedes a prefix,
-///  and a prefix precedes a later-word match.
+///  a prefix precedes a later-word match,
+///  and a match inside a CJK run follows every word-start match.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function matchTier(name: string, terms: string[]): number | null { /* 0, 1, 2, or null */ }
+/// function matchTier(name: string, terms: string[]): number | null { /* 0, 1, 2, 3, or null */ }
 /// ```
 pub fn match_tier(
     normalized_name: &str,
@@ -488,21 +552,26 @@ pub fn match_tier(
     }
     let name: &str = trim_kotlin_whitespace(normalized_name);
     let name_chars: Vec<char> = chars_of(name);
-    let mut every_term_matches: bool = true;
+    // Start by believing every term has an occurrence at a word start.
+    let mut every_term_starts_a_word: bool = true;
     for term in terms {
-        if word_start_occurrences(&name_chars, &chars_of(term)).is_empty() {
-            every_term_matches = false;
-            break;
+        // A term without an occurrence rejects the name at once.
+        match term_match_kind(&name_chars, &chars_of(term)) {
+            Some(true) => {}
+            Some(false) => {
+                every_term_starts_a_word = false;
+            }
+            None => return None,
         }
-    }
-    if !every_term_matches {
-        return None;
     }
     if name == terms.join(" ") {
         return Some(TIER_WHOLE_NAME);
     }
     if matches!(terms.first(), Some(first_term) if name.starts_with(first_term.as_str())) {
         return Some(TIER_NAME_PREFIX);
+    }
+    if !every_term_starts_a_word {
+        return Some(TIER_INSIDE_CJK);
     }
     return Some(TIER_WORD_START);
 }
