@@ -33,6 +33,7 @@ import {
   RUN_COMMIT_PHASE_CLAIM_TAKEN_EXIT_STATUS,
 } from '../../../dist/final/node/index.mjs';
 import {
+  checkedSandboxEnvironment,
   CLI_PATH,
   createSandbox,
   runCli,
@@ -258,10 +259,10 @@ async function startCommand({
     ],
     {
       cwd: work,
-      env: {
-        ...process.env,
-        ...cliEnvironment({ state, },),
-      },
+      env: checkedSandboxEnvironment({
+        env: cliEnvironment({ state, },),
+        home: sandbox.home,
+      },),
       stdio: [
         'ignore',
         'pipe',
