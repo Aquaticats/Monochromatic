@@ -38,7 +38,15 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::{
     CoordinatedForward,
     CoordinatedRun,
+    ForwardedRun,
 };
+/// The failure event rendered for standard error.
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::{
+    EngineFailureCode,
+    render_engine_failure,
+};
+/// The notice naming what a command overwrote outside the worktree.
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::outside_watch_notice;
 /// The record a decision about a hand-over leaves.
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::log_of_push_trigger_decisions::{
     Decision,
@@ -322,4 +330,76 @@ pub(crate) fn the_end_of_the_run(
         }
     };
     return after_the_run(forward, watch, rules_mark, code);
+}
+
+/// What:
+///  Write the notice naming the files and links a command overwrote outside the worktree,
+///  after Git has run.
+/// Why:
+///  The pre-run look recorded what stood there;
+///  comparing the records now names only what Git replaced and says nothing when it failed before writing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeOutsideWatchNotice(forward.outsideWatch);
+/// ```
+pub(crate) fn write_outside_watch_notice(
+    standing: Option<&[crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry]>
+) {
+    if let Some(files) = standing
+        && let Some(notice) = outside_watch_notice(files)
+    {
+        let _written = std::io::stderr().write_all(notice.as_bytes());
+    }
+}
+
+/// What:
+///  The coordinated run that a forwarded run stands for.
+/// Why:
+///   Both report the same two endings,
+/// so the status and the failure text pass through unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // the same exit status or the same failure text
+/// ```
+pub(crate) fn from_forwarded(run: ForwardedRun) -> CoordinatedRun {
+    // `match` on the ending: a status, or a failure with its own text.
+    match run {
+        ForwardedRun::Ran(code) => return CoordinatedRun::Ran(code),
+        // What: A Git that a signal ended stays a death by that signal.
+        // Why:  This run kept a process around Git, so it cannot simply be Git's own process; the caller ends itself
+        //       by the same signal once the run has returned (`end_as_git_ended`). Reporting 128 + the signal here made a
+        //       caller see a normal exit with that status, where native Git's caller sees `WIFSIGNALED`
+        //       (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`, finding 4 of the round-1 review).
+        ForwardedRun::Killed(signal) => return CoordinatedRun::Killed(signal),
+        ForwardedRun::Failed {
+            stderr,
+            code,
+        } => {
+            return CoordinatedRun::Failed {
+                stderr,
+                code,
+            };
+        }
+    }
+}
+
+/// What:
+///  The engine failure a command that could not start reports.
+/// Why:
+///   A location or version that could not be read stops the command with the engine failure's status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// renderPolicyEvents([createEngineFailureEvent({ code, message })])
+/// ```
+pub(crate) fn failed_with(
+    code: EngineFailureCode,
+    message: &str,
+) -> CoordinatedRun {
+    return CoordinatedRun::Failed {
+        stderr: render_engine_failure(0, code, message),
+        code: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+    };
 }

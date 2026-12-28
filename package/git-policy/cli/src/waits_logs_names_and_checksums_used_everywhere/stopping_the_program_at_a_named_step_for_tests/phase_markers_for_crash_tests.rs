@@ -105,6 +105,10 @@ pub enum Phase {
     /// The checkout was updated and the branch moved for an isolated merge,
     /// whose intent record is still on disk.
     MergeApplied,
+    /// A native merge waited for the index lock and has not yet started Git.
+    /// Why:
+    ///  A control takes the index lock in the window between the wait's end and Git's start.
+    MergeBeforeNativeGit,
     /// The index records of one carry back are written,
     /// and no worktree file of that carry yet.
     /// Why:
@@ -269,6 +273,7 @@ pub const TRANSACTION_TEST_PHASES: &[Phase] = &[
     Phase::MergeClearFile,
     Phase::MergeCleared,
     Phase::MergeApplied,
+    Phase::MergeBeforeNativeGit,
     Phase::MergeSavedRecordWritten,
     Phase::MergeSavedMadeAgainMade,
     Phase::MergeRecoveryPlanned,
@@ -323,6 +328,7 @@ impl Phase {
             Phase::MergeCarryFile => return "merge-carry-file",
             Phase::MergeCarriedBack => return "merge-carried-back",
             Phase::MergeApplied => return "merge-applied",
+            Phase::MergeBeforeNativeGit => return "merge-before-native-git",
             Phase::ServiceStaged => return "service-staged",
             Phase::ShadowHanded => return "shadow-handed",
             Phase::ShadowBuilt => return "shadow-built",

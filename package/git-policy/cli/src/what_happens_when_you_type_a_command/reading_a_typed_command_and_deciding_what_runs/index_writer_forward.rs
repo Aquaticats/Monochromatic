@@ -50,9 +50,18 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 /// The removal of a lock nothing holds,
 /// before the command waits for it or Git refuses it.
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::removing_a_dead_lock_before_a_command_begins::remove_a_dead_lock_in_the_way;
-/// The wait for any program's hold on the index lock,
-/// before a merge that native Git runs.
-use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_holder_wait::wait_for_index_release_here;
+/// What a coordinated run reads before its command and does after its status.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::index_writer_forward_after_the_run::{
+    failed_with,
+    from_forwarded,
+    write_outside_watch_notice,
+};
+/// Running a native merge again when a lock was taken after the wait.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::index_writer_forward_merge_lock_retry::{
+    MergeLockWait,
+    run_merge_after_a_lock_wait,
+    wait_for_the_merge_index_lock,
+};
 /// The classification of index writers.
 use crate::waiting_your_turn_to_change_git_files::which_commands_write_the_index_and_what_came_of_a_wait::does_a_command_write_the_index::is_index_writer;
 /// What a coordinated forward carries,
@@ -76,10 +85,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
     pull_step,
 };
 /// The failure event rendered for standard error.
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::{
-    EngineFailureCode,
-    render_engine_failure,
-};
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 /// Running real Git for the location query.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// Running real Git,
@@ -94,9 +100,6 @@ use std::ffi::OsString;
 use std::io::Write;
 /// The callback that stages the merge's corrections in the private index.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::index_writer_forward_stage_corrections::stage_corrections_in_the_private_index;
-
-/// The notice naming what a command overwrote outside the worktree.
-use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::outside_watch_notice;
 
 /// What:
 ///  The location of the real index a command writes,
@@ -237,6 +240,8 @@ pub(crate) fn run_coordinated_forward(
     let merge_of_pull: CoordinatedForward;
     // A merge that cannot create a commit (a fast-forward, or nothing to merge) is native Git's without the isolated attempt.
     let mut isolate: bool = true;
+    // The wait before a native merge, whose bound a retry after a lost attempt keeps.
+    let mut merge_lock_wait: Option<MergeLockWait> = None;
     let forward: &CoordinatedForward = if typed.command.word() == b"pull" {
         match pull_step(typed, location.real_index_path.as_path()) {
             PullStep::Native => typed,
@@ -281,7 +286,10 @@ pub(crate) fn run_coordinated_forward(
     // A merge that native Git would refuse only because the index holds staged changes is completed in isolation.
     if forward.command.word() == b"merge" && !isolate {
         // Native Git never waits for the index lock; the fast-forward it is handed waits for the holder first.
-        wait_for_index_release_here(location.real_index_path.as_path(), name.as_str());
+        merge_lock_wait = Some(wait_for_the_merge_index_lock(
+            location.real_index_path.as_path(),
+            name.as_str(),
+        ));
     } else if forward.command.word() == b"merge" {
         let merge_input: IsolatedMergeInput<'_> = IsolatedMergeInput {
             real_git: forward.real_git.as_path(),
@@ -316,7 +324,10 @@ pub(crate) fn run_coordinated_forward(
                 }
                 // Native Git never waits for the index lock and dies on a held one (`stash failed` for a merge commit):
                 //  the merge it is handed waits for the holder first, bounded and naming it.
-                wait_for_index_release_here(location.real_index_path.as_path(), name.as_str());
+                merge_lock_wait = Some(wait_for_the_merge_index_lock(
+                    location.real_index_path.as_path(),
+                    name.as_str(),
+                ));
             }
             IsolatedMerge::Finished {
                 code,
@@ -342,6 +353,16 @@ pub(crate) fn run_coordinated_forward(
     }
     // A command that takes the index lock before it changes anything is run again when the commit service took the index first.
     let outcome: ForwardedRun = if forward.copy.is_none()
+        && let Some(wait) = merge_lock_wait.as_ref()
+    {
+        run_merge_after_a_lock_wait(
+            forward,
+            location,
+            wait,
+            name.as_str(),
+            &mut std::io::stderr(),
+        )
+    } else if forward.copy.is_none()
         && may_run_again(forward.command.word(), forward.command.region())
     {
         run_again_while_service_holds(
@@ -384,27 +405,6 @@ pub(crate) fn run_coordinated_forward(
 }
 
 /// What:
-///  Write the notice naming the files and links a command overwrote outside the worktree,
-///  after Git has run.
-/// Why:
-///  The pre-run look recorded what stood there;
-///  comparing the records now names only what Git replaced and says nothing when it failed before writing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// writeOutsideWatchNotice(forward.outsideWatch);
-/// ```
-fn write_outside_watch_notice(
-    standing: Option<&[crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry]>
-) {
-    if let Some(files) = standing
-        && let Some(notice) = outside_watch_notice(files)
-    {
-        let _written = std::io::stderr().write_all(notice.as_bytes());
-    }
-}
-
-/// What:
 ///  Sweep the worktrees whose branches the merge landed,
 ///  and bring this worktree's packages up to a lock the merge moved,
 ///  when this command was one.
@@ -436,57 +436,6 @@ pub(super) fn swept_after_a_merge(
     let _swept = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_after_a_merge::after_a_merge(
         context, identity, window, code,
     );
-}
-
-/// What:
-///  The coordinated run that a forwarded run stands for.
-/// Why:
-///   Both report the same two endings,
-/// so the status and the failure text pass through unchanged.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // the same exit status or the same failure text
-/// ```
-fn from_forwarded(run: ForwardedRun) -> CoordinatedRun {
-    // `match` on the ending: a status, or a failure with its own text.
-    match run {
-        ForwardedRun::Ran(code) => return CoordinatedRun::Ran(code),
-        // What: A Git that a signal ended stays a death by that signal.
-        // Why:  This run kept a process around Git, so it cannot simply be Git's own process; the caller ends itself
-        //       by the same signal once the run has returned (`end_as_git_ended`). Reporting 128 + the signal here made a
-        //       caller see a normal exit with that status, where native Git's caller sees `WIFSIGNALED`
-        //       (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`, finding 4 of the round-1 review).
-        ForwardedRun::Killed(signal) => return CoordinatedRun::Killed(signal),
-        ForwardedRun::Failed {
-            stderr,
-            code,
-        } => {
-            return CoordinatedRun::Failed {
-                stderr,
-                code,
-            };
-        }
-    }
-}
-
-/// What:
-///  The engine failure a command that could not start reports.
-/// Why:
-///   A location or version that could not be read stops the command with the engine failure's status.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// renderPolicyEvents([createEngineFailureEvent({ code, message })])
-/// ```
-fn failed_with(
-    code: EngineFailureCode,
-    message: &str,
-) -> CoordinatedRun {
-    return CoordinatedRun::Failed {
-        stderr: render_engine_failure(0, code, message),
-        code: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
-    };
 }
 
 /// Coordinated forwarding controls stay out of the release executable.

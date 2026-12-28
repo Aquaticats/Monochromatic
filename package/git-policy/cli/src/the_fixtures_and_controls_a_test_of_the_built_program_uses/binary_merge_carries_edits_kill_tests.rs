@@ -80,6 +80,10 @@ const SAVED_DURING_THE_MERGE: &str = "a line saved while the merge ran";
 /// which is far longer than a start takes and short of the command's own bound.
 const MARKER_PATIENCE: Duration = Duration::from_secs(100);
 
+/// How long a paused merge may take to end,
+/// keeping the marker patience's margin for the whole command.
+const COMMAND_PATIENCE: Duration = MARKER_PATIENCE;
+
 /// How often a control looks for a marker.
 const MARKER_POLL: Duration = Duration::from_millis(20);
 
@@ -249,12 +253,23 @@ pub(super) fn paused_at(
     repo: &Path,
     phase: &str,
 ) -> Paused {
+    return paused_at_arguments(fixture, repo, phase, &["merge", "--no-edit", "feature"]);
+}
+
+/// Start a merge with the given arguments that stops at one phase,
+/// with the marker written and the merge waiting.
+pub(super) fn paused_at_arguments(
+    fixture: &Fixture,
+    repo: &Path,
+    phase: &str,
+    arguments: &[&str],
+) -> Paused {
     let markers: PathBuf = fixture
         .root
         .join(format!("markers-{phase}-{}", std::process::id()));
     std::fs::create_dir(&markers).expect("marker directory");
     let signal: String = format!("{phase}:pause:{}", markers.display());
-    let mut command: Command = wrapped_commit(fixture, repo, &["merge", "--no-edit", "feature"]);
+    let mut command: Command = wrapped_commit(fixture, repo, arguments);
     command
         .env(PHASE_SIGNAL_VARIABLE, signal)
         .stdout(Stdio::piped())
@@ -306,6 +321,53 @@ impl Paused {
         // return supervisedWait(self.child, EMPTY_INPUT, () => {});   // throws when the bound ended the merge
         // ```
         return supervised_wait(self.child, &[], || {});
+    }
+
+    /// Let the merge go on,
+    /// run `act` once when a standard-error line contains `needle`,
+    /// and read everything it said.
+    pub(super) fn released_acting_on_line(
+        self,
+        phase: &str,
+        needle: &str,
+        act: &mut dyn FnMut(),
+    ) -> Output {
+        std::fs::write(self.markers.join(format!("{phase}.release")), b"")
+            .expect("the release file");
+        let mut child: Child = self.child;
+        let mut standard_output = child.stdout.take().expect("piped stdout");
+        let output_reader = std::thread::spawn(move || {
+            let mut bytes: Vec<u8> = Vec::new();
+            let _read = std::io::Read::read_to_end(&mut standard_output, &mut bytes);
+            return bytes;
+        });
+        let mut errors = std::io::BufReader::new(child.stderr.take().expect("piped stderr"));
+        let mut stderr: Vec<u8> = Vec::new();
+        let mut acted: bool = false;
+        loop {
+            let line_start: usize = stderr.len();
+            if std::io::BufRead::read_until(&mut errors, b'\n', &mut stderr)
+                .expect("read standard error")
+                == 0
+            {
+                break;
+            }
+            if !acted && String::from_utf8_lossy(&stderr[line_start..]).contains(needle) {
+                acted = true;
+                act();
+            }
+        }
+        let status = monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
+            child,
+            COMMAND_PATIENCE,
+        )
+        .expect("the merge finishes within the command bound");
+        let stdout: Vec<u8> = output_reader.join().expect("standard output reader");
+        return Output {
+            status,
+            stdout,
+            stderr,
+        };
     }
 }
 
