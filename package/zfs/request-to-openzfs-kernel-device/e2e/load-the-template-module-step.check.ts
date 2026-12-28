@@ -31,6 +31,7 @@ import {
 } from './load-the-template-module-step.ts';
 import {
   theEnvironmentTheSubjectIsGiven,
+  useACheckFolder,
   useTheHomeACheckWritesUnder,
 } from './fixture.the-home-a-check-writes-under.ts';
 import { textHoldsCode, theRecipesOwnText, } from './the-recipe-files-a-check-reads.ts';
@@ -122,7 +123,10 @@ interface Scenario {
 }
 
 /** The fixture folder one run works in, which every run starts by emptying. */
-const WORK = join(import.meta.dirname, '..', 'target', 'template-module-step-check');
+const WORK = await useACheckFolder({
+  name: 'template-module-step-check',
+  place: 'template-module-step-check',
+},);
 
 /**
  The home every subject this check starts is given: a folder of this check's own, so a stand-in that wrote a file home
@@ -547,7 +551,6 @@ hold(
   !recipe.includes('modprobe --quiet zfs'),
 );
 
-rmSync(WORK, { recursive: true, force: true, },);
 console.log(`the template module step holds ${held} claims, and no guest was needed for any of them`,);
 
 //endregion The check
