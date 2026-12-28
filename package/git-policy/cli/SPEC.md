@@ -32377,12 +32377,11 @@ The line also has `time` (the ISO form),
 `level` (`warn` for `rejected`),
 `release` and `gitDir` (the invocation's own Git directory,
 which `worktree` the kind word does not name).
-The file moves aside at one mebibyte to the next free generation,
-`monochromatic-git-policy-cli-audit.jsonl.<number>`,
-and the generations are kept up to 32 MiB together.
-A generation that names a saved copy still on disk is never removed,
-even past that bound (see "Timing logs").
-A failed write never changes the command's result.
+The generations are named `monochromatic-git-policy-cli-audit.jsonl.<number>`;
+[Timing logs](#timing-logs) gives the one mebibyte rotation,
+the 32 MiB its generations share together,
+the saved-copy generation never removed past that bound,
+and that a failed write never changes the command's result.
 
 After an explicit-path landing computes its post-index,
 the wrapper lists the stage entries of the pre-landing and post indexes,
