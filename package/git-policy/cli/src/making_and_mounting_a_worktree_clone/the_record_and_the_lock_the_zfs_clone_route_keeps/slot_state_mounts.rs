@@ -281,7 +281,7 @@ pub fn slot_mount_of(
 /// ```ts
 /// const nowhere = cloneMountOf(readMountRows(liveMounts), slotMountOf(liveMounts, slot), cloneDataset, slot) === 'nowhere';
 /// ```
-pub fn the_clone_is_mounted_nowhere(
+pub(crate) fn the_clone_is_mounted_nowhere(
     clone_dataset: &str,
     slot: &Path,
 ) -> bool {
@@ -299,7 +299,7 @@ pub fn the_clone_is_mounted_nowhere(
 /// ```ts
 /// const nowhere = cloneMountOf(readMountRows(mounts), slotMountOf(mounts, slot), cloneDataset, slot) === 'nowhere';
 /// ```
-pub fn the_table_proves_the_clone_is_mounted_nowhere(
+pub(crate) fn the_table_proves_the_clone_is_mounted_nowhere(
     mounts: &dyn MountedDatasets,
     clone_dataset: &str,
     slot: &Path,
