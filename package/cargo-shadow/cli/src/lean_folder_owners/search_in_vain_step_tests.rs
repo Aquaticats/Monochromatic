@@ -28,6 +28,8 @@ use super::search_in_vain_tests::{
 /// its request and the listing of the base.
 use crate::lean_build_folders::BackgroundRemovals;
 use crate::lean_build_trees::list_trees;
+/// The wall clock of the pass.
+use crate::lean_identity::now_seconds;
 use crate::lean_run::{
     Mechanism,
     RunOptions,
@@ -119,11 +121,11 @@ fn a_cut_record_means_a_search_and_no_error() {
         .state
         .directory()
         .join(search_in_vain::SEARCH_FILE_NAME);
-    fs::write(
-        &record,
-        "cargo-shadow lean folder owner search 1\nsearched 1",
-    )
-    .expect("cut record");
+    let whole: String = fs::read_to_string(&record).expect("the remembered record");
+    let cut: &str = whole
+        .strip_suffix('\n')
+        .expect("the record ends with a newline");
+    fs::write(&record, cut).expect("cut record");
     let (owners, notes) = learn_at(&fixture, now + 1);
     assert_eq!(
         owners.stands_with(&tree),
@@ -133,6 +135,21 @@ fn a_cut_record_means_a_search_and_no_error() {
     assert!(
         notes.is_empty(),
         "a cut record was reported as an error: {notes:?}"
+    );
+    fs::remove_file(&manifest).expect("remove manifest again");
+    let _ = learn_at(&fixture, now + 2);
+    fs::write(&manifest, "[workspace]\n").expect("restore manifest again");
+    fs::remove_file(&record).expect("remove record for the unreadable case");
+    fs::create_dir(&record).expect("a directory at the record's name");
+    let (owners, notes) = learn_at(&fixture, now + 3);
+    assert_eq!(
+        owners.stands_with(&tree),
+        Some(fixture.repository.as_path()),
+        "an unreadable record did not mean a new search"
+    );
+    assert!(
+        notes.is_empty(),
+        "an unreadable record was reported as an error: {notes:?}"
     );
 }
 
@@ -181,7 +198,7 @@ fn the_record_is_pruned_and_written_only_when_changed() {
 fn a_pass_over_the_step_keeps_a_young_unnamed_folder() {
     let fixture: Fixture = fixture();
     let _loose: PathBuf = loose_tree(&fixture);
-    let now: i64 = 1_800_000_000;
+    let now: i64 = now_seconds();
     let _ = learn_at(&fixture, now);
     let background: BackgroundRemovals = BackgroundRemovals::new();
     let options: RunOptions = RunOptions {
