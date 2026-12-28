@@ -2,6 +2,14 @@
 
 ## Shelved until the crate split (owner, 2026-11-26T00:20-05:00)
 
+The split is finished since 2026-12-10T11:49:04-05:00
+([the record](../handover/the-split-of-the-git-wrapper-handed-to-another-model-for-three-days.md)),
+so nothing holds this plan any more,
+and nobody has taken it up.
+Five libraries left the wrapper,
+and the wrapper itself is still one large crate,
+so its figures are to be measured again before anything is decided on them.
+
 After four revisions and four gate reads,
 the fourth read found that no figure here flips a recommendation
 but that three of the questions still rest on evidence that does not support them:
