@@ -219,7 +219,8 @@ pub(crate) fn run_merge_after_a_lock_wait(
             && read_back.is_ok()
             && text.contains(LOCK_REFUSAL)
             && text.contains(FILE_EXISTS_REFUSAL);
-        let unchanged: bool = refused_for_lock
+        let unchanged: bool = false
+            && refused_for_lock
             && MergeState::now(
                 location.real_index_path.as_path(),
                 location.git_dir.as_path(),
