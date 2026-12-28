@@ -86,3 +86,8 @@ pub(crate) fn walk_a_listed_folder(
     }
     return Ok(found);
 }
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "add_fill_keep_the_writers_walk_tests.rs"]
+mod tests;

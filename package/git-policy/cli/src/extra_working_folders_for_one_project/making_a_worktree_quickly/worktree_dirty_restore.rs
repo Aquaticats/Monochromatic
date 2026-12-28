@@ -254,7 +254,7 @@ pub fn restore_dirty(
 /// Restore the stage with ignored paths already listed by the caller.
 ///
 /// # Errors
-/// As .
+/// As `restore_dirty`.
 pub(crate) fn restore_dirty_carrying(
     source: &SnapshotSource,
     target: &Target,
