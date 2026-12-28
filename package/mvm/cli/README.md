@@ -1531,7 +1531,8 @@ The check first asks the remote for the tips of its branches and tags,
 fetches those tips into the checkout's object store with no branch,
 remote-tracking or tag name written when the commit is none of them,
 and reads reachability from them.
-The guest gives Git a low-speed abort for the machine:
+The guest gives Git's fetch a low-speed abort for the machine,
+and the command that follows has none:
 a rented data-centre machine (Beam,
 Google Cloud,
 AWS) uses 1,000,000 bytes a second for 60 seconds,
@@ -1543,7 +1544,9 @@ Podman) uses 100,000 bytes a second for 60 seconds.
 A healthy fetch at Beam took 5 to 40 seconds for this repository's 288 MB pack,
 and two healthy fetches carried nothing for their first 20 seconds while GitHub prepared the pack,
 so the 60 second window does not end a healthy fetch;
-one Beam connection that trickled at 65 to 125 kilobytes a second for minutes is ended,
+a connection that trickles at some 70 kilobytes a second,
+as two did at Beam,
+is ended,
 as [the troubleshooting record](../../../doc/troubleshooting/beam-git-fetch-trickles-on-one-connection.md) describes.
 The guest removes a half-written `shallow.lock` before each try and tries the fetch three times on the same machine,
 where a new fetch opens a new connection.

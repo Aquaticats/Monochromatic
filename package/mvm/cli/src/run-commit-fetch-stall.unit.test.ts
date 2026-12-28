@@ -889,8 +889,9 @@ await describe({
           port: createHyperVRunCommitPort(),
           templatePresent: false,
         },);
-        expect(rented,).toContain(`export GIT_HTTP_LOW_SPEED_LIMIT=${String(RUN_COMMIT_FETCH_BOUNDS.rentedLowSpeedLimitBytesPerSecond,)}`,);
-        expect(local,).toContain(`export GIT_HTTP_LOW_SPEED_LIMIT=${String(RUN_COMMIT_FETCH_BOUNDS.localLowSpeedLimitBytesPerSecond,)}`,);
+        expect(rented,).toContain(`if GIT_HTTP_LOW_SPEED_LIMIT=${String(RUN_COMMIT_FETCH_BOUNDS.rentedLowSpeedLimitBytesPerSecond,)} `,);
+        expect(local,).toContain(`if GIT_HTTP_LOW_SPEED_LIMIT=${String(RUN_COMMIT_FETCH_BOUNDS.localLowSpeedLimitBytesPerSecond,)} `,);
+        for (const script of [rented, local,]) expect(script,).not.toContain('export GIT_HTTP_LOW_SPEED',);
       },
     },),
   ],

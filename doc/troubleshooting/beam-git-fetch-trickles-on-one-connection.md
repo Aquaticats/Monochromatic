@@ -1,8 +1,8 @@
 # A Git fetch from GitHub trickles on one connection while new connections are quick
 
-Git 2.98.0 `fetch --depth=1` on a Beam machine can crawl at 65 to 125 kilobytes a second for minutes on one TCP connection,
+A `git fetch --depth=1` on a Beam machine can crawl at some 70 kilobytes a second for minutes on one TCP connection,
 while new fetch connections on the same machine finish in 5 to 40 seconds.
-The same single-connection crawl was seen from a GitHub runner to GitHub on 2026-12-26,
+A single-connection crawl was seen from a GitHub runner to GitHub on 2026-12-26,
 so it is not Beam alone;
 nobody has shown where the brake is.
 
@@ -22,10 +22,9 @@ at 22:07:12 UTC (`up 486s`) it still ran:
 pid 898 /opt/mvm-dev-tools/git/libexec/git-core/git-remote-https origin https://github.com/Aquatic wchan do_select
 pid 921 /opt/mvm-dev-tools/git/libexec/git-core/git --shallow-file /root/mvm-run-commit/repository wchan anon_pipe_read
 -r--r--r-- 1 root root 36757503 22:07:12 tmp_pack_byP4F0
-   1: E800A8C0:CB26 0470528C:01BB 01 00000000:00000000 02:000001B5 00000000     0        0 5289 2 ffff888104a60000 29 7 0 10 -1
 ```
 
-The socket was in state `01` (`ESTABLISHED`),
+The socket to GitHub was in state `01` (`ESTABLISHED`) in `/proc/net/tcp`,
 the pack temporary file had 36,757,503 bytes with its modification time equal to the look,
 about 480 seconds after the fetch began at 21:59:08.
 That is about 75 kilobytes a second.
@@ -143,15 +142,19 @@ print one line per try,
 and exit with the command-not-started status 125 after three tries.
 
 Real Beam measurements on five fresh machines near Dallas on 2026-12-28,
-from 25 downloads on connections of their own:
+from 25 downloads on connections of their own
+(15 fetches of this repository,
+five files from Cloudflare,
+five archives of another repository from GitHub):
 
-- 23 of 25 fetches of this repository's 288 MB pack took 5 to 40 seconds.
-- Two crawled:
-  one fetched 4.9 MB from GitHub in 75 seconds (65 KB/s) from its first second on,
+- 14 of the 15 fetches of this repository's 288 MB pack took 5 to 40 seconds.
+- One crawled:
+  it fetched 4.9 MB from GitHub in 75 seconds (65 KB/s) from its first second on,
   and the second and third fetch on that same machine,
   started right after it,
   took 15 seconds each.
-- Another machine downloaded 5 MB from `speed.cloudflare.com` in 40 seconds (125 KB/s),
+- One of the five downloads from Cloudflare crawled too:
+  that machine had 5 MB from `speed.cloudflare.com` in 40 seconds (125 KB/s),
   while its three GitHub fetches took 5 to 15 seconds each.
 - Two healthy fetches carried nothing for their first 20 seconds while GitHub prepared the pack,
   then ran at full speed;
@@ -175,7 +178,8 @@ what happens on the path between a guest and GitHub is unknown.
 
 Use Git's low-speed abort at the value the repository's GitHub workflows use:
 `GIT_HTTP_LOW_SPEED_LIMIT=1000000` and `GIT_HTTP_LOW_SPEED_TIME=60` on rented data-centre machines.
-It ends both crawls (65 and 125 KB/s) and none of the 23 healthy fetches,
+It ends the crawls seen (65,
+75 and 125 KB/s) and none of the healthy fetches,
 and the 60 second window outlasts the 20 second quiet preparation of healthy fetches.
 For a machine behind the owner's own line (Hyper-V,
 libvirt,
@@ -201,7 +205,7 @@ this changes nothing about the checkout when the first fetch is healthy.
 
 ## Upstream filing decision
 
-This is Beam's network behavior on one connection,
-not a Git defect:
-Git's documented low-speed abort works as its source says and is used here as the workaround.
+It is not a Git defect:
+where the connection is held back is unknown,
+and Git's documented low-speed abort works as its source says and is used here as the workaround.
 No upstream issue or comment was filed.

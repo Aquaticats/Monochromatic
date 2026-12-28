@@ -30,6 +30,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { standingGitProgram, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import {
   baseFileNameAtWindows,
@@ -631,7 +632,7 @@ await describe({
         },);
         const unpushedWorld = await worldOf({},);
         const unpushed = await copyGitRepository({ root: join(ROOT, 'unpushed-git',), },);
-        execFileSync(`git`, ['-C', unpushed.work, 'commit', '--allow-empty', '--quiet', '--message', 'local only',], {
+        execFileSync(standingGitProgram, ['-C', unpushed.work, 'commit', '--allow-empty', '--quiet', '--message', 'local only',], {
           env: {
             ...process.env,
             GIT_CONFIG_GLOBAL: '/dev/null',

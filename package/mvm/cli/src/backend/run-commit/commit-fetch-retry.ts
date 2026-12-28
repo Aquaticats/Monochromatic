@@ -24,15 +24,15 @@ export const RUN_COMMIT_FETCH_BOUNDS = {
    A healthy Beam run whose setup took 63.64 s fetched this repository's
    282,790,912 byte pack (doc/where-the-checkout-on-a-rented-machine-spends-its-time.md),
    so the fetch moved over 4,400,000 bytes a second on average. On
-   2026-12-28, 23 of 25 fresh fetch connections at Beam took 5 to 40 seconds,
-   two healthy fetches carried nothing for their first 20 seconds while
-   GitHub prepared the pack, and two connections crawled at 65 and 125
-   kilobytes a second. The same crawl was seen from a GitHub runner to
+   2026-12-28, 14 of 15 fetches at Beam, each on a fresh connection, took 5 to
+   40 seconds, two healthy ones carried nothing for their first 20 seconds while
+   GitHub prepared the pack, and one crawled at 65 kilobytes a second. A
+   crawl was seen from a GitHub runner to
    GitHub (run 51904811099, 674 seconds for 228 MB while nine others took at
    most 39 seconds; the comment above env in .github/workflows/push-checks.yml)
    and from Beam to Cloudflare once, so it is not Beam alone. This is the
    value the repository's GitHub workflows use: 1,000,000 bytes a second for
-   60 seconds ends both slow ones and none of the quick fetches. See
+   60 seconds ends the crawls seen and none of the quick fetches. See
    doc/troubleshooting/beam-git-fetch-trickles-on-one-connection.md.
    */
   rentedLowSpeedLimitBytesPerSecond: 1_000_000,
@@ -72,7 +72,7 @@ export const RUN_COMMIT_FETCH_LOW_SPEED_TIME_ENV = 'MVM_RUN_COMMIT_FETCH_LOW_SPE
  The POSIX shell lines that bound and retry one guest fetch of the pushed
  commit.
 
- They export Git's low-speed settings, remove a half-written shallow lock
+ They give each fetch Git's low-speed settings, remove a half-written shallow lock
  before each attempt, try the fetch the configured number of times, print one
  line for each failed attempt and for a success after a failure, and exit
  nonzero when every attempt failed so the script's own trap turns the run into
@@ -114,13 +114,13 @@ export function runCommitFetchLinesOf({
    */
   const attempts = String(RUN_COMMIT_FETCH_BOUNDS.attempts,);
   return [
-    `export GIT_HTTP_LOW_SPEED_LIMIT=${String(lowSpeedLimitBytesPerSecond,)}`,
-    `export GIT_HTTP_LOW_SPEED_TIME="\${${RUN_COMMIT_FETCH_LOW_SPEED_TIME_ENV}:-${String(RUN_COMMIT_FETCH_BOUNDS.lowSpeedTimeSeconds,)}}"`,
+    // The bound stands before the fetch alone: exported, it would end a slow transfer of the caller's own command too.
+    `fetch_low_speed_time="\${${RUN_COMMIT_FETCH_LOW_SPEED_TIME_ENV}:-${String(RUN_COMMIT_FETCH_BOUNDS.lowSpeedTimeSeconds,)}}"`,
     'fetch_attempt=1',
     'fetch_succeeded=0',
     `while [ "$fetch_attempt" -le ${attempts} ]; do`,
     `  rm --force ${shallowLock}`,
-    `  if ${git} -C ${dir} fetch --quiet --depth=1 origin ${commit}; then`,
+    `  if GIT_HTTP_LOW_SPEED_LIMIT=${String(lowSpeedLimitBytesPerSecond,)} GIT_HTTP_LOW_SPEED_TIME="$fetch_low_speed_time" ${git} -C ${dir} fetch --quiet --depth=1 origin ${commit}; then`,
     '    if [ "$fetch_attempt" -gt 1 ]; then',
     `      printf '%s\\n' "mvm run-commit: fetch attempt $fetch_attempt of ${attempts} succeeded" >&2`,
     '    fi',
