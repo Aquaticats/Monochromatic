@@ -15,6 +15,7 @@
 
 import { spawn as startProcess, } from 'node:child_process';
 import type { ChildProcess, } from 'node:child_process';
+import { setTimeout as delay, } from 'node:timers/promises';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
@@ -833,6 +834,28 @@ export async function streamBeamCommand({
     }
   }
   spawnSending();
+  if ((startClaimPath !== undefined) && (process.env.MVM_BEAM_MEASURE_START === '1')) {
+    /**
+     When the first sending was started, for this temporary measurement probe.
+     */
+    const measuredFrom = performance.now();
+    void (async function measureStart(): Promise<void> {
+      while (!settled.done) {
+        // oxlint-disable-next-line no-await-in-loop -- one measurement question at a time
+        const mark = await askMachine({
+          deadlineMs: questionTimeoutMs,
+          name,
+          words: [`test -e ${posixQuotedWord(startClaimPath,)}`,],
+        },);
+        if ((mark.kind === 'answered') && (mark.result.exitCode === 0)) {
+          rl.info(`MEASURE-START-MARK-MS ${String(Math.round(performance.now() - measuredFrom,))}`,);
+          return;
+        }
+        // oxlint-disable-next-line no-await-in-loop -- one pause between measurement questions
+        await delay(50,);
+      }
+    },)();
+  }
   if (startClaimPath !== undefined) {
     void watchStart(startClaimPath,)
       .catch(function failOnWatch(error: unknown,): void {
