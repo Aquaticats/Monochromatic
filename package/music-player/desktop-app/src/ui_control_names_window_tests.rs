@@ -86,6 +86,11 @@ fn assert_every_control_named(app: &AppWindow) {
     for field in fields {
         let role = field.accessible_role();
         let name = field.accessible_label().unwrap_or_default();
+        if role == Some(AccessibleRole::None) {
+            // Slint's wrapper rule: the element around a TextInput takes the text-input role and describes its text,
+            // so the input gives up its own role. The enclosing element is checked in the loop below.
+            continue;
+        }
         assert_eq!(
             role,
             Some(AccessibleRole::TextInput),
@@ -96,6 +101,21 @@ fn assert_every_control_named(app: &AppWindow) {
             !name.trim().is_empty(),
             "{} is a text input with no name",
             field.id().unwrap_or_default()
+        );
+    }
+    let text_input_roles = ElementQuery::from_root(app)
+        .match_descendants()
+        .match_accessible_role(AccessibleRole::TextInput)
+        .find_all();
+    for input in text_input_roles {
+        assert!(
+            !input
+                .accessible_label()
+                .unwrap_or_default()
+                .trim()
+                .is_empty(),
+            "{} is a text-input-role element with no name",
+            input.id().unwrap_or_default()
         );
     }
 }
@@ -217,7 +237,10 @@ fn the_player_controls_are_named_when_the_keyboard_reaches_them() {
                     assert_eq!(name, "Open folder");
                 }
                 "folder-list" | "track-list" => {
-                    assert_eq!(role, AccessibleRole::None, "lists are other tasks");
+                    // The list delegates its keyboard focus to the row that has the ring, so the focused element is the
+                    // row itself with its name and its state; `ui_screen_reader_rows_window_tests` checks each list.
+                    assert_eq!(role, AccessibleRole::Button, "the focused row of {label}");
+                    assert!(!name.trim().is_empty(), "{label} row has a name");
                 }
                 "seek" => {
                     assert_eq!(role, AccessibleRole::Slider);

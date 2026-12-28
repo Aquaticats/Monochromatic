@@ -5734,8 +5734,9 @@ The mends needed choices.
 - A screen reader is given the names in view,
   each with its place among all folders,
   and not all names at once.
-  The ring that the arrow keys move is not announced,
-  as before.
+  The ring that the arrow keys move was not announced then.
+  Since D197 it is:
+  the name with the ring is what a screen reader is given as the focused element.
 - The names of more than 256 folders are laid out on a thread of their own,
   half a second after a new list has come,
   also while the picker is closed.

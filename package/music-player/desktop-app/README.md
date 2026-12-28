@@ -2714,6 +2714,9 @@ Two things on the window's thread still grow with the list:
 a new queue makes one name per track and builds the page index,
 and a new list frees the one it replaces.
 The folder picker builds only the names in view.
+A screen reader is given the names in view,
+each with its place among all folders,
+and not all names at once (D156).
 A list of 256 folders or fewer is made ready when the picker opens;
 a larger list is laid out on a thread of its own,
 half a second after a new list arrives,
@@ -3001,6 +3004,38 @@ A card pulled back against the window's edge has its ring cut by the window itse
 The track menu card is the canvas color itself,
 pure white in the light scheme and pure black in the dark scheme with no tint (D119),
 and is told apart from the page by a 1 px `outline-variant` outline.
+
+### What a screen reader hears
+
+Every control the keyboard lands on is the element a screen reader hears,
+with its role,
+its name and its state.
+In the track list and the folder names the keyboard sits on the list,
+and the list hands the focus to the drawn row that has the ring (D197).
+A track row says its title,
+its second line,
+whether it is the playing track,
+and its place and count in the list.
+A folder name says the name,
+whether it is the shown folder,
+and its place among all folders and how many there are;
+only the names in view exist,
+so a screen reader gets those and not all names at once (D156).
+The list itself is named `Tracks` or `Folders` for a screen reader's own navigation;
+when the ringed row is scrolled out of view the list keeps the focus until the row is drawn again.
+Moving the ring with Up,
+Down,
+Home,
+End,
+PageUp,
+PageDown or a typed letter makes the new row the focused element.
+A search result row says its name,
+kind and parent folder,
+and whether it is the current track;
+the query field keeps the keyboard for typing,
+and the focused element is the ringed result row while there is one and the query field otherwise.
+Every row keeps its own role,
+name and default action for a screen reader's own keys.
 
 ### Key hint badges
 

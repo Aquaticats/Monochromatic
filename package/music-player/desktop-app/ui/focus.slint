@@ -61,8 +61,8 @@ export component FocusStop inherits FocusScope {
     in property <int> zone: 6;
     // Name of this element, reported to `Focus.label` while it holds focus.
     in property <string> label: "";
-    // Name assistive technology reads while this element holds focus. Empty only for a stop that is not a control,
-    // such as a list.
+    // Name assistive technology reads while this element holds focus. Empty only for a stop with no spoken name of its
+    // own, such as a list that delegates its focus to named rows.
     in property <string> spoken-name: "";
     // True for a button: Enter and Space fire `activated`.
     in property <bool> activates: true;
