@@ -603,6 +603,9 @@ fn wav_ima_adpcm_3_bits_plays_without_ffmpeg() {
     assert!(!played, "a truncated IMA WAV gives no playable sound");
 }
 
+/// The number FFmpeg gives the one sound track of a FLAC file.
+const FLAC_STREAM_ID: u32 = 0;
+
 /// The committed loud 32-bit mid-side stereo FLAC fixture.
 fn flac_32_bit_fixture() -> PathBuf {
     return crate::test_fixture::fixture("loud-32-bit-mid-side.flac");
@@ -654,7 +657,7 @@ fn flac_32_bit_plays_without_ffmpeg() {
     }
     let mut reference = super::ffmpeg::open(
         &path,
-        super::ffmpeg::Selection::container_track("flac", 1, spec.duration_secs),
+        super::ffmpeg::Selection::container_track("flac", FLAC_STREAM_ID, spec.duration_secs),
         super::PlayerError::Unsupported("the 32-bit FLAC reference".to_string()),
     )
     .expect("FFmpeg opens the 32-bit FLAC reference");
