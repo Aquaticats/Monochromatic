@@ -4,8 +4,7 @@
 //! Symphonia selects the audio track.
 //! Opus uses libopus.
 //! Other tracks use Symphonia first.
-//! An installed FFmpeg can open HE-AAC after the native decoder rejects that profile,
-//! and a file refused for a missing element that no player needs.
+//! An installed FFmpeg can open HE-AAC after the native decoder rejects that profile.
 //! Playback and both peak measurements use this same entry point.
 
 /// Decode HE-AAC tracks through an installed FFmpeg.
@@ -16,9 +15,6 @@ pub(crate) mod he_aac;
 #[path = "decode_ffmpeg.rs"]
 mod ffmpeg;
 
-/// The proven refusals of Symphonia that go to the installed FFmpeg.
-#[path = "decode_refusals.rs"]
-mod refusals;
 /// Use the installed ffprobe lookup at this module's path.
 pub(crate) use ffmpeg::lookup::installed_ffprobe;
 
@@ -1304,3 +1300,8 @@ mod seek_tests;
 #[cfg(test)]
 #[path = "decode_he_aac_tests.rs"]
 mod he_aac_tests;
+
+/// Checks that files the fork's Symphonia mended are read without FFmpeg.
+#[cfg(test)]
+#[path = "decode_mended_files_tests.rs"]
+mod mended_files_tests;

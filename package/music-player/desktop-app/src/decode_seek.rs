@@ -1,7 +1,7 @@
 //! Moving a demuxer for a seek:
 //! the frame number of the place,
 //! the move to just before it,
-//! and the new reader an MP4 file needs after its end.
+//! and the check for a reader that reached its end.
 
 /// What:
 ///     Import the error type of the app.
@@ -212,13 +212,6 @@ impl SeeksByFrame for ByFrame<'_> {
             landed.actual_ts.get(),
         ));
     }
-
-    /// Empties a Matroska reader before another try,
-    /// by opening it again.
-    fn prepare_retry(&mut self) -> Result<(), Self::Failure> {
-        truepeak_core::held_container::reopen_matroska_for_another_try(self.format)?;
-        return Ok(());
-    }
 }
 
 /// What:
@@ -277,14 +270,12 @@ pub(crate) fn seek_format(
 }
 
 /// What:
-///     `reopen_after_the_end` replaces an MP4 reader that reached the end by a new one on the same bytes.
-///     `&mut Option<Box<dyn FormatReader>>` is a changeable loan of the holder,
-///     so the old reader can be taken out.
+///     `reopen_after_the_end` asks the shared helper whether this reader needs a new one after its end.
+///     `&mut Option<Box<dyn FormatReader>>` is a changeable loan of the holder.
 /// Why:
-///     Symphonia cannot read an MP4 packet again once it has answered that there are none left:
-///     every later read fails with "isomp4:
-///     no atom pending read".
-///     See `doc/troubleshooting/symphonia-mp4-cannot-read-again-after-its-end.md`.
+///     No container needs this since the fork's Symphonia seeks again after its end,
+///     so the shared helper answers false and keeps the reader.
+///     The call stays because `opus.rs` still calls it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -293,7 +284,7 @@ pub(crate) fn seek_format(
 pub(crate) fn reopen_after_the_end(
     holder: &mut Option<Box<dyn FormatReader>>
 ) -> Result<(), PlayerError> {
-    // The helper both apps share opens the reader again and says whether this container needed it.
+    // The helper both apps share says whether this container needed a new reader; none does today.
     let reopened = truepeak_core::held_container::reopen_after_the_end(holder)?;
     tracing::debug!(reopened, "a seek after the end of the file");
     #[cfg(test)]

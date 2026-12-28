@@ -14,6 +14,19 @@ the WebM and Matroska files missing `MuxingApp`,
 or `EditionUID`
 ([its proof](../troubleshooting/symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md)).
 
+Note added 2026-12-27 (**Written by Claude**):
+the player's proven refusal list is empty now.
+Our fork's Symphonia reads every file on the recommended list below
+(Matroska missing elements and junk before Tracks,
+WAV IMA ADPCM with 3 bits,
+32-bit FLAC),
+and 768 kHz FLAC too,
+so `decode_refusals.rs`,
+its FFmpeg fallback and the list's tests are gone;
+the fixtures stay as tests that Symphonia reads those files.
+The owner's decision for FFmpeg stands for everything Symphonia cannot decode,
+such as HE-AAC.
+
 ## What was run
 
 A rented Ubuntu machine,

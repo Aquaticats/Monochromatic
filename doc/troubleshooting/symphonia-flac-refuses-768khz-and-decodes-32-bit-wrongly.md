@@ -2,11 +2,12 @@
 
 **Written by Claude** on 2026-12-26.
 
-Note added 2026-12-27:
+Note added 2026-12-27 (**Written by Claude**):
 since D195 the player takes Symphonia from our fork,
-whose `main` already carries the 768 kHz fix,
-so that entry left the proven refusal list (D190);
-the 32-bit wrong decode was still present when the entry left.
+whose `main` reads both files:
+it carries the 768 kHz fix and the 32-bit mid-side decode fixes,
+so both entries left the proven refusal list and the list is gone (D190);
+the makers' version still has both faults.
 
 ## Symptom
 

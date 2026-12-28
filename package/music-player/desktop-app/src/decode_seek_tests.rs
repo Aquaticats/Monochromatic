@@ -280,29 +280,26 @@ fn a_matroska_aac_seek_after_a_later_cue_lands_at_the_place() {
     );
 }
 
-/// A FLAC and an Ogg Opus track seek after their end without being opened again;
-/// a Matroska track is opened again.
+/// No track is opened again after its end:
+/// the fork's Symphonia seeks again after its end in every container.
 #[test]
-fn only_matroska_and_mp4_readers_are_opened_again_after_their_end() {
-    for name in ["seek.flac", "seek.opus"] {
+fn no_reader_is_opened_again_after_its_end() {
+    for name in [
+        "seek.flac",
+        "seek.opus",
+        "seek.mka",
+        "seek.webm",
+        "seek.aac.m4a",
+        "seek.alac.m4a",
+    ] {
         let mut source = track(name);
         let _ = rest(source.as_mut());
         let before = crate::decode::reopens();
         source.seek(0.0).expect("the track seeks after its end");
         assert_eq!(crate::decode::reopens(), before, "{name} was opened again");
-        assert!(!source.next_chunk().expect("the track decodes").is_empty());
-    }
-    for name in ["seek.mka", "seek.webm"] {
-        let mut source = track(name);
-        let _ = rest(source.as_mut());
-        let before = crate::decode::reopens();
-        source
-            .seek(0.0)
-            .expect("the Matroska track seeks after its end");
-        assert_eq!(
-            crate::decode::reopens(),
-            before + 1,
-            "{name} is opened again"
+        assert!(
+            !source.next_chunk().expect("the track decodes").is_empty(),
+            "{name} plays again from its start"
         );
     }
 }

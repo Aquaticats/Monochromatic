@@ -6924,6 +6924,19 @@ The test of the list's entry fails once Symphonia decodes them,
 and tells us that this is over.
 This is **written by Claude**.
 
+Note added 2026-12-27 (**Written by Claude**):
+the list is empty now.
+The fork's Symphonia reads every file it once listed
+(32-bit FLAC,
+Matroska without a listed element,
+Matroska with junk after an unknown-size Segment,
+WAV IMA ADPCM declaring 3 bits),
+so `decode_refusals.rs`,
+its FFmpeg fallback and the list's tests are gone;
+the fixtures stay as tests that Symphonia reads those files.
+The owner's decision for FFmpeg stands for everything Symphonia cannot decode,
+such as HE-AAC.
+
 This is **written by Claude**:
 File details asks an installed `ffprobe` about a file Symphonia cannot read,
 also when the player does not play it:

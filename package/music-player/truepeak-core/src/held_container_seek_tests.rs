@@ -1,8 +1,7 @@
-//! Tests of Matroska seeking through the shared retry and reopen helpers.
+//! Tests of Matroska seeking through the shared retry helper.
 
 use super::held_container::{
     frames_from_ticks,
-    reopen_matroska_for_another_try,
     ticks_from_frames,
 };
 use super::matroska_test_files::{
@@ -98,8 +97,7 @@ struct HolderSeeker<'a> {
     time_base: Option<TimeBase>,
 }
 
-/// One try seeks the reader;
-/// each retry opens a fresh Matroska reader.
+/// One try seeks the reader.
 impl SeeksByFrame for HolderSeeker<'_> {
     type Failure = Error;
 
@@ -121,10 +119,6 @@ impl SeeksByFrame for HolderSeeker<'_> {
             self.rate,
             landed.actual_ts.get(),
         ));
-    }
-
-    fn prepare_retry(&mut self) -> Result<(), Error> {
-        return reopen_matroska_for_another_try(self.holder);
     }
 }
 
@@ -304,4 +298,67 @@ fn a_middle_seek_reads_only_a_few_clusters() {
         "read {read} bytes for a {}-byte cluster",
         invented.cluster_bytes
     );
+}
+
+
+/// A forward seek then back to an earlier place lands at or before that place,
+/// in a file with cues and in one without cues.
+#[test]
+fn seeking_back_lands_in_a_file_with_cues_and_in_one_without_cues() {
+    for cues in [Cues::WithRelative, Cues::WithoutRelative, Cues::None] {
+        let layout = Layout {
+            clusters: 6,
+            cues,
+            laces: 1,
+            rate: 1000,
+            channels: 1,
+        };
+        let file = build(layout).bytes;
+        for place in [500, 2000, 5500] {
+            let source = CountedSource {
+                bytes: file.clone(),
+                position: 0,
+                read_bytes: Arc::new(AtomicU64::new(0)),
+            };
+            let mut holder = open(source);
+            let time_base = Some(TimeBase::try_new(1, 1000).expect("a time base"));
+            let mut seeker = HolderSeeker {
+                holder: &mut holder,
+                rate: layout.rate,
+                time_base,
+            };
+            seek_to_before_the_place(5000, layout.rate, 0, None, &mut seeker)
+                .expect("the forward seek lands");
+            let frames = i64::from(place) * i64::from(layout.rate) / 1000;
+            seek_to_before_the_place(frames, layout.rate, 0, None, &mut seeker)
+                .expect("the seek back lands");
+            let reader = holder.as_mut().expect("a reader");
+            let mut previous: Option<i64> = None;
+            let mut covered = false;
+            loop {
+                let Some(packet) = reader.next_packet().expect("a packet or end") else {
+                    break;
+                };
+                if packet.track_id != 1 {
+                    continue;
+                }
+                let pts = frames_from_ticks(time_base, layout.rate, packet.pts.get());
+                let duration =
+                    frames_from_ticks(time_base, layout.rate, packet.dur.get() as i64);
+                assert!(
+                    pts <= frames,
+                    "a packet at {pts} lies after the place {frames}"
+                );
+                if let Some(last) = previous {
+                    assert!(pts > last, "packets go back from {last} to {pts}");
+                }
+                previous = Some(pts);
+                if pts <= frames && pts + duration > frames {
+                    covered = true;
+                    break;
+                }
+            }
+            assert!(covered, "no packet covers the place {frames}");
+        }
+    }
 }

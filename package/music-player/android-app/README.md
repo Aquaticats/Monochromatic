@@ -71,17 +71,10 @@ An Ogg file joined from several streams (`cat a.ogg b.ogg > c.ogg`) plays only i
 The phone's own library (MediaStore) lists no films:
 that would need the permission to see videos and would put every camera video among the songs,
 so films are listed only from a chosen folder (D193).
-Seeking in a WebM or Matroska file retries from further back and opens the reader again before each retry after the first,
-because Symphonia's cue seek with a relative position lands late and keeps stale frames in its queue;
-see [Matroska cue seek](../../../doc/troubleshooting/symphonia-matroska-cue-seek-lands-at-zero-timestamp.md).
-On a 9,988,371,110-byte film on an imitated 2 MB/s drive with 20 ms per read,
-a jump to its middle took 451 reads,
-15,041,536 bytes and 16,882 ms until sound from the file,
-and 116 reads,
-15,204,352 bytes and 9,963 ms from the held file;
-opening the reader again cost 7 reads,
-17,285 bytes and 153 ms,
-while one `next_packet` drain cost nothing but leaves frames of a laced block behind.
+Seeking in a WebM or Matroska file retries from further back when a reader lands late or refuses,
+as the shared seek step does for every format;
+our fork's Symphonia handles Matroska cues and seeks without reopening the reader
+(see [Matroska cue seek](../../../doc/troubleshooting/symphonia-matroska-cue-seek-lands-at-zero-timestamp.md)).
 
 A file manager or another app can hand one song or several to the player
 ([D171](../design/decisions.md),
