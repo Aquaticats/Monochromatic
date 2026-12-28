@@ -1076,6 +1076,23 @@ the tasks ran after those shared needs.
 The mvm command ran as root;
 the GitHub container-tests job runs as the non-root runner user,
 so the root-only remount probe of `inspect.language-confinement` needs the GitHub run to confirm its verdict.
+
+The GitHub run 52202846482 of 2026-12-28 was green for `inspect.find-regex`,
+`inspect.language-lifecycle`,
+`inspect.search-runtime`,
+`lint.release` and `test.nextest-config`,
+which run at night since then.
+It was red for two,
+each with one check:
+
+- `inspect.language`:
+  "rust:
+  dependency definition is flagged outside project";
+- `inspect.language-confinement`:
+  "the acquisition check can see type acquisition when it is not switched off",
+  a control that has to see something and saw nothing.
+
+These two stay out until both checks see on a hosted runner what they see on a rented machine.
 All ten together used about 12.4 GiB of disk,
 leaving 26.0 GiB free.
 

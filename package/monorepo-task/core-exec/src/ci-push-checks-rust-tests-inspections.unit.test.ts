@@ -116,7 +116,7 @@ await describe({
             const buildText = buildFileOf([
               { name: 'inspect.bundle', },
               { name: 'inspect.find-regex', },
-              { name: 'inspect.language', },
+              { name: 'inspect.language-lifecycle', },
             ],);
             expect(inspectTaskAddressesOf({
               folder: 'package/ide/app',
