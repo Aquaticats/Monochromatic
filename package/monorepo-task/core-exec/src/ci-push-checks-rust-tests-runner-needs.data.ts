@@ -5,6 +5,7 @@
  A need is `user-manager`, a lingering systemd user manager for the job's account, `tool:<name>`, a tool the
  repository-tools step installs from `chromapm.lock.json`, `apt:<package>`, an Ubuntu package, `task:<address>`, a
  Pants task the step runs before the crate's tests, `firefox`, Mozilla's Firefox package when `PATH` has none,
+ `git:<release>`, a Git at least that new with the page of its hooks, installed when the runner's own is older,
  `crates:<folder>`, another crate whose locked dependencies the step fetches because a task the tests start builds it
  offline, `crates-without-lock:<folder>`, a fixture manifest with no tracked `Cargo.lock` whose dependencies the step
  fetches for a test that resolves it offline, or `runs-alone`, that its tests run while no other crate's tests run. A
@@ -44,6 +45,11 @@ const WINDOW_TEST_REASON = 'its window test starts the built program in the nest
  The need that says a crate's tests start Firefox, which the preparing step installs when `PATH` has none.
  */
 export const FIREFOX_NEED = 'firefox';
+
+/**
+ The start of a need that names the oldest Git a crate's tests can be compared with, such as `git:2.56.0`.
+ */
+export const GIT_NEED_MARK = 'git:';
 
 /**
  The crates that need something of the runner.
@@ -154,6 +160,17 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its tests resolve disposable crates offline with the registry crates its fixture manifest names, and call the fs-id crate whose locked dependencies they build',
   },
   {
+    folder: 'package/git-policy/cli',
+    needs: [
+      'apt:git-lfs',
+      'apt:strace',
+      // The oldest Git the wrapper runs with, MINIMUM_GIT_VERSION in its git_version.rs.
+      'git:2.56.0',
+      'user-namespaces',
+    ],
+    reason: 'its upload controls prove against git-lfs, its fault controls run under strace, its private-namespace tests re-execute under unshare, and many of its tests compare it with Git',
+  },
+  {
     folder: 'package/ide/app',
     needs: [
       ...WINDOW_TEST_NEEDS,
@@ -170,7 +187,7 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'tool:slint-viewer',
       'user-namespaces',
     ],
-    reason: 'its tests and window test build the source navigator on the runner, where the notices task runs cargo-about, the tests search through ripgrep, and its window test starts the built source navigator in the nested compositor and times its first picture against an empty Slint window run by slint-viewer, drawing through Mesa\'s llvmpipe CPU Vulkan adapter; its inspections check Slint layout constraints and accessible roles with slint-viewer, and its find-reference inspection drives agent-browser, whose Chrome sandbox needs a user namespace',
+    reason: 'its tests and window test build the source navigator on the runner, where the notices task runs cargo-about, the tests search through ripgrep, and its program tests and window test draw through Mesa\'s llvmpipe CPU Vulkan adapter, the window test timing its first picture against an empty Slint window run by slint-viewer; its inspections check Slint layout constraints and accessible roles with slint-viewer, and its find-reference inspection drives agent-browser, whose Chrome sandbox needs a user namespace',
   },
   {
     folder: 'package/linter/monochromatic-lint-closure',
@@ -241,11 +258,10 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/podman-shadow/cli',
     needs: [
       'apt:catatonit',
-      'image:docker.io/cachyos/cachyos-v4:latest',
       'runs-alone',
       'user-namespaces',
     ],
-    reason: 'its tests of the note of a pause process start catatonit, the program Podman runs as one, its tests of a folder that Podman cannot see mount one inside a user namespace of their own, its automatic cleaning test starts one bounded container with its own systemd user manager from the CachyOS image, and its cleanup speed test compares the processor time of one pass with that of a program that does nothing, which took 8 ms alone (run 51989568214) and 34 beside other crates (run 51992088245), over its bound',
+    reason: 'its tests of the note of a pause process start catatonit, the program Podman runs as one, its tests of a folder that Podman cannot see mount one inside a user namespace of their own, its automatic cleaning test starts one bounded container with its own systemd user manager from the CachyOS image it chooses for the processor and lets Podman fetch, and its cleanup speed test compares the processor time of one pass with that of a program that does nothing, which took 8 ms alone (run 51989568214) and 34 beside other crates (run 51992088245), over its bound',
   },
   {
     folder: 'package/putting-a-hook-into-every-shell/core-rust',

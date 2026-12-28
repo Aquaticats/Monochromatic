@@ -10202,6 +10202,7 @@ with `export-codegen` for an `adhoc_tool` target and `run` for a `run_shell_comm
 pants --no-pantsd export-codegen //package/git-policy/cli:native.check
 pants --no-pantsd export-codegen //package/git-policy/cli:native.clippy
 pants --no-pantsd export-codegen //package/git-policy/cli:native.build
+pants --no-pantsd export-codegen //package/git-policy/cli:test
 pants --no-pantsd run //package/git-policy/cli:native.test.host -- <test name filter>
 pants --no-pantsd run //package/git-policy/cli:native.test.binary.host -- <test name filter>
 pants --no-pantsd run //package/git-policy/cli:native.test.host.btrfs -- <test name filter>
@@ -10343,6 +10344,16 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
    (so what it starts dies with it) and kills the group when the thread's fixtures are removed,
    the moment a failing or panicking test unwinds (`a_loop_started_by_a_panicking_test_is_gone_when_the_test_ends`).
   A shell loop that a failing push-progress test never ended ran for 87 minutes on 2026-11-03 before this.
+- A push that changes this package runs its library tests through `//package/git-policy/cli:test`,
+  which sets `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1` and `CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1`
+  because a hosted runner has neither fixture root,
+  with `strace`,
+  `git-lfs` and unprivileged user namespaces given by the Rust tests check.
+  The binary tests (`native.test.binary.host`),
+  the btrfs run (`native.test.host.btrfs`),
+  the gate (`native.test.container`) and the mutation tasks stay off the push:
+  the gate runs at night,
+  and the gate and the btrfs run before a release.
 - `native.test.host` runs the unit tests and `native.test.binary.host` runs the tests that start the built executable,
   both against the host's Git while iterating.
   Both build with the Cargo feature `test-only-switches`,
@@ -11021,6 +11032,32 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
   `no verdict in <log> within <n> s` or `unit <name> stopped without a verdict in <log>`.
 
 ### The gate on a rented machine
+
+The gate has a smaller sibling for the wrapper author's everyday check:
+`native.rented.try` (`package/git-policy/cli.container-tests/src/bin/run_remote_try.rs`) tries one committed worktree's wrapper on a rented machine as the ordinary `ubuntu` account,
+with the new Git at `/usr/bin/git`.
+It refuses a worktree with uncommitted files by naming them,
+asks Beam and then Google Cloud for room,
+and waits for the first when both are full.
+Each command line below is one line and works as typed in bash,
+zsh,
+fish and pwsh with the three placeholders replaced by your own folder and machine name:
+
+```sh
+pants --no-pantsd run //package/git-policy/cli:native.rented.try -- --worktree /path/to/worktree --name try-command --log-dir /path/to/logs compile
+pants --no-pantsd run //package/git-policy/cli:native.rented.try -- --worktree /path/to/worktree --name try-command --log-dir /path/to/logs tests push_hangs service_land_hold
+pants --no-pantsd run //package/git-policy/cli:native.rented.try -- --worktree /path/to/worktree --name try-command --log-dir /path/to/logs siblings
+pants --no-pantsd run //package/git-policy/cli:native.rented.try -- --worktree /path/to/worktree --name try-command --log-dir /path/to/logs whole
+```
+
+The call prints no cloud project,
+address or account number.
+It judges a test run by `package/git-policy/cli.container-tests/red-only-on-a-bare-machine.txt`,
+which names each test always red on a bare machine and the need it lacks,
+and says when one of those tests passed.
+Its whole log,
+masked the same way,
+stays in the folder `--log-dir` names.
 
 One task runs the same four steps of the gate on a machine this round rents,
 with the package's two checks on a second rented machine at the same time,

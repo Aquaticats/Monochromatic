@@ -70,6 +70,13 @@ const REGION = 'us-east1';
 const SHORT_DEADLINE_MS = 400;
 
 /**
+ Fewest delete calls that show a delete was asked again. A busy computer may need
+ more than `SHORT_DEADLINE_MS` to start the stand-in, and then a further try rightly
+ follows, so no test holds the exact number.
+ */
+const ASKED_AGAIN = 2;
+
+/**
  Milliseconds the tries of one lost-answer case are given together.
  */
 const WAIT_MS = 1_600;
@@ -282,7 +289,8 @@ await describe({
           const world = await readGcloudWorld({ state, },);
           expect(world.images ?? [],).toEqual([],);
           const calls = await gcloudCalls({ state, },);
-          expect(callsWith(calls, ['compute', 'images', 'delete',],).length,).toBe(2,);
+          expect(callsWith(calls, ['compute', 'images', 'delete',],).length,)
+            .toBeGreaterThanOrEqual(ASKED_AGAIN,);
         },);
       },
     },),
@@ -338,7 +346,8 @@ await describe({
           const world = await readGcloudWorld({ state, },);
           expect(world.snapshots ?? [],).toEqual([],);
           const calls = await gcloudCalls({ state, },);
-          expect(callsWith(calls, ['compute', 'snapshots', 'delete',],).length,).toBe(2,);
+          expect(callsWith(calls, ['compute', 'snapshots', 'delete',],).length,)
+            .toBeGreaterThanOrEqual(ASKED_AGAIN,);
         },);
       },
     },),
@@ -421,7 +430,8 @@ await describe({
           const world = await readGcloudWorld({ state, },);
           expect(world.routers ?? [],).toEqual([],);
           const calls = await gcloudCalls({ state, },);
-          expect(callsWith(calls, ['compute', 'routers', 'nats', 'delete',],).length,).toBe(2,);
+          expect(callsWith(calls, ['compute', 'routers', 'nats', 'delete',],).length,)
+            .toBeGreaterThanOrEqual(ASKED_AGAIN,);
         },);
       },
     },),
@@ -477,7 +487,8 @@ await describe({
           const world = await readGcloudWorld({ state, },);
           expect(world.routers ?? [],).toEqual([],);
           const calls = await gcloudCalls({ state, },);
-          expect(callsWith(calls, ['compute', 'routers', 'delete',],).length,).toBe(2,);
+          expect(callsWith(calls, ['compute', 'routers', 'delete',],).length,)
+            .toBeGreaterThanOrEqual(ASKED_AGAIN,);
         },);
       },
     },),

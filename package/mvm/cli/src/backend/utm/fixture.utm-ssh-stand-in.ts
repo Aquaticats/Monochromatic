@@ -13,7 +13,10 @@ import { spawn, } from 'node:child_process';
 import {
   appendFile,
   mkdir,
+  mkdtemp,
   readFile,
+  rename,
+  rm,
   unlink,
   writeFile,
 } from 'node:fs/promises';
@@ -22,6 +25,8 @@ import {
   join,
 } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
+
+import { CHANGE_THE_MACHINE_LIST, } from './fixture.one-change-at-a-time-of-the-utm-machine-list.ts';
 
 /**
  State directory the stand-in reads its world from.
@@ -111,26 +116,16 @@ async function pathStands(path: string,): Promise<boolean> {
 /**
  Writes the fake Mac programs into a folder.
 
- @returns folder holding the stand-in programs
+ @param bin - folder that receives the stand-in programs
  */
-async function ensureStandInBin(): Promise<string> {
-  /**
-   Folder holding stand-in programs.
-   */
-  const bin = join(
-    state,
-    'bin',
-  );
-  await mkdir(
-    bin,
-    { recursive: true, },
-  );
+async function writeStandInPrograms(bin: string,): Promise<void> {
   /**
    The utmctl stand-in: reads state/utm.json, logs calls, honours silent mode.
    */
   const utmctl = `#!/usr/bin/env node
 const fs = require('node:fs')
 const path = require('node:path')
+${CHANGE_THE_MACHINE_LIST}
 const state = process.env.MVM_FAKE_SSH_STATE
 const args = process.argv.slice(2)
 fs.appendFileSync(path.join(state, 'utmctl-calls.jsonl'), JSON.stringify({ alias: process.env.MVM_FAKE_HOST_ALIAS, args }) + '\\n')
@@ -140,33 +135,31 @@ if (world.silent) { setTimeout(() => {}, 300000) } else {
   const rows = world.rows ?? []
   const cmd = args[0]
   const uuid = args[1]
+  const noSuchMachine = () => { process.stderr.write('no such machine\\n'); process.exitCode = 1 }
+  const setStatus = (status) => changeTheMachineList((now) => {
+    const row = now.rows.find((r) => r.uuid === uuid)
+    if (row) row.status = status
+    return row !== undefined
+  })
   if (cmd === 'list') {
     let text = 'UUID                                 Status   Name\\n'
     for (const row of rows) text += row.uuid + ' ' + row.status + ' ' + row.name + '\\n'
     process.stdout.write(text)
   } else if (cmd === 'start') {
-    const row = rows.find((r) => r.uuid === uuid)
-    if (world.failStart) { process.stderr.write('start refused by stand-in\\n'); process.exitCode = 1 } else if (!row) { process.stderr.write('no such machine\\n'); process.exitCode = 1 } else {
-      row.status = 'started'
-      fs.writeFileSync(file, JSON.stringify(world))
-    }
+    if (world.failStart) { process.stderr.write('start refused by stand-in\\n'); process.exitCode = 1 } else if (!setStatus('started')) noSuchMachine()
   } else if (cmd === 'status') {
     const row = rows.find((r) => r.uuid === uuid)
     if (!row) { process.stderr.write('no such machine\\n'); process.exitCode = 1 } else {
       process.stdout.write(row.status + '\\n')
     }
   } else if (cmd === 'stop') {
-    const row = rows.find((r) => r.uuid === uuid)
-    if (!row) { process.stderr.write('no such machine\\n'); process.exitCode = 1 } else {
-      row.status = 'stopped'
-      fs.writeFileSync(file, JSON.stringify(world))
-    }
+    if (!setStatus('stopped')) noSuchMachine()
   } else if (cmd === 'delete') {
-    const at = rows.findIndex((r) => r.uuid === uuid)
-    if (world.failDelete) { process.stderr.write('delete refused by stand-in\\n'); process.exitCode = 1 } else if (at === -1) { process.stderr.write('no such machine\\n'); process.exitCode = 1 } else {
-      rows.splice(at, 1)
-      fs.writeFileSync(file, JSON.stringify(world))
-    }
+    if (world.failDelete) { process.stderr.write('delete refused by stand-in\\n'); process.exitCode = 1 } else if (!changeTheMachineList((now) => {
+      const at = now.rows.findIndex((r) => r.uuid === uuid)
+      if (at !== -1) now.rows.splice(at, 1)
+      return at !== -1
+    })) noSuchMachine()
   } else if (cmd === 'ip-address') {
     process.stdout.write((world.address ?? '192.0.2.10') + '\\n')
   }
@@ -189,7 +182,7 @@ if (world.silent) { setTimeout(() => {}, 300000) } else {
     `#!/usr/bin/env node
 const fs = require('node:fs')
 const path = require('node:path')
-const state = process.env.MVM_FAKE_SSH_STATE
+${CHANGE_THE_MACHINE_LIST}
 const args = process.argv.slice(2)
 const bundle = args[args.length - 1]
 try {
@@ -197,12 +190,11 @@ try {
   const uuid = (plist.match(/<key>UUID<\\/key><string>([^<]+)<\\/string>/) || [])[1]
   const name = (plist.match(/<key>Name<\\/key><string>([^<]+)<\\/string>/) || [])[1]
   if (uuid) {
-    const file = path.join(state, 'utm.json')
-    const world = JSON.parse(fs.readFileSync(file, 'utf8'))
-    const rows = world.rows ?? []
-    if (!rows.some((r) => r.uuid === uuid)) rows.push({ uuid, status: 'stopped', name: name || 'mvm-base' })
-    world.rows = rows
-    fs.writeFileSync(file, JSON.stringify(world))
+    changeTheMachineList((now) => {
+      if (now.rows.some((r) => r.uuid === uuid)) return false
+      now.rows.push({ uuid, status: 'stopped', name: name || 'mvm-base' })
+      return true
+    })
   }
 } catch {}
 `,
@@ -505,6 +497,59 @@ fs.writeFileSync(out, mode === 'cut' ? png.subarray(0, 20) : png)
 `,
     { mode: 0o755, },
   );
+}
+
+/**
+ Puts the fake Mac programs in place, once for a state folder.
+
+ Several stand-in calls run at once, and a program that one of them is writing
+ cannot be started by another one ("Text file busy"). So a call writes all of
+ them into a folder of its own and puts that in place by a rename; the first one
+ wins, and nobody writes a program that stands.
+
+ @returns folder holding the stand-in programs
+ */
+async function ensureStandInBin(): Promise<string> {
+  /**
+   Folder holding stand-in programs.
+   */
+  const bin = join(
+    state,
+    'bin',
+  );
+  if (
+    await pathStands(join(
+      bin,
+      'utmctl',
+    ),)
+  )
+    return bin;
+  /**
+   Folder this call writes the programs into.
+   */
+  const own = await mkdtemp(join(
+    state,
+    'bin-of-one-call-',
+  ),);
+  await writeStandInPrograms(own,);
+  try {
+    await rename(
+      own,
+      bin,
+    );
+  }
+  catch (error: unknown) {
+    if (
+      (!Error.isError(error,))
+        || (!('code' in error))
+        || ((error.code !== 'ENOTEMPTY') && (error.code !== 'EEXIST'))
+    )
+      throw error;
+    await rm(
+      own,
+      { recursive: true, },
+    );
+  }
   return bin;
 }
 

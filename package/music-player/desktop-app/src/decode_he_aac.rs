@@ -3,7 +3,7 @@
 //! emits audio through a bounded OS pipe and never creates a converted file.
 //! The WAV header on that pipe gives the real output rate and channel count after SBR or stereo expansion.
 
-/// The installed FFmpeg decoder path shared with proven refusals.
+/// The installed FFmpeg decoder path.
 use super::ffmpeg;
 /// Keep the test and controller look-up at this module's path.
 #[cfg(test)]

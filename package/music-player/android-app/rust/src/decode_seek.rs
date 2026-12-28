@@ -1,7 +1,7 @@
 //! Moving a demuxer for a seek:
 //! the frame number of the place,
 //! the move to just before it,
-//! and the new reader an MP4 file needs after its end.
+//! and the check for a reader that reached its end.
 
 /// What:
 ///     Import the error type of the app.
@@ -69,7 +69,7 @@ use truepeak_core::seek_to_the_place::{
 ///     or fails when there is none.
 ///     `as_deref` looks through the `Box` (an owned pointer to the demuxer).
 /// Why:
-///     There is none only after reopening failed.
+///     There is none only when no reader is open.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -84,18 +84,6 @@ pub(crate) fn format_of(
             "seek: the file is not open".to_string(),
         )),
     };
-}
-
-/// Counts readers opened again after the end,
-/// for tests.
-#[cfg(test)]
-static REOPENS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-
-/// Number of readers opened again after the end,
-/// for tests.
-#[cfg(test)]
-pub(crate) fn reopens() -> usize {
-    return REOPENS.load(std::sync::atomic::Ordering::Relaxed);
 }
 
 /// [`format_of`] for a reader that is moved.
@@ -210,13 +198,6 @@ impl SeeksByFrame for ByFrame<'_> {
             landed.actual_ts.get(),
         ));
     }
-
-    /// Empties a Matroska reader before another try,
-    /// by opening it again.
-    fn prepare_retry(&mut self) -> Result<(), Self::Failure> {
-        truepeak_core::held_container::reopen_matroska_for_another_try(self.format)?;
-        return Ok(());
-    }
 }
 
 /// What:
@@ -271,32 +252,5 @@ pub(crate) fn seek_format(
             time_base,
         },
     )?;
-    return Ok(());
-}
-
-/// What:
-///     `reopen_after_the_end` replaces an MP4 reader that reached the end by a new one on the same bytes.
-///     `&mut Option<Box<dyn FormatReader>>` is a changeable loan of the holder,
-///     so the old reader can be taken out.
-/// Why:
-///     symphonia 0.6.1 cannot read an MP4 packet again once it has answered that there are none left:
-///     every later read fails with "isomp4:
-///     no atom pending read".
-///     See `doc/troubleshooting/symphonia-mp4-cannot-read-again-after-its-end.md`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function reopenAfterTheEnd(holder: { format?: FormatReader }): void
-/// ```
-pub(crate) fn reopen_after_the_end(
-    holder: &mut Option<Box<dyn FormatReader>>
-) -> Result<(), PlayerError> {
-    // The helper both apps share opens the reader again and says whether this container needed it.
-    let reopened = truepeak_core::held_container::reopen_after_the_end(holder)?;
-    tracing::debug!(reopened, "a seek after the end of the file");
-    #[cfg(test)]
-    if reopened {
-        REOPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    }
     return Ok(());
 }

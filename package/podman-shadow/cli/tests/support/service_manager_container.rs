@@ -26,8 +26,11 @@ use std::time::{
 /// Import the standard-input writer of the script handed to `podman exec --interactive tee`.
 use std::io::Write;
 
-/// The image of the container with systemd as its first process.
-const IMAGE: &str = "docker.io/cachyos/cachyos-v4:latest";
+/// The image of the container with systemd as its first process,
+/// for a processor of the x86-64-v4 level.
+const IMAGE_FOR_LEVEL_FOUR: &str = "docker.io/cachyos/cachyos-v4:latest";
+/// The same for a processor of the level below it.
+const IMAGE_FOR_LEVEL_THREE: &str = "docker.io/cachyos/cachyos-v3:latest";
 /// The folder inside the container that holds the binaries and scratch files.
 const CONTAINER_FOLDER: &str = "/opt/podman-shadow-tests";
 /// The mounted binary path inside the container.
@@ -70,6 +73,32 @@ fn podman(arguments: &[&str]) -> Output {
         .args(arguments)
         .output()
         .expect("start podman");
+}
+
+/// What:
+///  `image` names the newest CachyOS image the processor of this machine runs.
+/// Why:
+///  GitHub hands out machines of both levels,
+///  and the first program of the image for the newer level ends with an illegal instruction on the older one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const image = (): string => hasEveryFeatureOfLevelFour() ? IMAGE_FOR_LEVEL_FOUR : IMAGE_FOR_LEVEL_THREE;
+/// ```
+fn image() -> &'static str {
+    // The five groups of instructions that level four adds to level three.
+    #[cfg(target_arch = "x86_64")]
+    {
+        if std::arch::is_x86_feature_detected!("avx512f")
+            && std::arch::is_x86_feature_detected!("avx512bw")
+            && std::arch::is_x86_feature_detected!("avx512cd")
+            && std::arch::is_x86_feature_detected!("avx512dq")
+            && std::arch::is_x86_feature_detected!("avx512vl")
+        {
+            return IMAGE_FOR_LEVEL_FOUR;
+        }
+    }
+    return IMAGE_FOR_LEVEL_THREE;
 }
 
 /// Runs one podman command and stops the test when it failed.
@@ -189,7 +218,7 @@ fn what_the_container_says(
         "--network=none",
         "--security-opt",
         "label=disable",
-        IMAGE,
+        image(),
         "/usr/lib/systemd/systemd",
         "--log-target=console",
     ]);
@@ -259,7 +288,7 @@ fn start_container(name: &str) -> Container {
         "label=disable",
         "--entrypoint",
         "/bin/sh",
-        IMAGE,
+        image(),
         "-c",
         entry.as_str(),
     ]);

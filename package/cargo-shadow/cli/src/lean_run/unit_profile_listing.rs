@@ -17,8 +17,11 @@
 use crate::lean_build_trees::{
     NotRead,
     WalkUnknown,
-    list_trees_with_the_folders_not_listed,
-    profile_dirs_of,
+};
+/// The remembered tree walks and the walk that answers the directories shaping one.
+use crate::lean_build_trees::{
+    list_trees_with_memory_and_roots,
+    profile_dirs_of_keyed,
 };
 /// Imports the run's deadline.
 use crate::lean_identity::Deadline;
@@ -31,10 +34,21 @@ use crate::lean_policy::{
 use crate::lean_run_discovery::target_directories;
 /// The sample size used when a folder could not be listed.
 use crate::lean_run_report::FOLDER_EXAMPLES;
+/// The remembered walks,
+/// their keys and their pruning.
+use crate::lean_units_listings::{
+    ListingsMemory,
+    listing_still_holds,
+    prune_listings,
+    remember_listing,
+};
 /// Imports the borrowed and owned path types a profile directory is named by.
-use std::path::{
-    Path,
-    PathBuf,
+use std::{
+    collections::HashSet,
+    path::{
+        Path,
+        PathBuf,
+    },
 };
 
 /// What:
@@ -126,34 +140,37 @@ impl ProfileListing {
 }
 
 /// What:
-/// `pub fn unit_profiles(base: Option<&Path>, checkouts: &[PathBuf], deadline: &Deadline) -> Option<ProfileListing>` lists every profile directory
-/// the sweep and the size caps reach,
-/// each with the cap that applies to it and where it sits,
-/// and answers nothing when the deadline stopped the listing.
+/// `pub fn unit_profiles_with_memory(base, checkouts, deadline, memory) -> Option<ProfileListing>` lists every profile directory and remembers each walked target in `memory`.
 /// Why:
-/// Mechanisms B and E read the same directories with the same caps,
-/// in the checkout's own `target/` directories and in the host build base,
-/// and the list is sorted so a recorded position names the same place on the next run.
-/// Listing fifty thousand trees is itself longer than a bound,
-/// so a cut answers no list at all rather than a shorter one:
-/// a pass that reported a part of the base as the directories it listed would read as a finished listing.
-/// A target with an unreadable folder contributes no profiles.
-/// The report names skipped checkout targets here because the build-folder step only names folders in the shared base.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function unitProfiles(base: string | undefined, checkouts: string[], deadline: Deadline): ProfileListing | undefined
-/// ```
-pub fn unit_profiles(
+/// An unchanged checkout target then costs its visited directories' stats instead of a directory read and marker checks,
+/// and a complete listing drops every remembered walk whose root it no longer names.
+pub fn unit_profiles_with_memory(
     base: Option<&Path>,
     checkouts: &[PathBuf],
     deadline: &Deadline,
+    memory: &mut ListingsMemory,
 ) -> Option<ProfileListing> {
     let mut listing = ProfileListing::default();
+    let mut seen_roots: HashSet<PathBuf> = HashSet::new();
     for checkout in checkouts {
         for target in target_directories(checkout) {
-            let found = match profile_dirs_of(&target, deadline) {
-                Ok(whole_target) => whole_target,
+            if let Some(found) = listing_still_holds(memory, &target) {
+                seen_roots.insert(target.clone());
+                for profile in found {
+                    listing.profiles.push((
+                        profile,
+                        IN_TREE_PROFILE_CAP_BYTES,
+                        ProfilePlace::Checkout,
+                    ));
+                }
+                continue;
+            }
+            let found = match profile_dirs_of_keyed(&target, deadline) {
+                Ok((whole_target, visited)) => {
+                    seen_roots.insert(target.clone());
+                    remember_listing(memory, &target, whole_target.clone(), visited);
+                    whole_target
+                }
                 Err(WalkUnknown::DeadlinePassed) => return None,
                 Err(WalkUnknown::FolderNotRead(refusal)) => {
                     listing.leave_target_alone(&target, refusal);
@@ -168,9 +185,9 @@ pub fn unit_profiles(
         }
     }
     if let Some(found) = base {
-        for (_tree, inside_the_tree) in
-            list_trees_with_the_folders_not_listed(found, deadline)?.tree_profiles
-        {
+        let (trees, roots) = list_trees_with_memory_and_roots(found, deadline, memory)?;
+        seen_roots.extend(roots);
+        for (_tree, inside_the_tree) in trees.tree_profiles {
             for profile in inside_the_tree {
                 listing
                     .profiles
@@ -178,6 +195,7 @@ pub fn unit_profiles(
             }
         }
     }
+    prune_listings(memory, &seen_roots);
     listing.profiles.sort_by(by_profile);
     listing.profiles.dedup_by(same_profile);
     return Some(listing);

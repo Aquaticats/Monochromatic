@@ -1,5 +1,11 @@
 # symphonia 0.6.1 lands a Matroska cue seek at a wrong place
 
+Note added 2026-12-27 (**Written by Claude**):
+mended in our fork:
+its `main` seeks back in Matroska files with and without cues,
+so `prepare_retry` and `reopen_matroska_for_another_try` are gone;
+the makers' version still has it.
+
 ## What happens
 
 A seek into a Matroska or WebM file whose matching cue point has a nonzero time lands after the place asked for,
@@ -42,14 +48,8 @@ Nothing was reported or commented by us.
 
 Both apps' `seek_format` in `decode_seek.rs` call `format.seek`;
 `seek_to_before_the_place` in `truepeak-core/src/seek_to_the_place.rs` retries from further back with a doubling step.
-Before each try after the first,
-`prepare_retry` calls `reopen_matroska_for_another_try` in `truepeak-core/src/held_container.rs`,
-which opens a Matroska reader again so it holds no old frame.
-A reader that reached its end is opened again by `reopen_after_the_end` as before.
-Opening again costs 7 reads,
-17,285 bytes and 153 ms on the imitated slow drive;
-taking old frames out with `next_packet` cost no read on the film,
-but the queue cannot be seen empty and a laced block leaves several frames behind.
+A reader is no longer opened again before a retry;
+the fork's `main` lands at or before the place and drops its queued frames itself.
 
 On the 9,988,371,110-byte film on an imitated 2 MB/s drive with 20 ms per read,
 a jump to its middle took 451 reads,
@@ -65,8 +65,6 @@ a laced block,
 and a counting test that a middle seek reads only a few clusters,
 as a relation to the file's own cluster size (red with the earlier reading from the start).
 
-Remove the workaround when a symphonia release seeks Matroska correctly
-and contains pull request 662:
-drop the `prepare_retry` reopen call in both apps and
-take out the shared `reopen_matroska_for_another_try` helper and its tests,
-and `every_place_in_halves_aac_lands_on_its_tone` still passes.
+Our fork's `main` seeks Matroska correctly now,
+so the retry reopen left both apps and the shared helper and its tests are gone;
+`every_place_in_halves_aac_lands_on_its_tone` passes without them.

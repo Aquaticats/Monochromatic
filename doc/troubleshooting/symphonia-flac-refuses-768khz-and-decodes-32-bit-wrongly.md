@@ -2,6 +2,13 @@
 
 **Written by Claude** on 2026-12-26.
 
+Note added 2026-12-27 (**Written by Claude**):
+since D195 the player takes Symphonia from our fork,
+whose `main` reads both files:
+it carries the 768 kHz fix and the 32-bit mid-side decode fixes,
+so both entries left the proven refusal list and the list is gone (D190);
+the makers' version still has both faults.
+
 ## Symptom
 
 Two files from the CC0 IETF CELLAR FLAC decoder testbench,

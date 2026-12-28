@@ -484,12 +484,14 @@ fn a_process_named_like_this_program_is_not_git(program: &str) {
         true,
     );
     let named: PathBuf = stage.git_dir.join(program);
-    std::fs::copy(Path::new("/usr/bin/sleep"), &named)
-        .expect("a copy of sleep under the executable's name");
+    // The stand-in is a copy of `/bin/sh` named like the wrapper, because a copy of `sleep` under that name
+    // refuses its unknown program name on Ubuntu 26.04's uutils coreutils, and `read _` blocks on the stdin pipe
+    // whose write end this handle keeps open.
+    std::fs::copy(Path::new("/bin/sh"), &named).expect("a copy of sh under the executable's name");
     killed::write_file(stage.lock_of(PLANTED_REF).as_path(), "");
     std::thread::sleep(Duration::from_millis(400));
     let mut command: Command = Command::new(&named);
-    command.arg("120").stdin(Stdio::null());
+    command.args(["-c", "read _"]).stdin(Stdio::piped());
     // Owned, so this copy under the executable's name is ended with the test that started it.
     let other: Helper = Helper(
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("start the copy"),
