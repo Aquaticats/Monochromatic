@@ -478,9 +478,18 @@ fn a_typed_push_of_a_branch_that_is_not_checked_out_is_named_after_that_branch()
         stderr.contains("of feat/topic and origin/feat/topic was published"),
         "the line names the branch that was pushed: {stderr}"
     );
+    assert_eq!(
+        oid(&fixture, race.repo.as_path(), "refs/heads/feat/topic"),
+        published,
+        "the pushed branch follows the merge although no worktree has it checked out"
+    );
     assert!(
-        stderr.contains("git merge --ff-only -- origin/feat/topic` from a checkout of feat/topic"),
-        "the recipe names the branch it would move: {stderr}"
+        stderr.contains("feat/topic was fast-forwarded to it."),
+        "the report says the pushed branch followed the merge: {stderr}"
+    );
+    assert!(
+        !stderr.contains("from a checkout of feat/topic"),
+        "no recipe asks for a move that already happened: {stderr}"
     );
     assert_eq!(
         oid(&fixture, race.repo.as_path(), "refs/heads/main"),
@@ -491,6 +500,141 @@ fn a_typed_push_of_a_branch_that_is_not_checked_out_is_named_after_that_branch()
         oid(&fixture, race.repo.as_path(), "HEAD"),
         main_before,
         "the checkout is where it was"
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  A typed push of a branch another linked worktree has checked out:
+///  the merge is published under the pushed branch,
+///  the branch follows it in that worktree and its files follow,
+///  and this worktree's branch and checkout stay where they were.
+/// Why:
+///   A branch checked out elsewhere must not be moved without that worktree's files following
+///  (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`),
+///  and the branch a worktree did not have checked out here must not be moved by mistake.
+#[test]
+fn a_typed_push_advances_the_pushed_branch_in_another_linked_worktree() {
+    let fixture = fixture("stack-other-worktree");
+    let race = a_branch_that_is_not_checked_out(&fixture, 0);
+    let main_before: String = oid(&fixture, race.repo.as_path(), "refs/heads/main");
+    let local_tip: String = oid(&fixture, race.repo.as_path(), "refs/heads/feat/topic");
+    let rival_tip: String = oid(&fixture, race.rival.as_path(), "refs/heads/feat/topic");
+    let linked: PathBuf = fixture.root.join("linked-topic");
+    git(
+        &fixture,
+        race.repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            linked.to_str().expect("utf-8 path"),
+            "feat/topic",
+        ],
+    );
+    let observed = run_wrapped(
+        &fixture,
+        race.repo.as_path(),
+        &["push", "origin", "feat/topic"],
+    );
+    let stderr = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{stderr}");
+    let published: String = oid(&fixture, race.origin.as_path(), "refs/heads/feat/topic");
+    assert!(
+        reachable(&fixture, &race, local_tip.as_str(), published.as_str())
+            && reachable(&fixture, &race, rival_tip.as_str(), published.as_str()),
+        "the merge holds the pushed tip and the tip the remote moved to"
+    );
+    assert_eq!(
+        oid(&fixture, race.repo.as_path(), "refs/heads/feat/topic"),
+        published,
+        "the pushed branch follows the merge"
+    );
+    assert_eq!(
+        oid(&fixture, linked.as_path(), "HEAD"),
+        published,
+        "the linked worktree follows the branch it has checked out"
+    );
+    assert_eq!(
+        std::fs::read_to_string(linked.join("rival.txt")).expect("rival.txt"),
+        "rival\n",
+        "the linked worktree's files follow the branch"
+    );
+    assert_eq!(
+        std::fs::read_to_string(linked.join("local.txt")).expect("local.txt"),
+        "local\n",
+        "the pushed commit's file is still there"
+    );
+    assert_eq!(
+        oid(&fixture, race.repo.as_path(), "refs/heads/main"),
+        main_before,
+        "the branch this worktree has checked out did not move"
+    );
+    assert_eq!(
+        oid(&fixture, race.repo.as_path(), "HEAD"),
+        main_before,
+        "this checkout is where it was"
+    );
+    assert!(
+        stderr.contains("the worktree at "),
+        "the report names the worktree that followed: {stderr}"
+    );
+    remove(&fixture);
+}
+
+/// A conflict on a branch no worktree has checked out publishes nothing,
+/// moves no branch or worktree,
+/// and names the branch and the way forward in words.
+#[test]
+fn a_conflict_on_a_branch_not_checked_out_names_the_branch_and_the_way_forward() {
+    let fixture = fixture("stack-conflict-not-checked-out");
+    let race = a_branch_that_is_not_checked_out(&fixture, 0);
+    commit(&fixture, race.rival.as_path(), "same.txt", "rival side\n");
+    git(
+        &fixture,
+        race.rival.as_path(),
+        &["push", "--quiet", "origin", "feat/topic"],
+    );
+    git(&fixture, race.repo.as_path(), &["switch", "--quiet", "feat/topic"]);
+    commit(&fixture, race.repo.as_path(), "same.txt", "local side\n");
+    git(&fixture, race.repo.as_path(), &["switch", "--quiet", "main"]);
+    let remote_before: String = oid(&fixture, race.origin.as_path(), "refs/heads/feat/topic");
+    let local_before: String = oid(&fixture, race.repo.as_path(), "refs/heads/feat/topic");
+    let main_before: String = oid(&fixture, race.repo.as_path(), "refs/heads/main");
+    let observed = run_wrapped(
+        &fixture,
+        race.repo.as_path(),
+        &["push", "origin", "feat/topic"],
+    );
+    let stderr = stderr_of(&observed);
+    assert_eq!(observed.code, Some(1), "{stderr}");
+    assert!(stderr.contains("conflicts in: same.txt"), "{stderr}");
+    assert!(
+        stderr.contains("merging origin/feat/topic into feat/topic conflicts in: same.txt"),
+        "the conflict names the pushed branch: {stderr}"
+    );
+    assert!(
+        stderr.contains("no branch or worktree was moved"),
+        "the refusal says nothing was moved: {stderr}"
+    );
+    assert!(
+        stderr.contains("merge origin/feat/topic into feat/topic in a worktree that has feat/topic checked out"),
+        "the way forward names the branch and where to merge it: {stderr}"
+    );
+    assert_eq!(
+        oid(&fixture, race.origin.as_path(), "refs/heads/feat/topic"),
+        remote_before,
+        "the remote is unchanged"
+    );
+    assert_eq!(
+        oid(&fixture, race.repo.as_path(), "refs/heads/feat/topic"),
+        local_before,
+        "the pushed branch is unchanged"
+    );
+    assert_eq!(
+        oid(&fixture, race.repo.as_path(), "refs/heads/main"),
+        main_before,
+        "the checked-out branch is unchanged"
     );
     remove(&fixture);
 }
