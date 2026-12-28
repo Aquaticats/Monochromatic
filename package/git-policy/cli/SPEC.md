@@ -29623,16 +29623,22 @@ judging the index and the file of each path on its own,
 by mode and object,
 leaves every other path as it is and names it,
 restores the person's captured work,
-and answers a wait rather than a partly-installed stop.
+and answers a wait rather than a partly-installed stop;
+a put-back whose merge paths still wait for the index lock leaves them in the checkout and stops the command as a begun merge,
+never saying the checkout is free of the merge.
 The put-back runs only while the branch still names the old commit;
-when the branch moved it settles the moved branch instead.
+when the branch moved,
+a cut put-back is finished onto the moved head,
+its captured edits come back,
+and its saved merge goes its usual way.
 A record without a side ref gets one before the first byte is put back,
 and the line names the reference lock and says nothing of the merge stands in the checkout and it lands later.
 Each index entry is judged after the lock look,
 under which another program may stage a new version.
 The record's putting-back marker stands before the first write of that putting back and goes after the last,
 so a kill or a held index lock in the middle is finished by the next command,
-and the captured edits come back before any reference lock wait.
+and the captured edits come back after the putting-back's steps on every pass,
+before any reference lock wait.
 What Git's own update left at each path the merge writes is read once,
 after the checkout moved and before the carry,
 and written beside the record as `<transaction id>.landed`,

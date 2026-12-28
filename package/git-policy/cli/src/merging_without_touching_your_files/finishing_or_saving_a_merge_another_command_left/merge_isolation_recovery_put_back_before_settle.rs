@@ -55,8 +55,8 @@ pub(crate) async fn finish_the_put_back_awaiting<W: std::io::Write + ?Sized>(
     out: &mut W,
 ) -> Result<Option<MergeRecoveryAction>, MergeRefusal> {
     // What: an interrupted putting back is finished as a putting back, before any lock wait.
-    // Why:  the person's captured edits come back before a reference lock makes this command wait, and a kill or a held
-    //  index lock during the putting back leaves the record's marker for this step.
+    // Why:  the person's captured edits come back after its steps and before a reference lock makes this command wait,
+    //  and a kill or a held index lock during the putting back leaves the record's marker for this step.
     if !put_back_marker_exists(record) {
         return Ok(None);
     }
@@ -93,7 +93,7 @@ pub(crate) async fn finish_the_put_back_awaiting<W: std::io::Write + ?Sized>(
                          git command in this worktree finishes the putting back.",
                     record.display()
                 )),
-                began: false,
+                began: true,
             });
         }
     }

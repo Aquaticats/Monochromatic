@@ -22,6 +22,12 @@
 //! const action = await aBranchThatMoved({ place, record, intent, head, began, out });
 //! ```
 
+/// Whether an install of this record is being put back,
+/// and taking that marker away once it is finished.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::{
+    clear_put_back_marker,
+    put_back_marker_exists,
+};
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::MergeIntent;
 /// The settling of a merge whose branch moved while it was prepared or applied.
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_moved::settle_moved_branch_awaiting;
@@ -143,7 +149,19 @@ pub(crate) async fn a_branch_that_moved_awaiting<W: Write + ?Sized>(
     if intent.side_ref.is_some() {
         // A merge that is partly installed here has files and index entries nobody else can settle: its record stays,
         //  and the command is told, because dropping it would leave them with nothing that ever recovers them.
-        if began {
+        // What: a putting back that was cut is finished onto the moved head before anything else.
+        // Why:  its leftover files and entries are neither the person's nor installable on the moved head, and leaving
+        //       them makes every later command refuse.
+        let finished_put_back: bool = put_back_marker_exists(record);
+        if finished_put_back {
+            let action: MergeRecoveryAction =
+                settle_moved_branch_awaiting(place, record, intent, head, true, out).await?;
+            if action != MergeRecoveryAction::BranchMoved {
+                return Ok(action);
+            }
+            clear_put_back_marker(record);
+        }
+        if began && !finished_put_back {
             return Err(MergeRefusal {
                 error: RecoveryError(format!(
                     "A merge saved for {target} in {} is partly installed in this worktree, and {target} has moved to {} \

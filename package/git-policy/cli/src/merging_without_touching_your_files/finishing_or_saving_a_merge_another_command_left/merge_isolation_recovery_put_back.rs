@@ -30,7 +30,6 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     clear_put_back_marker,
     mark_install_started,
     mark_put_back_started,
-    put_back_marker_exists,
 };
 /// The person's captured work put back once the branch content is in place.
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_carry::restore_the_capture_awaiting;
@@ -121,7 +120,6 @@ pub(crate) async fn put_the_install_back_awaiting<W: std::io::Write + ?Sized>(
     changes: &[Change],
     out: &mut W,
 ) -> Result<PutBackEnding, MergeRefusal> {
-    let resumed: bool = put_back_marker_exists(record);
     if let Err(error) = mark_install_started(record) {
         return Err(MergeRefusal {
             error: RecoveryError(format!(
@@ -139,12 +137,6 @@ pub(crate) async fn put_the_install_back_awaiting<W: std::io::Write + ?Sized>(
             )),
             began: true,
         });
-    }
-    if resumed
-        && intent.carried.is_some()
-        && !restore_the_capture_awaiting(place, root, intent, out).await?
-    {
-        return Ok(PutBackEnding::RestoreWaits);
     }
     let mut steps: Vec<Step> = Vec::with_capacity(changes.len());
     let mut left_paths: Vec<Vec<u8>> = Vec::new();
@@ -285,8 +277,10 @@ pub(crate) async fn put_the_install_back_awaiting<W: std::io::Write + ?Sized>(
         }
     }
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("merge-put-back-before-restore");
-    if !resumed
-        && intent.carried.is_some()
+    // What: the person's captured work is restored after the merge's paths are put back on every pass.
+    // Why:  on a resumed pass restoring first can write an edit that equals the merge's content where the steps read it
+    //       as the merge's, and then write the old content over it.
+    if intent.carried.is_some()
         && !restore_the_capture_awaiting(place, root, intent, out).await?
     {
         return Ok(PutBackEnding::RestoreWaits);
