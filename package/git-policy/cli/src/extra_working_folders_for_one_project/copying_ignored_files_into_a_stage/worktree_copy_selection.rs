@@ -313,10 +313,11 @@ pub fn read_ignored_roots(
 /// every ignored root minus what a main checkout leaves out,
 /// or only the named repository paths.
 /// Why:
-///   A linked or bare source hands over all of its ignored state,
-/// as the incumbent does;
-///  a main checkout hands over the same minus its caches and every other checkout,
-/// so a worktree added from it works at once.
+///   A file-by-file copy hands over what a new worktree needs at once,
+/// leaving out caches,
+/// run records,
+/// another checkout and the Cargo build folders the commit service fills later,
+/// whichever worktree the ignored state comes from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -450,10 +451,9 @@ impl CopySelection {
     /// ```
     pub fn prune(&self) -> Prune {
         return match self {
-            CopySelection::MainCheckout => Prune::CopyMainCheckout {
+            CopySelection::MainCheckout | CopySelection::Ignored => Prune::CopyMainCheckout {
                 run_records: COPY_RUN_RECORDS,
             },
-            CopySelection::Ignored => Prune::CopyIgnored,
             CopySelection::Paths(_) => Prune::Never,
         };
     }

@@ -213,7 +213,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
             input.clone_root,
         )?)
     };
-    let manifest: Option<TrashManifest> = if only_exchange {
+    let mut manifest: Option<TrashManifest> = if only_exchange {
         the_existing_trash(input.clone_root)?
     } else {
         let left_out: Option<TrashManifest> =
@@ -292,7 +292,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     if !only_exchange
         && the_restore_still_runs(input.admin_path, input.clone_root, already_exchanged)
     {
-        restore_the_clone(input, fresh_proof)?;
+        manifest = restore_the_clone(input, fresh_proof, manifest)?;
         if !fresh_proof && let Some(administration) = original_git.as_deref() {
             record_fill_change(
                 input.home,

@@ -588,7 +588,8 @@ fn a_failed_step_or_a_failed_proof_is_an_error() {
 fn a_restore_keeps_the_ignored_files_the_new_commit_does_not_ignore() {
     let root: PathBuf = fixture("restore-kept-ignored");
     let repo: PathBuf = repository(root.as_path(), "source");
-    std::fs::write(repo.join(".gitignore"), b"cache/\n").expect("the source's ignore rule");
+    std::fs::write(repo.join(".gitignore"), b"cache/\nnode_modules/\n")
+        .expect("the source's ignore rule");
     std::fs::write(repo.join("tracked.txt"), b"first\n").expect("a tracked file");
     git(repo.as_path(), &["add", "--all"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=first"]);
@@ -600,10 +601,14 @@ fn a_restore_keeps_the_ignored_files_the_new_commit_does_not_ignore() {
     let second: String = commit_of(repo.as_path(), "HEAD");
     // The main checkout the snapshot is taken from: the first commit, one uncommitted edit, and its ignored state.
     git(repo.as_path(), &["reset", "--hard", first.as_str()]);
-    std::fs::write(repo.join(".gitignore"), b"cache/\n").expect("the source's ignore rule again");
+    std::fs::write(repo.join(".gitignore"), b"cache/\nnode_modules/\n")
+        .expect("the source's ignore rule again");
     git(repo.as_path(), &["update-index", "--refresh"]);
     std::fs::create_dir(repo.join("cache")).expect("the ignored directory");
     std::fs::write(repo.join("cache/data.bin"), b"ignored bytes\n").expect("the ignored file");
+    std::fs::create_dir_all(repo.join("new-folder/node_modules")).expect("the ignored folder");
+    std::fs::write(repo.join("new-folder/node_modules/b.log"), b"log\n")
+        .expect("an ignored file in an untracked folder");
     std::fs::write(repo.join("tracked.txt"), b"first\nedited\n").expect("the uncommitted edit");
     std::fs::write(repo.join("untracked.txt"), b"not ignored\n").expect("an untracked file");
     // Git's own registration without a checkout, and the source's index installed as the rung installs it.
@@ -666,6 +671,11 @@ fn a_restore_keeps_the_ignored_files_the_new_commit_does_not_ignore() {
     assert_eq!(
         std::fs::read(stage.join("cache/data.bin")).expect("the ignored file is still there"),
         b"ignored bytes\n"
+    );
+    assert_eq!(
+        std::fs::read(stage.join("new-folder/node_modules/b.log"))
+            .expect("an ignored folder in an untracked folder is still there"),
+        b"log\n"
     );
     assert_eq!(
         std::fs::read(stage.join("tracked.txt")).expect("the tracked file is the commit's"),

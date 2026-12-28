@@ -96,6 +96,10 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::path_is_at_or_below;
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_set_aside::Trash;
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_set_aside::make_trash;
+use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_set_aside::reopen_trash;
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::is_trash_name;
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest;
 
 use set_aside_entries::{
     Aside,
@@ -178,6 +182,34 @@ pub(crate) fn prune_snapshot_beside_destination(
     return prune_snapshot_with(stage, source, destination);
 }
 
+/// The kept trash a previous attempt of this add left in the snapshot,
+/// when one stands.
+/// Why:
+///  Its manifest says the trash stays until the worktree is removed,
+///  so a repeated add reuses it rather than taking it over as inherited,
+///  where the service would delete it while the worktree lives.
+fn kept_trash_of(
+    stage: &Path,
+    source_root: &Path,
+) -> Option<TrashManifest> {
+    let listing = std::fs::read_dir(stage.join(TRASH_PARENT)).ok()?;
+    for entry in listing.flatten() {
+        let name: String = entry.file_name().to_str()?.to_string();
+        if !is_trash_name(name.as_str())
+            || !entry.path().is_dir()
+            || source_root.join(TRASH_PARENT).join(name.as_str()).exists()
+        {
+            continue;
+        }
+        if let Some(manifest) = worktree_trash_own_manifest::read(stage, name.as_str())
+            && manifest.kept
+        {
+            return Some(manifest);
+        }
+    }
+    return None;
+}
+
 /// The one leave-out body.
 fn prune_snapshot_with(
     stage: &Path,
@@ -228,7 +260,12 @@ fn prune_snapshot_with(
     note("leaveOutEntriesListed", &walked.entries_listed.to_string());
     note("leaveOutEntryLookups", &walked.entry_lookups.to_string());
     let trash: Option<Trash> = if source.trash_ignored {
-        match make_trash(&root) {
+        let existing: Option<TrashManifest> = kept_trash_of(stage, source.root.as_path());
+        let opened: Result<Trash, String> = match existing {
+            Some(manifest) => reopen_trash(&root, &manifest),
+            None => make_trash(&root),
+        };
+        match opened {
             Ok(made) => Some(made),
             Err(reason) => {
                 debug(

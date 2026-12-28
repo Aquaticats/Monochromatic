@@ -1691,7 +1691,8 @@ ignored build folders are copied
 (owner's decision of 2026-11-02,
 "Builds must be copied",
 `doc/planning/cli-git-main-worktree-ignored-copy.md`),
-without caches and run records when the source is the main checkout.
+without caches and run records,
+whichever worktree the source is.
 A refusal of a bound slot's removal or move is not the ladder:
 those read the global options Git's own table lists,
 `-c`,
@@ -6006,8 +6007,13 @@ The repository root's own `.cache` is kept,
 because tasks read the tools and generated inputs it holds.
 Dependencies,
 builds and local files are copied.
-A linked or bare source copies everything it ignores except its nested registered worktrees,
-and except an ignored entry that stands on another file system than its own root does.
+A linked or bare source's ignored-state copy applies the same leave-out rule as the main checkout's copy:
+it leaves out caches,
+run records,
+another checkout,
+the Cargo build folders the commit service fills later,
+its nested registered worktrees,
+and an ignored entry that stands on another file system than its own root does.
 A file or directory the running user cannot read is left out of every source's copy instead of failing the copy,
 and one stderr line names the count and the first three paths:
 `monochromatic-git-policy-cli: left out <n> unreadable ignored entries from <source>: <paths>`.
@@ -6988,6 +6994,17 @@ and every step reads the state a kill at the step before it leaves:
   and set the inherited trash aside for the disposal.
 - The fill writes the captured index under `index.pending` in the new worktree's administrative directory,
   with the entries' recorded stat fields kept and the untracked-cache and fsmonitor extensions dropped.
+- Before the restore writes anything,
+  every path whose facts differ from the capture,
+  and every untracked path the clean's one listing names,
+  is moved by one rename into a new entry of the clone's trash,
+  keeping bytes,
+  mode,
+  times and a link as they are,
+  and the add prints one line at the move naming the path and where its bytes are;
+  the restore then writes the commit's version there.
+  The untracked list is taken once before that step and serves the clean too;
+  a file made between that list and `git clean` is a window of milliseconds and gets no second look.
 - The clone is then restored,
   through the same restore the snapshot rung runs against a stage:
   the ignored paths are listed,
