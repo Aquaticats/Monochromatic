@@ -31,10 +31,15 @@ import {
 } from 'node:fs';
 import {
   homedir,
+  hostname,
 } from 'node:os';
 import {
   join,
 } from 'node:path';
+
+import {
+  assertThisMachineIsAThrowawayGitHubRunner,
+} from './this-machine-guest.ts';
 
 //region Kinds and the record
 
@@ -43,7 +48,7 @@ import {
  Not every backend `mvm` knows: a backend belongs here once the recipe's steps run on it, and `mvm`'s own registry
  carries the rest (`package/mvm/cli/src/backend/registry.ts`).
  */
-export type GuestBackendKind = 'beam' | 'gcloud' | 'libvirt' | 'auto' | 'ovh';
+export type GuestBackendKind = 'beam' | 'gcloud' | 'libvirt' | 'auto' | 'ovh' | 'this-machine';
 
 /**
  One backend, as every step of the recipe needs it.
@@ -452,6 +457,21 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
     // No `defaultGuestImage`: `mvm`'s gcloud default is the `ubuntu-2404-lts-amd64` family from `ubuntu-os-cloud`, which
     // is Ubuntu 24.04; the guest boots that family, whose kernel Google moves without asking.
   },
+  'this-machine': {
+    kind: 'this-machine',
+    createMachineKindWords: [],
+    mvmArgumentWords: [],
+    hostnameOf: function thisMachineHostname(): string {
+      return hostname();
+    },
+    // The GitHub runner's user has passwordless sudo and the script runs as root on the machine itself.
+    rootWords: ROOT_WORDS_OVER_SSH,
+    pushDestinationOf: function thisMachinePushDestination(file: string,): string {
+      return `/opt/zfs-add-tests-shared/${file}`;
+    },
+    pushedFolder: '/opt/zfs-add-tests-shared',
+    powerCycles: false,
+  },
   'auto': {
     kind: 'auto',
     createMachineKindWords: GUEST_VM_NEED_WORDS,
@@ -551,6 +571,8 @@ export function resolveGuestBackend({
       `unknown backend '${word}': the guest recipe drives ${kinds}, and ${GUEST_BACKEND_ENV_VAR} or --backend must name one of those`,
     );
   }
+  if (word === 'this-machine')
+    assertThisMachineIsAThrowawayGitHubRunner({ env, },);
   return GUEST_BACKENDS[word];
 }
 

@@ -112,25 +112,41 @@ export async function answerToAGuestCommand({
   /**
    The command's process, its two output streams read as they arrive.
    */
-  const child = spawn(
-    'mvm',
-    [
-      ...options.backend
-        .mvmArgumentWords,
-      'exec',
-      options.name,
-      '--',
-      command,
-    ],
-    {
-      stdio: [
-        'ignore',
-        'pipe',
-        'pipe',
+  const child = (options.backend.kind === 'this-machine')
+    ? spawn(
+      'sh',
+      [
+        '-ec',
+        command,
       ],
-      timeout,
-    },
-  );
+      {
+        stdio: [
+          'ignore',
+          'pipe',
+          'pipe',
+        ],
+        timeout,
+      },
+    )
+    : spawn(
+      'mvm',
+      [
+        ...options.backend
+          .mvmArgumentWords,
+        'exec',
+        options.name,
+        '--',
+        command,
+      ],
+      {
+        stdio: [
+          'ignore',
+          'pipe',
+          'pipe',
+        ],
+        timeout,
+      },
+    );
   trackChildProgram(child,);
   /**
    The stream the command writes its standard output to, which is a pipe because this call asked for one.
@@ -205,27 +221,43 @@ export async function guest({
     timeout,
   },);
   /**
-   The `mvm exec` process, its whole output written into the log.
+   The `mvm exec` process, or this machine's own shell, its whole output written into the log.
    */
-  const child = spawn(
-    'mvm',
-    [
-      ...options.backend
-        .mvmArgumentWords,
-      'exec',
-      options.name,
-      '--',
-      command,
-    ],
-    {
-      stdio: [
-        'ignore',
-        output.fd,
-        output.fd,
+  const child = (options.backend.kind === 'this-machine')
+    ? spawn(
+      'sh',
+      [
+        '-ec',
+        command,
       ],
-      timeout,
-    },
-  );
+      {
+        stdio: [
+          'ignore',
+          output.fd,
+          output.fd,
+        ],
+        timeout,
+      },
+    )
+    : spawn(
+      'mvm',
+      [
+        ...options.backend
+          .mvmArgumentWords,
+        'exec',
+        options.name,
+        '--',
+        command,
+      ],
+      {
+        stdio: [
+          'ignore',
+          output.fd,
+          output.fd,
+        ],
+        timeout,
+      },
+    );
   trackChildProgram(child,);
   /**
    What the child's own `close` event carried: its status first, which is nothing when a signal ended it.
@@ -269,8 +301,14 @@ export async function guestCapture({
    */
   const answer = await answerToAGuestCommand({
     options,
-    command: `test "$(hostname)" = ${options.backend
-      .hostnameOf(options.name)} && ${script}`,
+    command: (options.backend.kind === 'this-machine')
+      ? guestCommandOf({
+        options,
+        script,
+        timeout,
+      },)
+      : `test "$(hostname)" = ${options.backend
+        .hostnameOf(options.name)} && ${script}`,
     timeout,
   },);
   await writeFile(

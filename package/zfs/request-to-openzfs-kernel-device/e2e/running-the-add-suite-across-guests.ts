@@ -73,6 +73,9 @@ import {
   SUITE_OWNER_PID_ENV,
   suiteMachines,
 } from './the-suite-ends-its-machines-when-stopped.ts';
+import {
+  runThisMachineAddSuiteShare,
+} from './the-add-suite-on-this-machine.ts';
 
 //region Constants
 
@@ -108,6 +111,10 @@ const LOG_FILE_MODE = 0o600;
  ```
  */
 export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> {
+  if (options.backend.kind === 'this-machine') {
+    await runThisMachineAddSuiteShare(options,);
+    return;
+  }
   /**
    Absolute start of the whole step, for the summary and timing log.
    */

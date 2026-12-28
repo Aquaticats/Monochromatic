@@ -243,6 +243,9 @@ const commands: ReadonlyMap<string, (checked: Options) => Promise<void>> = new M
   ...step16Steps,
   ...sweepSteps,
   'zfs-add-build': buildZfsAddTestsStep,
+  'zfs-add-archive': buildAddTestsArchiveHere,
+  'zfs-add-suite-plan': runThisMachineAddSuitePlan,
+  'zfs-add-suite-check': runThisMachineAddSuiteCheck,
   'zfs-add-suite': addSuiteStep,
   'zfs-add': step10Step,
   'zfs-add-arm': step10ArmsStep,
@@ -252,6 +255,13 @@ const commands: ReadonlyMap<string, (checked: Options) => Promise<void>> = new M
 /**
  The add suite's reading of skipped tests lets another step run them only when this recipe has that step.
  */
+const {
+  buildAddTestsArchiveHere,
+} = await import('./building-the-add-tests-archive-here.ts');
+const {
+  runThisMachineAddSuiteCheck,
+  runThisMachineAddSuitePlan,
+} = await import('./the-add-suite-on-this-machine.ts');
 const { allowedNotRunWithMissingStep, } = await import('./fixture.run-the-zfs-worktree-add-tests.ts');
 /**
  The add suite's allowed skips that name a step this recipe does not dispatch.
