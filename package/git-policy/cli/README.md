@@ -4596,7 +4596,9 @@ in the lines it files beside that receipt,
 and in the plan,
 not on a terminal that may have gone;
 and a failure in that child reaches them at the next command,
-which reads the slot and prints one line of that receipt.
+which reads the slot and prints one line of that receipt
+(`the_failed_acts_line_of_a_slot` in
+`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_failed_acts_receipt_line.rs`).
 The finish pass appends it for every plan a forwarded `git` command leaves standing,
 an add of that slot says it before the stop a standing plan leaves,
 and `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` prints it before it runs,
