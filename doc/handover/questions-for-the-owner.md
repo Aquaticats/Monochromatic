@@ -30,42 +30,6 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
-## May the Git wrapper's exemption in the lint check go before the package is split up
-
-Written down on 2026-12-27T18:39:38-05:00,
-asked once with the question tool that day,
-with no answer in two hours.
-
-On 2026-12-06 you chose "Exempt the two (Recommended)":
-the lint check on GitHub has ignored two rules in `package/git-policy/cli` since then,
-until that package is split up.
-The rules are about files of more than 300 code lines,
-and about folders that use each other in a loop.
-On that day there were 52 such findings.
-On 2026-12-27 `main` has none,
-and the exemption hid five new ones on a branch,
-so GitHub showed that branch green.
-
-- Remove it now (recommended).
-  Pro:
-  a new finding of the two rules turns the run red,
-  as in every other package.
-  Con:
-  whoever changes the wrapper has to fix such a finding right away,
-  also while the split is still ahead.
-  First,
-  because no old finding is left to protect.
-- Keep it until the split.
-  Pro:
-  the work on the split can pass through long files and loops without a red run.
-  Con:
-  new findings stay hidden in green runs.
-  Second,
-  because it protects findings that no longer exist.
-
-The removal is ready on `ci/push-checks-no-lint-finding-of-the-git-wrapper-is-exempt`
-and not on `main`.
-
 ## How should the bold labels on the website look
 
 Written down on 2026-12-27T12:58:38-05:00,
