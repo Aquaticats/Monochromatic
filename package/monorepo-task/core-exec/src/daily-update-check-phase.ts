@@ -31,6 +31,11 @@ import type {
   CheckReport,
 } from './daily-update-package-check-types.ts';
 import type { UpdateGroup, } from './daily-update-plan.ts';
+import {
+  type PantsLeftoversReport,
+  pantsLeftoversSummary,
+  removeOldPantsLeftovers,
+} from './daily-update-pants-leftovers.ts';
 import { groupProblems, } from './daily-update-run-daily.ts';
 import { runGroups, } from './daily-update-run.ts';
 import type {
@@ -56,6 +61,10 @@ export type UpdateWithChecksResult = {
    What GitHub's checks say.
    */
   readonly checks: CheckReport;
+  /**
+   What the Pants leftover cleanup removed, kept and failed to remove.
+   */
+  readonly pantsLeftovers: PantsLeftoversReport;
 };
 
 /**
@@ -184,6 +193,13 @@ export async function runUpdateWithChecks({
     effects,
     groups,
   },);
+  /**
+   What the removal of old Pants run leftovers did.
+   */
+  const pantsLeftovers = await removeOldPantsLeftovers({ repository: effects.repository, },);
+  effects.log(pantsLeftoversSummary(pantsLeftovers),);
+  for (const failure of pantsLeftovers.failures)
+    effects.log(`Pants leftovers: ${failure}`,);
   // The crates of the committed Cargo locks are fetched, which compiles nothing, so that a later build here needs no
   // network for them. It runs beside what follows and is settled before the images step and the notification.
   /**
@@ -373,5 +389,6 @@ export async function runUpdateWithChecks({
       return (report.outcome === 'failed') || (failedSteps.length > 0);
     },) ? 1 : 0,
     checks: second.failed ? NO_CHECK_REPORT : second.value,
+    pantsLeftovers,
   };
 }

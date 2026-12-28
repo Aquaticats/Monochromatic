@@ -161,6 +161,12 @@ export {
   type UpdateWithChecksResult,
 } from './daily-update-check-phase.ts';
 export {
+  PANTS_LEFTOVER_MAXIMUM_AGE_MS,
+  type PantsLeftoversReport,
+  pantsLeftoversSummary,
+  removeOldPantsLeftovers,
+} from './daily-update-pants-leftovers.ts';
+export {
   PLUGIN_BUNDLES_BRANCH_PREFIX,
   PLUGIN_BUNDLES_CHECK_STEP_NAME,
   PLUGIN_BUNDLES_RUN_WAIT,
