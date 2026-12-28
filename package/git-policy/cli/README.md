@@ -1169,54 +1169,42 @@ run the real Git unchanged.
   which finishes its settle.
   Commands the add itself or the commit service starts run as usual.
   A filled clone whose mount is gone is not treated as the bare folder below its slot:
-  a Git command typed in its folder first checks whether the bare folder holds entries besides `.git`;
-  if it does,
-  the command looks at the mount again before refusing;
-  a mount that landed meanwhile answers as usual,
-  and otherwise it refuses in one line naming those files,
-  saying none is lost,
-  and naming `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>`,
+  a Git command typed in its folder checks the bare folder below the mount
+  and refuses in one line when files lie there,
+  saying none is lost and naming `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>`,
   which moves them aside whole and mounts the clone.
-  Otherwise it takes the slot's claim as a removal does and reads its binding record again;
-  if the record is gone or names another clone,
-  it says in one line that the worktree was removed while the command waited,
-  asks root for nothing and leaves no record.
+  Where no files lie there it takes the slot's claim and reads its binding record;
+  a record gone or naming another clone makes it refuse in one line that the worktree was removed while the command waited,
+  asking root for nothing and leaving no record.
   When the record still names the clone,
-  it looks at the mount once the claim is held,
-  takes a plan that witnessed nothing out of effect first,
-  asks for the mount back under a fresh nonce,
-  waits for that request's receipt within a bound so root's refusal returns at once with its step and reason,
-  and runs in the mounted worktree after entering it from the command's start folder.
-  A command finding another command's claim writes no request:
+  the command asks for the mount under a fresh nonce,
+  waits with a bound for the receipt,
+  and runs in the mounted worktree.
+  A command that meets another command's claim writes no request:
   it goes on once the clone is mounted,
-  whoever's request it was,
-  takes the claim and asks for itself once the holder ends,
-  refuses in one line naming that other command and the standing destruction plan
-  when a plan names the clone and the same holder holds the claim at two looks one second apart,
+  takes the claim itself once the holder ends,
   and names what it waits for after a few seconds.
-  A command that finds the clone already mounted compares the device its working folder stands on with the mount,
-  one stat only when its folder lies in the slot,
-  and enters the mounted folder when a shell still stands in the bare underlay below it;
-  `-C <slot>` from outside and an ordinary checkout cost and change nothing.
-  The commit service and its detached helpers follow the same rule before writing a worktree:
-  saved-merge install,
-  fast-forward worktree update,
-  relink and prewarm jobs,
-  landing index and worktree update,
-  and owed-index settle and stat refresh.
-  While the clone is unmounted they leave the work whole and pending,
-  name it in the service journal,
-  and go on in a later round once the mount is back,
-  with no unbounded wait and no other worktree held up.
-  When a live removal holds the slot,
-  or the mount does not come back within the bound,
-  the command fails with one line that says the worktree is not mounted,
+  It refuses only while that other command holds the claim and a plan to destroy the clone stands,
+  in one line naming both.
+  A command that finds its clone already mounted enters it when a shell still stands in the bare underlay below it;
+  a `-C <slot>` from outside changes nothing.
+  When a live removal holds the slot or the mount does not come back within the bound,
+  the command fails with one line saying the worktree is not mounted,
   that no file is lost,
   and what to type;
   `git worktree list`,
   `git worktree remove`,
   the add or removal of that slot,
   `doctor` and `cancel-worktree-removal` keep their own routes.
+  The commit service and its detached helpers also leave their work whole and pending while the clone is unmounted,
+  name it in the service journal,
+  and go on in a later round without holding another worktree up.
+  [The account companion before each managed add](SPEC.md#the-account-companion-before-each-managed-add) in `SPEC.md`
+  gives the records the command reads,
+  the second look at the mount,
+  the plan it takes out of effect,
+  the claim it waits for,
+  and the rule the service's helpers follow.
   An unfinished add whose clone already stands costs the commands of other worktrees one record read:
   they take no claim,
   open no folder of it and wait for no settle.
@@ -3794,16 +3782,18 @@ Use one force only when you intend to discard the clone and its contents.
 The usual identity and holder checks still apply.
 When files lie in that bare folder below an unmounted clone,
 `git worktree remove <slot>` and `git monochromatic-git-policy-cli cancel-worktree-removal <slot>`
-move everything except the `.git` pointer into one new kept folder under `.claude/cli-git-trash`
-and name that folder in the message,
-then request the mount and wait with a bound before going on.
+move every entry except the `.git` pointer into a new kept folder under `.claude/cli-git-trash`,
+name that folder in the message,
+then request the mount and wait with its bound before going on.
 Nothing moves while a process works in the folder or when the move cannot be one rename on one filesystem;
 the message then says so and nothing was changed.
-The kept folder says it is a kept trash with no recorded entries,
-so the scan on Git commands does not name it again,
-the trash service leaves it alone,
-and `doctor` names it once for a person to remove.
+`doctor` names the kept folder once for a person to remove,
+while no scan on Git commands and no trash service touches it.
 Both commands hold the slot's claim while they move the entries and ask for the mount.
+[The cancel command](SPEC.md#the-cancel-command) in `SPEC.md` gives the reversal both commands run,
+including the kept folder's name,
+its manifest,
+and the mount request that follows.
 
 `git worktree remove` of a slot the binding record proves is a whole worktree removes that clone,
 whatever options the command carries (`-f -f` and every other spelling Git accepts,
@@ -4085,15 +4075,15 @@ Git removes the empty folder,
 record and claim only after it verifies the handler's answer and checks for mounts.
 An open file can force Git to put the clone back.
 Close the file before retrying removal.
-What a removal prints about another clone's staging folder treats an ended service attempt as an ended command:
-its empty folder,
-any record the handler left and its claim go under the same proofs,
-or stay with the reason,
-while a claim whose attempt is still at work stays with a sentence naming its process and what the person can do.
-A removal's staging notices name the staging folder of the clone being removed,
-count the repository's other staging entries on one line that names `git monochromatic-git-policy-cli doctor`,
-and stand before the removal's report or refusal,
-so a refusal's reason is last.
+A removal treats an ended service attempt as an ended command:
+the empty folder,
+any record the handler left and its claim are cleaned under the same proofs,
+or kept with the reason,
+while a claim whose attempt is still at work is kept with a sentence naming its process and what the person can do.
+A removal's staging notices name its own staging folder,
+put the repository's other staging entries on one line that names `git monochromatic-git-policy-cli doctor`,
+and come before the report or refusal so a refusal's reason is last.
+[The wrapper's side](SPEC.md#the-wrappers-side) in `SPEC.md` gives the proofs and every cleanup step.
 If cancellation has already restored the clone and you want to keep it,
 leave the files in place and check `git monochromatic-git-policy-cli doctor`.
 
@@ -4573,21 +4563,19 @@ The rounds beside this one build the structural stage of one holder namespace an
 [the forced arm](SPEC.md#the-forced-arm-reached-by-two-forces-and-ending-the-holders-it-names) in `SPEC.md`
 states what this caller reaches and the re-ask every removal asks.
 
-The child the act runs in is reached by a command whose holder is the command's own session leader,
+The child the act runs in handles a holder that is the command's own session leader,
 one of its ancestors,
 a task the kernel lists in the unit that command's own control-group line names,
-or a task of the control group the removal itself runs in
-(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_detached_child.rs`):
-after the destruction plan is written,
-the removal forks,
-and the child runs detached from the terminal and makes the act,
-while the command stops with the line naming the child,
+or a task of the control group the removal itself runs in.
+The command stops with the line naming the child,
 the answer's file and the file its lines go to,
 and what force did before it,
 and ends `1`,
 the status every removal that did not finish answers with.
 [The forced arm](SPEC.md#the-forced-arm-reached-by-two-forces-and-ending-the-holders-it-names)
-in the specification has the exact steps the child takes and what travels with the request.
+in the specification has the child's steps,
+the files it writes,
+and what travels with the request.
 The command waits a bounded time for the child's first line,
 which names the session the child started.
 When that time runs out,
@@ -4602,175 +4590,74 @@ and it does not say that nothing was ended.
 A line in which the child itself says that a call stopped it before it acted is the one answer no act follows,
 and it keeps the sentence that says nothing was ended.
 In that state the command leaves the slot's claim as it stands,
-so its return rewrites nothing;
-a removal or a cancel of the slot is refused with the child's process and the words `a forced act is in flight`,
-and the specification's forced-arm passage has the claim rules.
+and a removal or a cancel of the slot is refused with the child's process and the words `a forced act is in flight`.
 A person reads what the act came to in the receipt the child files,
 in the lines it files beside that receipt,
 and in the plan,
 not on a terminal that may have gone;
 and a failure in that child reaches them at the next command,
-which reads the slot and prints one line of that receipt
-(`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_failed_acts_receipt_line.rs`,
-whose words are `the_failed_acts_receipt_sentence.rs`'s).
-The finish pass appends it for every plan a forwarded `git` command leaves standing
-(`src/removing_a_worktree_clone_and_settling_what_it_leaves/finishing_a_zfs_clone_removal/pass_over_the_plans.rs`),
-an add of that slot says it before the stop a standing plan leaves
-(`src/extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_plan_stop.rs`),
-and `cancel-worktree-removal` prints it before it runs,
-as does `settle-worktree-clone-record`
-(`src/removing_a_worktree_clone_and_settling_what_it_leaves/the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record/the_receipt_of_a_failed_act_a_word_says.rs`,
-which asks
-`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_failed_acts_receipt_line.rs`'s
-`the_failed_acts_line_of_a_slot`).
+which reads the slot and prints one line of that receipt.
+The finish pass appends it for every plan a forwarded `git` command leaves standing,
+an add of that slot says it before the stop a standing plan leaves,
+and `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` prints it before it runs,
+as does `git monochromatic-git-policy-cli settle-worktree-clone-record`.
 The line names the slot,
 what the receipt says the act came to and at which step,
 the errno where the act's own call answered one,
 and the two commands that answer it.
-A removal that went on in that child and finished says what it left in a record of its own,
-because its own report is kept in the lines file and the binding the receipt's reader starts from is gone (`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_record_of_a_handed_on_removal.rs`).
-The command writes one small record when it hands the removal on,
-under the slot's name in the same `forced-acts` folder,
-and the child adds,
-before it ends,
-whether the report it kept names something a person still has to act on,
-read from the report's own fields (`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_report.rs`,
-`TheRemovalDone::names_something_a_person_has_to_do`) and changing no printed line of the report.
-Three commands print that as one line naming the slot and the file the report stands in,
+A removal that went on in that child and finished leaves a record of its own,
+because its report is kept in the lines file and the binding the receipt's reader starts from is gone.
+When that record names something a person still has to act on,
+three commands print one line naming the slot and the file the report stands in,
 and each goes on:
 `git worktree add <slot>`,
-which reads the record before it writes the binding of the clone it fills and ends it after its last step that can refuse,
 `git monochromatic-git-policy-cli cancel-worktree-removal <slot>`,
-and `git monochromatic-git-policy-cli settle-worktree-clone-record` (`src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_route_run.rs`,
-`src/removing_a_worktree_clone_and_settling_what_it_leaves/the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record/the_receipt_of_a_failed_act_a_word_says.rs`).
-A finish that named nothing to do prints nothing,
-a record of a removal that has not finished prints nothing,
-and a record whose clone is not the clone the slot's binding names is another clone's work,
-while a record that stands and cannot be read is said to be so,
-with the file and the reader's own reason,
-and stops nothing.
-One file stands per slot name,
-and the add of that slot removes it.
+and `git monochromatic-git-policy-cli settle-worktree-clone-record`.
+A finish that names nothing to do prints nothing,
+a removal that has not finished prints nothing,
+and a record of another clone is not read for this slot;
+a record or receipt that cannot be read is named with its file and reason and stops nothing.
 `git worktree remove <slot>` resumes the plan the act left,
-and `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` puts the clone back.
-It is printed again on every such command until the plan is settled,
-and nothing is stored to say it was printed.
+`git monochromatic-git-policy-cli cancel-worktree-removal <slot>` puts the clone back where the plan records nothing destroyed,
+and the line prints again on every such command until the plan is settled,
+with nothing stored to say it was printed.
 The receipt,
 the lines it files beside it and the plan are the whole of what the reader opens,
 and the reader writes none of the three,
 moves none of them and rewrites none of them.
-A receipt the reader cannot read is said to be so and stops no command,
-and a receipt of an act that finished,
+A receipt of an act that finished,
 or one whose nonce is not the unmount request the plan records,
 prints nothing.
-The preflight's refusal for a holder the never-end set's own half holds stays a refusal in both reads,
-and the one half it routes is the set's own unit half;
-the act's own refusal for a holder that is the command's own session leader or an ancestor is a route
-for that child's read and stays a refusal for the command's.
-Every ending is gated by the evidence the probe rounds recorded.
-The one mechanism every holder the act ends takes,
-and the kinds it tells apart,
-(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/blocker_end.rs`):
-a request naming each holder by its number,
-its start time and its kind,
-a `pidfd` taken before any signal,
-and `SIGTERM`,
-the wait and `SIGKILL` through that descriptor alone.
-Two host controls show it over children this account started in place of such tasks,
-and two more show a locked namespace's tasks ending the same way,
-over a child this account started in a user namespace and a mount namespace of its own,
-so each row says a stand-in showed its ending and names the guest arm still owed.
-The signal is the wrapper's own call from its own process,
-with no root handler in the path,
-so another account's task and a system unit's task are signalled by an unprivileged caller,
-which the kernel answers `EPERM` for,
-and a task whose mount-namespace link this account cannot read is never named as a holder at all.
-A removal that runs as root is not refused by its act.
-The refusal an account could meet is not one this act writes:
-the never-end set is read from the command's own control-group line,
-and the guard on a command a service manager started from that command's own parent and its own line,
-so the account a removal runs as is no part of what either spares or refuses
-(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_never_end_set.rs`,
-`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_unit_a_two_force_removal_reads.rs`).
-What root changes is the kernel's answers.
-`pidfd_open` makes a descriptor for a task of any account that the caller's pid namespace shows,
-and the signal through it is answered `EPERM` because of the credentials that signal checks,
-so a task of another account and a task of a system unit are refused that signal for the caller's account alone,
-and a removal run as root meets no such refusal
-(`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
-F7 and F8).
-The guest arm's `other-account-task-ended` and `system-unit-task-ended` phases end both kinds as root,
-and round 10 runs them
-(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_forced_act_guest_arms_tests.rs`).
-Its reads see more the same way:
-a thread whose `ns/mnt` link the kernel will not show is skipped where the act lists one namespace's tasks,
-and a working directory,
-a root,
-a descriptor or a mapping it may not read stops the whole act before any signal
-(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_live_process_table.rs`,
-`the_processes_of_one_namespace` and `why_this_task_holds`),
-and the kernel shows that link only to a caller that may ptrace the thread,
-which a removal run as root may do for another account's task,
-so such a removal is shown a task of another account holding the clone,
-where a removal without that privilege is shown no such thing.
-The one read of the caller's own account is a locked holder's unit,
-which names the manager the effective user's number runs,
-so under root another account's manager is never the caller's own,
-and a locked holder that is a service unit of that manager is the one kind whose ending is a stop,
-where a removal of that account makes that stop through its own manager
-(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`,
-`names_the_accounts_own_unit`).
-No refusal here is written on the account,
-because the owner's words are "Two force does everything",
-and "root and the account are not a security boundary here",
-and a refusal there would stop the guest arms,
-which run as root
-(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-"Eight saved questions that are not asked,
-and what stands in their place").
+[The forced arm](SPEC.md#the-forced-arm-reached-by-two-forces-and-ending-the-holders-it-names) in `SPEC.md`
+gives the record's file and grammar,
+the report fields the child reads,
+which command ends the record,
+and how the reader refuses one,
+as it gives how holders are weighed and ended,
+the evidence each ending is gated by,
+and what root changes and what it does not.
 A locked holder,
 a copy inside a mount namespace owned by a user namespace of its own,
 takes one of two routes,
 and the account's own manager decides which:
 a locked holder that is a service unit of that manager is stopped through it,
 and every other locked namespace has its tasks ended instead.
-No unmount reaches a copy the kernel locked,
-so the tasks of its namespace are what frees it:
-the preflight hands the act each task of that namespace the endability read proved endable,
-the signal stage ends them through their pins,
-and the copy goes when the namespace's last task has ended and no descriptor holds that namespace.
-A locked namespace that holds no task the act may end still refuses `holder-locked`
-where the preflight is read,
-and its sentence names the act a person can take instead.
-The stop is the manager's `StopUnit`,
-made once the act's last refusal has passed
-(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_stops_the_act_makes.rs`,
-over `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/a_service_unit_stopped_through_the_accounts_manager.rs`):
-the act reads the task's own control-group line again where it names the unit to the manager,
-stops that unit,
-and the report names the unit it stopped and the `systemctl --user start` line that starts it again,
-which the journal keeps as one `unit-stopped` entry of the same words.
+The report names the unit a stop ended and the `systemctl --user start` line that starts it again,
+and the journal keeps one `unit-stopped` entry of those words;
+where the manager refused the stop,
+the unit stayed active,
+or a task stood in its control group at `T_stop`,
+the removal ends the unit's tasks itself,
+and the journal keeps one `units-tasks-ended` entry for them.
 A locked holder that is a task of the unit the command itself runs in is never stopped:
-the act refuses it with the holder named and the same `git worktree remove --force --force` line to run from outside,
+the removal refuses it with the holder named and the same `git worktree remove --force --force` line to run from outside,
 as it does for the shell it was typed in.
-Where the manager refused the stop,
-a task is still in the unit's control group at `T_stop`,
-or the unit is active again,
-the act reads the unit's tasks from the kernel's own list for its control group,
-ends them through the same signal stage another account's task takes,
-says which of the three it met,
-and reads the unit once after the last signal,
-so a unit that restarts and holds the next clone is reported and nothing further is ended for it
-(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_units_tasks_ended_where_the_stop_did_not.rs`).
-A unit the manager reports active again ends the stop's wait at once,
-and the wait keeps the answer its last look had time to give.
-These tasks are endings too,
-so the journal keeps one `units-tasks-ended` entry for them.
-The arm's guest phase `locked-unit-fallback` makes each of the three real and shows
-first that a unit whose own stop ends it takes no fallback,
-and the phase `locked-holder-stopped-through-its-unit` watches the stop itself.
-No other lock refuses the act,
-so a locked namespace's copy goes when the act ends the tasks of its namespace.
+A locked namespace that holds no task the act may end still refuses `holder-locked`,
+and its sentence names the act a person can take instead.
+[The forced arm](SPEC.md#the-forced-arm-reached-by-two-forces-and-ending-the-holders-it-names) in `SPEC.md`
+gives the reads that tell the routes apart,
+the stop's wait,
+and the steps that free a locked namespace's copy.
 
 
 Before a `git worktree prune` the wrapper compares each managed clone's pointer with the bytes the add recorded,
@@ -5020,24 +4907,13 @@ the record's amendment of 2026-11-28 lets such a wiring merge with its finding u
 [The check before a command and the retry schedule](SPEC.md#the-check-before-a-command-and-the-retry-schedule) in `SPEC.md`
 lists the folders that use it and why the package's lint reports one finding.
 
-The cost of that check was measured before it shipped,
-by building the wrapper twice from one commit,
-with the call and without it,
-and timing a forwarded command that does no other work in a fixture repository with no folder of unanswered requests.
-Five arms ran interleaved in each round:
-the control twice,
-the wired wrapper,
-a thousand `stat`s of the absent folder planted on the same path,
-and a thousand calls of the check planted at the wiring.
-Measured 2026-11-28 on this machine,
-where `git rev-parse --is-inside-work-tree` cost 6.61 ms per invocation:
-the control against itself answered 0.979 (0.935 to 1.061) and the wired wrapper 0.975 (0.920 to 1.068),
-which is inside the control's own spread;
-one `stat` of the absent folder is 914 ns and one call of the check 1.40 µs,
-0.014% and 0.022% of that command;
-and the plants moved the same arm by 1.141 (1.078 to 1.236) and 1.216
-(1.156 to 1.351),
-so the harness sees a thousand checks and not one.
+The check was measured before it shipped:
+the wired wrapper answered inside the control's own spread,
+so one check is below what the measurement resolves.
+[The check before a command and the retry schedule](SPEC.md#the-check-before-a-command-and-the-retry-schedule) in `SPEC.md`
+gives the arms,
+the rounds,
+and the numbers.
 
 Linux builds enable automatic retry by default.
 If the mount or unmount still has no matching receipt after 250 ms,
@@ -5074,20 +4950,14 @@ checkout provider startup,
 boot reconciliation or a manual sweep.
 A deadline does not cancel a durable request.
 Check the mounted state and receipt before asking for a different operation.
-A wait for an unmount receipt,
-its reversal's mount receipt,
-an add's origin snapshot receipt or an add's mount
-goes on past its 30 second deadline while the clone's pool writes one transaction group slowly
-(its `/proc/spl/kstat/zfs/<pool>/txgs` file,
-readable with no privilege) or while a root process runs the installed root half.
-Only the clone's own pool is read.
-The wait ends on the matching receipt or at a ceiling of 10 minutes with the request still filed and the report saying what it saw.
-A dead root half with a healthy pool still ends the wait at that deadline in words that say so.
-A pool record that cannot be read is named in the report and keeps no wait alive.
+A wait can go on past its 30 second deadline while the clone's pool writes one transaction group slowly or a root process runs the installed root half,
+and it ends at the matching receipt or at a ceiling of 10 minutes with the request still filed and the report saying what it saw.
 A wait past 5 seconds prints one warning naming the slow write group and its seconds,
 or the root half still running its pass.
 [The wrapper's side and its deadline](SPEC.md#the-wrappers-side-and-its-deadline) in `SPEC.md`
-gives which transaction-group states count as a slow write
+gives the `txgs` file it reads,
+which transaction-group states count as a slow write,
+what a dead root half or an unreadable pool record does to the wait,
 and why another pool's slow disk says nothing about this request.
 
 Run `git monochromatic-git-policy-cli doctor` from the original checkout.
@@ -5213,14 +5083,17 @@ A lock holding a person's words is never overwritten:
 the add refuses,
 says what stands,
 and names `git worktree unlock <slot>` as the way out.
-A `git worktree remove` of that slot refuses for the same lock before it unmounts or destroys anything,
-and its sentence names the same command,
-so nothing of the clone is unmounted or destroyed while a person's lock stands.
+A `git worktree remove` of that slot refuses while that lock stands,
+before unmounting or destroying anything,
+and names the same command,
+so nothing of the clone goes while a person's lock stands.
 The removal's first write is the slot's claim file,
-which stopping gives back;
-the lock is read before the unmount,
-the plan and every destroy on every path,
-the resumed one whose clone is already gone included.
+and it reads the lock before the unmount,
+the plan and every destroy.
+[Which states a removal passes without a force](SPEC.md#which-states-a-removal-passes-without-a-force) in `SPEC.md`
+gives every path that reads the lock,
+the resumed one whose clone is already gone included,
+and what stopping gives back.
 The removal releases the lock in its registration-cleanup step only once the clone's destruction is proven
 (the proof and its checks are in
 [the add that registers a ZFS clone before it fills the slot](SPEC.md#the-add-that-registers-a-zfs-clone-before-it-fills-the-slot) in `SPEC.md`).
