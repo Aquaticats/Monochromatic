@@ -164,6 +164,11 @@ mod ui_screen_reader_search_message_window_tests;
 #[path = "ui_screen_reader_settings_window_tests.rs"]
 mod ui_screen_reader_settings_window_tests;
 
+/// Window tests of the File details window that has the keyboard being the element a screen reader hears (D197).
+#[cfg(test)]
+#[path = "ui_screen_reader_file_details_window_tests.rs"]
+mod ui_screen_reader_file_details_window_tests;
+
 /// Window tests of the second polish review's interaction defects:
 /// click-through,
 /// menu position,
