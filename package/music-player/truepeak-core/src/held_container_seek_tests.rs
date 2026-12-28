@@ -300,7 +300,6 @@ fn a_middle_seek_reads_only_a_few_clusters() {
     );
 }
 
-
 /// A forward seek then back to an earlier place lands at or before that place,
 /// in a file with cues and in one without cues.
 #[test]
@@ -343,8 +342,7 @@ fn seeking_back_lands_in_a_file_with_cues_and_in_one_without_cues() {
                     continue;
                 }
                 let pts = frames_from_ticks(time_base, layout.rate, packet.pts.get());
-                let duration =
-                    frames_from_ticks(time_base, layout.rate, packet.dur.get() as i64);
+                let duration = frames_from_ticks(time_base, layout.rate, packet.dur.get() as i64);
                 assert!(
                     pts <= frames,
                     "a packet at {pts} lies after the place {frames}"

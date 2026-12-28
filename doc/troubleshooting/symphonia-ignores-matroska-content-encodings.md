@@ -2,6 +2,17 @@
 
 **Written by Claude** on 2026-12-26.
 
+Note added 2026-12-27 (**Written by Claude**):
+partly mended in our fork:
+its `main` undoes header removal and refuses content encodings it cannot undo
+(lzo1x,
+zlib,
+bzlib and encryption) on their own track instead of decoding compressed bytes as sound;
+lzo1x and the free bit-rate answer still have no support there,
+and the makers' version has none of these mends.
+The player's proven refusal list is gone (D190),
+so these files are not sent to FFmpeg.
+
 ## Symptom
 
 Symphonia 0.6.1 ignores Matroska `ContentEncodings` on a track,
@@ -225,7 +236,8 @@ Running FFmpeg directly on the original file plays all three cleanly
 (exit 0,
 empty stderr with `-xerror`).
 Tradeoff:
-the current desktop player sends a file to FFmpeg only for an answer on D190's proven-refusal list,
+the desktop player sends only HE-AAC files to FFmpeg;
+the proven refusal list is gone (D190),
 and two of these answers are generic enough not to key safely;
 the `test3.mkv` answer is also unsafe as a key because a free-format MP3 in
 Matroska gives the same words while FFmpeg fails on it with exit 69 and no frames.
