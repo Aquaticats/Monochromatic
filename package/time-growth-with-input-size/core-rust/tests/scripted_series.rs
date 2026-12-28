@@ -131,6 +131,22 @@ use time_growth::MOST_SERIES;
 /// import { assertTimeGrowsLinearlyWithClock } from '../src/index.ts';
 /// ```
 use time_growth::assert_time_grows_linearly_with_clock;
+/// What:
+///     `Growth` is what one series found,
+///     `first_size_of_the_next_series` answers where the series after it starts,
+///     and `MOST_DOUBLINGS` is how often the sizing step may double a first size.
+/// Why:
+///     One test asks for the start after a series at the largest first size.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Growth, firstSizeOfTheNextSeries, MOST_DOUBLINGS } from '../src/index.ts';
+/// ```
+use time_growth::{
+    Growth,
+    MOST_DOUBLINGS,
+    first_size_of_the_next_series,
+};
 
 /// What:
 ///     The first size the scripted input builder is asked for.
@@ -220,7 +236,8 @@ const ONE_SERIES: usize = 1;
 ///   now: number;
 ///   runOpen: boolean;
 ///   currentSize: number;
-///   seriesStarted: number;
+///   inputsBuilt: number;
+///   smallerSizes: number[];
 ///   ratios: number[];
 /// };
 /// ```
@@ -231,9 +248,12 @@ struct Script {
     run_open: bool,
     /// The size of the input the current run was handed.
     current_size: usize,
-    /// How many times an input at the first size was built,
-    /// one per series.
-    series_started: usize,
+    /// How many inputs were built,
+    /// two for each series.
+    inputs_built: usize,
+    /// The smaller size of every series that has started,
+    /// in order.
+    smaller_sizes: Vec<usize>,
     /// The ratio each series must show,
     /// in order.
     ratios: Vec<u32>,
@@ -254,15 +274,15 @@ impl Script {
     ///     starting a run on the first call of a pair and ending it on the second.
     /// Why:
     ///     Each run's length is the larger size's multiplier of `SMALLER_RUN_TIME` when it runs with the larger input,
-    ///     or `SMALLER_RUN_TIME` itself at the first size.
+    ///     or `SMALLER_RUN_TIME` itself at the series' smaller size.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// nextReading(): number {
     ///   if (this.runOpen) {
     ///     this.runOpen = false;
-    ///     const ratio = this.ratios[Math.min(this.seriesStarted - 1, this.ratios.length - 1)];
-    ///     this.now += this.currentSize === FIRST_SIZE ? SMALLER_RUN_TIME : SMALLER_RUN_TIME * ratio;
+    ///     const ratio = this.ratios[Math.min(this.smallerSizes.length - 1, this.ratios.length - 1)];
+    ///     this.now += this.currentSize === this.smallerSizes.at(-1) ? SMALLER_RUN_TIME : SMALLER_RUN_TIME * ratio;
     ///     return this.now;
     ///   }
     ///   this.runOpen = true;
@@ -273,17 +293,17 @@ impl Script {
         if self.run_open {
             // The run has ended, so answer a reading after its duration.
             self.run_open = false;
-            // What:     `self.series_started - 1` picks the current series' ratio;
+            // What:     `self.smaller_sizes.len() - 1` picks the current series' ratio;
             //           `.min(self.ratios.len() - 1)` repeats the last ratio if more series are measured than scripted.
             // Why:      The series count assertion catches a retry beyond the script.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const ratio = this.ratios[Math.min(this.seriesStarted - 1, this.ratios.length - 1)];
+            // const ratio = this.ratios[Math.min(this.smallerSizes.length - 1, this.ratios.length - 1)];
             // ```
-            let ratio: u32 = self.ratios[(self.series_started - 1).min(self.ratios.len() - 1)];
+            let ratio: u32 = self.ratios[(self.smaller_sizes.len() - 1).min(self.ratios.len() - 1)];
             // The current run's length: the smaller size's base time, or a multiple at the larger size.
-            let duration: Duration = if self.current_size == FIRST_SIZE {
+            let duration: Duration = if self.smaller_sizes.last() == Some(&self.current_size) {
                 SMALLER_RUN_TIME
             } else {
                 SMALLER_RUN_TIME * ratio
@@ -348,29 +368,30 @@ fn panic_message(payload: Box<dyn Any + Send>) -> String {
 }
 
 /// What:
-///     Runs the scripted assertion and answers how many series it measured
+///     Runs the scripted assertion and answers the smaller size of every series it measured
 ///     and the failure text when it failed.
 /// Why:
 ///     The scripted test both checks a green result and reads a red failure message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runScripted(ratios: number[]): [number, string | undefined]
+/// function runScripted(ratios: number[]): [number[], string | undefined]
 /// ```
-fn run_scripted(ratios: Vec<u32>) -> (usize, Option<String>) {
+fn run_scripted(ratios: Vec<u32>) -> (Vec<usize>, Option<String>) {
     // What:     `Rc::new(RefCell::new(...))` makes one shared, changeable script value;
     //           `Duration::ZERO` is the shortest length of time.
     // Why:      The input builder, work closure and clock closure all update this script.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const script = { now: 0, runOpen: false, currentSize: FIRST_SIZE, seriesStarted: 0, ratios };
+    // const script = { now: 0, runOpen: false, currentSize: FIRST_SIZE, inputsBuilt: 0, smallerSizes: [], ratios };
     // ```
     let script: Rc<RefCell<Script>> = Rc::new(RefCell::new(Script {
         now: Duration::ZERO,
         run_open: false,
         current_size: FIRST_SIZE,
-        series_started: 0,
+        inputs_built: 0,
+        smaller_sizes: Vec::new(),
         ratios,
     }));
     // What:     `Rc::clone(&script)` makes another shared pointer to the same script.
@@ -382,17 +403,20 @@ fn run_scripted(ratios: Vec<u32>) -> (usize, Option<String>) {
     // ```
     let input_script: Rc<RefCell<Script>> = Rc::clone(&script);
     // What:     `move |size: usize| { ... }` is a closure that owns what it captures.
-    // Why:      Each first-size input marks the start of one series.
+    // Why:      A series builds its smaller input and then its larger one,
+    //           so every second input marks the start of a series.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const makeInput = (size: number) => { if (size === FIRST_SIZE) script.seriesStarted += 1; return size; };
+    // const makeInput = (size: number) => { if (script.inputsBuilt % 2 === 0) script.smallerSizes.push(size); script.inputsBuilt += 1; return size; };
     // ```
     let make_input = move |size: usize| {
-        if size == FIRST_SIZE {
-            // `.borrow_mut()` takes temporary change access to the value inside the cell.
-            input_script.borrow_mut().series_started += 1;
+        // `.borrow_mut()` takes temporary change access to the value inside the cell.
+        let mut script_now = input_script.borrow_mut();
+        if script_now.inputs_built % 2 == 0 {
+            script_now.smaller_sizes.push(size);
         }
+        script_now.inputs_built += 1;
         return size;
     };
     // What:     `Rc::clone(&script)` shares the script with the work closure.
@@ -448,8 +472,8 @@ fn run_scripted(ratios: Vec<u32>) -> (usize, Option<String>) {
             Some(read_clock),
         );
     }));
-    // The number of series whose first-size input was built.
-    let series: usize = script.borrow().series_started;
+    // The smaller size of every series that was measured.
+    let series: Vec<usize> = script.borrow().smaller_sizes.clone();
     // What:     `if let Err(payload) = outcome` extracts the failed case of a `Result`,
     //           a value that is either `Ok` or `Err`.
     // Why:      A panic answers its message; a clean return answers nothing.
@@ -485,13 +509,14 @@ fn run_scripted(ratios: Vec<u32>) -> (usize, Option<String>) {
 fn first_series_within_bound_measures_once() {
     let (series, failure) = run_scripted(vec![WITHIN_BOUND_RATIO]);
     assert!(failure.is_none(), "unexpected failure: {failure:?}");
-    assert_eq!(series, ONE_SERIES);
+    assert_eq!(series.len(), ONE_SERIES);
 }
 
 /// What:
-///     A test whose first series is over the bound and second is within it passes after two series.
+///     A test whose first series is over the bound and second is within it passes after two series,
+///     and the second starts at the larger size of the first.
 /// Why:
-///     One busy series must not fail a sound test.
+///     Neither one busy series nor a single step in the time per item may fail a sound test.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -501,7 +526,36 @@ fn first_series_within_bound_measures_once() {
 fn second_series_within_bound_passes() {
     let (series, failure) = run_scripted(vec![FIRST_OVER_BOUND_RATIO, WITHIN_BOUND_RATIO]);
     assert!(failure.is_none(), "unexpected failure: {failure:?}");
-    assert_eq!(series, MOST_SERIES);
+    assert_eq!(series.len(), MOST_SERIES);
+    assert_eq!(series, [FIRST_SIZE, FIRST_SIZE * LARGER_PER_SMALLER]);
+}
+
+/// What:
+///     The next series never starts beyond the largest first size the sizing step may reach on its own.
+/// Why:
+///     An input builder that is right for every size the sizing step asks for
+///     must not be asked for larger ones only because a series was repeated.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('starts the next series within the sizes the sizing step may reach', () => { ... });
+/// ```
+#[test]
+fn the_next_series_starts_within_the_sizes_of_the_sizing_step() {
+    let largest_first_size: usize = FIRST_SIZE << MOST_DOUBLINGS;
+    let growth: Growth = Growth {
+        smaller_size: largest_first_size,
+        larger_size: largest_first_size * LARGER_PER_SMALLER,
+        smaller_quickest: SMALLER_RUN_TIME,
+        smaller_slowest: SMALLER_RUN_TIME,
+        larger_quickest: SMALLER_RUN_TIME,
+        larger_slowest: SMALLER_RUN_TIME,
+        ratio: f64::from(FIRST_OVER_BOUND_RATIO),
+    };
+    assert_eq!(
+        first_size_of_the_next_series(FIRST_SIZE, &growth),
+        largest_first_size
+    );
 }
 
 /// What:
@@ -525,7 +579,7 @@ fn every_series_over_bound_fails_naming_every_ratio() {
     // if (failure === undefined) throw new Error('every series over the bound must fail the test');
     // ```
     let message: String = failure.expect("every series over the bound must fail the test");
-    assert_eq!(series, MOST_SERIES);
+    assert_eq!(series.len(), MOST_SERIES);
     // What:     `format!("{:.2}", ...)` builds the two-decimal text the failure prints;
     //           `as f64` turns the whole-number ratio into a fraction number.
     // Why:      The check reads the same form the failure prints.

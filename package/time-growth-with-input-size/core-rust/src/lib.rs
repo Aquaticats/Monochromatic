@@ -235,7 +235,7 @@ const SHORTEST_TRUSTED_TIME: Duration = Duration::from_micros(250);
 /// ```ts
 /// const MOST_DOUBLINGS = 6;
 /// ```
-const MOST_DOUBLINGS: u32 = 6;
+pub(crate) const MOST_DOUBLINGS: u32 = 6;
 
 /// What:
 ///     `struct Growth { ... }` declares a record type,
@@ -660,8 +660,8 @@ pub fn measure_growth<Input>(
 ///     This is the one call a test makes.
 ///     Test runners show what it prints for a failing test,
 ///     and for a passing one only when asked.
-///     A series above the bound is measured again,
-///     so one busy series does not fail a sound test;
+///     A series above the bound is measured again from its larger size,
+///     so neither one busy series nor a single step in the time per item fails a sound test;
 ///     a series within the bound ends the test green,
 ///     and when every series is above it the failure names every series' ratio.
 ///
@@ -708,7 +708,7 @@ pub(crate) fn assert_time_grows_linearly_with_clock<Input>(
     mut run: impl FnMut(&mut Input),
     mut scripted_clock: Option<impl FnMut() -> Duration>,
 ) {
-    assert_over_series(shape, || {
+    assert_over_series(shape, first_size, |size: usize| {
         // What:     `match scripted_clock.as_mut()` picks the Some or None arm of the optional clock.
         //           `Some(read_clock)` binds the borrowed scripted clock.
         // Why:      With no scripted clock the public measurement path runs;
@@ -717,23 +717,50 @@ pub(crate) fn assert_time_grows_linearly_with_clock<Input>(
         // In TS you'd write (pseudocode):
         // ```ts
         // return scriptedClock === undefined
-        //   ? measureGrowth(firstSize, makeInput, run)
-        //   : measureGrowthWithClock(firstSize, makeInput, run, scriptedClock);
+        //   ? measureGrowth(size, makeInput, run)
+        //   : measureGrowthWithClock(size, makeInput, run, scriptedClock);
         // ```
         return match scripted_clock.as_mut() {
-            None => measure_growth(first_size, &make_input, &mut run),
-            Some(read_clock) => {
-                measure_growth_with_clock(first_size, &make_input, &mut run, read_clock)
-            }
+            None => measure_growth(size, &make_input, &mut run),
+            Some(read_clock) => measure_growth_with_clock(size, &make_input, &mut run, read_clock),
         };
     });
 }
 
 /// What:
-///     Runs up to `MOST_SERIES` series by calling `measure_one_series`,
+///     Answers the first size of the series after `growth`:
+///     the larger size of that series,
+///     and at most `first_size` doubled `MOST_DOUBLINGS` times.
+///     `.min(...)` keeps the smaller of two numbers.
+/// Why:
+///     A processor needs more time for each item once the items no longer fit into its fast memory.
+///     A series whose two sizes lie on both sides of that point grows more than the bound although the work is one pass.
+///     The figures of GitHub run 52255886533 look like that:
+///     90 nanoseconds for each of 4,000 items and up to 232 for each of 16,000,
+///     with ratios of 9.32 and 9.16 for work that is one pass.
+///     Both sizes of a series that starts at the larger one lie beyond that point,
+///     so the step is not counted again,
+///     while work for every pair of items grows sixteen times from there too.
+///     The upper end keeps a series from asking for a larger first input than the sizing step may ask for anyway.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const firstSizeOfTheNextSeries = (firstSize: number, growth: Growth) => Math.min(growth.largerSize, firstSize * 2 ** MOST_DOUBLINGS);
+/// ```
+pub(crate) fn first_size_of_the_next_series(
+    first_size: usize,
+    growth: &Growth,
+) -> usize {
+    return growth
+        .larger_size
+        .min(first_size.saturating_mul(1 << MOST_DOUBLINGS));
+}
+
+/// What:
+///     Runs up to `MOST_SERIES` series by calling `measure_one_series` with the size each starts at,
 ///     prints each series' report,
 ///     and fails when every series is over `HIGHEST_PASSING_GROWTH`.
-///     `impl FnMut() -> Growth` is any function or closure that measures one series.
+///     `impl FnMut(usize) -> Growth` is any function or closure that measures one series from a first size.
 /// Why:
 ///     Both public forms share this judgment,
 ///     so the retry and the failure message cannot drift apart
@@ -741,19 +768,22 @@ pub(crate) fn assert_time_grows_linearly_with_clock<Input>(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function assertOverSeries(shape: string, measureOneSeries: () => Growth): void
+/// function assertOverSeries(shape: string, firstSize: number, measureOneSeries: (size: number) => Growth): void
 /// ```
 fn assert_over_series(
     shape: &str,
-    mut measure_one_series: impl FnMut() -> Growth,
+    first_size: usize,
+    mut measure_one_series: impl FnMut(usize) -> Growth,
 ) {
+    // The size the next series starts at.
+    let mut size: usize = first_size;
     // The reports and ratios of the series that were above the bound, in the order measured.
     let mut over_bound_reports: Vec<String> = Vec::new();
     let mut over_bound_ratios: Vec<f64> = Vec::new();
     // At most `MOST_SERIES` series are measured; a green series returns at once.
     for _series in 0..MOST_SERIES {
         // The measurement of this one series.
-        let growth: Growth = measure_one_series();
+        let growth: Growth = measure_one_series(size);
         // What:     `format!("...")` builds an owned text (`String`) from the template;
         //           `{:.2}` prints a number with two decimals and `{:?}` prints a value in its debug form,
         //           which for a length of time is like `1.234ms`.
@@ -792,6 +822,8 @@ fn assert_over_series(
             // ```
             return;
         }
+        // The next series starts beyond the size at which this one may have met a single step in the time per item.
+        size = first_size_of_the_next_series(first_size, &growth);
         // This series was above the bound, so keep its report and ratio for a possible failure.
         over_bound_reports.push(report);
         over_bound_ratios.push(growth.ratio);

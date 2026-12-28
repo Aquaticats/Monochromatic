@@ -54,6 +54,11 @@ and the work to time.
   so a ratio of eight is the bound.
 - A series above the bound is measured again,
   up to two series.
+  The next one starts at the larger size of the last.
+  A processor needs more time for each item once the items no longer fit into its fast memory,
+  and a series with one size on either side of that point can land above the bound for work of one pass.
+  From the larger size on that step is behind,
+  and work for every pair still lands near sixteen.
 - One series within the bound ends the test green,
   so a passing test still takes the time of one series.
 - The test fails only when every series is above the bound,
