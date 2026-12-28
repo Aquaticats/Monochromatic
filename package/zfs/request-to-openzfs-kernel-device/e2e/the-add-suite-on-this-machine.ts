@@ -4,6 +4,9 @@ import {
   spawnSync,
 } from 'node:child_process';
 import {
+  existsSync,
+} from 'node:fs';
+import {
   appendFile,
   mkdir,
   readFile,
@@ -16,6 +19,9 @@ import {
 import {
   ubuntuGuestZfsDeviceLines,
 } from './expose-the-zfs-device-to-the-delegated-account.ts';
+import {
+  shellQuote,
+} from './the-command-a-guest-is-sent.ts';
 import {
   loadTheBuiltModuleStep,
 } from './load-the-built-module-step.ts';
@@ -67,8 +73,10 @@ import {
   suiteOnlyWordOf,
 } from './the-add-suite-share-plan.ts';
 import {
+  addSuiteCoverageProblemsOf,
   addSuiteFiltersetOf,
   mergeAddSuiteLogs,
+  resultNameOf,
   type AddSuitePartLog,
 } from './the-add-suite-split-across-guests.ts';
 import {
@@ -163,10 +171,63 @@ function buildDirectoryOf(options: Options,): string {
  @param options - run options
  */
 export async function prepareThisMachineAsGuest(options: Options,): Promise<void> {
+  await installThisMachineGuestPackages(options,);
+  const cacheDirectory = moduleCacheDirectoryOf();
+  const release = thisMachineKernelRelease();
+  if ((cacheDirectory !== undefined) && moduleCacheHolds(cacheDirectory, release))
+    await useCachedModuleOnThisMachine({ options, cacheDirectory, release, },);
+  else {
+    if (cacheDirectory !== undefined)
+      console.log(`zfs add suite: no cached module for kernel ${release}, so this share builds OpenZFS ${OPENZFS_RELEASE}`,);
+    await buildThisMachineModule(options,);
+  }
+}
+
+/**
+ Read this machine's kernel release.
+
+ @returns the running kernel's release string
+
+ @throws Error when `uname --kernel-release` failed or printed nothing
+ */
+function thisMachineKernelRelease(): string {
   const release = spawnSync('uname', ['--kernel-release'], { encoding: 'utf8', },);
   if ((release.error) || (release.status !== 0) || (release.stdout.trim() === ''))
     throw new Error(`this machine's kernel release could not be read: ${String(release.error ?? release.stderr,)}`,);
-  const kernelRelease = release.stdout.trim();
+  return release.stdout.trim();
+}
+
+/**
+ Where an earlier run's built module and userspace are cached, when the environment names one.
+
+ @returns the cache folder, or undefined
+ */
+function moduleCacheDirectoryOf(): string | undefined {
+  const value = (process.env['ZFS_MODULE_CACHE_DIR'] ?? '').trim();
+  return (value === '') ? undefined : value;
+}
+
+/**
+ Whether a cache folder holds the built OpenZFS userspace and the two modules for a kernel release.
+
+ @param cacheDirectory - cache folder the workflow restored
+ @param release - the running kernel's release
+
+ @returns whether the built userspace and both module files are there
+ */
+function moduleCacheHolds(cacheDirectory: string, release: string,): boolean {
+  return existsSync(join(cacheDirectory, 'opt', 'openzfs-2.4.4', 'sbin', 'zfs',),)
+    && existsSync(join(cacheDirectory, 'modules', release, 'extra', 'zfs.ko',),)
+    && existsSync(join(cacheDirectory, 'modules', release, 'extra', 'spl.ko',),);
+}
+
+/**
+ Install the guest packages and the delegated account on this runner.
+
+ @param options - run options
+ */
+async function installThisMachineGuestPackages(options: Options,): Promise<void> {
+  const kernelRelease = thisMachineKernelRelease();
   const install = ubuntuGuestInstallLines({
     packages: UBUNTU_GUEST_PACKAGES,
     openZfsTarballUrl: 'https://github.com/openzfs/zfs/releases/download/zfs-2.4.4/zfs-2.4.4.tar.gz',
@@ -197,7 +258,16 @@ export async function prepareThisMachineAsGuest(options: Options,): Promise<void
     log: 'this-machine-prepare.log',
     timeout: PREPARE_PACKAGES_TIMEOUT_MS,
   },);
+}
+
+/**
+ Build and install OpenZFS 2.4.4 for this kernel and load its two modules.
+
+ @param options - run options
+ */
+async function buildThisMachineModule(options: Options,): Promise<void> {
   const build = [
+    "echo \"zfs prepare: building OpenZFS for kernel $(uname --kernel-release)\"",
     ...ubuntuGuestBuildLines({
       openZfsPrefix: OPENZFS_PREFIX,
       openZfsSource: OPENZFS_SOURCE,
@@ -232,6 +302,95 @@ export async function prepareThisMachineAsGuest(options: Options,): Promise<void
     log: 'this-machine-module.log',
     timeout: PREPARE_BUILD_TIMEOUT_MS,
   },);
+}
+
+/**
+ Copy this machine's built userspace and modules into the workflow's cache folder.
+
+ @param options - run options
+ @param cacheDirectory - cache folder the workflow will save
+ @param release - the running kernel's release
+ */
+async function stageModuleIntoCache({
+  options,
+  cacheDirectory,
+  release,
+}: {
+  readonly options: Options;
+  readonly cacheDirectory: string;
+  readonly release: string;
+},): Promise<void> {
+  const quoted = shellQuote(cacheDirectory,);
+  await guest({
+    options,
+    script: [
+      'set -eu',
+      `KERNEL_RELEASE=${shellQuote(release,)}`,
+      `rm --recursive --force ${quoted}`,
+      `mkdir --parents ${quoted}/opt ${quoted}/modules/$KERNEL_RELEASE/extra`,
+      `cp --archive /opt/openzfs-2.4.4 ${quoted}/opt/openzfs-2.4.4`,
+      `cp --archive /lib/modules/$KERNEL_RELEASE/extra/spl.ko /lib/modules/$KERNEL_RELEASE/extra/zfs.ko ${quoted}/modules/$KERNEL_RELEASE/extra/`,
+      `echo "zfs prepare: staged the built OpenZFS userspace and $KERNEL_RELEASE modules in the cache folder"`,
+    ].join('\n',),
+    log: 'this-machine-module-cache.log',
+    timeout: RECORD_TIMEOUT_MS,
+  },);
+}
+
+/**
+ Install the cached OpenZFS userspace and modules for this kernel and load them.
+
+ @param options - run options
+ @param cacheDirectory - cache folder the workflow restored
+ @param release - the running kernel's release
+ */
+async function useCachedModuleOnThisMachine({
+  options,
+  cacheDirectory,
+  release,
+}: {
+  readonly options: Options;
+  readonly cacheDirectory: string;
+  readonly release: string;
+},): Promise<void> {
+  const quoted = shellQuote(cacheDirectory,);
+  const script = [
+    'set -eu',
+    `KERNEL_RELEASE=${shellQuote(release,)}`,
+    `echo "zfs prepare: using the cached OpenZFS userspace and modules for kernel $KERNEL_RELEASE"`,
+    'rm --recursive --force /opt/openzfs-2.4.4',
+    `cp --archive ${quoted}/opt/openzfs-2.4.4 /opt/openzfs-2.4.4`,
+    'mkdir --parents /lib/modules/$KERNEL_RELEASE/extra',
+    `cp --archive ${quoted}/modules/$KERNEL_RELEASE/extra/. /lib/modules/$KERNEL_RELEASE/extra/`,
+    'depmod --all',
+    ...loadTheBuiltModuleStep({ label: 'prepare', },),
+    ...ubuntuGuestZfsDeviceLines({},),
+    `test -f ${MODULE_BTF}`,
+    `test -f ${KERNEL_BTF}`,
+    `LD_LIBRARY_PATH=${OPENZFS_PREFIX}/lib PATH=${OPENZFS_PATH} zfs version >> /root/zfs-build.log 2>&1`,
+    `test "$(cat /sys/module/zfs/version)" = ${OPENZFS_RELEASE}`,
+    'systemctl start zfs-zed || true',
+  ].join('\n',);
+  await guest({
+    options,
+    script,
+    log: 'this-machine-module.log',
+    timeout: RECORD_TIMEOUT_MS,
+  },);
+}
+
+/**
+ Build the guest OpenZFS module once in the workflow's build job and stage it for the cache.
+
+ @param options - run options
+ */
+export async function runThisMachineAddSuiteModule(options: Options,): Promise<void> {
+  await installThisMachineGuestPackages(options,);
+  const release = thisMachineKernelRelease();
+  await buildThisMachineModule(options,);
+  const cacheDirectory = moduleCacheDirectoryOf();
+  if (cacheDirectory !== undefined)
+    await stageModuleIntoCache({ options, cacheDirectory, release, },);
 }
 
 /**
@@ -274,11 +433,12 @@ export async function runThisMachineAddSuitePlan(options: Options,): Promise<voi
     ),
     'utf8',
   );
+  const suiteOnly = suiteOnlyWordOf({
+    ...((options.suiteOnly === undefined) ? {} : { explicit: options.suiteOnly, }),
+  },);
   const plan = addSuitePlanOf({
     listJson,
-    suiteOnly: suiteOnlyWordOf({
-      ...((options.suiteOnly === undefined) ? {} : { explicit: options.suiteOnly, }),
-    },),
+    ...((suiteOnly === undefined) ? {} : { suiteOnly, }),
   },);
   const saved: SavedSuitePlan = {
     shareCount: plan.shareCount,
@@ -333,11 +493,12 @@ export async function runThisMachineAddSuiteShare(options: Options,): Promise<vo
     ),
     'utf8',
   );
+  const suiteOnly = suiteOnlyWordOf({
+    ...((options.suiteOnly === undefined) ? {} : { explicit: options.suiteOnly, }),
+  },);
   const plan = addSuitePlanOf({
     listJson,
-    suiteOnly: suiteOnlyWordOf({
-      ...((options.suiteOnly === undefined) ? {} : { explicit: options.suiteOnly, }),
-    },),
+    ...((suiteOnly === undefined) ? {} : { suiteOnly, }),
   },);
   const shareIndex = options.suiteShareIndex;
   const accountShare = plan.accountSelected && (shareIndex === plan.shareCount);
@@ -516,6 +677,20 @@ export async function runThisMachineAddSuiteCheck(options: Options,): Promise<vo
     .filter(function selected(name: string,): boolean {
       return saved.names.includes(name,);
     },);
+  const ranNames: string[] = [];
+  for (const part of parts) {
+    if (part.text === undefined)
+      continue;
+    for (const line of part.text.split('\n',)) {
+      const name = resultNameOf(line,);
+      if (name !== '')
+        ranNames.push(name,);
+    }
+  }
+  const coverageProblems = addSuiteCoverageProblemsOf({
+    expectedNames: saved.names,
+    ranNames,
+  },);
   const merged = mergeAddSuiteLogs({
     parts,
     expectedNames: saved.names,
@@ -528,6 +703,8 @@ export async function runThisMachineAddSuiteCheck(options: Options,): Promise<vo
     timings: [],
     logText: merged.text,
   },);
+  if (coverageProblems.length > 0)
+    throw new Error(`the add suite's ran names do not match the archive's names: ${coverageProblems.join('; ',)}`,);
   if ((accountFailure !== '') && (!merged.failedNames.includes(ACCOUNT_TEST_NAME,)))
     throw new Error(`the delegated account arm failed: ${accountFailure}`,);
   if (merged.neverRanNames.length > 0)

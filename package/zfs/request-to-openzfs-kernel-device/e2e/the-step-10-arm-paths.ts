@@ -53,7 +53,7 @@ export const STEP10_OPENZFS: string = `LD_LIBRARY_PATH=${OPENZFS_PREFIX}/lib PAT
 /**
  The distribution OpenZFS userspace's paths on a GitHub runner used as the guest.
  */
-export const STEP10_THIS_MACHINE: string = 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin';
+export const STEP10_THIS_MACHINE: string = `LD_LIBRARY_PATH=${OPENZFS_PREFIX}/lib PATH=${OPENZFS_PREFIX}/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
 
 /**
  The wrapper crate's folder relative to the repository root, whose add tests `zfs-add-build` archives.
@@ -144,9 +144,7 @@ export function step10TestRunOf(options: Options,): Step10TestRun {
  ```
  */
 export function step10Environment(options: Options,): string {
-  const openZfsSbin = (options.backend.local === true)
-    ? '/usr/sbin'
-    : `${OPENZFS_PREFIX}/sbin`;
+  const openZfsSbin = `${OPENZFS_PREFIX}/sbin`;
   return `CLI_GIT_ZFS_ADD_GUEST=${options.backend
     .hostnameOf(options.name)} ` +
     `CLI_GIT_ZFS_ADD_ROOT=${STEP10_CHECKOUT_PATH} `

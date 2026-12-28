@@ -224,6 +224,7 @@ const {
 } = await import('./building-the-add-tests-archive-here.ts');
 const {
   runThisMachineAddSuiteCheck,
+  runThisMachineAddSuiteModule,
   runThisMachineAddSuitePlan,
 } = await import('./the-add-suite-on-this-machine.ts');
 
@@ -253,6 +254,7 @@ const commands: ReadonlyMap<string, (checked: Options) => Promise<void>> = new M
   'zfs-add-build': buildZfsAddTestsStep,
   'zfs-add-archive': buildAddTestsArchiveHere,
   'zfs-add-suite-plan': runThisMachineAddSuitePlan,
+  'zfs-add-module': runThisMachineAddSuiteModule,
   'zfs-add-suite-check': runThisMachineAddSuiteCheck,
   'zfs-add-suite': addSuiteStep,
   'zfs-add': step10Step,
