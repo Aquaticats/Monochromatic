@@ -14,8 +14,6 @@
 //! function aRoundThatMetAMovedBranch({ place, record, intent, reference, detail }): Bail; // settle, then Again
 //! ```
 
-/// The diagnostic log of the wrapper.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The settling of a failed merge.
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge;
 /// What recovery did for one record.

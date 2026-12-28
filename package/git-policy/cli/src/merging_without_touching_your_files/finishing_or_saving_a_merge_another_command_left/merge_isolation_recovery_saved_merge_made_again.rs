@@ -15,7 +15,6 @@
 //! const action: MergeRecoveryAction | undefined = await theSavedMergeMadeAgain({ place, root, record, intent, head, out });
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::landed_summary::short_name_awaiting;
 /// The paths the merge changes and how the worktree stands at each.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_changes::Change;

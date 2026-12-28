@@ -15,16 +15,6 @@
 //! const action = await settleFailedMergeAwaiting({ place, record, intent, stderr });
 //! ```
 
-/// Running Git for the settle,
-/// on the runtime the caller runs on.
-use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
-/// Whether a merge another command left open stands in this checkout,
-/// which no saved merge may be installed under.
-use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_a_merge_that_is_open::a_merge_is_open_in;
-/// The change one path of a merge makes,
-/// kept so the controls of the folder reach the name they had.
-#[cfg(test)]
-use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_changes::Change;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::MergeIntent;
 /// The settle of a merge whose branch is not at the commit it was computed on.
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_a_branch_that_moved::a_branch_that_moved_awaiting;
@@ -44,18 +34,9 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_cleanup::settle_a_saved_merge_over_newer_edits;
 /// The install and the branch move of a merge that is finished from its record.
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_complete::complete_awaiting;
-use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_notice::saved_merge_waits_for_the_branch_lock;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_notice::saved_merge_waits_for_the_index_lock;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_parked_conflict::settle_a_parked_conflict_awaiting;
-use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::put_back_marker_exists;
-use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_put_back::{
-    PutBackEnding,
-    put_back_saved_line,
-    put_the_install_back_awaiting,
-};
-use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_put_back_saving::save_merge_before_put_back;
-use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::reference_lock_that_can_refuse_write;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::resolve_commit_awaiting;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::symbolic_ref_awaiting;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::the_capture_holds_every_file_in_the_way;
@@ -71,28 +52,17 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     no_commit_names_the_merges_parent,
     staged_work_on_the_merges_paths,
 };
-#[cfg(test)]
-use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_steps::merge_changes;
 /// What this worktree already holds of the merge,
 /// and the reading that says whether it began.
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_the_evidence_of_an_install::{
     TheEvidence,
     the_evidence_of_an_install_awaiting,
 };
-/// The synchronous faces this file keeps,
-/// so the controls of the folder reach the names they had.
-#[cfg(test)]
-#[cfg(test)]
-use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_take_asides_finish::finish_asides;
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_the_merges_paths_judged::Standing;
-/// The fail-closed recovery failure.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
 /// Writing the notices of what recovery did.
 use std::io::Write;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
-/// `PathBuf` is an owned filesystem path.
-use std::path::PathBuf;
 
 /// What:
 ///  The same settling of a merge that is known not to be running,

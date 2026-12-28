@@ -22,7 +22,6 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 /// What recovery answers when a step refuses.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::{
     MergeRefusal,
-    partly_installed,
 };
 /// Nothing waits for a lock;
 /// this refuses.

@@ -59,11 +59,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed
     EngineFailureCode,
     render_engine_failure_with_hint,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
-use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::{
-    POLL_PAUSE,
-    Watch,
-};
 use std::path::{
     Path,
     PathBuf,

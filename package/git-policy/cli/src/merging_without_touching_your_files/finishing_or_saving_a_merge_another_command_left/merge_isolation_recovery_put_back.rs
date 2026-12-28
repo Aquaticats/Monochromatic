@@ -70,12 +70,6 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
     Step,
     write_steps_awaiting,
 };
-use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::replace_merge_intent;
-/// Nothing waits for a lock;
-/// this refuses.
-use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::Session;
-/// Real Git and its environment.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// The fail-closed recovery failure.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
 /// `Path` is a borrowed filesystem path.
@@ -83,7 +77,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-use std::ffi::OsString;
 
 /// The line for a put-back that is saved and waits for a reference lock.
 pub(crate) fn put_back_saved_line(
