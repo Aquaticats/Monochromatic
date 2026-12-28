@@ -2575,6 +2575,17 @@ One row is chosen only when that leftover still holds the rendered `Camellia` wi
 the extra width is given to the Shuffle segment only after that choice (D136).
 Where the transport buttons and the mode control share one line the control keeps hugging its content,
 as the owner chose on 2026-12-03 in D136 ("Align only on its own row").
+TalkBack reads each of the four play orders with its place,
+from **1 of 4** to **4 of 4**,
+in the reading order,
+in every arrangement of the mode control.
+`TransportDeck.kt` marks the group as a vertical list of four rows and gives each segment its row,
+because Compose's automatic `selectableGroup` positions count placement order among layout siblings,
+which in the two-by-two arrangement came out 0,
+2,
+0, 2.
+`PlayOrderPlacesWiringTest` checks the nodes Android receives in the one-row,
+two-row and four-row arrangements.
 
 The template editor's field list,
 which Settings shows when the editor is embedded,
