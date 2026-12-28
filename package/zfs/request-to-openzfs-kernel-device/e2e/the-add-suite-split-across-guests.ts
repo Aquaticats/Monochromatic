@@ -117,7 +117,7 @@ export function weightOfTest(name: string,): number {
  @param names - every test name the archive lists in the add suite
 
  @param guestCount - how many guests the tests are shared over
- *
+ 
  @param guestBound - the most guests this caller's backend allows, defaulting to the rented guest bound {@link MAX_ADD_SUITE_GUESTS}
 
  @returns one list of test names per guest, in the order the guests are named
@@ -267,7 +267,7 @@ export type MergedAddSuiteLog = {
  names is not from this archive. The check job fails on any of these.
 
  @param expectedNames - every test name the archive listed for this run
- *
+ 
  @param ranNames - every test name a result row in the share logs named
 
  @returns one problem per missing, repeated or unknown name, empty when both lists match
@@ -284,20 +284,32 @@ export function addSuiteCoverageProblemsOf({
   readonly expectedNames: readonly string[];
   readonly ranNames: readonly string[];
 },): readonly string[] {
+  /**
+   Tally of result rows per test name, so a name from two shares or from a repeated row is visible.
+   */
   const counts = new Map<string, number>();
   for (const name of ranNames)
     counts.set(
       name,
       (counts.get(name,) ?? 0) + 1
     );
+  /**
+   Sentences naming each mismatch between the archive list and the rows, kept in archive order.
+   */
   const problems: string[] = [];
   for (const name of expectedNames) {
+    /**
+     How many result rows named this test across every share log.
+     */
     const count = counts.get(name,) ?? 0;
     if (count === 0)
       problems.push(`never ran: ${name}`,);
     else if (count > 1)
       problems.push(`ran ${String(count,)} times: ${name}`,);
   }
+  /**
+   The archive names as a set, so rows from another archive are recognised as foreign.
+   */
   const expected = new Set(expectedNames,);
   for (const name of counts.keys()) {
     if (!expected.has(name,))

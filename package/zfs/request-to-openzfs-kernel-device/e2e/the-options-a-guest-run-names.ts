@@ -174,6 +174,9 @@ export function parseSuiteRepeatCount(value: string,): number {
  ```
  */
 export function parseSuiteShareIndex(value: string,): number {
+  /**
+   A suite-guest count the operator typed, read as a number before it is compared with the bound.
+   */
   const index = Number(value,);
   if ((!Number.isInteger(index,)) || (index < 0))
     throw new Error(`--suite-share-index must be a whole number at least zero, and '${value}' was named`,);

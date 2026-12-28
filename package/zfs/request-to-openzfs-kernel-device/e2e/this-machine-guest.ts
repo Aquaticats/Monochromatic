@@ -25,7 +25,7 @@ export const GITHUB_HOSTED_RUNNER_ENVIRONMENT: string = 'github-hosted';
  Why this machine must not be used as the suite's guest, or empty text when it may.
 
  @param env - the environment the run reads
- *
+ 
  @param existingPools - every pool imported on this machine
 
  @returns the refusal in words, or empty text when this is a throwaway GitHub runner with no pool yet
@@ -62,6 +62,9 @@ export function refusalOfThisMachine({
  ```
  */
 export function existingPoolsOnThisMachine(): readonly string[] {
+  /**
+   The pool listing the kernel reader answered, kept whole because its exit status decides emptiness.
+   */
   const result = spawnSync(
     'zpool',
     [
@@ -88,7 +91,7 @@ export function existingPoolsOnThisMachine(): readonly string[] {
  Refuse to use this machine as the suite's guest unless it is a throwaway GitHub runner with no pool yet.
 
  @param env - the environment the run reads
- *
+ 
  @param existingPools - every pool imported on this machine
 
  @throws Error naming the fact that refused
@@ -105,6 +108,9 @@ export function assertThisMachineIsAThrowawayGitHubRunner({
   readonly env?: Readonly<Record<string, string | undefined>>;
   readonly existingPools?: readonly string[];
 } = {},): void {
+  /**
+   The guard answer in words, empty only when this machine may be the guest.
+   */
   const refusal = refusalOfThisMachine({
     env,
     existingPools,

@@ -131,7 +131,7 @@ type SavedSuitePlan = {
  Print the timing lines and the tail of one log.
 
  @param timings - timing lines to print
- *
+ 
  @param logText - the log whose tail is printed
  */
 function printEndLines({
@@ -143,6 +143,9 @@ function printEndLines({
 },): void {
   for (const line of timings)
     console.log(`zfs add suite: ${line}`,);
+  /**
+   The log already split, so the tail can be printed without re-reading the file.
+   */
   const lines = logText.split('\n',);
   console.log(lines.slice(-LOG_TAIL_LINES,)
     .join('\n',),);
@@ -173,7 +176,13 @@ function buildDirectoryOf(options: Options,): string {
  */
 export async function prepareThisMachineAsGuest(options: Options,): Promise<void> {
   await installThisMachineGuestPackages(options,);
+  /**
+   Where the workflow restored the module built once, so every share loads the same bytes.
+   */
   const cacheDirectory = moduleCacheDirectoryOf();
+  /**
+   The kernel release this runner booted, because a module built for another kernel cannot load here.
+   */
   const release = thisMachineKernelRelease();
   if ((cacheDirectory !== undefined) && moduleCacheHolds(
     cacheDirectory,
@@ -199,13 +208,18 @@ export async function prepareThisMachineAsGuest(options: Options,): Promise<void
  @throws Error when `uname --kernel-release` failed or printed nothing
  */
 function thisMachineKernelRelease(): string {
+  /**
+   The kernel release this runner booted, because a module built for another kernel cannot load here.
+   */
   const release = spawnSync(
     'uname',
     ['--kernel-release'],
     { encoding: 'utf8', },
   );
   if ((release.error) || (release.status !== 0)
-    || (release.stdout.trim() === ''))
+    || (release.stdout
+      .trim()
+      === ''))
     throw new Error(`this machine's kernel release could not be read: ${String(release.error ?? release.stderr,)}`,);
   return release.stdout
     .trim();
@@ -217,7 +231,12 @@ function thisMachineKernelRelease(): string {
  @returns the cache folder, or undefined
  */
 function moduleCacheDirectoryOf(): string | undefined {
-  const value = (process.env.ZFS_MODULE_CACHE_DIR ?? '').trim();
+  /**
+   The environment word exactly as the workflow wrote it, trimmed before it is trusted as a path.
+   */
+  const value = (process.env
+    .ZFS_MODULE_CACHE_DIR
+    ?? '').trim();
   return (value === '') ? undefined : value;
 }
 
@@ -225,7 +244,7 @@ function moduleCacheDirectoryOf(): string | undefined {
  Whether a cache folder holds the built OpenZFS userspace and the two modules for a kernel release.
 
  @param cacheDirectory - cache folder the workflow restored
- *
+ 
  @param release - the running kernel's release
 
  @returns whether the built userspace and both module files are there
@@ -263,7 +282,13 @@ function moduleCacheHolds(
  @param options - run options
  */
 async function installThisMachineGuestPackages(options: Options,): Promise<void> {
+  /**
+   The booted kernel’s release, because headers and modules are laid out by this string.
+   */
   const kernelRelease = thisMachineKernelRelease();
+  /**
+   The package and tarball lines, run before the build so its tools and headers are present.
+   */
   const install = ubuntuGuestInstallLines({
     packages: UBUNTU_GUEST_PACKAGES,
     openZfsTarballUrl: 'https://github.com/openzfs/zfs/releases/download/zfs-2.4.4/zfs-2.4.4.tar.gz',
@@ -302,6 +327,9 @@ async function installThisMachineGuestPackages(options: Options,): Promise<void>
  @param options - run options
  */
 async function buildThisMachineModule(options: Options,): Promise<void> {
+  /**
+   The build lines, identical for a share that builds and for the job that builds once for the cache.
+   */
   const build = [
     "echo \"zfs prepare: building OpenZFS for kernel $(uname --kernel-release)\"",
     ...ubuntuGuestBuildLines({
@@ -344,9 +372,9 @@ async function buildThisMachineModule(options: Options,): Promise<void> {
  Copy this machine's built userspace and modules into the workflow's cache folder.
 
  @param options - run options
- *
+ 
  @param cacheDirectory - cache folder the workflow will save
- *
+ 
  @param release - the running kernel's release
  */
 async function stageModuleIntoCache({
@@ -358,6 +386,9 @@ async function stageModuleIntoCache({
   readonly cacheDirectory: string;
   readonly release: string;
 },): Promise<void> {
+  /**
+   The cache folder as one shell word, so the guest script cannot split it on spaces.
+   */
   const quoted = shellQuote(cacheDirectory,);
   await guest({
     options,
@@ -379,9 +410,9 @@ async function stageModuleIntoCache({
  Install the cached OpenZFS userspace and modules for this kernel and load them.
 
  @param options - run options
- *
+ 
  @param cacheDirectory - cache folder the workflow restored
- *
+ 
  @param release - the running kernel's release
  */
 async function useCachedModuleOnThisMachine({
@@ -393,7 +424,13 @@ async function useCachedModuleOnThisMachine({
   readonly cacheDirectory: string;
   readonly release: string;
 },): Promise<void> {
+  /**
+   The cache folder as one shell word, so the guest script cannot split it on spaces.
+   */
   const quoted = shellQuote(cacheDirectory,);
+  /**
+   The shell whose steps build the archive from the crate folder, kept as one text so its log reads in order.
+   */
   const script = [
     'set -eu',
     `KERNEL_RELEASE=${shellQuote(release,)}`,
@@ -426,8 +463,14 @@ async function useCachedModuleOnThisMachine({
  */
 export async function runThisMachineAddSuiteModule(options: Options,): Promise<void> {
   await installThisMachineGuestPackages(options,);
+  /**
+   The kernel release this runner booted, because a module built for another kernel cannot load here.
+   */
   const release = thisMachineKernelRelease();
   await buildThisMachineModule(options,);
+  /**
+   Where the workflow restored the module built once, so every share loads the same bytes.
+   */
   const cacheDirectory = moduleCacheDirectoryOf();
   if (cacheDirectory !== undefined)
     await stageModuleIntoCache({
@@ -465,11 +508,17 @@ async function preparePoolOnThisMachine(options: Options,): Promise<void> {
  @param options - run options holding the build folder and optional suite-only word
  */
 export async function runThisMachineAddSuitePlan(options: Options,): Promise<void> {
+  /**
+   Where the archive, its list and the local nextest copy are written by this GitHub job.
+   */
   const buildDirectory = buildDirectoryOf(options,);
   await mkdir(
     options.logDir,
     { recursive: true, },
   );
+  /**
+   The archive’s test list, the only record of which tests the archive actually contains.
+   */
   const listJson = await readFile(
     join(
       buildDirectory,
@@ -477,11 +526,20 @@ export async function runThisMachineAddSuitePlan(options: Options,): Promise<voi
     ),
     'utf8',
   );
+  /**
+   The narrowing word from the option or environment, resolved once so the plan and this share agree.
+   */
   const suiteOnly = suiteOnlyWordOf(((options.suiteOnly === undefined) ? {} : { explicit: options.suiteOnly, }),);
+  /**
+   The plan recomputed from the archive list, because the share must not trust a plan another job wrote.
+   */
   const plan = addSuitePlanOf({
     listJson,
     ...((suiteOnly === undefined) ? {} : { suiteOnly, }),
   },);
+  /**
+   The plan the build job wrote, read back because the check job has only the downloaded folder.
+   */
   const saved: SavedSuitePlan = {
     shareCount: plan.shareCount,
     accountSelected: plan.accountSelected,
@@ -497,8 +555,15 @@ export async function runThisMachineAddSuitePlan(options: Options,): Promise<voi
     `${JSON.stringify(saved,)}\n`,
     { mode: LOG_FILE_MODE, },
   );
+  /**
+   The matrix in the one-line form the workflow output takes, so the job expands it without re-planning.
+   */
   const matrixJson = JSON.stringify(plan.matrix,);
-  const outputPath = process.env.GITHUB_OUTPUT;
+  /**
+   The workflow’s output file, absent outside a runner and therefore only appended when present.
+   */
+  const outputPath = process.env
+    .GITHUB_OUTPUT;
   if ((outputPath !== undefined) && (outputPath !== ''))
     await appendFile(
       outputPath,
@@ -507,8 +572,8 @@ export async function runThisMachineAddSuitePlan(options: Options,): Promise<voi
     );
   console.log(`zfs add suite: ${String(plan.matrix
     .length,)} shares, ${String(plan.names
-    .length,)} of ${String(plan.wholeNames
-    .length,)} tests selected`,);
+      .length,)} of ${String(plan.wholeNames
+      .length,)} tests selected`,);
   console.log(matrixJson,);
 }
 
@@ -530,7 +595,13 @@ export async function runThisMachineAddSuiteShare(options: Options,): Promise<vo
     options.logDir,
     { recursive: true, },
   );
+  /**
+   Where the archive, its list and the local nextest copy are written by this GitHub job.
+   */
   const buildDirectory = buildDirectoryOf(options,);
+  /**
+   The archive’s test list, the only record of which tests the archive actually contains.
+   */
   const listJson = await readFile(
     join(
       buildDirectory,
@@ -538,13 +609,28 @@ export async function runThisMachineAddSuiteShare(options: Options,): Promise<vo
     ),
     'utf8',
   );
+  /**
+   The narrowing word from the option or environment, resolved once so the plan and this share agree.
+   */
   const suiteOnly = suiteOnlyWordOf(((options.suiteOnly === undefined) ? {} : { explicit: options.suiteOnly, }),);
+  /**
+   The plan recomputed from the archive list, because the share must not trust a plan another job wrote.
+   */
   const plan = addSuitePlanOf({
     listJson,
     ...((suiteOnly === undefined) ? {} : { suiteOnly, }),
   },);
+  /**
+   Which share this job runs, naming both its tests and its log folder.
+   */
   const shareIndex = options.suiteShareIndex;
+  /**
+   Whether this share is the trailing delegated-account share, whose arm differs from the root suite.
+   */
   const accountShare = plan.accountSelected && (shareIndex === plan.shareCount);
+  /**
+   Exactly the tests this share must run, so a missing row is this share’s fault and no other’s.
+   */
   const assignedNames = accountShare
     ? []
     : addSuiteShareAssignedNamesOf({
@@ -552,7 +638,13 @@ export async function runThisMachineAddSuiteShare(options: Options,): Promise<vo
       shareIndex,
       accountSelected: plan.accountSelected,
     },);
+  /**
+   When this share began, so its timing line covers preparation and tests together.
+   */
   const started = Date.now();
+  /**
+   The step timings as they happen, written beside the logs because a share’s cost is judged from them.
+   */
   const timings: string[] = [];
   await prepareThisMachineAsGuest(options,);
   await preparePoolOnThisMachine(options,);
@@ -561,6 +653,9 @@ export async function runThisMachineAddSuiteShare(options: Options,): Promise<vo
     guest,
     guestCapture,
   },);
+  /**
+   The suite log this share produced, kept whole because the end lines and the verdict both read it.
+   */
   let logText = '';
   if (accountShare) {
     logText = await runAccountArm({
@@ -569,6 +664,9 @@ export async function runThisMachineAddSuiteShare(options: Options,): Promise<vo
     },);
   }
   else {
+    /**
+     The share run’s log and assigned names, so the caller can merge without re-running the share.
+     */
     const outcome = await runSuiteShare({
       guestOptions: options,
       filterset: addSuiteFiltersetOf(assignedNames,),
@@ -595,6 +693,9 @@ export async function runThisMachineAddSuiteShare(options: Options,): Promise<vo
     logText,
   },);
   if (accountShare) {
+    /**
+     Why the delegated account arm failed, empty only when that arm may pass.
+     */
     const failure = accountFailureOf({
       accountResult: { accountText: logText, },
     },);
@@ -602,6 +703,9 @@ export async function runThisMachineAddSuiteShare(options: Options,): Promise<vo
       throw new Error(`the delegated account arm failed: ${failure}`,);
     return;
   }
+  /**
+   The merged log and its failed and never-ran names, the words the check job prints and judges.
+   */
   const merged = mergeAddSuiteLogs({
     parts: [
       {
@@ -619,13 +723,13 @@ export async function runThisMachineAddSuiteShare(options: Options,): Promise<vo
     > 0)
     throw new Error(`share ${String(shareIndex,)} was cut off and ${String(merged.neverRanNames
       .length,)} tests never ran: ${merged.neverRanNames
-      .join(', ',)}`,);
+        .join(', ',)}`,);
   if (merged.failedNames
     .length
     > 0)
     throw new Error(`share ${String(shareIndex,)} failed ${String(merged.failedNames
       .length,)} tests: ${merged.failedNames
-      .join(', ',)}`,);
+        .join(', ',)}`,);
 }
 
 //endregion One share job
@@ -636,7 +740,7 @@ export async function runThisMachineAddSuiteShare(options: Options,): Promise<vo
  Read one share's log, or a missing share's reason.
 
  @param path - the log file path
- *
+ 
  @returns the log text, or no text when absent
  */
 async function optionalLogOf(path: string,): Promise<string | undefined> {
@@ -661,7 +765,13 @@ export async function runThisMachineAddSuiteCheck(options: Options,): Promise<vo
     throw new Error('the suite check needs --suite-logs-dir <directory>',);
   if (options.addTestsBuildDir === undefined)
     throw new Error('the suite check needs --add-tests-build-dir <directory>',);
+  /**
+   Where the archive, its list and the local nextest copy are written by this GitHub job.
+   */
   const buildDirectory = buildDirectoryOf(options,);
+  /**
+   The plan the build job wrote, read back because the check job has only the downloaded folder.
+   */
   const saved = JSON.parse(
     await readFile(
       join(
@@ -671,13 +781,22 @@ export async function runThisMachineAddSuiteCheck(options: Options,): Promise<vo
       'utf8',
     ),
   ) as SavedSuitePlan;
+  /**
+   Every share’s part log in share order, so the merged summary follows the matrix.
+   */
   const parts: AddSuitePartLog[] = [];
   for (let index = 0; index < saved.shareCount; index += 1) {
+    /**
+     Exactly the tests this share must run, so a missing row is this share’s fault and no other’s.
+     */
     const assignedNames = addSuiteShareAssignedNamesOf({
       testNames: saved.testNames,
       shareIndex: index,
       accountSelected: saved.accountSelected,
     },);
+    /**
+     One share log’s text, read from its artifact folder because missing means that share never finished.
+     */
     const text = await optionalLogOf(join(
       options.suiteLogsDir,
       `suite-share-${String(index,)}`,
@@ -695,13 +814,22 @@ export async function runThisMachineAddSuiteCheck(options: Options,): Promise<vo
         text,
       },);
   }
+  /**
+   Why the account arm failed, carried separately because the account test has no ordinary row.
+   */
   let accountFailure = '';
   if (saved.accountSelected) {
+    /**
+     The account arm’s own log, read because its result is not in the root suite log.
+     */
     const accountText = await optionalLogOf(join(
       options.suiteLogsDir,
       `suite-share-${String(saved.shareCount,)}`,
       'step10-account.log',
     ),);
+    /**
+     Exactly the tests this share must run, so a missing row is this share’s fault and no other’s.
+     */
     const assignedNames = [ACCOUNT_TEST_NAME,];
     if (accountText === undefined) {
       parts.push({
@@ -722,6 +850,9 @@ export async function runThisMachineAddSuiteCheck(options: Options,): Promise<vo
       },);
     }
   }
+  /**
+   The reboot and power-cut tests, named as not run because a cloud runner cannot cycle its guest.
+   */
   const splitArmNames = splitArms
     .map(function fullName(arm: { readonly name: string }): string {
       return `zfs_add_guest::${arm.name}`;
@@ -730,21 +861,33 @@ export async function runThisMachineAddSuiteCheck(options: Options,): Promise<vo
       return saved.names
         .includes(name,);
     },);
+  /**
+   Every test name a result row named, in log order, so the archive comparison sees repeats and gaps.
+   */
   const ranNames: string[] = [];
   for (const part of parts) {
     if (part.text === undefined)
       continue;
     for (const line of part.text
       .split('\n',)) {
+      /**
+       The test a result row names, read from its marker because the row’s own words carry it.
+       */
       const name = resultNameOf(line,);
       if (name !== '')
         ranNames.push(name,);
     }
   }
+  /**
+   Mismatches between rows and archive, thrown because a silent gap would read as a pass.
+   */
   const coverageProblems = addSuiteCoverageProblemsOf({
     expectedNames: saved.names,
     ranNames,
   },);
+  /**
+   The merged log and its failed and never-ran names, the words the check job prints and judges.
+   */
   const merged = mergeAddSuiteLogs({
     parts,
     expectedNames: saved.names,
@@ -771,13 +914,13 @@ export async function runThisMachineAddSuiteCheck(options: Options,): Promise<vo
     > 0)
     throw new Error(`the add suite was cut off and ${String(merged.neverRanNames
       .length,)} tests never ran: ${merged.neverRanNames
-      .join(', ',)}`,);
+        .join(', ',)}`,);
   if (merged.failedNames
     .length
     > 0)
     throw new Error(`the add suite failed ${String(merged.failedNames
       .length,)} tests: ${merged.failedNames
-      .join(', ',)}`,);
+        .join(', ',)}`,);
 }
 
 //endregion The last check job

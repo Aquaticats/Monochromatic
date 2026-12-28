@@ -76,6 +76,9 @@ export async function installZfsAddTestsBuild({
   if (options.backend
     .local
     === true) {
+    /**
+     The same-machine copy of the archive, removed after install so the checkout keeps no build folder.
+     */
     const stagingFolder = join(
       options.logDir,
       'add-tests-shared',

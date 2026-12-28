@@ -219,9 +219,15 @@ const sweepSteps: Record<string, (checked: Options) => unknown> = {
   'zfs-sweep-arm': sweepArmStep,
 };
 
+/**
+ The GitHub archive builder, loaded with the other recipe modules so its step joins the same dispatch table below.
+ */
 const {
   buildAddTestsArchiveHere,
 } = await import('./building-the-add-tests-archive-here.ts');
+/**
+ The this-machine plan, module and check steps, loaded here because they belong to the GitHub workflow and not to a guest run.
+ */
 const {
   runThisMachineAddSuiteCheck,
   runThisMachineAddSuiteModule,

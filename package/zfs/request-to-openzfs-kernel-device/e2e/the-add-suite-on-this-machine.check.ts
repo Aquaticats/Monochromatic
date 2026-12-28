@@ -125,9 +125,18 @@ hold({
 hold({
   claim: 'the share count comes from the measured times rather than a typed number',
   holds: (function countDerived(): boolean {
+    /**
+     Summed measured seconds, the numerator of the share count.
+     */
     let total = 0;
+    /**
+     The slowest measured test, the denominator that caps one share at one test.
+     */
     let longest = 0;
     for (const name of MEASURED_NAMES) {
+      /**
+       One test’s measured weight, read from the map that a measured run produced.
+       */
       const seconds = MEASURED_ADD_SUITE_SECONDS[name.replace(
         'zfs_add_guest::',
         '',
@@ -136,6 +145,9 @@ hold({
       if (seconds > longest)
         longest = seconds;
     }
+    /**
+     The archive names as a set, so rows from another archive are recognised as foreign.
+     */
     const expected = Math.max(
       1,
       Math.ceil((total / longest) - RATIO_EPSILON,),
@@ -147,11 +159,20 @@ hold({
 hold({
   claim: 'the measured suite splits over every share the plan asks for, each test exactly once',
   holds: (function splitsEveryShare(): boolean {
+    /**
+     How many shares the measured times imply, recomputed from the names rather than trusted from the plan.
+     */
     const shareCount = addSuiteShareCountOf(MEASURED_NAMES,);
     if (shareCount <= 0)
       return false;
+    /**
+     Every test name handed to a share, gathered so duplicates and omissions are visible.
+     */
     const assigned: string[] = [];
     for (let shareIndex = 0; shareIndex < shareCount; shareIndex += 1) {
+      /**
+       One share’s tests, read back so the union over shares can be checked.
+       */
       const part = addSuiteShareAssignedNamesOf({
         testNames: MEASURED_NAMES,
         shareIndex,
@@ -195,6 +216,9 @@ hold({
     .length
     === 1,
 },);
+/**
+ The plan for the three-name sample list, the object the share claims read tests and counts from.
+ */
 const samplePlan = addSuitePlanOf({ listJson: SAMPLE_LIST, },);
 hold({
   claim: 'a plan with the account test adds its account share after the test shares',
@@ -210,6 +234,9 @@ hold({
 hold({
   claim: 'each test gets exactly one share and the account share gets no test names',
   holds: (function everyTestOnce(): boolean {
+    /**
+     Every test name handed to a share, gathered so duplicates and omissions are visible.
+     */
     const assigned: string[] = [];
     for (let shareIndex = 0; shareIndex < samplePlan.shareCount; shareIndex += 1)
       assigned.push(...addSuiteShareAssignedNamesOf({

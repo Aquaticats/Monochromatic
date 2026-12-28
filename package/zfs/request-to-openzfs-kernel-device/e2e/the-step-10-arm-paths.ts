@@ -148,6 +148,9 @@ export function step10TestRunOf(options: Options,): Step10TestRun {
  ```
  */
 export function step10Environment(options: Options,): string {
+  /**
+   The sbin folder of the OpenZFS userspace that is actually loaded, so pool commands use its `zpool`.
+   */
   const openZfsSbin = `${OPENZFS_PREFIX}/sbin`;
   return `CLI_GIT_ZFS_ADD_GUEST=${options.backend
     .hostnameOf(options.name)} ` +
