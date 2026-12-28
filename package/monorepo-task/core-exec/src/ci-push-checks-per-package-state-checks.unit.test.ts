@@ -40,6 +40,8 @@ const CHECKS_WITH_STATE: readonly PushCheck[] = CHECK_CATALOGUE.filter(function 
     'oxlint-packages',
     'package-tests',
     'rust-lint',
+    'windows-crate-tests',
+    'windows-firewall-tests',
   ].includes(check.id,);
 },);
 

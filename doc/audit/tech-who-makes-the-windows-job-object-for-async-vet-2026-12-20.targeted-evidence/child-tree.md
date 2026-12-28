@@ -14,11 +14,9 @@ Only the project declares work complete (rule `SGO`).
   commit date `2026-12-20T20:03:09+09:00`,
   licence `MIT OR Apache-2.0`.
 - Version record:
-  crates.io `child-tree` `0.2.5`
-  checksum `c7185cf67d5a56d3b6f47f80336b5a15ec534077802fe7ef034ff6dbb57f13ba`,
+  crates.io `child-tree` `0.2.5` checksum `c7185cf67d5a56d3b6f47f80336b5a15ec534077802fe7ef034ff6dbb57f13ba`,
   published `2026-12-20T11:04:56Z`;
-  crates.io `child-tree-windows` `0.2.5`
-  checksum `a0af511f1d5945c35c58f7df7f27db4eb87b382dbe061fff496062867b9967b5`,
+  crates.io `child-tree-windows` `0.2.5` checksum `a0af511f1d5945c35c58f7df7f27db4eb87b382dbe061fff496062867b9967b5`,
   published `2026-12-20T11:04:55Z`;
   GitHub release `v0.2.5` published `2026-12-20T11:04:59Z`;
   both crates report `has_lib: true` and `bin_names: []`.
@@ -63,8 +61,7 @@ Only the project declares work complete (rule `SGO`).
 - Counterevidence:
   the repository was created on 2026-12-19
   and is maintained by one author;
-  open issue 23 asks for nested Windows Job validation
-  in an interactive session;
+  open issue 23 asks for nested Windows Job validation in an interactive session;
   open issue 25 only evaluates opt-in breakaway;
   no fuzzing or mutation evidence was found;
   the crate cannot contain the already-running caller itself.
@@ -86,13 +83,11 @@ Only the project declares work complete (rule `SGO`).
   `child-tree` has its library at `src/lib.rs`
   and no binary target
   (`Cargo.toml:1-13`);
-  `child-tree-windows` has its library at
-  `crates/child-tree-windows/src/lib.rs`
+  `child-tree-windows` has its library at `crates/child-tree-windows/src/lib.rs`
   and no binary target
   (`crates/child-tree-windows/Cargo.toml:1-11`).
   A Rust program can depend on either crate.
-  `child-tree-windows` is `#![cfg(windows)]`
-  at line 11 of its library source.
+  `child-tree-windows` is `#![cfg(windows)]` at line 11 of its library source.
 - `child-tree` root package:
   edition 2024 and `rust-version = "1.88"` (`Cargo.toml:4,12`);
   its default features are empty;
@@ -100,17 +95,14 @@ Only the project declares work complete (rule `SGO`).
   and `child-tree-windows/tokio`
   (`Cargo.toml:18-30`);
   `unsafe_code = "forbid"` (`Cargo.toml:32-33`);
-  on Unix it depends on `rustix` `1`
-  with `std`,
+  on Unix it depends on `rustix` `1` with `std`,
   `process`,
   `fs`,
   `system` and `event` features
   (`Cargo.toml:39-42`);
-  on macOS it depends on same-author path crate
-  `child-tree-macos` `0.2.5`
+  on macOS it depends on same-author path crate `child-tree-macos` `0.2.5`
   (`Cargo.toml:44-46`);
-  on Windows it depends on same-author path crate
-  `child-tree-windows` `0.2.5`
+  on Windows it depends on same-author path crate `child-tree-windows` `0.2.5`
   (`Cargo.toml:48-50`);
   workspace members are `crates/child-tree-windows`
   and `crates/child-tree-macos`
@@ -119,16 +111,12 @@ Only the project declares work complete (rule `SGO`).
   its `tokio` feature is optional and off by default,
   and its `tokio` dependency is gated to Windows
   (`crates/child-tree-windows/Cargo.toml:17-27`);
-  its default runtime dependency on Windows is `windows-sys`
-  `>=0.61.2, <0.102`
-  with features `Win32_Foundation`,
+  its default runtime dependency on Windows is `windows-sys` `>=0.61.2, <0.102` with features `Win32_Foundation`,
   `Win32_Security`,
   `Win32_System_Console`,
-  `Win32_System_JobObjects` and
-  `Win32_System_Threading`
+  `Win32_System_JobObjects` and `Win32_System_Threading`
   (`crates/child-tree-windows/Cargo.toml:29-31`);
-  `unsafe_code = "deny"` at
-  `crates/child-tree-windows/Cargo.toml:20-21`.
+  `unsafe_code = "deny"` at `crates/child-tree-windows/Cargo.toml:20-21`.
 - Resolved dependency surface in the repository `Cargo.lock`:
   `child-tree` resolves to `child-tree-windows`
   and `child-tree-macos` on their target platforms,
@@ -139,8 +127,7 @@ Only the project declares work complete (rule `SGO`).
   the lockfile also carries `windows-sys` `0.61.2`
   for other dependencies.
   On a Windows build with default features and no `tokio`,
-  the runtime chain is `child-tree` to `child-tree-windows`
-  to `windows-sys` `0.101.0` to `windows-link` `0.101.0`.
+  the runtime chain is `child-tree` to `child-tree-windows` to `windows-sys` `0.101.0` to `windows-link` `0.101.0`.
   The optional `tokio` feature adds the tokio runtime
   and its dependencies.
 - Lifecycle,
@@ -151,13 +138,11 @@ Only the project declares work complete (rule `SGO`).
   the only non-Rust script found is `.github/scripts/mono-watch.sh`,
   used by CI reporting.
   Native calls come from `windows-sys` declarations
-  and one `raw-dylib` extern declaration for `NtGetNextThread`
-  in `crates/child-tree-windows/src/lib.rs:37-59`.
+  and one `raw-dylib` extern declaration for `NtGetNextThread` in `crates/child-tree-windows/src/lib.rs:37-59`.
 - Repository dependency policy context:
   `rust-catalog.toml` does not contain a `child-tree` entry
   or a `windows-sys` entry at the time read,
-  while the repository decision requires every registry dependency
-  to come from the catalog
+  while the repository decision requires every registry dependency to come from the catalog
   (`doc/decision/rust-dependency-catalog.md:53-60`).
   This is recorded as a dependency-policy fact for later steps,
   not as a recommendation.
@@ -165,16 +150,12 @@ Only the project declares work complete (rule `SGO`).
 ## Production source that owns the job object
 
 - Creation and kill-on-close:
-  `crates/child-tree-windows/src/lib.rs:156-174`
-  creates an unnamed,
-  non-inheritable job with
-  `CreateJobObjectW(ptr::null(), ptr::null())`,
+  `crates/child-tree-windows/src/lib.rs:156-174` creates an unnamed,
+  non-inheritable job with `CreateJobObjectW(ptr::null(), ptr::null())`,
   wraps the returned handle in `OwnedHandle`,
   then calls `set_kill_on_close(true)`.
-  `crates/child-tree-windows/src/lib.rs:180-199` sets
-  `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` through
-  `SetInformationJobObject` with
-  `JobObjectExtendedLimitInformation`.
+  `crates/child-tree-windows/src/lib.rs:180-199` sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` through
+  `SetInformationJobObject` with `JobObjectExtendedLimitInformation`.
   No other job limit or breakaway flag is set.
 
 ```rust
@@ -210,22 +191,17 @@ pub fn set_kill_on_close(&self, kill: bool) -> io::Result<()> {
 ```
 
 - Assignment:
-  `crates/child-tree-windows/src/lib.rs:202-222`
-  documents the contract to spawn with `SPAWN_FLAGS`,
+  `crates/child-tree-windows/src/lib.rs:202-222` documents the contract to spawn with `SPAWN_FLAGS`,
   call `adopt`,
   then complete any handshake;
   `SPAWN_FLAGS` is only `CREATE_SUSPENDED`
   (`crates/child-tree-windows/src/lib.rs:63-69`).
   `adopt_process` at lines 251-255 calls `assign_process`
   and then `only_thread` and `resume_thread`.
-  `assign_process` at lines 258-266 calls
-  `AssignProcessToJobObject`.
-  `only_thread` at lines 354-370 fails unless the process
-  has exactly one thread;
-  `resume_thread` at lines 404-412 requires the primary thread's
-  previous suspend count to be one.
-  `adopt_handle` and `adopt_tokio_child` at lines 224-249
-  use the same `adopt_process` path.
+  `assign_process` at lines 258-266 calls `AssignProcessToJobObject`.
+  `only_thread` at lines 354-370 fails unless the process has exactly one thread;
+  `resume_thread` at lines 404-412 requires the primary thread's previous suspend count to be one.
+  `adopt_handle` and `adopt_tokio_child` at lines 224-249 use the same `adopt_process` path.
 
 ```rust
 // fujimogn/child-tree@v0.2.5:crates/child-tree-windows/src/lib.rs:251-266,354-369
@@ -254,8 +230,7 @@ fn only_thread(process: BorrowedHandle<'_>) -> Result<OwnedHandle, AdoptError> {
 ```
 
 - Termination and closing:
-  `crates/child-tree-windows/src/lib.rs:268-276` calls
-  `TerminateJobObject`.
+  `crates/child-tree-windows/src/lib.rs:268-276` calls `TerminateJobObject`.
   `Job` owns `OwnedHandle` at lines 81-83,
   so dropping the job closes its last handle
   and kill-on-close terminates every associated process.
@@ -315,8 +290,7 @@ pub(crate) fn spawn(command: &mut Command, options: &Options) -> io::Result<(Chi
   The root API only spawns a new child through `Command`
   (`src/lib.rs:388-405`,
   `src/windows.rs:38-66`);
-  it offers no constructor for a `Tree`
-  from an existing process.
+  it offers no constructor for a `Tree` from an existing process.
   `child-tree-windows` exposes `Job` creation,
   `adopt`,
   `adopt_handle`,
@@ -331,8 +305,7 @@ pub(crate) fn spawn(command: &mut Command, options: &Options) -> io::Result<(Chi
   The only `GetCurrentProcess` call in the repository is in the test
   helper `crates/child-tree-windows/src/adoption_tests.rs:14,56`,
   not production code.
-  Even calling `Job::adopt` on one's own process handle
-  would require the process to have exactly one thread
+  Even calling `Job::adopt` on one's own process handle would require the process to have exactly one thread
   suspended once;
   a running caller does not.
   The crate therefore contains only a child supplied by the caller,
@@ -362,8 +335,7 @@ pub(crate) fn spawn(command: &mut Command, options: &Options) -> io::Result<(Chi
   a default std build has no runtime requirement.
 - Supervisor process:
   the library does not create a supervisor by itself,
-  but to satisfy H2 for the `async-prompt` worker
-  the worker must be a child of a process that calls
+  but to satisfy H2 for the `async-prompt` worker the worker must be a child of a process that calls
   `child-tree::spawn` or `child-tree-windows::Job::adopt`.
   Because the worker cannot put its already-running self into the job,
   a supervisor or launcher process in front of the worker is required.
@@ -376,8 +348,7 @@ pub(crate) fn spawn(command: &mut Command, options: &Options) -> io::Result<(Chi
   and kill-on-close ends the worker tree.
   The supervisor must also watch the design's pipe
   and close or terminate the job at prompt end and on pipe close.
-  This is an extra process beyond the accepted design's
-  one worker per prompt,
+  This is an extra process beyond the accepted design's one worker per prompt,
   which H5 records as a design change for the owner.
 - Sandbox:
   none.
@@ -391,8 +362,7 @@ pub(crate) fn spawn(command: &mut Command, options: &Options) -> io::Result<(Chi
 - Shell and program changes:
   the PowerShell hook still starts a process as a .NET `Process`
   and reads its standard output,
-  but with this candidate that process is the supervisor or launcher
-  rather than the worker;
+  but with this candidate that process is the supervisor or launcher rather than the worker;
   the worker or launcher owns the job and pipe watch.
   No process number stored by the shell is required for job ownership;
   the shell's pipe closure path still has to be designed
@@ -408,8 +378,7 @@ pub(crate) fn spawn(command: &mut Command, options: &Options) -> io::Result<(Chi
   disabled or a fork,
   pushed `2026-12-20T11:04:49Z`.
 - Commit and release:
-  tag `v0.2.5` resolves to commit
-  `fff5a6a6331894fc4c83de2e632f059d37ed7152`,
+  tag `v0.2.5` resolves to commit `fff5a6a6331894fc4c83de2e632f059d37ed7152`,
   dated `2026-12-20T20:03:09+09:00`,
   subject `📝 Date the child-tree 0.2.5 release`;
   GitHub release `v0.2.5` published `2026-12-20T11:04:59Z`;
@@ -417,10 +386,8 @@ pub(crate) fn spawn(command: &mut Command, options: &Options) -> io::Result<(Chi
   at `2026-12-20T11:04:56Z` and `2026-12-20T11:04:55Z`;
   publisher is `fujimogn`.
 - Release history:
-  GitHub releases run from `v0.1.0` on 2026-12-19
-  to `v0.2.5` on 2026-12-20;
-  `CHANGELOG.md` records all three crates released together
-  at the same version,
+  GitHub releases run from `v0.1.0` on 2026-12-19 to `v0.2.5` on 2026-12-20;
+  `CHANGELOG.md` records all three crates released together at the same version,
   and the `0.2.5` release note describes a macOS cleanup race fix.
 - Source-to-artifact mapping:
   source is public at tag `v0.2.5`;
@@ -434,8 +401,7 @@ pub(crate) fn spawn(command: &mut Command, options: &Options) -> io::Result<(Chi
   (`Cargo.toml:32-33`,
   `src/lib.rs:31`);
   `child-tree-windows` denies unsafe
-  and uses explicitly allowed blocks with `SAFETY` comments
-  around Win32 calls
+  and uses explicitly allowed blocks with `SAFETY` comments around Win32 calls
   (`crates/child-tree-windows/src/lib.rs` throughout);
   `tests/unsafe_scope.rs` asserts the exact unsafe sites
   and forbids others;
@@ -455,33 +421,24 @@ pub(crate) fn spawn(command: &mut Command, options: &Options) -> io::Result<(Chi
   the `test` job matrix runs on `ubuntu-24.04`,
   `ubuntu-24.04-arm`,
   `macos-latest` and `windows-latest`;
-  for each it runs
-  `cargo clippy --workspace --all-targets -- -D warnings`,
+  for each it runs `cargo clippy --workspace --all-targets -- -D warnings`,
   `cargo clippy --workspace --all-targets --all-features -- -D warnings`,
-  `cargo test --workspace` and
-  `cargo test --workspace --all-features`;
+  `cargo test --workspace` and `cargo test --workspace --all-features`;
   on `windows-latest` it also updates `windows-sys` to `0.61.2`
   and runs `cargo check --workspace --locked --all-features --all-targets`;
-  the `windows-gnu` job runs on `windows-2025`
-  with `x86_64-pc-windows-gnu` and MinGW-w64,
+  the `windows-gnu` job runs on `windows-2025` with `x86_64-pc-windows-gnu` and MinGW-w64,
   runs the workspace tests with all features,
   then checks `windows-sys` `0.61.2`;
-  the `cgroup` job runs the cgroup scenarios
-  in a delegated systemd service on Ubuntu;
-  the `msrv` job checks
-  `cargo +1.88 check --workspace --all-features`
-  on Linux,
+  the `cgroup` job runs the cgroup scenarios in a delegated systemd service on Ubuntu;
+  the `msrv` job checks `cargo +1.88 check --workspace --all-features` on Linux,
   macOS and Windows;
   the `package` job runs formatting
   and `cargo publish --dry-run --workspace`.
 - Latest CI runs:
-  GitHub Actions runs on commit
-  `fff5a6a6331894fc4c83de2e632f059d37ed7152`
-  reported conclusion `success`
+  GitHub Actions runs on commit `fff5a6a6331894fc4c83de2e632f059d37ed7152` reported conclusion `success`
   (run IDs `50616932520` and `50616792260`),
   read 2026-12-20.
-- Windows Job tests in
-  `crates/child-tree-windows/tests/process.rs`:
+- Windows Job tests in `crates/child-tree-windows/tests/process.rs`:
   kill reaches grandchild,
   owner death reaches grandchild,
   no gap before adoption,
@@ -495,8 +452,7 @@ pub(crate) fn spawn(command: &mut Command, options: &Options) -> io::Result<(Chi
   tokio child adoption and reaped-child error,
   spawn flags leave process group to caller,
   and `wait_exit` with a limit;
-  `crates/child-tree-windows/src/adoption_tests.rs`
-  tests thread-enumeration and resume failures after assignment.
+  `crates/child-tree-windows/src/adoption_tests.rs` tests thread-enumeration and resume failures after assignment.
 - Root tests:
   `tests/tree.rs` exercises cross-platform spawn,
   kill,
@@ -506,8 +462,7 @@ pub(crate) fn spawn(command: &mut Command, options: &Options) -> io::Result<(Chi
   containment backend and Windows Ctrl+Break cases;
   `tests/linux.rs`,
   `tests/subreaper.rs`,
-  `tests/readme.rs` and
-  `tests/unsafe_scope.rs` cover Unix paths,
+  `tests/readme.rs` and `tests/unsafe_scope.rs` cover Unix paths,
   documentation versions and unsafe scope;
   no test of the PowerShell 7 hook,
   pipe closure or host kill exists upstream.
@@ -533,8 +488,7 @@ pub(crate) fn spawn(command: &mut Command, options: &Options) -> io::Result<(Chi
   the repository had more than twenty issues at access,
   so the ten most recently updated issues were inspected,
   not cherry-picked by outcome.
-  `gh api --method GET repos/fujimogn/child-tree/pulls?state=all&per_page=100`
-  returned no pull requests.
+  `gh api --method GET repos/fujimogn/child-tree/pulls?state=all&per_page=100` returned no pull requests.
 - Issues:
   the ten most recently updated issues are numbered 32,
   30,
@@ -551,8 +505,7 @@ pub(crate) fn spawn(command: &mut Command, options: &Options) -> io::Result<(Chi
   issue 32,
   30,
   31,
-  24 and 22 are closed
-  with maintainer comments about the fix,
+  24 and 22 are closed with maintainer comments about the fix,
   test or release;
   issues 29,
   21,
@@ -565,11 +518,9 @@ pub(crate) fn spawn(command: &mut Command, options: &Options) -> io::Result<(Chi
   not unanswered external bug reports.
   Across all issue comments returned by the API,
   the commenter is `fujimogn`
-  and comments are fix or release notes such as
-  `Released in v0.2.0.`,
+  and comments are fix or release notes such as `Released in v0.2.0.`,
   `Done in v0.2.1`,
-  `Fixed in v0.2.2` and
-  `Fixed in 0.2.4`.
+  `Fixed in v0.2.2` and `Fixed in 0.2.4`.
 - Pull requests and reviews:
   no pull requests exist in the repository;
   there are therefore no reviewed merges,
@@ -587,8 +538,7 @@ pub(crate) fn spawn(command: &mut Command, options: &Options) -> io::Result<(Chi
   changelog links and release notes exist for the releases;
   maintenance work reaches published releases in the sampled window.
 - Platform validation items still open:
-  issue 23 asks to validate nested Windows Jobs
-  in an interactive session,
+  issue 23 asks to validate nested Windows Jobs in an interactive session,
   including enclosing job restrictions
   and Ctrl+C versus Ctrl+Break;
   issue 25 evaluates opt-in breakaway for Windows descendants
@@ -611,8 +561,7 @@ pub(crate) fn spawn(command: &mut Command, options: &Options) -> io::Result<(Chi
 ## Evidence record
 
 - Candidate and exact version:
-  `child-tree` `0.2.5` and `child-tree-windows` `0.2.5`
-  at repository tag `v0.2.5`,
+  `child-tree` `0.2.5` and `child-tree-windows` `0.2.5` at repository tag `v0.2.5`,
   commit `fff5a6a6331894fc4c83de2e632f059d37ed7152`,
   with the crates.io checksums above.
 - Claim and decision relevance:
@@ -662,21 +611,15 @@ pub(crate) fn spawn(command: &mut Command, options: &Options) -> io::Result<(Chi
   cloned from `fujimogn/child-tree` under the run's scratch folder with
   `gh repo clone fujimogn/child-tree <run scratch>/child-tree -- --depth 1`;
   the scratch path is not cited as evidence because it expires;
-  the clone resolved to commit
-  `fff5a6a6331894fc4c83de2e632f059d37ed7152`
+  the clone resolved to commit `fff5a6a6331894fc4c83de2e632f059d37ed7152`
   and tag `v0.2.5`;
   `git status --short` in the clone was empty;
-  checksums of inspected files included
-  `crates/child-tree-windows/src/lib.rs`
+  checksums of inspected files included `crates/child-tree-windows/src/lib.rs`
   `f63f25d4415ba9a801295a0cfc5704db82686e46729d1d31143e951da4324c37`,
-  `src/windows.rs`
-  `1faa078ec4471b7dd2a1a9412e84cc66b480a9c8d25e1bb76e4e61a88b27f42f`,
-  `Cargo.toml`
-  `7960c100647fa728ae04fa7b54382e714564118e7922632560ed757a0f50dee4`,
-  `crates/child-tree-windows/Cargo.toml`
-  `3b8ad4666d65e1517a7658699a5fdf2a764b41467835358addcafa17f24ee22e`
-  and `Cargo.lock`
-  `58edb4c73b5f2de3a51b6118a79988e4a72707c860c9e8322be37078737117a5`.
+  `src/windows.rs` `1faa078ec4471b7dd2a1a9412e84cc66b480a9c8d25e1bb76e4e61a88b27f42f`,
+  `Cargo.toml` `7960c100647fa728ae04fa7b54382e714564118e7922632560ed757a0f50dee4`,
+  `crates/child-tree-windows/Cargo.toml` `3b8ad4666d65e1517a7658699a5fdf2a764b41467835358addcafa17f24ee22e`
+  and `Cargo.lock` `58edb4c73b5f2de3a51b6118a79988e4a72707c860c9e8322be37078737117a5`.
 - Source ranges and excerpts:
   `crates/child-tree-windows/src/lib.rs:156-174,180-199`
   for job creation and kill-on-close;
@@ -690,8 +633,7 @@ pub(crate) fn spawn(command: &mut Command, options: &Options) -> io::Result<(Chi
   `src/windows.rs:21-24,38-66,123-140`
   for Windows spawn,
   containment and kill;
-  `Cargo.toml:8,18-33,39-54` and
-  `crates/child-tree-windows/Cargo.toml:6,17-31`
+  `Cargo.toml:8,18-33,39-54` and `crates/child-tree-windows/Cargo.toml:6,17-31`
   for licence,
   features,
   dependencies and unsafe policy.
@@ -720,8 +662,7 @@ pub(crate) fn spawn(command: &mut Command, options: &Options) -> io::Result<(Chi
   and the clone under the run's scratch folder for clone reads;
   host OS is Linux `x86_64`;
   no container or VM image was used;
-  environment boundaries were read-only source and API reads
-  with no candidate code executed
+  environment boundaries were read-only source and API reads with no candidate code executed
   and no write to any service.
 - Outcome and reason:
   hard-gate confirmed and becomes a finalist
@@ -737,8 +678,7 @@ pub(crate) fn spawn(command: &mut Command, options: &Options) -> io::Result<(Chi
   category fit,
   required platform and reproducible validation path pass.
   It cannot contain the already-running caller,
-  so using it for the worker requires a supervisor or launcher process
-  in front of the worker
+  so using it for the worker requires a supervisor or launcher process in front of the worker
   and the supervisor must own the pipe watch;
   H5 records that as an open design change for the owner,
   as with the other candidates that spawn a wrapped child.

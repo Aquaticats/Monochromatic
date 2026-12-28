@@ -580,7 +580,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
               where `tokio::time::sleep` ends the pause",
     },
     Allowed {
-        file: "the_background_commit_helper/the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives/held_commit_settle_after_a_batch.rs",
+        file: "the_background_commit_helper/the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives/held_commit_settle_answers_without_moving.rs",
         rule: "blocking-sleep",
         why: "the fallback pause when no inotify watch can be set on the lock folder; where a watch exists the wait blocks on the lock's removal event with that watch, and the entry goes when the fallback can await a timer",
     },

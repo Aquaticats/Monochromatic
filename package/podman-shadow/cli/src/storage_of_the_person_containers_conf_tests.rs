@@ -1,5 +1,4 @@
-//! Tests of the containers.conf files a call of podman names through `CONTAINERS_CONF` and
-//! `CONTAINERS_CONF_OVERRIDE`.
+//! Tests of the containers.conf files a call of podman names through `CONTAINERS_CONF` and `CONTAINERS_CONF_OVERRIDE`.
 
 /// Import the owned and borrowed path types.
 use std::path::{

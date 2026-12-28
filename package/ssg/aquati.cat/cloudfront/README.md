@@ -62,15 +62,15 @@ Event:
 
 ## The shape after the site update of December 2026
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 This section describes a configuration nobody has applied:
 the design's CloudFront side,
 which the owner's runbook step 17 makes
 after the first publish,
 with the throwaway distribution of runbook step 9 read first.
 
-**Applied,
-2026-12-04**:
+Applied,
+2026-12-04:
 runbook step 17 made this shape on the live distribution,
 recorded in the entry of 2026-12-04T08:15:11-05:00 of
 [`TODO.site-update-decisions-and-open-questions.md`](../TODO.site-update-decisions-and-open-questions.md),

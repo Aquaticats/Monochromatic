@@ -237,3 +237,136 @@ fn silence_and_a_partly_damaged_file_play() {
     let mut damaged = opened("partly-damaged.mp3", &bytes).expect("a partly damaged track opens");
     assert!(rest(damaged.as_mut()).len() > 10_000);
 }
+
+/// A Matroska track that reached its end seeks to its start again.
+#[test]
+fn matroska_tracks_seek_again_after_their_end() {
+    for name in ["seek.mka", "seek.webm"] {
+        let mut source = track(name);
+        let _ = rest(source.as_mut());
+        source
+            .seek(0.0)
+            .expect("a Matroska track seeks back after its end");
+        assert!(
+            !source.next_chunk().expect("the track decodes").is_empty(),
+            "{name} plays again from its start"
+        );
+    }
+}
+
+/// A Matroska AAC seek that passes a later cue lands on the tone at the place.
+#[test]
+fn a_matroska_aac_seek_after_a_later_cue_lands_at_the_place() {
+    let mut source = track("cues-aac.mka");
+    let rate = f64::from(source.spec().rate);
+    source.seek(3.004).expect("the tone file seeks");
+    let target = (0.4 * rate) as usize;
+    let mut samples: Vec<f32> = Vec::new();
+    while samples.len() < target {
+        let chunk = source.next_chunk().expect("the tone file decodes");
+        if chunk.is_empty() {
+            break;
+        }
+        samples.extend(chunk);
+    }
+    let crossings = samples
+        .windows(2)
+        .filter(|pair| return (pair[0] <= 0.0) != (pair[1] <= 0.0))
+        .count();
+    let hz = crossings as f64 * rate / samples.len() as f64 / 2.0;
+    assert!(
+        (1730.0..1790.0).contains(&hz),
+        "the seek to 3.004 s landed at {hz:.1} Hz instead of 1760 Hz"
+    );
+}
+
+/// A FLAC and an Ogg Opus track seek after their end without being opened again;
+/// a Matroska track is opened again.
+#[test]
+fn only_matroska_and_mp4_readers_are_opened_again_after_their_end() {
+    for name in ["seek.flac", "seek.opus"] {
+        let mut source = track(name);
+        let _ = rest(source.as_mut());
+        let before = crate::decode::reopens();
+        source.seek(0.0).expect("the track seeks after its end");
+        assert_eq!(crate::decode::reopens(), before, "{name} was opened again");
+        assert!(!source.next_chunk().expect("the track decodes").is_empty());
+    }
+    for name in ["seek.mka", "seek.webm"] {
+        let mut source = track(name);
+        let _ = rest(source.as_mut());
+        let before = crate::decode::reopens();
+        source
+            .seek(0.0)
+            .expect("the Matroska track seeks after its end");
+        assert_eq!(
+            crate::decode::reopens(),
+            before + 1,
+            "{name} is opened again"
+        );
+    }
+}
+
+/// Each place in both halves of the 16 s two-tone Matroska AAC file sounds its tone.
+#[test]
+fn every_place_in_halves_aac_lands_on_its_tone() {
+    let places = [
+        (1.0, 440.0),
+        (2.5, 440.0),
+        (4.5, 440.0),
+        (7.5, 440.0),
+        (8.004, 1760.0),
+        (8.5, 1760.0),
+        (10.5, 1760.0),
+        (12.5, 1760.0),
+        (14.5, 1760.0),
+    ];
+    let mut bad: Vec<String> = Vec::new();
+    let mut in_order = track("halves-aac.mka");
+    let rate = f64::from(in_order.spec().rate);
+    let mut whole: Vec<f32> = Vec::new();
+    loop {
+        let chunk = in_order
+            .next_chunk()
+            .expect("the tone file decodes in order");
+        if chunk.is_empty() {
+            break;
+        }
+        whole.extend(chunk);
+    }
+    for (place, expected) in places {
+        let mut source = track("halves-aac.mka");
+        source.seek(place).expect("the tone file seeks");
+        let target = (0.4 * rate) as usize;
+        let mut samples: Vec<f32> = Vec::new();
+        while samples.len() < target {
+            let chunk = source.next_chunk().expect("the tone file decodes");
+            if chunk.is_empty() {
+                break;
+            }
+            samples.extend(chunk);
+        }
+        let crossings = samples
+            .windows(2)
+            .filter(|pair| return (pair[0] <= 0.0) != (pair[1] <= 0.0))
+            .count();
+        let hz = crossings as f64 * rate / samples.len() as f64 / 2.0;
+        let start = (place * rate) as usize;
+        let in_order_window = &whole[start.min(whole.len())..(start + target).min(whole.len())];
+        let in_order_crossings = in_order_window
+            .windows(2)
+            .filter(|pair| return (pair[0] <= 0.0) != (pair[1] <= 0.0))
+            .count();
+        let in_order_hz = if in_order_window.is_empty() {
+            0.0
+        } else {
+            in_order_crossings as f64 * rate / in_order_window.len() as f64 / 2.0
+        };
+        if (hz - expected).abs() > 30.0 {
+            bad.push(format!(
+                "at {place} s: {hz:.1} Hz instead of {expected:.0} Hz (in order: {in_order_hz:.1} Hz)"
+            ));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("; "));
+}

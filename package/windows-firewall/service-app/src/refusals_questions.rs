@@ -19,8 +19,7 @@
 /// ```
 use crate::core::ServiceCore;
 /// What:
-///     `crate::decisions_about_a_running_program::decisions_about_running_program` finds the answers
-///     about a program,
+///     `crate::decisions_about_a_running_program::decisions_about_running_program` finds the answers about a program,
 ///     also when it sits behind a link.
 /// Why:
 ///     A refusal names the program by its real path.

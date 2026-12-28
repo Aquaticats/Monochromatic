@@ -30,6 +30,8 @@ import {
   DEFAULT_BOUND_MILLISECONDS,
   FAILED_LEVEL_EXIT_STATUS,
   type CommandOutput,
+  USAGE,
+  shellWordOf,
   writeProgram,
 } from '../dist/final/node/index.mjs';
 import {
@@ -100,6 +102,21 @@ const MILLISECONDS_PER_SECOND = 1_000;
  */
 const MANAGER_REFUSAL = 'Failed to connect to user scope bus via local transport: '
   + '$DBUS_SESSION_BUS_ADDRESS and $XDG_RUNTIME_DIR not defined';
+
+/**
+ The status a command line this command cannot use ends with, which says nothing was measured.
+ */
+const BAD_OPTIONS_EXIT_STATUS = 2;
+
+/**
+ The folder whose name holds spaces, which a word of the printed start line must keep whole.
+ */
+const SPACED_FOLDER_NAME = 'a folder holding spaces';
+
+/**
+ The level whose name holds spaces, which a word of the printed start line must keep whole.
+ */
+const SPACED_LEVEL = `${LEVEL} at a space`;
 
 //endregion Constants
 
@@ -425,7 +442,21 @@ await describe({
         expect(ran.stdout.indexOf('\n',),).toBe(ran.stdout.length - 1,);
         expect(ran.stdout.startsWith(`systemd-run --user --unit=disk-ceiling-probe-${LEVEL}-`,),).toBe(true,);
         expect(ran.stdout,).toContain(' --collect --slice=agent-work.slice --expand-environment=no --property=',);
-        expect(ran.stdout,).toContain(` -- ${process.execPath} ${COMMAND} --level=${LEVEL} `,);
+        expect(ran.stdout,).toContain(
+          ` -- ${shellWordOf({ word: process.execPath, })} ${shellWordOf({ word: COMMAND, })} ${shellWordOf({ word: `--level=${LEVEL}`, })} `,
+        );
+        expect(await entriesUnder(bench.readingsFolder,),).toEqual([],);
+        expect(await bench.programsAsked(),).toBe('',);
+      },
+    },),
+    it({
+      name: 'answers --help with its usage line and exits zero, and starts and writes nothing',
+      fn: async () => {
+        await using bench = await aBench({},);
+        const ran = await runTheCommand({ bench, words: ['--help',], },);
+        expect(ran.stderr,).toBe('',);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toBe(`Usage: ${USAGE}\n`,);
         expect(await entriesUnder(bench.readingsFolder,),).toEqual([],);
         expect(await bench.programsAsked(),).toBe('',);
       },
@@ -498,7 +529,48 @@ await describe({
       },
     },),
     it({
-      name: 'a command line it cannot use ends non-zero, names the option and the usage, and starts and writes nothing',
+      name: 'prints a start line whose words with spaces reach the hold whole when pasted into a shell',
+      fn: async () => {
+        await using bench = await aBench({},);
+        /**
+         The folder whose name holds spaces, which the readings file sits in.
+         */
+        const spacedFolder = join(bench.root, SPACED_FOLDER_NAME,);
+        await mkdir(spacedFolder, { recursive: true, },);
+        /**
+         The readings file whose path holds spaces.
+         */
+        const spacedReadingsFile = join(spacedFolder, READINGS_NAME,);
+        const printed = await runTheCommand({
+          bench,
+          words: [
+            `--level=${SPACED_LEVEL}`,
+            '--hold-seconds=1',
+            '--period-seconds=1',
+            `--readings-file=${spacedReadingsFile}`,
+            `--program=${bench.probeProgram}`,
+            '--print-the-start-line',
+          ],
+        },);
+        expect(printed.stderr,).toBe('',);
+        expect(printed.status,).toBe(0,);
+        const held = await runWithOnlyTheseVariables({
+          file: '/bin/sh',
+          args: ['-c', printed.stdout,],
+          cwd: bench.root,
+          env: bench.environment,
+          seconds: COMMAND_SECONDS,
+        },);
+        expect(held.stderr,).toBe('',);
+        expect(held.status,).toBe(0,);
+        const lines = (await readFile(spacedReadingsFile, 'utf8',)).trimEnd().split('\n',);
+        expect(lines.length,).toBeGreaterThanOrEqual(ARMS_OF_A_DATASET,);
+        const [first,] = readingsIn(lines.join('\n',),) as readonly { readonly level: string }[];
+        expect(first?.level,).toBe(SPACED_LEVEL,);
+      },
+    },),
+    it({
+      name: 'a command line it cannot use ends with status 2, names the option and the usage, prints no stack, and starts and writes nothing',
       fn: async () => {
         await using bench = await aBench({},);
         const complete = wordsOfAHold({ bench, holdSeconds: 1, },);
@@ -517,14 +589,15 @@ await describe({
           const ran = await runTheCommand({ bench, words, },);
           return {
             says,
-            refused: (ran.status !== 0) && (ran.status !== FAILED_LEVEL_EXIT_STATUS),
+            status: ran.status,
             named: ran.stderr.includes(says,),
             usage: ran.stderr.includes('Usage: hold-the-write-and-sync-probe --level=<name>',),
+            stack: ran.stderr.includes('\n    at '),
             stdout: ran.stdout,
           };
         },),);
         expect(refusals,).toEqual(cases.map(function expected({ says, },) {
-          return { says, refused: true, named: true, usage: true, stdout: '', };
+          return { says, status: BAD_OPTIONS_EXIT_STATUS, named: true, usage: true, stack: false, stdout: '', };
         },),);
         expect(await entriesUnder(bench.readingsFolder,),).toEqual([],);
         expect(await bench.programsAsked(),).toBe('',);

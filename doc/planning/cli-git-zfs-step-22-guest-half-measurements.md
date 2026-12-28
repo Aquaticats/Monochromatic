@@ -1,7 +1,7 @@
 # Step 22's guest half, measured on 2026-11-25 and 2026-11-27
 
-**Non-final draft by an agent,
-unapproved.**
+Non-final draft by an agent,
+unapproved.
 It records two rounds' guest measurements with their controls and spread,
 and the values each would support.
 Only the owner declares a value settled,

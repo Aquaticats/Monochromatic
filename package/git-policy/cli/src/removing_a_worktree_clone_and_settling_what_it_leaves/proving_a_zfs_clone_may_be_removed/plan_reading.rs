@@ -23,7 +23,18 @@
 //! const plan = readPlan(commonDir, cloneGuid);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::folder_and_record_ownership::{
+    FolderStanding,
+    RecordStanding,
+    account_owning_folder,
+    folder_standing,
+    record_standing,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+    open_plain_file,
+    open_plain_file_at,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_folder_read::is_canonical_guid_name;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
@@ -101,25 +112,25 @@ pub fn read_the_plan_at(
     filed_under: Option<&str>,
 ) -> Result<DestructionPlan, PlanRefusal> {
     let file: std::fs::File = open_plain_file(path).map_err(an_open_plan_error)?;
-    return read_the_plan_file(file, filed_under);
+    return read_the_plan_from_an_open_file(file, filed_under);
 }
 
 /// What:
-///  The plan one already-open plain file holds,
-///  read in the same two bounded stages as the path reader.
+///  One plan file's bytes read in the two stages from the open file whose kind,
+///  owner and length the caller checked.
 /// Why:
-///  The root handler opens every component of the plan's path itself under its own rules,
-///  so it hands the open descriptor to the one grammar reader rather than opening the path again.
+///  A caller that opened the file by a held folder descriptor or by a path reads the very handle it checked,
+///  so a name swapped after that check cannot redirect either stage.
 ///
-/// # Errors
+/// # Throws
 /// The stage,
 /// the field or the line that refused the file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const plan = readPlanFile(openFile, fileName);
+/// const plan = readPlanFromAnOpenFile(file, fileName);
 /// ```
-pub(crate) fn read_the_plan_file(
+pub(crate) fn read_the_plan_from_an_open_file(
     mut file: std::fs::File,
     filed_under: Option<&str>,
 ) -> Result<DestructionPlan, PlanRefusal> {
@@ -210,11 +221,63 @@ pub fn read_the_plan(
 ) -> Result<DestructionPlan, PlanRefusal> {
     let folder: PathBuf = plans_folder(common_dir);
     let folder_owner: u32 = common_directory_owner(common_dir)?;
+    // What: the plan folder is opened once and every check of it and its record is made relative to that handle.
+    // Why: the folder belongs to the account, so its own name, its mode and a record inside it can change after a
+    //      path check, and a name swapped then must not decide what this read opens.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folderFile = openFolder(folder);
+    // ```
+    let opened_folder: std::fs::File = match open_folder(folder.as_path()) {
+        Ok(opened) => opened,
+        Err(error) if error.raw_os_error() == Some(libc::ENOTDIR) => {
+            return Err(PlanRefusal::at(
+                PlanRefusalCause::NotARegularFile,
+                "folder",
+                "not a directory",
+            ));
+        }
+        Err(error) => return Err(an_unreadable_folder(error)),
+    };
     check_the_folder(folder.as_path(), folder_owner)?;
     let name: String = clone_guid.file_name();
     let path: PathBuf = folder.join(name.as_str());
-    check_the_record_owner(path.as_path(), folder_owner)?;
-    return read_the_plan_at(path.as_path(), Some(name.as_str()));
+    // What: the record is opened under the held folder without following a link, and its kind comes from that handle.
+    // Why: the record's name can be swapped after any check made by path, so the open handle decides the kind read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let file: File;
+    // try { file = openPlainFileAt(folderFile, name); } catch (e) { if (isLinkOrNotRegular(e)) return refusal('not-a-regular-file'); throw e; }
+    // ```
+    let file: std::fs::File = match open_plain_file_at(&opened_folder, Path::new(name.as_str())) {
+        Ok(opened) => opened,
+        Err(error)
+            if error.raw_os_error() == Some(libc::ELOOP)
+                || error.kind() == std::io::ErrorKind::InvalidInput =>
+        {
+            return Err(PlanRefusal::at(
+                PlanRefusalCause::NotARegularFile,
+                "file",
+                path.display().to_string(),
+            ));
+        }
+        Err(error) => return Err(an_unreadable_file(error)),
+    };
+    // What: the owner check reads the metadata of that same open file, not the name again.
+    // Why: the checked owner must belong to the file whose bytes the two stages then read.
+    let metadata: std::fs::Metadata = file.metadata().map_err(an_unreadable_file)?;
+    if let RecordStanding::OwnedBy(actual) = record_standing(&metadata, folder_owner) {
+        return Err(PlanRefusal::at(
+            PlanRefusalCause::WrongOwner,
+            "file",
+            actual.to_string(),
+        ));
+    }
+    #[cfg(test)]
+    play_between_the_record_check_and_its_read(path.as_path());
+    return read_the_plan_from_an_open_file(file, Some(name.as_str()));
 }
 
 /// What:
@@ -236,36 +299,24 @@ pub fn check_the_folder(
     folder: &Path,
     owner: u32,
 ) -> Result<(), PlanRefusal> {
-    let metadata: std::fs::Metadata = std::fs::metadata(folder).map_err(an_unreadable_folder)?;
-    if !metadata.is_dir() {
-        return Err(PlanRefusal::at(
+    return match folder_standing(folder, owner).map_err(an_unreadable_folder)? {
+        FolderStanding::Private => Ok(()),
+        FolderStanding::NotADirectory => Err(PlanRefusal::at(
             PlanRefusalCause::NotARegularFile,
             "folder",
             "not a directory",
-        ));
-    }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        let mode: u32 = metadata.mode() & 0o777;
-        if mode != 0o700 {
-            return Err(PlanRefusal::at(
-                PlanRefusalCause::FolderMode,
-                "folder",
-                format!("{mode:04o}"),
-            ));
-        }
-        if metadata.uid() != owner {
-            return Err(PlanRefusal::at(
-                PlanRefusalCause::WrongOwner,
-                "folder",
-                metadata.uid().to_string(),
-            ));
-        }
-    }
-    #[cfg(not(unix))]
-    drop(owner);
-    return Ok(());
+        )),
+        FolderStanding::Mode(mode) => Err(PlanRefusal::at(
+            PlanRefusalCause::FolderMode,
+            "folder",
+            format!("{mode:04o}"),
+        )),
+        FolderStanding::OwnedBy(actual) => Err(PlanRefusal::at(
+            PlanRefusalCause::WrongOwner,
+            "folder",
+            actual.to_string(),
+        )),
+    };
 }
 
 /// What:
@@ -294,36 +345,19 @@ pub fn check_the_record_owner(
             path.display().to_string(),
         ));
     }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        if metadata.uid() != owner {
-            return Err(PlanRefusal::at(
-                PlanRefusalCause::WrongOwner,
-                "file",
-                metadata.uid().to_string(),
-            ));
-        }
-    }
-    #[cfg(not(unix))]
-    drop(owner);
-    return Ok(());
+    return match record_standing(&metadata, owner) {
+        RecordStanding::OwnedByTheFolder => Ok(()),
+        RecordStanding::OwnedBy(actual) => Err(PlanRefusal::at(
+            PlanRefusalCause::WrongOwner,
+            "file",
+            actual.to_string(),
+        )),
+    };
 }
 
 /// The account that owns the common Git directory.
-fn common_directory_owner(common_dir: &Path) -> Result<u32, PlanRefusal> {
-    let metadata: std::fs::Metadata =
-        std::fs::metadata(common_dir).map_err(an_unreadable_common_directory)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        return Ok(metadata.uid());
-    }
-    #[cfg(not(unix))]
-    {
-        drop(metadata);
-        return Ok(0);
-    }
+pub(crate) fn common_directory_owner(common_dir: &Path) -> Result<u32, PlanRefusal> {
+    return account_owning_folder(common_dir).map_err(an_unreadable_common_directory);
 }
 
 /// How many bytes the header region takes,
@@ -408,6 +442,80 @@ pub fn split_the_header(bytes: &[u8]) -> Result<(&[u8], &[u8]), PlanRefusal> {
 /// which is the clone's canonical GUID and nothing else.
 pub fn is_a_plan_entry(name: &str) -> bool {
     return is_canonical_guid_name(name);
+}
+
+// What: a control may run one step on its own thread in the instant after a plan record was checked
+//       and before its bytes are read.
+// Why: a record whose name is swapped after the check and before the read must not be the record read,
+//      which no fixture can guarantee without holding that instant.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// let BETWEEN_THE_RECORD_CHECK_AND_ITS_READ: ((path: string) => void) | undefined;
+// ```
+#[cfg(test)]
+thread_local! {
+    /// The step the control on this thread runs in that instant.
+    static BETWEEN_THE_RECORD_CHECK_AND_ITS_READ: std::cell::RefCell<Option<Box<dyn FnOnce(&Path)>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// What:
+///  The guard that ends a control's step when it drops.
+/// Why:
+///  A step that stayed set after its test would swap the record of the next test on the same thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class BetweenTheRecordCheckAndItsReadGuard { /* restores the hook on dispose */ }
+/// ```
+#[cfg(test)]
+pub(crate) struct BetweenTheRecordCheckAndItsReadGuard;
+
+#[cfg(test)]
+impl Drop for BetweenTheRecordCheckAndItsReadGuard {
+    fn drop(&mut self) {
+        BETWEEN_THE_RECORD_CHECK_AND_ITS_READ.with(|slot| {
+            *slot.borrow_mut() = None;
+        });
+    }
+}
+
+/// What:
+///  Set `step` to run on this thread between a plan record's check and its read.
+/// Why:
+///  A control's subject is the record it reads when the name changes after the check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const guard = inAControlBetweenTheRecordCheckAndItsRead((path) => replace(path));
+/// ```
+#[cfg(test)]
+pub(crate) fn in_a_control_between_the_record_check_and_its_read(
+    step: impl FnOnce(&Path) + 'static
+) -> BetweenTheRecordCheckAndItsReadGuard {
+    BETWEEN_THE_RECORD_CHECK_AND_ITS_READ.with(|slot| {
+        *slot.borrow_mut() = Some(Box::new(step));
+    });
+    return BetweenTheRecordCheckAndItsReadGuard;
+}
+
+/// What:
+///  Run the step a control set for this thread,
+///  if any.
+/// Why:
+///  Every read of one plan in its folder calls it so the control's swap lands in the instant it means to test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function playBetweenTheRecordCheckAndItsRead(path: string) { const step = BETWEEN_THE_RECORD_CHECK_AND_ITS_READ; BETWEEN_THE_RECORD_CHECK_AND_ITS_READ = undefined; step?.(path); }
+/// ```
+#[cfg(test)]
+fn play_between_the_record_check_and_its_read(path: &Path) {
+    let step: Option<Box<dyn FnOnce(&Path)>> =
+        BETWEEN_THE_RECORD_CHECK_AND_ITS_READ.with(|slot| return slot.borrow_mut().take());
+    if let Some(run) = step {
+        run(path);
+    }
 }
 
 /// Controls stay out of the release executable.

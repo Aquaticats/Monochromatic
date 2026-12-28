@@ -3227,6 +3227,8 @@ fn plant_a_plan_for_the_request(fixture: &Fixture) {
             common.as_path(),
         );
     std::fs::create_dir_all(folder.as_path()).expect("the plan folder is made");
+    std::fs::set_permissions(folder.as_path(), std::fs::Permissions::from_mode(0o700))
+        .expect("the plan folder is private");
     let mut plan = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan::first_write(
         crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fixtures::sample_facts(),
         crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fixtures::sample_snapshots().as_slice(),

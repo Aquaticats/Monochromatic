@@ -89,6 +89,11 @@ concurrency:
   group: site-publish
   cancel-in-progress: false
 
+env:
+  # Why a crawling download starts over, and the way out for a slow connection: .github/workflows/push-checks.yml.
+  GIT_HTTP_LOW_SPEED_LIMIT: ${{ (vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
 jobs:
   build:
     # Stamps the build id, builds the site once, sweeps the tree it built and runs the package's tests. The first three were
@@ -236,6 +241,9 @@ jobs:
       # Read on this repository, deliberately: the release belongs to Aquaticats/aquati.cat-builds and is created with
       # SITE_BUILDS_TOKEN, which the job's own GITHUB_TOKEN cannot reach.
       contents: read
+    env:
+      # This checkout asks for the files only after its fetch, and the action tries no such request again.
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
     steps:
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -311,6 +319,8 @@ jobs:
       # The folder `--release-assets` names, given as an absolute path because the task resolves a relative one
       # against the package folder and the artifact download lands under the workspace root.
       RELEASE_ASSETS: ${{ github.workspace }}/release-assets
+      # This checkout asks for the files only after its fetch, and the action tries no such request again.
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
     steps:
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -423,6 +433,8 @@ jobs:
       # (VETTING, condition 6).
       FASTLY_API_TOKEN: ${{ secrets.FASTLY_API_TOKEN }}
       FASTLY_SERVICE: ${{ vars.FASTLY_SERVICE }}
+      # This checkout asks for the files only after its fetch, and the action tries no such request again.
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
     steps:
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -504,6 +516,9 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
+    env:
+      # This checkout asks for the files only after its fetch, and the action tries no such request again.
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
     steps:
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd

@@ -555,8 +555,7 @@ and the piece merged.
 After Claude Code re-read this session's context at about 2026-12-20T23:56Z,
 the owner wrote:
 "And fix this too:
-SessionStart:resume hook failed
-The hook exited with code 144.
+SessionStart:resume hook failed The hook exited with code 144.
 See /hooks."
 The session read it as authority to fix the failure.
 The CPU watcher (`claude-cpu-watch`) had ended the hook:
@@ -782,8 +781,7 @@ one star,
 the count of hidden characters in parentheses after `x`,
 and the last character.
 
-The question on how the configuration says that count began
-"A regular-expression replacement cannot write a count";
+The question on how the configuration says that count began "A regular-expression replacement cannot write a count";
 the owner answered "that's not necessarily true?",
 and the session agreed the claim was too wide:
 one replacement with the `regex` crate's template syntax can only place literal text and captured text,
@@ -876,8 +874,7 @@ so the run must prove with screen tests that inserting keeps it."
 On 2026-12-21 the owner asked "And what's up with the extra spaces?";
 the layout put one space between segments on top of the trailing space each Starship format ends with.
 Shown that Starship's branch symbol is the glyph U+E0A0 and its cloud symbol is "☁️" with two spaces after it,
-the owner wrote
-"The branch glyph displays fine."
+the owner wrote "The branch glyph displays fine."
 and,
 in the question's own words field,
 "Keep Starship's,

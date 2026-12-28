@@ -56,6 +56,7 @@ SessionEnd.
 
 Built-in tool input shapes are exported individually
 (`BashToolInput`,
+`PowerShellToolInput`,
 `EditToolInput`,
 `ReadToolInput`,
 etc.)

@@ -16,8 +16,7 @@ The measurements ran on this machine under the load there was (one-minute load a
 inside `systemd-run --user --scope` or `--unit` with `CPUQuota`,
 `MemoryMax`,
 `TasksMax` and `IOWeight` of at most 50.
-Fixtures were throwaway worktrees under `.claude/worktrees/` and a clone under
-`~/.cache/main-ignored-copy`;
+Fixtures were throwaway worktrees under `.claude/worktrees/` and a clone under `~/.cache/main-ignored-copy`;
 all were removed.
 
 ## Owner decisions that bound this design
@@ -106,8 +105,7 @@ I didn't say speed is unnecessary!"
   (`node nested.ts` in the scratch directory,
   which `stat`s each root).
   A worktree created by the released wrapper (0.5.13 and 0.5.14) is an ordinary directory.
-- Git's own exclusion stack (`git -C ~/Monochromatic ls-files --others --ignored --exclude-standard
-  --directory`,
+- Git's own exclusion stack (`git -C ~/Monochromatic ls-files --others --ignored --exclude-standard --directory`,
   0.055 s) names 949 ignored roots.
   Without the 139 nested worktrees they hold 693,346 entries and about 75 GiB apparent
   (`scan-ignored.ts`:

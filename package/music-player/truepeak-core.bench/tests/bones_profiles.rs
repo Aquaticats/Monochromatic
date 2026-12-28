@@ -1,12 +1,9 @@
 //! What:
 //!  `--bones <out.jsonl>` walks every loud long FLAC of a corpus through the shared
-//!  `truepeak_core::flac_bones_profile` walk and writes the profile rows the
-//!  `--buckets` report joins.
+//!  `truepeak_core::flac_bones_profile` walk and writes the profile rows the `--buckets` report joins.
 //! Why:
-//!  the side file used to come from a second implementation of the walk written in
-//!  JavaScript,
-//!  so the offline evidence and the runtime bones seeds could drift apart without
-//!  anything failing;
+//!  the side file used to come from a second implementation of the walk written in JavaScript,
+//!  so the offline evidence and the runtime bones seeds could drift apart without anything failing;
 //!  one walk has to produce both.
 
 use std::fs;
@@ -82,8 +79,7 @@ struct ProfileRow {
     bytes: Vec<u64>,
 }
 
-/// One corpus line for a track of `duration_secs` seconds whose every bin carries
-///  `BIN_PEAK`.
+/// One corpus line for a track of `duration_secs` seconds whose every bin carries `BIN_PEAK`.
 fn corpus_line(
     path: &str,
     full_peak: f64,

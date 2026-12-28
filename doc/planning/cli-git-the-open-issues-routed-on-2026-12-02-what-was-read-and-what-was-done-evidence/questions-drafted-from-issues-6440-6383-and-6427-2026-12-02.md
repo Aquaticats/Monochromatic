@@ -1,6 +1,6 @@
 # Three places where a recorded answer and the code disagree: the question owed, and the two a record answers
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 Written by an agent (a Pi run),
 for the coordinating session to act on.
 It decides nothing,
@@ -500,7 +500,7 @@ Found by `git log --format='%h %cI %s' -S'saved-nested-repository' -- package/gi
 The answer,
 newer by four days:
 
-> - **A forced `git clean` that would delete a nested repository**:
+> - A forced `git clean` that would delete a nested repository:
 > "Delete and log (Recommended)".
 > The clean deletes it as real Git does and the wrapper logs the command and what went;
 > no saved copy.

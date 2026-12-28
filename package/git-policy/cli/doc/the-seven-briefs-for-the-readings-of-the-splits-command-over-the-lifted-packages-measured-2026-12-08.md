@@ -185,7 +185,7 @@ and what it waits for.
   so the paths the first brief here adds break no case of theirs;
   a case that counted the paths handed over would.
   So that brief's list of what it waits for wants the three briefs here and the guard's.
-- **The first round's first brief creates the module this round's round-6 brief may build on**
+- The first round's first brief creates the module this round's round-6 brief may build on
   (`bin/the-crate-split-rounds-left-sources-of-the-lifted-libraries.ts`),
   and its own `files` list names only that module's unit test.
   A commit made with the paths it lists leaves the module out (`AGENTS.md` rule `CPN`),

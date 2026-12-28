@@ -220,8 +220,7 @@ const KEEPING_THE_PAGES: &str = "keeping the pages a window needs in memory";
 /// set from the measurement on a rented machine (kernel 6.18.64,
 /// three trials for each case,
 /// the second window's faults after `memory.reclaim` until nothing more went):
-/// with the private memory and the file pages held the second window took
-/// 0,
+/// with the private memory and the file pages held the second window took 0,
 /// 0 and 0 major faults;
 /// with only the private memory held 186,
 /// 186 and 186;
@@ -523,8 +522,7 @@ fn drop_page_cache() {
 ///     `work` is taken over by the thread.
 /// Why:
 ///     A blocking kernel call cannot be interrupted from the caller,
-///     and the test must fail naming what it
-///     waited for rather than hang.
+///     and the test must fail naming what it waited for rather than hang.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1162,8 +1160,7 @@ fn require_trial_cgroup() -> TrialCgroup {
 
 /// What:
 ///     The process numbers of the helper programs that are direct children of `server_pid`,
-///     found by scanning `/proc` for a process whose program is `HELPER_PROGRAM` and whose parent is
-///     `server_pid`.
+///     found by scanning `/proc` for a process whose program is `HELPER_PROGRAM` and whose parent is `server_pid`.
 /// Why:
 ///     The tests check each helper's open files and that none outlives the server.
 ///
@@ -1728,8 +1725,7 @@ fn a_killed_server_leaves_no_helper_behind() {
 ///     swap and a writable cgroup2 memory controller;
 ///     fails naming which is missing.
 /// Why:
-///     The descriptor closing before exec must leave open the pipe through which the start reports a missing
-///     program;
+///     The descriptor closing before exec must leave open the pipe through which the start reports a missing program;
 ///     otherwise the server would think a helper started that never ran.
 ///
 /// In TS you'd write (pseudocode):

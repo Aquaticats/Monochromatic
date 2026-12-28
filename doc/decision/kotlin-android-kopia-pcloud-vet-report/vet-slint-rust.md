@@ -172,8 +172,8 @@ fuzzed upstream).
    ndk 0.9.0 (2024,
    stable/low-churn).
    Healthy.
-- **cargo-apk (rust-mobile):
-   the weak link.**
+- cargo-apk (rust-mobile):
+   the weak link.
   201★;
    crates.
   io newest **0.10.0 published 2023-11-30** (>2 years stale);
@@ -341,9 +341,9 @@ because they disagree:
 - By developer ergonomics / repo-fit (cargo + mise,
    one language,
    no second runtime):
-  **Slint > Tauri v2 > Compose.**
+  Slint > Tauri v2 > Compose.
 - By "does it actually run on the user's GrapheneOS Pixel 6 today" (§5):
-   **Tauri v2 ≈ Compose > Slint.**
+   Tauri v2 ≈ Compose > Slint.
    Slint fails on the device due to its dynamic-code-loading helper;
    Compose (pure native Kotlin in `classes.dex`,
    no DCL) and Tauri (Kotlin glue in `classes.dex`;

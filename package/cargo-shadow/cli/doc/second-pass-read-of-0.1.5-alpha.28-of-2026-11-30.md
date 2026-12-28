@@ -22,7 +22,7 @@ and the owner declares completion.
 
 ## The reader's own title, and its status as it wrote it
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 Written on 2026-11-30 by a same-vendor agent (Claude Sonnet) for the coordinating session.
 Only the owner declares completion.
 This read changed nothing in the repository and nothing on this workstation apart from this folder

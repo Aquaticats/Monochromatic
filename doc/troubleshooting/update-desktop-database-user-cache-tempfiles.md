@@ -202,23 +202,23 @@ Issue and pull-request searches for `update-desktop-database`,
 `mimeinfo.cache`,
 and `intent.cache` under `roddhjav` returned no matching records on 2026-11-26.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     The demonstrated omission is in the packaged `apparmor.d` profile,
     which models the system-directory pattern but not its user-directory equivalent.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes,
     the same three source-derived user rules could be added to the stock profile.
     The local file provides the immediate repair without modifying managed source.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     desktop-file-utils explicitly supports updating a chosen user applications directory,
     and the stock profile already grants parts of that workflow.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Not evaluated because no external report was authorized.
     No contribution-policy claim is made.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Not predicted without maintainer input.
     The local evidence is sufficient for a future patch but does not require public filing.
-6.  **Have we prototyped a compatible fix?**
+6.  Have we prototyped a compatible fix?
     The three-rule local profile passed the real command
     and produced both caches without broadening unrelated access.
 

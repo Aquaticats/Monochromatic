@@ -46,17 +46,17 @@ Upload a generated `.penpot` file to a running Penpot instance at
 Sent `POST /api/main/methods/login-with-password` with a transit+json encoded
 body containing account-email and password placeholders.
 
-**Result**:
+Result:
 `400 wrong-credentials` for every quote-encoding variant tested against the then-current secret.
 Literal credentials and attempted variants have been removed because this repository is public.
 
-**Root cause considered at the time**:
+Root cause considered at the time:
 Secret text encoding could have changed the bytes received by Penpot,
 or the submitted bytes did not match the stored password hash.
 The browseros browser was already authenticated,
 so its session remained usable in the UI.
 
-**Possible fix**:
+Possible fix:
 Intercept a login request from the browser using
 CDP `Network.requestWillBeSent` to capture the exact transit-encoded body,
 then replay its structure with current credentials loaded from secret management.
@@ -65,7 +65,7 @@ then replay its structure with current credentials loaded from secret management
 
 Clicked the hidden `<input type="file" accept=".penpot,.zip">` elements found in the Penpot dashboard DOM.
 
-**Result**:
+Result:
 Opens the OS file chooser dialog,
 which browseros/CDP cannot interact with programmatically.
 
@@ -74,16 +74,16 @@ which browseros/CDP cannot interact with programmatically.
 Found file inputs via `browseros_search_dom` (node IDs 52 and 63),
 then called `browseros_upload_file` with those IDs.
 
-**Result**:
+Result:
 `CDP error: Node is not a file input element`.
 
-**Root cause**:
+Root cause:
 The search_dom node IDs are accessibility-tree IDs,
 not CDP backend node IDs.
 The browseros_upload_file tool expects CDP `DOM.backendNodeId` values,
 which are different.
 
-**Possible fix**:
+Possible fix:
 Use CDP `DOM.getDocument` + `DOM.querySelector` to get the actual backend node IDs,
 then call `DOM.setFileInputFiles` directly.
 
@@ -92,7 +92,7 @@ then call `DOM.setFileInputFiles` directly.
 Attempted to construct a `DataTransfer` object with a File and dispatch
 `drop` and `dragover` events on the Penpot dashboard.
 
-**Result**:
+Result:
 Browser security prevents creating `DataTransfer` with files from JS.
 The `DataTransfer` constructor ignores `data` property;
 `items.add(file)` requires a user-gesture context.
@@ -103,7 +103,7 @@ Started an HTTP server on port 8443 serving the .
 penpot files,
 then tried `fetch('http://localhost:8443/deck.penpot')` from the browser.
 
-**Result**:
+Result:
 Mixed content blocked.
 The Penpot page is served over HTTPS,
 and `fetch()` from HTTPS to `http://localhost` is blocked by Chrome's mixed content policy.
@@ -112,12 +112,12 @@ and `fetch()` from HTTPS to `http://localhost` is blocked by Chrome's mixed cont
 
 Generated a self-signed certificate and served files via HTTPS on port 8443.
 
-**Result**:
+Result:
 Chrome blocks self-signed certificates.
 The "Proceed to localhost
 (unsafe)" link on the interstitial page is not clickable via browseros.
 
-**Possible fix**:
+Possible fix:
 Use `--ignore-certificate-errors` flag when launching Chrome,
 or use mkcert to generate a locally-trusted certificate.
 
@@ -127,12 +127,12 @@ Split the 9.7 KB file into base64 chunks (4 chunks of ~4 KB each) and loaded
 them into the browser via `browseros_evaluate_script`,
 then reconstructed with `atob()`.
 
-**Result**:
+Result:
 `atob()` fails because `+` characters in the base64 string get
 URL-decoded to spaces during evaluate_script parameter passing.
 One `+` sign in the base64 output causes a corrupted string.
 
-**Possible fix**:
+Possible fix:
 Use hex encoding instead of base64 (only 0-9,
 a-f chars),
 or URL-encode the base64 string before passing to evaluate_script.
@@ -143,7 +143,7 @@ Split the file as hex (19,392 chars = 5 chunks of ~4 KB).
 Successfully loaded chunk 0 (4,000 chars confirmed).
 Started loading chunk 1.
 
-**Result**:
+Result:
 Partially successful but slow;
 each 4 KB chunk requires a separate evaluate_script call,
 and the full upload JS (reconstruct blob,
@@ -157,13 +157,13 @@ Used Python + websockets to connect to the Chrome DevTools Protocol port
 Loaded hex chunks via `Runtime.evaluate`,
 then called fetch with `credentials: 'include'`.
 
-**Result**:
+Result:
 `401 authentication-required`.
 The CDP `Runtime.evaluate` context does not have the Penpot session cookies,
 even with `credentials: 'include'`.
 The `get-profile` API returns "Anonymous User" instead of the real profile.
 
-**Root cause**:
+Root cause:
 The browseros browser is a Playwright-managed Chrome with `--remote-debugging-port=0`.
 The CDP target shows the URL as `#/auth/login` (the initial load URL) even though the page has been
 navigated to the dashboard via hash routing.
@@ -172,13 +172,13 @@ The session cookies are set but invisible to CDP's `Network.getCookies` and
 Browseros's `evaluate_script` somehow has access to the authenticated session,
 but CDP `Runtime.evaluate` does not.
 
-**Hypothesis**:
+Hypothesis:
 browseros may use Playwright's `page.evaluate()` which runs in the page's main world with the correct cookie jar.
 CDP's `Runtime.evaluate` with the default execution context may be running in
 a different world or the cookies are partitioned (Chrome's
 partitioned cookies / CHIPS feature) and only accessible from the page's own JS context.
 
-**Possible fix**:
+Possible fix:
 Use CDP's `Runtime.evaluate` with the correct `executionContextId` that matches the page's main world.
 Find the context that has the auth cookies by testing `get-profile` in each context.
 Or use Playwright directly instead of raw CDP.
@@ -187,7 +187,7 @@ Or use Playwright directly instead of raw CDP.
 
 Attempted to use the `agent-browser` CLI's `upload` command to set files on the Penpot file input.
 
-**Result**:
+Result:
 Agent-browser opened a new tab and showed the login page
 (unauthenticated).
 The `--auto-connect` and `--cdp` flags connected to the Chrome instance,
@@ -196,21 +196,21 @@ and logging in with the password also failed (same wrong-credentials issue as cu
 
 ## Summary of blockers
 
-1. **No authenticated API access outside browseros**:
+1. No authenticated API access outside browseros:
     Transit+json login fails with wrong-credentials for all password encodings tried.
 
-2. **No binary data transfer into browseros**:
+2. No binary data transfer into browseros:
     The browseros evaluate_script tool can't reliably transfer binary or base64 data
    (special chars get mangled).
     Hex encoding works but is verbose.
 
-3. **CDP context lacks auth cookies**:
+3. CDP context lacks auth cookies:
     Raw CDP Runtime.
    evaluate runs in an unauthenticated context,
     even with `credentials: 'include'` on fetch.
     The session cookies are invisible to CDP.
 
-4. **No CDP file input support**:
+4. No CDP file input support:
     browseros_upload_file expects CDP backend node IDs that don't match search_dom node IDs.
     Direct `DOM.setFileInputFiles` via CDP is the right approach but needs the correct backend node ID.
 

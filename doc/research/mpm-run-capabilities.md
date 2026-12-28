@@ -102,7 +102,7 @@ no synthetic host load was generated and no test suites were run.
 
 ### Committed per-project manifest and machine provisioning: partial
 
-- **Provisioning exists**:
+- Provisioning exists:
   `mpm restore <file>` installs every package a TOML manifest lists,
   and several manifests replay in one run
   ([dump docs][mpm-dump],
@@ -131,45 +131,50 @@ no synthetic host load was generated and no test suites were run.
 
 ### Version pinning granularity: partial
 
-- **Exact versions,
-  yes where the backend supports them.**
-  The specifier grammar is `package_id@version`,
-  `@scope/name@version`,
-  or a pURL `pkg:npm/left-pad@3.7` (clone `meta_package_manager/specifier.py:41`,
-  `:238-267`).
-  `mpm install jq@1.7.1` is a documented example (clone `meta_package_manager/cli_maintenance.py:464`).
-- **Floating channels are opaque strings,
-  not mpm semantics.**
-  A version is passed through verbatim;
-  the validator accepts any token with an integer in it
-  or a single word (clone `meta_package_manager/version.py:747-760`),
-  so `latest`,
-  `nightly`,
-  `21.0.4-tem`,
-  `0.15.2` and `b9829` are all legal spec strings.
-  Whether they mean anything is up to the wrapped manager:
-  `asdf` forwards `version or "latest"` (clone `meta_package_manager/managers/asdf.py:212-224`),
-  `sdkman` forwards the identifier (`sdk install java 21.0.4-tem`,
-  clone `meta_package_manager/managers/sdkman.py:195-201`),
-  `mise` builds `tool@version` (clone `meta_package_manager/managers/mise.py:200-212`).
-- **Many managers drop the pin with only a warning.**
-  `@version_not_implemented` logs "does not implement version parameter.
-  Let the package manager choose the version."
-  and installs anyway (clone `meta_package_manager/capabilities.py:373-387`).
-  It decorates `install` in `npm` (clone `meta_package_manager/managers/npm.py:312-324`),
-  `pipx` (clone `meta_package_manager/managers/pipx.py:291-305`),
-  `pip`,
-  `pnpm`,
-  `nix` and others.
-  Every config-defined manager (see the next section) warns
-  "Configuration-defined managers do not support version pinning."
-  (clone `meta_package_manager/definitions.py:1199-1205`,
-  `:536-537`).
-- **No ranges.**
-  There is no `>=1.2`,
-  `^1`,
-  `~1.2` grammar anywhere in the specifier or version modules;
-  the version token is a string forwarded to the backend.
+#### Exact versions, yes where the backend supports them
+
+The specifier grammar is `package_id@version`,
+`@scope/name@version`,
+or a pURL `pkg:npm/left-pad@3.7` (clone `meta_package_manager/specifier.py:41`,
+`:238-267`).
+`mpm install jq@1.7.1` is a documented example (clone `meta_package_manager/cli_maintenance.py:464`).
+
+#### Floating channels are opaque strings, not mpm semantics
+
+A version is passed through verbatim;
+the validator accepts any token with an integer in it
+or a single word (clone `meta_package_manager/version.py:747-760`),
+so `latest`,
+`nightly`,
+`21.0.4-tem`,
+`0.15.2` and `b9829` are all legal spec strings.
+Whether they mean anything is up to the wrapped manager:
+`asdf` forwards `version or "latest"` (clone `meta_package_manager/managers/asdf.py:212-224`),
+`sdkman` forwards the identifier (`sdk install java 21.0.4-tem`,
+clone `meta_package_manager/managers/sdkman.py:195-201`),
+`mise` builds `tool@version` (clone `meta_package_manager/managers/mise.py:200-212`).
+
+#### Many managers drop the pin with only a warning
+
+`@version_not_implemented` logs "does not implement version parameter.
+Let the package manager choose the version."
+and installs anyway (clone `meta_package_manager/capabilities.py:373-387`).
+It decorates `install` in `npm` (clone `meta_package_manager/managers/npm.py:312-324`),
+`pipx` (clone `meta_package_manager/managers/pipx.py:291-305`),
+`pip`,
+`pnpm`,
+`nix` and others.
+Every config-defined manager (see the next section) warns
+"Configuration-defined managers do not support version pinning."
+(clone `meta_package_manager/definitions.py:1199-1205`,
+`:536-537`).
+
+#### No ranges
+
+There is no `>=1.2`,
+`^1`,
+`~1.2` grammar anywhere in the specifier or version modules;
+the version token is a string forwarded to the backend.
 
 ### Lockfile and reproducible reinstall: partial
 
@@ -181,7 +186,7 @@ no synthetic host load was generated and no test suites were run.
   `mpm dump --update-version` refreshes entries and `--merge` adds new ones.
 - `mpm restore` reinstalls each entry with the recorded version:
   it builds `pkg:<manager>/<id>@<version>` per row (clone `meta_package_manager/cli_snapshots.py:463-470`).
-- **It is not a `mise.lock` equivalent.**
+- It is not a `mise.lock` equivalent.
   There is no resolution step,
   no resolved download URL,
   no checksum,
@@ -204,21 +209,21 @@ no synthetic host load was generated and no test suites were run.
 Routing exists,
 in a different shape from mise's `cargo:`/`npm:` prefixes:
 
-- **Manifest sections name the manager**:
+- Manifest sections name the manager:
   `[npm]`,
   `[cargo]`,
   `[pipx]` (clone `meta_package_manager/cli_snapshots.py:457-463`).
-- **CLI selectors**:
+- CLI selectors:
   `mpm --brew install jq`,
   `mpm --no-rustup`,
   and `--manager`-style include/exclude selectors ([home][mpm-home],
   section `Features`;
   [rustup manager page][mpm-rustup],
   section `Configuration`).
-- **pURL specifiers**:
+- pURL specifiers:
   `mpm install pkg:npm/left-pad` ties a package to one
   manager (clone `meta_package_manager/cli_maintenance.py:464-472`).
-- **Untied names fall through a priority search**:
+- Untied names fall through a priority search:
   "Installation will be attempted with each manager,
   in the order they were selected" (clone `meta_package_manager/cli_maintenance.py:490-492`),
   for example `brew > cask > composer > gem > mas > npm > pip > pipx > vscode > yarn`
@@ -340,14 +345,14 @@ There is no `run` command and no task concept.
   every outdated package of every manager,
   per-manager `✓`/`✘` trail and a closing summary ([home][mpm-home];
   clone `meta_package_manager/cli_maintenance.py:693-800`).
-- **Release-age cooldown exists**:
+- Release-age cooldown exists:
   `[mpm.cooldown] period = "1 week"` with `policy = "enforce"` (default) or `"best-effort"`,
   plus the one-run `--cooldown` keywords ([configuration][mpm-config],
   section `Release-age cooldown`).
   Managers
   that cannot honor the window are skipped during install and upgrade (fail-closed)
   by default (clone `docs/configuration.md:80`).
-- **No pin or hold verb.**
+- No pin or hold verb.
   The comparison table leaves mpm's `Pin / Unpin version` cell empty ([benchmark][mpm-benchmark],
   operation rows).
   Upgrades can be narrowed to named packages (`mpm upgrade curl jq`) or to selected managers
@@ -394,7 +399,7 @@ There is no `run` command and no task concept.
   with only a WARNING line (clone `meta_package_manager/capabilities.py:380-386`,
   `meta_package_manager/definitions.py:1199-1205`).
   The run still counts the package as installed.
-- **A tool whose manager is absent on the new machine is dropped without failing the run.**
+- A tool whose manager is absent on the new machine is dropped without failing the run.
   `restore` iterates only managers that implement `install` and are
   present (clone `meta_package_manager/cli_snapshots.py:418-421`);
   unavailable managers are filtered with `drop_not_found: bool = True` and a `Skipped: {reason}.` line logged at INFO,
@@ -419,28 +424,28 @@ so the usable surface is the intersection.
 
 ### Project health and failure semantics
 
-- **License**:
+- License:
   GPL-2.0-or-later (clone `pyproject.toml:279`;
   `license` file is GPL v2 text).
-- **Latest release**:
+- Latest release:
   `v8.2.0` on 2026-10-25;
   about 25 GitHub releases between 2026-04-09 and 2026-10-25 (roughly weekly),
   repository pushed 2026-10-26
   (`gh api repos/kdeldycke/meta-package-manager` and its `releases` list).
-- **Open issues**:
+- Open issues:
   22 open items,
   11 of them non-PR issues,
   none labelled critical or blocker;
   the one closest to this repo's needs is issue 1725
   "Support manager contexts for multi-scope and multi-binary discovery",
   the same project-scope work named in the todo (clone `docs/unsupported.md:728-730`).
-- **Popularity and history**:
+- Popularity and history:
   624 stars,
   project created 2016-08-17;
   a single named maintainer (Kevin Deldycke) with sponsorship,
   shipping manager wrappers,
   two desktop frontends and a documentation site in the same cadence.
-- **Failure semantics**:
+- Failure semantics:
   three exit contracts (clone `meta_package_manager/cli.py:67-72`):
   action commands (`install`,
   `remove`,
@@ -470,7 +475,7 @@ The classes below come from the `[tools]` section of `mise.no-env.toml` (with `m
 `rust = "nightly"`,
 `zig = "0.15.2"`.
 
-- **Partial.**
+- Partial.
   Zig:
   the `zvm` manager models a Zig version token as the package
   (`0.13.0`,
@@ -545,7 +550,7 @@ The classes below come from the `[tools]` section of `mise.no-env.toml` (with `m
 `npm:wrangler`,
 `npm:pagefind`.
 
-- **Partial.**
+- Partial.
   The `npm` (or `pnpm`,
   `yarn`,
   `bun`) manager installs global CLIs,
@@ -557,7 +562,7 @@ The classes below come from the `[tools]` section of `mise.no-env.toml` (with `m
 
 `pipx:slopo`.
 
-- **Partial.**
+- Partial.
   `pipx` manager covers install,
   remove,
   `upgrade-all`;
@@ -569,7 +574,7 @@ The classes below come from the `[tools]` section of `mise.no-env.toml` (with `m
 
 `conda:bubblewrap` with `os = ["linux"]`.
 
-- **Partial.**
+- Partial.
   `conda`,
   `mamba`,
   `micromamba` and `pixi` managers exist,
@@ -604,8 +609,8 @@ plus the aqua-sourced tools
 `harper-cli`,
 `cargo-binstall`).
 
-- **No for pinned tags,
-  partial otherwise.**
+- No for pinned tags,
+  partial otherwise.
   `stew` installs binaries from GitHub releases by `owner/repo` and has no version placeholder (clone
   `meta_package_manager/managers/stew.toml:1-20`);
   `bin` installs binaries from release URLs and also drops version arguments.
@@ -621,8 +626,8 @@ plus the aqua-sourced tools
 `android-sdk` (vfox plugin),
 `cargo:cargo-ndk`.
 
-- **Partial for Java,
-  no for Android.**
+- Partial for Java,
+  no for Android.
   `sdkman` installs JDK distributions by identifier (`sdk install java 21.0.4-tem`,
   clone `meta_package_manager/managers/sdkman.py:195-201`),
   and a `temurin` cask is another route.
@@ -675,7 +680,7 @@ and `mpm` covers almost none of it.
 
 ### Hard gaps versus what mise provides today
 
-1. **Per-project tool manifest semantics.**
+1. Per-project tool manifest semantics.
    `mpm` is machine-scoped by design
    (clone `meta_package_manager/managers/mise.py:40-43`,
    `docs/unsupported.md:726`);
@@ -683,41 +688,41 @@ and `mpm` covers almost none of it.
    no auto-install on directory entry,
    no trust model,
    no per-project state.
-2. **Lockfile fidelity.**
+2. Lockfile fidelity.
    No resolved URLs or checksums,
    no per-platform resolution like `mise.lock`,
    and pinned versions are silently dropped by npm,
    pipx,
    cargo and every config-defined manager (clone `meta_package_manager/capabilities.py:380-386`).
-3. **Rust components and cross targets.**
+3. Rust components and cross targets.
    `clippy`,
    `rust-src`,
    `llvm-tools`,
    `rustc-dev` and `aarch64-linux-android` are unexpressible (clone `meta_package_manager/managers/rustup.toml:5-25`).
-4. **Cargo backend quality.**
+4. Cargo backend quality.
    No cargo-binstall prebuilt resolution (plain `cargo install`,
    no `outdated`/`upgrade`),
    no `features = "unix"`,
    no version pins (clone `meta_package_manager/managers/cargo.toml:6-12`).
-5. **Tool options.**
+5. Tool options.
    No per-tool `os` filters,
    no postinstall hooks,
    no binary renaming or linking;
    the git-policy `git` link step has no home.
-6. **Environment activation.**
+6. Environment activation.
    No `env`,
    no shims,
    no exported `ANDROID_HOME` or `_.path`-style PATH composition,
    no `_.file` secrets file (compare `mise.toml` `[env]` in this repo).
-7. **Secrets.**
+7. Secrets.
    No rops/sops/age integration at all.
-8. **Task running.**
+8. Task running.
    No `run` command,
    so `mise run` (the repo's only task runner) has no counterpart.
-9. **GitHub-release tag pins.**
+9. GitHub-release tag pins.
    `llama.cpp = "b9829"` style pins have no route;
    no aqua registry backend and no vfox backend exist.
-10. **Android SDK provisioning.**
+10. Android SDK provisioning.
     No `sdkmanager` or vfox wrapper,
     and no tool options model in which to describe SDK components.
 

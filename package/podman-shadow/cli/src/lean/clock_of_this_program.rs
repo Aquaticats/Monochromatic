@@ -63,8 +63,7 @@ const NAMES: ClockNames = ClockNames {
 ///     `Result<(), String>` is nothing or a sentence.
 /// Why:
 ///     A record cut short is one no pass can read,
-///     and a pass that cannot read it removes nothing until a person
-///     removes the file:
+///     and a pass that cannot read it removes nothing until a person removes the file:
 ///     so the bytes are forced to the disk before the rename.
 ///
 /// In TS you'd write (pseudocode):
@@ -104,4 +103,25 @@ pub(crate) fn judge_the_clock(
     wall: i64,
 ) -> Judgement {
     return clock::judge_this_pass(state, wall, clock::uptime_seconds(), &NAMES, save);
+}
+
+/// What:
+///     `uptime_of_the_last_pass` is the boot second the clock record holds,
+///     or nothing when there is no record or it cannot be read.
+/// Why:
+///     The automatic service reads only that moment to decide whether an hourly pass is due.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const uptimeOfTheLastPass = (state: string): number | undefined => { const reading = readRecord(state, NAMES); return reading.kind === 'record' ? reading.record.uptime : undefined; };
+/// ```
+pub(crate) fn uptime_of_the_last_pass(state: Option<&Path>) -> Option<i64> {
+    let directory: &Path = state?;
+    let reading = monochromatic_old_leftover_removal::clock_record::read_record(directory, &NAMES);
+    return match reading {
+        monochromatic_old_leftover_removal::clock_record::ClockReading::Record(record) => {
+            Some(record.uptime)
+        }
+        _ => None,
+    };
 }

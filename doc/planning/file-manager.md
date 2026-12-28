@@ -180,28 +180,28 @@ Use Slint plus Rust.
 The stack is not a vague "core" plus UI split.
 It is a set of responsibility boundaries:
 
-- **Slint UI layer**:
+- Slint UI layer:
   windows,
   pane strip visuals,
   file-list row delegates,
   settings screens,
   dialogs,
   and custom widgets.
-- **Rust application state layer**:
+- Rust application state layer:
   pane graph,
   active selection,
   navigation history,
   view options,
   command routing,
   and undoable file-operation state.
-- **Rust filesystem runtime layer**:
+- Rust filesystem runtime layer:
   directory reads,
   metadata enrichment,
   file watching,
   search (delegated to `fff-core`),
   previews,
   and cancellable background work.
-- **Rust platform integration layer**:
+- Rust platform integration layer:
   default-folder-viewer registration,
   shell open paths,
   single-instance IPC,
@@ -210,7 +210,7 @@ It is a set of responsibility boundaries:
   system menus,
   package hooks,
   and OS-specific drag and drop adapters.
-- **Packaging and recovery layer**:
+- Packaging and recovery layer:
   installer metadata,
   signing,
   user-visible repair commands,

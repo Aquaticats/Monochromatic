@@ -1776,8 +1776,8 @@ it is not for merging.
 
 Measured on 2026-11-07 for the coordinator's two questions.
 
-**Which nightlies compile (a container,
-not this machine's toolchains).**
+Which nightlies compile (a container,
+not this machine's toolchains).
 Each nightly was installed inside a container started from the official image `docker.io/library/rust:slim`
 (image id `7cc1f85e641d`) with `rustup toolchain install nightly-<date> --profile minimal --no-self-update`,
 then two scratch crates were built with `cargo +nightly-<date> build --release`,
@@ -1818,8 +1818,8 @@ Dependency versions resolved fresh in the container (`zbus_utils` 6.1.0,
   The matrix was run once per nightly;
   a rerun was not made.
 
-**The cause,
-from `rust-lang/rust` (read with `gh`).**
+The cause,
+from `rust-lang/rust` (read with `gh`).
 - Introduced by PR 164987 "use adt_async_drop_tys for nested ADTs in needs_async_drop" (author Web4everyone32,
   reviewer oli-obk;
   changes `compiler/rustc_ty_utils/src/needs_drop.rs`),
@@ -1866,9 +1866,9 @@ from `rust-lang/rust` (read with `gh`).**
   `zbus` did not report it because the fault is the compiler's.
 - Nothing was filed or commented upstream.
 
-**Which packages of this repository lock `zbus`,
+Which packages of this repository lock `zbus`,
 and would they fail on the pinned nightly (reasoning,
-not a build).**
+not a build).
 A search of every `Cargo.lock` outside `node_modules`,
 `target` and worktrees finds four:
 

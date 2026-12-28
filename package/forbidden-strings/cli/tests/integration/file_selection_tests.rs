@@ -264,8 +264,7 @@ fn all_mode_skips_configured_rules_file() {
 }
 
 /// From a repository subdirectory,
-/// the implicit default rules file and the
-/// `--all` walk both resolve from the repository root.
+/// the implicit default rules file and the `--all` walk both resolve from the repository root.
 #[test]
 fn default_rules_and_all_resolve_from_repository_root_from_a_subdirectory() {
     let root = unique_tmp("root-resolution-default");
@@ -312,8 +311,7 @@ fn default_rules_and_all_resolve_from_repository_root_from_a_subdirectory() {
 }
 
 /// From a repository subdirectory,
-/// a relative `--rules` entry resolves from the
-/// repository root.
+/// a relative `--rules` entry resolves from the repository root.
 #[test]
 fn relative_rules_path_resolves_from_repository_root_from_a_subdirectory() {
     let root = unique_tmp("root-resolution-rules");

@@ -175,6 +175,11 @@ export type PlanInput = {
    */
   readonly baseCommit: string;
   /**
+   The merge base of a manual run's branch with `main`, or an empty string when the run does not select changed paths.
+   When set, every check decides as a push selects it from this commit, reading no recorded pass.
+   */
+  readonly changedFrom?: string;
+  /**
    The commit the daily run compares against for its macOS and Windows checks, which is the head of the daily run before
    it, or an empty string when no earlier run gives one.
    */
@@ -245,9 +250,14 @@ export type PlanInput = {
   readonly lintedFolders?: ReadonlySet<string>;
   readonly oxlintSample?: SampleProfile;
   /**
-   The name of the runner the plan runs on, by which a Rust check may take a Namespace machine; without one none does.
+   The name of the runner the plan runs on, by which a check may take a Namespace machine; without one none does.
    */
   readonly runnerName?: string;
+  /**
+   The machine choice a hand-started run asked for, `github` when it named none; only `namespace` lets the TypeScript
+   jobs take Namespace machines.
+   */
+  readonly machines?: string;
   /**
    For each check that reads the root `BUILD` by its content, by its id, a reader of what a change of that file reaches;
    a check without one keeps the file as a shared input.
@@ -358,6 +368,35 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
     nameable,
   },);
   /**
+   Whether this run selects the packages a push of the branch from its merge base with main would select.
+   */
+  const branchChanged = (input.changedFrom ?? '') !== '';
+  /**
+   The kind every check decides under: a changed manual run decides as a push to main does.
+   */
+  const decisionKind: RunKind = branchChanged ? 'push-main' : input.kind;
+  /**
+   The record a changed manual run gives every check: its merge base with no package red, so the whole branch range is
+   selected and no recorded pass is reused.
+   */
+  const branchRecord: RecordState = {
+    kind: 'found',
+    commit: input.changedFrom ?? '',
+    state: 'state=0',
+  };
+  /**
+   What one check reads, with the branch's synthetic record when this run selects changed paths.
+   */
+  const evidenceInput = branchChanged
+    ? {
+      ...input,
+      kind: 'push-main' as const,
+      recordOf: function branchRecordOf(): RecordState {
+        return branchRecord;
+      },
+    }
+    : input;
+  /**
    The range of a cumulative comparison, read once because every check of one request compares against the same base.
    */
   const requestChanged = input.baseCommit === ''
@@ -384,16 +423,18 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
      The record the store holds for this check, which a push to main reads for every check and the daily run for the
      checks that run at night; no record for any other run.
      */
-    const stored = (input.kind === 'push-main') || ((input.kind === 'schedule') && (check.nightly === true))
-      ? input.recordOf(check.id,)
-      : NO_RECORD;
+    const stored = branchChanged
+      ? branchRecord
+      : (input.kind === 'push-main') || ((input.kind === 'schedule') && (check.nightly === true))
+        ? input.recordOf(check.id,)
+        : NO_RECORD;
     /**
      The planner of this check, when it decides package by package.
      */
     const planner = packagePlannerOf({
       id: check.id,
       record: stored,
-      kind: input.kind,
+      kind: decisionKind,
       requestChanged: packageRequestChanged,
       rangeAt: ignored.readableRangeAt(rangeAt,),
       graph: input.graph,
@@ -431,21 +472,30 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
         : await planner.value
           .decision();
       /**
+       The decision as this run's record step reads it, writing nothing on a branch check.
+       */
+      const recorded = branchChanged ? {
+        ...decided,
+        record: 'never' as const,
+      } : decided;
+      /**
        The carry token the plan job writes for this check.
        */
       const carry = carryTokenOf({
         check,
         kind: input.kind,
-        decision: decided,
+        decision: recorded,
         record: stored,
         headCommit: input.headCommit,
       },);
       decisions.push({
-        ...decided,
+        ...recorded,
         matrix: await planner.value
           .matrixOf({
-            packages: decided.packages,
+            packages: recorded.packages,
             runnerName: input.runnerName ?? '',
+            machines: input.machines ?? 'github',
+            ...(input.lintedFolders === undefined ? {} : { lintedFolders: input.lintedFolders, }),
           },),
         ...(carry === '' ? {} : { carry, }),
       },);
@@ -455,6 +505,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       (check.nightly === true)
         && (input.kind === 'dispatch')
         && (named.size === 0)
+        && (!branchChanged)
     ) {
       decisions.push(notNamedNightlyDecisionOf(check,),);
       continue;
@@ -464,7 +515,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
      */
     const evidence = await evidenceOf({
       check,
-      input,
+      input: evidenceInput,
       ignored,
       requestChanged,
       rangeAt,
@@ -472,11 +523,18 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
     /**
      The check's decision.
      */
-    const decision = decideCheck({
+    const decidedCheck = decideCheck({
       check,
-      kind: input.kind,
+      kind: decisionKind,
       evidence,
     },);
+    /**
+     The decision as this run's record step reads it, writing nothing on a branch check.
+     */
+    const decision = branchChanged ? {
+      ...decidedCheck,
+      record: 'never' as const,
+    } : decidedCheck;
     /**
      The carry token the plan job writes for this check.
      */

@@ -5,8 +5,7 @@ Unapproved and non-final.
 
 ## Symptom
 
-A file or folder copied with
-`fs.cp(source, destination, { recursive: true, preserveTimestamps: true, })`
+A file or folder copied with `fs.cp(source, destination, { recursive: true, preserveTimestamps: true, })`
 keeps the source's modification time and loses its access time:
 the copy carries the moment of the copy.
 It happens on a file system that moves the access time when a file is read,
@@ -158,11 +157,8 @@ and only GNU coreutils was tried.
 Do not file as is.
 
 No exemption for Node.js is in `.out-of-scope/`.
-`gh search issues` and `gh search prs` on `nodejs/node` for
-"preserveTimestamps atime",
-"cp preserveTimestamps relatime" and
-"fs.cp preserveTimestamps access time"
-returned nothing on 2026-12-24,
+`gh search issues` and `gh search prs` on `nodejs/node` for "preserveTimestamps atime",
+"cp preserveTimestamps relatime" and "fs.cp preserveTimestamps access time" returned nothing on 2026-12-24,
 open or closed.
 The same second `stat` is in `cp.js` on `main` that day.
 

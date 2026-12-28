@@ -1534,18 +1534,18 @@ variant items follow.
 
 #### Shared by every variant
 
-1.  **Byte parity needs repository-written emulation over every candidate crate.**
+1.  Byte parity needs repository-written emulation over every candidate crate.
     `toml_edit`,
     `serde_json`,
     and both XML parsers differed from today's bytes with default behavior;
     emulation layers matched every probed case except malformed XML,
     but `module-toml-edit`'s placement and formatting rules reached by file-enforcer are only partly ported,
     and a mismatch rewrites managed files including `CLAUDE.md`.
-2.  **No static binary is buildable on this host as configured.**
+2.  No static binary is buildable on this host as configured.
     The musl target is not installed and static glibc is missing;
     every C-based engine or `wasmtime` also needs a musl C compiler;
     CI provisioning is unverified.
-3.  **The rewrite is large and conflicts with a recorded decision.**
+3.  The rewrite is large and conflicts with a recorded decision.
     49 core modules (3,547 code lines),
     9 plugin modules (952 code lines),
     a port of `module-toml-edit` behavior,

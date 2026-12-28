@@ -1,6 +1,11 @@
 //! Controls for what a long wait costs:
 //! a moved clock counts the looks and a holder death lands within the pause.
 use super::*;
+use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_watch_and_push::{
+    HELD_LOCK_POLL_FIRST,
+    HELD_LOCK_POLL_LARGEST_WITHOUT_WATCH,
+    HELD_LOCK_POLL_LARGEST_WITH_WATCH,
+};
 use super::support_tests::*;
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::Wake;
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_queue_received_on_the_runtime::Received;

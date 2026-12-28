@@ -48,8 +48,7 @@ use wfwc_service_messages::{
 };
 
 /// What:
-///     `crate::environment::{ ChangeAnswer, ReadAnswer }` are a change outcome and the service's
-///     three-way read reply.
+///     `crate::environment::{ ChangeAnswer, ReadAnswer }` are a change outcome and the service's three-way read reply.
 /// Why:
 ///     Each control scripts the change answer or lookup reply that must reach its screen.
 ///

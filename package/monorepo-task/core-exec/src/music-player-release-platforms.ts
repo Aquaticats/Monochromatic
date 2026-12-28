@@ -42,6 +42,12 @@ export type {
 //region The platforms
 
 /**
+ Identifier of the Linux x64 glibc platform, which has a build job of its own so the desktop end-to-end checks can
+ start on it without waiting for the whole desktop matrix.
+ */
+export const LINUX_X64_PLATFORM_ID = 'linux-x64';
+
+/**
  Identifier of the leg of `build-desktop` that builds the macOS disk image.
  */
 export const MACOS_PLATFORM_ID = 'macos-arm64';
@@ -113,7 +119,7 @@ export const ANDROID_NOTICES_RELEASE_FILE = 'android-third-party-licenses.txt';
  */
 export const PLATFORMS: readonly Platform[] = [
   {
-    id: 'linux-x64',
+    id: LINUX_X64_PLATFORM_ID,
     family: 'desktop',
     artifact: 'asset-linux-x64',
     releaseFiles: ['linux-x64.tar.gz',],
@@ -375,8 +381,9 @@ export function desktopHosts(platforms: readonly Platform[],): readonly DesktopH
    */
   const hosts = new Map<string, DesktopHost>();
   for (const platform of platforms) {
-    // Android and the Flatpak have jobs of their own.
-    if ((platform.family === 'android') || (platform.family === 'flatpak'))
+    // Android, the Flatpak and the Linux x64 glibc build have jobs of their own.
+    if ((platform.family === 'android') || (platform.family === 'flatpak')
+      || (platform.id === LINUX_X64_PLATFORM_ID))
       continue;
     /**
      The runner label identifies one OS and CPU in the platform table.

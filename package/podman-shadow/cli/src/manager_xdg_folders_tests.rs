@@ -127,8 +127,7 @@ fn a_manager_that_never_answers_ends_after_the_bound() {
 
 /// What:
 /// `fn a_real_user_manager_answers_the_question_within_the_bound()` asks a running user manager,
-/// named by
-/// `PODMAN_SHADOW_MANAGER_SOCKET` and `PODMAN_SHADOW_MANAGER_UID`,
+/// named by `PODMAN_SHADOW_MANAGER_SOCKET` and `PODMAN_SHADOW_MANAGER_UID`,
 /// for its XDG folders.
 /// Why:
 /// The other tests decode hand-built replies;

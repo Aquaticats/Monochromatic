@@ -100,8 +100,8 @@ use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_
     WhereTheSavedMergesAre,
     Attempt,
 };
-/// The reading steps of one attempt to make a saved merge again.
-use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_reading::try_again_reading;
+/// Making one record's merge again from the moved target.
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_try_again::try_again;
 /// What:
 ///  The items of the sibling file.
 /// Why:
@@ -279,32 +279,6 @@ pub(crate) fn make_saved_merges_again<W: Write + ?Sized>(
 fn read_record(record: &Path) -> Option<MergeIntent> {
     let bytes: Vec<u8> = read_plain_file(record, SMALL_FILE_LIMIT).ok()?;
     return parse_merge_intent(bytes.as_slice());
-}
-
-/// What:
-///  Make one record's merge again where it is a saved merge whose target only moved forward.
-/// Why:
-///  A record is left alone unless recovery would otherwise end it for the moved target,
-///  and left waiting while the index is held or another merge is open.
-///  Nothing of the checkout is written here:
-///  the new merge is an object,
-///  a side ref and the rewritten record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function tryAgain(place, session, record, intent, out): Attempt;
-/// ```
-fn try_again<W: Write + ?Sized>(
-    place: &WhereTheSavedMergesAre<'_>,
-    session: &Session,
-    record: &Path,
-    intent: &MergeIntent,
-    out: &mut W,
-) -> Attempt {
-    return match try_again_reading(place, session, record, intent, out) {
-        Ok(attempt) => attempt,
-        Err(failure) => Attempt::Wait(format!("a Git process could not start: {}", failure.why)),
-    };
 }
 
 /// What:

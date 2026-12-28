@@ -2014,8 +2014,7 @@ fn the_bounded_face_keeps_the_signal_that_ended_the_upload() {
 ///  so another task of the same runtime runs while the scan is slow.
 /// Why:
 ///   Without the budget the scan has no end,
-///  and run on the task it would hold up every other
-///  directory the commit service's runtime shares.
+///  and run on the task it would hold up every other directory the commit service's runtime shares.
 #[test]
 fn the_awaited_push_scans_off_the_runtime_without_holding_another_task() {
     monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(

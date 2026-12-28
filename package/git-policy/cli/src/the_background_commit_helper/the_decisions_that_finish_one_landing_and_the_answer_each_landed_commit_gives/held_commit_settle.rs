@@ -36,7 +36,8 @@
 //! `held_commit_settle_what_stands_in_the_way.rs`,
 //! `held_commit_settle_carrying_the_change.rs`
 //! and `held_commit_settle_what_the_move_owes.rs`;
-//! this file holds the settlement that runs them in order.
+//! this file holds the settlement that runs them in order,
+//! and the answers that move no branch are in `held_commit_settle_answers_without_moving.rs`.
 
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
 use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
@@ -52,8 +53,9 @@ use crate::the_background_commit_helper::landing_commits::held_commit_settle_the
     intent_of,
     landed_below,
 };
-use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_after_a_batch::{
+use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_answers_without_moving::{
     after_a_settled_batch,
+    detached_kept,
     stays_kept,
 };
 use crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing;
@@ -97,8 +99,86 @@ pub fn one(
     held: &Held,
     clearing: Clearing,
 ) -> Settled {
-    let acting: GitContext = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_after_a_batch::context_of(git, held);
+    let acting: GitContext = context_of(git, held);
     return one_for(&acting, held, clearing);
+}
+
+/// What:
+///  The Git context every start of a settlement runs in:
+///  the caller's,
+///  with the repository the record names after whatever its own options wrote.
+/// Why:
+///  A Git directory beside the work tree is found only when it is named,
+///  and the record's absolute paths must win over an earlier relative option
+///  (`repository_selection.rs`,
+///  `of_paths`):
+///  Git reads the last of two `--git-dir` options
+///  (measured on 2026-11-10 with 2.56.0,
+///  `git --git-dir=a --git-dir=b rev-parse --absolute-git-dir` answers `b`,
+///  and the same line the other way round answers `a`),
+///  so the record's selection goes after the caller's own.
+///  The caller's own options stay in front,
+///  so a plain layout keeps the context it was given and nothing starts Git that would not have.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const acting = { ...context, globalPrefix: [...context.globalPrefix, ...ofPaths(held.gitDir, held.repository)] };
+/// ```
+fn context_of(
+    git: &GitContext,
+    held: &Held,
+) -> GitContext {
+    let mut prefix: Vec<std::ffi::OsString> = git.global_prefix.clone();
+    prefix.extend(crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::of_paths(
+        held.git_dir.as_path(),
+        held.repository.as_path(),
+    ));
+    return GitContext {
+        global_prefix: prefix,
+        common_dir: Some(held.common_dir.clone()),
+        ..git.clone()
+    };
+}
+
+/// What:
+///  The branch value a held record's branch names now.
+/// Why:
+///   The service asks it before and after an attempt,
+///  so a conflict or a state it cannot settle is tried again only when the branch moved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// branchValueNow(git, held) // 'a1b2…' | undefined
+/// ```
+pub(crate) fn branch_value_now(
+    git: &GitContext,
+    held: &Held,
+) -> Option<String> {
+    if let Some(name) = held.reference.text()
+        && name.starts_with("refs/")
+    {
+        let hex_length: usize = if held.old.len() == 64 || held.new.len() == 64 {
+            64
+        } else {
+            40
+        };
+        let refs = crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Refs::new(
+            held.common_dir.as_path(),
+            hex_length,
+        );
+        match refs.lookup(name) {
+            crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Lookup::Found(
+                crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::RefValue::Direct(value),
+            ) => return Some(value),
+            crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Lookup::Missing => {
+                return Some(String::new());
+            }
+            crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Lookup::Found(_)
+            | crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Lookup::Unsure => {}
+        }
+    }
+    let acting: GitContext = context_of(git, held);
+    return value_now(&acting, held);
 }
 
 /// What:
@@ -171,7 +251,7 @@ fn one_for(
         };
         // A commit made on a detached HEAD belongs to that detached HEAD: a worktree switched to a branch or detached elsewhere
         //  meanwhile leaves it kept under its side reference, named with how to take it.
-        if let Some(because) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_after_a_batch::detached_kept(
+        if let Some(because) = detached_kept(
             git,
             held,
             &intent,
@@ -260,7 +340,7 @@ fn one_for(
                 continue;
             }
             Err(said) => {
-                if let Some(because) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_after_a_batch::detached_kept(
+                if let Some(because) = detached_kept(
                     git,
                     held,
                     &intent,
@@ -331,26 +411,6 @@ fn one_for(
 /// ```ts
 /// for (const held of await list(gitDir)) results.push([held, settleOne(held, clearing)]);
 /// ```
-pub(crate) fn waiting_for_target(
-    git: &GitContext,
-    git_dir: &Path,
-    target: &str,
-    clearing: Clearing,
-) -> Option<Held> {
-    let (settled, _damaged) = all(git, git_dir, clearing);
-    for (earlier, outcome) in settled {
-        if earlier.reference.bytes() != target.as_bytes() {
-            continue;
-        }
-        if let Settled::WaitsForLocks(locks) = outcome {
-            let mut held = earlier;
-            held.locks = locks;
-            return Some(held);
-        }
-    }
-    return None;
-}
-
 pub fn all(
     git: &GitContext,
     git_dir: &Path,

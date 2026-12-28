@@ -354,11 +354,12 @@ and its source trace are recorded in `doc/troubleshooting/wrangler-secret-put-em
     every machine that still pushes with the shared secret needs it,
     and that list shrinks to nothing as each machine runs `client:add`.
 
-2.  Upload it with the checkout launcher so Wrangler reads the file from standard input.
+2.  Upload it with Wrangler,
+    which reads the file from standard input.
 
     ```sh
     # doc/runbook/lfs-r2-worker.md
-    ./node_modules/.bin/launcher exec -- wrangler secret put LFS_WRITE_TOKEN \
+    wrangler secret put LFS_WRITE_TOKEN \
       --cwd package/config/lfs-r2-worker < "${HOME}/temp/lfs-write-token.txt"
     ```
 
@@ -435,7 +436,7 @@ a machine without a `clients` row can no longer push.
 
     ```sh
     # doc/runbook/lfs-r2-worker.md
-    ./node_modules/.bin/launcher exec -- wrangler secret delete LFS_WRITE_TOKEN --cwd package/config/lfs-r2-worker
+    wrangler secret delete LFS_WRITE_TOKEN --cwd package/config/lfs-r2-worker
     ```
 
     Wrangler asks for confirmation.

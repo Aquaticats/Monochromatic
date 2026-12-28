@@ -21,11 +21,9 @@ use crate::changes_other::rule_in_list;
 /// What:
 ///     `ChangeOutcome` is a change's reply,
 ///     plan and undo record;
-///     `ObservedTarget` is the state
-///     the person saw;
+///     `ObservedTarget` is the state the person saw;
 ///     `not_as_seen` builds the stale-precondition outcome;
-///     and `refused` builds
-///     a refused change with its message and plan.
+///     and `refused` builds a refused change with its message and plan.
 /// Why:
 ///     Allowing over blocking rules returns one `ChangeOutcome`
 ///     or changes nothing when one seen rule no longer matches.

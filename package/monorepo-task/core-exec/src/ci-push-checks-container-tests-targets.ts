@@ -22,6 +22,10 @@ import {
   rootDeclarationsOf,
 } from './ci-push-checks-package-tests-declared-inputs.ts';
 import { isPackageFolder, } from './ci-push-checks-per-package-record-state.ts';
+import {
+  CONTAINER_TEST_EXTRA_TASKS,
+  type ContainerTestExtraTask,
+} from './ci-push-checks-container-tests-extra-tasks.data.ts';
 import { pantsTargetAddressOf, } from './pants-task-invocation.ts';
 
 //region Constants
@@ -480,6 +484,8 @@ export function containerTestTaskNamesOf({
 
  @param exemptions - the tasks that need more than Podman
 
+ @param extraTasks - the tasks this check runs although their names or `BUILD` entries do not name them
+
  @returns each task by its address
 
  @throws When a task runs after a target that no `BUILD` file declares
@@ -494,11 +500,13 @@ export function testableContainerTasksOf({
   rootBuildText,
   otherChecksTasks,
   exemptions,
+  extraTasks = CONTAINER_TEST_EXTRA_TASKS,
 }: {
   readonly buildFiles: ReadonlyMap<string, string>;
   readonly rootBuildText: string;
   readonly otherChecksTasks: readonly string[];
   readonly exemptions: readonly ContainerTestExemption[];
+  readonly extraTasks?: readonly ContainerTestExtraTask[];
 },): TestableContainerTasks {
   /**
    What the root `BUILD` declares tests read outside their packages.
@@ -540,6 +548,72 @@ export function testableContainerTasksOf({
    The tasks found so far.
    */
   const tested = new Map<string, ContainerTestTask>();
+  /**
+   Whether one address is another check's or an exemption's, which this check leaves alone.
+
+   @param address - the task's address
+
+   @returns whether some other check or an exemption names it
+
+   @example
+   ```ts
+   isNotThisChecks('//package/a/core:test.container');
+   ```
+   */
+  function isNotThisChecks(address: string,): boolean {
+    return otherChecksTasks.some(function namesIt(task: string,): boolean {
+      return pantsTargetAddressOf({ task, },) === address;
+    },) || exemptions.some(function namesIt(exemption: ContainerTestExemption,): boolean {
+      return exemption.address === address;
+    },);
+  }
+  /**
+   Records one task of a package, with what it reads outside and the packages it runs after.
+
+   @param folder - the task's package folder
+
+   @param name - the task's target name
+
+   @example
+   ```ts
+   recordTaskOf({ folder: 'package/a/core', name: 'test.container' });
+   ```
+   */
+  function recordTaskOf({
+    folder,
+    name,
+  }: {
+    readonly folder: string;
+    readonly name: string;
+  },): void {
+    /**
+     The task's address.
+     */
+    const address = `//${folder}:${name}`;
+    tested.set(
+      address,
+      {
+        folder,
+        address,
+        outsideReads: inputsBeyondSharedBlockOf({
+          folder,
+          invalidationSources: closureInputsOf({
+            starts: [{
+              folder,
+              name,
+            },],
+            targetsOf,
+          },),
+          declared,
+        },),
+        taskDependencyFolders: taskDependencyFoldersOf({
+          folder,
+          name,
+          targetsOf,
+        },),
+      },
+    );
+  }
   for (const folder of [...buildFiles.keys(),].filter(function isOfPackage(named: string,): boolean {
     return isPackageFolder(named,);
   },)) {
@@ -553,34 +627,35 @@ export function testableContainerTasksOf({
       otherChecksTasks,
       exemptions,
     },)) {
-      /**
-       The task's address.
-       */
-      const address = `//${folder}:${name}`;
-      tested.set(
-        address,
-        {
-          folder,
-          address,
-          outsideReads: inputsBeyondSharedBlockOf({
-            folder,
-            invalidationSources: closureInputsOf({
-              starts: [{
-                folder,
-                name,
-              },],
-              targetsOf,
-            },),
-            declared,
-          },),
-          taskDependencyFolders: taskDependencyFoldersOf({
-            folder,
-            name,
-            targetsOf,
-          },),
-        },
-      );
+      recordTaskOf({
+        folder,
+        name,
+      },);
     }
+  }
+  for (const extra of extraTasks) {
+    if ((tested.has(extra.address,)) || isNotThisChecks(extra.address,)) continue;
+    /**
+     The task's package folder and target name.
+     */
+    const at = addressOf({
+      from: '',
+      address: extra.address,
+    },);
+    if (!isPackageFolder(at.folder,)) continue;
+    /**
+     The package's targets.
+     */
+    const targets = targetsOf(at.folder,);
+    if (targets.get(at.name,) === undefined) continue;
+    if (ownBodiesOf({
+      targets,
+      name: at.name,
+    },).length === 0) continue;
+    recordTaskOf({
+      folder: at.folder,
+      name: at.name,
+    },);
   }
   return { tested, };
 }

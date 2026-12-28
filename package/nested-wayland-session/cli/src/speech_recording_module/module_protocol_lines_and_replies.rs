@@ -54,8 +54,7 @@ pub(super) fn emit_protocol(text: &str) -> Result<()> {
 /// What:
 ///      `fn start_stdin_line_reader() -> Result<mpsc::Receiver<std::io::Result<String>>>`.
 /// Why:
-///       The main module loop must wait for a hold deadline and still receive `STOP` or `QUIT`
-///  immediately;
+///       The main module loop must wait for a hold deadline and still receive `STOP` or `QUIT` immediately;
 ///  a channel with a receive timeout allows both without a second protocol parser.
 ///
 /// # Errors

@@ -1,5 +1,10 @@
 use super::support_tests::*;
 use super::*;
+use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_watch_and_push::{
+    HELD_LOCK_POLL_FIRST,
+    HELD_LOCK_POLL_LARGEST_WITHOUT_WATCH,
+    HELD_LOCK_POLL_LARGEST_WITH_WATCH,
+};
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::Wake;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks;

@@ -60,8 +60,7 @@ return Ok(volume_uuid(&plist)?.to_string());
 `mounted_device` in `package/fs-id/core-rust/src/reading_command_output.rs` reads only the first field of a portable `df -P` data row,
 requires a safe `/dev/` path,
 and ignores localized header text.
-`volume_uuid` beside it then reads invariant `VolumeUUID` plist structure instead of human
-presentation labels.
+`volume_uuid` beside it then reads invariant `VolumeUUID` plist structure instead of human presentation labels.
 
 ## Verification
 

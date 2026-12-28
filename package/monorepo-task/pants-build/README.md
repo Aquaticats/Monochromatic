@@ -121,10 +121,8 @@ Since 2026-12-19 the committed `BUILD` files are the task source and the task ge
 The unit tests in `src/build-cache-scope.unit.test.ts` guard the committed targets:
 every checkout-writing build,
 Cargo,
-generator and build-chain target must not use a
-cross-checkout `cache_scope="success"`,
-and a stand-in package in two checkouts must write its
-built file in both.
+generator and build-chain target must not use a cross-checkout `cache_scope="success"`,
+and a stand-in package in two checkouts must write its built file in both.
 The same test checks the committed targets whose responses stay cached across checkouts.
 
 `src/no-task-lists-a-folder-while-it-is-built.unit.test.ts` guards the lists a task names.
@@ -146,11 +144,28 @@ the test file and the line to add.
 A package that cannot run its whole `build` target before its tests
 is listed with its reason in `src/tests-that-read-their-own-build-fixture.ts`.
 
+The root `BUILD`'s `external_inputs_package_<path with / as _>` targets are kept by hand too.
+The push-checks `package-test-kinds` check
+([`package-test-kinds-foreign-reads.ts`](../core-exec/src/package-test-kinds-foreign-reads.ts))
+refuses a TypeScript unit test that names an undeclared tracked file of another package,
+or an undeclared relative folder URL outside its package,
+and prints the line to add to that package's target;
+a path only named stands in `FOREIGN_READ_EXEMPTIONS` with its reason,
+and a test that only names sample paths stands there as a test with the reason
+`hands made-up changes to a selection`.
+An excused test is still refused for a literal passed directly to a file-reading call.
+A test that reads much of the repository stays in the unit suite;
+its wide reads are not declared,
+and it is named in `WIDE_REPOSITORY_READ_TESTS` with what it reads and who notices meanwhile:
+each start of the suite and the nightly run,
+which runs everything.
+The `package-test-kinds` quick check runs only `repository-document-claims.unit.test.ts` on every push
+([`package-test-kinds-quick-checks.ts`](../core-exec/src/package-test-kinds-quick-checks.ts)),
+which takes under a second there and under three seconds with all tests moved there.
+
 The root `//:check.files` target runs `file-enforcer check --outputs committed`,
 so its gate judges only tracked generated outputs and ignores gitignored local outputs.
-The gitignored files (`.cache/package-bin-dirs.json`,
-`.cache/path.bash`,
-`.cache/path.fish` and the skill mirrors)
+The gitignored files (the skill mirrors)
 are per-checkout state,
 written by `//:sync.files`,
 the login watch and the session-start hooks.
@@ -202,5 +217,4 @@ with nothing to run beside it.
 
 Status:
 unapproved and non-final;
-updated for step 5 of [`doc/planning/the-end-of-mise.md`](../../../doc/planning/the-end-of-mise.md)
-and issue 7129.
+updated for step 5 of [`doc/planning/the-end-of-mise.md`](../../../doc/planning/the-end-of-mise.md) and issue 7129.

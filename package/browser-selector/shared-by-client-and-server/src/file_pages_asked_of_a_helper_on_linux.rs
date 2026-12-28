@@ -1,5 +1,4 @@
-//! The conversation over a pipe between the picker server and a helper program that holds file pages
-//! in memory for it:
+//! The conversation over a pipe between the picker server and a helper program that holds file pages in memory for it:
 //! a request names parts of files by device,
 //! inode,
 //! path,

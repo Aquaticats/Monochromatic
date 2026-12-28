@@ -185,19 +185,19 @@ but no matching help-handling report.
 A GitLab API search returned HTTP 401,
 so it supplied no usable duplicate-search evidence.
 
-1. **Is it really upstream's fault?**
+1. Is it really upstream's fault?
    Yes,
    for the wrappers' argument acceptance and rebuild fallback.
    This is not caused by Limine's boot menu or by the kernel.
-2. **Can upstream fix it?**
+2. Can upstream fix it?
    Yes.
    The wrappers can recognize `--help` or reject option-looking package names before starting updates.
-3. **Are they supporting this use case?**
+3. Are they supporting this use case?
    Not from the evidence gathered.
    The README documents direct update commands and `limine-entry-tool --help`,
    but no help surface for these wrappers.
    This constraint fails and is the reason not to file as-is.
-4. **Would the repo welcome our contribution?**
+4. Would the repo welcome our contribution?
    No contribution,
    issue-template,
    pull-request-template,
@@ -205,11 +205,11 @@ so it supplied no usable duplicate-search evidence.
    That is an absence of found files,
    not proof of policy.
    Intake expectations and trust-system risks remain unverified.
-5. **Will they likely fix it?**
+5. Will they likely fix it?
    No active refusal was found.
    The current 1.41.0 wrapper source retains the behavior.
    Duplicate and work-in-progress evidence is incomplete because the authenticated tracker search was unavailable and the clone was shallow.
-6. **Have we prototyped a minimal fix compatible with their architecture?**
+6. Have we prototyped a minimal fix compatible with their architecture?
    No. The supported-use-case constraint already fails,
    and no patch was written.
    The reproduction and source trace are sufficient for local avoidance,

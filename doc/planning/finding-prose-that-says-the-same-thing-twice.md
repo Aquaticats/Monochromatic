@@ -194,8 +194,7 @@ decided while starting the build:
 
 Measured on 2026-12-26 with 104969 vectors
 (the real ones of the test,
-repeated)
-and four threads,
+repeated) and four threads,
 on a computer that was busy with other work.
 The times are scaled up from a few passages for each thread.
 
@@ -218,7 +217,7 @@ The times are scaled up from a few passages for each thread.
   247 to 250 MB,
   6.9 to 14.7 minutes.
 
-**Written by Claude**:
+Written by Claude:
 the tool keeps one byte for each number and never reads a vector from disk during the search.
 It uses four threads unless told otherwise.
 A test holds the peak memory at full size.
@@ -227,7 +226,7 @@ A test holds the peak memory at full size.
 
 The owner asked for a standard format for the vectors.
 
-**Written by Claude**:
+Written by Claude:
 everything that was paid for (vectors,
 reranker scores and the cost of each request) is kept in one SQLite file,
 as slopo does.
@@ -522,8 +521,7 @@ so a fifth sample had to confirm it.
 5.  Each statement of the shorter place is put to `rerank-3-lite` with the whole longer place,
     and each statement of the longer one with the whole shorter place:
     the instruction `says`.
-    The query is built the same way from
-    "Relevant means that the document says what the text says,
+    The query is built the same way from "Relevant means that the document says what the text says,
     in any wording.
     The document may say much more.
     A document that only has the same subject,
@@ -719,8 +717,7 @@ The report of 2026-12-26T17:55:44-05:00 had 8828 groups,
   more than half of the passages open with a question of the filing checklist in the `troubleshooting-doc` skill,
   such as "Would the repo welcome our contribution?",
   often answered with "not applicable".
-  The owner then chose that a note whose problem is not upstream's
-  answers only the first question.
+  The owner then chose that a note whose problem is not upstream's answers only the first question.
   The skill says so since,
   and 138 old notes lost about 300 answers that said nothing.
   Answers with a fact in them stayed,
@@ -768,10 +765,49 @@ Comparing copies also finds outdated ones:
 the README of the Git wrapper still said that certain lock files are removed,
 which its specification had changed.
 
+Every group from 0.9 up has a judgement since 2026-12-27.
+Of the 458 at the start,
+228 were reworked:
+one place explains the matter,
+and the others say the main thing and link to it.
+The other 230 stay on purpose.
+Claude read every change before it was merged,
+and in about every second task put something back:
+a warning,
+an owner's words,
+or a sentence that now said the opposite.
+Two checks came of that and ran over every merge:
+no quoted words may vanish from the repository,
+and no two sections may only point at each other.
+
+The report of that day has 10069 groups,
+2119 of them from 0.75 up and 359 from 0.9 up.
+The sum does not fall,
+because the repository gains documents every day.
+All 359 are in [the list of dismissals](../../duplicate-prose.ignore.txt),
+each with its reason.
+Many of them are reworked groups:
+two places that both say the main thing still score high,
+and are meant to.
+
+A random sample of 14 groups between 0.75 and 0.9 was worked through as a trial.
+Two were changed and saved two lines,
+and 12 stay.
+Of the 1760 groups in that range,
+567 stand only in dated records and troubleshooting notes,
+and 158 only between the README and the specification of the Git wrapper.
+
 ## Open
 
-- Clearing the groups from 0.9 up is under way,
-  and those from 0.75 to 0.9 follow.
+- Nobody works on the groups from 0.75 to 0.9
+  (**Written by Claude** on 2026-12-27,
+  open to the owner's veto;
+  the owner was asked that day and has not answered).
+  The random sample gained two lines from 14 groups,
+  and each change can take out something a reader needs.
+  The next step,
+  if the owner wants one,
+  is the README and the specification of the Git wrapper.
 - The rule and its cut-offs rest on 1524 pairs that two models judged,
   Claude Sonnet and DeepSeek.
   No person judged any.

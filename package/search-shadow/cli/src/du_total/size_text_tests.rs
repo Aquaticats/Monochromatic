@@ -5,8 +5,7 @@
 //! and decimal human sizes use the decimal suffixes.
 //! Why:
 //! The values in the table were captured from `du (GNU coreutils) 9.12` in the
-//! `search-shadow-test` container on 2026-12-16 and kept in
-//! `doc/du-total-from-the-filesystem.md`;
+//! `search-shadow-test` container on 2026-12-16 and kept in `doc/du-total-from-the-filesystem.md`;
 //! a changed rounding rule would make this crate's line differ from the tool it replaces.
 //!
 //! In TS you'd write (pseudocode):
@@ -28,8 +27,7 @@ use super::{
 /// below a unit,
 /// one decimal,
 /// ten and up,
-/// and promotion at the
-/// rounded boundary.
+/// and promotion at the rounded boundary.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

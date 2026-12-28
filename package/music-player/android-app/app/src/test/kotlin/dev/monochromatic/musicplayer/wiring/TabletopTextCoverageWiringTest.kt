@@ -25,11 +25,18 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import dev.monochromatic.musicplayer.LocalTabletopBand
 import dev.monochromatic.musicplayer.PermissionsAllowed
 import dev.monochromatic.musicplayer.permissionsPage
 import dev.monochromatic.musicplayer.TemplateEditorActions
+import dev.monochromatic.musicplayer.templateEditorFieldDividerTag
+import dev.monochromatic.musicplayer.templateEditorFieldValueText
+import dev.monochromatic.musicplayer.templateEditorPreviewDividerTag
 import dev.monochromatic.musicplayer.core.SearchResult
 import dev.monochromatic.musicplayer.core.SearchResultKind
 import dev.monochromatic.musicplayer.core.SearchState
@@ -147,6 +154,16 @@ class TabletopTextCoverageWiringTest {
         .onAllNodes(textNodes, useUnmergedTree = true)
         .fetchSemanticsNodes()
         .map { node -> node.boundsInRoot }
+
+    /** Bounds in the root of one text node of a clickable field row. */
+    private fun fieldRowTextBounds(text: String): Rect = composeTestRule
+        .onAllNodes(hasText(text).and(hasAnyAncestor(hasClickAction())), useUnmergedTree = true)[0]
+        .fetchSemanticsNode().boundsInRoot
+
+    /** Bounds in the root of the node carrying [tag]. */
+    private fun taggedBounds(tag: String): Rect = composeTestRule
+        .onNodeWithTag(tag, useUnmergedTree = true)
+        .fetchSemanticsNode().boundsInRoot
 
     /** Whether a text box would be cut by [band], in the root's pixels. */
     private fun Rect.touches(band: TabletopBand): Boolean = bottom > band.topPx && top < band.bottomPx
@@ -364,6 +381,104 @@ class TabletopTextCoverageWiringTest {
         assertTrue("control: the band cuts an editor text", boxesIn(band = cut).isNotEmpty())
         handOver(band = band, next = cut)
         assertNoTextIn(band = cut)
+    }
+
+    /** The divider after a field row hops with the row, so its bounds lie below the row's texts. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theTemplateEditorFieldDividerFollowsItsRow() {
+        /** Band the case hands the editor after measuring. */
+        val band: MutableState<TabletopBand?> = mutableStateOf(null)
+        /** The editor state whose first field row the band crosses. */
+        val state = TemplateEditorState.initial(emptyList())
+        show(band = band) {
+            templateEditor(
+                state = state,
+                actions = TemplateEditorActions(
+                    onEdit = { },
+                    onFocusChanged = { },
+                    onInsertField = { },
+                    onReset = { },
+                    onBack = { },
+                ),
+                embedded = true,
+            )
+        }
+        /** The field row whose divider this case follows. */
+        val field = state.fields.first()
+        /** Position of that field row among the editor's field entries. */
+        val fieldIndex: Int = state.fields.indexOf(field)
+        /** The value text the row shows under its label. */
+        val valueText: String = templateEditorFieldValueText(field.value)
+        /** The band over the row's label, widened to the floor. */
+        val cut: TabletopBand = dodgedBandOver(text = fieldRowTextBounds(text = field.label))
+        assertTrue("control: the band cuts the field row's text", boxesIn(band = cut).isNotEmpty())
+        handOver(band = band, next = cut)
+        /** Bounds of the row's label after the hop. */
+        val label: Rect = fieldRowTextBounds(text = field.label)
+        /** Bounds of the row's value line after the hop. */
+        val value: Rect = fieldRowTextBounds(text = valueText)
+        /** Bounds of the row's insert call after the hop. */
+        val insert: Rect = fieldRowTextBounds(text = field.insert)
+        /** Lowest edge of the row's texts after the hop. */
+        val textsBottom: Float = maxOf(label.bottom, value.bottom, insert.bottom)
+        /** Bounds of the divider after the row. */
+        val divider: Rect = taggedBounds(tag = templateEditorFieldDividerTag(index = fieldIndex))
+        assertTrue(
+            "the divider after ${field.label} starts at ${divider.top}, above its row's texts ending at $textsBottom",
+            divider.top >= textsBottom - 1f,
+        )
+    }
+
+    /** The divider after a preview row hops with the row, so its bounds lie below the row's texts. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theTemplateEditorPreviewDividerFollowsItsRow() {
+        /** Band the case hands the editor after measuring. */
+        val band: MutableState<TabletopBand?> = mutableStateOf(null)
+        /** The editor state whose first preview row the band crosses. */
+        val state = TemplateEditorState.initial(emptyList())
+        show(band = band) {
+            templateEditor(
+                state = state,
+                actions = TemplateEditorActions(
+                    onEdit = { },
+                    onFocusChanged = { },
+                    onInsertField = { },
+                    onReset = { },
+                    onBack = { },
+                ),
+                embedded = true,
+            )
+        }
+        /** The preview row whose divider this case follows. */
+        val row = state.previewRows.first()
+        /** Position of that preview row among the editor's preview rows. */
+        val rowIndex: Int = state.previewRows.indexOf(row)
+        /** Bounds of the preview row's title, which is the topmost node with that text. */
+        val titleBounds: Rect = composeTestRule
+            .onAllNodes(hasText(row.title), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .minBy { node -> node.boundsInRoot.top }.boundsInRoot
+        /** The band over the row's title, widened to the floor. */
+        val cut: TabletopBand = dodgedBandOver(text = titleBounds)
+        assertTrue("control: the band cuts the preview row's text", boxesIn(band = cut).isNotEmpty())
+        handOver(band = band, next = cut)
+        /** Bounds of the row's title after the hop. */
+        val title: Rect = composeTestRule
+            .onAllNodes(hasText(row.title), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .minBy { node -> node.boundsInRoot.top }.boundsInRoot
+        /** Bounds of the row's supporting line after the hop. */
+        val supporting: Rect = composeTestRule
+            .onAllNodes(hasText(row.supporting), useUnmergedTree = true)[0]
+            .fetchSemanticsNode().boundsInRoot
+        /** Lowest edge of the row's texts after the hop. */
+        val textsBottom: Float = maxOf(title.bottom, supporting.bottom)
+        /** Bounds of the divider after the row. */
+        val divider: Rect = taggedBounds(tag = templateEditorPreviewDividerTag(index = rowIndex))
+        assertTrue(
+            "the divider after ${row.title} starts at ${divider.top}, above its row's texts ending at $textsBottom",
+            divider.top >= textsBottom - 1f,
+        )
     }
 
     // What:     `theLicensesListHopsTheBlockTheBandCuts` covers the Licenses page's lazy list.

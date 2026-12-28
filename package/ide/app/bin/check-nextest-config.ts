@@ -10,6 +10,7 @@
 // Why: a nextest.toml in a directory the runner does not read changes nothing and fails silently.
 import { spawnProcess } from './async-child-process.ts';
 import {
+  chmod,
   copyFile,
   mkdir,
   mkdtemp,
@@ -31,6 +32,10 @@ import { containerBounds } from './container-bounds.ts';
  The PRIVATE_GROUP_OTHER_BITS value used by this script.
  */
 const PRIVATE_GROUP_OTHER_BITS = 0o077;
+/**
+ The mode of the private agent scratch root.
+ */
+const PRIVATE_AGENT_SCRATCH_MODE = 0o700;
 /**
  The VALUE_64 value used by this script.
  */
@@ -61,6 +66,17 @@ const privateRoot = join(
   'temp',
   'agent'
 );
+await mkdir(
+  privateRoot,
+  {
+    recursive: true,
+    mode: PRIVATE_AGENT_SCRATCH_MODE,
+  },
+);
+await chmod(
+  privateRoot,
+  PRIVATE_AGENT_SCRATCH_MODE,
+);
 if (((await stat(privateRoot))
   .mode
   & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
@@ -89,17 +105,17 @@ const scratch = (await mkdtemp(join(
 /**
  Runs one command in the bounded build container and times it.
 
- @param volumes - `--volume` values to mount
+ @param volumeArguments - complete `--volume` arguments to mount
 
  @param command - program and arguments that run in the container's `/work` directory
 
  @returns the exit status, the combined output, and the seconds the run took
  */
 async function run({
-  volumes,
+  volumeArguments,
   command
 }: {
-  readonly volumes: readonly string[];
+  readonly volumeArguments: readonly string[];
   readonly command: readonly string[];
 }): Promise<{
 // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process spawnSync returns, where status/code and signal are number | null and error is Error | undefined.
@@ -123,10 +139,7 @@ async function run({
       ...containerLimits.limitArguments,
       '--security-opt',
       'label=disable',
-      ...volumes.flatMap(function flatMapVolume(volume) { return [
-        '--volume',
-        volume
-      ]; }),
+      ...volumeArguments,
       '--volume',
       'ide-cargo:/cargo',
       '--workdir',
@@ -193,7 +206,8 @@ async function run({
    The with file value.
    */
   const withFile = (await run({
-    volumes: [
+    volumeArguments: [
+      '--volume',
       `${packageDirectory  }:/work`,
       ...pathDependencyVolumeArguments({
         crateFolder: packageDirectory,
@@ -223,7 +237,8 @@ async function run({
    The without file value.
    */
   const withoutFile = (await run({
-    volumes: [
+    volumeArguments: [
+      '--volume',
       `${packageDirectory  }:/work`,
       ...pathDependencyVolumeArguments({
         crateFolder: packageDirectory,
@@ -233,6 +248,7 @@ async function run({
           '../../..',
         ),
       }),
+      '--volume',
       `${hidden  }:/work/.config:ro`
     ],
     command: selectNothing
@@ -290,7 +306,10 @@ async function run({
    The killed value.
    */
   const killed = (await run({
-    volumes: [`${crate  }:/work`],
+    volumeArguments: [
+      '--volume',
+      `${crate  }:/work`,
+    ],
     command: [
       'cargo',
       'nextest',

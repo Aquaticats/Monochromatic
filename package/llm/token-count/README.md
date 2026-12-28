@@ -41,13 +41,13 @@ Count the tokens in one file after `cat` shows it:
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
-**Known issue**:
+Known issue:
 the line that starts with `logger file sink:` is an internal notice seen in both recordings.
 It appears at each start in a folder with no `node_modules` in it or above it,
 and nothing is wrong when you see it
 ([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
 
-**Known issue**:
+Known issue:
 an error,
 for example a missing file,
 prints thousands of characters of minified source before its message
@@ -142,14 +142,14 @@ Multiple files include a total:
 
 Count input tokens for a text string.
 
-- **content**:
+- content:
    text to tokenize
-- **config.
-  model**:
+- config.
+  model:
    Claude model (default:
    `claude-sonnet-4-6`)
-- **config.
-  apiKey**:
+- config.
+  apiKey:
    Anthropic API key (default:
    env var fallback chain above)
 

@@ -11,6 +11,12 @@
     "file": "merge_isolation_round_what_stands_in_front_of_the_merge",
     "why": "It reads the merge shape, the open merge and an earlier held commit before a round decides the merge, so it stands with the round."
   },
+  "native/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merge_made_again_capture.rs": {
+    "crate": "cli",
+    "folder": "making_the_merge_and_putting_it_in_the_checkout",
+    "file": "saved_merge_made_again_capture",
+    "why": "It is the capture filter of a saved merge made again on a moved target, split from the pass by role."
+  },
   "native/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merge_made_again_commit.rs": {
     "crate": "cli",
     "folder": "making_the_merge_and_putting_it_in_the_checkout",
@@ -29,22 +35,16 @@
     "file": "saved_merge_made_again_record",
     "why": "It points the record of a saved merge at the commit made again or hands it back to recovery, so it stands with the step that makes it again."
   },
+  "native/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merge_made_again_try_again.rs": {
+    "crate": "cli",
+    "folder": "making_the_merge_and_putting_it_in_the_checkout",
+    "file": "saved_merge_made_again_try_again",
+    "why": "It makes one saved merge again from the record and the name the person typed, or says why it waits, which is one step of the pass over all saved merges beside it."
+  },
   "native/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merges_made_again_on_a_moved_target.rs": {
     "crate": "cli",
     "folder": "making_the_merge_and_putting_it_in_the_checkout",
     "file": "saved_merges_made_again_on_a_moved_target",
     "why": "It makes a saved merge again on a moved target through the second pass and the tree checks of a first merge, so it stands with the steps that make a merge."
-  },
-  "native/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merge_made_again_capture.rs": {
-    "crate": "cli",
-    "folder": "making_the_merge_and_putting_it_in_the_checkout",
-    "file": "saved_merge_made_again_capture",
-    "why": "It is the capture filter of a saved merge made again on a moved target, split from the pass by role."
-  },
-  "native/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merge_made_again_reading.rs": {
-    "crate": "cli",
-    "folder": "making_the_merge_and_putting_it_in_the_checkout",
-    "file": "saved_merge_made_again_reading",
-    "why": "It is the reading steps of one attempt to make a saved merge again, split from the entry pass by role."
   }
 }

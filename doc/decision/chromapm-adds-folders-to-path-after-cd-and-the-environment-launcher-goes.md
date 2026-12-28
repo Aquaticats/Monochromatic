@@ -4,8 +4,8 @@
 
 By the owner on 2026-12-27.
 
-1.  **After `cd`,
-    chromapm adds the folders of the project to `PATH`.**
+1.  After `cd`,
+    chromapm adds the folders of the project to `PATH`.
     Asked "Who should add a project's folders to PATH after `cd`?",
     the owner chose "chromapm (Recommended)".
     The text of the option:
@@ -23,15 +23,15 @@ By the owner on 2026-12-27.
     only folders,
     behind the person's own,
     and gone when they leave.
-2.  **Nothing of ours sets other variables in a terminal.**
+2.  Nothing of ours sets other variables in a terminal.
     The owner wrote:
     "Shouldn't whatever we do only manage PATH and let Pants handle other env vars?"
     Later that day the owner asked for a program of its own for other variables,
     within what a person allows:
     [Variables that a folder sets after `cd`](../planning/variables-that-a-folder-sets-after-cd.md).
     chromapm still sets none.
-3.  **`package/environment/launcher` is deleted,
-    with its command.**
+3.  `package/environment/launcher` is deleted,
+    with its command.
     The owner wrote:
     "And the launcher needs to go too",
     and the question said that it goes in every case.
@@ -85,7 +85,7 @@ and the ones that the launcher had to do with fall into these groups:
     and an editor that starts `slint-lsp` has them too.
     `RUSTUP_TOOLCHAIN` is not needed:
     the default of `rustup` is set for the account already.
-3.  **Some tasks**:
+3.  Some tasks:
     what is only for a test or a single task stands in its `BUILD` file.
 
 The owner asked for the exceptions.

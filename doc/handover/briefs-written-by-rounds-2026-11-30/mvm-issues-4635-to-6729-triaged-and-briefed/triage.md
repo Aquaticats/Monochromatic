@@ -39,7 +39,7 @@ is done and needs none.
 
 ## Issue 6729 has two source comments that read "every region that did not answered 404"
 
-**Verdict**:
+Verdict:
 a brief is written as `6729-two-ovhcloud-comments-read-as-english.brief.md`.
 
 Both sentences stand on `main` today,
@@ -58,7 +58,7 @@ and a round can do it with no build and no decision.
 
 ## Issue 6720 has the test runner starting 32 files under a 5-CPU quota while mvm-cli's file-transfer tests slow every neighbour
 
-**Verdict**:
+Verdict:
 a brief is written in two pieces,
 because they are two tasks with different code,
 different evidence and different checks:
@@ -91,7 +91,7 @@ Neither the file nor the record has changed in that respect since.
 
 ## Issue 6718 leaves `lint:oxlint` red on `main` in two packages
 
-**Verdict**:
+Verdict:
 a brief is written as `6718-both-packages-lint-tasks-report-nothing.brief.md`.
 
 Not measured again here,
@@ -117,7 +117,7 @@ A later reader who wants the count measured again runs the package's own task on
 
 ## Issue 6663 has the Hetzner backend's destroy returning when the delete is accepted rather than when the server is gone
 
-**Verdict**:
+Verdict:
 a brief is written as `6663-the-hetzner-destroy-returns-when-the-server-is-gone.brief.md`.
 
 The shape stands on `main`,
@@ -134,7 +134,7 @@ so the work is done against the backend's stand-in.
 
 ## Issue 6662 has an OVHcloud create under a name a live machine holds make a second billed machine
 
-**Verdict**:
+Verdict:
 a brief is written as `6662-an-ovhcloud-create-refuses-a-name-a-live-machine-holds.brief.md`.
 
 `assertNameIsNotDeleting` in `package/mvm/cli/src/backend/ovh/instances.ts` still refuses the deleting status alone,
@@ -150,7 +150,7 @@ and builds only the refusal.
 
 ## Issue 6660 lets twenty commands and `mvm-mcp` run a build older than their source
 
-**Verdict**:
+Verdict:
 a brief is written in two pieces,
 because the shims and the committed plugin bundles cannot take the same fix:
 
@@ -195,7 +195,7 @@ both briefs quote it and neither re-argues it.
 
 ## Issue 6659 was the case "starts one unit when two processes find no daemon at the same time" failing in one of three suite runs
 
-**Verdict**:
+Verdict:
 done already,
 by commit `3439a4ecaa`,
 `fix(mvm-cli): hold the two-process race with a meeting of starts, not with the host`,
@@ -226,7 +226,7 @@ and the code that carries them was read.
 
 ## Issue 6400 had destroying a guest that no longer exists print libvirt's raw undefine failure
 
-**Verdict**:
+Verdict:
 a brief is written for the part that is left:
 the reporting story the issue was filed about is already mended,
 by `1b0e5a7d7b` (`fix(mvm-cli): a destroy leaves nothing of the machine under the vms folder`,
@@ -265,7 +265,7 @@ so its round does not rebuild it.
 
 ## Issue 6312 asks for a built-in switch to start a VM with no network
 
-**Verdict**:
+Verdict:
 a brief is written as `6312-create-and-run-can-start-a-guest-with-no-network.brief.md`.
 
 Nothing on `main` offers it:
@@ -285,7 +285,7 @@ so nothing existing changes.
 
 ## Issue 4781 has `lifecycle.expensive.unit.test.ts` join a moved `mvm` path that no longer exists
 
-**Verdict**:
+Verdict:
 a brief is written as `4781-the-vmsync-lifecycle-suite-starts-the-mvm-that-exists.brief.md`.
 
 Still broken on `main`:
@@ -305,7 +305,7 @@ and says in the report what it could not run.
 
 ## Issue 4635 has `ephemeral-run.ts` re-raise the signal while its listener is still registered so SIGINT/SIGTERM during `mvm run` loops
 
-**Verdict**:
+Verdict:
 a brief is written as `4635-a-sigint-during-run-cleans-up-once-and-the-process-ends.brief.md`.
 
 The shape stands on `main`,
@@ -329,36 +329,41 @@ Three facts about the files in this folder are this round's choices,
 each made because a repository guard refuses the form the brief asks for.
 Each names what it costs.
 
-- **The header block is a fenced listing.**
-  `markdown/semantic-line-breaks` (severity error,
-  and part of `mise run lint`) reports a line break after the colon of every `KEY: value` line,
-  `KIND: fix` included,
-  because that rule wants a break after each break point in prose and cannot tell a record's key from a sentence.
-  The same rule is satisfied everywhere else in these files,
-  and the linter reports nothing on the 13 of them.
-  A fence is the one form that keeps every `KEY: value` line as it stands,
-  at the start of its own line.
-  What it costs:
-  a reader of a brief's form who expects `NAME:` to be the file's first byte now meets the fence's opening line there,
-  so a script must find the keys by scanning lines rather than by offset.
-  The other way was an `ignores` block in `monochromatic-lint.config.jsonc` for this folder,
-  which would turn the rule off for a whole tree and is the owner's to approve (rule `LN7` of `AGENTS.md`),
-  so this round did not take it.
-- **The `CPU:` line carries one leading space.**
-  The repository's forbidden-strings guard forbids `^CPU:` at the start of a line (rule `ncd-reserved-shortcodes` in `forbidden-strings.append.txt`),
-  because that is the shape of a reserved AGENTS.md shortcode,
-  and the same guard reads this folder's Markdown.
-  A leading space is enough for it (`git add` of `CPU: 400` at column 1 is refused,
-  and of ` CPU: 400` accepted,
-  measured on 2026-11-30).
-  What it costs:
-  a script matching `^CPU:` fails and one matching `CPU:` after stripping the line succeeds.
-  The other way was an exemption in that appendix,
-  which widens a security rule for the whole repository and is the owner's to approve.
-- **Nothing else differs.**
-  Every other line of every file here ends at a break point,
-  in the repository's own style,
-  and `NAME` through `REPORT` keep their one-line values.
+### The header block is a fenced listing
+
+`markdown/semantic-line-breaks` (severity error,
+and part of `mise run lint`) reports a line break after the colon of every `KEY: value` line,
+`KIND: fix` included,
+because that rule wants a break after each break point in prose and cannot tell a record's key from a sentence.
+The same rule is satisfied everywhere else in these files,
+and the linter reports nothing on the 13 of them.
+A fence is the one form that keeps every `KEY: value` line as it stands,
+at the start of its own line.
+What it costs:
+a reader of a brief's form who expects `NAME:` to be the file's first byte now meets the fence's opening line there,
+so a script must find the keys by scanning lines rather than by offset.
+The other way was an `ignores` block in `monochromatic-lint.config.jsonc` for this folder,
+which would turn the rule off for a whole tree and is the owner's to approve (rule `LN7` of `AGENTS.md`),
+so this round did not take it.
+
+### The `CPU:` line carries one leading space
+
+The repository's forbidden-strings guard forbids `^CPU:` at the start of a line (rule `ncd-reserved-shortcodes` in `forbidden-strings.append.txt`),
+because that is the shape of a reserved AGENTS.md shortcode,
+and the same guard reads this folder's Markdown.
+A leading space is enough for it (`git add` of `CPU: 400` at column 1 is refused,
+and of ` CPU: 400` accepted,
+measured on 2026-11-30).
+What it costs:
+a script matching `^CPU:` fails and one matching `CPU:` after stripping the line succeeds.
+The other way was an exemption in that appendix,
+which widens a security rule for the whole repository and is the owner's to approve.
+
+### Nothing else differs
+
+Every other line of every file here ends at a break point,
+in the repository's own style,
+and `NAME` through `REPORT` keep their one-line values.
 
 ## What this triage did not do
 

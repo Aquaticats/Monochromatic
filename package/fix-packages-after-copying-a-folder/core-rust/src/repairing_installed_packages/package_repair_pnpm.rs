@@ -79,16 +79,14 @@ const NO_OFFLINE_META_CODE: &str = "ERR_PNPM_NO_OFFLINE_META";
 /// Why:
 ///  The package name is read from pnpm's own sentence,
 ///  so the line and the record name the package pnpm refused.
-///  Taken from the installed pnpm 12.30.1 binary's own embedded strings
-///  beside `NoOfflineMeta`.
+///  Taken from the installed pnpm 12.30.1 binary's own embedded strings beside `NoOfflineMeta`.
 const RESOLVE_BEFORE_PACKAGE: &str = "Failed to resolve ";
 
 /// What:
 ///  The words pnpm prints after the package whose mirror is missing.
 /// Why:
 ///  They end the package name without depending on its scope or length.
-///  Taken from the installed pnpm 12.30.1 binary's own embedded strings
-///  beside `NoOfflineMeta`.
+///  Taken from the installed pnpm 12.30.1 binary's own embedded strings beside `NoOfflineMeta`.
 const RESOLVE_AFTER_PACKAGE: &str = " in package mirror ";
 
 /// What:

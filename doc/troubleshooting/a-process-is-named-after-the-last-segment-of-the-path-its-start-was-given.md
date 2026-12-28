@@ -114,7 +114,7 @@ with `/proc/<pid>/exe` the same checked file in every case.
 
 ## What does not work, and why
 
-- **Renaming the process from outside.**
+- Renaming the process from outside.
   `/proc/<pid>/comm` is writable,
   but `comm_write` in `fs/proc/base.c` answers `-EINVAL` unless the writer is in the target's thread group
   (`if (same_thread_group(current, p)) ... else count = -EINVAL;`),

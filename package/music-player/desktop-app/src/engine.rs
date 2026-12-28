@@ -171,8 +171,7 @@ mod command_sender;
 #[path = "engine_update_relay.rs"]
 mod update_relay;
 /// What:
-///     `send_and_wake` is the helper in `engine_command_sender.rs` that notes what wait a
-///     command ends,
+///     `send_and_wake` is the helper in `engine_command_sender.rs` that notes what wait a command ends,
 ///     queues it,
 ///     reports a failed send,
 ///     and unparks the worker.
@@ -184,7 +183,6 @@ mod update_relay;
 /// ```ts
 /// import { sendAndWake } from './engine_command_sender';
 /// ```
-use self::command_sender::send_and_wake;
 /// What:
 ///      `use self::update_relay::UpdateRelay;` brings the shared callback into scope.
 /// Why:
@@ -354,11 +352,16 @@ pub struct Engine {
     /// ```
     updates: Arc<UpdateRelay>,
     /// What:
+    ///     `app_volume` is the shared atomic gain target every open output reads.
+    /// Why:
+    ///     The Settings slider writes it straight from the window thread,
+    ///     so a change is heard even while the worker waits for a drive.
+    app_volume: crate::app_volume::AppVolumeTarget,
+    /// What:
     ///     `cache` is a clone of the peak-cache actor handle for the Settings page to send a memory limit.
     /// Why:
     ///     The worker owns the controller's handle;
-    ///     the window reaches the same actor through this clone without
-    ///     waiting for the worker thread.
+    ///     the window reaches the same actor through this clone without waiting for the worker thread.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -498,11 +501,15 @@ impl Engine {
         // What:     Open the production peak cache with the event callback and start the worker.
         // Why:      The cache actor must exist before the worker reads it, and it reports notice facts through `events`.
         let cache: CacheHandle = CacheHandle::open_with_events(events);
-        let setup_audio: AudioSetup = sound_output_setup::real();
+        let app_volume = crate::app_volume::AppVolumeTarget::new(
+            crate::session::Session::load_app_volume_percent(),
+        );
+        let setup_audio: AudioSetup = sound_output_setup::real(app_volume.clone());
         return Engine::spawn_with_relay(
             cache,
             setup_audio,
             updates,
+            app_volume,
             Some(folder_write_notifier),
             name_holder,
         );
@@ -537,7 +544,8 @@ impl Engine {
     {
         let setup_audio: AudioSetup = sound_output_setup::answering_once(audio_setup);
         let updates: Arc<UpdateRelay> = Arc::new(UpdateRelay::new(Box::new(on_update)));
-        return Engine::spawn_with_relay(cache, setup_audio, updates, None, None);
+        let app_volume = crate::app_volume::AppVolumeTarget::full();
+        return Engine::spawn_with_relay(cache, setup_audio, updates, app_volume, None, None);
     }
 
     /// Start the worker around an already built cache,
@@ -554,6 +562,7 @@ impl Engine {
         cache: CacheHandle,
         setup_audio: AudioSetup,
         updates: Arc<UpdateRelay>,
+        app_volume: crate::app_volume::AppVolumeTarget,
         folder_write_notifier: Option<crate::folder_write_notification::FolderWriteNotifier>,
         name_holder: Option<Arc<monochromatic_opened_files::Holder>>,
     ) -> Engine {
@@ -680,6 +689,7 @@ impl Engine {
             handle: Some(handle),
             updates,
             cache: ui_cache,
+            app_volume,
             drive_wait,
         };
     }
@@ -713,39 +723,6 @@ impl Engine {
             updates: Arc::clone(&self.updates),
             drive_wait: std::sync::Arc::clone(&self.drive_wait),
         };
-    }
-
-    /// What:
-    ///      `pub fn send(&self, command: Command)`.
-    ///  Forward a command to the worker.
-    ///           Read-only borrow of self.
-    /// Why:
-    ///       The UI's only way to control playback.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// send(command: Command): void { ... }
-    /// ```
-    pub fn send(
-        &self,
-        command: Command,
-    ) {
-        // What:     `send_and_wake(&self.tx, &self.worker, command, &self.updates);`. Delegate to the shared
-        //           send-then-wake helper, lending this engine's channel, worker handle and relay.
-        // Why:      One implementation of the "queue then unpark" contract, shared with
-        //           `CommandSender::send` (the off-UI-thread handle).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // sendAndWake(this.tx, this.worker, command, this.updates);
-        // ```
-        send_and_wake(
-            &self.tx,
-            &self.worker,
-            command,
-            &self.updates,
-            &self.drive_wait,
-        );
     }
 }
 

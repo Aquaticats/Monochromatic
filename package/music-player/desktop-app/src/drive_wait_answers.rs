@@ -17,11 +17,9 @@ use super::{
 };
 /// What:
 ///     `mpsc` is Rust's multi-producer single-consumer channel module,
-///     used here for its
-///     `channel` constructor;
+///     used here for its `channel` constructor;
 ///     `TryRecvError` is the failure type of a non-blocking receive,
-///     telling an empty channel
-///     from one whose sender was dropped.
+///     telling an empty channel from one whose sender was dropped.
 /// Why:
 ///     The background thread sends one answer back,
 ///     and the waiting loop polls with `try_recv`
@@ -41,8 +39,7 @@ use std::sync::mpsc::{
 ///     `PoisonError` is what a mutex lock returns when a thread panicked while holding it.
 /// Why:
 ///     The answer thread needs the shared wait register after the caller may have left,
-///     and
-///     `PoisonError::into_inner` lets this code keep using the lock after such a panic.
+///     and `PoisonError::into_inner` lets this code keep using the lock after such a panic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

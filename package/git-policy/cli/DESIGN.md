@@ -106,26 +106,26 @@ and many committers at once.
 Each of the following looked good until it met that world.
 Each is recorded here with its measurement.
 
-- **A private index that kept no stat data.**
+- A private index that kept no stat data.
   An explicit-path commit rebuilt its private index with a plain `read-tree`,
   so the commit step re-hashed every tracked file.
   The commit step took 2377 ms of a 2740 ms wrapped commit on a 20,218-file clone,
   and ran more than 640 s live on this repository under load.
-- **One default bound for every Git child process.**
+- One default bound for every Git child process.
   A single 1800 s bound looked safe and hid a stall behind silence.
   The per-class bounds that replaced it were themselves questioned,
   because the cost of an index refresh grows with the number of stat-dirty files.
-- **Tests and a performance fixture that were too small to tell the truth.**
+- Tests and a performance fixture that were too small to tell the truth.
   The performance fixture holds 30 files and its commit scenario was not enforced,
   so the 87 percent finding above stayed invisible.
   Branch tests that restored Git state by running more Git took 34 to 44 s each,
   and 1.3 s for thirty tests once each case started from a fresh copy.
-- **A gate image that recompiled everything.**
+- A gate image that recompiled everything.
   Any edit under the package tree recompiled 121 crates.
   After layering,
   a test-file edit rebuilds one crate:
   982 s became 153 s.
-- **Locks held across unbounded work.**
+- Locks held across unbounded work.
   A waiter could give up after 95 s on a holder that was still legitimately working,
   and waiters retry every 20 ms with no order among them.
 

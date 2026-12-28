@@ -1,6 +1,6 @@
 # Music in a folder the player cannot write to
 
-**Is something wrong?**
+Is something wrong?
 No.
 Your music plays as usual,
 and every track gets the right level.
@@ -117,7 +117,7 @@ In the app,
 on this device only:
 
 - your settings,
-  such as volume and text size;
+  such as the volume of the app and the text size;
 - for folders the player cannot write to,
   the levels and your place.
   The levels are encrypted,

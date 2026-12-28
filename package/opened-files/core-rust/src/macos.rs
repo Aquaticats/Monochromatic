@@ -219,8 +219,7 @@ use objc2_foundation::{
 ///     `WINIT_DELEGATE_CLASS` is the Objective-C class name winit 0.30 gives its application delegate.
 /// Why:
 ///     The method is added to that class by name,
-///     and a later winit with another name
-///     makes [`install_macos_open_handler`] report one line instead of failing.
+///     and a later winit with another name makes [`install_macos_open_handler`] report one line instead of failing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -667,8 +666,7 @@ pub(crate) fn install_on(
 }
 
 /// What:
-///     `install_macos_open_handler` adds `application:openURLs:` to the running application's
-///     delegate class,
+///     `install_macos_open_handler` adds `application:openURLs:` to the running application's delegate class,
 ///     sets the delegate again.
 ///     It logs one warning line and returns without changing anything when the class or the
 ///     delegate is missing or named differently (a later winit).
@@ -802,8 +800,7 @@ impl Holder {
     }
 
     /// What:
-    ///     `deliver_to` registers `deliver` for every later open and hands it the opens that
-    ///     arrived before,
+    ///     `deliver_to` registers `deliver` for every later open and hands it the opens that arrived before,
     ///     in arrival order.
     ///     `deliver` is any callable that takes an `Opened`,
     ///     may be called from any thread,

@@ -238,13 +238,13 @@ That makes stage 2 falsifiable rather than merely observable.
 Checked in this order,
 because each one is cheaper and sharper than the next:
 
-- **Whole-slot edge rows are unchanged.**
+- Whole-slot edge rows are unchanged.
    They are built from `originsByFormal` exactly as
    before,
    so any movement here is a bug in the plumbing rather than in the narrowing.
-- **Every property-slot edge row is a subset of its old row.**
-- **Every callable's effect sets are a subset of their old sets.**
-- **No offer is withdrawn.**
+- Every property-slot edge row is a subset of its old row.
+- Every callable's effect sets are a subset of their old sets.
+- No offer is withdrawn.
    A withdrawn offer would mean narrowing created an effect,
    which the direction of the change forbids.
    New offers are the point of the change.
@@ -327,7 +327,7 @@ finding for finding,
 so no argument literal in this workspace sets a prototype.
 The precision it gives up is real but unexercised.
 
-**No offer was withdrawn.**
+No offer was withdrawn.
 That was the prediction that mattered,
 and it is the one a narrowing cannot survive breaking.
 All five added offers are in `package/toml-edit/core/src/emit-value.ts`,
@@ -380,7 +380,7 @@ So the invariant is far sharper than stage 2's:
 
 - **Offers are identical**,
    not merely unwithdrawn.
-- **The set of finding locations is identical.**
+- The set of finding locations is identical.
 - Only the message text of a report may differ.
 
 Any offer or location that moves is a bug rather than a tradeoff.

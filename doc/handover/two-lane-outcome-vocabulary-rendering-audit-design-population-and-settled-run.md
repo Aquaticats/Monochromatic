@@ -92,14 +92,14 @@ so it is not re-litigated.
 
 Three decisions inside it are worth not re-litigating:
 
--   **Each category proves itself from the side it CAN.**
+-   Each category proves itself from the side it CAN.
     An omission has nothing in the candidate to quote,
     its absence being the claim,
     so a symmetric rule would make the likeliest defect of a from-scratch rendering unprovable.
     An unsupported addition is the mirror.
     Everything that changes something both sides state must quote both.
--   **The archive is irrelevant by construction,
-    not by instruction.**
+-   The archive is irrelevant by construction,
+    not by instruction.
     A source quote is searched in the original and nowhere else,
     so a claim resting on another translation's wording anchors nowhere and is dropped.
     The prompt says so too;

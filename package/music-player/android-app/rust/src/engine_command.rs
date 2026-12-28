@@ -66,6 +66,9 @@ pub(crate) enum Command {
         /// // the `file: FileHandle` payload of { kind: "load" }
         /// ```
         Box<dyn symphonia::core::io::MediaSource>,
+        /// The held file the source reads,
+        /// when the load reads one.
+        Option<monochromatic_file_read_ahead::HeldFile>,
         /// What:
         ///      Second field `.1` of the `Load` variant:
         ///  an `f32` starting gain (32-bit float;

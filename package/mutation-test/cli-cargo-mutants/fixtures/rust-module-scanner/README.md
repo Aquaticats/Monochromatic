@@ -1,8 +1,7 @@
 # Rust module scanner reference fixtures
 
 Captured behavior of the shared mutation package's Rust source scanner and excluded-mutant kinds.
-The source commit that holds the last TypeScript state is
-`ce365d5d720bc7de3d96568c809fa2a108bbd734`.
+The source commit that holds the last TypeScript state is `ce365d5d720bc7de3d96568c809fa2a108bbd734`.
 
 ## Boundary
 
@@ -25,8 +24,7 @@ The fixtures freeze these TypeScript modules at that commit:
 
 Each JSON file records `captureCommit`,
 the case inputs,
-and either `ok` with the value or
-`rejected` with the `CargoMutantsToolingError` name and message.
+and either `ok` with the value or `rejected` with the `CargoMutantsToolingError` name and message.
 
 ## Fixture files
 
@@ -74,8 +72,7 @@ The capture ran from the repository root against commit
 2. Copy each fixture crate into its work directory,
    rename `Cargo.toml.fixture` to `Cargo.toml`,
    and call the live TypeScript functions on every JSON case input.
-3. Write one JSON file per suite into each output directory with two-space indentation and a
-   trailing newline.
+3. Write one JSON file per suite into each output directory with two-space indentation and a trailing newline.
 4. Compare the two output trees byte for byte with `diff -r`;
    both runs were identical.
 
@@ -96,13 +93,11 @@ The JSON files and fixture crates are the durable oracle.
 
 ## Limitations
 
-- The fixtures cover the pure scanner functions and file-backed scans of statically provided
-  fixture trees.
+- The fixtures cover the pure scanner functions and file-backed scans of statically provided fixture trees.
   They do not call Cargo or run a build.
 - Permission-denied and other non-`ENOENT` access failures are not represented;
   the TypeScript `exists` helper would log a diagnostic there and the Rust port has no
   logger dependency in this package.
-- `parseCargoTargets` reads only the single-line `name` and `path` forms of
-  `[package]`,
+- `parseCargoTargets` reads only the single-line `name` and `path` forms of `[package]`,
   `[lib]` and `[[test]]`.
   Cargo's automatic `tests/*.rs` discovery is not captured.

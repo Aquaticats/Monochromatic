@@ -37,7 +37,14 @@ import {
   type Scenario,
   type ScenarioStep,
 } from './scenario.ts';
+import {
+  scenarioColumns,
+  scenarioRows,
+} from './scenario-dimensions.ts';
 import { keyBytesOf, } from './scenario-keys.ts';
+import {
+  createTerminalCursorAnswerer,
+} from './terminal-cursor-position.ts';
 
 /**
  Delay sink used by the viewing pace; tests inject one that records delays
@@ -112,6 +119,13 @@ export async function driveScenario({
    */
   const dataHandlers = new Set<(data: string) => void>();
   /**
+   Tracks the cursor for terminal programs that ask where it stands.
+   */
+  const cursorAnswerer = createTerminalCursorAnswerer({
+    columns: scenarioColumns(scenario,),
+    rows: scenarioRows(scenario,),
+  },);
+  /**
    Listeners called when the recorded program exits.
    */
   const exitHandlers = new Set<(event: PtyExit) => void>();
@@ -129,6 +143,10 @@ export async function driveScenario({
 
   subscriptions.push(
     pty.onData(function onData(data,): void {
+      for (const reply of cursorAnswerer.feed(data,)) {
+        if ((state.exit === undefined) && (!stopped.killed))
+          pty.write(reply,);
+      }
       state.buffer += data;
       for (const handler of dataHandlers)
         handler(data,);

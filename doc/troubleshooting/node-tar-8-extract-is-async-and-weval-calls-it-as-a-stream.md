@@ -319,14 +319,14 @@ so a normal dependency update picks it up.
 
 ## What does not work
 
-- **Overriding only tar,
-without the patch.**
+- Overriding only tar,
+without the patch.
   This is the failure this record is about,
 measured twice:
   through `pipeline`
   (`TypeError [ERR_MISSING_ARGS]: The "streams" argument must be specified`,
   when the promise is not awaited) and through the awaited call (`TypeError: extract needs input or file`).
-- **Any tar 7 release.**
+- Any tar 7 release.
   No 7.x clears the advisories.
   The 19 open alerts carry six ranges,
   all ending below 8.0.0 or below 8.0.2,
@@ -341,14 +341,14 @@ measured twice:
   `@fastly/js-compute`'s `dist/getWevalPath.js:2` imports it statically,
   so the compiler fails at module load,
 not at the weval call.
-- **`js-compute-runtime --disable-aot`.**
+- `js-compute-runtime --disable-aot`.
   It swaps the weval step for wasmtime's wizer,
   so the tar call is never made,
   but the static import stays,
   the AOT step the deployed artifact goes through changes,
   and weval and tar stay in the lock with the advisories still open.
   It answers neither half of the problem.
-- **Waiting for `@fastly/js-compute` to move off weval.**
+- Waiting for `@fastly/js-compute` to move off weval.
   4.4.2 is the newest release
   (2026-12-02T20:06Z,
 registry metadata read 2026-12-03),
@@ -356,7 +356,7 @@ registry metadata read 2026-12-03),
 
 ## Upstream filing decision
 
-**Nothing to file.**
+Nothing to file.
 Upstream has fixed this and has not released the fix yet.
 `bytecodealliance/weval` pull request 39,
 "Remove vulnerable node-tar dependency from the npm downloader",

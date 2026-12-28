@@ -12,6 +12,7 @@ use crate::world::{
     World,
     make_world,
     run_shadow,
+    write_program,
 };
 
 /// The entries of one folder,
@@ -54,6 +55,29 @@ fn a_call_from_a_test_home_leaves_no_record_anywhere() {
         let after: Option<Vec<PathBuf>> = entries_of(folder);
         assert_eq!(before, after, "the person's state folder changed");
     }
+}
+
+#[test]
+fn a_call_from_a_throwaway_home_does_not_even_ask_for_a_service() {
+    let world: World = make_world();
+    let marker: PathBuf = world.home.join("systemd-run-started");
+    let script: String = format!("#!/bin/sh\nprintf started > \"{}\"\n", marker.display());
+    write_program(&world.fake_directory.join("systemd-run"), script.as_bytes());
+    let output = run_shadow(&world, &["run", "--rm", "alpine", "true"], &[]);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        !marker.exists(),
+        "a call from a throwaway home asked the manager for a service"
+    );
+    assert!(
+        !world.home.join(".local/state/podman-lean").exists(),
+        "a call from a throwaway home wrote state"
+    );
 }
 
 #[test]

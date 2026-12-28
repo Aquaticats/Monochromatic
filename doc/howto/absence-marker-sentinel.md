@@ -1,7 +1,6 @@
 # Declaring an absence marker
 
-A module that reports "the value is absent" declares one marker beside the
-contract that returns it:
+A module that reports "the value is absent" declares one marker beside the contract that returns it:
 
 ```ts
 // package/fs-path/core/src/root-filesystem-contract.ts
@@ -32,8 +31,7 @@ so the declaration stays where its contract lives.
 
 ## Inference and annotation agree
 
-`const NOT_FOUND = Symbol('module specifier resolution candidate not found')`
-is typed `unique symbol` too:
+`const NOT_FOUND = Symbol('module specifier resolution candidate not found')` is typed `unique symbol` too:
 seeding it from a second `Symbol()` call fails to compile,
 exactly as it does against the annotated form.
 The annotation is still written out,
@@ -42,8 +40,7 @@ rather than leaving it to inference.
 
 ## Name what is absent
 
-The description is the only text a stack trace or a debugger shows for the
-marker,
+The description is the only text a stack trace or a debugger shows for the marker,
 so it names what is missing and why in plain words.
 The `no-restricted-syntax(no-low-information-symbol-description)` lint rule
 rejects a description of fewer than three distinct words.

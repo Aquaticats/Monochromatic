@@ -2,8 +2,7 @@
 //! Runs one prompt's worker process:
 //! starts every slow segment at once,
 //! writes each result as it arrives,
-//! ends the whole process group when the shell's liveness pipe closes or the
-//! hook writes a stop byte through it,
+//! ends the whole process group when the shell's liveness pipe closes or the hook writes a stop byte through it,
 //! and keeps the results until then for a shell that can draw its prompt again.
 //! For bash,
 //! which never reads them again,

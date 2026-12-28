@@ -69,25 +69,25 @@ every answer below is quoted by what it settles,
 with the record as its basis,
 and the design's own sentences follow from it.
 
-- **V1:
-  `zfs-mount.service` is the provider.**
+- V1:
+  `zfs-mount.service` is the provider.
   The gate names that unit,
   which runs `zfs mount -a`.
-- **V2:
-  `Wants=` plus `After=`.**
+- V2:
+  `Wants=` plus `After=`.
   A provider restart leaves the gate up,
   and the provider drop-in re-runs it,
   so no attached clone is unmounted.
   The record says this amends the accepted lost-event and propagation records,
   which describe `Requires=`,
   and that what the gate does when the provider fails was unmeasured.
-- **V3:
-  `RequiresMountsFor=~/Monochromatic`.**
+- V3:
+  `RequiresMountsFor=~/Monochromatic`.
   The gate carries the one line.
-- **V4 and V9:
+- V4 and V9:
   `canmount=noauto` on `zpcachyos/nosnap/vm-builder-output`,
   mounted now by a unit running `/usr/bin/zfs mount`,
-  replaced by the wrapper's `mount-path-descendant` mode once it exists.**
+  replaced by the wrapper's `mount-path-descendant` mode once it exists.
   The unit is ordered after the gate.
   The owner destroyed that dataset on 2026-11-30,
   so this host mounts no dataset under the checkout,
@@ -96,16 +96,16 @@ and the design's own sentences follow from it.
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   "Four answers of 2026-11-30 at about 05:22",
   its subsection on that dataset).
-- **V5:
-  the gate makes the checkout's mount private as its first act.**
+- V5:
+  the gate makes the checkout's mount private as its first act.
 - **V6:
   each service that reads the checkout requires the gate**,
   or one nested dataset's unit.
 - **V7:
   `doctor` prints the whole boot setup**,
   as the design's V7 list has it.
-- **V8a:
-  logins proceed.**
+- V8a:
+  logins proceed.
   The `Before=systemd-user-sessions.service` line is dropped from the gate,
   from the nested dataset's unit and from the consumers.
 - **V8b:
@@ -142,25 +142,25 @@ Four questions followed from the answers,
 and this round answered each in one throwaway guest (kept logs,
 one boot each):
 
-- **Does the nested dataset's unit restart when the provider restarts?**
+- Does the nested dataset's unit restart when the provider restarts?
   No.
   With `Wants=`,
   the gate is reloaded through the provider drop-in and the nested unit's invocation is
   untouched (kept log `restart-provider-chosen.log`).
-- **What happens when something else restarts the nested unit while its dataset is still mounted?**
+- What happens when something else restarts the nested unit while its dataset is still mounted?
   Its condition skips the start:
   a gate restart restarts it,
   and the journal holds
   `skipped, unmet condition check ConditionPathIsMountPoint=!…` (kept log `restart-gate-chosen.log`).
   The same skip happens at a boot where the provider mounted the dataset first
   (kept log `evidence-chosen-mounted-first.log`).
-- **What does a provider failure do to the gate now that it only wants the provider?**
+- What does a provider failure do to the gate now that it only wants the provider?
   Nothing:
   the provider ends `Result=exit-code`,
   `ExecMainStatus=1`,
   and the gate runs and finishes green beside it
   (kept log `evidence-chosen-provider-fails.log`).
-- **What do logins do while the gate hangs?**
+- What do logins do while the gate hangs?
   They proceed,
   immediately:
   sessions start 0.44 s after the gate and 20.4 s before its failure (kept log `evidence-chosen-stages.log`).
@@ -196,8 +196,8 @@ has an entry here.
 
 ### The medium findings
 
-**M1,
-the worst case is understated.**
+M1,
+the worst case is understated.
 Held,
 and this round measured a case worse than the read's own correction.
 The fourth revision's formula was the probe's deadline plus `TimeoutStartSec` plus `TimeoutStopSec`,
@@ -249,9 +249,9 @@ Folded in:
 the stage count and the arithmetic,
 and V8b states the hold each answer leaves rather than a formula with one stop bound in it.
 
-**M2,
+M2,
 the stop-failure mode cannot live where it stood,
-and the placement the read proposed does not work either.**
+and the placement the read proposed does not work either.
 Held in substance;
 its remedy answered with the measurement.
 Held:
@@ -263,8 +263,8 @@ the block "the line in the unit file itself,
 no drop-in" prints `DropInPaths=/usr/lib/systemd/system/service.d/10-timeout-abort.conf` and
 `TimeoutStopFailureMode=abort` although the file holds `TimeoutStopFailureMode=terminate`).
 What does not hold is the remedy "move it to a name-specific drop-in directory":
-**the file name decides the parse order,
-not the directory.**
+the file name decides the parse order,
+not the directory.
 The same line at `reconcile-git-worktree-clone-mounts.service.d/10-terminate.conf` lost:
 
 ```text
@@ -305,8 +305,8 @@ the stages arm's stop bounds ended in SIGKILL with no `Aborting` line,
 no `SIGABRT` kill and no coredump in that boot,
 against round four's arm where Fedora's `abort` left two coredumps.
 
-**M3,
-the fourth revision's V8 option C kept the login hold through other units.**
+M3,
+the fourth revision's V8 option C kept the login hold through other units.
 Held,
 and measured.
 The per-dataset unit and both account consumers carry their own `Before=systemd-user-sessions.service`,
@@ -329,8 +329,8 @@ and V8 was split into two questions,
 V8a for the ordering and V8b for the bound values,
 which the owner then answered.
 
-**M4,
-unsourced numbers shipped in "what ships".**
+M4,
+unsourced numbers shipped in "what ships".
 Held:
 the fourth revision's "what ships while it is open" printed `TimeoutStartSec=20` and `TimeoutStopSec=5`,
 which are the guest's own test values,
@@ -339,9 +339,9 @@ Folded in:
 no number ships here without a measurement or the owner's decision beside it,
 and V8b names exactly which values ship and where each comes from.
 
-**M5,
+M5,
 V9's option C was printed as a strawman,
-and its real cost is larger than the read says.**
+and its real cost is larger than the read says.
 Held.
 The fourth revision printed C with `[Service]` lines only,
 leaving out the `Requires=` and `After=` on the gate that its own option A carries,
@@ -377,8 +377,8 @@ V9's C is written with A's lines,
 ranked again on what each delivers,
 and the section "What V4 and V9 do to this host's one dataset under the path" states the consequence.
 
-**M6,
-"nothing else the provider would have mounted is mounted either" is false.**
+M6,
+"nothing else the provider would have mounted is mounted either" is false.
 Held.
 In that same boot the home dataset was mounted:
 `zfs list` reports `zfsstep19/home` with `MOUNTED yes`,
@@ -392,8 +392,8 @@ the sentence now says that the provider unit fails and that datasets outside the
 mountpoint's subtree still mount,
 and the OpenZFS source that decides it is cited where the claim appears.
 
-**M7,
-the AppArmor ranking.**
+M7,
+the AppArmor ranking.
 Held,
 and folded under "AppArmor on this host":
 the four shapes the read names are weighed as alternatives with their costs,
@@ -402,8 +402,8 @@ B is stated as rules plus a profile rather than a profile instead of rules,
 the slips the read lists are corrected,
 and the owner's recorded answer is read for what it actually decided.
 
-**M8,
-the fourth revision's V2 option C contradicts this document's own drop-in section.**
+M8,
+the fourth revision's V2 option C contradicts this document's own drop-in section.
 Held:
 the provider drop-in is installed under every answer to V2 and its `ExecStartPost=` re-runs the gate,
 so "nothing re-runs the gate after a provider restart" is false for C,
@@ -415,103 +415,115 @@ which is how the option itself already labels it.
 
 ### The low findings
 
-- **L-1,
-  quotes that were not contiguous.**
-  Held.
-  Every journal block in this revision is one contiguous run of one log.
-  Where two runs are joined,
-  the text says so and the joined part is quoted separately,
-  which is what the boot-unit block now does.
-- **L-2,
-  the style fold was incomplete.**
-  Held.
-  There is no em-dash or en-dash in this revision,
-  no pointer by position or by another revision's number,
-  and no bare date:
-  the sentence the read calls garbled is rewritten as the two monotonic uptimes and the 17 ms it measures.
-- **L-3,
-  the audit fold was cited loosely.**
-  Held.
-  The print in `evidence-as-written-stopsec.log` holds thirteen records where the same log's own counts say fourteen,
-  so this revision says "every record but one" and names what the counts show.
-  The sentence that claimed the arm's boot held four records and that its own `daemon-reload` wrote them is gone:
-  the green boot's window holds none,
-  the file's records all fall in the earlier boot's window,
-  and the guest's stand-in units ran in `unconfined_service_t`,
-  which the evidence block does print.
-- **L-4,
-  `-.mount`.**
-  Held.
-  On this host `-.mount` is `LoadState=loaded` with empty `FragmentPath` and `SourcePath`,
-  so by the fragment rule `RequiresMountsFor=` would put only `After=` on it here,
-  and the guest's 258 put it in `Requires=` because that machine's root mount unit has a fragment
-  (kept log `host-reads.log`,
-  and `state-green.log` for the derived set).
-  Corrected in V3,
-  in `F26` and in the sentence in "The answer in brief".
-- **L-5,
-  AppArmor text slips.**
-  Held,
-  all four,
-  and corrected:
-  `zpool` has its own profile at `/etc/apparmor.d/zpool` line 11,
-  in complain mode,
-  so the `rpx` on `zpool` reaches that profile and not `mount-zfs`;
-  the `/run` write list now carries `@{PROC}/@{pid}/task/@{tid}/comm rw` at line 56;
-  the phrase "no `px` of its own" is replaced by the two `rpx` rules it meant;
-  and B's cost is split into a capability cost and a maintenance cost.
-- **L-6,
-  host facts without a kept read.**
-  Held.
-  Every host fact this revision states is read again this round and kept:
-  `stat` of the path's three directories,
-  `systemctl --version`,
-  `pacman -Qo` of the masked unit,
-  the generator and its cache,
-  the pool's `keyformat` and `keylocation`,
-  `/etc/apparmor.d/disable/`,
-  the unprivileged profile read,
-  and `-.mount` (kept logs `host-reads.log`,
-  `apparmor-and-unit-reads.log`).
-- **L-7,
-  V1's slips.**
-  Held on all three.
-  Option C is no longer offered as a pickable unit,
-  because option A's own text already carries the conditional;
-  B's cost now says that the property belongs to a dataset setup creates,
-  and that today's checkout is a directory in the home dataset;
-  and A's printed output now carries its command line.
-- **L-8,
-  V4-B and V5-A.**
-  Held.
-  V4-B prints this round's read of the host's own dataset with its command and its output (`canmount on`,
-  `mounted yes`),
-  and V5-A shows the measured `SWEEP propagation=private` from a boot instead of a templated `findmnt`.
-- **L-9,
-  citation slips.**
-  Held.
-  `handler_mode_arguments.rs:113` to `:115` becomes `:112` to `:115`,
-  and the two different ranges for the same journal block become the one block's own line numbers.
-- **L-10,
-  one cause stated as the cause.**
-  Held.
-  The boot's own start of the gate is now stated as what the arm shows,
-  with the unit's default `After=basic.target` named as the other cause the arm does not exclude.
-- **L-11,
-  the hazard arm's unit set.**
-  Held.
-  The hazard control now says that both drop-ins were absent
-  and that the per-dataset unit and both consumers were disabled in that boot
-  (kept log `state-hazard-flag-on.log` in round four's folder).
-- **The format check.**
-  Held:
-  V1's "B over C" was empty,
-  V9's "B over C" rested on a strawman,
-  V8's "E over C" rested on C being unbounded,
-  and four options lacked a command line or a "Not run" line.
-  Every option in this revision has unit lines,
-  a command and what it printed or a "Not run" line with the reason,
-  and a reason for each adjacent pair by what each option delivers.
+#### L-1, quotes that were not contiguous
+
+Held.
+Every journal block in this revision is one contiguous run of one log.
+Where two runs are joined,
+the text says so and the joined part is quoted separately,
+which is what the boot-unit block now does.
+
+#### L-2, the style fold was incomplete
+
+Held.
+There is no em-dash or en-dash in this revision,
+no pointer by position or by another revision's number,
+and no bare date:
+the sentence the read calls garbled is rewritten as the two monotonic uptimes and the 17 ms it measures.
+
+#### L-3, the audit fold was cited loosely
+
+Held.
+The print in `evidence-as-written-stopsec.log` holds thirteen records where the same log's own counts say fourteen,
+so this revision says "every record but one" and names what the counts show.
+The sentence that claimed the arm's boot held four records and that its own `daemon-reload` wrote them is gone:
+the green boot's window holds none,
+the file's records all fall in the earlier boot's window,
+and the guest's stand-in units ran in `unconfined_service_t`,
+which the evidence block does print.
+
+#### L-4, `-.mount`
+
+Held.
+On this host `-.mount` is `LoadState=loaded` with empty `FragmentPath` and `SourcePath`,
+so by the fragment rule `RequiresMountsFor=` would put only `After=` on it here,
+and the guest's 258 put it in `Requires=` because that machine's root mount unit has a fragment
+(kept log `host-reads.log`,
+and `state-green.log` for the derived set).
+Corrected in V3,
+in `F26` and in the sentence in "The answer in brief".
+
+#### L-5, AppArmor text slips
+
+Held,
+all four,
+and corrected:
+`zpool` has its own profile at `/etc/apparmor.d/zpool` line 11,
+in complain mode,
+so the `rpx` on `zpool` reaches that profile and not `mount-zfs`;
+the `/run` write list now carries `@{PROC}/@{pid}/task/@{tid}/comm rw` at line 56;
+the phrase "no `px` of its own" is replaced by the two `rpx` rules it meant;
+and B's cost is split into a capability cost and a maintenance cost.
+
+#### L-6, host facts without a kept read
+
+Held.
+Every host fact this revision states is read again this round and kept:
+`stat` of the path's three directories,
+`systemctl --version`,
+`pacman -Qo` of the masked unit,
+the generator and its cache,
+the pool's `keyformat` and `keylocation`,
+`/etc/apparmor.d/disable/`,
+the unprivileged profile read,
+and `-.mount` (kept logs `host-reads.log`,
+`apparmor-and-unit-reads.log`).
+
+#### L-7, V1's slips
+
+Held on all three.
+Option C is no longer offered as a pickable unit,
+because option A's own text already carries the conditional;
+B's cost now says that the property belongs to a dataset setup creates,
+and that today's checkout is a directory in the home dataset;
+and A's printed output now carries its command line.
+
+#### L-8, V4-B and V5-A
+
+Held.
+V4-B prints this round's read of the host's own dataset with its command and its output (`canmount on`,
+`mounted yes`),
+and V5-A shows the measured `SWEEP propagation=private` from a boot instead of a templated `findmnt`.
+
+#### L-9, citation slips
+
+Held.
+`handler_mode_arguments.rs:113` to `:115` becomes `:112` to `:115`,
+and the two different ranges for the same journal block become the one block's own line numbers.
+
+#### L-10, one cause stated as the cause
+
+Held.
+The boot's own start of the gate is now stated as what the arm shows,
+with the unit's default `After=basic.target` named as the other cause the arm does not exclude.
+
+#### L-11, the hazard arm's unit set
+
+Held.
+The hazard control now says that both drop-ins were absent
+and that the per-dataset unit and both consumers were disabled in that boot
+(kept log `state-hazard-flag-on.log` in round four's folder).
+
+#### The format check
+
+Held:
+V1's "B over C" was empty,
+V9's "B over C" rested on a strawman,
+V8's "E over C" rested on C being unbounded,
+and four options lacked a command line or a "Not run" line.
+Every option in this revision has unit lines,
+a command and what it printed or a "Not run" line with the reason,
+and a reason for each adjacent pair by what each option delivers.
 
 ## What it ran, and how to read this document
 
@@ -1071,7 +1083,7 @@ each owned where it says:
   split in two",
   and plan step 22 replaces them with measured ceilings.
 
-**The two key lines are conditional.**
+The two key lines are conditional.
 A machine with no key-loading unit must not carry them,
 because a unit that requires a unit the boot does not install stays `inactive` with `Result=success` and no
 journal line at all (F31),
@@ -1108,10 +1120,10 @@ ExecStopPost=-<root-file> <root-words> shutdown-unmount
 WantedBy=multi-user.target
 ```
 
-**This text,
+This text,
 with the placeholders filled,
 the stop-failure drop-in beside it and the two key lines present,
-is what booted green in this round's guest.**
+is what booted green in this round's guest.
 The bounds stood at the owner's values,
 and the only substitutions are the stand-in program's name where `<root-file> <root-words>` stands,
 its argument,
@@ -1169,9 +1181,9 @@ TimeoutStopFailureMode=terminate
 The name is load-bearing,
 so V7's report reads the effective value back with `systemctl show` rather than trusting the file.
 
-**This text,
+This text,
 with the placeholders filled and that drop-in beside it,
-is what booted green.**
+is what booted green.
 The two bounds stood at this round's test values,
 `TimeoutStartSec=20` and `TimeoutStopSec=5`,
 because no measurement of one reconcile or one stop pass exists yet;
@@ -1238,8 +1250,8 @@ and sessions start last.
   which this unit's requirement then carries as a `dependency` failure instead of the unit's
   own refusal (round four's `evidence-hazard-flag-on.log`,
   quoted under "The failure controls").
-  **That price was `Requires=`'s,
-  and the owner's answer pays it no more.**
+  That price was `Requires=`'s,
+  and the owner's answer pays it no more.
   Measured with `Requires=`,
   a provider restart took this unit,
   the nested unit and both consumers through their stop
@@ -1282,8 +1294,8 @@ and sessions start last.
   (host read,
   `keep/host-reads.log`;
   the same rule V3 gives).
-- **No `Before=systemd-user-sessions.service`,
-  which is the owner's V8a answer.**
+- No `Before=systemd-user-sessions.service`,
+  which is the owner's V8a answer.
   The line is absent from this unit,
   from the nested dataset's unit and from both consumers,
   so a login never waits for the gate.
@@ -1438,7 +1450,7 @@ and `<the dataset's own mountpoint>` is the path its `mountpoint` property names
 which `doctor` reports
 and setup writes from the same list the unit is generated from.
 
-**The condition is what makes the unit tolerate an already-mounted dataset.**
+The condition is what makes the unit tolerate an already-mounted dataset.
 `zfs mount` of a mounted dataset prints `filesystem already mounted` and returns 1,
 which the source gates on `explicit`
 (source reading,
@@ -1487,13 +1499,13 @@ this unit's `[Unit]` block stays as it is and only
 `ExecStart=` changes to `<root-file> <root-words> mount-path-descendant --dataset <dataset>`.
 The mode must then carry two things the explicit call cannot:
 
-- **idempotence on an already-mounted dataset**:
+- idempotence on an already-mounted dataset:
   exit 0 and print what it found.
   A measured line holds the message a naive implementation returns,
   on the same dataset
   (round two's `propagation.log:99`:
   `cannot mount 'zfsstep19/home/monochromatic-git-checkout': filesystem already mounted`).
-- **a refusal for a dataset whose mountpoint lies outside the checkout**:
+- a refusal for a dataset whose mountpoint lies outside the checkout:
   `dataset-outside-the-checkout`,
   a name nothing else uses.
   It is a new name because `checkout-not-the-dataset` already means something else here:
@@ -1518,8 +1530,8 @@ what the sentence forbids is an argument that makes the wrapper **change** a dat
 which `mount-path-descendant --dataset` would do.
 The root-modes design owns that answer.
 
-**The unit is unbounded,
-and that is now cheap.**
+The unit is unbounded,
+and that is now cheap.
 systemd reports `TimeoutStartUSec=infinity` and `TimeoutStopUSec=45s` for it (`state-chosen-green.log`),
 so a hung `zfs mount` is reaped only by a person;
 with no before-login line (V8a) it no longer holds a login,
@@ -1728,7 +1740,7 @@ and none is a design choice:
 
 ## AppArmor on this host: the hook's rules, as the owner chose
 
-**The answer is "rules in `local/zed`"**:
+The answer is "rules in `local/zed`":
 the hook's needs are added to `/etc/apparmor.d/local/zed`,
 which the `zed` profile includes if it exists,
 and every packaged zedlet inherits them.
@@ -1961,35 +1973,35 @@ owner /run/monochromatic-git-policy-cli/** rwlk,
 Each line,
 and what it rests on:
 
-- **the wrapper's file,
-  `rix`.**
+- the wrapper's file,
+  `rix`.
   The hook is a zedlet:
   ZED execs it,
   and `ix` is the inheritance the profile offers.
   Without an exec rule the hook cannot start at all under `zed`.
   `rix` rather than `rix`-plus-something is what `local/git` line 14 already grants the same file for the Git path.
   `[nothing]` The exact file name is the root-modes design's choice 3.
-- **`mount fstype=zfs` and `umount fstype=zfs`.**
+- `mount fstype=zfs` and `umount fstype=zfs`.
   The profile has no mount rule today,
   and the `zfs` profile's `mount fstype=zfs` belongs to the `zfs` program's profile,
   not to the hook's process
   (`keep/apparmor-and-unit-reads.log`:
   `zfs` line 18,
   `mount-zfs` lines 26 to 32).
-- **`capability dac_read_search`.**
+- `capability dac_read_search`.
   `~` is the account's,
   mode `0700` (F8);
   the file's owner can traverse it,
   root only through the capability,
   and a profile that does not grant it denies the use.
   The `zfs` profile grants it for the same reason.
-- **`ptrace (read)`.**
+- `ptrace (read)`.
   The holder scan reads other processes' `/proc` entries.
   `[nothing]` This is the one rule whose need is inferred rather than measured;
   the narrower `ptrace (read) peer=unconfined,` form,
   which `local/git` line 33 uses,
   is available if a denial names a narrower peer set.
-- **the three writable paths.**
+- the three writable paths.
   The pass writes the clone slot under the checkout,
   the readiness record under `/var/lib`,
   and its own state under `/run`;
@@ -1997,7 +2009,8 @@ and what it rests on:
   `zed.state` and `zfs-list.cache@*` there (its lines 43 to 45),
   and no rule at all under the account's paths.
 
-**Two things about this file are not this design's to fix.**
+#### Two things about this file are not this design's to fix
+
 The `zed` profile's only zedlet exec rule names `/{usr/,}{local/,}lib/zfs-linux/zed.d/*.sh` (line 38),
 and this host's zedlets are in `/usr/lib/zfs/zed.d`,
 which does not exist under that name (`ls: cannot access '/usr/lib/zfs-linux'`);
@@ -2020,7 +2033,8 @@ that reaches every `0700` directory on the machine,
 and the audit identity is `zed` for a mount ZED's notification code never performs.
 The owner accepted that cost when answering.
 
-**The AppArmor need is the hook's alone.**
+#### The AppArmor need is the hook's alone
+
 The wrapper starts unconfined from the boot unit's `ExecStart=`,
 `ExecReload=` and `ExecStopPost=` and from the propagation service,
 because this host has no profile file for `systemd` or `systemd-user` (the section above says why),
@@ -2088,12 +2102,12 @@ the same with the provider failing,
 and a hung pass with the bounds scaled down.
 The earlier rounds' arms are kept and named with their round.
 
-**This round,
+This round,
 on the guest of "What it ran",
-all with SELinux enforcing.**
+all with SELinux enforcing.
 
-- **The chosen unit set,
-  boots green.**
+- The chosen unit set,
+  boots green.
   Kept logs `state-chosen-green.log`,
   `evidence-chosen-green.log`,
   boot `d611cc4c-27da-4607-91c9-38e47140c8f1`.
@@ -2112,7 +2126,7 @@ all with SELinux enforcing.**
   `TimeoutStopUSec=1min`,
   `TimeoutStopFailureMode=terminate`,
   and `Wants=zfs-mount.service` (`state-chosen-green.log`).
-- **A provider restart leaves the gate reloaded and the nested unit untouched.**
+- A provider restart leaves the gate reloaded and the nested unit untouched.
   Kept log `restart-provider-chosen.log`,
   in the same boot:
   every invocation id unchanged,
@@ -2120,7 +2134,7 @@ all with SELinux enforcing.**
   and the dataset still mounted.
   The chosen answer's whole saving,
   measured.
-- **A gate restart skips the nested unit instead of failing it.**
+- A gate restart skips the nested unit instead of failing it.
   Kept log `restart-gate-chosen.log`,
   in the same boot:
   `git-worktree-nested-output-mount.service - Mount … skipped, unmet condition check
@@ -2129,8 +2143,8 @@ all with SELinux enforcing.**
   `ConditionResult=no`,
   its consumer running,
   and the dataset still mounted.
-- **A boot where the provider mounted the nested dataset first:
-  the nested unit is skipped and its consumer still runs.**
+- A boot where the provider mounted the nested dataset first:
+  the nested unit is skipped and its consumer still runs.
   Kept log `evidence-chosen-mounted-first.log`,
   boot `fc7d3967-e3fc-46c1-a85c-1d191020f932`:
   the skip lands at `1795546081.684890`,
@@ -2138,10 +2152,10 @@ all with SELinux enforcing.**
   `ConditionResult=no`),
   the dataset is mounted by the provider,
   and both consumers finish.
-- **The checkout's key away:
+- The checkout's key away:
   the gate,
   both consumers and the nested unit fail closed,
-  and logins proceed.**
+  and logins proceed.
   Kept logs `state-chosen-key-removed.log`,
   `evidence-chosen-key-removed.log`,
   boot `cde4dece-de1e-4aa1-8fff-0242f0f4f261`,
@@ -2162,8 +2176,8 @@ all with SELinux enforcing.**
 
   and sessions at `1795546128.417573`,
   1.5 s later and unaffected.
-- **A provider failure with a healthy checkout:
-  the provider fails and the gate stays green.**
+- A provider failure with a healthy checkout:
+  the provider fails and the gate stays green.
   Kept logs `state-chosen-provider-fails.log`,
   `evidence-chosen-provider-fails.log`,
   boot `49f8f811-942d-4d48-8cc6-46f3ddee2b3f`:
@@ -2175,8 +2189,8 @@ all with SELinux enforcing.**
   while the gate finished green and every consumer and the nested unit succeeded.
   That is the record's own "still unmeasured" sentence,
   measured for the shape the owner chose.
-- **A hung pass with the chosen ordering and the bounds scaled inside the arm:
-  logins proceed and the gate fails 20.86 s later.**
+- A hung pass with the chosen ordering and the bounds scaled inside the arm:
+  logins proceed and the gate fails 20.86 s later.
   Kept logs `state-chosen-stages.log`,
   `evidence-chosen-stages.log`,
   boot `7f0fa2eb-a49f-4025-8633-5ee6256dd6d9`:
@@ -2202,8 +2216,8 @@ all with SELinux enforcing.**
   no SIGABRT kill and no coredump appears in that boot,
   because the drop-in put the unit in `terminate`.
 
-**Round five's arms,
-still standing.**
+Round five's arms,
+still standing.
 
 - The unit text of the fifth revision,
   with the stop-failure drop-in and the same bounds as test values:
@@ -2219,9 +2233,9 @@ still standing.**
   20.53 s (round five's `evidence-stages.log`).
 - The four placements of `TimeoutStopFailureMode=terminate` (round five's `stopmode-shapes.log`).
 
-**Round four's arms,
+Round four's arms,
 still standing,
-on the same image and the same stand-ins.**
+on the same image and the same stand-ins.
 
 - The unit text with both bounds and no stop-failure line:
   passes,
@@ -2259,14 +2273,14 @@ on the same image and the same stand-ins.**
   1795522244.547960 zfs-step-19-fourth-2026-11-24 systemd[1]: Starting systemd-user-sessions.service - Permit User Sessions...
   ```
 
-  **What that boot does not show is a boot with nothing mounted.**
+  What that boot does not show is a boot with nothing mounted.
   The home dataset mounted before the provider reached the dataset that failed,
   and the mount table proves it:
   `zfs list` reports `zfsstep19/home` with `MOUNTED yes` and `findmnt` prints it as `zfsstep19/home`,
   while the unit list holds `srv-zfs…-home.mount` active (same log).
   So the sentence is:
-  **the provider unit fails,
-  and datasets outside the failed mountpoint's subtree still mount.**
+  the provider unit fails,
+  and datasets outside the failed mountpoint's subtree still mount.
   The OpenZFS task that decides it skips only the failed dataset's mountpoint descendants and carries on with the rest,
   then exits nonzero
   (source reading,
@@ -2282,9 +2296,9 @@ on the same image and the same stand-ins.**
   (round four's `evidence-bound-stop.log`,
   boot `ad2d3287-25f8-4086-819a-3ac4320671ea`).
 
-**Round three's arms,
+Round three's arms,
 still standing,
-on the same image and the same stand-ins.**
+on the same image and the same stand-ins.
 
 - The checkout's key file away:
   the key unit fails and the gate's job fails closed
@@ -2315,8 +2329,8 @@ on the same image and the same stand-ins.**
   `boot-arm-learned-with-provider.log`,
   quoted under "Never require a mount unit systemd learned".
 
-**The login is not gated by the gate's success,
-only delayed by its end.**
+The login is not gated by the gate's success,
+only delayed by its end.
 In every failing arm,
 `Starting systemd-user-sessions.service` follows the failed job
 (round three's three failure logs,
@@ -2326,8 +2340,8 @@ and this round's `evidence-stages.log`).
 That is why the design puts `Requires=` on the services of the account that need the checkout,
 which is choice V6.
 
-**SELinux was enforcing in every arm,
-and the audit log is attributed rather than counted.**
+SELinux was enforcing in every arm,
+and the audit log is attributed rather than counted.
 This round's evidence step reads three things:
 `ausearch --message AVC,USER_AVC --start boot`,
 every record the audit file holds,
@@ -2380,8 +2394,8 @@ and boots of rounds three,
 four,
 five and this one.
 
-**These are the gate's own failure times,
-not a held login.**
+These are the gate's own failure times,
+not a held login.
 The owner's V8a answer drops the before-login line from every unit,
 so nothing here delays a session;
 the stages arm under
@@ -2445,8 +2459,8 @@ on the host's own user manager a two second `TimeoutStopSec=` killed a five seco
 with `State 'stop-post' timed out. Terminating.` and `Control process exited, code=killed, status=15/TERM`
 (round three's `keep/host-user-manager-stopsec.log`).
 
-**The stop phase is more than one stage,
-and the bound is spent once per stage a program survives.**
+The stop phase is more than one stage,
+and the bound is spent once per stage a program survives.
 This round's arm measured the whole sequence with a start pass and a stop pass that both ignore SIGTERM,
 `TimeoutStartSec=8` and `TimeoutStopSec=4`,
 and the mode in `terminate`
@@ -2581,9 +2595,9 @@ and must not rely on the prefix to survive a timeout.
 Measured three times on three system managers,
 in the shape the earlier rounds used.
 
-**systemd 258,
+systemd 258,
 at a boot,
-the learned unit alone required.**
+the learned unit alone required.
 The gate's start job never appeared in the boot's journal,
 the unit was left `inactive` with `Result=success`,
 the sweep never ran,
@@ -2591,9 +2605,9 @@ and sessions opened (round three's `evidence-learned-unit-only.log`,
 boot `867cba26-983a-4291-933b-31fcd17243bb`,
 with the provider's drop-in and the propagation drop-in both off).
 
-**systemd 262.2,
+systemd 262.2,
 at a boot,
-the learned unit alone required.**
+the learned unit alone required.
 A provider unit made a bind mount at boot,
 so the learned unit did not exist when the boot transaction was built;
 the requiring unit's result was `LoadState=loaded`,
@@ -2602,10 +2616,10 @@ the requiring unit's result was `LoadState=loaded`,
 and the boot's journal holds no line for its start at all (round three's `boot-arm-learned-unit.log`,
 boot `941589a1-33ab-4e02-a73a-f5bbc16764bb`).
 
-**systemd 262.2,
+systemd 262.2,
 at a boot,
 the provider required beside the learned unit,
-both drop-ins absent.**
+both drop-ins absent.
 The provider finished `Result=success` and made its mount,
 the learned mount unit was `ActiveState=active`,
 and the unit requiring both was `LoadState=loaded`,
@@ -2617,8 +2631,8 @@ That is the control round three's own review asked for,
 and it settles the confound:
 requiring the provider does not make the boot transaction start a unit that requires the learned mount unit.
 
-**Round two's "second shape",
-now explained.**
+Round two's "second shape",
+now explained.
 There the learned unit was required beside a required provider **with both drop-ins on**,
 and the gate did run.
 Its journal puts the gate's first start ten milliseconds after `Finished checkout-propagation.service`,
@@ -2629,8 +2643,8 @@ the start that ran was the propagation service's request,
 the one component the control removes.
 
 So the rule the design states is:
-**order with `After=` or with `RequiresMountsFor=`,
-and never write `Requires=` on a unit systemd learned from the mount table.**
+order with `After=` or with `RequiresMountsFor=`,
+and never write `Requires=` on a unit systemd learned from the mount table.
 The same rule covers a unit a boot does not install at all:
 a consumer that requires the per-dataset
 unit on a boot without it stayed `inactive (dead)` with `Result=success` and no journal line
@@ -3013,7 +3027,7 @@ Measured this round,
 with the chosen units,
 closing the record's own gap:
 
-- **a provider restart leaves everything up.**
+- a provider restart leaves everything up.
   `systemctl restart zfs-mount.service` took only the provider through its stop and start;
   the provider drop-in then **reloaded** the gate,
   and every unit's invocation id is the same before and after,
@@ -3038,7 +3052,7 @@ closing the record's own gap:
 
   So **the nested dataset's unit does not restart after a provider restart**,
   and nothing unmounts.
-- **a provider failure no longer fails the gate.**
+- a provider failure no longer fails the gate.
   With a fixture dataset whose mountpoint cannot be created beneath an immutable directory,
   the provider ends `Result=exit-code`,
   `ExecMainStatus=1` while the gate runs and finishes green beside it,
@@ -3122,7 +3136,7 @@ which that section states.
 Measured this round,
 on the chosen unit:
 
-- **it mounts at a boot**:
+- it mounts at a boot:
   `ActiveState=active`,
   `Result=success`,
   `SESSION-DESCENDANT mounted=…` (kept log `evidence-chosen-green.log`);
@@ -3363,7 +3377,7 @@ What it would have cost:
 the unmount of every attached clone on every provider restart,
 which is what the owner's answer removes.
 
-**`After=` only.**
+`After=` only.
 No pull-in,
 no dependency,
 no propagation;
@@ -3383,7 +3397,7 @@ whose home dataset is mounted at `/srv/zfs-step-19-fixture/home` and whose unit 
 (round four's `state-as-written-stopsec.log`),
 and the learned unit's name must be computed per machine.
 
-**No mount-unit edge and a prose statement.**
+No mount-unit edge and a prose statement.
 Nothing to keep in step,
 and the stop half loses its only statement.
 No shutdown arm has run in any round,
@@ -3424,7 +3438,7 @@ everything the account starts is behind the gate,
 and a refused gate leaves the account with no session at all,
 which is why it was not run.
 
-**Relying on login ordering alone**:
+Relying on login ordering alone:
 measured,
 sessions start after a failed gate
 (round four's `evidence-host-shape.log`,
@@ -3503,8 +3517,8 @@ and the consumer that names a per-dataset unit got nothing at all (`evidence-v9b
 
 ### The AppArmor shapes the owner did not choose
 
-**A dedicated profile for the installed file,
-entered by one `px` rule in `local/zed`**:
+A dedicated profile for the installed file,
+entered by one `px` rule in `local/zed`:
 a separate audit label,
 its own mode,
 and a ruleset reviewable without reading ZED's;
@@ -3513,17 +3527,17 @@ a `px` that fails the exec closed when the target profile is not loaded,
 and the same kind of rule in `local/zed` anyway,
 so it is rules plus a profile rather than a profile instead of rules.
 
-**A child profile inside `local/zed`,
-entered with `cx`**:
+A child profile inside `local/zed`,
+entered with `cx`:
 the same separate ruleset without a second file;
 it costs a nesting this host's other local files never use,
 so nothing here shows it loading.
 
-**`pix` instead of `px`**:
+`pix` instead of `px`:
 it removes the fail-closed cost and the guarantee,
 because a machine where the profile did not load runs the hook with the current profile's permissions.
 
-**An unconfined start (`Ux`)**:
+An unconfined start (`Ux`):
 what the boot unit and the propagation service already do;
 it costs every guarantee the section is about.
 

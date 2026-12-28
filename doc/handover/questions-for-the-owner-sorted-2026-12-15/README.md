@@ -36,8 +36,8 @@ options and ranking stand ready under its group in the named file.
   merged on 2026-11-29,
   `mvm destroy` removes the machine's folder under the account's store together with whatever its `shared` folder holds,
   and prints how many files went with it before they go.
-  **Answered:
-  the pick stands.**
+  Answered:
+  the pick stands.
 - Group 18,
   in [batches-01-to-07](the-groups-of-batches-01-to-07-triaged.md):
   The owner's recorded rule for rented guest rounds is "Wherever results in fewest total minutes overall to build and release features.
@@ -52,8 +52,8 @@ options and ranking stand ready under its group in the named file.
 - Group 22,
   in [batches-01-to-07](the-groups-of-batches-01-to-07-triaged.md):
   `cargo-shadow` `0.1.5-alpha.22` reads every dependency file of a tree.
-  **Answered:
-  keep seven days.**
+  Answered:
+  keep seven days.
 - Group 32,
   in [batches-08-to-14](the-groups-of-batches-08-to-14-triaged.md):
   A two-force ZFS removal weighs the tasks of a holder namespace to decide which holders it ends.

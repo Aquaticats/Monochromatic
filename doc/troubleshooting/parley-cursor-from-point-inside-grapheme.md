@@ -340,9 +340,16 @@ Tradeoffs:
   the caret follows Helix,
   which is also what keyboard movement uses.
 
-After an upgrade to a Parley release that contains linebender/parley#715,
-`from_point` should return grapheme edges and `snapped` becomes a no-op:
-`before == after` for a proposal that is already a stop.
+Parley 0.14 contains linebender/parley#715,
+and `snapped` is still needed there.
+Measured with 0.14.0 on 2026-12-27:
+the characters of this page come back on grapheme edges without it,
+but a character whose code points belong to two scripts does not.
+Parley starts a new run where the script or the direction changes,
+also inside one grapheme,
+so the hit test of `a` plus U+0483 (a Cyrillic mark) returns the edge between the two runs.
+`every_pixel_hits_the_nearest_grapheme_boundary` in `package/ide/app/tests/reading_boundaries.rs` holds such characters
+and fails without `snapped`.
 That release also changes the shaping and spacing code the IDE's tab workaround depends on;
 see [`parley-tab-stops.md`](parley-tab-stops.md).
 

@@ -56,8 +56,7 @@ parser family across the repo beats per-package parser diversity.
 
 Replace `yuku` in its two users
 (the mutation-test parser and walker,
-and the unused-export semantic model)
-and drop its catalog entry;
+and the unused-export semantic model) and drop its catalog entry;
 no other component depends on yuku directly.
 
 ## Revisit triggers

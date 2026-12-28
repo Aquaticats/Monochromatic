@@ -205,10 +205,8 @@ fn bucket_from_extension(path: &str) -> Bucket {
 ///     compares two `(byte count, slot index)` pairs,
 ///     heavier byte count first.
 /// Why:
-///     `load_bones` sorts profile slots with one named comparator instead of
-///     the closure the closure rule reports;
-///     ties stay in slot order because
-///     `sort_by` is stable.
+///     `load_bones` sorts profile slots with one named comparator instead of the closure the closure rule reports;
+///     ties stay in slot order because `sort_by` is stable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

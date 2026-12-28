@@ -98,7 +98,7 @@ stream API test suite.
      The parser's "unsupported pattern" check for `\b` inside a star does not fire
     under all `RegexOptions` configurations.
 
-5.  **ARM64-BUG-4**:
+5.  ARM64-BUG-4:
      `\B` timeout under full-unicode config.
      The nosimd build found `0xff5c42` (option byte 0xff,
      config index 3 = full) which decodes to `\B`.
@@ -106,24 +106,24 @@ stream API test suite.
      on ARM64 under ASAN it exceeds the 10-second timeout.
      The word-boundary negation class under full-unicode mode has a much steeper compile cost on ARM64.
 
-6.  **ARM64-BUG-5**:
+6.  ARM64-BUG-5:
      `div>~(\p{L}iv>_*)C/div>` compile timeout.
      Found by fork build in default config.
      Complement `~(...)` over a Unicode property class with trailing literal triggers super-linear derivative.
      Same root as ARM64-BUG-1 but triggered via complement.
 
-7.  **ARM64-BUG-6**:
+7.  ARM64-BUG-6:
      `\p{L}\x1ehv...Hu?nter2024...` slow-unit in flag-bundle config.
      The Unicode property class followed by non-ASCII bytes and literal text causes slow compilation.
      The `ignore_whitespace` flag may alter tokenisation,
      allowing more of the pattern to be interpreted.
 
-8.  **ARM64-BUG-7**:
+8.  ARM64-BUG-7:
      `A-Z\p{L}5]8...` timeout in hardened config.
      Bracketed ASCII range followed by Unicode property class in a character class structure causes derivative blowup.
      Combines the bracketed-class and property-class cost factors.
 
-9.  **BUG-1 (suppressed)**:
+9.  BUG-1 (suppressed):
      `.*(.+)*.+` still panics in debug builds.
      The `reentrant-assert` feature is a default feature,
      so every debug build will abort the host on this input.
@@ -140,7 +140,7 @@ this entry says the `compile` target's option-sweep triggers BUG-1,
 while `bug-01-reentrant-union-panic-v0.6.12.md` says that option-sweep does not produce the pattern shape that triggers it;
 the directory holds no log that decides which statement is right.
 
-10. **BUG-4 suppressed (not fixed)**:
+10. BUG-4 suppressed (not fixed):
      `~(_*$)` complement with anchors now rejected as "unsupported pattern" instead of leaking `usize::MAX`.
      The engine cannot express the pattern.
      Same for `(^|b)`,

@@ -18,13 +18,11 @@
 //! and refuses the growth when the limit is full,
 //! which ends the process with SIGSEGV.
 //! Not locking that page splits the stack mapping,
-//! and `/proc` names only the mapping holding the stack's start (`vma_is_initial_stack` in
-//! `fs/proc/task_mmu.c`),
+//! and `/proc` names only the mapping holding the stack's start (`vma_is_initial_stack` in `fs/proc/task_mmu.c`),
 //! so each pass walks down from `[stack]` over mappings that end where the next begins.
 //! The stack guard gap (`stack_guard_gap`,
 //! 256 pages in `mm/mmap.c`,
-//! checked in `expand_downwards` in `mm/vma.c`)
-//! keeps any other mapping from standing directly below it.
+//! checked in `expand_downwards` in `mm/vma.c`) keeps any other mapping from standing directly below it.
 
 /// Locking a mapping in memory.
 /// What:

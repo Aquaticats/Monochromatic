@@ -93,8 +93,7 @@ as `mvm` does for its Podman CachyOS dev-tools image
 
 Verified with two images from `docker.io/cachyos/cachyos-v4`,
 one with the line,
-and
-`sudo pacman --sync --refresh --noconfirm dnsmasq` in a container of each:
+and `sudo pacman --sync --refresh --noconfirm dnsmasq` in a container of each:
 with it `getent passwd dnsmasq` printed the user the sysusers hook made,
 without it the hooks were refused,
 `pacman` exited 0 and there was no such user.

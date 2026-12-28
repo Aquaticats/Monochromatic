@@ -54,7 +54,7 @@ now committed as WIP:
   `renderValue`,
   `enumerableKeys`,
   `describeSide`.
-  **Known flaw to fix first:**
+  Known flaw to fix first:
   `enumerableKeys`'s guard admits non-enumerable string keys
   (the `else if` branch is dead and the first clause ignores enumerability for strings).
   Correct rule from the chai probes:

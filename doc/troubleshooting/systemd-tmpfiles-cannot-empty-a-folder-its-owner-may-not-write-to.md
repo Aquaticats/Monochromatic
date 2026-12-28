@@ -125,23 +125,23 @@ Pass `-modcacherw` (or `GOFLAGS=-modcacherw`) where a run gets a module cache of
 
 Nothing is filed.
 
-1. **Is it really upstream's fault?**
+1. Is it really upstream's fault?
    Not the refused removal:
    the program does what its manual says,
    and Go's folders are read-only by design.
    That a failed removal counts as a removal,
    and so renews the folder,
    is upstream's.
-2. **Can upstream fix it?**
+2. Can upstream fix it?
    It would be setting `deleted` only after a removal that worked;
    not tried.
-3. **Are they supporting this use case?**
+3. Are they supporting this use case?
    Not looked up.
-4. **Would the repo welcome our contribution?**
+4. Would the repo welcome our contribution?
    Not looked up.
-5. **Will they likely fix it?**
+5. Will they likely fix it?
    Not looked up.
-6. **Have we prototyped a minimal fix?**
+6. Have we prototyped a minimal fix?
    No:
    in a user namespace no removal fails,
    so nothing here meets it any more.

@@ -465,7 +465,7 @@ or only this repository's layout.
 Two claims,
 and they differ.
 
-1. **A plugin loaded from a built file that nothing rebuilds is this repository's layout.**
+1. A plugin loaded from a built file that nothing rebuilds is this repository's layout.
    Pi does what its manifest contract says:
    it loads the path `pi.extensions` names,
    it needs no build,
@@ -473,7 +473,7 @@ and they differ.
    `:298`).
    Whoever writes the manifest decides whether Pi reads a build product.
    Nothing to file.
-2. **The `@earendil-works/pi-ai` alias that swallows real subpath exports is Pi's defect.**
+2. The `@earendil-works/pi-ai` alias that swallows real subpath exports is Pi's defect.
    `loader.js:73` maps `@earendil-works/pi-ai` to one file,
    jiti applies that key to every specifier that begins with it,
    and `@earendil-works/pi-ai`'s manifest exports `./api/*` and `./utils/*`.

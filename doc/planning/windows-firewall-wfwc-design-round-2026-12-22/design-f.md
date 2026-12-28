@@ -91,8 +91,7 @@ They differ only in what its buttons do at once.
   over its protected pipe.
   Until that is proved on Windows,
   the pop-up does not ship:
-  ordinary programs may only send clicks to windows
-  with equal or lower integrity,
+  ordinary programs may only send clicks to windows with equal or lower integrity,
   which is what keeps another program from pressing Allow.
 - The helper sends only a choice and the alert's identity.
   The service derives the program from its own refusal record,
@@ -108,8 +107,7 @@ They differ only in what its buttons do at once.
   There is no countdown and no answer given for the person.
   The traffic stays refused,
   the oldest waiting pop-up stays on screen,
-  and pressing Later dismisses the window while the program
-  stays in the pending list in the terminal.
+  and pressing Later dismisses the window while the program stays in the pending list in the terminal.
   Later for one folded group does not pop again that session.
   With no user logged on,
   or the session locked,
@@ -137,8 +135,7 @@ They differ only in what its buttons do at once.
   and a running-programs list do not exist yet.
   Their failure mode is the file name and no match shown.
 - The change list becomes the one minute undo slot.
-- Removing a rule limited to named network adapters
-  still cannot be undone exactly today.
+- Removing a rule limited to named network adapters still cannot be undone exactly today.
   Both designs refuse that removal and say why,
   instead of pointing at a removed command.
 
@@ -358,8 +355,7 @@ same signer (JetBrains), signature checked.
 ```
 
 If the signer check fails or differs,
-Junie stays an ordinary
-inbox entry to answer,
+Junie stays an ordinary inbox entry to answer,
 and the screen says the check did not pass.
 
 ### Situation 8, no match, several matches, a mistyped command
@@ -490,8 +486,7 @@ Undo within one minute: wfwc undo
 - Folder counts,
   coverage and new programs:
   the stored folder rule,
-  its generated exact rules grouped by
-  the folder marker inside them,
+  its generated exact rules grouped by the folder marker inside them,
   minus stored exceptions,
   the service's watcher event,
   and the time stored in the exact rule the service added.
@@ -501,8 +496,7 @@ Undo within one minute: wfwc undo
   Ctrl+C during it stores nothing.
 - The exception in situation 9:
   the folder rule covering the path,
-  the exact block rule
-  generated for the file,
+  the exact block rule generated for the file,
   and the exclusion then stored under the folder rule.
 - Service state,
   recording state:
@@ -540,8 +534,7 @@ One sentence and two answers limit that,
 but cargo's long path still goes unread on the tenth pop-up.
 
 F1 follows signed updates without asking again.
-That is the simplewall answer and the right one for GlassWire's
-years of complaints,
+That is the simplewall answer and the right one for GlassWire's years of complaints,
 but a person may never notice a silent let-through.
 
 ### How F1 would be built
@@ -653,8 +646,7 @@ Back returns to the queue.
 Later,
 nobody answering,
 many waiting,
-focus and the
-`svchost.exe` warning are exactly as in the shared ground.
+focus and the `svchost.exe` warning are exactly as in the shared ground.
 In the terminal,
 pending programs wait in `wfwc refused`,
 and answering there still takes the full command.
@@ -843,8 +835,7 @@ Undo within one minute: wfwc undo
 
 Matches nothing,
 or matches both,
-ends the command
-with both rules shown and nothing changed.
+ends the command with both rules shown and nothing changed.
 
 ### Situation 7, Junie moved
 
@@ -973,8 +964,7 @@ Undo within one minute: wfwc undo
   then allow,
   then network default.
 - The remove matcher in situation 6:
-  each typed word compared against the stored fields
-  of the rules with that name.
+  each typed word compared against the stored fields of the rules with that name.
   Zero and two matches stop.
 - Folder count and coverage:
   the one walk for this command,
@@ -1026,10 +1016,8 @@ Paths with spaces,
 such as Acrobat's,
 invite quoting errors.
 
-Its follow-up question at allow time is one pressed key
-with consequences at the next update.
-Asking again after updates is the fault other firewalls are
-still being complained about for years.
+Its follow-up question at allow time is one pressed key with consequences at the next update.
+Asking again after updates is the fault other firewalls are still being complained about for years.
 
 Describing a rule in full is brittle.
 One word off matches nothing,
@@ -1078,12 +1066,10 @@ because that sets how often F2 stops its user.
 
 ## Limits both designs share
 
-- A rule limited to named network adapters
-  is readable but not writable today.
+- A rule limited to named network adapters is readable but not writable today.
   Removing it cannot be undone exactly,
   so both designs refuse and name the adapters from the rule.
-- Deleting one exact rule among same-name rules
-  must be proved before situation 6 ships in either design.
+- Deleting one exact rule among same-name rules must be proved before situation 6 ships in either design.
 - The pop-up helper at higher integrity,
   launched by the LocalSystem service into a user session,
   has not been tried yet.
@@ -1122,10 +1108,8 @@ and "nothing was changed" on every read-only screen.
 
 ## What could not be decided here
 
-- Whether the elevated helper can be launched into the
-  active session reliably,
-  and what happens when the
-  console user is not an administrator.
+- Whether the elevated helper can be launched into the active session reliably,
+  and what happens when the console user is not an administrator.
 - Whether deleting one exact rule is safe among same-name rules,
   and whether named-adapter limits can be written back.
 - How fast new refusals can be noticed without polling load,
@@ -1134,11 +1118,9 @@ and "nothing was changed" on every read-only screen.
   with progress and Ctrl+C,
   is acceptable,
   or whether the count should come from a cache built at setup.
-- Whether `svchost.exe` in a pop-up should offer Allow and Block
-  at all,
+- Whether `svchost.exe` in a pop-up should offer Allow and Block at all,
   given that both cover every service in that file.
-- Whether people trust a silent folder exception
-  enough to find it again later in the one list.
+- Whether people trust a silent folder exception enough to find it again later in the one list.
 
 Each is a probe or a small prototype on a real PC.
 None needs another design round.

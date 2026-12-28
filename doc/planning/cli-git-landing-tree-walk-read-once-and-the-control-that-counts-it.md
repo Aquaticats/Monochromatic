@@ -358,8 +358,8 @@ and ran the same checks there on the merged tree:
 
 ## What this run chose that the brief did not decide
 
-- **The counter lives in a test build only,
-  not in a shipped build.**
+- The counter lives in a test build only,
+  not in a shipped build.
   Taken:
   `walk_work()` and `note_tree_read` are `#[cfg(test)]`,
   so the release executable counts nothing and pays one call it does not need.
@@ -367,26 +367,26 @@ and ran the same checks there on the merged tree:
   log;
   it costs an atomic add on every production tree read,
   and it would let an executable-level control read a landing's counts where this round's library control reads them.
-- **The walk is one descent with binary searches over a sorted name list,
-  not a tree cache.**
+- The walk is one descent with binary searches over a sorted name list,
+  not a tree cache.
   Taken and its cost are in "The mend".
   The way not taken is the page's `HashMap` of parsed trees,
   which is simpler to read,
   measured `tree_reads=2` on 2026-11-30,
   and holds every tree the walk meets.
-- **The change list keeps its order-insensitive contract.**
+- The change list keeps its order-insensitive contract.
   Taken:
   the answer is sorted and de-duplicated exactly as before,
   because `reset_paths` and the attribute-directory read rely on a path-ordered list.
   The way not taken is to hand back the descent's order and sort once at the end,
   which would move a contract into a caller and gain nothing measurable.
-- **The measurement is written in Python rather than in the page's TypeScript.**
+- The measurement is written in Python rather than in the page's TypeScript.
   Taken,
   because the preparation of a rented machine installs no Node and the image's own interpreter is there.
   The way not taken is to install Node on the machine for it,
   which adds a package the preparation deliberately leaves out and a version nothing pins.
-- **The second machine was made under a new label,
-  `xk-r2`.**
+- The second machine was made under a new label,
+  `xk-r2`.
   Taken,
   because a released label can stand on another branch's machine,
   which this project's rule about machine names explains.

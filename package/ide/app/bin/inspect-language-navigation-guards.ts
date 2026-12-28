@@ -27,10 +27,12 @@ import {
 } from 'node:path';
 import { containerBounds } from './container-bounds.ts';
 import {
+  buildGuardScriptedServer,
   guardFeatureArguments,
   guardPodmanArguments,
   guardRenderModeLine,
   guardRenderModeOf,
+  guardScriptedServerBuildCommand,
   hostHasGraphicsCard,
   resolveGuardCache
 } from './guard-inspection-container.ts';
@@ -219,22 +221,18 @@ async function podman(command: readonly string[]): Promise<ProcessResult<string>
 /**
  The window tests start the scripted server from beside the test binary; no mutation touches it.
  */
-const server = (await podman([
-  'cargo',
-  'build',
-  '--offline',
-  '--bin',
-  'ide-scripted-lsp'
-]));
-(await writeFile(
-  join(
-    artifact,
-    'scripted-server-build.log'
-  ),
-  (server.stdout ?? '') + (server.stderr ?? '')
-));
-if (server.error) throw server.error;
-if (server.status !== 0) throw new Error(`Cannot build the scripted server; inspect ${  artifact}`);
+await buildGuardScriptedServer({
+  artifact,
+  podmanArguments: guardPodmanArguments({
+    source,
+    cache,
+    cargoHome,
+    packageFolder: origin,
+    containerLimits,
+    renderMode,
+    command: guardScriptedServerBuildCommand(),
+  }),
+});
 
 /**
  Runs one test in the disposable copy and reports what came out.

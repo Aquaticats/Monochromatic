@@ -71,6 +71,15 @@ import android.util.Log
 // ```ts
 // import { TemplateKind, evaluateTemplate, parseTemplate } from "./core/TrackTemplate";
 // ```
+// What:     `import dev.monochromatic.musicplayer.core.FULL_APP_VOLUME_PERCENT` names the default and ceiling of the
+//           app-volume preference.
+// Why:      a missing or unreadable kept value uses the same 100% the shared Rust slider ends at.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FULL_APP_VOLUME_PERCENT } from "./core/AppVolume";
+// ```
+import dev.monochromatic.musicplayer.core.FULL_APP_VOLUME_PERCENT
 import dev.monochromatic.musicplayer.core.PlayingTrackFields
 // What:     `import dev.monochromatic.musicplayer.core.ReadOnlyFolderSituation` names the remembered read-only folder
 //           situations.
@@ -302,6 +311,17 @@ object SessionStore {
     // ```
     /** Preference key of the Auto-play on select setting. */
     private const val KEY_AUTO_PLAY_ON_SELECT: String = "auto_play_on_select"
+
+    // What:     `private const val KEY_APP_VOLUME_PERCENT: String = "app_volume_percent"` names the app-volume key.
+    // Why:      D194 keeps the slider on the device where it was set, beside Auto-play on select and never in the
+    //           music folder; the value is a whole percentage.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const KEY_APP_VOLUME_PERCENT = "app_volume_percent";
+    // ```
+    /** Preference key of the app-volume percentage. */
+    private const val KEY_APP_VOLUME_PERCENT: String = "app_volume_percent"
 
     /** Whether to use the opposite of the current system theme. */
     private const val KEY_INVERT_THEME: String = "invert_theme"
@@ -729,7 +749,6 @@ object SessionStore {
                     session = session,
                     keepLockedSelection = keepLockedSelection,
                     sealedEncoded = null,
-                    sealingFailed = false,
                 )
                 saveAwait.signalAll()
                 return
@@ -746,7 +765,6 @@ object SessionStore {
                     session = session,
                     keepLockedSelection = keepLockedSelection,
                     sealedEncoded = cached.sealedText,
-                    sealingFailed = false,
                 )
                 saveAwait.signalAll()
                 return
@@ -911,19 +929,18 @@ object SessionStore {
     // ```ts
     // function processCapturedSave(capture: CapturedSave): void {
     //   try {
-    //     let sealedEncoded = null; let sealingFailed = false;
+    //     let sealedEncoded = null;
     //     if (capture.session.selected !== null || capture.session.selectedDisplay !== null) {
     //       const payload = selectionPayload(
     //         capture.session.selected, capture.session.selectedDisplay, capture.session.selectedGain,
     //       );
     //       const bytes = sealBytes(capture.context, utf8(payload));
     //       sealedEncoded = bytes === null ? null : base64(bytes);
-    //       sealingFailed = sealedEncoded === null;
     //     }
     //     saveLock.lock();
     //     try {
     //       if (capture.sequence !== latestSaveSequence) return;
-    //       writeSession(capture.context, capture.session, capture.keepLockedSelection, sealedEncoded, sealingFailed);
+    //       writeSession(capture.context, capture.session, capture.keepLockedSelection, sealedEncoded);
     //     } finally { saveLock.unlock(); }
     //   } catch (error) {
     //     Log.w(LOG_TAG, "session save failed", error);
@@ -946,8 +963,6 @@ object SessionStore {
         val failure: Throwable? = runCatching {
             /** Base64 sealed selection with its optional gain, or null when nothing is selected or sealing failed. */
             var sealedEncoded: String? = null
-            /** Whether the capture named a track that could not be sealed, so the stored selection stays. */
-            var sealingFailed: Boolean = false
             /**
              * What: `val needsSeal: Boolean` checks whether this capture names a track whose selection must be
              * sealed into the stored record.
@@ -968,9 +983,7 @@ object SessionStore {
                 )
                 /** Sealed bytes from the cache actor, or null when no unlocked generation can seal them. */
                 val sealedBytes: ByteArray? = sealBytes(capture.context, payload.toByteArray(Charsets.UTF_8))
-                if (sealedBytes == null) {
-                    sealingFailed = true
-                } else {
+                if (sealedBytes != null) {
                     sealedEncoded = android.util.Base64.encodeToString(sealedBytes, android.util.Base64.NO_WRAP)
                     cachedSealedSelection = SealedSelection(payload = payload, sealedText = sealedEncoded)
                 }
@@ -985,7 +998,6 @@ object SessionStore {
                     session = capture.session,
                     keepLockedSelection = capture.keepLockedSelection,
                     sealedEncoded = sealedEncoded,
-                    sealingFailed = sealingFailed,
                 )
             } finally {
                 saveLock.unlock()
@@ -996,15 +1008,16 @@ object SessionStore {
         }
     }
 
-    // What:     `private fun writeSession(context, session, keepLockedSelection, sealedEncoded, sealingFailed)` writes
+    // What:     `private fun writeSession(context, session, keepLockedSelection, sealedEncoded)` writes
     //           the captured values to the preference file with `apply()`.
     // Why:      `apply()` updates the in-memory map at once and lets Android finish the disk write before a lifecycle
     //           transition completes, so no calling thread waits for the disk; caller holds `saveLock`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // function writeSession(context, session, keepLockedSelection, sealedEncoded, sealingFailed): void {
-    //   const keepStored = sealedEncoded === null && (keepLockedSelection || sealingFailed)
+    // function writeSession(context, session, keepLockedSelection, sealedEncoded): void {
+    //   const keepStored = sealedEncoded === null && keepLockedSelection
+    //     && session.selected === null && session.selectedDisplay === null
     //     && prefs(context).contains(KEY);
     //   prefs(context).edit { /* session keys only */ }.apply();
     // }
@@ -1015,17 +1028,17 @@ object SessionStore {
         session: Session,
         keepLockedSelection: Boolean,
         sealedEncoded: String?,
-        sealingFailed: Boolean,
     ) {
-        // What:     `val keepStored: Boolean` keeps the stored sealed selection and its saved position when
-        //           no new selection could be sealed.
-        // Why:      A locked cache cannot open its saved selection, and a save of the plain values must not overwrite
-        //           the selected track's saved second with the empty engine position.
+        // What:     `val keepStored: Boolean` keeps the stored sealed selection and its saved position only when
+        //           this save names no track and a locked cache could not open the saved selection.
+        // Why:      A save of plain values after a locked load must not overwrite the stored track and its second;
+        //           a track that could not be sealed must not bring back an older stored track instead.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const keepStored = sealedEncoded === null && prefs.contains("selected_sealed")
-        //   && (keepLockedSelection || sealingFailed);
+        // const keepStored = sealedEncoded === null && keepLockedSelection
+        //   && session.selected === null && session.selectedDisplay === null
+        //   && prefs.contains("selected_sealed");
         // ```
         // What:     `val hasStoredSelection: Boolean` checks whether the preferences hold a sealed selection record.
         // Why:      the stored record must stay untouched when this save keeps an unresolved stored selection.
@@ -1038,11 +1051,10 @@ object SessionStore {
         val hasStoredSelection: Boolean = prefs(context).contains(KEY_SELECTED_SEALED)
         /** Whether the store holds a selection this save must leave in place. */
         val keepStored: Boolean = sealedEncoded == null &&
-            (keepLockedSelection || sealingFailed) &&
+            keepLockedSelection &&
+            session.selected == null &&
+            session.selectedDisplay == null &&
             hasStoredSelection
-        if (sealingFailed) {
-            Log.w(LOG_TAG, "could not seal the selected track; keeping the stored selection")
-        }
         prefs(context).edit {
             if (sealedEncoded != null) {
                 putString(KEY_SELECTED_SEALED, sealedEncoded)
@@ -1211,6 +1223,54 @@ object SessionStore {
     fun saveAutoPlayOnSelect(context: Context, enabled: Boolean) {
         prefs(context).edit {
             putBoolean(KEY_AUTO_PLAY_ON_SELECT, enabled)
+        }
+    }
+
+    // What:     `fun loadAppVolumePercent(context: Context): Int` reads the whole-percent app volume.
+    // Why:      D194 defaults to 100%, and an unreadable kept value counts as 100% so the device still plays; a
+    //           value over 100 counts as 100.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function loadAppVolumePercent(context: Context): number {
+    //   const stored = preferences.all["app_volume_percent"];
+    //   if (stored === undefined) return 100;
+    //   if (typeof stored !== "number" || !Number.isInteger(stored) || stored < 0) return 100;
+    //   return Math.min(100, stored);
+    // }
+    // ```
+    /** Returns the kept app-volume percentage, or 100 when nothing readable was saved. */
+    fun loadAppVolumePercent(context: Context): Int {
+        /** Raw value the preference file holds under the key, or null when the key is absent. */
+        val stored: Any? = prefs(context).all[KEY_APP_VOLUME_PERCENT]
+        if (stored == null) {
+            return FULL_APP_VOLUME_PERCENT
+        }
+        if (stored !is Int) {
+            Log.w(LOG_TAG, "stored app volume is unreadable; using $FULL_APP_VOLUME_PERCENT%")
+            return FULL_APP_VOLUME_PERCENT
+        }
+        if (stored < 0) {
+            Log.w(LOG_TAG, "stored app volume is below zero; using $FULL_APP_VOLUME_PERCENT%")
+            return FULL_APP_VOLUME_PERCENT
+        }
+        return stored.coerceAtMost(FULL_APP_VOLUME_PERCENT)
+    }
+
+    // What:     `fun saveAppVolumePercent(context: Context, percent: Int)` writes the slider's whole percentage.
+    // Why:      the Settings drag calls it when the drag ends, and the value sits outside `Session` so a playback
+    //           save cannot overwrite it with an older one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function saveAppVolumePercent(context: Context, percent: number): void {
+    //   preferences.edit().putInt("app_volume_percent", Math.min(100, Math.max(0, percent))).apply();
+    // }
+    // ```
+    /** Persists the app-volume [percent] under its own preference key. */
+    fun saveAppVolumePercent(context: Context, percent: Int) {
+        prefs(context).edit {
+            putInt(KEY_APP_VOLUME_PERCENT, percent.coerceIn(0, FULL_APP_VOLUME_PERCENT))
         }
     }
 

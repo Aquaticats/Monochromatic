@@ -567,7 +567,7 @@ The draft under "Draft issue" is kept for a future human filing and marked do no
 
 ### Six constraints
 
-1. **Is it really upstream's fault?**
+1. Is it really upstream's fault?
    Soft yes for QEMU's API and documentation,
    not for GLib and not for ReactOS.
    GLib's `protect_argv_string` does what its contract says:
@@ -576,18 +576,18 @@ The draft under "Draft issue" is kept for a future human filing and marked do no
    QEMU's `guest-exec` accepts a `path` and an argv list and offers no
    raw-command-line path or warning about interpreters such as `cmd.exe`;
    that gap is QEMU's to fix or document.
-2. **Can upstream fix it?**
+2. Can upstream fix it?
    Yes.
    QEMU could add a raw command-line option,
    document the argv-only contract,
    or handle `cmd.exe` specially;
    none is barred by an architectural limitation.
-3. **Are they supporting this use case?**
+3. Are they supporting this use case?
    Soft yes.
    QEMU builds guest-exec on Windows and users call `cmd.exe /c` with it;
    the source shows the common command path compiled for `CONFIG_WIN32`,
    and no Windows-specific refusal of `cmd.exe` exists.
-4. **Would the repo welcome our contribution?**
+4. Would the repo welcome our contribution?
    No.
    QEMU's [`AGENTS.md:24-31`][qemu-agents-issue] bans AI-written issue descriptions and comments
    and requires a human to create issues and communicate with maintainers;
@@ -595,7 +595,7 @@ The draft under "Draft issue" is kept for a future human filing and marked do no
    [`docs/devel/llm-usage.rst:53-68`][qemu-llm-policy] says issue descriptions and comments must be written by humans.
    This run cannot truthfully provide a human-authored filing,
    and the brief forbids posting anyway.
-5. **Will they likely fix it?**
+5. Will they likely fix it?
    No signal either way.
    The tracker searches found no item for this,
    and recent commits to [`qga/commands.c`][qemu-master-commands] concern other changes
@@ -606,7 +606,7 @@ The draft under "Draft issue" is kept for a future human filing and marked do no
    [`d6f67b83b8`][qemu-c-d6f67b83b8],
    and [`810f677ab8`][qemu-c-810f677ab8] nothing about `cmd.exe` quoting).
    No documented won't-fix was found.
-6. **Have we prototyped a minimal fix compatible with their architecture?**
+6. Have we prototyped a minimal fix compatible with their architecture?
    Not run.
    Constraint 4 already fails,
    so the auto-prototype trigger does not hold;
@@ -664,7 +664,7 @@ with the reason:
 
 ### Draft issue
 
-**Do not file as-is.**
+#### Do not file as-is
 
 ~~~md
 # guest-exec on Windows passes `\"` to cmd.exe for quotes in argv, breaking `/c` command lines

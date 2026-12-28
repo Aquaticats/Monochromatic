@@ -1,0 +1,17 @@
+{
+  "command": "folder-variables",
+  "entry": "target/release/folder-variables",
+  "build": [
+    {
+      "program": "node",
+      "arguments": [
+        "package/linter/monochromatic-lint-closure/bin/cargo-with-lock-toolchain.ts",
+        "build",
+        "--locked",
+        "--release",
+        "--manifest-path",
+        "package/folder-variables/cli/Cargo.toml"
+      ]
+    }
+  ]
+}

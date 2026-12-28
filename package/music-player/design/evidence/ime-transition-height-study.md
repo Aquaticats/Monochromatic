@@ -25,7 +25,7 @@ This is half the physical pixel count in each dimension;
 frame geometry must be doubled before comparison with native PNGs.
 The video captures remain private because their status region was not sanitized.
 
-- **Failure control:**
+- Failure control:
   `search-deck-right-lift-bannerfit-retain-results-light` retained the earlier fixed 1000px Compose-bottom trigger.
   App logs showed the platform IME bottom already at `1011px` while Compose reported `681px` and `973px`;
   the compact-deck branch was still false.
@@ -35,7 +35,7 @@ The video captures remain private because their status region was not sanitized.
   Frame 016 showed `Shuffle all` cut at the dark IME edge.
   The same five-outline scan detected the complete mode before and after those frames,
   so the scan can distinguish a failure from a passing state.
-- **First measured-fit attempt:**
+- First measured-fit attempt:
   `search-deck-right-lift-autofit-retain-results-light` measured the closed deck,
   compared it with available height using the platform IME target,
   and selected the compact branch at the first logged `681px` Compose bottom.

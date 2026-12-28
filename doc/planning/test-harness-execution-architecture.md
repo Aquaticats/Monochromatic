@@ -175,7 +175,7 @@ the change is who owns execution.
 
 ## Requirements
 
-- **R1 Owned execution**:
+- R1 Owned execution:
   every attempt has a scope with explicit states
   (created,
   running,
@@ -183,15 +183,15 @@ the change is who owns execution.
   cancelled,
   settled,
   disposed) and an owner.
-- **R2 Deterministic time**:
+- R2 Deterministic time:
   code under test can run on a virtual clock without replacing process globals.
-- **R3 Cancellation**:
+- R3 Cancellation:
   the scope exposes an `AbortSignal`;
   a deadline aborts it and then awaits cleanup.
-- **R4 Hard deadline**:
+- R4 Hard deadline:
   uncooperative or synchronous work is bounded by the runner,
   which kills the file process group.
-- **R5 Observation**:
+- R5 Observation:
   results carry execution events
   (task start and end,
   waits,
@@ -200,17 +200,17 @@ the change is who owns execution.
   children,
   pending work),
   not only names.
-- **R6 Explicit dispatch**:
+- R6 Explicit dispatch:
   a descriptor executes once per dispatch;
   observing a result does not re-run it.
-- **R7 Verdict purity**:
+- R7 Verdict purity:
   no default-run verdict depends on real elapsed time.
   Real-time supervision is allowed;
   audited real-time observations are allowed by exception.
-- **R8 Enforcement**:
+- R8 Enforcement:
   a repo-owned check rejects new real-time verdict bounds,
   with a small reviewable allowlist.
-- **R9 Compatibility**:
+- R9 Compatibility:
   existing unit files keep working;
   new APIs are additive;
   the default clock stays real.
@@ -418,40 +418,40 @@ This makes the issue's acceptance mechanically true instead of documented.
 
 Each stage is independently reviewable and reversible.
 
-1.  **Inventory and probes.**
+1.  Inventory and probes.
     Classify the seven sites,
     the 17 timer-using unit files,
     and the two fake-timer files.
     Run the probes in `Probes required before commitment`.
-2.  **Scope and journal (additive).**
+2.  Scope and journal (additive).
     Add the scope,
     clock,
     journal,
     and result fields.
     Existing tests keep the real clock and observe no change.
     Self-tests cover scope disposal and late work.
-3.  **Runner supervisor.**
+3.  Runner supervisor.
     Add the per-file budget and process-group kill.
     A deliberately hanging fixture must be killed and reported,
     and the positive control must be shown to hang without the supervisor.
-4.  **`module-async-time` seam and logger migration.**
+4.  `module-async-time` seam and logger migration.
     Add the optional clock and signal;
     move the logger deadline tests to the scope clock;
     delete the `shouldClearNativeTimers` workaround and the `concurrency: 1` requirement.
-5.  **Descriptor memoization.**
+5.  Descriptor memoization.
     Change `.then` to memoize;
     update the self-tests that currently rely on double execution.
-6.  **Site remediation.**
+6.  Site remediation.
     Describe overlap,
     gh cancellation shape,
     mvm marker,
     bash-poke outcome,
     wg complexity decision.
-7.  **Enforcement and docs.**
+7.  Enforcement and docs.
     Add the check and allowlist;
     rewrite the fake-timer and duration guidance around the scope clock;
     document descriptor semantics and the runner supervisor.
-8.  **Verification.**
+8.  Verification.
     Per-site tests,
     contention batches,
     full suite,
@@ -570,7 +570,7 @@ and F is a rewrite.
 
 ## Probes required before commitment
 
-1.  **Scope plus logger.**
+1.  Scope plus logger.
     With a virtual scope clock and no global replacement,
     the first flush is unsettled at zero,
     resolves at the virtual deadline tick,
@@ -578,84 +578,84 @@ and F is a rewrite.
     Pass criterion:
     same observations as the P2 sinon probe,
     without globals.
-2.  **Describe overlap.**
+2.  Describe overlap.
     Two timer-held children produce journal intervals with `max(starts) < min(ends)`;
     sequential dispatch does not.
-3.  **Supervisor.**
+3.  Supervisor.
     A fixture that never exits is killed at the budget and reported as a hang;
     a normally failing fixture is reported as an assertion failure.
     Positive control:
     without the budget,
     the fixture hangs.
-4.  **Descriptor memoization.**
+4.  Descriptor memoization.
     Two `await`s observe one execution;
     `repeats: 2` still runs three times through explicit dispatch.
-5.  **Attempt deadline with a wedged promise.**
+5.  Attempt deadline with a wedged promise.
     The scope aborts,
     runs tracked cleanup,
     and reports pending work;
     the process still exits cleanly.
-6.  **Browser and no-timer hosts.**
+6.  Browser and no-timer hosts.
     The scope compiles and runs with `RealClock` in the neutral artifact;
     a host without timers keeps the existing direct-await behavior.
-7.  **Seam compatibility.**
+7.  Seam compatibility.
     A `wait` or `withTimeout` call without a clock behaves exactly as today.
-8.  **Enforcement check.**
+8.  Enforcement check.
     Rejected fixtures for each forbidden shape;
     accepted fixtures for the allowlist.
 
 ## Risks
 
-- **Scope creep.**
+- Scope creep.
   The harness change is larger than the approved plan.
   Stage it;
   each stage has value alone.
-- **Virtual-clock semantics.**
+- Virtual-clock semantics.
   Microtask draining,
   timers scheduled by timers,
   and real I/O mixed with virtual time are the hard parts.
   The probes must precede the migration.
-- **API surface.**
+- API surface.
   Result records and `TestContext` additions are public.
   Keep them additive;
   `module-test` is published but not cleared for release.
-- **Descriptor behavior change.**
+- Descriptor behavior change.
   Tests that relied on re-execution will break by design;
   find them with the self-tests first.
-- **Browser parity.**
+- Browser parity.
   The scope clock must not assume Node.
-- **Enforcement false positives.**
+- Enforcement false positives.
   Start with a narrow shape set and an allowlist;
   expand only with fixtures.
-- **Real-time supervision.**
+- Real-time supervision.
   The attempt timeout and runner budget are real-time mechanisms by necessity;
   keep them out of verdict logic and label them as supervision in docs.
 
 ## Site remediation under this architecture
 
-- **describe concurrency**:
+- describe concurrency:
   assert interval overlap or peak from the journal;
   delete the 100 ms timers and the 180 ms bound.
-- **logger deadlines**:
+- logger deadlines:
   use the scope clock;
   assert zero virtual advance and the exact deadline tick;
   no sinon,
   no `concurrency: 1`,
   no `shouldClearNativeTimers`.
-- **gh-process cancellation**:
+- gh-process cancellation:
   assert the `ABORT_ERR` diagnostic;
   real subprocess,
   no clock.
-- **mvm lingering stream**:
+- mvm lingering stream:
   make the lingering child print a marker at hold end;
   assert the marker is absent from the captured stdout.
   Real subprocess,
   no clock.
-- **bash-poke cancellation**:
+- bash-poke cancellation:
   assert `outcome.cancelled` plus a signalled outcome (`exitCode` absent or nonzero);
   real subprocess,
   no clock.
-- **wg-quicker complexity**:
+- wg-quicker complexity:
   real CPU work cannot be virtualized.
   Options:
   (a) add a test-only operation counter to the parser and assert linear work,

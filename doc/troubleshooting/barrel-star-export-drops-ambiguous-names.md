@@ -12,8 +12,8 @@ moved 2026-12-15 in `7626767621`.
 
 FOUND 2026-08-17 while adding a reader to `@monochromatic-dev/module-translation-repair`.
 
-**Location note,
-2026-12-15T17:35:00-05:00**:
+Location note,
+2026-12-15T17:35:00-05:00:
 `@monochromatic-dev/module-translation-repair` was split on 2026-10-18
 into the packages under `package/translation-repair/` (`package/translation-repair/README.md`).
 `src/corpus-run/rendering-audit-settled-input.ts` is now

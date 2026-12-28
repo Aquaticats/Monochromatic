@@ -152,8 +152,7 @@ use not_linux as platform;
 use windows as platform;
 
 /// What:
-///     `install_macos_open_handler` adds the AppKit delegate method that receives Finder's
-///     opened songs and folders.
+///     `install_macos_open_handler` adds the AppKit delegate method that receives Finder's opened songs and folders.
 /// Why:
 ///     The player calls this after Slint has made its event loop and before it runs;
 ///     a missing winit class or delegate logs one line and returns,
@@ -191,8 +190,7 @@ pub const STEP_BOUND: Duration = Duration::from_secs(3);
 ///     `Opened` is what one `Open` or `Activate` call says the program is to do.
 /// Why:
 ///     A holder hands the paths,
-///     the activation token and the play-at-once request
-///     to the program as one value.
+///     the activation token and the play-at-once request to the program as one value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

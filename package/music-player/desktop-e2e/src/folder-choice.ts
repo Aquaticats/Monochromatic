@@ -190,15 +190,18 @@ async function ringAfterStep(
   await act(session,);
   try {
     /**
-     The state line the key itself caused.
+     The first state with the ring on another folder. The line of the key itself can come before it, with the ring still
+     where it was.
      */
     const moved = await session.waitState({
       after,
-      predicate: keyStateLine,
+      predicate: function ringIsElsewhere(state,): boolean {
+        return (state.ring_folder !== '') && (state.ring_folder !== from);
+      },
       timeoutMs: FOLDER_WALK_STEP_TIMEOUT_MS,
       what: 'the folder ring moving',
     },);
-    return moved.ring_folder || from;
+    return moved.ring_folder;
   }
   catch (error: unknown) {
     if (!(error instanceof CheckFailureError))

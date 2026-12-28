@@ -30,8 +30,7 @@ The `ssh-keygen` and `ssh` profiles grant mvm's managed keypair folders one by o
 so a new backend's folder is refused until it is added.
 `ssh` would have been refused the same key after a machine existed,
 and its `known_hosts` file,
-as
-[the Google Cloud known-hosts record](ssh-apparmor-profile-refuses-writing-mvm-gcloud-known-hosts.md)
+as [the Google Cloud known-hosts record](ssh-apparmor-profile-refuses-writing-mvm-gcloud-known-hosts.md)
 found for that backend.
 
 ## Workaround

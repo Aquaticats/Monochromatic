@@ -32,7 +32,7 @@ the items below are historical until it returns.
 
 #### Expand Array Utilities
 
-**Status**:
+Status:
 Normal priority,
 core library expansion
 
@@ -55,7 +55,7 @@ core library expansion
 
 #### Async Iterator Utilities
 
-**Status**:
+Status:
 High priority,
 missing critical functionality
 
@@ -76,7 +76,7 @@ missing critical functionality
 
 #### Object Utilities
 
-**Status**:
+Status:
 Normal priority,
 common operations
 
@@ -97,7 +97,7 @@ common operations
 
 #### Date and Time Utilities
 
-**Status**:
+Status:
 Normal priority,
 common need
 
@@ -118,7 +118,7 @@ common need
 
 #### Validation and Type Guards
 
-**Status**:
+Status:
 High priority,
 type safety
 
@@ -244,7 +244,7 @@ type safety
 
 ### RSS Reader (package/rss/app)
 
-**Note**:
+Note:
 RSS package has comprehensive TODO files already.
 See:
 

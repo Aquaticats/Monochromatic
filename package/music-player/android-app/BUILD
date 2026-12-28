@@ -755,6 +755,7 @@ adhoc_tool(
     cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
+        "../desktop-app/Cargo.lock",
         "CONTEXT.md",
         "DECISION.peak-sweep-parallelism.md",
         "HANDOVER.peak-sweep-optimization.md",

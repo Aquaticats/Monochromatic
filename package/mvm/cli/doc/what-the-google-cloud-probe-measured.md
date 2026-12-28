@@ -119,8 +119,7 @@ records the refusal.
 
 The private key stayed on the host;
 only its public half went into the instance metadata under the `ubuntu` account.
-The run's first ssh-keygen attempt under its scratch folder was refused by the
-`ssh-keygen` AppArmor profile,
+The run's first ssh-keygen attempt under its scratch folder was refused by the `ssh-keygen` AppArmor profile,
 so the probe used the host's existing managed keypair for `gcloud compute ssh`.
 [`apparmor-ssh-keygen-refuses-a-key-in-a-runs-scratch-folder.md`](../../../../doc/troubleshooting/apparmor-ssh-keygen-refuses-a-key-in-a-runs-scratch-folder.md)
 records that refusal.
@@ -148,14 +147,12 @@ The `gcloud compute instances describe` fields read while the machine ran:
   none attached (`--no-service-account --no-scopes`;
   the metadata token endpoint returned HTTP 404 in section `3. Disk weight`).
 
-The machine was created and destroyed three times in total across the probe
-attempts,
+The machine was created and destroyed three times in total across the probe attempts,
 and every one was deleted before that attempt ended:
 
 - attempt 1:
   startup could not be reached because the workstation's OpenSSH
-  refused `/etc/ssh/ssh_config.d/20-systemd-ssh-proxy.conf` with
-  `Bad owner or permissions`;
+  refused `/etc/ssh/ssh_config.d/20-systemd-ssh-proxy.conf` with `Bad owner or permissions`;
 - attempt 2:
   startup succeeded,
   and the guest scope command failed;
@@ -179,8 +176,7 @@ monotonic values are seconds from the host's monotonic clock.
   `2026-12-19T19:01:37.278-05:00`,
   monotonic `388812.038535459`;
 - `t2`,
-  when the first `gcloud compute ssh ... --command true`
-  answered successfully through the IAP tunnel:
+  when the first `gcloud compute ssh ... --command true` answered successfully through the IAP tunnel:
   `2026-12-19T19:02:08.613-05:00`,
   monotonic `388843.373474174`;
 - `t3`,
@@ -206,8 +202,7 @@ Attempt 2,
 which failed later at the guest scope command,
 read the startup figures too:
 `t1 - t0` 9.333 s,
-`t2 - t1` 31.649 s and
-`t3 - t0` 43.804 s,
+`t2 - t1` 31.649 s and `t3 - t0` 43.804 s,
 with the same kernel and Ubuntu release.
 That was a failed run of the same probe rather than a second deliberate boot.
 
@@ -242,13 +237,10 @@ Inside the guest the run recorded these command answers and exit statuses:
   exit 1,
   stderr:
   `Scope command line contains environment variable, which is not expanded by default for now, but will be expanded by default in the future. Use --expand-environment=yes/no to explicitly control it as needed.`
-  followed by
-  `Failed to start transient scope unit: Interactive authentication required.`;
+  followed by `Failed to start transient scope unit: Interactive authentication required.`;
 - the same command with `--expand-environment=no` only:
-  exit 1 with
-  `Failed to start transient scope unit: Interactive authentication required.`;
-- the same command prefixed by `sudo --non-interactive --`
-  with `--expand-environment=no`:
+  exit 1 with `Failed to start transient scope unit: Interactive authentication required.`;
+- the same command prefixed by `sudo --non-interactive --` with `--expand-environment=no`:
   exit 0,
   stdout:
   `0::/workload.slice/run-<id>.scope`
@@ -274,8 +266,7 @@ Inside the guest the run recorded these command answers and exit statuses:
 - a `/proc/config.gz` read:
   exit 0,
   `no-proc-config-gz`,
-  so the guest's kernel configuration options
-  were not read.
+  so the guest's kernel configuration options were not read.
 
 `io.weight` exists in a fresh Compute Engine Ubuntu 24.04.5 guest inside a
 root-started `systemd-run --scope` under `workload.slice`,
@@ -297,8 +288,7 @@ The guest's credential checks:
 - `/home/ubuntu/.config/gcloud`:
   absent;
 - files named `*.json`,
-  `*.pem` or `*gcloud*` under `/root` and `/home/ubuntu`
-  to depth 3:
+  `*.pem` or `*gcloud*` under `/root` and `/home/ubuntu` to depth 3:
   none found;
 - `gcloud` binary:
   `/snap/bin/gcloud`,
@@ -392,10 +382,8 @@ so its standing cost continues while a machine uses it.
 
 ## 5. Probe cleanup and checks
 
-The destroy command was
-`gcloud compute instances delete <probe-machine> --zone=northamerica-northeast1-a --quiet`.
-Its exit status was 0 and its answer was masked to
-`Deleted [<instance-url with project id masked>]`.
+The destroy command was `gcloud compute instances delete <probe-machine> --zone=northamerica-northeast1-a --quiet`.
+Its exit status was 0 and its answer was masked to `Deleted [<instance-url with project id masked>]`.
 Two instance listing reads an interval apart returned `[]`
 at `2026-12-19T19:04:01.111-05:00` and `2026-12-19T19:04:07.643-05:00`.
 `gcloud compute disks list` returned `[]` after the destroy.
@@ -416,8 +404,7 @@ The final inventory at `2026-12-19T19:04:30-05:00` was:
 - firewall rules:
   the four default rules and `mvm-iap-ssh`.
 
-The machine count is three created and three destroyed across the three probe
-attempts,
+The machine count is three created and three destroyed across the three probe attempts,
 with the reasons given under section `1. Machine and request`.
 Each attempt confirmed the machine gone and the disks listing empty.
 No machine label was written into this record or the branch;
@@ -426,12 +413,9 @@ and the merge-time scan before merging is the step that decides it.
 
 The exit statuses of every recorded command were collected in the run's log;
 the full attempt logs,
-the failed attempts' outputs and the final inventory
-are named in the run's report.
+the failed attempts' outputs and the final inventory are named in the run's report.
 
 `pants --no-pantsd export-codegen //:check.files` passed before the last push
 and printed `check: every generated file is up to date`.
-An earlier run in this worktree named drift in `.cache/path.bash` and
-`.cache/path.fish`;
-`pants --no-pantsd export-codegen //:sync.files` regenerated those two ignored
-files before the passing run.
+An earlier run in this worktree named drift in `.cache/path.bash` and `.cache/path.fish`;
+`pants --no-pantsd export-codegen //:sync.files` regenerated those two ignored files before the passing run.

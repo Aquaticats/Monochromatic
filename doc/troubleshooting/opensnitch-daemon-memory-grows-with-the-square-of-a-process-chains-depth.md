@@ -1,6 +1,6 @@
 # OpenSnitch 1.8.0 (master `a1353848`), eBPF process monitor: a deep parent-to-child process chain grows the daemon's memory with the square of the chain's depth, to 40 GiB, and freezes the desktop
 
-**Current status.**
+Current status.
 The [patched daemon](#local-package-installed-on-2026-12-20t191734-0500) runs on the workstation.
 The [public test][repro] reproduces the unpatched behavior on both affected revisions.
 
@@ -651,22 +651,22 @@ No other result names the daemon's memory against process depth.
 
 ### The six constraints
 
-1.  **Upstream's fault:**
+1.  Upstream's fault:
     yes.
     The growth is the daemon's own data structure,
     walked in "What the daemon does on each exec";
     the chain is only the input.
-2.  **Upstream can fix it:**
+2.  Upstream can fix it:
     yes.
     Bounding the copied list,
     reusing the parent's list instead of copying it,
     or not re-walking ancestors that already have a parent are local changes to three functions.
-3.  **They support the use case:**
+3.  They support the use case:
     yes.
     The daemon runs as root on desktops and servers to judge every connection,
     and `process.parent.path` rules depend on the parent chain;
     a workload with deep process chains is ordinary input for such a daemon.
-4.  **They would welcome the contribution:**
+4.  They would welcome the contribution:
     no ban found.
     Read 2026-12-20:
     the repository root has no `CONTRIBUTING.md`,
@@ -677,11 +677,11 @@ No other result names the daemon's memory against process depth.
     the README names maintainers and links contributors,
     and pull requests #1707 and #1728 disclose AI assistance and are open,
     not closed.
-5.  **They will likely fix it:**
+5.  They will likely fix it:
     no signal either way.
     No maintainer has commented on the open filings named in "Work in progress",
     and `master` has had no commit since 2026-07-26.
-6.  **Prototype:**
+6.  Prototype:
     yes,
     [`opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth.patch`](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth.patch),
     written by the agent run `pi-opensnitch-process-tree-copy-fix-prototype-1` (DeepSeek V4.1 Flash)
@@ -798,7 +798,7 @@ in the agent run `pi-opensnitch-process-chain-readiness-check-1`;
 its report and raw outputs are in [`readiness-check-2026-12-20/`](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/readiness-check-2026-12-20/).
 Codex and Pi completed the remaining checks on 2026-12-20.
 
-1.  **Release lines:**
+1.  Release lines:
     `v1.8.0` (tag commit `b404c4c`,
     published 2025-12-15) is the latest release,
     and `master` is the only branch with recent commits;
@@ -834,7 +834,7 @@ Codex and Pi completed the remaining checks on 2026-12-20.
     saved as [`opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-for-v1.8.0.patch`](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-for-v1.8.0.patch),
     and make the release linear
     ([output](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/readiness-check-2026-12-20/release-v1.8.0-with-hunks-1-to-4-output.txt)).
-2.  **Prior art:**
+2.  Prior art:
     every change to `GetParent`,
     `BuildTree`,
     `TreeInsertItem` and `processExecEvent` since 2023 is a direct push by the maintainer,
@@ -849,7 +849,7 @@ Codex and Pi completed the remaining checks on 2026-12-20.
     and the draft should present the fix as finishing that work,
     not as an oversight.
     No statement gives a reason for an unbounded tree or a maximum depth.
-3.  **Intake:**
+3.  Intake:
     `.github/ISSUE_TEMPLATE/bug_report.md` asks for version,
     OS,
     OS version,
@@ -859,12 +859,12 @@ Codex and Pi completed the remaining checks on 2026-12-20.
     the draft records these fields and reports the absence of a corresponding error at `LogLevel` 2.
     There is no pull request template and no `CONTRIBUTING.md`,
     and blank issues are allowed.
-4.  **Automation:**
+4.  Automation:
     no workflow runs on issues;
     the bug template adds the label `bug`.
     A pull request from a fork that touches `daemon/**` runs `go.yml`,
     which builds and runs `sudo PRIVILEGED_TESTS=1 NETLINK_TESTS=1 go test ./...` on `ubuntu-latest` with Go 1.23.0.
-5.  **Searches on 2026-12-20.**
+5.  Searches on 2026-12-20.
     The Pi run `opensnitch-process-cache-upstream-readiness-and-draft-2026-12-20`
     checked open and closed issues and pull requests with the "Duplicate search" terms plus `processExecEvent`,
     `IsInStoreByPID`,
@@ -882,12 +882,12 @@ Codex and Pi completed the remaining checks on 2026-12-20.
     no trust list or AI ban,
     and confirmed the source selections and bug template at `a1353848`.
     Check again on the actual posting date.
-6.  **Run as written.**
+6.  Run as written.
     Codex ran the Podman commands in "Issue text as filed".
     The checksum and build passed.
     `TestProcessTreeCopyGrowth` failed on the assertions quoted in the draft.
     The package build tree passed the same test.
-7.  **Clean runner and public repository.**
+7.  Clean runner and public repository.
     The recorded choice was "Create it (Recommended)".
     Codex created [the reproduction][repro] privately at 2026-12-20T18:55:03-05:00.
     At commit `f8cc0d2` the [push run][first] and [manual run][second]
@@ -900,7 +900,7 @@ Codex and Pi completed the remaining checks on 2026-12-20.
     verified the account's noreply email and compared the GitHub tree with the local blobs.
     The switch to public completed at 2026-12-20T19:18:50-05:00.
     The repository and both run summaries opened without login.
-8.  **Verdict.**
+8.  Verdict.
     The evidence supports filing an issue with the tested fix.
     Publication could draw criticism under the poster's account,
     especially over AI assistance and the display limit.

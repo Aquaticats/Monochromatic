@@ -17,22 +17,22 @@ a hidden file,
 an ignored file and a file in a subdirectory,
 with `RIPGREP_CONFIG_PATH` naming that state and standard input at `/dev/null`:
 
-- **Unset**:
+- Unset:
   no file is read.
-- **A regular file holding `--hidden`**:
+- A regular file holding `--hidden`:
   the word applies,
   so a hidden file is searched.
-- **Missing**:
+- Missing:
   one warning,
   `rg: failed to read the file specified in RIPGREP_CONFIG_PATH: <path>: No such file or directory (os error 2)`,
   and then the search runs with the command line alone.
-- **Mode `000`**:
+- Mode `000`:
   one warning naming `Permission denied (os error 13)`,
   then the same search with the command line alone.
-- **A directory**:
+- A directory:
   one warning naming `Is a directory (os error 21)`,
   then the same search with the command line alone.
-- **Bytes that are not valid UTF-8**:
+- Bytes that are not valid UTF-8:
   ripgrep parses the file's bytes,
   not its text.
   A byte that is not UTF-8 on a `#` comment line is skipped,
@@ -41,7 +41,7 @@ with `RIPGREP_CONFIG_PATH` naming that state and standard input at `/dev/null`:
   and where that word is the pattern ripgrep stops:
   `rg: pattern given is not valid UTF-8`,
   exit code 2.
-- **A pipe fed `--hidden`**:
+- A pipe fed `--hidden`:
   ripgrep reads the pipe and the word applies.
 
 So a missing file,

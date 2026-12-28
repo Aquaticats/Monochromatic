@@ -100,8 +100,7 @@ delete the file and reload the profile.
 ## `pdfseparate` has the same gap
 
 Observed 2026-12-21T21:34 with the same poppler and apparmor.d versions:
-`pdfseparate` failed with `I/O Error: Couldn't open file '<input>.pdf': Permission denied.`
-on a file under `~/Plain`,
+`pdfseparate` failed with `I/O Error: Couldn't open file '<input>.pdf': Permission denied.` on a file under `~/Plain`,
 and the audit log held `apparmor="DENIED" operation="open" profile="pdfseparate"` with `requested_mask="r"`.
 Its profile includes the same user-folder abstractions.
 The local rule reads `~/Plain` and writes only the agent scratch tree:

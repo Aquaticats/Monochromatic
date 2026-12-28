@@ -14,8 +14,7 @@
 //!  clears a parent-death signal at exec;
 //!  the supervisor ends it when the session process dies,
 //!  including on `SIGKILL`.
-//! The recording module sets its own parent-death signal inside its process so it ends with
-//!  `speech-dispatcher`.
+//! The recording module sets its own parent-death signal inside its process so it ends with `speech-dispatcher`.
 
 /// What:
 ///      `mod configuration_files_and_process_checks;`.
@@ -521,8 +520,7 @@ fn assemble_messages(events: &[SpeechLogEvent]) -> Result<Vec<CapturedMessage>> 
 /// What:
 ///      `fn records_from_messages(messages: &[CapturedMessage], after_sequence: u64) -> (Vec<SpeechRecord>, bool)`.
 /// Why:
-///       A stopped message becomes `Interrupted` when a newer message starts within
-///  [`INTERRUPTION_WINDOW`],
+///       A stopped message becomes `Interrupted` when a newer message starts within [`INTERRUPTION_WINDOW`],
 ///  and `Cancelled` otherwise;
 ///  an unterminated message keeps the read from reporting quiet.
 ///

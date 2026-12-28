@@ -1,6 +1,7 @@
 # Material Design 3: verified token values
 
-**Why this file exists.**
+## Why this file exists
+
 Three spec numbers were built from memory in phase one and all three were wrong.
 Everything in this file was read from a source.
 If you need a value
@@ -167,7 +168,7 @@ unselected label / icon  on-surface
 disabled opacity         0.38 (text/icon), 0.12 (outline)
 ```
 
-**Status note:**
+Status note:
 the supplied 2026-09-03 archive says the segmented button is no
 longer recommended in the Material 3 Expressive update and directs Expressive products to the connected button group.
 This project remains on baseline Material 3 under A2
@@ -359,7 +360,7 @@ Measured from the local archive after the user caught an improvised dropdown fie
    verified".
 - **State-layer opacities** (hover / focus / pressed),
   in `md-sys-state`.
-- **Elevation levels**:
+- Elevation levels:
   in `md-sys-elevation`.
    Barely relevant here:
    a true-black theme leans on outlines rather than shadows.
@@ -384,9 +385,11 @@ mode control              outlined segmented button, 40px visual / 48px target;
                           one content-sized row at 85%, 2×2 from 100% through 130%,
                           four rows from 150% through 200% (D1)
 seek slider               4×44 handle on a 16px track, inactive = #22222A
-volume                    no volume icon, slider or popover (D43)
+volume slider             Settings Playback row only (D194): 4×44 handle on a 16px track,
+                          active primary, inactive secondary-container, 48px target,
+                          speaker icon in the playback circle; no deck control (D43)
 rejected mode control     fixed one-row layout (D1 revision 2026-09-08)
-rejected volume slider    in-app volume icon, slider or popover (D43)
+rejected volume slider    deck volume icon, slider or popover (D43)
 play button               64px circle, primary fill, on-primary glyph
 prev / next               48px circles, surface-container-high fill
 buttons and chips         40px visual minimum inside a 48px target row

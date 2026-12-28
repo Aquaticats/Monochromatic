@@ -173,14 +173,12 @@ use std::path::PathBuf;
 
 /// What:
 ///     A copy of the server program that holds another build identity:
-///     every place its bytes hold this build's
-///     identity holds a changed one.
+///     every place its bytes hold this build's identity holds a changed one.
 ///     Answers the copy's path and the changed identity.
 ///     `(PathBuf, String)` is a pair.
 /// Why:
 ///     A server of another build without building the package a second time:
-///     everything but the identity is the
-///     server that is shipped.
+///     everything but the identity is the server that is shipped.
 ///     The test that uses it first checks that the copy takes the changed identity as its own.
 ///
 /// In TS you'd write (pseudocode):
@@ -317,8 +315,7 @@ fn expect_the_picker_on_its_own(
 /// What:
 ///     A running server of another build is replaced,
 ///     with its open window left alone,
-///     and the newer client's
-///     link gets its window from the newer server.
+///     and the newer client's link gets its window from the newer server.
 /// Why:
 ///     This is what an install of a newer build meets.
 ///
@@ -380,8 +377,7 @@ fn a_server_of_another_build_is_replaced_and_the_link_still_gets_its_window() {
 
 /// What:
 ///     A server that shows its windows in another desktop session leaves the link to a picker on its own,
-///     which
-///     opens in the client's session.
+///     which opens in the client's session.
 /// Why:
 ///     The window must appear where the link was opened.
 ///     The other session is the same compositor under a second name,

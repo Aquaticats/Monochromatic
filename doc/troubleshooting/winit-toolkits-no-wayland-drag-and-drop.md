@@ -282,24 +282,26 @@ not a live per-framework drop test.
 
 ## Verified workarounds
 
-- **Stay winit-based and hand-roll `wl_data_device` (what the file manager does).**
-  Share winit's Wayland connection on a second thread and drive the data-device protocol directly.
-   Tradeoff:
-   it is real protocol work,
-   and it interacts badly with a toolkit that also binds a data device for its clipboard:
-   KWin delivers a drag to only the first data device a client binds,
-   so the app's device must be the only one (see
-  [kwin-drag-only-first-data-device.md](kwin-drag-only-first-data-device.md) and
-  the Slint `with_clipboard(false)` fork fix).
-   This is the path taken because the toolkit was already Slint.
-- **Switch to a native toolkit (GTK4 via `gtk4-rs`,
-   or Qt).**
-   Deletes the entire hand-rolled adapter and this whole class of problem:
-   native DnD,
-   native clipboard,
-   and virtualized column widgets.
-   Tradeoff:
-   a UI rewrite away from Slint's markup and the work already invested in it.
+### Stay winit-based and hand-roll `wl_data_device` (what the file manager does)
+
+Share winit's Wayland connection on a second thread and drive the data-device protocol directly.
+ Tradeoff:
+ it is real protocol work,
+ and it interacts badly with a toolkit that also binds a data device for its clipboard:
+ KWin delivers a drag to only the first data device a client binds,
+ so the app's device must be the only one (see
+[kwin-drag-only-first-data-device.md](kwin-drag-only-first-data-device.md) and
+the Slint `with_clipboard(false)` fork fix).
+ This is the path taken because the toolkit was already Slint.
+
+### Switch to a native toolkit (GTK4 via `gtk4-rs`, or Qt)
+
+Deletes the entire hand-rolled adapter and this whole class of problem:
+ native DnD,
+ native clipboard,
+ and virtualized column widgets.
+ Tradeoff:
+ a UI rewrite away from Slint's markup and the work already invested in it.
 
 ## What does not work
 
@@ -310,7 +312,7 @@ not a live per-framework drop test.
   Bevy specifically is a game engine with no widget/list toolkit,
    so a file manager would also be a from-scratch UI,
    for no DnD benefit.
-- **Relying on the toolkit's built-in file-drop event on Wayland.**
+- Relying on the toolkit's built-in file-drop event on Wayland.
    It is winit's `DroppedFile`,
    which Wayland never delivers.
 

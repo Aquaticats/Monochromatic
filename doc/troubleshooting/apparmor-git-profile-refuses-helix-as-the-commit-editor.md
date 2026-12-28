@@ -154,26 +154,26 @@ Do not file as-is.
 The wrapper's message folder is this repository's own,
 so only the missing editor name concerns `roddhjav/apparmor.d`.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes,
     for the name:
     the list on `main` at `5c86da22a0b40270c1cb5b3ae8174acc21ef8b18` still omits Helix.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes,
     with a path for Helix and read rules for its runtime folder.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes-soft.
     The profile has a part for editors,
     and [issue 678](https://github.com/roddhjav/apparmor.d/issues/678) about another name of Vim is closed.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Yes,
     as recorded on 2026-11-29 in the
     [tuning record](cachyos-apparmor-enforcement-workload-tuning.md#upstream-filing-decision-for-this-batch);
     not checked again.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Yes-soft.
     No refusal was found.
-6.  **Have we prototyped a minimal fix?**
+6.  Have we prototyped a minimal fix?
     Only as the local rules in section `Verified workarounds`,
     not in a clone of the profiles.
 

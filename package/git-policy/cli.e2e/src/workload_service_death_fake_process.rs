@@ -61,8 +61,7 @@ use crate::concurrent_worker_process::{
 /// `FakeShared`,
 /// `FakeState`,
 /// `FakeWorld`,
-/// `COMMIT_OID` and `lock_state`
-/// are the shared world record,
+/// `COMMIT_OID` and `lock_state` are the shared world record,
 /// its state type,
 /// the fixed commit id and the lock helper these stand-ins read.
 /// Why:

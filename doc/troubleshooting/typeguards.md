@@ -221,13 +221,13 @@ Evidence:
 The behaviour is correct per the TypeScript specification.
 Walking the filing constraints:
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No;
    the narrowing rule is documented and consistent.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Changing the narrowing rule to "intersect with the original input type" would break
   existing valid code and undermine the safety contract `unknown` provides.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Yes;
    both the `unknown` pattern and the generic-extends pattern are documented.
 

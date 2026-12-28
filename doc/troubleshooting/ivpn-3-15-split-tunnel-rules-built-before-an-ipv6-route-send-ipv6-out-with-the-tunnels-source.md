@@ -419,15 +419,15 @@ the `[ ${inverse_block} -eq 1 ]` test loses its left side,
 What it stopped short of,
 and what the harness in section `The harness` measured:
 
-- **Quoting alone changes which branch runs,
-  and the branch it lands in is a different one.**
+- Quoting alone changes which branch runs,
+  and the branch it lands in is a different one.
   With the words kept in place,
   `def_inf_name` is empty,
   so the `else` branch runs
   and in inverse mode it drops IPv6 for every program outside the group.
   That is the script's own documented behaviour for "no IPv6 interface",
   and it is not what a reader of "just quote the call" expects to get.
-- **`update-routes` is a fresh process that is told no flags at all**
+- `update-routes` is a fresh process that is told no flags at all
   (`shell.Exec(nil, stScriptPath, "update-routes")`,
   [`splittun_linux.go:124`][src-splittun-linux-netlink]).
   A rebuild driven from there knows neither `-inverse` nor `-inverse_block`,
@@ -435,7 +435,7 @@ and what the harness in section `The harness` measured:
   where `start` writes `-m cgroup ! --cgroup 1230393422 -j MASQUERADE`,
   and drops the two block rules the owner asked for.
   The harness printed exactly that difference before the flags were carried (see the prototype section).
-- **"First sees" needs a test.**
+- "First sees" needs a test.
   `update-routes` runs on every LAN change,
   debounced to one call per two seconds.
   Rebuilding the chains each time deletes and recreates them,
@@ -527,8 +527,7 @@ Re-checked on 2026-12-19 against `ivpn/desktop-app` at `development` head
   `temp/v3.16.2` and `master`.
   The `beta` branch holds a different older blob (sha256 `88c13d23c3ccbf802bdfd9304c00075f8085c70138055ada5739eda9aaabf0bc`,
   the same as `v3.13.1`).
-- The newest commit touching `daemon/References/Linux/etc/splittun.sh` is still
-  `439e1b4887` of 2026-04-21,
+- The newest commit touching `daemon/References/Linux/etc/splittun.sh` is still `439e1b4887` of 2026-04-21,
   and line 387 is unchanged on `development`.
   The editable source is that file on `development`,
   the same blob as the tag's.
@@ -1074,8 +1073,7 @@ failures: 0
 ```
 
 Re-checked on 2026-12-19 against the `v3.16.1` file (same blob):
-the patch passes
-`patch --dry-run -p1` and applies cleanly,
+the patch passes `patch --dry-run -p1` and applies cleanly,
 and the same harness failed 5 checks before
 and passed all 11 after.
 
@@ -1158,30 +1156,26 @@ and made the repository public at 2026-12-19T17:15:32-05:00.
 
 The repository holds one commit,
 `6d6dc6239fcf5d8d0386bf38bdc1d883da0fdb52`,
-authored and committed as
-`Aquaticat <66041952+Aquaticat@users.noreply.github.com>`,
+authored and committed as `Aquaticat <66041952+Aquaticat@users.noreply.github.com>`,
 and four files:
 `README.md`,
 `.github/workflows/reproduce.yml`,
 `run-two-arm-reproduction.sh`,
 and `assert-expected-ipv6-rules.sh`.
 This run read every file,
-the commit message and the author and committer lines from
-the repository;
+the commit message and the author and committer lines from the repository;
 they hold only this reproduction.
 
 The workflow downloads `daemon/References/Linux/etc/splittun.sh` at
 `f8b82c6ae8b8a2adc7e6f674b0212bc824d15f54` (tag `v3.15.15`),
-checks its SHA-256 against
-`3992704cf9a2accd0a3bf4a9f7e5a15717863cdfa5bcec7abdefa7b0009d0c01`,
+checks its SHA-256 against `3992704cf9a2accd0a3bf4a9f7e5a15717863cdfa5bcec7abdefa7b0009d0c01`,
 and runs the two-arm snippet above inside an `ubuntu:24.04` container with no network.
 Its asserting step checks the rules both arms print and fails when the no-route arm
 writes the masquerade rule naming a missing interface or omits the drop rules.
 
 Two runs were made on 2026-12-19,
 and both failed on the asserting step with every setup step green:
-[run 50545727338][run-1] (event `push`)
-and [run 50545775785][run-2] (event `workflow_dispatch`).
+[run 50545727338][run-1] (event `push`) and [run 50545775785][run-2] (event `workflow_dispatch`).
 In both runs `Set up job`,
 `Check out this repository`,
 `Fetch the tested IVPN script and check its SHA-256`,
@@ -1325,35 +1319,46 @@ the two queries would both leave through the tunnel and agree for the wrong reas
 
 ## What does not work
 
-- **Waiting for `update-routes`.**
-  It is called on every LAN change,
-  including the one that adds the IPv6 default route,
-  but it rewrites routes and never a firewall rule ([`splittun.sh:447-461`][src-splittun-updateroutes]).
-  The broken chains stay broken for the whole session,
-  which is what happened here for twelve hours.
-- **Adding only the two IPv6 block rules.**
-  They restore the owner's block on the group's traffic while the VPN is not connected,
-  and leave every program outside the group still unable to use IPv6,
-  because the masquerade rule is the one that makes their packets answerable.
-- **Editing the chains from a reading taken earlier.**
-  The client rewrites all three chains on every `start`,
-  so an insert or a delete computed from a minute-old `-S` reading can double a rule
-  or remove the client's own.
-  The session did both at 17:39:16 and 17:39:45.
-- **Quoting the call without touching `update-routes`.**
-  The host then blocks IPv6 outside the group
-  for everyone,
-  including after the route arrives,
-  because nothing rebuilds the chains.
-  It trades a leak for an outage.
-- **Restarting the client while the route is missing.**
-  `start` asks the same question of the same routing table and writes the same broken rules.
-  The state is a function of the routes at `start` time.
-- **Reading an unmarked `ip -6 route get` as where packets leave.**
-  It answers for a packet with no mark
-  and no fixed source;
-  the two lookups and the mark in the mangle chain decide the real path.
-  The earlier record on this client says the same and it was true again here.
+### Waiting for `update-routes`
+
+It is called on every LAN change,
+including the one that adds the IPv6 default route,
+but it rewrites routes and never a firewall rule ([`splittun.sh:447-461`][src-splittun-updateroutes]).
+The broken chains stay broken for the whole session,
+which is what happened here for twelve hours.
+
+### Adding only the two IPv6 block rules
+
+They restore the owner's block on the group's traffic while the VPN is not connected,
+and leave every program outside the group still unable to use IPv6,
+because the masquerade rule is the one that makes their packets answerable.
+
+### Editing the chains from a reading taken earlier
+
+The client rewrites all three chains on every `start`,
+so an insert or a delete computed from a minute-old `-S` reading can double a rule
+or remove the client's own.
+The session did both at 17:39:16 and 17:39:45.
+
+### Quoting the call without touching `update-routes`
+
+The host then blocks IPv6 outside the group
+for everyone,
+including after the route arrives,
+because nothing rebuilds the chains.
+It trades a leak for an outage.
+
+### Restarting the client while the route is missing
+
+`start` asks the same question of the same routing table and writes the same broken rules.
+The state is a function of the routes at `start` time.
+
+### Reading an unmarked `ip -6 route get` as where packets leave
+
+It answers for a packet with no mark
+and no fixed source;
+the two lookups and the mark in the mangle chain decide the real path.
+The earlier record on this client says the same and it was true again here.
 
 ## What is not established
 
@@ -1366,21 +1371,23 @@ It also explains the argument list in section `The daemon starts the script with
 because a client that believes the VPN is not connected is the one whose daemon passes `-inverse_block`,
 which is the value that made the interface word `1` in this run.
 
-- **Why NetworkManager's router solicitations failed all day.**
-  Its journal repeats
-  `solicit: failure sending router solicitation: Address family not supported by proto` every five to nine minutes,
-  and the same boot's DHCPv6 transaction only started at 05:29:01.
-  That is why the route was nine minutes late,
-  which is why the timing of this failure exists at all.
-  No cause was looked for:
-  this round runs nothing against the host's network.
+### Why NetworkManager's router solicitations failed all day
 
-- **Whether the daemon logged its `update-routes` calls for the 05:29:01 route.**
-  No client log was read.
-  The listener's registration and the debounce are in the source,
-  and what it does when it fires is in the script;
-  that the call happened on this machine at that minute is inference from the code,
-  not a reading of a log.
+Its journal repeats
+`solicit: failure sending router solicitation: Address family not supported by proto` every five to nine minutes,
+and the same boot's DHCPv6 transaction only started at 05:29:01.
+That is why the route was nine minutes late,
+which is why the timing of this failure exists at all.
+No cause was looked for:
+this round runs nothing against the host's network.
+
+### Whether the daemon logged its `update-routes` calls for the 05:29:01 route
+
+No client log was read.
+The listener's registration and the debounce are in the source,
+and what it does when it fires is in the script;
+that the call happened on this machine at that minute is inference from the code,
+not a reading of a log.
 
 ## Upstream filing artifact
 
@@ -1392,27 +1399,27 @@ and treat anything less as a publicity incident.
 The walk,
 one constraint at a time:
 
-1. **Is it really upstream's fault?**
+1. Is it really upstream's fault?
    Yes,
    and it is behaviour rather than wording.
    One unquoted expansion turns two arguments into three and shifts both values,
    and nothing in the script or the daemon repairs the rules when the route appears later.
    Both are in files this repository does not own,
    shipped by upstream's package.
-2. **Can upstream fix it?**
+2. Can upstream fix it?
    Yes.
    The prototype is four hunks in one shell file,
    using helpers the file already has (`get_first_chain_rule`,
    `clear_iptables`,
    the backup folder).
    No daemon change is needed.
-3. **Are they supporting this use case?**
+3. Are they supporting this use case?
    Yes.
    Inverse mode on Linux has been documented since 3.13.1
    (issue [#272][issue-272]),
    and the file carries IPv6-specific inverse handling (`-inverse_block_ipv6`,
    the `else` branch "IPv6 interface may be empty when IPv6 not configured on the system").
-4. **Would the repo welcome our contribution?**
+4. Would the repo welcome our contribution?
    For an issue,
    yes.
    [`.github/CONTRIBUTING.md`][src-contributing] asks for the "Bug report" template and reproducible steps,
@@ -1430,7 +1437,7 @@ one constraint at a time:
    account name only",
    whose option text directs an issue and a pull request with the prototype fix under the account name;
    both are prepared in section `Filing prepared, 2026-12-19T18:05:00-05:00`.
-5. **Will they likely fix it?**
+5. Will they likely fix it?
    No signal against it,
    and two signals that the path is slow:
    issue [#447][issue-447] (the same awk line,
@@ -1441,7 +1448,7 @@ one constraint at a time:
    A new issue [#718][issue-718] of 2026-12-19 reports a different inverse-split-tunnel routing defect in the same script.
    No maintainer has declined anything comparable,
    so the constraint holds while the work-in-progress above means a filing must not duplicate them.
-6. **Have we prototyped a minimal fix?**
+6. Have we prototyped a minimal fix?
    Yes:
    the patch beside this record,
    red before and green after against the same harness,
@@ -1591,8 +1598,7 @@ Searched at commit `f8b82c6ae8b8a2adc7e6f674b0212bc824d15f54`:
 
 ### The duplicate search, 2026-12-19
 
-Run with `gh` against `ivpn/desktop-app` at `development` head
-`e9f49b8e0b3f8e77c71f06214454b5d17af52808`,
+Run with `gh` against `ivpn/desktop-app` at `development` head `e9f49b8e0b3f8e77c71f06214454b5d17af52808`,
 open and closed issues and pull requests.
 Each line gives the query and what it returned.
 
@@ -1701,15 +1707,13 @@ none mentioning `ivpn`,
 
 - Open pull requests:
   `gh search prs --state open 'split tunnel'`,
-  `'ip6tables'` and `'ipv6'` all return
-  [#621][pr-621] only.
+  `'ip6tables'` and `'ipv6'` all return [#621][pr-621] only.
   It is open from 0x455241's fork branch `development` to upstream `development`,
   has no comments,
   `reviewDecision` `REVIEW_REQUIRED`,
   `mergeStateStatus` `BLOCKED`,
   and `updatedAt` equal to `createdAt` `2026-08-31T15:59:53Z`.
-  Its one-line file diff changes `awk '/default/ {print $3, $5}'` to `{print $5, $7}`
-  in `detectDefRouteVars`;
+  Its one-line file diff changes `awk '/default/ {print $3, $5}'` to `{print $5, $7}` in `detectDefRouteVars`;
   it does not change the call that takes an empty interface.
 - Recent commits:
   `gh api repos/ivpn/desktop-app/commits?path=daemon/References/Linux/etc/splittun.sh`
@@ -1724,8 +1728,7 @@ none mentioning `ivpn`,
   none adds quoting or a route-time rebuild.
 - Forks:
   `gh api repos/ivpn/desktop-app` reports 70 forks.
-  The ten most recently pushed forks were
-  `taradeved`,
+  The ten most recently pushed forks were `taradeved`,
   `HyperspaceFT`,
   `peytondmurray`,
   `SebTardif`,
@@ -1739,8 +1742,7 @@ none mentioning `ivpn`,
 - Comments and assignees:
   PR #621 has no comments;
   issue [#447][issue-447] has one comment from its reporter (2025-08-02,
-  the `awk` workaround)
-  and is assigned to the maintainer `stenya` since 2025-08-03 (timeline read on 2026-12-19);
+  the `awk` workaround) and is assigned to the maintainer `stenya` since 2025-08-03 (timeline read on 2026-12-19);
   new issue [#718][issue-718] has no comments and no assignee.
   No comment claims a fix for the empty-interface case.
 
@@ -1771,8 +1773,7 @@ Searched at `development` commit `e9f49b8e0b3f8e77c71f06214454b5d17af52808`:
   `codeql-analysis.yml`,
   `gosec.yml` and `stale.yml`.
   Only `stale.yml` acts on issues:
-  it marks an issue stale after 365 days without activity and
-  closes it 6 days later,
+  it marks an issue stale after 365 days without activity and closes it 6 days later,
   weekly,
   exempting milestones,
   assignees and `never-stale` issues;
@@ -1796,8 +1797,7 @@ A filer should check the live repository again on the day of posting.
 
 Filing puts the owner's GitHub account in front of strangers.
 Re-checked on 2026-12-19 at `development` commit `e9f49b8e0b3f8e77c71f06214454b5d17af52808`:
-nothing found in this repository suggests a trust list or a blocklist that would close an issue
-from an unvouched user,
+nothing found in this repository suggests a trust list or a blocklist that would close an issue from an unvouched user,
 and the workflow on issues only ages them out after a year.
 The risk that remains is the ordinary one:
 a report a maintainer judges low-effort is the case such systems exist for,
@@ -1807,14 +1807,12 @@ The reproduction keeps that risk low and does not remove it,
 and so does the patch.
 Any recommendation to file is made next to this risk,
 and filing is the poster's decision:
-the owner's record says
-"Filing anything upstream stays the owner's decision."
+the owner's record says "Filing anything upstream stays the owner's decision."
 A filer should check the live repository again on the day of posting.
 
 ### Duplicate, work-in-progress and trust searches on the day of filing, 2026-12-19
 
-Re-run on 2026-12-19 from 17:57 to 17:58 (-05:00)
-against `ivpn/desktop-app` at `development` head
+Re-run on 2026-12-19 from 17:57 to 17:58 (-05:00) against `ivpn/desktop-app` at `development` head
 `e9f49b8e0b3f8e77c71f06214454b5d17af52808`
 (blob `ee7b36f7b6086eb1da54baf134c94565047c1800` for `splittun.sh`),
 with `gh` for issues,
@@ -1921,8 +1919,7 @@ and disclosure of AI assistance and what was checked.
   based on `development` at `e9f49b8e0b3f8e77c71f06214454b5d17af52808`.
 - Commit:
   `8fc5cf196ed67ae5f322b654831eab5dfc13252f`,
-  authored and committed as
-  `Aquaticat <66041952+Aquaticat@users.noreply.github.com>`.
+  authored and committed as `Aquaticat <66041952+Aquaticat@users.noreply.github.com>`.
   It changes only `daemon/References/Linux/etc/splittun.sh` with the patch beside this record.
 - Pushed to the fork branch only.
   Nothing was opened,
@@ -1948,8 +1945,7 @@ and disclosure of AI assistance and what was checked.
   and the change is confined to the shell script.
   `shellcheck` was not a gate:
   the file already reported 710 lines of findings before and 801 after.
-- All 18 selection and evidence links in the two final bodies were opened in `agent-browser`
-  on 2026-12-19,
+- All 18 selection and evidence links in the two final bodies were opened in `agent-browser` on 2026-12-19,
   and each page held the quoted text or the named reproduction run.
 - Both final bodies pass `pants --no-pantsd run //:lint.monochromatic-lint`.
   For that linter,
@@ -2001,7 +1997,7 @@ and disclosure of AI assistance and what was checked.
 
 ### Readiness check, 2026-11-29
 
-1. **Reproduce on the latest release and every other maintained line.**
+1. Reproduce on the latest release and every other maintained line.
    Not run as a matrix.
    Read instead:
    the script is the same blob on `v3.15.15`,
@@ -2010,14 +2006,14 @@ and disclosure of AI assistance and what was checked.
    so the defect is present on every maintained line this repository publishes;
    the harness proves the defect against that one blob.
    No other release was installed and run.
-2. **Read prior art in the code the bug touches.**
+2. Read prior art in the code the bug touches.
    Run:
    [#447][issue-447] and its pull request [#621][pr-621] (read in full),
    [#93][issue-93],
    [#313][issue-313],
    [#344][issue-344] and the inverse-mode feature issue [#272][issue-272].
    No maintainer states a reason for the current behaviour anywhere in them.
-3. **Fit the target's intake.**
+3. Fit the target's intake.
    Run:
    [`.github/ISSUE_TEMPLATE/1-bug-report.md`][src-bug-template] and [`.github/CONTRIBUTING.md`][src-contributing] read;
    the draft in section `Draft issue, do not file as-is` fills every section of the bug template in its order.
@@ -2027,30 +2023,29 @@ and disclosure of AI assistance and what was checked.
    `.github/CONTRIBUTING.md` asks contributors to ask before a significant pull request,
    so no pull request is drafted,
    and `/CLA.md` would apply to one.
-4. **What automation does to a new filing.**
+4. What automation does to a new filing.
    Run:
    [`.github/workflows/stale.yml`][src-stale] marks it stale after a year.
    No triage bot,
    no auto-labeller,
    no auto-close on a new issue.
-5. **Re-run the duplicate,
+5. Re-run the duplicate,
    work-in-progress and trust searches on the day,
-   and confirm the code still exists on the default branch.**
+   and confirm the code still exists on the default branch.
    The three searches in sections `The duplicate search, 2026-11-29`,
-   `Looking for work in progress, 2026-11-29` and
-   `Trust and blocklist systems in the target repository, 2026-11-29`
+   `Looking for work in progress, 2026-11-29` and `Trust and blocklist systems in the target repository, 2026-11-29`
    were run on 2026-11-29 and the cited code is at `f8b82c6`,
    which is also the `development` head of that day.
    This item says to do it again on the day of posting;
    that is the filer's step.
-6. **Run the draft's reproduction exactly as written.**
+6. Run the draft's reproduction exactly as written.
    Run,
    on 2026-11-29,
    with the output in section `The two-arm reproduction an upstream reader can run`:
    the two-arm snippet,
    taken from the draft,
    against the file at the tag.
-7. **Make the reproduction runnable by others.**
+7. Make the reproduction runnable by others.
    Not run.
    This is a repository with a CI workflow in the poster's account,
    and creating one is an action on the owner's account,
@@ -2063,7 +2058,7 @@ and disclosure of AI assistance and what was checked.
    then making it public.
    The two-arm snippet in section `The two-arm reproduction an upstream reader can run`
    is what that repository's workflow would run.
-8. **State the verdict.**
+8. State the verdict.
    The evidence that would gate a filing is present:
    six constraints,
    both searches with dates,
@@ -2082,12 +2077,11 @@ and disclosure of AI assistance and what was checked.
 ### Readiness check, 2026-12-19
 
 Checked on 2026-12-19 against `ivpn/desktop-app` `development` head
-`e9f49b8e0b3f8e77c71f06214454b5d17af52808` (2026-12-14) and the released file at
-`v3.16.1`,
+`e9f49b8e0b3f8e77c71f06214454b5d17af52808` (2026-12-14) and the released file at `v3.16.1`,
 `v3.15.15` and tag `v3.17.1`.
 Each item is dated 2026-12-19.
 
-1. **Reproduce on the latest release and every other maintained major line.**
+1. Reproduce on the latest release and every other maintained major line.
    Run:
    `gh api repos/ivpn/desktop-app/releases?per_page=30` lists `v3.16.1` (2026-10-08)
    as the newest published release and `v3.15.15` as the previous line;
@@ -2096,8 +2090,7 @@ Each item is dated 2026-12-19.
    has no release object the API returns (`gh api repos/ivpn/desktop-app/releases/tags/v3.17.1` returns 404).
    The two-arm reproduction was run exactly as written against the file at `v3.16.1`,
    `v3.15.15` and tag `v3.17.1`;
-   all three printed the same output as section
-   `Draft issue, do not file as-is`.
+   all three printed the same output as section `Draft issue, do not file as-is`.
    The files are the same sha256 `3992704cf9a2accd0a3bf4a9f7e5a15717863cdfa5bcec7abdefa7b0009d0c01`
    as `development`,
    `QA/v3.15.15`,
@@ -2105,13 +2098,11 @@ Each item is dated 2026-12-19.
    `QA/v3.17.0`,
    `QA/v3.17.1`,
    `temp/v3.16.2` and `master`;
-   `beta` holds a different older blob (sha256
-   `88c13d23c3ccbf802bdfd9304c00075f8085c70138055ada5739eda9aaabf0bc`,
+   `beta` holds a different older blob (sha256 `88c13d23c3ccbf802bdfd9304c00075f8085c70138055ada5739eda9aaabf0bc`,
    the same as `v3.13.1`).
    Lines tested:
    the latest 3.16 line (`v3.16.1`),
-   the previous 3.15 line (`v3.15.15`)
-   and the unpublished tag `v3.17.1`.
+   the previous 3.15 line (`v3.15.15`) and the unpublished tag `v3.17.1`.
    Lines not tested:
    3.14 and earlier releases,
    `beta`,
@@ -2121,7 +2112,7 @@ Each item is dated 2026-12-19.
    The editable source is `daemon/References/Linux/etc/splittun.sh` on `development`,
    the same blob;
    the newest commit touching it is still `439e1b4887` of 2026-04-21.
-2. **Read prior art in the code the bug touches.**
+2. Read prior art in the code the bug touches.
    Run:
    the queries and hits in section `The duplicate search, 2026-12-19`.
    Read in full:
@@ -2137,7 +2128,7 @@ Each item is dated 2026-12-19.
    (its timeline),
    which the 2026-11-29 check missed,
    and pull request [#621][pr-621]'s one-line change to the `awk` call does not overlap this draft.
-3. **Fit the target's intake.**
+3. Fit the target's intake.
    Run:
    at `development` head `e9f49b8e`,
    [`.github/ISSUE_TEMPLATE/1-bug-report.md`][src-bug-template],
@@ -2158,18 +2149,16 @@ Each item is dated 2026-12-19.
    the OS name and version on the reporter's machine,
    and whether the owner's name goes on the report.
    Required by the template and `CONTRIBUTING.md`:
-   fill the required information and
-   describe the steps to reproduce.
+   fill the required information and describe the steps to reproduce.
    `CONTRIBUTING.md` asks contributors to "ask first before embarking on any significant pull request",
    so no pull request is drafted;
    `/CLA.md` states that by contributing a contributor agrees to its terms.
    `SECURITY.md` asks security reports to use email or private vulnerability reporting,
    not an issue;
    this is not a security report.
-   The draft's Observed Results paragraph had a copy of the reproduction output pasted inside
-   one sentence;
+   The draft's Observed Results paragraph had a copy of the reproduction output pasted inside one sentence;
    it was restored to "The IPv6 filter chains `IVPN_ST_OUTPUT` and `IVPN_ST_INPUT` hold no ...".
-4. **What automation does to a new filing.**
+4. What automation does to a new filing.
    Run:
    `.github/workflows` at `development` head `e9f49b8e` holds `ci.yml`,
    `codeql-analysis.yml`,
@@ -2186,14 +2175,13 @@ Each item is dated 2026-12-19.
    auto-close on a new issue or trust-list workflow;
    `dependabot.yml` updates GitHub Actions daily.
    New issues are asked nothing.
-5. **Re-run the duplicate search,
+5. Re-run the duplicate search,
    the work-in-progress check and the trust-system search on the day,
    with the queries written down,
-   and confirm the cited code still exists on the default branch.**
+   and confirm the cited code still exists on the default branch.
    Run on 2026-12-19 at `development` head `e9f49b8e`:
    sections `The duplicate search, 2026-12-19`,
-   `Looking for work in progress, 2026-12-19` and
-   `Trust and blocklist systems in the target repository, 2026-12-19`.
+   `Looking for work in progress, 2026-12-19` and `Trust and blocklist systems in the target repository, 2026-12-19`.
    Cited code on the default branch:
    `daemon/References/Linux/etc/splittun.sh` is the same blob at `development` as at the tag,
    so line 387 and every quoted line are identical;
@@ -2208,11 +2196,10 @@ Each item is dated 2026-12-19.
    `CLA.md`,
    `CODE_OF_CONDUCT.md` and `SECURITY.md` still exist at `development`.
    No `.out-of-scope/` entry covers IVPN or VPN clients (checked 2026-12-19).
-6. **Run the draft's reproduction exactly as written,
-   with its own file layout and commands.**
+6. Run the draft's reproduction exactly as written,
+   with its own file layout and commands.
    Run on 2026-12-19:
-   a fresh directory held `splittun.sh` from each tested line and the
-   draft's snippet saved as `repro.sh`,
+   a fresh directory held `splittun.sh` from each tested line and the draft's snippet saved as `repro.sh`,
    then `bash repro.sh` ran exactly as written.
    Exit status 0 and output on `v3.16.1`,
    `v3.15.15` and tag `v3.17.1`:
@@ -2231,36 +2218,29 @@ Each item is dated 2026-12-19.
    The prototype patch beside this record applies cleanly with `patch --dry-run -p1` to
    the `v3.16.1` file (index blob `ee7b36f`),
    and the harness fails 5 checks before and passes all 11 after on the same blob.
-7. **Make the reproduction runnable by others.**
+7. Make the reproduction runnable by others.
    Run,
    2026-12-19:
-   the private repository
-   [`ivpn-split-tunnel-ipv6-rules-before-route-reproduction`][repro-repo]
+   the private repository [`ivpn-split-tunnel-ipv6-rules-before-route-reproduction`][repro-repo]
    was created in the poster's account with one commit,
    `6d6dc6239fcf5d8d0386bf38bdc1d883da0fdb52`,
-   authored and committed as
-   `Aquaticat <66041952+Aquaticat@users.noreply.github.com>`.
-   Its workflow pins `splittun.sh` to
-   `f8b82c6ae8b8a2adc7e6f674b0212bc824d15f54` (tag `v3.15.15`),
-   checks the SHA-256
-   `3992704cf9a2accd0a3bf4a9f7e5a15717863cdfa5bcec7abdefa7b0009d0c01`,
+   authored and committed as `Aquaticat <66041952+Aquaticat@users.noreply.github.com>`.
+   Its workflow pins `splittun.sh` to `f8b82c6ae8b8a2adc7e6f674b0212bc824d15f54` (tag `v3.15.15`),
+   checks the SHA-256 `3992704cf9a2accd0a3bf4a9f7e5a15717863cdfa5bcec7abdefa7b0009d0c01`,
    and runs the two-arm snippet in an `ubuntu:24.04` container with no network.
    Two runs,
    [50545727338][run-1] (`push`) and [50545775785][run-2] (`workflow_dispatch`),
-   failed on `Assert the expected IPv6 rules`
-   with every setup step green;
-   their step conclusions and log lines are in section
-   `The reproduction repository, 2026-12-19`.
+   failed on `Assert the expected IPv6 rules` with every setup step green;
+   their step conclusions and log lines are in section `The reproduction repository, 2026-12-19`.
    This run read every file,
    the commit message and the author and committer lines,
    and they hold only the reproduction.
    The coordinating session read the same and made the repository public at 2026-12-19T17:15:32-05:00,
    after a README commit (`7cb8f71`) that replaced its "private while checked" status line.
-8. **State the verdict with its evidence.**
+8. State the verdict with its evidence.
    All six constraints still hold;
    the reproduction ran on the latest release `v3.16.1`,
-   the previous line `v3.15.15` and
-   tag `v3.17.1`;
+   the previous line `v3.15.15` and tag `v3.17.1`;
    the prototype applies cleanly and the harness is red (5 failures) before and green after;
    the duplicate,
    work-in-progress and trust searches were re-run on 2026-12-19;
@@ -2268,14 +2248,11 @@ Each item is dated 2026-12-19.
    Item 7 is run through creation,
    two red runs and the file,
    commit and author reading,
-   but the repository remains private and the coordinating session's reading and public
-   switch are still open;
-   fields only the poster can answer are the reporter's OS name and version and whether
-   their name goes on the report.
+   but the repository remains private and the coordinating session's reading and public switch are still open;
+   fields only the poster can answer are the reporter's OS name and version and whether their name goes on the report.
    **Verdict:
    not ready to file as-is**,
-   with the private state of the reproduction repository and the poster-only fields as
-   blockers;
+   with the private state of the reproduction repository and the poster-only fields as blockers;
    no recommendation to file is made here.
    Filing would put the owner's GitHub account in front of strangers,
    with the ordinary risk and no trust list or blocklist found at `e9f49b8e` on 2026-12-19
@@ -2288,8 +2265,7 @@ Each item is dated 2026-12-19.
 
 The coordinating session read both final bodies and the fork commit (one file,
 the account's noreply address as author and committer,
-based on `development`)
-and opened them from the `Aquaticat` account:
+based on `development`) and opened them from the `Aquaticat` account:
 
 - Issue [ivpn/desktop-app#719](https://github.com/ivpn/desktop-app/issues/719),
   titled "Split tunnel (Linux,
@@ -2457,8 +2433,7 @@ What was done and checked:
   `<wireless link>` and `<tunnel link>`,
   and the draft's Observed Results sentence was restored;
 - on 2026-12-19 the private reproduction repository
-  [`ivpn-split-tunnel-ipv6-rules-before-route-reproduction`][repro-repo]
-  was created and pushed,
+  [`ivpn-split-tunnel-ipv6-rules-before-route-reproduction`][repro-repo] was created and pushed,
   two CI runs failed on its asserting step,
   and its files,
   commit and author line were read;
@@ -2480,8 +2455,7 @@ What is open:
   posted or commented on the upstream tracker here;
 - the issue number is not known until the issue is opened,
   so the PR body names the issue opened with it instead of a number;
-- the two open questions of `package/firewall/ivpn-ipv6-rule-repair`
-  in `doc/handover/questions-for-the-owner.md`,
+- the two open questions of `package/firewall/ivpn-ipv6-rule-repair` in `doc/handover/questions-for-the-owner.md`,
   waiting off the priority path.
 
 [repro-repo]: https://github.com/Aquaticat/ivpn-split-tunnel-ipv6-rules-before-route-reproduction

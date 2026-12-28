@@ -135,8 +135,7 @@ fn environment_moves_storage(facts: &StorageFacts) -> bool {
 }
 
 /// What:
-/// `fn in_the_first_user_namespace() -> bool` reads the kernel's user namespace mapping and inode of this
-/// process.
+/// `fn in_the_first_user_namespace() -> bool` reads the kernel's user namespace mapping and inode of this process.
 /// Why:
 /// A nested user namespace maps a limited range,
 /// and a Podman call there must not be remembered;
@@ -447,6 +446,25 @@ pub fn call_works_on_the_persons_own_storage(arguments: &[&str]) -> bool {
     return call_works_on_the_persons_own_storage_with(arguments, &facts, &mut |uid| {
         return ask_the_accounts_manager(uid);
     });
+}
+
+/// What:
+/// `pub fn call_works_on_the_persons_own_storage_without_asking_the_manager(arguments: &[&str], facts: &StorageFacts) -> bool`
+/// answers whether the call works on the person's own storage when all four XDG variables stand at their usual places.
+/// Why:
+/// A checkout remembered within the day asks the manager nothing,
+/// so the usual XDG folders are compared without the socket question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function callWorksOnThePersonsOwnStorageWithoutAskingTheManager(arguments: string[], facts: StorageFacts): boolean { return cheapChecksHold(arguments, facts) && xdgFoldersMatchTheManager(facts, undefined); }
+/// ```
+pub fn call_works_on_the_persons_own_storage_without_asking_the_manager(
+    arguments: &[&str],
+    facts: &StorageFacts,
+) -> bool {
+    return cheap_storage_checks_hold(arguments, facts)
+        && xdg_folders_match_the_manager(facts, None);
 }
 
 /// The tests of the storage question.

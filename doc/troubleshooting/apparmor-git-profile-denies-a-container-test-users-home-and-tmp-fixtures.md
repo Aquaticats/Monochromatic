@@ -105,8 +105,7 @@ sudo --non-interactive apparmor_parser --skip-kernel-load --skip-read-cache /etc
 sudo --non-interactive apparmor_parser --replace --skip-read-cache --write-cache /etc/apparmor.d/git
 ```
 
-The file from before the rules is
-`/etc/apparmor.d/local/git.before-the-container-test-home-rule-2026-12-23`.
+The file from before the rules is `/etc/apparmor.d/local/git.before-the-container-test-home-rule-2026-12-23`.
 
 Tradeoffs:
 Git may now read,
@@ -131,13 +130,13 @@ A container user with another name still needs its own rule.
 Nothing to file:
 the missing grant is in this workstation's own profile file.
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   The profile confines Git to the folders it names,
   as it is meant to.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Not reached,
   because the fault is not upstream's.
-- **Have we prototyped a minimal fix?**
+- Have we prototyped a minimal fix?
   The local rules are the whole fix,
   and they are loaded.

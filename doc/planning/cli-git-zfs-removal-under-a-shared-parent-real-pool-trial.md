@@ -3,8 +3,7 @@
 Measured 2026-12-16T16:27:09-05:00 in one throwaway `mvm` guest made from the local
 CachyOS template `cachyos-7.3.5-1-zfs-2.4.4.qcow2` and destroyed after the run.
 The guest ran kernel `7.3.5-1-cachyos` and OpenZFS `2.4.4-1`.
-The trial answers the sentence in
-[the 2026-12-16 note](../decision/cli-git-zfs-forced-removal-authority-and-reach.md)
+The trial answers the sentence in [the 2026-12-16 note](../decision/cli-git-zfs-forced-removal-authority-and-reach.md)
 that said a real pool had not been tried.
 
 ## What was built
@@ -13,8 +12,7 @@ A 2 GiB file-backed pool `trialunmount` with `mountpoint=none`.
 Two children hold the checkout datasets and the clone datasets.
 A `tmpfs` at `/root/trial/home` is made shared and stands for `/home`.
 Three parents sit beneath it,
-each a `tmpfs` with one legacy-mountpoint checkout dataset mounted
-at `<parent>/checkout`:
+each a `tmpfs` with one legacy-mountpoint checkout dataset mounted at `<parent>/checkout`:
 
 - `shared`:
   its own `tmpfs` is shared,
@@ -44,11 +42,9 @@ and a stand-in is started while the clone stands:
   as Steam's container does.
 - `open`:
   the same stand-in,
-  and the host opens `trial-file` through
-  `/proc/<standin>/root<slot>/trial-file` on a descriptor held by the shell.
+  and the host opens `trial-file` through `/proc/<standin>/root<slot>/trial-file` on a descriptor held by the shell.
 - `detached`:
-  the same command with `--propagation private` and a shell that makes
-  its tree private before sleeping.
+  the same command with `--propagation private` and a shell that makes its tree private before sleeping.
   It detaches its view on purpose.
 
 Each case prints the host clone row and the stand-in's copy row,
@@ -206,8 +202,7 @@ zfs destroy trialunmount/clones/worktrees-detached after standin ended status=0 
   an idle stand-in's copy stays after the host unmount,
   and `zfs destroy` answers `dataset is busy` until the stand-in ends.
 - With a file open through the copy,
-  the host unmount refuses `target is busy`
-  under both shared parents.
+  the host unmount refuses `target is busy` under both shared parents.
   The copy goes with the host's next unmount after the descriptor closes.
 - A stand-in that made its view private keeps its copy under every parent,
   and `zfs destroy` refuses until it ends.
@@ -217,5 +212,4 @@ its holder preflight,
 or a forced removal.
 It establishes that an unmount at the slot under a shared parent reaches the copies
 that follow the host,
-and that the open-file and detached-view cases still stop
-the unmount or the destroy as the design says.
+and that the open-file and detached-view cases still stop the unmount or the destroy as the design says.

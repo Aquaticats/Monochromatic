@@ -4,11 +4,15 @@ name: music-player-release
 # with musl, and a Flatpak) and the Android app, all in one GitHub pre-release. Decision and rationale:
 # doc/decision/music-player-releases.md. How to cut a release: doc/runbook/release-the-music-player.md.
 #
-# - Tests: the release runs itself the Rust tests of the crates the player is built from, in the `tests` job, and the host
-#   checks of the Android app, in the `android-checks` job, both beside the desktop builds. The Android build waits for
-#   both, so no APK is signed with the release key before they passed, and nothing is attested, tagged or published
-#   before. No job waits for another run (owner, 2026-12-26: "Change both" and "No stop there";
-#   doc/decision/a-product-release-runs-its-own-tests.md). An alpha leaves both jobs out (D185).
+# - Tests: the release runs itself the Rust tests of the crates the player is built from, in the `tests` job on x86_64
+#   (ubuntu-latest, Ubuntu 26.04) and ARM64 (ubuntu-26.04-arm) Linux, the host checks of the Android app, in the
+#   `android-checks` job, and the whole desktop end-to-end suite against the packed Linux x64 program it is about to
+#   publish, in the `desktop-e2e` job, all beside the desktop builds. A red leg of any of them blocks publication. The
+#   Linux x64 glibc build has a job of its own (`build-linux-x64`, out of the desktop matrix) so `desktop-e2e` waits for
+#   it alone. The Android build waits for the tests, the Android checks and the desktop end-to-end run, so no APK is
+#   signed with the release key before they passed, and nothing is attested, tagged or published before. No job waits for
+#   another run (owner, 2026-12-26: "Change both" and "No stop there";
+#   doc/decision/a-product-release-runs-its-own-tests.md). An alpha leaves all three jobs out (D185).
 # - Trigger: a push to main that changes the product version in
 #   package/music-player/desktop-app/Cargo.toml (the single version source; the Android app reads it
 #   too) or the Android native crate manifest, or a manual dispatch. The detect job compares the
@@ -93,6 +97,9 @@ env:
   # fails if the APK carries any other certificate, so a debug-signed or throwaway-signed APK can
   # never be published. Changes only when the key is rotated: doc/runbook/release-the-music-player.md.
   EXPECTED_ANDROID_CERT_SHA256: '9de6e9a475f182c36f2513179fd4b14763b0e00fe068c9b8f3e6f08103616926'
+  # Why a crawling download starts over, and the way out for a slow connection: .github/workflows/push-checks.yml.
+  GIT_HTTP_LOW_SPEED_LIMIT: ${{ (vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
+  GIT_HTTP_LOW_SPEED_TIME: '60'
 
 # Serialize runs so a second version bump landing while a release is still building does not race
 # the first. cancel-in-progress=false keeps the running release alive; the second run queues.
@@ -124,7 +131,9 @@ jobs:
       # job reads its own switch, so an unselected platform never starts a runner.
       platforms: ${{ steps.platforms.outputs.platforms }}
       desktop_matrix: ${{ steps.platforms.outputs.desktop_matrix }}
+      linux_x64_leg: ${{ steps.platforms.outputs.linux_x64_leg }}
       build_desktop: ${{ steps.platforms.outputs.build_desktop }}
+      build_linux_x64: ${{ steps.platforms.outputs.build_linux_x64 }}
       build_flatpak: ${{ steps.platforms.outputs.build_flatpak }}
       build_android: ${{ steps.platforms.outputs.build_android }}
       desktop_notices: ${{ steps.platforms.outputs.desktop_notices }}
@@ -196,11 +205,21 @@ jobs:
   # signed with the release key. It starts no other run and waits for none. A dry run does the same, so it shows what a
   # real release would do (doc/decision/a-product-release-runs-its-own-tests.md).
   tests:
+    name: tests (${{ matrix.arch }})
     needs: detect
     if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true' }}
-    runs-on: ubuntu-latest
+    # One leg per architecture the release ships. The x64 leg runs on ubuntu-latest, which is Ubuntu 26.04 today. The
+    # arm64 leg runs on ubuntu-26.04-arm: Ubuntu 24.04 has no KDE Frameworks 6, which the desktop notification tests
+    # call (doc/decision/a-product-release-runs-its-own-tests.md).
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - arch: x64
+        - arch: arm64
+    runs-on: ${{ (matrix.arch == 'arm64') && 'ubuntu-26.04-arm' || 'ubuntu-latest' }}
     # The push checks' rust-tests job has 90 minutes: a leg stops starting crates after 50, and a crate's task may hang
-    # to its own limit. The measured release Rust tests took 19 minutes (run 51766589841, 2026-12-25).
+    # to its own limit. The measured release Rust tests took 19 minutes on x64 (run 51766589841, 2026-12-25).
     timeout-minutes: 90
     permissions:
       contents: read
@@ -283,6 +302,47 @@ jobs:
       env:
         SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
       run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-checks.ts
+
+  # The Linux x64 glibc build has a job of its own, out of the desktop matrix, so the desktop end-to-end job can wait for
+  # it alone and start while the Alpine and ARM builds still go on. Measured minutes and the other placements weighed:
+  # doc/decision/music-player-release-runs-the-desktop-app-through-its-checks.md.
+  build-linux-x64:
+    name: Desktop (linux-x64)
+    needs: detect
+    if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_linux_x64 == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.detect.outputs.version }}
+      SLINT_ENABLE_EXPERIMENTAL_FEATURES: 'internal-types'
+      MUSIC_PLAYER_THIRD_PARTY_LICENSES: ${{ github.workspace }}/notices/music-player-${{ needs.detect.outputs.version }}-desktop-third-party-licenses.txt
+      MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES: 'true'
+    steps:
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+
+    - name: Download the license notices
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        name: asset-desktop-notices
+        path: notices
+
+    - name: Build the native target
+      uses: ./.github/actions/music-player-desktop
+      with:
+        platform: ${{ needs.detect.outputs.linux_x64_leg }}
+        dry_run: ${{ needs.detect.outputs.dry_run }}
+        save_cache: ${{ needs.detect.outputs.save_cache }}
+        alpha: ${{ needs.detect.outputs.alpha }}
+      env:
+        ARCH: ${{ fromJSON(needs.detect.outputs.linux_x64_leg).arch }}
+        OS: ${{ fromJSON(needs.detect.outputs.linux_x64_leg).os }}
+        TARGET: ${{ fromJSON(needs.detect.outputs.linux_x64_leg).target }}
 
   # One workspace per native OS and CPU. A partial run omits the unselected action inputs.
   build-desktop:
@@ -374,6 +434,50 @@ jobs:
         CONTAINER_LIMIT_DISK_WEIGHT: 'off'
         NOTICES: notices/music-player-${{ needs.detect.outputs.version }}-desktop-third-party-licenses.txt
 
+  # The packed Linux x64 release file runs through the whole desktop end-to-end suite before anything is signed,
+  # attested, tagged or published. The program is unpacked from the file the build job uploaded, never a second build.
+  # A plain version runs it; an alpha leaves it out as it leaves out `tests`. It waits for `build-linux-x64` alone, not
+  # the whole desktop matrix. Its setup and run live in package/monorepo-task/core-exec/src/music-player-desktop-e2e-job.ts.
+  desktop-e2e:
+    name: Desktop end-to-end (linux-x64)
+    needs: [detect, build-linux-x64]
+    if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true' && needs.detect.outputs.build_linux_x64 == 'true' }}
+    runs-on: ubuntu-24.04
+    # The suite took 298 s on a rented machine; packages, the locked compositor, the user session and the run are
+    # measured in doc/decision/music-player-release-runs-the-desktop-app-through-its-checks.md.
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.detect.outputs.version }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+
+    - name: Download the packed Linux x64 release file
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        name: asset-linux-x64
+        path: dist
+
+    - name: Set up node and the task CLI
+      uses: ./.github/actions/pants-setup
+
+    - name: Run the packed Linux x64 program through the desktop end-to-end checks
+      run: node package/monorepo-task/core-exec/src/music-player-desktop-e2e-job.ts
+
+    - name: Keep the summary and pictures of a red run
+      if: ${{ failure() }}
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: music-player-desktop-e2e-failure
+        path: ${{ runner.temp }}/desktop-e2e-out
+        retention-days: 7
+        if-no-files-found: ignore
+
   # The desktop app as a Flatpak, x86_64. Its steps are one tested Node program
   # (package/monorepo-task/core-exec/src/music-player-flatpak-job.ts). The Flatpak builds with the Rust of the SDK's
   # rust-stable extension, not with the pinned nightly.
@@ -455,14 +559,18 @@ jobs:
 
   build-android:
     # Its APKs are signed with the release key, and anybody can fetch a public repository's workflow artifacts, so it starts
-    # once the tests and the Android checks passed. That makes a release no later: they take 19 and about 16 minutes
-    # beside each other, and this job 22 at most, beside a Windows build of 61 (runs 51766965007 and 51723983874,
-    # 2026-12-24 and 25). An alpha waits for no tests, so for an alpha alone their skipped jobs do not stop this one.
-    needs: [detect, tests, android-checks]
+    # once the tests, the Android checks and the desktop end-to-end checks passed. That makes a release no later: they take
+    # 19 and about 16 minutes beside each other, the desktop end-to-end job about 9 minutes after its runner starts and its
+    # suite 298 s, and this job 22 at most, beside a Windows build of 61 (runs 51766965007 and 51723983874, 2026-12-24
+    # and 25; run 52100211780 for the 9 min 22 s build-linux-x64 job). An alpha waits for no tests, so for an alpha alone
+    # their skipped jobs do not stop this one.
+    needs: [detect, tests, android-checks, desktop-e2e]
     if: >-
       ${{ !cancelled() && !failure() && needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_android == 'true' &&
           (needs.tests.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.tests.result == 'skipped')) &&
-          (needs.android-checks.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.android-checks.result == 'skipped')) }}
+          (needs.android-checks.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.android-checks.result == 'skipped')) &&
+          ((needs.desktop-e2e.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.desktop-e2e.result == 'skipped')) ||
+           (needs.detect.outputs.build_linux_x64 != 'true' && needs.desktop-e2e.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     # Longest of 9 successful runs: 21.6 minutes (2026-12-24).
     timeout-minutes: 45
@@ -568,7 +676,7 @@ jobs:
       run: chromapm install --frozen-lockfile --compile-on-this-computer
 
     # `chromapm install` links every locked tool (cargo-about for the APK's notices, cargo-ndk for build:native)
-    # into the repository's exposure directory. The local environment launcher puts that directory
+    # into the repository's exposure directory. Locally chromapm's shell hook puts that directory
     # first on PATH and CI has to do so itself. Without this
     # step both tools sit in the workspace unreachable by name and their steps fail.
     - name: Put the provisioned toolchain on PATH
@@ -576,7 +684,7 @@ jobs:
 
     # `chromapm install` installs the lock's `androidPackages` into the toolchain's own SDK
     # and writes `.cache/chromapm.env.json` from the
-    # lock's `env` blocks with each relative value made absolute. Locally the environment launcher reads that file;
+    # lock's `env` blocks with each relative value made absolute. Locally the account's settings name the same SDK;
     # nothing in CI does, so without this step Gradle and cargo-ndk find the runner image's preinstalled SDK at its own
     # ANDROID_HOME instead: another SDK, and an NDK that is not the locked one. The JDK and Rust steps of this job set
     # JAVA_HOME and RUSTUP_TOOLCHAIN from the same lock, so only the two Android names are exported here.
@@ -695,11 +803,13 @@ jobs:
   # missing (its job failed or was skipped), a file the plan did not promise is there (a platform the
   # plan did not select uploaded one), or the plan names a platform this workflow does not build.
   checksums:
-    needs: [detect, tests, android-checks, build-desktop, build-flatpak, build-android, android-fresh-runner]
+    needs: [detect, tests, android-checks, desktop-e2e, build-linux-x64, build-desktop, build-flatpak, build-android, android-fresh-runner]
     if: >-
       ${{ !cancelled() && needs.detect.outputs.should_build == 'true' &&
           (needs.tests.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.tests.result == 'skipped')) &&
-          (needs.android-checks.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.android-checks.result == 'skipped')) }}
+          (needs.android-checks.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.android-checks.result == 'skipped')) &&
+          ((needs.desktop-e2e.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.desktop-e2e.result == 'skipped')) ||
+           (needs.detect.outputs.build_linux_x64 != 'true' && needs.desktop-e2e.result == 'skipped')) }}
     runs-on: ubuntu-latest
     # Longest of 9 successful runs: 0.3 minutes (2026-12-24).
     timeout-minutes: 10
@@ -710,6 +820,8 @@ jobs:
       attestations: write
     env:
       VERSION: ${{ needs.detect.outputs.version }}
+      # This checkout asks for the files only after its fetch, and the action tries no such request again.
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
     steps:
     # The step programs below live in this repository, and a job that only downloads artifacts has no checkout: run
     # 47664608533 failed here with "Cannot find module". Only the folder those programs import from is checked out.
@@ -757,17 +869,19 @@ jobs:
   # creation time; you cannot add files later. So we wait for every build, collect all assets,
   # then create the release in one shot. In a dry run the same script prints the command instead.
   release:
-    needs: [detect, tests, android-checks, checksums, build-desktop, build-flatpak, speed]
+    needs: [detect, tests, android-checks, desktop-e2e, checksums, build-linux-x64, build-desktop, build-flatpak, speed]
     # The file list can be complete even when tests fail. Reject any failed dependency,
     # and allow a skipped desktop matrix or Flatpak job only for a rehearsal of selected platforms.
     if: >-
       ${{ !cancelled() && !failure() && needs.detect.outputs.should_build == 'true' &&
           (needs.tests.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.tests.result == 'skipped')) &&
           (needs.android-checks.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.android-checks.result == 'skipped')) &&
+          ((needs.desktop-e2e.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.desktop-e2e.result == 'skipped')) ||
+           (needs.detect.outputs.build_linux_x64 != 'true' && needs.desktop-e2e.result == 'skipped')) &&
           (needs.speed.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.speed.result == 'skipped')) &&
           needs.checksums.result == 'success' &&
           (needs.detect.outputs.dry_run == 'true' ||
-           (needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success')) }}
+           (needs.build-linux-x64.result == 'success' && needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success')) }}
     runs-on: ubuntu-latest
     # Longest of 9 successful runs: 0.6 minutes (2026-12-24).
     timeout-minutes: 15
@@ -784,6 +898,8 @@ jobs:
       REF: ${{ github.ref }}
       REPO: ${{ github.repository }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      # This checkout asks for the files only after its fetch, and the action tries no such request again.
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
     steps:
     # The test jobs also upload their smoke screenshots and logs as workflow artifacts (0.1.11 shipped eight of
     # them as release assets under the old pattern '*'), so the release names only the asset and checksum artifacts.
@@ -843,6 +959,9 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+    env:
+      # This checkout asks for the files only after its fetch, and the action tries no such request again.
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
     steps:
     - name: Check out the step programs and the Flatpak description templates
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd

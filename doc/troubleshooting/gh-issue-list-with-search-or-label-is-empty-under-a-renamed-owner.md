@@ -370,7 +370,7 @@ Each exited 1 with the HTTP 422 message quoted in "Root cause":
     ([GitHub's warning][docs-end]),
     and the lookup then answers with the newcomer.
 
-2.  **Point the clone at the present name:**
+2.  Point the clone at the present name:
 
     ```sh
     # shell: in a clone whose origin holds the former name
@@ -397,7 +397,7 @@ Each exited 1 with the HTTP 422 message quoted in "Root cause":
     each clone needs it,
     and it goes stale like any written name.
 
-4.  **List without a search and filter on the client:**
+4.  List without a search and filter on the client:
 
     ```sh
     # shell: a label filter that works under the former name
@@ -521,21 +521,21 @@ and that can be hard to undo.
 
 ### The constraints
 
-1.  **Is it upstream's fault?**
+1.  Is it upstream's fault?
     Yes,
     shared.
     GitHub's search does not follow the move,
     and gh sends a former name to it on paths where it does not look the name up.
     The same command answers differently in a pipe and in a terminal.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes,
     see "Prototype".
-3.  **Do they support this use case?**
+3.  Do they support this use case?
     Yes:
     `-R` and `--search` are flags of the command,
     GitHub redirects a moved repository's links,
     and the open reports are labelled `bug`.
-4.  **Would the repository welcome a contribution?**
+4.  Would the repository welcome a contribution?
     A comment,
     yes.
     A pull request,
@@ -546,11 +546,11 @@ and that can be hard to undo.
     No ban on AI-assisted comments was found in `CONTRIBUTING.md`,
     the issue templates or `docs/triage.md`;
     the last says pull requests that are "AI sludge" are closed.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Not leaning against:
     the reports are kept as bugs,
     with a member's concern that a change could break automation.
-6.  **Is a fix prototyped?**
+6.  Is a fix prototyped?
     Yes.
 
 ### Prototype

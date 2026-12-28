@@ -35,6 +35,11 @@ concurrency:
   group: pages${{ inputs.dry-run && '-dry-run' || '' }}
   cancel-in-progress: false
 
+env:
+  # Why a crawling download starts over, and the way out for a slow connection: .github/workflows/push-checks.yml.
+  GIT_HTTP_LOW_SPEED_LIMIT: ${{ (vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
 jobs:
   build:
     name: Build and test the player page

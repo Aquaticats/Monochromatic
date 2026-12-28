@@ -1,7 +1,7 @@
 /**
- Tests for the probes that read the track list on screen: the title walk waits for the ring to move and ignores an
- unrelated badge line that comes between the key and the ring change.
- 
+ Tests for the probes that read the track list on screen: the title walk waits for the ring to stand on the row it asked
+ for, whatever lines come between the key and the ring change, and ends at the last row the app laid out.
+
  @module
  */
 
@@ -71,25 +71,29 @@ const BASE_FIELDS = {
 const NO_STATE_MATCH = Symbol('wait predicate missed every logged line');
 
 /**
- Builds a stand-in player whose track list holds the titles and whose Down key either moves the ring after a badge line
- or stays on the first row.
- 
+ Builds a stand-in player whose track list holds the titles and whose Down key either moves the ring after a line that
+ still names the old row, as the app writes it, or stays on the first row.
+
  @param titles - titles of the rows in screen order
- 
+
  @param stuckAtFirst - whether Down leaves the ring on the first row
- 
+
+ @param lineBefore - reason of the line that comes before the ring moves
+
  @returns the session stand-in
- 
+
  @example
  ```ts
- const session = standIn({ titles: ['One', 'Two',], stuckAtFirst: false, },);
+ const session = standIn({ titles: ['One', 'Two',], stuckAtFirst: false, lineBefore: 'key', },);
  ```
  */
 function standIn(
   {
     titles,
     stuckAtFirst,
+    lineBefore,
   }: {
+    readonly lineBefore: 'badges' | 'key';
     readonly stuckAtFirst: boolean;
     readonly titles: readonly string[];
   },
@@ -99,7 +103,7 @@ function standIn(
 
   /**
    The latest state in the log.
-   
+
    @returns that state
    */
   function current(): UiState {
@@ -108,11 +112,11 @@ function standIn(
 
   /**
    Appends one state with the ring on a row.
-   
+
    @param ring - row number
- 
+
    @param title - title of that row
- 
+
    @param reason - log reason
    */
   function logRing(
@@ -145,6 +149,12 @@ function standIn(
     async last() {
       return current();
     },
+    async lines() {
+      return [
+        'the track layout was published rows=0 total_height=0.0',
+        `the track layout was published rows=${titles.length} total_height=240.0`,
+      ];
+    },
     async seq() {
       return current().seq;
     },
@@ -167,7 +177,7 @@ function standIn(
           },);
           states.push({
             ...current(),
-            reason: 'badges',
+            reason: lineBefore,
             seq: states.length + 1,
           },);
         }
@@ -176,7 +186,7 @@ function standIn(
     async waitState({ after, predicate, what, }: WaitForState,) {
       /**
        The first state newer than the press that matches the wait, or the marker.
-       
+
        @returns that state or the marker
        */
       function findWanted(): UiState | typeof NO_STATE_MATCH {
@@ -186,9 +196,9 @@ function standIn(
       }
       /**
        Looks again after letting one pending async state line arrive.
-       
+
        @returns the matched state
-       
+
        @throws CheckFailureError when no state matches
        */
       function settlePending(): UiState {
@@ -210,24 +220,69 @@ await describe({
   name: visibleTrackTitles.name,
   children: [
     it({
-      name: 'reads every row title when a badge line comes between each Down key and the ring moving',
+      name: 'reads every row title when the line of each Down key still names the old row',
       fn: async ({ expect, },) => {
-        const titles = ['01 One', '02 Two', '03 Three', '04 Four', '05 Five',];
+        const titles: readonly string[] = ['01 One', '02 Two', '03 Three', '04 Four', '05 Five',];
         const session = standIn({
           titles,
           stuckAtFirst: false,
+          lineBefore: 'key',
         },);
         expect(await visibleTrackTitles(session,),).toStrictEqual([...titles,],);
       },
     },),
     it({
-      name: 'stops after the first title when the track list Down key moves the ring nowhere',
+      name: 'reads every row title when a badge line comes between each Down key and the ring moving',
+      fn: async ({ expect, },) => {
+        const titles: readonly string[] = ['01 One', '02 Two', '03 Three',];
+        const session = standIn({
+          titles,
+          stuckAtFirst: false,
+          lineBefore: 'badges',
+        },);
+        expect(await visibleTrackTitles(session,),).toStrictEqual([...titles,],);
+      },
+    },),
+    it({
+      name: 'reads two rows with the same title as two rows',
+      fn: async ({ expect, },) => {
+        const titles: readonly string[] = ['Intro', 'Intro', 'Song',];
+        const session = standIn({
+          titles,
+          stuckAtFirst: false,
+          lineBefore: 'key',
+        },);
+        expect(await visibleTrackTitles(session,),).toStrictEqual([...titles,],);
+      },
+    },),
+    it({
+      name: 'answers no title for a list without rows',
+      fn: async ({ expect, },) => {
+        const titles: readonly string[] = [];
+        const session = standIn({
+          titles,
+          stuckAtFirst: false,
+          lineBefore: 'key',
+        },);
+        expect(await visibleTrackTitles(session,),).toStrictEqual([...titles,],);
+      },
+    },),
+    it({
+      name: 'names the row the ring does not reach',
       fn: async ({ expect, },) => {
         const session = standIn({
           titles: ['01 One', '02 Two',],
           stuckAtFirst: true,
+          lineBefore: 'key',
         },);
-        expect(await visibleTrackTitles(session,),).toStrictEqual(['01 One',],);
+        try {
+          await visibleTrackTitles(session,);
+        }
+        catch (error: unknown) {
+          expect((error as Error).message,).toContain('the ring on row 1 of the track list',);
+          return;
+        }
+        throw new Error('the walk ended although the ring never reached the second row',);
       },
     },),
   ],

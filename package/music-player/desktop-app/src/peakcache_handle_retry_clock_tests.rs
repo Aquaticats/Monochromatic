@@ -47,6 +47,8 @@ impl super::CacheHandle {
             forgotten: Default::default(),
             #[cfg(test)]
             retry_clock: clock,
+            #[cfg(test)]
+            listing_log: std::sync::Arc::default(),
         };
     }
 

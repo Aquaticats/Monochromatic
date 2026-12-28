@@ -163,8 +163,7 @@ fn read_text_of_reference_file(path: &Path) -> Result<Option<String>, String> {
 }
 
 /// What:
-/// `fn open_folder(directory: &Path) -> Result<Option<fs::ReadDir>, String>` opens one folder for its entry
-/// list,
+/// `fn open_folder(directory: &Path) -> Result<Option<fs::ReadDir>, String>` opens one folder for its entry list,
 /// with `None` meaning the folder is no longer there.
 /// Why:
 /// One place says what a child folder that cannot be read does to the scan;

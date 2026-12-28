@@ -188,13 +188,13 @@ sudo apparmor_parser --skip-kernel-load --skip-read-cache /etc/apparmor.d/git
 sudo apparmor_parser --replace --skip-read-cache --write-cache /etc/apparmor.d/git
 ```
 
-- **What it opens:**
+- What it opens:
   Git may read,
   write,
   lock and link the account's own files in Homebrew's folder and in `/var/tmp`,
   where Homebrew builds from source on Linux.
   The `/var/tmp` line answers no refusal that was met.
-- **To undo it:**
+- To undo it:
   put back `/etc/apparmor.d/local/git.before-homebrew-2026-12-26` and reload the profile.
 
 ### Homebrew's folders at the end of `PATH`
@@ -235,25 +235,25 @@ and Homebrew's lower support for [installations managed by another package manag
 Do not file.
 No `.out-of-scope/` entry covers Homebrew or the AUR.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes for the patch,
     in the AUR recipe.
     No for AppArmor:
     the profile confines Git to the folders it names,
     as it is meant to.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     The recipe could,
     with a launcher that starts `/opt/brew/bin/brew` instead of a link.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Homebrew is not:
     it [declined the same layout in 2019][declined].
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Not checked for the recipe's maintainer.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Not known.
     The recipe last changed on 2025-07-13,
     and no comment on its page reports this failure.
-6.  **Have we prototyped a minimal fix?**
+6.  Have we prototyped a minimal fix?
     No:
     this workstation no longer needs the package.
 

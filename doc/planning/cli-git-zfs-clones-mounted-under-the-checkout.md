@@ -1,8 +1,8 @@
 # ZFS clones mounted inside the checkout: what conflicts and what each conflict needs (2026-11-18)
 
-**Non-final draft,
+Non-final draft,
 written by an agent,
-unapproved.**
+unapproved.
 Nothing here is a decision and nothing is complete.
 The place is decided by the project:
 the checkout stays at `~/Monochromatic`,
@@ -106,8 +106,8 @@ matches the layout facts on `doc/planning/cli-git-zfs-worktree.md` lines 270 to 
 
 ## 1. A clone mounted inside the mounted tree of the dataset it was cloned from
 
-**Conflict,
-in two of the three parts.**
+Conflict,
+in two of the three parts.
 A snapshot and a new clone both behave exactly as the design needs;
 unmounting and exporting do not fail or hang,
 but they refuse in a way the design must handle rather than inherit.
@@ -229,9 +229,9 @@ the ZED handler is the only owner of those mounts.
 
 ## 2. Boot and mount order
 
-**No conflict with the decided dataset ancestry;
+No conflict with the decided dataset ancestry;
 one real conflict with path-based mounting,
-and one with an early mount.**
+and one with an early mount.
 
 ### Where the clones' parent dataset can sit
 
@@ -353,15 +353,14 @@ item 3.
 
 ## 3. The planted-link finding
 
-**Conflict,
-and the largest one.**
+Conflict,
+and the largest one.
 `~/Monochromatic/.claude` is the account's.
 Root owns `.claude/worktrees` in the decided design,
 which stops a link planted **inside** it,
 but the account can rename `.claude` and put a link where `.claude` or `.claude/worktrees` was.
 Measured on this machine:
-`~/Monochromatic/.claude` and
-`~/Monochromatic/.claude/worktrees` are both owned by the account today,
+`~/Monochromatic/.claude` and `~/Monochromatic/.claude/worktrees` are both owned by the account today,
 mode 0755,
 and `.claude` is ignored by Git (`.gitignore:192`,
 `git check-ignore --verbose` names it),
@@ -550,8 +549,8 @@ not as done.
 
 ## 4. Snapshots and sanoid
 
-**A conflict that is already solved by configuration,
-plus one cost the design must accept.**
+A conflict that is already solved by configuration,
+plus one cost the design must accept.
 
 ### Where the two datasets go
 
@@ -781,8 +780,8 @@ A clone separately targeted by a job that also walks the whole checkout could be
 
 ## 6. Removal
 
-**A conflict in three places,
-all fixable in the removal sequence.**
+A conflict in three places,
+all fixable in the removal sequence.
 
 ### Busy mounts
 
@@ -865,9 +864,9 @@ The nested place adds four obligations the anchor did not have:
 
 ## 7. Becoming a worktree
 
-**A real conflict with the shape the first draft used,
+A real conflict with the shape the first draft used,
 and a sequence that works,
-proven in the guest.**
+proven in the guest.
 
 ### The Git refusal, restated correctly
 
@@ -1039,7 +1038,7 @@ and that is listed as unshown.
 
 ## What I could not show and why
 
-- **A real shutdown and reboot with clones mounted.**
+- A real shutdown and reboot with clones mounted.
   The guest was not rebooted,
   so the claim that systemd's shutdown
   unmounts nested legacy mounts in a safe order is reasoning from `systemd.mount(5)` and the kernel's mount tree,
@@ -1047,7 +1046,7 @@ and that is listed as unshown.
   Related:
   whether a `zfs mount -a` at boot can race the handler was reasoned from the units,
   not observed at boot.
-- **Kill tests at each step of the add sequence.**
+- Kill tests at each step of the add sequence.
   Item 7's five states are the states the guest demonstrated,
   plus what each step writes;
   no process was killed between them.
@@ -1055,24 +1054,24 @@ and that is listed as unshown.
   ACL and default-ACL variants on the slot,
   and the post-attach mount-identity check itself.
   Item 3's residual risk is real and unmeasured beyond one deterministic rename.
-- **An unmount that is both descriptor-based and busy.**
+- An unmount that is both descriptor-based and busy.
   The probe shows the path route fails `EBUSY` and the descriptor move works when private;
   the combination was not built.
 - The [Kopia traversal check][kopia-check] used a separate repository and disposable guest.
   It establishes the behavior of those settings with a mounted clone.
   It did not run a production backup.
-- **The exact sanoid version the project uses.**
+- The exact sanoid version the project uses.
   The guest had 2.2.0,
   the project measured 2.3.0;
   the section order
   and the `recursive = zfs` result matched,
   but a prune-path difference between the versions was not checked.
-- **Git 2.56.1's runtime behaviour.**
+- Git 2.56.1's runtime behaviour.
   Every Git measurement is 2.43.0;
   2.56.1 was read as source.
-- **`zfs destroy` of a mounted clone,
+- `zfs destroy` of a mounted clone,
   by root,
-  on 2.4.4.**
+  on 2.4.4.
   The probe's destroy cases were an unmounted clone with a snapshot,
   and origin snapshots.
   The planning page records the delegated user's refusal;
@@ -1082,7 +1081,7 @@ and that is listed as unshown.
   ZED was not started in the guest,
   so item 2's handler ordering is a requirement,
   not a measurement of the handler.
-- **The mvm route.**
+- The mvm route.
   `mvm create --image ubuntu zfs-nested-checkout-probe` failed its template build with
   `guest agent on template-setup did not respond within 120s`,
   and `mvm destroy` then found no domain to destroy.

@@ -326,10 +326,21 @@ const PROMPT_READY: &str = "\x1b]99;ready\x07";
 /// The last row of the question a rule asks about a held line.
 const QUESTION_ROW: &str = "Esc/Ctrl+C drop";
 
-/// The delayed-reply replay in doc/when-the-shell-tests-time-out-after-a-question.md
-/// took up to 4.169 s from the start of the file wait.
-/// Use the same bound as for the question.
-pub const SHELL_RESPONSE_LIMIT: Duration = Duration::from_secs(5);
+/// What:
+/// The most a test waits for one answer of its shell.
+/// Why:
+/// A test goes on as soon as the answer is there,
+/// so only one that never comes costs all of it.
+/// Five seconds were too few on 2026-12-27:
+/// five tests ended there with everything in order,
+/// on a computer whose programs waited for the disk almost half of the time
+/// (doc/when-the-shell-tests-time-out-after-a-question.md).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const SHELL_RESPONSE_LIMIT_MS = 60_000;
+/// ```
+pub const SHELL_RESPONSE_LIMIT: Duration = Duration::from_secs(60);
 
 /// How long a typed line that shows neither mark nor question stays quiet.
 /// Why:
@@ -390,6 +401,21 @@ pub fn shell_path(shell: Shell) -> Option<PathBuf> {
             return Some(candidate);
         }
     }
+    // The checkout's toolchain folder holds pwsh when the test task does not put it on the search path.
+    if shell == Shell::Pwsh
+        && let Some(checkout_root) = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(3)
+    {
+        let candidate: PathBuf = checkout_root
+            .join(".cache")
+            .join("chromapm-bin")
+            .join("pwsh");
+        if let Ok(metadata) = fs::metadata(&candidate)
+            && metadata.is_file()
+            && (metadata.permissions().mode() & 0o111) != 0
+        {
+            return Some(candidate);
+        }
+    }
     return None;
 }
 
@@ -413,6 +439,7 @@ pub fn hook_line(shell: Shell) -> &'static str {
         Shell::Bash => "eval \"$(before-enter init bash)\"",
         Shell::Zsh => "eval \"$(before-enter init zsh)\"",
         Shell::Fish => "before-enter init fish | source",
+        Shell::Pwsh => "Invoke-Expression (& before-enter init pwsh | Out-String)",
     };
 }
 
@@ -425,6 +452,7 @@ pub fn function_line(
     return match shell {
         Shell::Bash | Shell::Zsh => format!("{name}() {{ {body}; }}"),
         Shell::Fish => format!("function {name}; {body}; end"),
+        Shell::Pwsh => format!("function global:{name} {{ {body} }}"),
     };
 }
 
@@ -478,7 +506,20 @@ impl Session {
         extra_lines: &[String],
         prepare: F,
     ) -> Session {
-        return Self::start_with_hook(shell, rules, extra_lines, hook_line(shell), prepare);
+        return Self::start_with_hook(shell, rules, extra_lines, Some(hook_line(shell)), prepare);
+    }
+
+    /// What:
+    /// Starts one shell after a test writes the hook into its start file.
+    /// Why:
+    /// `before-enter init` must be shown to write a start file that a real shell loads.
+    pub fn start_after_preparing_the_start_file<F: FnOnce(&Path)>(
+        shell: Shell,
+        rules: &[(&str, &str)],
+        extra_lines: &[String],
+        prepare: F,
+    ) -> Session {
+        return Self::start_with_hook(shell, rules, extra_lines, None, prepare);
     }
 
     /// Only sessions tracing a reply substitute an instrumented copy of the hook.
@@ -486,7 +527,7 @@ impl Session {
         shell: Shell,
         rules: &[(&str, &str)],
         extra_lines: &[String],
-        hook: &str,
+        hook: Option<&str>,
         prepare: F,
     ) -> Session {
         let home_owner: tempfile::TempDir = crate::common::scratch();
@@ -514,10 +555,11 @@ impl Session {
             Shell::Bash => vec![
                 String::from("--noprofile"),
                 String::from("--rcfile"),
-                home.join("bashrc").display().to_string(),
+                home.join(".bashrc").display().to_string(),
                 String::from("-i"),
             ],
             Shell::Zsh | Shell::Fish => vec![String::from("-i")],
+            Shell::Pwsh => vec![String::from("-NoLogo"), String::from("-i")],
         };
         // Nothing of the person who runs the tests gets in,
         // because the shell sees only these.
@@ -601,7 +643,7 @@ impl Session {
         shell: Shell,
         home: &Path,
         extra_lines: &[String],
-        hook: &str,
+        hook: Option<&str>,
     ) {
         // What each shell needs for the same prompt and a history of its own,
         // and which file it reads at its start.
@@ -611,7 +653,7 @@ impl Session {
                     "PS1='{PROMPT}'\nHISTFILE={}\nHISTSIZE=1000\nHISTFILESIZE=1000\n",
                     home.join("bash_history").display()
                 ),
-                home.join("bashrc"),
+                home.join(".bashrc"),
             ),
             Shell::Zsh => (
                 format!(
@@ -626,6 +668,14 @@ impl Session {
                 ),
                 home.join("config").join("fish").join("config.fish"),
             ),
+            Shell::Pwsh => (
+                format!(
+                    "function global:prompt {{ if (-not $global:__before_enter_redrawing_prompt) {{ [Console]::Out.Write(\"$([char]27)]99;ready$([char]7)\") }}; return '{PROMPT}' }}\n"
+                ),
+                home.join("config")
+                    .join("powershell")
+                    .join("Microsoft.PowerShell_profile.ps1"),
+            ),
         };
         // The mark tells the test driver that the shell finished a command or drew a fresh prompt.
         let mark_lines: &str = match shell {
@@ -638,13 +688,17 @@ impl Session {
             Shell::Fish => {
                 "function __test_mark_prompt --on-event fish_postexec\n  printf '\\e]99;ready\\a'\nend\n"
             }
+            Shell::Pwsh => "",
         };
         // The hook comes last,
         // as the README tells a person to do it.
-        let text = format!(
-            "{first_lines}{}\n{hook}\n{mark_lines}",
-            extra_lines.join("\n")
-        );
+        let text = match hook {
+            Some(line) => format!(
+                "{first_lines}{}\n{line}\n{mark_lines}",
+                extra_lines.join("\n")
+            ),
+            None => format!("{first_lines}{}\n{mark_lines}", extra_lines.join("\n")),
+        };
         if let Some(folder) = path.parent() {
             fs::create_dir_all(folder).expect("make the folder of the start file");
         }
@@ -728,7 +782,7 @@ impl Session {
         loop {
             // A hook that breaks the start of the shell ends the test here,
             // with everything the shell said.
-            if Instant::now().duration_since(started) > Duration::from_secs(5) {
+            if Instant::now().duration_since(started) > SHELL_RESPONSE_LIMIT {
                 panic!(
                     "shell did not show its prompt: {}",
                     String::from_utf8_lossy(&self.raw)
@@ -808,6 +862,12 @@ impl Session {
             Shell::Bash => self.home.join("bash_history"),
             Shell::Zsh => self.home.join("zsh_history"),
             Shell::Fish => self.home.join("data").join("fish").join("fish_history"),
+            Shell::Pwsh => self
+                .home
+                .join("data")
+                .join("powershell")
+                .join("PSReadLine")
+                .join("ConsoleHost_history.txt"),
         };
     }
 

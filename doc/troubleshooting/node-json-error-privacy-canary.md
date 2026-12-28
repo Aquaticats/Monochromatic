@@ -126,8 +126,7 @@ Executed on Node `26.8.2`:
 node ~/temp/agent/probe-node-json-canary-20260912.mts
 ```
 
-The provider-free probe is retained with its output at
-`~/temp/agent/node-json-canary-probe-r2-20260912.json`.
+The provider-free probe is retained with its output at `~/temp/agent/node-json-canary-probe-r2-20260912.json`.
 It parses these control catalogs:
 
 - Valid JSON:

@@ -249,19 +249,26 @@ and the first line still wraps as ordinary text in a pane narrower than its text
 
 ## What does not work
 
-- **Blaming the terminal's symbol widths.**
-  Section `The first reading, that the terminal drew a symbol too wide, was wrong` holds the measurements.
-- **Masking the account at the same length.**
-  A custom module that prints the account with `*` between its first and last characters keeps the width,
-  so the fixture's line is still 98 columns at width 97.
-- **An empty fill symbol.**
-  With `symbol = ""` the harness prints `abcde|` at widths 6 and 12:
-  the overflow is gone,
-  and so is the alignment.
-- **Asking Starship to move or hide the clock.**
-  The `fill` module's options are `symbol`,
-  `style` and `disabled`;
-  none acts on a segment that does not fit.
+### Blaming the terminal's symbol widths
+
+Section `The first reading, that the terminal drew a symbol too wide, was wrong` holds the measurements.
+
+### Masking the account at the same length
+
+A custom module that prints the account with `*` between its first and last characters keeps the width,
+so the fixture's line is still 98 columns at width 97.
+
+### An empty fill symbol
+
+With `symbol = ""` the harness prints `abcde|` at widths 6 and 12:
+the overflow is gone,
+and so is the alignment.
+
+### Asking Starship to move or hide the clock
+
+The `fill` module's options are `symbol`,
+`style` and `disabled`;
+none acts on a segment that does not fit.
 
 ## Upstream filing decision
 
@@ -301,7 +308,7 @@ Run on 2026-12-20 with `gh search issues --repo starship/starship --include-prs`
 
 ### The six constraints
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No.
     The behavior is the rule the source states
     ("without room for each fill,
@@ -309,20 +316,20 @@ Run on 2026-12-20 with `gh search issues --repo starship/starship --include-prs`
     and three releases behave alike.
     A report would ask for different behavior,
     not for a defect to be repaired.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes.
     The width is known in this case,
     so a fill could print nothing when no column is left.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     The documentation presents the fill for aligning other modules.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Not assessed for this release.
     [`doc/troubleshooting/starship-cli-git-command-timeout.md`](starship-cli-git-command-timeout.md)
     quotes the contribution and AI policies as they stood at 1.26.0.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     No signal either way was found in the searches.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     No.
     Constraint 1 fails,
     so the prototype requirement does not apply.

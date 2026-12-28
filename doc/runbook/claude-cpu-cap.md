@@ -27,8 +27,7 @@ The service is `claude-cpu-watch.service` (enabled,
 linger on);
 its unit file in `~/.config/systemd/user/` is a regular copy of
 `package/claude-cpu-cap/daemon/systemd/claude-cpu-watch.service`,
-which runs the installed bundle at `~/.local/share/claude-cpu-cap/daemon/current/cpu-watch.mjs`
-with `node`,
+which runs the installed bundle at `~/.local/share/claude-cpu-cap/daemon/current/cpu-watch.mjs` with `node`,
 which systemd resolves by name in its fixed search path.
 The package README (`package/claude-cpu-cap/daemon/README.md`,
 "Installed copy" and "Install") has the install commands and the checks.

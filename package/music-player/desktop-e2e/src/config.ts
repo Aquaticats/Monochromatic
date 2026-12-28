@@ -1,6 +1,9 @@
 /**
  Where the runner finds the app, the compositor and its scratch space, from the environment and the app directory.
  
+ The `--program` option names the executable to run instead of the build under `--app-dir`, for a program unpacked
+ from a release file.
+ 
  Environment variables: `E2E_ONLY` (a check id or group prefix to run alone), `E2E_OUT` (screenshots and summary,
  default `target/e2e` under the app directory), `E2E_TMP` (scratch root, default `temp/agent/music-player-e2e` under the
  home directory), `E2E_LIBRARY_GENERATOR` (the library generator script), `E2E_COMPOSITOR` (the compositor executable,
@@ -49,6 +52,9 @@ export type RunConfig = {
   readonly gpu: string;
   readonly only: string;
   readonly outputRoot: string;
+  /**
+   The program to run: the `--program` path, else `target/release/music-player` under the app directory.
+   */
   readonly releaseBinary: string;
   readonly scratchRoot: string;
   readonly unitLimits: UnitLimits;
@@ -67,6 +73,10 @@ export type RunOverrides = {
   readonly gpu?: string;
   readonly only?: string;
   readonly outputRoot?: string;
+  /**
+   Path of the program to run, replacing the build under the app directory.
+   */
+  readonly program?: string;
   readonly scratchRoot?: string;
   readonly unitCpuQuota?: string;
   readonly unitMemoryMax?: string;
@@ -119,7 +129,7 @@ export function overridesFromEnvironment(): RunOverrides {
 /**
  Reads the run's configuration.
  
- @param appDir - directory of the desktop app, where `target/release/music-player` lives
+ @param appDir - directory of the desktop app, where `target/release/music-player` lives unless `program` names one
  
  @param home - home directory of the current user
  
@@ -171,7 +181,7 @@ export function loadRunConfig(
       'target',
       'e2e',
     ),
-    releaseBinary: join(
+    releaseBinary: overrides.program ?? join(
       appDir,
       'target',
       'release',

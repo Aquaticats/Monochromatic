@@ -14,12 +14,10 @@ it is reported upstream
 Building one package again and again from unchanged sources did not always give the same files,
 with no error.
 
-- `package/claude-code-plugin/session-transcript`
-  emitted one of two chunk names,
+- `package/claude-code-plugin/session-transcript` emitted one of two chunk names,
   `check-session-transcript-against-request-log-uzHXwCRO.mjs` or `...-BnDd8CFH.mjs`,
   and moved `read-session-transcript.ts` between `index.mjs` and that shared chunk.
-- `package/dsh-plugin/qwen-token-plan-individual`
-  emitted one of two `index.mjs`:
+- `package/dsh-plugin/qwen-token-plan-individual` emitted one of two `index.mjs`:
   the longer one kept a `PI_PLUGIN_DIRECTORY` statement that the shorter one dropped.
 
 A chunk that is there after one build and gone after the next matters where something holds its name,

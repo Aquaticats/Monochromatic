@@ -12,8 +12,7 @@
 ///     sibling `BTreeMap` keeps keys sorted,
 ///     which this lookup by path does not need.
 /// Why:
-///     `HUNG` maps each hung `PathBuf` to its shared `State` so a read can find its file in one
-///     lookup.
+///     `HUNG` maps each hung `PathBuf` to its shared `State` so a read can find its file in one lookup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -37,8 +36,7 @@ use std::io::Error;
 /// Why:
 ///     `hang`,
 ///     `hang_from` and `state_of` take `&Path` from the caller,
-///     while `HungFileRead`
-///     stores an owned `PathBuf` that outlives the caller's borrow.
+///     while `HungFileRead` stores an owned `PathBuf` that outlives the caller's borrow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -49,8 +47,7 @@ use std::path::{
     PathBuf,
 };
 /// What:
-///     `Arc` shares one `State` between the test and the reading thread (sibling `Rc` is
-///     single-threaded);
+///     `Arc` shares one `State` between the test and the reading thread (sibling `Rc` is single-threaded);
 ///     `Condvar` wakes the waiting read when the test releases the file;
 ///     `Mutex` protects the shared flags and counter.
 /// Why:
@@ -70,8 +67,7 @@ use std::sync::{
 /// What:
 ///     `Duration` is a span of time,
 ///     here built from seconds;
-///     sibling `Instant` is a point on a
-///     clock.
+///     sibling `Instant` is a point on a clock.
 /// Why:
 ///     `LONGEST_HANG` bounds the wait in `wait_timeout_while` so a forgotten release fails the
 ///     test instead of hanging it.
@@ -103,6 +99,10 @@ pub(crate) struct State {
     waiting: Mutex<usize>,
     /// Offset from which reads hang.
     hang_from: u64,
+    /// Offset before which reads hang.
+    hang_until: u64,
+    /// Whether a hung read answers `WouldBlock` instead of waiting.
+    refusing: bool,
 }
 
 /// The hung files.
@@ -121,7 +121,7 @@ pub(crate) struct HungFileRead {
 impl HungFileRead {
     /// Stop answering reads of `path`.
     pub(crate) fn hang(path: &Path) -> HungFileRead {
-        return Self::hang_from(path, 0);
+        return Self::hang_between(path, 0, u64::MAX);
     }
 
     /// Stop answering reads of `path` at `offset` and beyond.
@@ -129,8 +129,40 @@ impl HungFileRead {
         path: &Path,
         offset: u64,
     ) -> HungFileRead {
+        return Self::hang_between(path, offset, u64::MAX);
+    }
+
+    /// Stop answering reads of `path` at `offset` and before `until`.
+    pub(crate) fn hang_between(
+        path: &Path,
+        offset: u64,
+        until: u64,
+    ) -> HungFileRead {
+        return Self::between(path, offset, until, false);
+    }
+
+    /// Refuse reads of `path` at `offset` and before `until` with `WouldBlock`
+    /// until released,
+    /// so the reading thread can still answer a later piece another reader waits for.
+    pub(crate) fn refuse_between(
+        path: &Path,
+        offset: u64,
+        until: u64,
+    ) -> HungFileRead {
+        return Self::between(path, offset, until, true);
+    }
+
+    /// Registers the hung file between two offsets.
+    fn between(
+        path: &Path,
+        offset: u64,
+        until: u64,
+        refusing: bool,
+    ) -> HungFileRead {
         let state: Arc<State> = Arc::new(State {
             hang_from: offset,
+            hang_until: until,
+            refusing,
             ..State::default()
         });
         let mut hung = crate::mutex_poison_recovery::lock_recovering_from_poison(&HUNG);
@@ -230,10 +262,21 @@ impl monochromatic_file_read_ahead::Drive for HungReadDrive {
         offset: u64,
         into: &mut [u8],
     ) -> std::io::Result<usize> {
-        if offset >= self.state.hang_from {
-            self.state.wait_for_the_read();
-            if !*crate::mutex_poison_recovery::lock_recovering_from_poison(&self.state.released) {
-                return Err(Error::other("the read was never let go"));
+        if offset >= self.state.hang_from && offset < self.state.hang_until {
+            let released =
+                *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.state.released);
+            if !released {
+                if self.state.refusing {
+                    return Err(Error::new(
+                        std::io::ErrorKind::WouldBlock,
+                        "the read waits for the room",
+                    ));
+                }
+                self.state.wait_for_the_read();
+                if !*crate::mutex_poison_recovery::lock_recovering_from_poison(&self.state.released)
+                {
+                    return Err(Error::other("the read was never let go"));
+                }
             }
         }
         return monochromatic_file_read_ahead::Drive::read_at(&mut self.inner, offset, into);

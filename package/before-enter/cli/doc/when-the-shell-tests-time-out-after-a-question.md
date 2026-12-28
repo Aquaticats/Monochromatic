@@ -12,8 +12,14 @@ It waits for a new prompt marker in Bash or zsh,
 or for the end of command execution in fish,
 then checks the file.
 A command which finishes without creating the file gets a different failure from a missing prompt.
-The five-second limit covers the delayed replies in the controlled replay.
-A longer stall can still time out.
+The five-second limit covered the delayed replies in the controlled replay,
+and a longer stall still timed out:
+on 2026-12-27 at 07:42 five tests ended there with everything in order,
+while the programs of that computer waited for the disk almost half of the time.
+The limit is a minute now,
+in `SHELL_RESPONSE_LIMIT` of [the test driver](../tests/common/hooks.rs).
+A test goes on as soon as its answer is there,
+so only one whose answer never comes takes that long.
 
 [Sessions observing a reply](../tests/common/foreground.rs#L64) mark a test copy of the generated hook
 after it saves the checker’s result and exit status.
@@ -38,8 +44,7 @@ the [delayed checker](../tests/hooks.rs#L268) timed out and the [early write](..
 returned just `started` before `finished` was appended.
 Both failed in `81a276bcdd1` and passed after the change.
 The other controls exercise [a wrong file](../tests/hooks.rs#L303),
-[a blocked read with a file already present](../tests/hooks.rs#L331)
-and [an exited shell](../tests/hooks.rs#L362).
+[a blocked read with a file already present](../tests/hooks.rs#L331) and [an exited shell](../tests/hooks.rs#L362).
 
 The initial implementation passed all 188 tests through nextest.
 After the other single foreground actions moved to the same wait,
@@ -49,7 +54,7 @@ Clippy and the Rust formatting check passed.
 
 ## Diagnosis, 2026-12-27T04:30:37-05:00
 
-**The tests can report a missing command after the program has already chosen the right answer.**
+The tests can report a missing command after the program has already chosen the right answer.
 A delay before that answer reaches the shell reproduced all the failures.
 The original run recorded neither that handoff nor what would have happened after the deadlines.
 A delay there is a candidate explanation for that run.
@@ -64,8 +69,7 @@ Line numbers in the original failures refer to the code at `2b4f08b21bc`.
 The links point to the updated tests.
 
 The original Pants run started on 2026-12-27T03:42:36-05:00.
-Its run tracker log for `//package/before-enter/cli:test`
-holds nextest run `29f9d8ff-04d3-4aa8-b915-a49bd82d2ffd`.
+Its run tracker log for `//package/before-enter/cli:test` holds nextest run `29f9d8ff-04d3-4aa8-b915-a49bd82d2ffd`.
 Of 183 tests,
 73 passed and 4 failed before cancellation left 106 unrun.
 The rerun at 03:45:16 passed all 183 with the same source.

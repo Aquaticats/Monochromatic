@@ -26,10 +26,15 @@ import {
   CHECK_CATALOGUE,
   fastSubsetTasksOf,
   jobVariableOf,
+  MOST_NAMESPACE_LEGS,
   recordStepNameOf,
   repeatCommandsOf,
   type PushCheck,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
+import {
+  MOST_NAMESPACE_LEGS_OXLINT,
+  MOST_NAMESPACE_LEGS_PACKAGE_TESTS,
+} from '../dist/final/node/ci-push-checks-package-testing.mjs';
 import { machinesChosenBy, } from './machines-a-runs-on-expression-chooses-from-fixture.ts';
 
 //region Reading the workflow as the runner does
@@ -93,8 +98,7 @@ const GATE_RUN = 'node package/monorepo-task/core-exec/src/ci-push-checks-job-ga
  The checks whose command for a person is not the line their step runs: the scan and the manifest policy are run through
  the installed Git wrapper, since their steps read the runner's variables and a secret, the Kotlin linter's tests are
  run through their task, since their step writes the run's summary page, the Oxlint, closure rule, package tests, browser
- tests and Rust tests checks are run one named package at a time, and the Windows firewall tests are run one crate at a time, since their
- step switches the runner's firewall on.
+ tests and Rust tests checks are run one named package at a time, and the Windows crate tests are run one crate at a time, since the firewall tests add rules to the runner's firewall.
  */
 const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
   'forbidden-strings',
@@ -109,6 +113,7 @@ const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
   'container-tests',
   'fuzz',
   'music-player-desktop-tests',
+  'windows-crate-tests',
   'windows-firewall-tests',
 ]);
 /**
@@ -130,6 +135,8 @@ const RUNNER_OF_PLATFORM = new Map<string, string>([
  */
 const NAMESPACE_CACHE_TAG_OF_JOB = new Map<string, string>([
   ['closure-rust', 'nscloud-cache-tag-push-checks-closure-rust-with-file-times',],
+  ['oxlint-packages', 'nscloud-cache-tag-push-checks-oxlint-packages-with-file-times',],
+  ['package-tests', 'nscloud-cache-tag-push-checks-package-tests-with-file-times',],
   ['rust-lint', 'nscloud-cache-tag-push-checks-rust-lint-with-file-times',],
   ['rust-tests', 'nscloud-cache-tag-push-checks-rust-tests-with-file-times',],
 ],);
@@ -907,13 +914,25 @@ await describe({
           },
         },),
         it({
-          name: 'leaves every job without a concurrency group of its own, so no job competes with the workflow group',
+          name: 'gives every job after the plan that runs on a machine a concurrency group of its own, so no job competes with the workflow group',
           fn: async () => {
             for (const job of JOBS) {
+              /**
+               Whether the job calls a reusable workflow, which has no runner of its own.
+               */
+              const callsWorkflow = jobHeaderOf({ job, },)
+                .some(function calls(line: string,): boolean {
+                  return line.trim()
+                    .startsWith('uses:',);
+                },);
+              /**
+               Whether this is the plan job, which owns no slot and runs before every other job.
+               */
+              const isPlan = job.id === PLAN_JOB;
               expect(declares({
                 lines: job.lines,
                 key: 'concurrency',
-              },),).toBe(false,);
+              },),).toBe((!callsWorkflow) && (!isPlan),);
             }
           },
         },),
@@ -1368,7 +1387,7 @@ await describe({
                   || (check.id === 'browser-tests') || (check.id === 'rust-lint') || (check.id === 'rust-tests')
                   || (check.id === 'container-tests') || (check.id === 'fuzz')
                   || (check.id === 'guard-inspections')
-                  || (check.id === 'windows-firewall-tests')) {
+                  || (check.id === 'windows-crate-tests') || (check.id === 'windows-firewall-tests')) {
                   // The record steps of the per-package checks record the packages that passed even when another
                   // package is red, so they run whenever the check's step wrote its state rather than only on a green
                   // outcome.
@@ -1641,7 +1660,34 @@ await describe({
                 const publisher = LOOPED_TASK_IDS.has(check.id,)
                   ? `steps.tasks.outputs.${check.id}-outcome`
                   : `steps.${check.id}.outcome`;
-                expect(outputs,).toContain(`      ${check.id}-outcome: \${{ ${publisher} }}`,);
+                /**
+                 The static output names this check publishes its Namespace legs' outcomes under, or nothing when the check
+                 publishes one outcome for its job.
+                 */
+                const mostNamespaceLegs = check.id === 'oxlint-packages'
+                  ? MOST_NAMESPACE_LEGS_OXLINT
+                  : (check.id === 'package-tests'
+                    ? MOST_NAMESPACE_LEGS_PACKAGE_TESTS
+                    : (((check.id === 'rust-lint') || (check.id === 'rust-tests')) ? MOST_NAMESPACE_LEGS : 0));
+                if (mostNamespaceLegs > 0) {
+                  const outcomeLines = outputs.filter(function isOutcomeName(line: string,): boolean {
+                    return line.trim()
+                      .startsWith(`${check.id}-outcome-`,);
+                  },);
+                  expect(outcomeLines,).toHaveLength(mostNamespaceLegs,);
+                  for (let shard = 1; shard <= mostNamespaceLegs; shard += 1) {
+                    expect(outputs,).toContain(
+                      `      ${check.id}-outcome-${String(shard,)}: \${{ matrix.namespace == true && matrix.shard == ${String(shard,)} && ${publisher} || '' }}`,
+                    );
+                  }
+                  expect(outputs.some(function isSingleName(line: string,): boolean {
+                    return line.trim()
+                      .startsWith(`${check.id}-outcome:`,);
+                  },),).toBe(false,);
+                }
+                else {
+                  expect(outputs,).toContain(`      ${check.id}-outcome: \${{ ${publisher} }}`,);
+                }
               }
             }
           },
@@ -2024,7 +2070,7 @@ await describe({
             /**
              The key both cache steps use.
              */
-            const keyLine = `key: nested-compositor-v1-\${{ runner.os }}-\${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}`;
+            const keyLine = `key: nested-compositor-v1-\${{ runner.os }}-\${{ runner.arch }}-\${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}`;
             /**
              The restore step and its lines without indentation.
              */
@@ -2090,6 +2136,37 @@ await describe({
           },
         },),
         it({
+          name: 'takes the machines input with github as its default and hands it to the plan',
+          fn: async () => {
+            /**
+             The input's own lines, from its key to the next input or the end of the block.
+             */
+            const inputAt = LINES.indexOf('      machines:',);
+            expect(inputAt,).toBeGreaterThanOrEqual(0,);
+            /**
+             The input's block, ending at the next key of the same depth.
+             */
+            const block = children({
+              lines: LINES,
+              keyAt: inputAt,
+            },);
+            expect(block.join('\n',),).toContain('        default: github',);
+            /**
+             The plan step, whose environment reads the input.
+             */
+            const planSteps = stepsOf({ job: jobOf({ id: PLAN_JOB, },), },);
+            /**
+             The plan step's environment lines.
+             */
+            const planText = planSteps
+              .map(function linesOf(step: WorkflowStep,): string {
+                return step.lines.join('\n',);
+              },)
+              .join('\n',);
+            expect(planText,).toContain(`CI_PUSH_CHECKS_MACHINES: \${{ inputs.machines }}`,);
+          },
+        },),
+        it({
           name: 'run every other job on a machine the matrix does not name',
           fn: async () => {
             for (const id of [QUICK_JOB, ...HEAVY_JOB_IDS,]) {
@@ -2119,7 +2196,10 @@ await describe({
               const last = stepsOf({ job: jobOf({ id, },), },).at(-1,);
               expect(last?.fields.get('run',),).toBe(GATE_RUN,);
               expect(last?.fields.get('if',),).toBe(`\${{ !cancelled() }}`,);
-              expect(last?.fields.get('continue-on-error',),).toBe(NAMESPACE_CACHE_TAG_OF_JOB.has(id,) ? `\${{ matrix.namespace == true }}` : undefined,);
+              const expected = NAMESPACE_CACHE_TAG_OF_JOB.has(id,)
+                ? `\${{ matrix.namespace == true }}`
+                : undefined;
+              expect(last?.fields.get('continue-on-error',),).toBe(expected,);
               /**
                The step's whole text, which holds its environment block.
                */
@@ -2437,6 +2517,10 @@ await describe({
             expect(guard,).toContain('!cancelled()',);
             expect(guard,).toContain(`needs.plan.outputs.check-package-tests-runs == 'true'`,);
             expect(guard,).toContain(`steps.needs.outputs.scanner != 'yes' || steps.scanner-install.outcome == 'success'`,);
+            // Both steps read the leg's machine group so a split leg reads only its own packages.
+            for (const at of [prepareAt, testsAt,]) {
+              expect((steps[at]?.lines ?? []).join('\n',),).toContain(`GROUP: \${{ matrix.group }}`,);
+            }
           },
         },),
       ],
@@ -2558,7 +2642,7 @@ await describe({
                 return line.trim() === 'outputs:';
               },),
             },);
-            for (const key of ['event', 'head', 'records', 'checks-run', 'checks-failed',]) {
+            for (const key of ['event', 'head', 'records', 'bounded', 'checks-run', 'checks-failed',]) {
               expect(outputs,).toContain(`      ${key}: \${{ steps.plan.outputs.${key} }}`,);
             }
             for (const check of CHECK_CATALOGUE) {

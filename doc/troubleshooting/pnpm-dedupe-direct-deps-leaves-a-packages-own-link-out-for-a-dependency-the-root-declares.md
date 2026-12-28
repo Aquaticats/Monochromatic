@@ -866,8 +866,8 @@ and section `Turning dedupeDirectDeps off, a choice this project has not made` i
 
 The setting is `true` in `pnpm-workspace.yaml:223`,
 and lines 217-222 beside it record what it leaves out.
-**This record does not change it,
-and no round has been asked to.**
+This record does not change it,
+and no round has been asked to.
 What follows is what the two arms measure,
 so a decision could be made from evidence rather than from a folder that looks wrong.
 
@@ -1054,8 +1054,8 @@ so no exemption applies.
 
 ### What is filed
 
-**Nothing is filed,
-and nothing was posted anywhere.**
+Nothing is filed,
+and nothing was posted anywhere.
 The walk stops at constraints 1,
 2,
 3 and 6:

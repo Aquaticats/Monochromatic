@@ -161,8 +161,7 @@ impl Rig {
 
     /// Wait until the measurements the opening started on other threads are done.
     /// The count of fingerprint calls is shared by the whole process,
-    /// so a reading taken before
-    /// this wait also counts the current track's worker and the sweep of the queue.
+    /// so a reading taken before this wait also counts the current track's worker and the sweep of the queue.
     fn finish_opening_measurements(&mut self) {
         // The test runs no sound loop, so the heard-first guard the opening raised would keep the sweep asleep.
         self.controller.heard_until_sound = None;

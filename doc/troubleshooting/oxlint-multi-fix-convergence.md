@@ -568,19 +568,19 @@ the wrapper only reports it.
 
 ## What does not work
 
-- **External wrapper script as a complete substitute for the upstream fix.**
+- External wrapper script as a complete substitute for the upstream fix.
   `task-oxlint` now loops `oxlint --fix` to a fixpoint for the command path (see workaround (F)),
    but a wrapper cannot cover the IDE save-on-fix path:
    editors call `oxlint --fix` directly and bypass the wrapper.
    The wrapper is the chosen fix for the `task-oxlint` and `format:oxlint` path,
    not a replacement for the upstream iteration in (E).
-- **Use `fixer.replaceTextRange([start, end], '(' + source + ')')` from `no-mixed-operators` instead of two insertions.**
+- Use `fixer.replaceTextRange([start, end], '(' + source + ')')` from `no-mixed-operators` instead of two insertions.
   Produces the same merged `Fix` shape:
    one `Fix` with span `[offender.start, offender.end]` and the wrapped content.
    The fix loop rejects any inner fix exactly as in the current behaviour.
    The merge is incidental;
    the encompassing span is fundamental.
-- **Reorder the rules so `chain-per-line` sorts first.**
+- Reorder the rules so `chain-per-line` sorts first.
   The sort key is the fix's span `start`.
    Even if `chain-per-line`'s start is earlier in some configurations,
    `no-mixed-operators`'s span starts at `offender.start <= chain.start` for the relevant case,
@@ -588,14 +588,14 @@ the wrapper only reports it.
    And in the symmetric case (chain-per-line sorts first),
    `last_pos = chain.end` rejects `no-mixed-operators` instead.
   Either way one rule wins.
-- **Switch from `createOnce` to `create`.**
+- Switch from `createOnce` to `create`.
   The JS-to-Rust merge happens at the `context.report` call,
    not at visitor instantiation.
   Identical merge behaviour for both rule entry points.
-- **Use `:exit` traversal.**
+- Use `:exit` traversal.
   Defers when the visitor fires (post-order rather than pre-order) but does not change how `context.report`'s
   fixes are encoded or how the fix loop applies them.
-- **Use suggestions (`suggest: Suggestion[]`) for one rule's fix.**
+- Use suggestions (`suggest: Suggestion[]`) for one rule's fix.
   Suggestions are applied via `--fix-suggestions`,
    not `--fix`.
    Each suggestion's fix array is still routed through `merge_fixes_fallible`,
@@ -603,7 +603,7 @@ the wrapper only reports it.
    Suggesting the wrap means the wrap is not auto-applied;
    suggesting the chain split means the chain split is not auto-applied.
    Either is a UX regression.
-- **Plugin-level fix-priority flag.**
+- Plugin-level fix-priority flag.
   No such API exists.
   `RuleMeta.type` (`'problem' | 'suggestion' | 'layout'`) and
   `RuleMeta.fixable` (`'code' | 'whitespace'`) do not affect the fix-loop overlap behaviour.
@@ -612,28 +612,28 @@ the wrapper only reports it.
 
 Walking the 5-constraint check explicitly:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes.
      The merge in `merge_fixes_fallible` and the single-pass fix loop are oxlint core;
      the JS plugin API cannot route around them.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes.
      The shape of the fix is well known
     (ESLint's "up to 10 iterations") and the issue body at [oxc#16118][16118] sketches it.
      The work touches the fix loop itself,
      not the algebraic core.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
      The JS plugin API exists precisely so external rules can autofix,
      and multiple first-party rules in oxlint compose into autofix (e.g.
     `eslint-plugin-better-tailwindcss` in the duplicate report).
     The maintainers acknowledge the bug.
-4.  **Will they likely fix it?**
+4.  Will they likely fix it?
     Likely but slow.
      niieani offered to PR on 2026-05-04 and camc314 accepted on 2026-05-05,
      with the caveat that review may take a while because the change "interacts with some of the core of oxlint.
     " Verified no in-flight PR as of 2026-05-20.
-5.  **Have we prototyped a minimal fix compatible with their architecture?**
+5.  Have we prototyped a minimal fix compatible with their architecture?
     Not applicable.
      The issue already exists,
      the maintainer has accepted a future PR,

@@ -30,7 +30,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::intent_directory;
 /// Whether the owner record of a mark still names a live process,
 /// by the same rule recovery applies to a merge record.
-use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::owner_liveness_of;
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal_owner_liveness::owner_liveness_of;
 /// Exclusive,
 /// synced,
 /// private files and directories.

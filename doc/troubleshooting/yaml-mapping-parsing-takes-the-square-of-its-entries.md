@@ -23,8 +23,7 @@ Nothing fails and every parsed document is correct.
 A mapping with many entries takes CPU time in proportion to the square of its entries.
 On this computer,
 with the workspace's installed `yaml@3.0.0-2`,
-the harness under "Harness" printed these best-of-five processor times for
-a block mapping,
+the harness under "Harness" printed these best-of-five processor times for a block mapping,
 a flow mapping and a block `!!set`:
 
 ```text
@@ -193,8 +192,7 @@ each mapping item gets a freshly composed key node and is checked for a duplicat
       onError(keyStart, 'DUPLICATE_KEY', 'Map keys must be unique')
 ```
 
-The flow resolver makes the same call at
-[`src/compose/resolve-flow-collection.ts` lines 198 to 200][flow has].
+The flow resolver makes the same call at [`src/compose/resolve-flow-collection.ts` lines 198 to 200][flow has].
 Those two lines are the only calls on a map or set's `has` in `src/compose`.
 
 ### Step 2: `YAMLMap.has` scans every entry after its Map lookup misses
@@ -246,8 +244,7 @@ which is the line whose work grows with the square:
 ### Step 3: flow mappings and sets repeat the same scan
 
 The flow mapping resolver calls `map.has(keyNode)` at lines 198 and 199.
-The `YAMLSet` class has its own identity scan in
-[`YAMLSet.has`][yaml set has]:
+The `YAMLSet` class has its own identity scan in [`YAMLSet.has`][yaml set has]:
 
 ```ts
 // src/nodes/YAMLSet.ts at tag v3.0.0-2, lines 113 to 121
@@ -427,8 +424,7 @@ set add existing node keeps size 3 map has raw object true map has node true
 
 ## Repository YAML scan
 
-The numbers under "Symptom" come from parsing every YAML file in the checkout with the installed
-`yaml@3.0.0-2`,
+The numbers under "Symptom" come from parsing every YAML file in the checkout with the installed `yaml@3.0.0-2`,
 timing three rounds of `parse`,
 then walking `parseDocument` to count maps and the largest `values.size`.
 The file list came from `rg --files --hidden -g '*.yaml' -g '*.yml' -g '!node_modules' -g '!.git'`.
@@ -454,8 +450,7 @@ The public `has`,
 `get`,
 `getPair`,
 `keyOf`,
-`delete` and `add` methods
-keep their identity fallback for external callers.
+`delete` and `add` methods keep their identity fallback for external callers.
 
 The clone at tag `v3.0.0-2` was patched and checked out with the patch,
 and the harness was run with `YAML_MODULE` naming the patched clone's `src/index.ts`.
@@ -672,8 +667,7 @@ The filer must check the live repository again on the day of posting.
 
 The candidate issue is #740 on `yaml@3.0.0-2`.
 The installed `3.0.0-2` source and the clone at tag `v3.0.0-2` both have the identity fallback loop at
-`src/nodes/YAMLMap.ts:149` and the unconditional `map.has(keyNode)` call at
-`src/compose/resolve-block-map.ts:79`.
+`src/nodes/YAMLMap.ts:149` and the unconditional `map.has(keyNode)` call at `src/compose/resolve-block-map.ts:79`.
 The source at `origin/main` commit `528ef30` still has the same loop and call,
 and PR #744 is unmerged.
 No fix is present in the installed release,
@@ -758,8 +752,7 @@ and `origin/main` (`528ef30d6ded4bd9f2c3521b670eb2b29d503c5c`):
     auto-close or trust-list workflow was found;
     the issue form adds the `bug` label.
 5.  Re-run on the day:
-    the searches in "Duplicate and work-in-progress search" and the trust search above
-    were run on 2026-12-25,
+    the searches in "Duplicate and work-in-progress search" and the trust search above were run on 2026-12-25,
     and the cited code still exists at the cited lines in the clone.
 6.  Draft reproduction as written:
     the harness under "Harness" was run from the repository root exactly as written,

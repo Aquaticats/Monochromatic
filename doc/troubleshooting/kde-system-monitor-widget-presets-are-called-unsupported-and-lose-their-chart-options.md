@@ -819,7 +819,7 @@ Whether to file at all is your decision.
 
 ### Draft comment for bug 506222
 
-**Do not file as-is.**
+Do not file as-is.
 
 ```text
 # comment on https://bugs.kde.org/show_bug.cgi?id=506222
@@ -841,7 +841,7 @@ Possible fix, not compiled or tested: add {"X-Plasma-API-Minimum-Version", "6.0"
 
 ### Draft report for the unread chart options
 
-**Do not file as-is.**
+Do not file as-is.
 Product `plasma-systemmonitor`,
 component `general`,
 version 6.8.4.

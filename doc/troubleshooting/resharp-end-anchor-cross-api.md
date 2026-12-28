@@ -267,7 +267,7 @@ the matching upstream issue is the open #22,
 so the artifact is an additive comment,
 not a new issue.
 
-1.  **Upstream's fault?**
+1.  Upstream's fault?
     Yes.
      For bugs 1+2,
      two APIs contradict `find_all` and the `api.md` contract.
@@ -277,7 +277,7 @@ not a new issue.
      Behavior bugs,
      not wording,
      not architectural restrictions.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes.
      Bugs 1+2 prototyped below (pass the full test suite).
      Bug 3's minimal routing prototype is insufficient (it trips an internal Dfa assertion);
@@ -285,12 +285,12 @@ not a new issue.
      larger but not impossible (issue #22's driver/representation unification).
      Constraint 2 is about possibility,
      which holds.
-3.  **Supporting this use case?**
+3.  Supporting this use case?
     Yes.
      `find_all`/`find_anchored`/`is_match` are
     documented production APIs and the cross-API agreement is asserted intent the
     maintainer is converging on (issue #22).
-4.  **Would the repo welcome it?**
+4.  Would the repo welcome it?
     Yes.
      No `CONTRIBUTING.md`,
      issue/PR template,
@@ -301,11 +301,11 @@ not a new issue.
      issue #21:
     "excellent job").
      No ban found.
-5.  **Likely to fix?**
+5.  Likely to fix?
     Yes.
      ieviev fixed the bug-02/08/10 family across 0.6.9 to 0.6.13 and opened #22 himself to unify the drivers;
      these are tail triggers of exactly that work.
-6.  **Prototyped a minimal fix?**
+6.  Prototyped a minimal fix?
     Yes.
      See section `Auto-prototype`.
 

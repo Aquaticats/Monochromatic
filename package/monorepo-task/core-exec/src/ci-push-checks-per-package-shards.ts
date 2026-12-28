@@ -231,6 +231,10 @@ export function shardCountOfWork({
 
  @param shards - how many shards
 
+ @param namespaceOf - whether the leg with this zero-based index takes a Namespace machine
+
+ @param fieldsOf - extra fields the leg with this zero-based index carries
+
  @returns one JSON line holding the matrix's legs as an array
 
  @example
@@ -238,39 +242,67 @@ export function shardCountOfWork({
  shardMatrixOf({ shards: 1 }); // '[{"shard":1,"shards":1}]'
  ```
  */
-export function shardMatrixOf({ shards, }: { readonly shards: number; },): string {
+export function shardMatrixOf({
+  shards,
+  namespaceOf,
+  fieldsOf,
+}: {
+  readonly shards: number;
+  readonly namespaceOf?: (index: number,) => boolean;
+  readonly fieldsOf?: (index: number,) => Readonly<Record<string, unknown>>;
+},): string {
   return JSON.stringify(Array.from(
     { length: shards, },
     function legAt(
       _value: unknown,
       index: number,
     ) {
+      /**
+       The extra fields this leg carries, when the caller gives it any.
+       */
+      const extra = fieldsOf?.(index,);
       return {
         shard: index + 1,
         shards,
+        ...(namespaceOf?.(index,) === true ? { namespace: true, } : {}),
+        ...extra,
       };
     },
   ),);
 }
 
 /**
- The matrix of a check that takes one Namespace machine for everything the plan selected.
+ The matrix of a check that takes Namespace machines for everything the plan selected.
 
- The leg says so in `namespace`, which the job's `runs-on` and its last step read.
+ Each leg says so in `namespace`, which the job's `runs-on` and its last step read, and carries its shard of the crates.
 
- @returns one JSON line holding the matrix's one leg as an array
+ @param machines - how many Namespace machines the check takes
+
+ @returns one JSON line holding the matrix's legs as an array
 
  @example
  ```ts
  namespaceMachineMatrix(); // '[{"shard":1,"shards":1,"namespace":true}]'
  ```
  */
-export function namespaceMachineMatrix(): string {
-  return JSON.stringify([{
-    shard: 1,
-    shards: 1,
-    namespace: true,
-  },],);
+export function namespaceMachineMatrix({
+  machines = 1,
+}: {
+  readonly machines?: number;
+} = {},): string {
+  return JSON.stringify(Array.from(
+    { length: machines, },
+    function legAt(
+      _value: unknown,
+      index: number,
+    ) {
+      return {
+        shard: index + 1,
+        shards: machines,
+        namespace: true,
+      };
+    },
+  ),);
 }
 
 /**

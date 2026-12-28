@@ -35,10 +35,13 @@ function assertPackageVersion(value: unknown): value is { readonly version: stri
 
  @internal
  */
-export async function leftovers(): Promise<Promise<string[]>[]> {
-  return (await readdir('/proc'))
+export async function leftovers(): Promise<string[]> {
+  /**
+   One entry list for each process whose working directory was read.
+   */
+  const found = await Promise.all((await readdir('/proc'))
     .filter(function filterName(name) { return isProcessNumberName(name); })
-    .flatMap(async function flatMapPid(pid) {
+    .map(async function mapPid(pid) {
       try {
       /**
        The cwd value.
@@ -57,7 +60,8 @@ export async function leftovers(): Promise<Promise<string[]>[]> {
         'utf8'
       )).trim()}`] : [];
       } catch (error) { return []; }
-    });
+    }));
+  return found.flat();
 }
 
 /**

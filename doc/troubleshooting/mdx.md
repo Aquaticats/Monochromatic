@@ -1,6 +1,6 @@
 # `@mdx-js/mdx` 3.1.1 emits literal-string tag names for author-written lowercase JSX, bypassing `useMDXComponents()` and rendering custom-element tags as inert HTML
 
-**Rechecked 2026-12-17:**
+Rechecked 2026-12-17:
 `@mdx-js/mdx` 3.1.1 is still the latest release and
 `recma-jsx-rewrite` still emits explicit lowercase JSX as a literal string tag.
 The capitalised-component workaround remains required.
@@ -201,23 +201,23 @@ below) hides the dispatch entirely.
 
 ## Why we would file this upstream (documentation only)
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No (behaviour);
      yes
     (documentation gap).
      The behaviour is intentional and correct;
      the user-facing docs do not call out the distinction.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes;
      the fix is a documentation change to the "Components" section of mdxjs.
     com.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes;
      custom components are explicitly supported via capitalised identifiers.
-4.  **Will they likely fix it?**
+4.  Will they likely fix it?
     Plausible;
      documentation PRs are routinely accepted.
-5.  **Have we prototyped a minimal fix?**
+5.  Have we prototyped a minimal fix?
     Yes;
      the draft in section `Why we would file this upstream (documentation only)` proposes the exact text.
 

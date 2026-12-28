@@ -498,8 +498,7 @@ probe six in the probe record).
   In the interactive session the `queue-operation` records with content held owner-typed text,
   a peer message,
   harness events and task notices;
-  what reached the model from the queue was an `attachment` of type `queued_command` in the
-  parent chain,
+  what reached the model from the queue was an `attachment` of type `queued_command` in the parent chain,
   carrying `origin` with a `kind`,
   `commandMode` and the rendered text
   (record fact,
@@ -554,15 +553,12 @@ What record kinds it must read is under "The session file parser and the cost-di
 The interactive session records add what the worker receives after a compaction
 (record fact,
 `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
-"What a compaction leaves in an interactive session file" and
-"What the session's own request log shows"):
+"What a compaction leaves in an interactive session file" and "What the session's own request log shows"):
 after a compaction the worker still receives the records the boundary's
 `compactMetadata.preservedMessages` list names as kept,
 in rising line order and grouped into `assistant` and `user` messages,
-with the summary in the first user message and attachments rendered as `system` between the kept
-messages.
-A walk of `parentUuid` from the newest record ends at the boundary and visits none of those kept
-records.
+with the summary in the first user message and attachments rendered as `system` between the kept messages.
+A walk of `parentUuid` from the newest record ends at the boundary and visits none of those kept records.
 The records the boundary leaves out between its head and tail are a script's own tool calls
 (`assistant` records marked `madeBy` `other`) and their results;
 a script's own tool calls never reach the model,
@@ -592,8 +588,7 @@ Proposals about the text's shape and completeness:
 - Tool results are kept in full,
   including large outputs held in the session's `tool-results` folder (proposal,
   from the Pi tool-result-truncation precedent under "Precedent from the Pi advisor weighed under EPR").
-  The calling-session probes measured that a large tool result sits under
-  `<session-id>/tool-results/`,
+  The calling-session probes measured that a large tool result sits under `<session-id>/tool-results/`,
   and the session row holds a line naming that file
   (record fact,
   `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
@@ -632,8 +627,7 @@ and after a compaction the first request wrote instructions and file references 
 (record fact,
 `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
 Question 4,
-and
-`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+and `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
 "What the session's own request log shows").
 Whether the serialized text takes them from that attachment or the server reads project files
 itself is open (record fact,
@@ -818,8 +812,7 @@ The reviewer runs in the caller's project folder (settled,
 Q35),
 which the server takes from `CLAUDE_PROJECT_DIR` with the server's working directory as fallback
 (the environment variable is a record fact from probe one and the interactive measurement).
-Request captures ran the reviewer in a throwaway Git folder holding a `CLAUDE.md` under
-`--safe-mode`:
+Request captures ran the reviewer in a throwaway Git folder holding a `CLAUDE.md` under `--safe-mode`:
 the file's text did not reach the request,
 and only the working-directory and git-repository environment lines differed between an empty
 folder and the Git folder;
@@ -854,8 +847,7 @@ beside the reviewer prompt
 `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
 Question 1).
 Those runs unset every `CLAUDE` variable,
-so whether the long-conversation run had identical settings and inherited `CLAUDE` variables is
-left open (record fact,
+so whether the long-conversation run had identical settings and inherited `CLAUDE` variables is left open (record fact,
 `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`).
 
 Request captures on `haiku` and `sonnet` measured the attached side directly
@@ -865,8 +857,7 @@ Questions 1 to 3 and "What these runs say about Starting the reviewer"):
 without `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` the captured request's tool list held the
 built-in `advisor` tool and the system-role message held `# Advisor Tool`;
 with the variable both were gone;
-the `stream-json` init event's `tools` field was empty even in a run whose request carried the
-advisor tool,
+the `stream-json` init event's `tools` field was empty even in a run whose request carried the advisor tool,
 so the request's `tools` array and guidance decide the question;
 `fable` and `opus` runs remain open.
 The prior evidence for the attached side has pieces of different strength (record fact,
@@ -984,16 +975,14 @@ with a line tagged `claude-code:unrecognized_model` on standard error;
 the JSON held no field saying why the first model did not answer,
 only `modelUsage` named the fallback model,
 and the original model name appeared in no JSON field.
-A local endpoint stand-in for an overloaded first model fell back to the second model after
-retries,
+A local endpoint stand-in for an overloaded first model fell back to the second model after retries,
 while a stand-in rate-limit answer did not fall back within its configured retries;
 both left standard error empty with no reason in JSON,
 only the debug file recording the errors,
 and neither is evidence about the real provider's refusal messages.
 A real plan-limit or provider refusal was not produced,
 and whether `--fallback-model` acts on one has not been seen.
-At `CLAUDE_CODE_MAX_OUTPUT_TOKENS` 64 and 256 an answer cut by the output limit came back with
-`is_error` true,
+At `CLAUDE_CODE_MAX_OUTPUT_TOKENS` 64 and 256 an answer cut by the output limit came back with `is_error` true,
 `subtype` `success`,
 `stop_reason` `stop_sequence`,
 `terminal_reason` `api_error`,
@@ -1139,8 +1128,7 @@ The calling-session probes measured that `mcp__probe__*` in `permissions.allow` 
 session call the tool without `--allowedTools`,
 and that a run with only project settings and no rule was refused with `permission_denials`
 naming the tool and no server record;
-with default settings and neither `--allowedTools` nor `--settings` the unrestricted call also went
-through,
+with default settings and neither `--allowedTools` nor `--settings` the unrestricted call also went through,
 and what in the owner's settings or headless defaults allowed it was not read
 (record fact,
 `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
@@ -1191,8 +1179,7 @@ Q23,
 The calling-session probes measured that a subagent's records sit in its own file under
 `<session-id>/subagents/agent-<id>.jsonl`,
 with a `.meta.json` beside it,
-that the `assistant` record holding the call's `claudecode/toolUseId` was in that file 202 ms into
-the call,
+that the `assistant` record holding the call's `claudecode/toolUseId` was in that file 202 ms into the call,
 that the parent file never held that id,
 and that `CLAUDE_CODE_SESSION_ID` named the parent root file,
 not the subagent file
@@ -1204,8 +1191,7 @@ by the same `claudecode/toolUseId` search;
 the environment id alone cannot find it (proposal,
 confirmed as needed by that probe record).
 How a deeper subagent or several subagents would be traced,
-and whether a subagent's own conversation file always contains the whole conversation the owner
-chose to review,
+and whether a subagent's own conversation file always contains the whole conversation the owner chose to review,
 remain open (record fact,
 `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
 "Planning statements these runs confirm,
@@ -1462,8 +1448,7 @@ and what the design takes where it holds.
   The Pi-specific configured-cap-over-model-maximum cause does not transfer while the server sets no output cap;
   if the server ever asks for a cap,
   the model's advertised maximum still applies.
-  Probes of the reviewer run measured that at output limits 64 and 256 the JSON result held the API
-  error string,
+  Probes of the reviewer run measured that at output limits 64 and 256 the JSON result held the API error string,
   with `is_error` true,
   `subtype` `success`,
   `stop_reason` `stop_sequence`,
@@ -1479,8 +1464,7 @@ and what the design takes where it holds.
 - What the design takes:
   inspect the JSON result's terminal state or stop reason for an output-length cut before
   treating its text as a complete review (proposal);
-  the probes mark the cut at 64 and 256 but the 1024 run reported completion with a mid-sentence
-  result,
+  the probes mark the cut at 64 and 256 but the 1024 run reported completion with a mid-sentence result,
   and the threshold and cause remain open (record fact,
   `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
   Question 5).
@@ -1754,11 +1738,9 @@ Besides `user` and `assistant` records,
 the records name these kinds and folders (record fact,
 `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
 Question 4,
-and
-`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+and `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
 "The record shapes of an interactive Code Mode session",
-"What a compaction leaves in an interactive session file" and
-"What the session's own request log shows"):
+"What a compaction leaves in an interactive session file" and "What the session's own request log shows"):
 
 - `call-started`:
   exists for each script the model ran and none for a tool call made inside a script;
@@ -1805,8 +1787,7 @@ and
   `tailUuid` and `anchorUuid`,
   and `preservedMessages` with a `uuids` list not in line order;
   the anchor is the summary record,
-  a `user` record with `isCompactSummary` and `isVisibleInTranscriptOnly` both true and a string
-  `message.content`;
+  a `user` record with `isCompactSummary` and `isVisibleInTranscriptOnly` both true and a string `message.content`;
   `slug` appears on `user`,
   `attachment` and `system` records around a compaction.
 
@@ -1814,26 +1795,22 @@ The records also state structure (record fact,
 `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
 "Planning statements these runs confirm,
 contradict or leave open",
-and
-`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+and `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
 "What a compaction leaves in an interactive session file"):
 
 - user and assistant records each name a parent record;
   calls run side by side were written as separate `assistant` records chained by `parentUuid`,
   each `user` tool result parented to its own call,
   and the calling-session probes did not show two user or assistant records sharing one parent;
-- a tool call made inside a script is an `assistant` record marked `madeBy` `other` with an id
-  starting `repl_`,
+- a tool call made inside a script is an `assistant` record marked `madeBy` `other` with an id starting `repl_`,
   timestamped at the moment the script ended;
   in the compacted interactive session the records between the boundary's head and tail that the
   `preservedMessages` list left out were a script's own tool calls (`assistant` records marked
   `madeBy` `other`) and their results,
-  and a walk of `parentUuid` from the newest record ended at the boundary and visited none of the
-  kept records.
+  and a walk of `parentUuid` from the newest record ended at the boundary and visited none of the kept records.
 
 `api-request` and `api-request-blob` were tried for rebuilding the worker's last context and cannot:
-in the calling-session probe some `tail` hashes of the last request had no blob record anywhere in
-the file,
+in the calling-session probe some `tail` hashes of the last request had no blob record anywhere in the file,
 the same missing tail blobs appeared in the second run and the compacted session,
 and in the interactive session some of the hashes the requests name had no blob record,
 so the log is incomplete and is a check,
@@ -1841,8 +1818,7 @@ not the parser's source
 (record fact,
 `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
 Question 5,
-and
-`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+and `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
 "What the session's own request log shows").
 Whether those missing blobs are omitted on purpose or written elsewhere,
 and whether the missing messages could be rebuilt from conversation records instead,
@@ -1858,19 +1834,16 @@ a script's own tool calls never reach the model,
 and a script's result can arrive as events in a `Poll` attachment
 (record fact,
 `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
-"The record shapes of an interactive Code Mode session" and
-"What the session's own request log shows").
+"The record shapes of an interactive Code Mode session" and "What the session's own request log shows").
 The full schema of every record kind,
-how `[thinking]` maps to thinking text and whether skill bodies and system reminders appear as
-owner text,
+how `[thinking]` maps to thinking text and whether skill bodies and system reminders appear as owner text,
 the meaning of `isVisibleInTranscriptOnly` for the request,
 and where the kept messages sit among the attachments after the summary remain open
 (record fact,
 `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
 "Planning statements these runs confirm,
 contradict or leave open",
-and
-`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+and `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
 "What a compaction leaves in an interactive session file").
 The parser work must study and settle each against real records (proposal).
 
@@ -2064,8 +2037,7 @@ The deadline is twice the longest,
 664.8 s
 (record fact,
 `doc/handover/claude-code-mcp-advisor-grilling-evidence/measurements-of-the-reviewer-on-recorded-long-sessions.md`;
-the margin's reason stands beside `ADVISOR_CALL_DEADLINE_MS` in
-`package/advisor/claude-code-mcp/src/index.ts`).
+the margin's reason stands beside `ADVISOR_CALL_DEADLINE_MS` in `package/advisor/claude-code-mcp/src/index.ts`).
 The outer bounds are Claude Code's:
 its MCP page gives a stdio call with no progress thirty minutes,
 and a per-server `timeout` field caps a whole call (record fact,
@@ -2211,8 +2183,7 @@ Q28's Code Mode limit and the background consequence were told to the owner with
 Each item states what is unknown and the probe that settles it.
 The reviewer-run and calling-session probes
 (`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`
-and `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`)
-answered the Code Mode,
+and `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`) answered the Code Mode,
 compaction,
 output-limit,
 Fable-caller,
@@ -2230,8 +2201,7 @@ All probes run in throwaway profiles and with sessions created for the purpose (
   `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
   Probe six).
   Probe:
-  a throwaway interactive Code Mode session with several scripts at once and a subagent calling
-  from a script,
+  a throwaway interactive Code Mode session with several scripts at once and a subagent calling from a script,
   recording each call's `_meta`,
   the session file's records and the server's observation.
 - More than one run of the probes not repeated:
@@ -2243,8 +2213,7 @@ All probes run in throwaway profiles and with sessions created for the purpose (
   record fact,
   `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
   Question 8,
-  and
-  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
+  and `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
   Question 7).
   Probe:
   repeat each probe and record the spread.
@@ -2285,8 +2254,7 @@ All probes run in throwaway profiles and with sessions created for the purpose (
   so whether that flag acts on it stays unprobed and no longer matters to the design.
 - The threshold at which an output limit cuts an answer,
   and why a run at 1024 reported completion with a result that began mid-sentence:
-  probes measured the error shape at 64 and 256 and the completion-flagged mid-sentence result at
-  1024
+  probes measured the error shape at 64 and 256 and the completion-flagged mid-sentence result at 1024
   (record fact,
   `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
   Question 5).
@@ -2307,8 +2275,7 @@ All probes run in throwaway profiles and with sessions created for the purpose (
   Questions 1 and 2).
   Request captures on `haiku` and `sonnet` measured the built-in advisor tool present without the
   variable and gone with it,
-  while the `stream-json` init event's `tools` field was empty even when the request carried the
-  tool (record fact,
+  while the `stream-json` init event's `tools` field was empty even when the request carried the tool (record fact,
   `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
   Questions 1 and 3).
   Probe:
@@ -2321,8 +2288,7 @@ All probes run in throwaway profiles and with sessions created for the purpose (
 - The reviewer's working folder without `--safe-mode` and through `CLAUDE_PROJECT_DIR`:
   request captures under `--safe-mode` in a throwaway Git folder holding `CLAUDE.md` showed the
   file's text did not reach the request,
-  and only the working-directory and git-repository environment lines differed between empty and
-  Git folders;
+  and only the working-directory and git-repository environment lines differed between empty and Git folders;
   input token totals did not distinguish the folders at that resolution
   (record fact,
   `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
@@ -2381,8 +2347,7 @@ All probes run in throwaway profiles and with sessions created for the purpose (
   calls the tool,
   and records which file holds the call and what that file says of the process.
 - A deeper subagent or several subagents,
-  and whether a subagent's own conversation file always contains the whole conversation the owner
-  chose to review:
+  and whether a subagent's own conversation file always contains the whole conversation the owner chose to review:
   the calling-session subagent probe left these open
   (record fact,
   `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
@@ -2425,8 +2390,7 @@ This order is a proposal.
 Each step has one check that shows it done (rule `TKP`),
 and the probes that do not need the built server come before the parser and server whose shapes they decide (proposal,
 answering review finding 5).
-The status of each step on 2026-12-20 is recorded in
-`doc/handover/claude-code-mcp-advisor-grilling.md`,
+The status of each step on 2026-12-20 is recorded in `doc/handover/claude-code-mcp-advisor-grilling.md`,
 "Work underway":
 steps 1 to 8 are done;
 step 10 has run but for two calls at the same moment from a real session;
@@ -2465,8 +2429,7 @@ and several scripts at once in Code Mode.
     Status:
     landed on main,
     in `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`
-    and
-    `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`
+    and `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`
     (`doc/handover/claude-code-mcp-advisor-grilling.md`,
     "Work underway").
 3.  Add characterization tests that pin the cost-dismissal reader's present output,
@@ -2528,8 +2491,7 @@ and several scripts at once in Code Mode.
     and the comparison with the request log is a command of the package
     (record fact,
     `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
-    "The mended parser against the request log" and
-    "The conversation layer reading from the end of real files")
+    "The mended parser against the request log" and "The conversation layer reading from the end of real files")
     (`doc/handover/claude-code-mcp-advisor-grilling.md`,
     "Work underway").
 6.  Extend `@monochromatic-dev/mcp-stdio` with opt-in request `_meta` delivery and cancellation,
@@ -2740,8 +2702,7 @@ A Qwen 4 Max reviewer read the design through Pi as Q17 decided
 ([the review](claude-code-mcp-advisor-independent-review.md));
 the interviewing session weighed its findings in the interview record,
 and no one has checked the review.
-The handover records under
-`doc/handover/claude-code-mcp-advisor-grilling.md`,
+The handover records under `doc/handover/claude-code-mcp-advisor-grilling.md`,
 "Work underway",
 that the move of the advisor packages landed on main with the owner's Pi and DSH settings,
 that the split and the parser's record layer run on their branches,

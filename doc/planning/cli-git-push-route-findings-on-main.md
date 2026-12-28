@@ -1262,7 +1262,7 @@ and it is why finding 2 is about the order and not about the format.
 
 ## What I checked and found sound
 
-- **The record's publish and claim.**
+- The record's publish and claim.
   Whole or absent:
   the bytes go to a staging file beside the target and are published by an exclusive link,
   so a kill leaves one or the other and never half a record
@@ -1270,7 +1270,7 @@ and it is why finding 2 is about the order and not about the format.
   `src/native/landing/work_item.rs:256-283`),
   and the idempotency key makes two racing producers agree on one winner,
   except for the branch hole of finding 1.
-- **The claim's lease and renewal.**
+- The claim's lease and renewal.
   A killed holder is noticed by its lease,
   never by a process id,
   and both sides change only names they own,
@@ -1281,16 +1281,16 @@ and it is why finding 2 is about the order and not about the format.
   except for the one-instant window of finding 10.
   `MAX_TRIES` (3) with `tell_about_given_up`
   (`src/native/landing/service_work_handlers_replanning_and_acceptance.rs:226-240`).
-- **A due retry is not lost by a kill.**
+- A due retry is not lost by a kill.
   `take_due` removes it from memory only;
   the file stays until the loop forgets it.
-- **The plan file's replacement.**
+- The plan file's replacement.
   The new file is published whole before the old ones are removed,
   and the newest file of a branch wins on load,
   so a kill leaves one plan,
   never none
   (`src/native/push/push_retry_store.rs:122-145`).
-- **The failure notice's name and content.**
+- The failure notice's name and content.
   It is keyed by branch and commit,
   a repeat replaces it rather than piling up,
   only credentials are masked,
@@ -1305,7 +1305,7 @@ and it is why finding 2 is about the order and not about the format.
   (`src/native/invocation/child_environment.rs:200-300`,
   `:449-470`),
   so a push cannot wait on a prompt or on a hook nobody sees.
-- **The stale reference lock judgement.**
+- The stale reference lock judgement.
   Four proofs and no age rule,
   a conditional removal,
   a local filesystem list so a lock written on another host is never judged here,
@@ -1313,17 +1313,17 @@ and it is why finding 2 is about the order and not about the format.
   (`src/native/lock/stale_ref_lock_judge.rs:38-200`).
   This is the one place the route deletes a file it did not create,
   and it deletes only on evidence about the holder.
-- **The stop of a stopped push.**
+- The stop of a stopped push.
   The tree is read before the signal,
   the locks are claimed while their pid files still name the holders,
   a member in uninterruptible sleep gets `STOP_CEILING` instead of the grace,
   and the sweep runs only once the tree is gone
   (`src/native/push/stop_of_a_push_and_sweep_of_its_locks.rs:168-250`).
   Every wait in it is bounded except the detached one of finding 12.
-- **The reconcile never touches the worktree or the index while it merges.**
+- The reconcile never touches the worktree or the index while it merges.
   `merge-tree --write-tree` and `commit-tree` read and write objects only,
   and the second pass works on trees.
-- **The post-reconcile fast-forward loses nothing and is settled after a kill.**
+- The post-reconcile fast-forward loses nothing and is settled after a kill.
   The worktree must hold the branch at the pushed tip,
   uncommitted changes must not overlap the paths the merge writes,
   `--ff-only` refuses rather than overwrites,
@@ -1331,26 +1331,26 @@ and it is why finding 2 is about the order and not about the format.
   (`src/native/push/auto_push_reconcile_branch_advance.rs:148-215`).
   It does not bind the move to the branch it checked,
   which is finding 5.
-- **The explicit push never starts the wrapper again.**
+- The explicit push never starts the wrapper again.
   The merge push is planned in process with `CLI_GIT_STACKED_PUSH` in the planned environment only,
   and the marker stops a second stacking
   (`src/native/push/stacked_merge_push.rs:48-120`,
   `src/native/invocation/entry_push_stacking_and_lfs_upload.rs:150-170`).
-- **The explicit push's policies see what is published.**
+- The explicit push's policies see what is published.
   The merge is pushed through `plan_invocation`,
   so the manual-push policies read the integrated result
   (`src/native/push/stacked_merge_push.rs:148-162`).
-- **The worktree removal rescue.**
+- The worktree removal rescue.
   Unfinished push records and unshown notices are copied before Git deletes the Git directory,
   the `gitdir` file is written last so a snapshot is whole or not taken,
   and a snapshot is settled only when the removal is proven
   (`src/native/worktree/worktree_removal_rescue.rs:1-90`,
   `:343-520`).
-- **The manual push's scope is re-derived after a rejection.**
+- The manual push's scope is re-derived after a rejection.
   The dry-run report and the `ls-remote` confirmation must agree,
   and a mismatch stops the probe instead of publishing something unscanned
   (`src/native/push/manual_push_probe.rs:195-260`).
-- **A push that is delivered but whose remote moved.**
+- A push that is delivered but whose remote moved.
   The merged result is published without a force,
   the local branch follows only where nothing can be lost,
   and the boundary is `MAX_RECONCILE_ATTEMPTS` with a report that says the remote kept moving

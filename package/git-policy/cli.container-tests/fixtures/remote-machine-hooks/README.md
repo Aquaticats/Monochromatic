@@ -75,8 +75,7 @@ no match answers status zero with empty streams.
 
 ## What was edited and not recaptured
 
-On 2026-12-23 the expected prepare script files in `cases.json` were edited over the
-parsed JSON,
+On 2026-12-23 the expected prepare script files in `cases.json` were edited over the parsed JSON,
 not recaptured,
 to add the mvm dev-tools image marker lookup,
 per-tool link-or-install branches,

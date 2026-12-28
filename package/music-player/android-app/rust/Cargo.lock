@@ -760,6 +760,7 @@ checksum = "68354c5c6bd36d73ff3feceb05efa59b6acb7626617f4962be322a825e61f79a"
 name = "monochromatic-audio-file-facts"
 version = "0.1.0"
 dependencies = [
+ "serde_json",
  "symphonia",
  "uniffi",
 ]
@@ -787,7 +788,7 @@ version = "0.1.0-alpha.1"
 
 [[package]]
 name = "musicplayer-native"
-version = "0.2.1-alpha.4"
+version = "0.2.1-alpha.5"
 dependencies = [
  "jni",
  "libc",
@@ -1847,7 +1848,9 @@ dependencies = [
  "aes-gcm",
  "arc-swap",
  "getrandom",
+ "monochromatic-file-read-ahead",
  "sha2",
+ "symphonia",
  "sysinfo",
  "tracing",
  "twox-hash",

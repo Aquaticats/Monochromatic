@@ -42,12 +42,10 @@ The owner answered it with:
   ([the commit that made it the default](https://opendev.org/zuul/zuul/commit/6736bebf616377ccb75cb8894bd0eb5fbf44edcc)).
 - pnpm settles conflicts in its own lockfile:
   "If you have conflicts,
-  run pnpm install and commit the changes"
-  ([Working with Git](https://pnpm.io/git)).
+  run pnpm install and commit the changes" ([Working with Git](https://pnpm.io/git)).
 - Tools that settle the text of a conflict (Mergiraf,
   Weave,
-  the word pass after Jujutsu)
-  are weighed in [the plan of November](../planning/cli-git-merge-auto-resolution.md),
+  the word pass after Jujutsu) are weighed in [the plan of November](../planning/cli-git-merge-auto-resolution.md),
   and the word pass is built.
 
 ## A real conflict in the main checkout

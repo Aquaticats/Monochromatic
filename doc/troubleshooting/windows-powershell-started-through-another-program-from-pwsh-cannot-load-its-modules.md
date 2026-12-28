@@ -71,7 +71,7 @@ and Windows PowerShell makes its own value when it starts.
 
 ## Workaround
 
-`package/monorepo-task/core-exec/src/ci-push-checks-windows-firewall-changed.ts` deletes `PSModulePath`
+`package/monorepo-task/core-exec/src/ci-push-checks-windows-crate-tests-changed.ts` deletes `PSModulePath`
 from its own environment before it starts anything.
 
 The cost:

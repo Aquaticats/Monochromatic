@@ -114,21 +114,21 @@ and this record makes no recommendation to file.
 No entry in `.out-of-scope/` covers it.
 Searches of `linux-pam/linux-pam` for "faillock conversation" and "conv_err" on 2026-12-25 found no report.
 
-1.  **Upstream's fault:**
+1.  Upstream's fault:
     unclear.
     `pam_unix` reports the difference,
     and the distribution's `system-auth` does not use it.
-2.  **Can upstream fix it:**
+2.  Can upstream fix it:
     yes,
     in `pambase`,
     with the changed line.
-3.  **Supported use:**
+3.  Supported use:
     not checked.
-4.  **Contributions welcome:**
+4.  Contributions welcome:
     not checked.
-5.  **Likely to be fixed:**
+5.  Likely to be fixed:
     not checked.
-6.  **Prototype:**
+6.  Prototype:
     the changed line works in `/etc/pam.d/sudo`.
     It was not tried in `system-auth`.
 

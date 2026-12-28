@@ -58,8 +58,7 @@ so a word meant as one argument is one argument.
 That is the fix for the round's `mvm exec <machine> -- bash -c '<several words>'`,
 which the guest's shell used to re-read as several commands.
 
-The former `tailWordsOf`
-built the one command a call made to read the next page of an action's log as five words:
+The former `tailWordsOf` built the one command a call made to read the next page of an action's log as five words:
 
 ```text
 tail --lines=+<n> '<log path>' ; printf '%s' '<page end marker>'
@@ -130,8 +129,7 @@ and the backend's own words that make the folder pushed files land in).
 
 The unit test of `tailWordsOf` pinned the array of words itself,
 so it stayed green.
-The one stand-in for `mvm` that really ran what it was handed
-joined the words after `--` with spaces,
+The one stand-in for `mvm` that really ran what it was handed joined the words after `--` with spaces,
 which is what `mvm` did before `b3116f58f8`.
 So the two controls that drive a real follower through it passed on words the real `mvm` ran none of.
 

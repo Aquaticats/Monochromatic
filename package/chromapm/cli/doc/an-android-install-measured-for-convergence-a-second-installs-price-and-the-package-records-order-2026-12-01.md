@@ -11,7 +11,7 @@ What is done and what is still open are named at the end.
 
 ## The answer, one line each
 
-- **A fresh install converges.**
+- A fresh install converges.
   `list` answered `ok android-sdk 23.0` with status 0,
   and the install over it answered `0 installed, 1 unchanged, 0 failed`,
   for every arm of the round.
@@ -93,7 +93,7 @@ and the copy holds the Android row alone.
 Three arrangements were needed to measure one row,
 and each is named here because it is part of what was measured:
 
-- **`install` cannot be told to install one row.**
+- `install` cannot be told to install one row.
   `install android-sdk` names an id the plan already holds,
   and the verb then converges every row of the lock anyway:
   `run_sync_with_named` calls `sync_tools(&context, None)`
@@ -106,7 +106,7 @@ and each is named here because it is part of what was measured:
   and `cargo` absent from that account).
   Its readings are kept and used for nothing.
   Every later arm ran from a scope whose plan and lock hold the Android row alone.
-- **The trimmed lock needed its digest written.**
+- The trimmed lock needed its digest written.
   The digest covers the decoded lock,
   and every verb that could rewrite the file reads that digest first,
   so a hand-trimmed lock is refused by the tool that would give it one.
@@ -117,7 +117,7 @@ and each is named here because it is part of what was measured:
   `install --lockfile-only --frozen-lockfile` answered
   `toolchain lock is current: 1 tools, digest verified (/srv/xw/scope/toolchain.lock.json)`,
   and the digest it verified is `sha256:f8972d5a266069eaee3dcbd56f5628f7635f485cc59f8667aa6c794da0de0124`.
-- **The machine's IPv6 route could not reach the SDK's downloads.**
+- The machine's IPv6 route could not reach the SDK's downloads.
   `dl.google.com` answered 404 to every path under `/android/repository/` over that route
   and 206 to the same path over IPv4,
   from the same machine,
@@ -152,14 +152,14 @@ only that this one installed and ran it.
 
 ## How each thing was measured
 
-- **Convergence**:
+- Convergence:
   after the install of the row ended,
   `mpm-shadow list` and then `mpm-shadow install android-sdk` ran again,
   each with its output and its exit status kept.
   `list` exits 1 when it reads drift,
   which its own help text says,
   so a zero there is the "no drift" answer.
-- **The price of a second install**:
+- The price of a second install:
   the observer never reads the completion marker,
   so removing only that marker leaves the copy counted as installed,
   and an `install` then does nothing.
@@ -172,13 +172,13 @@ only that this one installed and ran it.
   `/sys/class/net/<interface>/statistics/rx_bytes`,
   read immediately before and immediately after each arm.
   Time was read from `date --iso-8601=seconds` on that machine across the same span.
-- **The control**:
+- The control:
   the same `install android-sdk` over the finished copy with nothing removed,
   which must change nothing and cost no download.
   It ran beside the arms,
   in the same round,
   on the same machine.
-- **The order**:
+- The order:
   for the copy the install left,
   each package's `package.xml` was compared with the newest other file in that package's directory,
   by `stat`'s own change times.
@@ -385,7 +385,7 @@ and the copy kept reading as installed for that reason.
 These are not changes;
 no source and no test was changed.
 
-- **`install <id>` declares a tool and installs the whole lock.**
+- `install <id>` declares a tool and installs the whole lock.
   In `verb_grammar.rs` the `TOOL` argument's help names two kinds of word:
   - a tool id the plan already holds;
   - a request the command adds to the plan first.
@@ -413,13 +413,13 @@ no source and no test was changed.
   that the sync then converges every row.
   A change of reach is a design question,
   and it is the owner's.
-- **A trimmed lock cannot be given its digest by the tool.**
+- A trimmed lock cannot be given its digest by the tool.
   Every verb that rewrites the lock reads the digest first,
   so a lock that needs one is refused by the command that would write it.
   This only reaches a hand-edited file,
   which is forbidden,
   so it is a note and not a defect.
-- **The SDK's downloads were unreachable over one IPv6 route**
+- The SDK's downloads were unreachable over one IPv6 route
   and answered over IPv4 from the same machine in the same minute.
   It is a property of that provider's route,
   not of this repository,

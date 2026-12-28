@@ -2376,15 +2376,12 @@ fn run_with_the_worktree_mounted(mounted: &MountedWorktree) -> String {
 
 /// One real run as `run_with_the_worktree_mounted` makes it,
 /// during which the worktree is unmounted and removed:
-/// after
-/// the run listed its checkouts and before it reads the mounts again for the nightlies.
+/// after the run listed its checkouts and before it reads the mounts again for the nightlies.
 /// The run's standard output is a pipe filled to the last byte beforehand,
 /// so the run's first summary line,
-/// which it
-/// writes after the listing,
+/// which it writes after the listing,
 /// holds it until the pipe is read;
-/// the shell waits for the kernel to say the run is waiting
-/// in that write,
+/// the shell waits for the kernel to say the run is waiting in that write,
 /// removes the worktree and then reads the pipe.
 ///
 /// In TS you'd write (pseudocode):
@@ -2417,8 +2414,7 @@ wait $run"#,
 
 /// Mounts a file system on the worktree in a namespace of its own,
 /// writes the pin file,
-/// and hands the run's command
-/// line to `then` as `"$@"`.
+/// and hands the run's command line to `then` as `"$@"`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

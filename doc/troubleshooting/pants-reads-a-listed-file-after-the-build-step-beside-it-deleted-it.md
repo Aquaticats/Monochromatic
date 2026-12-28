@@ -84,8 +84,7 @@ which expands every `files` generator into one target per matched file
 ```
 
 The line that lists the files is `path_globs_to_paths`,
-reached through [the file generator rule][generate-file-targets] and
-[`resolve_source_paths`][resolve-source-paths]:
+reached through [the file generator rule][generate-file-targets] and [`resolve_source_paths`][resolve-source-paths]:
 
 ```python
 # src/python/pants/engine/internals/graph.py (release_2.34.0, lines 1518-1525)
@@ -143,8 +142,7 @@ and the line that raises is in Rust
   so any listed file of `dist/final/neutral` or `dist/client` could be missing.
   The CI failure was this one.
 - All three shared configurations now rename each file into place
-  (`package/config/rolldown/src/output-renamed-into-place.ts`)
-  and then remove what the build did not make,
+  (`package/config/rolldown/src/output-renamed-into-place.ts`) and then remove what the build did not make,
   so a file the build still makes is never missing,
   and a file it no longer makes,
   such as a chunk whose hashed name changed with the sources,
@@ -213,6 +211,33 @@ and canceled and restarted both builds of `package/logger/core`.
 No listed file was at stake there.
 Inferred:
 a build creating its `dist` folder changes a directory that Pants had listed.
+
+### A task that writes a file it lists never ends
+
+The loop that prints the retry counts no attempts.
+A task that itself changes a file or a folder among its inputs is therefore canceled near its end and started again,
+each time it runs.
+
+On 2026-12-28 a fuzz task of `package/xml-edit/core-rust.fuzz` with a planted finding did that for 25 minutes,
+once in every 32 seconds,
+until the job was canceled (run 52196589971):
+
+```text
+# the job's log
+[INFO] Filesystem changed during run: retrying `@rule(pants.core.util_rules.adhoc_process_support.run_prepared_adhoc_process(environment:workspace))` in 500ms...
+[INFO] Canceled: Running the `adhoc_tool` at package/xml-edit/core-rust.fuzz:smoke (31.6s)
+[INFO] Starting: Running the `adhoc_tool` at package/xml-edit/core-rust.fuzz:smoke
+```
+
+`cargo fuzz` writes the input it found under `artifacts/`,
+and the task listed `artifacts/**` among its inputs.
+So a finding could end the task neither red nor green.
+
+What a task writes is no input of it:
+take it out of the task's lists,
+and name its folder in `pants_ignore` of `pants.toml`,
+because a `**/*` glob of a target beside it still lists it.
+The cost is that no task can take a file of such a folder as an input.
 
 ## Verification
 
@@ -553,8 +578,7 @@ Searches of `pantsbuild/pants` issues and pull requests on 2026-12-24
 `files target generated concurrently execution_dependencies deleted`,
 `Filesystem changed during run InvalidFieldException`,
 `file deleted between listing and hydration`,
-`workspace environment build output race files target`)
-found no report of this.
+`workspace environment build output race files target`) found no report of this.
 
 1. Is it upstream's fault:
    not clearly.
@@ -568,8 +592,7 @@ found no report of this.
 4. Would the project welcome our filing:
    no.
    Its contribution page says issues,
-   discussions and pull request descriptions
-   ["must be composed by a human"][llm-notice].
+   discussions and pull request descriptions ["must be composed by a human"][llm-notice].
 5. Will they likely fix it:
    unknown.
 6. Prototype:

@@ -31,13 +31,13 @@ import { createStepFixture, type StepRun, } from './github-actions-step-fixture.
 const PROGRAM = join(import.meta.dirname, 'music-player-windows-tests-action.ts',);
 
 /**
- How long the stand-in `sleep` of the launch check waits for the launched program to be reaped
- before it gives up, so a step that never reaps it ends the test instead of hanging it.
+ How long the stand-in `sleep` of the launch check waits for the launched program to start or to be reaped
+ before it gives up, so a step that never gets there ends the test instead of hanging it.
  */
 const LAUNCHED_PROGRAM_REAP_WAIT_MILLISECONDS = 10_000;
 
 /**
- How often the stand-in `sleep` of the launch check asks whether the launched program is gone.
+ How often the stand-in `sleep` of the launch check asks whether the launched program has started or is gone.
  */
 const LAUNCHED_PROGRAM_POLL_MILLISECONDS = 10;
 
@@ -471,13 +471,22 @@ await describe({
             await using fixture = await createStepFixture();
             const target = 'x86_64-pc-windows-msvc';
             const exe = await prepareWindowsApp(fixture.checkout, target,);
+            // The program writes a file once it has printed its word, and the stand-in `sleep` ends only then, so the step
+            // kills a program that has said it started, however slowly Node starts.
+            const startedPath = join(fixture.runnerTemp, 'launched-program.started',);
             await writeScript({
               path: exe,
-              source: 'console.log("started"); setInterval(function wait() {}, 1000);',
+              source: `console.log("started"); process.getBuiltinModule('node:fs').writeFileSync(${JSON.stringify(startedPath,)}, 'yes'); setInterval(function wait() {}, 1000);`,
             },);
             await fixture.writeProgram({
               name: 'sleep',
-              source: recorder('sleep', 'setTimeout(function wait() { process.exit(0); }, 300);',),
+              source: recorder('sleep', `
+const deadline = Date.now() + ${LAUNCHED_PROGRAM_REAP_WAIT_MILLISECONDS};
+(function waitForTheProgramToStart() {
+  if (fs.existsSync(${JSON.stringify(startedPath,)}) || (Date.now() > deadline)) process.exit(0);
+  setTimeout(waitForTheProgramToStart, ${LAUNCHED_PROGRAM_POLL_MILLISECONDS});
+})();
+`,),
             },);
             const run = await runWindows({
               fixture,

@@ -53,19 +53,19 @@ Even though OXC isolated declarations is fast per-file
 (sub-millisecond for small type files),
 the DTS bundling pass has inherent overhead:
 
-1.  **JS event loop serialisation.**
+1.  JS event loop serialisation.
     Rolldown spawns concurrent tokio tasks per module (`tokio::spawn` in `module_loader.rs`),
      but each task calls the JS `load` hook
     via NAPI `ThreadsafeFunction.call_async()`.
      These callbacks execute one-at-a-time on the single JS event loop thread.
     The `isolatedDeclarationSync` call within each callback blocks that callback from yielding.
-2.  **Import resolution fanout.**
+2.  Import resolution fanout.
     For `module-es`:
      483 DTS source files produce 1138 cross-file DTS import resolutions.
      Each resolution goes through the JS-side resolver plugin.
     Rolldown discovers imports incrementally;
      each layer of the dependency graph must resolve before the next layer is discovered.
-3.  **Bundle linking.**
+3.  Bundle linking.
     After all load hooks complete,
      rolldown runs its standard linking phase on the DTS module graph to produce the final bundled output.
 
@@ -169,7 +169,7 @@ CI builds still pay the full cost.
 - Disabling minification:
    saves ~1 ms,
    irrelevant.
-- **Running with `DEBUG='rolldown-plugin-dts:*'` or `DEBUG='tsdown:*'` to measure**:
+- Running with `DEBUG='rolldown-plugin-dts:*'` or `DEBUG='tsdown:*'` to measure:
    debug logging adds significant overhead.
    For `module-es`,
    debug logging produces 26,481 log lines and inflates reported wall time from ~480 ms
@@ -178,24 +178,24 @@ CI builds still pay the full cost.
 
 ## Why we do not file this upstream
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No. The DTS bundling pass exists because library consumers expect a single `.d.ts` entry.
      The cost is inherent to the goal,
      not to a suboptimal implementation.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Possibly.
      Moving the load-hook fan-out to a Rust-side parallel walker would amortise the per-file cost,
      but `isolatedDeclarationSync` is itself a sync NAPI call,
      so the benefit depends on whether OXC's declaration generation can be invoked from rust threads safely.
      Non-trivial.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes;
      bundled DTS is the documented tsdown feature set.
-4.  **Will they likely fix it?**
+4.  Will they likely fix it?
     Maybe.
      sxzz maintains the plugin actively;
      performance improvements have landed in the past.
-5.  **Have we prototyped a minimal fix?**
+5.  Have we prototyped a minimal fix?
     No.
 
 Decision:
@@ -205,7 +205,7 @@ mitigate at our boundary by setting `dts: false` for non-library packages.
 
 ## Upstream doc bug: default dependency bundling
 
-**tsdown version:**
+tsdown version:
 0.9+ (current as of 2026-04-04) **Severity:**
 documentation contradiction (misleads users about default behavior) **Upstream:**
 [rolldown/tsdown](https://github.com/rolldown/tsdown) **Commit tested:**
@@ -472,14 +472,14 @@ the actual dependency handling options:
 
 ### Draft GitHub issue
 
-**Title:**
+Title:
 docs(faq):
 "bundles all imported modules" contradicts Dependencies and How It Works pages
 
-**Labels:**
+Labels:
 documentation
 
-**Body:**
+#### Body
 
 #### Description
 

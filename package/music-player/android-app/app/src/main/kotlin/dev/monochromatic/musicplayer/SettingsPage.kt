@@ -40,6 +40,14 @@ import dev.monochromatic.musicplayer.core.SETTINGS_GROUP_RADIUS_DP
 import dev.monochromatic.musicplayer.core.SETTINGS_ICON_CIRCLE_DP
 import dev.monochromatic.musicplayer.core.SETTINGS_PANE_FADE_MILLIS
 import dev.monochromatic.musicplayer.core.autoPlayOnSelectSupportingText
+// What:     `import dev.monochromatic.musicplayer.core.FULL_APP_VOLUME_PERCENT` names the slider's default value.
+// Why:      Settings shows 100% before any saved value and the test callers omit the new parameter.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FULL_APP_VOLUME_PERCENT } from "./core/AppVolume";
+// ```
+import dev.monochromatic.musicplayer.core.FULL_APP_VOLUME_PERCENT
 import dev.monochromatic.musicplayer.core.SETTINGS_ICON_GLYPH_DP
 import dev.monochromatic.musicplayer.core.SETTINGS_ICON_TITLE_GAP_DP
 import dev.monochromatic.musicplayer.core.SETTINGS_PAGE_MARGIN_DP
@@ -374,6 +382,9 @@ internal fun settingsPageContent(
     templateLines: Map<TemplateKind, String>,
     autoPlayOnSelect: Boolean,
     onToggleAutoPlay: () -> Unit,
+    appVolumePercent: Int = FULL_APP_VOLUME_PERCENT,
+    onAppVolumeChange: (Int) -> Unit = { },
+    onAppVolumeCommit: () -> Unit = { },
     onBack: () -> Unit,
     onOpenTemplate: (TemplateKind) -> Unit,
     onOpenLicenses: () -> Unit,
@@ -393,6 +404,9 @@ internal fun settingsPageContent(
         onChoose = onOpenTemplate,
         autoPlayOnSelect = autoPlayOnSelect,
         onToggleAutoPlay = onToggleAutoPlay,
+        appVolumePercent = appVolumePercent,
+        onAppVolumeChange = onAppVolumeChange,
+        onAppVolumeCommit = onAppVolumeCommit,
         onOpenLicenses = onOpenLicenses,
         onOpenPermissions = onOpenPermissions,
         onBack = onBack,
@@ -431,6 +445,9 @@ internal fun settingsWidePage(
     onSelect: (TemplateKind) -> Unit,
     autoPlayOnSelect: Boolean,
     onToggleAutoPlay: () -> Unit,
+    appVolumePercent: Int = FULL_APP_VOLUME_PERCENT,
+    onAppVolumeChange: (Int) -> Unit = { },
+    onAppVolumeCommit: () -> Unit = { },
     onOpenLicenses: () -> Unit,
     onOpenPermissions: () -> Unit,
     onBack: () -> Unit,
@@ -485,6 +502,9 @@ internal fun settingsWidePage(
                     onChoose = onSelect,
                     autoPlayOnSelect = autoPlayOnSelect,
                     onToggleAutoPlay = onToggleAutoPlay,
+                    appVolumePercent = appVolumePercent,
+                    onAppVolumeChange = onAppVolumeChange,
+                    onAppVolumeCommit = onAppVolumeCommit,
                     onOpenLicenses = onOpenLicenses,
                     onOpenPermissions = onOpenPermissions,
                     onBack = onBack,
@@ -577,6 +597,9 @@ private fun settingsListPane(
     onChoose: (TemplateKind) -> Unit,
     autoPlayOnSelect: Boolean,
     onToggleAutoPlay: () -> Unit,
+    appVolumePercent: Int,
+    onAppVolumeChange: (Int) -> Unit,
+    onAppVolumeCommit: () -> Unit,
     onOpenLicenses: () -> Unit,
     onOpenPermissions: () -> Unit,
     onBack: () -> Unit,
@@ -663,8 +686,10 @@ private fun settingsListPane(
             val playbackHeadingChild: Int = templateChildAt(TemplateKind.entries.size - 1) + 1
             /** Child index of the Auto-play on select row, which follows the Playback heading. */
             val playbackRowChild: Int = playbackHeadingChild + 1
+            /** Child index of the Volume row, which follows Auto-play on select in the Playback group. */
+            val volumeRowChild: Int = playbackRowChild + 1
             /** Hinge clearance index for the Appearance heading after Playback. */
-            val appearanceHeadingChild: Int = playbackRowChild + 1
+            val appearanceHeadingChild: Int = volumeRowChild + 1
             /** Hinge clearance index of the Invert theme row. */
             val appearanceRowChild: Int = appearanceHeadingChild + 1
             /** Hinge clearance index of the Memory heading following Appearance. */
@@ -801,17 +826,54 @@ private fun settingsListPane(
                     }
                 }
             }
-            switchGroup(
-                heading = "Playback",
-                headingChild = playbackHeadingChild,
-                rowChild = playbackRowChild,
-                icon = SETTINGS_AUTO_PLAY_ICON,
-                title = AUTO_PLAY_ON_SELECT_TITLE,
-                supportingText = autoPlayOnSelectSupportingText(enabled = autoPlayOnSelect),
-                checked = autoPlayOnSelect,
-                switchTag = AUTO_PLAY_SWITCH_TAG,
-                onToggle = onToggleAutoPlay,
-            )
+            Column {
+                Box(modifier = Modifier.tabletopRowOffset(child = playbackHeadingChild, hop = hop)) {
+                    settingsSectionHeading(
+                        text = "Playback",
+                        textBounds = Modifier.tabletopChildBounds(
+                            child = playbackHeadingChild,
+                            hop = textHop,
+                            drawnUnder = hop,
+                        ),
+                    )
+                }
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = SETTINGS_PAGE_MARGIN_DP.dp),
+                    verticalArrangement = Arrangement.spacedBy(SETTINGS_ROW_GAP_DP.dp),
+                ) {
+                    Box(modifier = Modifier.tabletopRowOffset(child = playbackRowChild, hop = hop)) {
+                        settingsSwitchRow(
+                            icon = SETTINGS_AUTO_PLAY_ICON,
+                            title = AUTO_PLAY_ON_SELECT_TITLE,
+                            supportingText = autoPlayOnSelectSupportingText(enabled = autoPlayOnSelect),
+                            checked = autoPlayOnSelect,
+                            switchTag = AUTO_PLAY_SWITCH_TAG,
+                            radii = settingsRowRadii(index = 0, count = 2),
+                            textEndExtra = textEndExtra,
+                            textBounds = Modifier.tabletopChildBounds(
+                                child = playbackRowChild,
+                                hop = textHop,
+                                drawnUnder = hop,
+                            ),
+                            onToggle = onToggleAutoPlay,
+                        )
+                    }
+                    Box(modifier = Modifier.tabletopRowOffset(child = volumeRowChild, hop = hop)) {
+                        appVolumeSettingRow(
+                            percent = appVolumePercent,
+                            onVolumeChange = onAppVolumeChange,
+                            onVolumeCommit = onAppVolumeCommit,
+                            radii = settingsRowRadii(index = 1, count = 2),
+                            textEndExtra = textEndExtra,
+                            textBounds = Modifier.tabletopChildBounds(
+                                child = volumeRowChild,
+                                hop = textHop,
+                                drawnUnder = hop,
+                            ),
+                        )
+                    }
+                }
+            }
             switchGroup(
                 heading = "Appearance",
                 headingChild = appearanceHeadingChild,
@@ -1386,11 +1448,11 @@ private val TRACK_LEVEL_MEMORY_ICON_COLORS = SettingsIconColors(Color(0xFFD9BAFD
 
 /** Icons keep their group colors through theme changes, accent changes and template selection. */
 @Composable
-internal fun settingsIconCircle(icon: ImageVector) {
+internal fun settingsIconCircle(icon: ImageVector, testTag: String? = null) {
     /** Each leading symbol uses the pair assigned to its Settings group. */
     val colors = when (icon) {
         SETTINGS_TRACK_ROWS_ICON, SETTINGS_PLAYING_TRACK_ICON -> TEMPLATES_ICON_COLORS
-        SETTINGS_AUTO_PLAY_ICON -> PLAYBACK_ICON_COLORS
+        SETTINGS_AUTO_PLAY_ICON, SETTINGS_VOLUME_ICON, SETTINGS_VOLUME_OFF_ICON -> PLAYBACK_ICON_COLORS
         SETTINGS_INVERT_THEME_ICON -> APPEARANCE_ICON_COLORS
         SETTINGS_TRACK_LEVEL_MEMORY_ICON -> TRACK_LEVEL_MEMORY_ICON_COLORS
         SETTINGS_LICENSES_ICON, SETTINGS_PERMISSIONS_ICON, SETTINGS_MUSIC_ACCESS_ICON, SETTINGS_NOTIFICATIONS_ICON ->
@@ -1404,7 +1466,9 @@ internal fun settingsIconCircle(icon: ImageVector) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            modifier = Modifier.size(SETTINGS_ICON_GLYPH_DP.dp),
+            modifier = Modifier
+                .size(SETTINGS_ICON_GLYPH_DP.dp)
+                .then(if (testTag == null) Modifier else Modifier.testTag(testTag)),
             tint = colors.glyph,
         )
     }

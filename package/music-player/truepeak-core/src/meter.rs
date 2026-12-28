@@ -187,8 +187,7 @@ pub fn true_peak_interleaved(
 mod tests;
 
 /// What:
-///      `#[cfg(test)] #[path = "meter_reference_tests.rs"] mod reference_tests;`
-///           declares the reference check sidecar.
+///      `#[cfg(test)] #[path = "meter_reference_tests.rs"] mod reference_tests;` declares the reference check sidecar.
 /// Why:
 ///      The reference and invented signals live in sidecar files.
 ///
@@ -201,8 +200,7 @@ mod tests;
 mod reference_tests;
 
 /// What:
-///      `#[cfg(test)] #[path = "meter_reference_signals_tests.rs"]
-///           mod reference_signals_tests;`
+///      `#[cfg(test)] #[path = "meter_reference_signals_tests.rs"] mod reference_signals_tests;`
 ///           declares the invented signal builder sidecar.
 /// Why:
 ///      Keep each test file under the code-line limit.

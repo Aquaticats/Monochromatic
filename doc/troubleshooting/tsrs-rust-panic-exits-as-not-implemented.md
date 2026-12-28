@@ -1,20 +1,17 @@
 # `tsrs` Rust panic prints a thread line and ends a check with status 5
 
-**Status:
-unapproved and non-final.**
-Written by the 2026-12-17 type-check migration run from its own runs and the
-published source,
+Status:
+unapproved and non-final.
+Written by the 2026-12-17 type-check migration run from its own runs and the published source,
 and verified again on `7.1.0` by the 2026-12-20 tsrs 7.1.0 run.
 No other model vendor has reviewed it.
 
 ## Current state: verified on `tsrs` 7.1.0, 2026-12-20
 
-`tsrs --version` on npm `tsrs@7.1.0` printed
-`Version 7.1.2 (tsrs 7.1.0, microsoft/TypeScript@715a8bf8d11b)`.
+`tsrs --version` on npm `tsrs@7.1.0` printed `Version 7.1.2 (tsrs 7.1.0, microsoft/TypeScript@715a8bf8d11b)`.
 The panic status is unchanged from `7.1.0-rc.5`:
 `TSRS_CHECKER_ASSIGNMENT=bogus tsrs --noEmit -p tsconfig.json` printed the same `thread 'tsrs'` panic from
-`crates/tsrs_compiler/src/checkerpool.rs:2242:9`
-on standard error,
+`crates/tsrs_compiler/src/checkerpool.rs:2242:9` on standard error,
 left standard output empty,
 and exited with status 5.
 `TSRS_CHECKER_ASSIGNMENT=go` and a run with the variable unset both exited 0;
@@ -104,8 +101,7 @@ The same file's main function passes
 101 for `--lsp` and 1 for `--api` in [`crates/tsrs_cli/src/main.rs:100-116`](https://github.com/oxc-project/tsrs/blob/8cccc0afe54cc4181678d31091ff628fa9c30d21/crates/tsrs_cli/src/main.rs#L100-L116).
 
 The panic in the capture comes from [`crates/tsrs_compiler/src/checkerpool.rs:2241-2243`](https://github.com/oxc-project/tsrs/blob/8cccc0afe54cc4181678d31091ff628fa9c30d21/crates/tsrs_compiler/src/checkerpool.rs#L2241-L2243),
-which panics when
-`TSRS_CHECKER_ASSIGNMENT` holds a value outside `locality`,
+which panics when `TSRS_CHECKER_ASSIGNMENT` holds a value outside `locality`,
 `go`,
 `random:<seed>` and `file:<path>`:
 
@@ -152,10 +148,8 @@ the wrapper must exit 5 and forward the panic.
 ## Verified workarounds
 
 No tsrs workaround is needed for the repository's wrapper:
-`task-tsrs` already keeps a non-zero exit and prints
-unfamiliar standard error.
-A caller that wants a named option failure instead of a panic must validate the
-assignment before invoking `tsrs`;
+`task-tsrs` already keeps a non-zero exit and prints unfamiliar standard error.
+A caller that wants a named option failure instead of a panic must validate the assignment before invoking `tsrs`;
 the documented values are the only ones `parse_checker_assignment` accepts.
 
 ## What does not work
@@ -164,8 +158,7 @@ the documented values are the only ones `parse_checker_assignment` accepts.
   the CLI catch converts a compiler-thread panic to 5,
   and only `--lsp` returns 101.
 - Checking only for Go's `panic:` or `fatal error:` headers:
-  Rust writes `thread '...' panicked at ...` and a
-  line saying `note: run with RUST_BACKTRACE=1`.
+  Rust writes `thread '...' panicked at ...` and a line saying `note: run with RUST_BACKTRACE=1`.
 - Reading an empty standard output as a clean check:
   the captured panic wrote nothing to standard output.
 
@@ -173,8 +166,6 @@ the documented values are the only ones `parse_checker_assignment` accepts.
 
 Nothing to file.
 `TSRS_CHECKER_ASSIGNMENT` is an undocumented internal tuning variable,
-the panic is its only
-response to an invalid value,
+the panic is its only response to an invalid value,
 and this run did not find a defect in the documented compiler interface.
-No issue or
-comment was posted.
+No issue or comment was posted.

@@ -1,6 +1,6 @@
 # Testing Infrastructure
 
-**Priority**:
+Priority:
 Critical
 
 ## 1. Objectives

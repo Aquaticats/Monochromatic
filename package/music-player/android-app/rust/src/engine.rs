@@ -625,8 +625,9 @@ impl Engine {
         // const source = this.readAhead.playFile(token, file, length);
         // ```
         let source = self.read_ahead.play_file(token, file, length);
+        let held = source.held_file();
         self.tx
-            .send(Command::Load(Box::new(source), starting_gain))
+            .send(Command::Load(Box::new(source), held, starting_gain))
             .map_err(PlayerError::engine_worker_gone)?;
         // What:     `Ok(())`. `Ok(...)` wraps the success channel of `Result`, and `()` is
         //           the unit value ("nothing"). No trailing `;`, so this is the tail
@@ -701,8 +702,9 @@ impl Engine {
         let source = self
             .read_ahead
             .play_drive_with_identity(token, drive, length, identity);
+        let held = source.held_file();
         self.tx
-            .send(Command::Load(Box::new(source), starting_gain))
+            .send(Command::Load(Box::new(source), held, starting_gain))
             .map_err(PlayerError::engine_worker_gone)?;
         return Ok(());
     }
@@ -762,9 +764,10 @@ impl Engine {
         self.play_intent = play;
         self.control.loads_requested.fetch_add(1, Ordering::Release);
         self.control.playing.store(play, Ordering::Release);
+        let held = source.held_file();
         if self
             .tx
-            .send(Command::Load(Box::new(source), starting_gain))
+            .send(Command::Load(Box::new(source), held, starting_gain))
             .is_err()
         {
             return NextLoad::WorkerGone;
@@ -784,9 +787,10 @@ impl Engine {
         self.play_intent = play;
         self.control.loads_requested.fetch_add(1, Ordering::Release);
         self.control.playing.store(play, Ordering::Release);
+        let held = source.held_file();
         let sent = self
             .tx
-            .send(Command::Load(Box::new(source), starting_gain))
+            .send(Command::Load(Box::new(source), held, starting_gain))
             .map_err(PlayerError::engine_worker_gone);
         return Some(sent);
     }
@@ -1241,32 +1245,6 @@ impl Engine {
     /// so that someone waits for the answer.
     pub fn output_failure_was_asked(&self) -> bool {
         return self.control.output_failure_asked.load(Ordering::Acquire);
-    }
-
-    /// What:
-    ///      `pub fn play_when_ready(&self) -> bool`.
-    ///  A read-only-borrow poller returning a plain `bool`:
-    ///  the last play INTENT Kotlin asked for (its `playWhenReady`),
-    ///           true from a play / load-and-play request until a pause.
-    /// Why:
-    ///       Lets Kotlin distinguish "the user wants playback" from "audio is actually
-    ///           sounding" (which `is_playing` reports).
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// playWhenReady(): boolean { ... }
-    /// ```
-    pub fn play_when_ready(&self) -> bool {
-        // What:     `self.play_intent`. Read the plain (non-atomic) boolean field directly.
-        //           No trailing `;`, so this bare field access is the tail expression and
-        //           the return value.
-        // Why:      Hand back the stored intent unchanged.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return this.playIntent;
-        // ```
-        return self.play_intent;
     }
 }
 

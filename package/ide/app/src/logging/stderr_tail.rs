@@ -6,8 +6,7 @@
 //!  so the log bridge (`relabel.rs`) sees every line whatever the log level shows
 //! and hands it here,
 //!  together with the end of the stream.
-//!  The lines reach a user-facing note only through the last four lines of a failed
-//!  start or crash,
+//!  The lines reach a user-facing note only through the last four lines of a failed start or crash,
 //!  each cut to 200 bytes;
 //!  the log record keeps the newest eight.
 //!  A server's own output can hold paths and other details of the machine,

@@ -54,8 +54,7 @@ use crate::keeping_what_a_folder_needed::reading_and_writing_a_folders_state::{
 
 /// Import the function that writes one result whole.
 /// What:
-/// `write_result` writes one segment's text into the results folder by rename
-/// with owner-only permissions.
+/// `write_result` writes one segment's text into the results folder by rename with owner-only permissions.
 /// Why:
 /// A shell reading the folder sees no result or the whole new result,
 /// never half of one.

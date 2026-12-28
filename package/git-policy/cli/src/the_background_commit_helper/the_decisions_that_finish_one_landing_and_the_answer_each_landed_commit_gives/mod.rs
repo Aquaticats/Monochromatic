@@ -10,9 +10,12 @@
 //!   the reference locks that can refuse the branch write,
 //!   the ones standing,
 //!   and whether an earlier held commit still stands ahead.
-//! - `held_commit_settle_after_a_batch.rs`:
-//!   the answers a settlement gives about a record whose batch has no intent left,
-//!   and the answer for a commit that stays kept under its side reference.
+//! - `held_commit_settle_answers_without_moving.rs`:
+//!   the answers a held commit's settlement gives without moving the branch:
+//!   a commit that stays kept and the command that takes it,
+//!   a record whose batch has no intent left,
+//!   the detached-HEAD expectation and refusal,
+//!   and the wait for the commit service's own index hold.
 //! - `held_commit_settle.rs`:
 //!   moving the branch of a held commit once nothing stands in the way,
 //!   and finishing what the landing owes after the move.
@@ -39,9 +42,12 @@ pub mod service_land_finish;
 /// and whether a settlement may remove one at all.
 pub mod held_commit_settle_what_stands_in_the_way;
 
-/// The answers a settlement gives about a record whose batch has no intent left,
-/// and the answer for a commit that stays kept under its side reference.
-pub mod held_commit_settle_after_a_batch;
+/// The answers a held commit's settlement gives without moving the branch:
+/// a commit that stays kept and the command that takes it,
+/// a record whose batch has no intent left,
+/// the detached-HEAD expectation and refusal,
+/// and the wait for the commit service's own index hold.
+pub(crate) mod held_commit_settle_answers_without_moving;
 
 /// Moving the branch of a held commit once nothing stands in the way,
 /// and finishing what the landing owes after the move.

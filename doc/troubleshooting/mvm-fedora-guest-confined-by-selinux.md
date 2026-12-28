@@ -692,35 +692,35 @@ and it opens every non-security file in the guest to the agent's reads.
 
 ## What does not work
 
-- **`SELinuxContext=` in a drop-in.**
+- `SELinuxContext=` in a drop-in.
   Measured:
   the unit fails with `status=203/EXEC` and `avc: denied { entrypoint }` for `virt_qemu_ga_exec_t`.
   The permission belongs to the target domain,
   and only `virt_qemu_ga_t` has it.
-- **`virt_qemu_ga_run_unconfined`.**
+- `virt_qemu_ga_run_unconfined`.
   It grants a transition to `virt_qemu_ga_unconfined_t` for scripts under `fsfreeze-hook.d` only;
   the agent does not move.
-- **`virt_qemu_ga_read_nonsecurity_files` alone.**
+- `virt_qemu_ga_read_nonsecurity_files` alone.
   Read-only;
   measured in section `What does not work`.
   It cannot make push place a file,
   or exec run one.
-- **Turning SELinux off,
-  or permissive.**
+- Turning SELinux off,
+  or permissive.
   Never used and not a fix:
   the guest's own enforcement is the distro's decision,
   and the reported problem is that `mvm`'s agent was in the wrong domain.
-- **Relabelling `/usr/bin/qemu-ga` or the guest's files.**
+- Relabelling `/usr/bin/qemu-ga` or the guest's files.
   Not attempted:
   it edits the distro's files,
   `restorecon` and the next policy update revert it,
   and it is a persistent guest-wide change where a unit drop-in is not.
-- **Expecting `mvm push` to place a file through the agent in a directory the agent may not write.**
+- Expecting `mvm push` to place a file through the agent in a directory the agent may not write.
   The refusal names the mode and the path;
   `mvm` cannot create the parent directory,
   and the fix here is the drop-in,
   not a relocation of the file.
-- **Reading the guest's audit log through the agent while the agent is confined.**
+- Reading the guest's audit log through the agent while the agent is confined.
   `auditd_log_t` reads are denied;
   the serial console is the way in.
 

@@ -35,29 +35,27 @@ What that buys:
 
 Read from the installed `@earendil-works/pi-coding-agent` 1.10.0:
 
-- **Pi imports extensions one at a time and awaits each factory before the next import.**
-  `dist/core/extensions/loader.js:597-610`
-  loops over the paths in order and awaits `loadExtension`,
+- Pi imports extensions one at a time and awaits each factory before the next import.
+  `dist/core/extensions/loader.js:597-610` loops over the paths in order and awaits `loadExtension`,
   which awaits `loadExtensionModule` (`:571-582`),
   and `initializeExtension` awaits `factory(load.api)` (`:551-565`).
   `docs/extensions.md:213` says:
   "If the factory returns a `Promise`,
   Pi awaits it before continuing startup."
-- **A settings `extensions` entry loads before a `packages` entry.**
-  `dist/core/package-manager.js:66-85`
-  ranks a user settings entry 2 and a package resource 4,
+- A settings `extensions` entry loads before a `packages` entry.
+  `dist/core/package-manager.js:66-85` ranks a user settings entry 2 and a package resource 4,
   and `toResolvedPaths` sorts by that rank before `loadCurrentExtensionSet`
   passes the ordered paths to `loadExtensionsCached`
   (`dist/core/resource-loader.js:520-535`).
-- **A factory has no UI;
-  a `session_start` handler has one.**
+- A factory has no UI;
+  a `session_start` handler has one.
   Measured 2026-11-30 in a disposable home on Pi 1.7.0:
   `pi.ui` was `undefined` inside the factory,
   while the context of a `session_start` handler had a `notify` function,
   and the RPC run answered with
   `{"type":"extension_ui_request","id":"…","method":"notify","message":"…","notifyType":"info"}`.
   So the factory keeps the refresh's line and the first `session_start` shows it through the session's UI.
-- **A plugin in the repository's own `.pi/extensions/` loads first only when the session starts already trusted.**
+- A plugin in the repository's own `.pi/extensions/` loads first only when the session starts already trusted.
   It ranks 0 (`package-manager.js:66-85`),
   but with `defaultProjectTrust: "ask"` Pi loads the user-scope extensions first,
   in a bootstrap pass taken while the project is still untrusted
@@ -69,7 +67,7 @@ Read from the installed `@earendil-works/pi-coding-agent` 1.10.0:
   the settings plugin ran first;
   trusted by `--approve`,
   the project's plugin ran first.
-- **A Pi with no credentials loads every extension and exits zero.**
+- A Pi with no credentials loads every extension and exits zero.
   The disposable home had no `auth.json`;
   Pi printed a warning on its standard error and still imported every extension.
 
@@ -126,16 +124,14 @@ refreshes this checkout just the same.
 
 Pi invalidates an extension context on reload,
 session replacement and disposal,
-so a captured context or `pi` API throws
-`This extension ctx is stale after session replacement or reload`
+so a captured context or `pi` API throws `This extension ctx is stale after session replacement or reload`
 when a background answer uses it afterwards
 (`dist/core/extensions/runner.js:489`,
 and `dist/core/agent-session.js:1087-1098` for disposal).
 The plugin keeps the fresh context Pi hands over on every `session_start`,
 and forgets it on `session_shutdown`,
 which Pi emits before it invalidates the runtime.
-A local file write that starts in the background
-uses that live context for its one warning:
+A local file write that starts in the background uses that live context for its one warning:
 one that finishes while the session lives shows its line on the fresh context,
 and one that finishes after the session was torn down drops its answer instead of touching the stale one.
 A show of the rebuilt line whose context turned stale is dropped the same way.
@@ -145,15 +141,12 @@ A show of the rebuilt line whose context turned stale is dropped the same way.
 The plugin's `session_start` handler also runs `file-enforcer write --outputs local` once for the checkout the session
 opened in,
 taken from the session context's `cwd`,
-walked up to the nearest folder holding both `.git` and
-`file-enforcer.config.jsonc`.
+walked up to the nearest folder holding both `.git` and `file-enforcer.config.jsonc`.
 A folder that is no such checkout,
 and a repository whose root holds no config,
-get
-nothing and no message.
+get nothing and no message.
 A session confined to a linked worktree writes in that worktree alone,
-because the walk stops
-at the worktree's own `.git` file.
+because the walk stops at the worktree's own `.git` file.
 `--outputs local` keeps committed outputs out of what this writes.
 
 The write starts in the background and the handler returns before it answers,
@@ -166,14 +159,11 @@ A healthy run shows nothing.
 A reload's own `session_start` starts no local write.
 
 Measured in a disposable fixture checkout with a stand-in model endpoint and the installed Pi 1.10.0:
-with the
-plugin the first answer of both rounds read the old copy and the second answer read the new one,
-while without the
-plugin every answer of both rounds read the old copy;
+with the plugin the first answer of both rounds read the old copy and the second answer read the new one,
+while without the plugin every answer of both rounds read the old copy;
 with a planted two-second delay in front of `file-enforcer`,
 the answers read the old copy through the third turn and the new one at the fourth.
-The turns are counts of real host
-turns;
+The turns are counts of real host turns;
 the write was the real `file-enforcer` 0.1.4-alpha.3 on the fixture.
 
 ## Where this plugin has to sit
@@ -181,8 +171,7 @@ the write was the real `file-enforcer` 0.1.4-alpha.3 on the fixture.
 It has to be **loaded** in the session before the plugins it rebuilds.
 An entry of `extensions` in the account's settings
 (`~/.pi/agent/settings.json`,
-or the folder `PI_CODING_AGENT_DIR` names)
-ranks ahead of a package resource,
+or the folder `PI_CODING_AGENT_DIR` names) ranks ahead of a package resource,
 which is what
 `pants --no-pantsd export-codegen //package/pi-plugin/refresh-before-load:put-this-plugin-first-in-the-account-settings` installs.
 That target runs in the workspace environment and passes `--install`,
@@ -274,8 +263,7 @@ while the stand-in's word shows the rebuild reached its import.
 
 A refresh that cannot run,
 one that exits non-zero without a word,
-and one stopped at its bound
-are logged to standard error,
+and one stopped at its bound are logged to standard error,
 and Pi loads the plugins it was going to load either way.
 
 ## Tests

@@ -31,7 +31,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
     open_root,
 };
 /// The plan grammar's reader over an open descriptor.
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::read_the_plan_file;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::read_the_plan_from_an_open_file;
 /// The root handler's verified clone.
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_clone_check::VerifiedClone;
 /// `OsStr` is a borrowed operating-system name of raw bytes.
@@ -167,7 +167,7 @@ pub(super) fn a_plan_proves_this_clone_for_root(
     if !an_owned_private_plan_record(&record, account_owner) {
         return false;
     }
-    let plan = match read_the_plan_file(record, Some(name.as_str())) {
+    let plan = match read_the_plan_from_an_open_file(record, Some(name.as_str())) {
         Ok(found) => found,
         Err(_refusal) => return false,
     };

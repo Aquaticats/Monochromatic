@@ -52,8 +52,7 @@ When no request can be compared the command returns one of two statuses with a f
 ```
 
 The other status is `no-comparable-request`,
-whose message says
-`every replayed request names a message hash with no api-request-blob record.`
+whose message says `every replayed request names a message hash with no api-request-blob record.`
 (`conversation-against-request-log.ts:161-171`).
 Exit status is 2 for either no-comparable status and for wrong arguments
 (`check-session-transcript-against-request-log.ts:27-29`,
@@ -336,8 +335,7 @@ pants --no-pantsd export-codegen //package/claude-code-plugin/session-transcript
   and a harness-added `Poll` call is handled.
   Unit test "accepts poll event text held beside the result and a harness-added Poll call" passes
   (`check-conversation-against-request-log.unit.test.ts:698`).
-- A request text assembled from several returned texts and a result text held inside the returned payload
-  are matched.
+- A request text assembled from several returned texts and a result text held inside the returned payload are matched.
   Unit test "matches assembled system text and result text held inside the returned payload" passes
   (`check-conversation-against-request-log.unit.test.ts:849`).
 - The three selectors and the no-request and no-comparable statuses are covered by the tests at
@@ -363,8 +361,7 @@ pants --no-pantsd export-codegen //package/claude-code-plugin/session-transcript
   `request-log-text-matching.ts:337-362`).
 - Rebuilding requests from the log loses every request that names a hash with no blob
   (`probes-of-the-server-environment-and-the-session-fork.md:447-452`).
-- Comparing only message counts fails because the layer splits one request message's blocks
-  into separate messages:
+- Comparing only message counts fails because the layer splits one request message's blocks into separate messages:
   at the first request after the compaction the report's message counts differ
   (`the-mended-parser-compared-with-the-request-log.txt:62-63`).
 - Reading the session file whole for a live conversation ran out of a 4 GB heap on a real folder

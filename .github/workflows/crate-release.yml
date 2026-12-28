@@ -42,6 +42,7 @@ on:
         - monochromatic-dependency-catalog
         - monochromatic-browserslist
         - monochromatic-xml-edit
+        - monochromatic-folder-variables
         - monochromatic-podman-shadow
         - monochromatic-duplicate-prose
         - monochromatic-search-shadow
@@ -90,6 +91,11 @@ concurrency:
   group: ${{ inputs.dry-run && format('crate-release-rehearsal-{0}', inputs.crate) || format('crate-release-{0}', inputs.crate) }}
   cancel-in-progress: false
   queue: max
+
+env:
+  # Why a crawling download starts over, and the way out for a slow connection: .github/workflows/push-checks.yml.
+  GIT_HTTP_LOW_SPEED_LIMIT: ${{ (vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
+  GIT_HTTP_LOW_SPEED_TIME: '60'
 
 jobs:
   release:

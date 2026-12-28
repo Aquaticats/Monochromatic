@@ -278,11 +278,9 @@ fn hosted_application_registered(
 ///      `fn step_speech_read(state: &mut Compositor, read: &PendingSpeechRead) -> SpeechStep`.
 ///  Checks the helpers,
 ///  polls the speech log,
-///  and when the read is quiet with no records asks the registry whether the hosted application
-///  registered.
+///  and when the read is quiet with no records asks the registry whether the hosted application registered.
 /// Why:
-///       The quiet answer is the one moment when all conditions for a truthful speech result are
-///  known at once.
+///       The quiet answer is the one moment when all conditions for a truthful speech result are known at once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

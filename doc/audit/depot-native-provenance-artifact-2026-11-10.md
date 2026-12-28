@@ -17,8 +17,7 @@ started 2026-10-18T04:01:18Z and completed 2026-10-18T04:08:19Z.
 It ran the frozen source `cb95cf6d785c3073c192b95f0632cdae7b910894`
 on the `.github/workflows/music-player-windows.yml` harness revision `3e51a06848ba363a90d4ce30816760042153f349`,
 whose base revision is the failing run's `467dc0002d6080f8aa951f488430450debf3df3c`.
-`doc/audit/depot-native-runner-followup-2026-10-17.evidence.json`
-records both revisions under `harnesses.native`,
+`doc/audit/depot-native-runner-followup-2026-10-17.evidence.json` records both revisions under `harnesses.native`,
 with `originalStepsByteValuesPreserved: true`.
 
 The two steps that failed on 2026-10-17 succeeded in this job,
@@ -39,8 +38,7 @@ lists those two step conclusions as `failure` and steps 18 and 19 as `success`.
 
 ## The artifact
 
-`gh api repos/Aquaticats/Monochromatic/actions/runs/39095637308/artifacts`
-returns two artifacts for the run;
+`gh api repos/Aquaticats/Monochromatic/actions/runs/39095637308/artifacts` returns two artifacts for the run;
 the macOS one is:
 
 ```text
@@ -53,8 +51,7 @@ expired false
 ```
 
 Downloading `repos/Aquaticats/Monochromatic/actions/artifacts/12124706529/zip`
-and hashing the received bytes gives
-`7e8c86173cc3300464144fb20aa81ea92d451d41307db1f0eecf9f25fd2a3162`,
+and hashing the received bytes gives `7e8c86173cc3300464144fb20aa81ea92d451d41307db1f0eecf9f25fd2a3162`,
 so the provider digest names the bytes actually delivered.
 
 The archive holds exactly two members,
@@ -66,8 +63,7 @@ Both parse as `event: source-provenance` records and agree on:
 - `case.sourceRevision` `cb95cf6d785c3073c192b95f0632cdae7b910894`.
 - `route.harnessRevision` `3e51a06848ba363a90d4ce30816760042153f349`.
 - The whole `identity` object,
-  including `sourceTree`
-  `ee83d524cb9dbd385bddd2e745b3624873290f58`
+  including `sourceTree` `ee83d524cb9dbd385bddd2e745b3624873290f58`
   and the per-file hashes under `identity.inputs`.
 - `expectedSource`,
   which is the same revision string.
@@ -79,8 +75,7 @@ the consumers ran between them and changed no tracked byte.
 
 ## The failed attempt stays recorded
 
-`doc/audit/depot-coherent-github-gates-2026-10-17.evidence.json`
-keeps the first attempt's boundary at top level as
+`doc/audit/depot-coherent-github-gates-2026-10-17.evidence.json` keeps the first attempt's boundary at top level as
 `nativeMacFirstAttemptPairedProvenance: false`,
 and its payload holds the raw logs:
 

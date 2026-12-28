@@ -1,8 +1,7 @@
 //! Controls for creating the next pipe instance before an action.
 
 /// What:
-///     `super::*` brings `replace_before_action` from `pipe_instance_order.rs`
-///     into this test file,
+///     `super::*` brings `replace_before_action` from `pipe_instance_order.rs` into this test file,
 ///     private names included.
 /// Why:
 ///     The control passes it a create closure and an action closure and checks the order recorded.

@@ -24,8 +24,7 @@ use std::collections::{
 };
 
 /// What:
-///     `wfwc_rule_core::screen::{ SetupHolds, SetupStep }` are what holds after setup and one
-///     confirmed setup step.
+///     `wfwc_rule_core::screen::{ SetupHolds, SetupStep }` are what holds after setup and one confirmed setup step.
 /// Why:
 ///     The fake scripts setup outputs and records the steps passed to `perform_setup`.
 ///

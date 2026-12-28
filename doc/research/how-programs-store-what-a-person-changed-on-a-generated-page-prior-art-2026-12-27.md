@@ -4,7 +4,7 @@ Read on 2026-12-27 for the settings file of `package/system-monitor/app`,
 after the owner had called its organization "very roundabout and backwards"
 and asked for prior art before any new design.
 Every link points at the source as it was that day.
-**Written by Claude.**
+Written by Claude.
 
 ## The question
 

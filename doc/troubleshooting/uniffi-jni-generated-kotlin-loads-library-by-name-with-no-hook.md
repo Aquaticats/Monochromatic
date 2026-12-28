@@ -508,25 +508,25 @@ their output is in the round's `keep/` evidence.
 
 Walking the six constraints:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     The JNI generator hard-codes `System.loadLibrary` and offers no hook;
     the step 5 host test confirmed that it breaks this app's Robolectric tests.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes;
     a configuration key that names a loader function is a small generator change,
     and the owner's fork plan is exactly that change.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     The generator targets Android and emits Kotlin source;
     a loader hook for host JVM tests is not documented.
-4.  **Would the repository welcome our contribution?**
+4.  Would the repository welcome our contribution?
     The contribution guide welcomes outside help.
     The intake check found no ban on AI assistance.
     The draft discloses it.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     No signal found;
     the existing library-name threads were closed as status quo for the classic backend,
     and no JNI loader thread exists.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     Yes;
     [`5e58bb004`][fork-commit] in `Aquaticat/uniffi-rs` changes the files listed in "Verified workarounds"
     and passes its four crate unit tests.

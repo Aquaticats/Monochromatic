@@ -404,6 +404,134 @@ await describe({
       },
     },),
     it({
+      name: 'records a fish scenario with its prompt, home config, sample files and an outside change',
+      timeout: 180_000,
+      fn: async () => {
+        const out = join(readmeDirectory, 'fish.cast',);
+        const result = await runCli({
+          cacheRoot,
+          args: [
+            'record',
+            join(fixturesDirectory, 'fish.scenario.ts',),
+            '--cli',
+            cliPath,
+            '--name',
+            'terminal-recorder',
+            '--out',
+            out,
+          ],
+        },);
+        expect(result.code,).toBe(0,);
+        const castText = await readFile(out, 'utf8',);
+        const headerText = castText.split('\n',)[0] ?? '';
+        const header = JSON.parse(headerText,) as {
+          readonly command?: string;
+          readonly env?: Readonly<Record<string, string>>;
+        };
+        expect(header.command?.startsWith('/usr/bin/fish ',),).toBe(true,);
+        expect(header.command,).toContain('recording-fish',);
+        expect(header.env?.SHELL,).toBe('/usr/bin/fish',);
+        expect(castText,).toContain('recorder@recording:~$ ',);
+        expect(castText,).toContain('loaded from fish config',);
+        expect(castText,).toContain('inline fish sample file',);
+        expect(castText,).toContain('[outside the terminal] edit inline.txt',);
+        expect(castText,).toContain('changed in fish',);
+        const scan = await runCli({
+          cacheRoot,
+          args: ['scan', out,],
+        },);
+        expect(scan.code,).toBe(0,);
+        expect(scan.stdout,).toContain(`clean: ${out}`,);
+      },
+    },),
+    it({
+      name: 'records a zsh scenario with its prompt, home config, sample files and an outside change',
+      timeout: 180_000,
+      fn: async () => {
+        const out = join(readmeDirectory, 'zsh.cast',);
+        const result = await runCli({
+          cacheRoot,
+          args: [
+            'record',
+            join(fixturesDirectory, 'zsh.scenario.ts',),
+            '--cli',
+            cliPath,
+            '--name',
+            'terminal-recorder',
+            '--out',
+            out,
+          ],
+        },);
+        expect(result.code,).toBe(0,);
+        const castText = await readFile(out, 'utf8',);
+        const headerText = castText.split('\n',)[0] ?? '';
+        const header = JSON.parse(headerText,) as {
+          readonly command?: string;
+          readonly env?: Readonly<Record<string, string>>;
+        };
+        expect(header.command?.startsWith('ZDOTDIR=/recording/input/recording-zsh /usr/bin/zsh ',),)
+          .toBe(true,);
+        expect(header.command,).toContain('--no-globalrcs',);
+        expect(header.env?.SHELL,).toBe('/usr/bin/zsh',);
+        expect(castText,).toContain('recorder@recording:~$ ',);
+        expect(castText,).toContain('loaded from zsh config',);
+        expect(castText,).toContain('inline zsh sample file',);
+        expect(castText,).toContain('[outside the terminal] edit inline.txt',);
+        expect(castText,).toContain('changed in zsh',);
+        expect(castText,).not.toContain('zsh-newuser-install',);
+        const scan = await runCli({
+          cacheRoot,
+          args: ['scan', out,],
+        },);
+        expect(scan.code,).toBe(0,);
+        expect(scan.stdout,).toContain(`clean: ${out}`,);
+      },
+    },),
+    it({
+      name: 'records a pwsh scenario with its prompt, home profile, sample files and an outside change',
+      timeout: 180_000,
+      fn: async () => {
+        const out = join(readmeDirectory, 'pwsh.cast',);
+        const result = await runCli({
+          cacheRoot,
+          args: [
+            'record',
+            join(fixturesDirectory, 'pwsh.scenario.ts',),
+            '--cli',
+            cliPath,
+            '--name',
+            'terminal-recorder',
+            '--out',
+            out,
+          ],
+        },);
+        expect(result.code,).toBe(0,);
+        const castText = await readFile(out, 'utf8',);
+        const headerText = castText.split('\n',)[0] ?? '';
+        const header = JSON.parse(headerText,) as {
+          readonly command?: string;
+          readonly env?: Readonly<Record<string, string>>;
+        };
+        expect(header.command?.startsWith('XDG_CONFIG_HOME=/recording/input/recording-pwsh /usr/local/bin/pwsh ',),)
+          .toBe(true,);
+        expect(header.command,).toContain('-NoLogo',);
+        expect(header.command,).toContain('-Interactive',);
+        expect(header.env?.SHELL,).toBe('/usr/local/bin/pwsh',);
+        expect(castText,).toContain('recorder@recording:~$ ',);
+        expect(castText,).toContain('loaded from pwsh config',);
+        expect(castText,).toContain('runtime folder ready',);
+        expect(castText,).toContain('inline pwsh sample file',);
+        expect(castText,).toContain('[outside the terminal] edit inline.txt',);
+        expect(castText,).toContain('changed in pwsh',);
+        const scan = await runCli({
+          cacheRoot,
+          args: ['scan', out,],
+        },);
+        expect(scan.code,).toBe(0,);
+        expect(scan.stdout,).toContain(`clean: ${out}`,);
+      },
+    },),
+    it({
       name: 'reports a planted change in a cast',
       timeout: 60_000,
       fn: async () => {

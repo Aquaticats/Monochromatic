@@ -33,9 +33,9 @@ asked through the question tool when the owner wrote "What other questions do yo
 read from the clock at 11:25:32;
 each quoted as chosen):
 
-- **When a wrapper branch may go into a pass:
+- When a wrapper branch may go into a pass:
   "Narrowing,
-  in general (Recommended)".**
+  in general (Recommended)".
   A branch goes into a pass once a review that built it shows it fixes something `main` has and its remaining findings are all things `main` has too or does worse.
   Open findings go back to the author as follow-up on `main`.
   A regression is caught by the pass's two whole suites and the gate.
@@ -55,7 +55,7 @@ moved verbatim on 2026-11-23:
 Three answers through the question tool,
 each quoted as chosen.
 
-- **"Merge when shown to narrow (Recommended)"**:
+- "Merge when shown to narrow (Recommended)":
   a fix that narrows a data-loss window `main` already has goes into a pass once
   a test fails on `main` and passes on the branch,
   and the newest review that built and ran it reproduced nothing `main` does not also have.
@@ -79,7 +79,7 @@ moved verbatim on 2026-11-23:
 Two answers through the question tool,
 each quoted as chosen.
 
-- **A finding in test support that can signal a process the harness no longer holds**:
+- A finding in test support that can signal a process the harness no longer holds:
   "Merge now,
   fix after".
   Asked of the shared wait of the binary controls (`e12b36fd81`),
@@ -96,7 +96,7 @@ From lines 46649 to 46659 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **A branch with findings still open**:
+- A branch with findings still open:
   "Yes,
   tests too".
   A branch of the wrapper goes into an integration pass while the only findings its reviews left open are in doc comments or in test code;

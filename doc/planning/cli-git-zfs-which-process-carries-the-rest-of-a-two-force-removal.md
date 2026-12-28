@@ -2971,8 +2971,8 @@ Every reason below is graded.
 **read** means a named file states it;
 **inferred** means it is this page's conclusion from reads.
 
-**Ranking:
-K > C > B > J > E > A > D > G > H > I > F.**
+Ranking:
+K > C > B > J > E > A > D > G > H > I > F.
 
 The order changed in three places since the fourth revision.
 Two were moved by the thread record of 2026-12-01T23-05-00:
@@ -4229,8 +4229,8 @@ which the unmount's wait would block on,
 while J keeps the runtime it built;
 F last because F does not finish a removal whose holder is the shell you typed it in.
 
-- **C:
-  a second program installed beside the wrapper (Recommended).**
+- C:
+  a second program installed beside the wrapper (Recommended).
   How it works:
   the command takes the claim,
   reads the holders,
@@ -4266,9 +4266,9 @@ F last because F does not finish a removal whose holder is the shell you typed i
   the terminal window closes,
   and the clone is gone;
   after a partial upgrade the helper is missing and the command prints a refusal naming the file it could not start.
-- **B:
+- B:
   one more exception to your rule,
-  and the wrapper starts its own executable once.**
+  and the wrapper starts its own executable once.
   How it works:
   as C,
   except that the child starts the wrapper's own executable in a hidden mode instead of a second program.
@@ -4293,9 +4293,9 @@ F last because F does not finish a removal whose holder is the shell you typed i
   the copy ends `make` and your shell and destroys the clone;
   if the installed file moved between the two steps,
   the start fails with a refusal.
-- **J:
+- J:
   the command stays in place,
-  ignores the hang-up and finishes the removal itself.**
+  ignores the hang-up and finishes the removal itself.
   How it works:
   no fork and no new program;
   the command ignores the hang-up signal,
@@ -4323,9 +4323,9 @@ F last because F does not finish a removal whose holder is the shell you typed i
   destroys the clone,
   and the terminal that ran it is gone,
   so its answer is read from the receipt.
-- **D:
+- D:
   the command forks and its child carries the rest,
-  with no new program.**
+  with no new program.
   How it works:
   as C,
   except that the child does not start a program:
@@ -4359,9 +4359,9 @@ F last because F does not finish a removal whose holder is the shell you typed i
   the terminal window closes,
   and the clone is gone,
   if the wait inside it can be spelled so that it runs without the parent's runtime.
-- **F:
+- F:
   no carrier;
-  you run the command again.**
+  you run the command again.
   How it works:
   the command ends what it may,
   names each holder it may not end,
@@ -4407,93 +4407,95 @@ and because a service has a session and a control group of its own,
 which a forked child does not have:
 a real service manager was measured giving it both.
 
-- **Yes,
-  the removed worktree's own service (Recommended).**
-  How it works:
-  the command sends one new message to the service of the worktree being removed and exits 1;
-  the service takes the claim over,
-  answers,
-  ends the holders,
-  asks for the unmount,
-  writes the plan,
-  destroys the clone and files its answer where the removal's own records live;
-  with no manager or no answer,
-  question one's carrier runs instead.
-  Stores for good:
-  a protocol version above 12,
-  one more message and its answers,
-  the place the answer is filed,
-  and a rule for which of the service's own tasks it may end (question three).
-  Gives up:
-  a service that exists only if a commit in that worktree once needed it,
-  so the command must set up the socket first;
-  a carrier whose stop the manager decides,
-  up to the unit's own stop bound of 35 seconds,
-  which a measured removal of 1.3 seconds sits far inside;
-  on an account without lingering,
-  a manager that was measured stopping its units ten seconds after the last login session ends,
-  which is the case in which your shell is the holder,
-  and ten seconds is wider than 1.3 seconds and narrower than a removal nobody has measured;
-  and the older wrapper that meets a newer service is refused.
-  If your answer here is yes,
-  the decision that systemd is no hard dependency is satisfied only as long as question one's carrier stays,
-  so say if you want that decision's base read any other way.
-  Example:
-  the same removal;
-  the command sends the message and exits 1;
-  the service ends `make` and your shell,
-  destroys the clone and files its answer;
-  on a machine with no manager,
-  question one's carrier runs instead.
-- **Yes,
-  the main checkout's service.**
-  How it works:
-  as above,
-  but the service of the main checkout takes the claim and acts on the other worktree.
-  Stores for good:
-  the same,
-  plus a change to the check that makes a service refuse a message about another worktree's Git folder.
-  Gives up:
-  that check,
-  which keeps one service per worktree meaningful today,
-  and the main checkout's own landing thread,
-  which would be busy while a removal runs.
-  Example:
-  the main checkout's service ends `make` and your shell in `.claude/worktrees/one` and destroys it,
-  and its answer is read from the main checkout's records.
-- **Not yet:
-  build the message first,
-  then ask again.**
-  How it works:
-  a round adds the message and its answers,
-  then starts a real service manager and a real service,
-  sends the message for a worktree being removed,
-  and records what the service meets,
-  how long the removal takes and what the service's own Git children do.
-  Stores for good:
-  the message and its answers,
-  which this option builds before the decision;
-  nothing decided.
-  Gives up:
-  no change to the carrier until that result is in,
-  and the message built before you have said whether you want the service to carry a removal.
-  Example:
-  the service ends the holders and destroys the clone,
-  and is measured stopping ten seconds after a logout on an account without lingering;
-  you then decide with those figures in hand.
-- **No:
-  the service only lands commits.**
-  How it works:
-  nothing changes;
-  question one's answer is the only carrier.
-  Stores for good:
-  nothing.
-  Gives up:
-  the way you pointed at,
-  and the session and control group of its own that a service was measured having and a forked child does not.
-  Example:
-  every removal is carried by question one's answer,
-  on every machine.
+#### Yes, the removed worktree's own service (Recommended)
+
+How it works:
+the command sends one new message to the service of the worktree being removed and exits 1;
+the service takes the claim over,
+answers,
+ends the holders,
+asks for the unmount,
+writes the plan,
+destroys the clone and files its answer where the removal's own records live;
+with no manager or no answer,
+question one's carrier runs instead.
+Stores for good:
+a protocol version above 12,
+one more message and its answers,
+the place the answer is filed,
+and a rule for which of the service's own tasks it may end (question three).
+Gives up:
+a service that exists only if a commit in that worktree once needed it,
+so the command must set up the socket first;
+a carrier whose stop the manager decides,
+up to the unit's own stop bound of 35 seconds,
+which a measured removal of 1.3 seconds sits far inside;
+on an account without lingering,
+a manager that was measured stopping its units ten seconds after the last login session ends,
+which is the case in which your shell is the holder,
+and ten seconds is wider than 1.3 seconds and narrower than a removal nobody has measured;
+and the older wrapper that meets a newer service is refused.
+If your answer here is yes,
+the decision that systemd is no hard dependency is satisfied only as long as question one's carrier stays,
+so say if you want that decision's base read any other way.
+Example:
+the same removal;
+the command sends the message and exits 1;
+the service ends `make` and your shell,
+destroys the clone and files its answer;
+on a machine with no manager,
+question one's carrier runs instead.
+
+#### Yes, the main checkout's service
+
+How it works:
+as above,
+but the service of the main checkout takes the claim and acts on the other worktree.
+Stores for good:
+the same,
+plus a change to the check that makes a service refuse a message about another worktree's Git folder.
+Gives up:
+that check,
+which keeps one service per worktree meaningful today,
+and the main checkout's own landing thread,
+which would be busy while a removal runs.
+Example:
+the main checkout's service ends `make` and your shell in `.claude/worktrees/one` and destroys it,
+and its answer is read from the main checkout's records.
+
+#### Not yet: build the message first, then ask again
+
+How it works:
+a round adds the message and its answers,
+then starts a real service manager and a real service,
+sends the message for a worktree being removed,
+and records what the service meets,
+how long the removal takes and what the service's own Git children do.
+Stores for good:
+the message and its answers,
+which this option builds before the decision;
+nothing decided.
+Gives up:
+no change to the carrier until that result is in,
+and the message built before you have said whether you want the service to carry a removal.
+Example:
+the service ends the holders and destroys the clone,
+and is measured stopping ten seconds after a logout on an account without lingering;
+you then decide with those figures in hand.
+
+#### No: the service only lands commits
+
+How it works:
+nothing changes;
+question one's answer is the only carrier.
+Stores for good:
+nothing.
+Gives up:
+the way you pointed at,
+and the session and control group of its own that a service was measured having and a forked child does not.
+Example:
+every removal is carried by question one's answer,
+on every machine.
 
 ### Question three: if the service carries it, which of the service's own tasks may it end?
 
@@ -4519,7 +4521,7 @@ where the second loses a write whenever the service is busy at the moment the ca
 and the third loses a write every time;
 the second over the third because its read makes the loss rarer and its race is stated.
 
-- **Refuse the removal and name the Git that holds the clone (Recommended).**
+- Refuse the removal and name the Git that holds the clone (Recommended).
   How it works:
   the service reads its own unit's tasks,
   finds the one that holds the clone,
@@ -4536,7 +4538,7 @@ the second over the third because its read makes the loss rarer and its race is 
   the service refuses and names the push's Git;
   the push ends,
   and your next command finishes the removal.
-- **End it only when the service is not in the middle of a branch write.**
+- End it only when the service is not in the middle of a branch write.
   How it works:
   the service reads its own record of what its landing thread is doing,
   and ends its own holders only when that record says nothing is in flight;
@@ -4553,8 +4555,8 @@ the second over the third because its read makes the loss rarer and its race is 
   the same removal with the service idle:
   it ends its own Git,
   which is a Git the service started for something else and has finished.
-- **End it,
-  as the fork child does in the command's own unit.**
+- End it,
+  as the fork child does in the command's own unit.
   How it works:
   the service ends the tasks of its own unit that hold the clone,
   exactly as a detached child ends the command's.
@@ -4638,30 +4640,30 @@ One entry per change this revision made,
 each naming the heading it stands under.
 The two records are the ones named at "Status".
 
-- **Status**:
+- Status:
   the two records are named as standing in this page,
   with the commits that merged them,
   and the four places that read them (each way's measurement section,
   the ranking,
   this section,
   and the list of what is still unmeasured).
-- **What the service keeps open or holds inside a worktree it serves**:
+- What the service keeps open or holds inside a worktree it serves:
   the sentence that said no arm measured whether a service holds the clone was replaced by what "Measurement 2" found,
   which is the service's Git running in the slot for 4 to 9 milliseconds a step,
   and by exactly what that measurement could not isolate.
-- **What kind of process a service is:
+- What kind of process a service is:
   its parent,
   its session,
-  its working directory**:
+  its working directory:
   the open question of which session a service sits in was answered from "Measurement 1",
   its own session and its group being its own process number.
-- **The claim a removal takes,
-  and what taking it over needs**:
+- The claim a removal takes,
+  and what taking it over needs:
   the sentence that no arm ran a takeover by anything but the fork child now quotes the record's own answer,
   that `take_claim_over` was not called by any process that is not a fork child.
-- **Way A:
+- Way A:
   the commit service carries the rest,
-  asked by a message of its own**:
+  asked by a message of its own:
   the owner's words "Don't we already have the service?"
   stand in a quotation at the head of the way;
   a new subsection says what measurements 1,
@@ -4679,49 +4681,49 @@ The two records are the ones named at "Status".
   each gained the subsection saying what the thread record supports,
   which is `fork(2)`'s rule ending at `execve` and the parent's ten threads,
   and that neither record measured the start itself.
-- **Way D:
+- Way D:
   a fork with no exec,
-  as the child after the plan is today**:
+  as the child after the plan is today:
   a new subsection states the measured ten threads,
   the measured order that builds the runtime before the fork,
   the child inheriting the runtime without its threads,
   and the eleven calls the child makes;
   the sentence that the thread count at the fork was unmeasured now carries the measured count;
   and "What it gives up" gained the inherited runtime as a cost with the three source lines it rests on.
-- **Way E:
-  a transient unit of the account's own service manager**:
+- Way E:
+  a transient unit of the account's own service manager:
   a new subsection states "Measurement 4"'s whole order in a manager-started transient unit,
   its start in 15 to 23 milliseconds,
   and "Measurement 5"'s stop of such a unit with the manager.
-- **Way F:
+- Way F:
   the person's next command,
-  and the tool starts nothing**:
+  and the tool starts nothing:
   a new subsection states that "Measurement 3" ran this way's first half on a real clone,
   and what its scene did not have;
   the sentence about an agent's route now names the measured whole order in a unit and says that is not the same thing.
-- **Way G:
-  the fork taken before the command builds its first runtime**:
+- Way G:
+  the fork taken before the command builds its first runtime:
   a new subsection states that the record measured this way's premise false on the path a removal takes,
   and names the four moves and their costs;
   "What is stored for good",
   "What happens when the carrier is not there",
   "What it gives up" and the example now say what the move costs.
-- **Way H:
-  the root handler carries the rest**:
+- Way H:
+  the root handler carries the rest:
   a new subsection says neither record measured it.
-- **Way J:
-  the command stays in place and ignores the hang-up**:
+- Way J:
+  the command stays in place and ignores the hang-up:
   a new subsection states that "Measurement 3"
   is this way's own shape and that a whole removal in the command's process is measured to finish;
   the sentence comparing it with way D now names the two measurements and the part no arm ran.
-- **Way K:
+- Way K:
   the service where it answers,
-  and a base carrier elsewhere**:
+  and a base carrier elsewhere:
   a new subsection says what each half has measured and what neither has.
-- **What each way does to the child the removal forks after the plan today**:
+- What each way does to the child the removal forks after the plan today:
   the reason today's child works is stated,
   which is that its rest holds no unmount and the unmount's wait is the one call on this path that runs on the runtime.
-- **Ranking**:
+- Ranking:
   the order is now K > C > B > J > E > A > D > G > H > I > F,
   and every adjacent pair is given again with its reason,
   its kind and whether the order changed;
@@ -4730,38 +4732,38 @@ The two records are the ones named at "Status".
   E above D and D above G,
   and the section says which record moved each;
   the ranking with inferred reasons set aside and the list of differences from the gate read's order are rewritten to match.
-- **What the measurements settled,
-  and what nobody has measured**:
+- What the measurements settled,
+  and what nobody has measured:
   the section is renamed,
   and each item now says what a record found and names the record's heading,
   or says exactly what is still not measured and what would measure it;
   five items about the service are settled and one about the fork is half settled,
   and the items that bear on pairs are re-tied to the new order.
-- **What the gate read of 2026-12-01 found,
-  and what this revision did with each**:
+- What the gate read of 2026-12-01 found,
+  and what this revision did with each:
   C1 and C5 now say what the two records answered,
   where they used to say a round was still to answer.
-- **Three points the correction round left open,
-  and where each stands**:
+- Three points the correction round left open,
+  and where each stands:
   new,
   and it states the 2026-11-12 base,
   the duration rule and the two orders of the ranking,
   each with its source and with which measurement bears on it.
-- **The questions for the owner**:
+- The questions for the owner:
   the preamble says which parts are now measured and which are not;
   question one's ranking is C > B > J > D > F,
   with C's option recommended,
   D's option moved last but one and its measured thread count and inherited runtime stated;
   question two's ranking says what is already measured and what `not yet` would now have to build;
   question three states the measured length of a landing's hold.
-- **What this page did not verify,
-  and what it did not run**:
+- What this page did not verify,
+  and what it did not run:
   it says this revision ran no build,
   test,
   container or guest,
   names the two records' own machines,
   and lists the checker and the renderer this revision ran.
-- **Four quotations that no source held**:
+- Four quotations that no source held:
   the inline checker found four quotations it could not find,
   and each was brought to its source's own words:
   the claim record's "names the wait rather than with the sentence about another command",

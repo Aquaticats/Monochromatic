@@ -36,7 +36,8 @@ or a name ending in `/`,
 never reaches the scan:
 `reset_paths` declines such a name before it.
 
-**The order the entries arrive in.**
+### The order the entries arrive in
+
 The scan is a loop over `index.entries` (`reset_paths`),
 and that vector is in the index file's own path order,
 which is byte order.
@@ -45,7 +46,8 @@ Every lookup in the file relies on that order already:
 and `take_entries` and `put` take a position from `first_at` and read forward.
 Two entries of one path (unmerged stages) stand beside each other in that vector.
 
-**The order the names arrive in.**
+### The order the names arrive in
+
 `reset_paths` takes `names: &[Vec<u8>]` and does not sort it,
 and the three shapes of `IndexPaths` (`service_land_follow_index_reset.rs`) hand it three different orders:
 
@@ -66,7 +68,8 @@ because the change list it would have sent is longer than its request may carry 
 So the callee could rely on neither order in the names,
 and the selection must not depend on one.
 
-**Every caller.**
+### Every caller
+
 `selected` was private to `index_reset.rs`,
 and `reset_paths` was its only caller;
 the selection now lives in `index_reset_selection.rs`,
@@ -100,7 +103,7 @@ The two builds differ in the selection alone,
 and the run printed `diff -u` of the two instrumented selection files to show it (`measured-2026-12-01-select-run.out`,
 lines 4 to 300).
 
-**The unchanged build against itself first.**
+The unchanged build against itself first.
 The same call ran the control arm twice,
 one build on both arms,
 three passes a shape,
@@ -126,9 +129,9 @@ six scans 51.103 to 55.414 ms.
 So a difference smaller than about a fifth of the pair is this machine's noise,
 which is why every figure below is a paired ratio of the two arms in one pass.
 
-**The change list ten times as long:
+The change list ten times as long:
 tried,
-and refused before the scan.**
+and refused before the scan.
 Two shapes carried it,
 and neither measured the scan,
 which is the finding this round files rather than a figure:
@@ -172,8 +175,8 @@ and this round did not change that walk:
 the issue's first done-sentence is open,
 and no `Closes` line is written.
 
-**The scan before the mend,
-per landing.**
+The scan before the mend,
+per landing.
 The control arm asked 8,398,848 questions on shape `a`,
 8,398,850 on shape `b`,
 and 8,830,498 on shape `c`,
@@ -207,7 +210,7 @@ which are in the index's own path order:
   and not including,
   `first_at(entries, name + "0")`.
 
-**Why those two ends are the whole run.**
+Why those two ends are the whole run.
 A path below the name as a directory begins with the name and a slash,
 so it is not before `name + "/"`,
 and its byte after the name is the slash (0x2F),
@@ -380,16 +383,16 @@ and then the machine was destroyed.
 
 ## What was not verified, and why
 
-- **The change list ten times as long was not measured,
-  and no after-figure for it exists.**
+- The change list ten times as long was not measured,
+  and no after-figure for it exists.
   It is refused by `walk_pair` before the scan,
   as the section above says,
   and this round did not change that walk.
   Which line of `walk_pair` refuses 41,000 entries is not found,
   and a follow-up owes it.
-- **The selected set is compared with the rule it replaces on two shapes,
+- The selected set is compared with the rule it replaces on two shapes,
   and with `git reset` on one landing,
-  and not on a landing of every shape.**
+  and not on a landing of every shape.
   The unit control reads six entries and five names,
   which hold each kind the brief lists.
   The landing control reads a fixture whose first commit holds `a`,
@@ -400,24 +403,24 @@ and then the machine was destroyed.
   A landing of 4,098 entries was not compared path by path with the rule;
   its scan's answer is compared by the differential controls of `index_reset_file_tests.rs`,
   which run every case of that file on both routes.
-- **The old rule's answer over 41,000 names was not checked against the one pass.**
+- The old rule's answer over 41,000 names was not checked against the one pass.
   The one-pass rule was matched against the rule of every entry against every name on 20,000 random cases of paths
   and names over the alphabet `a`,
   `b` and `/`,
   in a model written here and not in the crate,
   which is a model and not a run.
-- **The 24.4 seconds the first long shape spent inside its lock are Git's own reset's,
-  and not this crate's.**
+- The 24.4 seconds the first long shape spent inside its lock are Git's own reset's,
+  and not this crate's.
   The figure is context for why the shape was replaced,
   and nothing in this round claims it.
-- **A machine's own load was not measured beside the two arms.**
+- A machine's own load was not measured beside the two arms.
   The spread of one build against itself (ratios 0.8453 to 1.1964) is what the round uses for its floor,
   and it is the only reading of that load this round has.
 
 ## What this round chose that the brief did not decide
 
-- **Where the selection lives:
-  a sibling file of the same folder.**
+- Where the selection lives:
+  a sibling file of the same folder.
 Taken:
 `package/git-policy/cli/src/native/index/index_reset_selection.rs` with its controls beside it,
 because `index_reset.rs` was already at the line limit the package's linter enforces,
@@ -425,39 +428,39 @@ and the round's own first attempt at 329 code lines was refused with `rust/max-l
 The way not taken is a selection written inside `index_reset.rs`,
 which costs a split of another concern out of that file first,
 and moves a reader away from the rule the reset applies.
-- **The names are put in path order inside the selection,
-  not by its callers.**
+- The names are put in path order inside the selection,
+  not by its callers.
 Taken:
 `selected_paths` builds a borrowed slice per name and sorts only when the list is not already sorted,
 because two of the three `IndexPaths` shapes hand it unsorted names,
 and a caller precondition would turn a forgotten sort into a wrong selection rather than a slow one.
 The way not taken is `names: &[Vec<u8>]` documented as sorted,
 which costs nothing at run time and risks a silent wrong answer from the one route that forgets.
-- **The counted event is one name asked about one entry's path,
-  not one byte compared.**
+- The counted event is one name asked about one entry's path,
+  not one byte compared.
 Taken:
 `place_of` asks the counter once per question,
 so the count is the growth the issue names.
 The way not taken is a byte comparison count,
 which needs a counter inside each comparison and reports a number no reader can check against a list length.
-- **The counter is a test build's,
-  and the release executable counts nothing.**
+- The counter is a test build's,
+  and the release executable counts nothing.
 Taken:
 `selection_questions` and `note_selection_question` are `#[cfg(test)]`,
 with a no-op release half,
 exactly as the walk's `walk_work` is.
 The way not taken is an atomic counter in every release build,
 which costs one atomic add per question for a number no shipped path reads.
-- **The measurement build is a patch,
-  never a commit.**
+- The measurement build is a patch,
+  never a commit.
 Taken:
 two patches in the evidence folder add the counter and the printed line,
 and the second puts the old rule back,
 so the two builds differ in the selection alone.
 The way not taken is measurement code behind a feature in the crate,
 which puts a print on the service's standard error in a shipped build.
-- **The scan's own time is measured inside the release build,
-  not by a stopwatch over the command.**
+- The scan's own time is measured inside the release build,
+  not by a stopwatch over the command.
 Taken:
 each build prints the selection's own milliseconds and its questions per landing.
 The way not taken is timing the whole commit and subtracting a second run's,
@@ -572,7 +575,8 @@ is false in the index's byte order and is gone from the module's doc and from ev
 The dot (0x2E) and the dash (0x2D) sort below the slash (0x2F),
 so `a.txt` stands before `a/x` and the name `a` still has an entry to take after that file.
 
-**What replaced it.**
+#### What replaced it
+
 `selected_paths` now answers each distict name with three searches over the entries,
 which are in path order:
 
@@ -593,7 +597,8 @@ and names times the logarithm of the entries is the bound issue 6831 allows.
 which `index_reset.rs` now imports,
 so the search has one owner and the folder keeps no second copy.
 
-**The route was chosen in a model first**
+#### The route was chosen in a model first
+
 (`model-of-the-spent-selection.py` in the run's scratch folder),
 beside the old rule and beside two other candidates:
 
@@ -606,7 +611,8 @@ beside the old rule and beside two other candidates:
   for the same reason;
 - the branch's first selection differed in 329 of 20,000 over `ab/.-`.
 
-**Two commits landed the mend.**
+#### Two commits landed the mend
+
 `94ed39c670` is the selection and its controls;
 `ab6a3a8bd8` and `e3dbd0c66b` are the controls' own defects,
 found by the rented machine and named in their messages:
@@ -629,8 +635,8 @@ not a path count:
   so `ObjectDatabase::read` answers nothing for such an object,
   and `walk` (`repo_read_tree.rs:158`) and `walk_pair` above it answer nothing in turn.
 
-**What it refuses,
-measured in that fixture.**
+What it refuses,
+measured in that fixture.
 The `gone` directory's tree object of the long shape is 1,545,750 bytes of content,
 stored loose as a 1,008,931-byte file
 (`git cat-file -s` and `ls -l` in the fixture,
@@ -649,7 +655,7 @@ The bound is the reader's own fallback by design,
 classed as an exempt limit in `doc/planning/cli-git-shipped-limits-audit.md`,
 so this round leaves it as it is and reports it.
 
-**The scan measured on its own for that list.**
+The scan measured on its own for that list.
 The scan is a function of two lists and reaches the list without the walk,
 so the round added one measurement-only control to each arm's tree
 (`measurement-ten-times-list.patch`,

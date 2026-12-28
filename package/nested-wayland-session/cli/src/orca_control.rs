@@ -1,7 +1,6 @@
 //! Calls the installed Orca 51 D-Bus interface from the control command.
 //!
-//! Orca 51 publishes the top-level service `org.gnome.Orca1.Service` at
-//!  `/org/gnome/Orca1/Service`,
+//! Orca 51 publishes the top-level service `org.gnome.Orca1.Service` at `/org/gnome/Orca1/Service`,
 //!  with `SpeakMessage`,
 //!  `PresentMessage`,
 //!  `DisplayMessage`,
@@ -9,8 +8,7 @@
 //!  `GetVersion`,
 //!  `GetAtspiVersion`,
 //!  and `Quit`.
-//! Each registered module also publishes `org.gnome.Orca1.<Module>` at
-//!  `/org/gnome/Orca1/Service/<Module>`,
+//! Each registered module also publishes `org.gnome.Orca1.<Module>` at `/org/gnome/Orca1/Service/<Module>`,
 //!  whose command methods take one `notify_user` boolean.
 //! Every call is bounded and every failure names the part that could not be reached.
 

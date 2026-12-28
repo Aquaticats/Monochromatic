@@ -1831,6 +1831,10 @@
         "kind": "workspace",
         "path": "package/logger/core"
       },
+      "@monochromatic-dev/shell-argument-core": {
+        "kind": "workspace",
+        "path": "package/shell-argument/core"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -6319,6 +6323,10 @@
         "kind": "workspace",
         "path": "package/scratch/parent"
       },
+      "@monochromatic-dev/shell-argument-core": {
+        "kind": "workspace",
+        "path": "package/shell-argument/core"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -6449,6 +6457,12 @@
         "kind": "workspace",
         "path": "package/config/typescript"
       },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      }
+    },
+    "package/secret-store/cli": {
       "@monochromatic-dev/terminal-recording-recorder": {
         "kind": "workspace",
         "path": "package/terminal-recording/recorder"

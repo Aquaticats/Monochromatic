@@ -624,7 +624,7 @@ What this shows:
    On the 138-file `real` set it is ~1.5 to 2.2 seconds,
    still ~25x slower than `bun-par`.
    Process-per-file is simply the wrong model.
-- **`node-par` is slow and erratic**:
+- `node-par` is slow and erratic:
    on `many` it ranges from 13 seconds (T16) to 60 seconds (T1).
   Notably its *slowest* point is concurrency 1,
    which rules out a "too much concurrency" explanation.

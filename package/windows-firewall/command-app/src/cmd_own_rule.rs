@@ -104,8 +104,7 @@ use crate::output::{
 /// ```
 use crate::rule_shapes::action_flipped;
 /// What:
-///     `crate::rule_shapes::rule_choice_from_rule` turns a stored answer into the screen
-///     description of its action,
+///     `crate::rule_shapes::rule_choice_from_rule` turns a stored answer into the screen description of its action,
 ///     direction,
 ///     networks,
 ///     port and program.

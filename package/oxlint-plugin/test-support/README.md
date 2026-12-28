@@ -147,13 +147,11 @@ with the cancellation failure as `cause`.
 
 ## Timing a rule through Oxlint
 
-Growth tests time Oxlint's own parser and token lookups with the shipped plugin
-artifact.
+Growth tests time Oxlint's own parser and token lookups with the shipped plugin artifact.
 `runPluginRulesThroughOxlint` runs each rule of the plugin inside its own
 `RuleTester` parse on this thread and returns the total diagnostics reported.
 Parsing grows in proportion to the source,
-so a shape exposes a superlinear rule
-only at sizes where that rule's work stands out.
+so a shape exposes a superlinear rule only at sizes where that rule's work stands out.
 
 ```ts
 // timing.unit.test.ts

@@ -8,11 +8,14 @@ import {
   access,
   constants,
 } from 'node:fs/promises';
+import { homedir, } from 'node:os';
 import {
+  basename,
   delimiter,
   isAbsolute,
   join,
 } from 'node:path';
+import { fileURLToPath, } from 'node:url';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
@@ -20,8 +23,10 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import {
   ABSOLUTE_BASH_PATH,
   BASH_COMMAND_NAME,
-  SH_COMMAND_NAME,
+  POWERSHELL_ARGS,
+  POWERSHELL_COMMAND_NAME,
   SHELL_COMMAND_FLAG,
+  SH_COMMAND_NAME,
 } from './constants.ts';
 import { bashPokeLogger, } from './logger.ts';
 
@@ -167,21 +172,121 @@ async function executablesOnPath(
 
 //endregion Probing
 
+//region Invocation
+
+/**
+ Expands a configured Pi shell path the way Pi's shell setting does.
+ 
+ Pi normalizes `~`, `~/` and `file://` values before checking the executable,
+ so the same value reaches the same shell here.
+ 
+ @param path - raw `shellPath` value from Pi settings
+ 
+ @param home - home directory used for a leading tilde
+ 
+ @returns executable path ready to probe
+ 
+ @example
+ ```ts
+ normalizeConfiguredShellPath({ path: '~/bin/fish', home: '/home/user', });
+ ```
+ */
+function normalizeConfiguredShellPath(
+  {
+    path,
+    home,
+  }: {
+    readonly path: string;
+    readonly home: string;
+  },
+): string {
+  if (path === '~')
+    return home;
+  if (path.startsWith('~/', )) {
+    return join(
+      home,
+      path.slice(
+        '~/'.length,
+      ),
+    );
+  }
+  if (path.startsWith('file://', ))
+    return fileURLToPath(path, );
+  return path;
+}
+
+/**
+ Reports whether an executable is PowerShell 7, which takes its own command flags.
+ 
+ @param command - executable path or bare name
+ 
+ @returns whether the command is `pwsh`
+ 
+ @example
+ ```ts
+ isPowerShellCommand('/usr/bin/pwsh'); // true
+ ```
+ */
+function isPowerShellCommand(command: string, ): boolean {
+  /**
+   Executable's own name without its directory, lower-cased for comparison.
+   */
+  const name = basename(command, )
+    .toLowerCase();
+  return (name === POWERSHELL_COMMAND_NAME)
+    || (name === `${POWERSHELL_COMMAND_NAME}.exe`);
+}
+
+/**
+ Builds the invocation for a resolved shell executable.
+ 
+ @param command - executable path or bare name
+ 
+ @returns command plus the flags that carry command text
+ 
+ @example
+ ```ts
+ shellInvocationFor('/usr/bin/pwsh');
+ ```
+ */
+function shellInvocationFor(command: string, ): ShellInvocation {
+  if (isPowerShellCommand(command, )) {
+    return {
+      command,
+      args: POWERSHELL_ARGS,
+    };
+  }
+  return {
+    command,
+    args: [SHELL_COMMAND_FLAG, ],
+  };
+}
+
+//endregion Invocation
+
 //region Resolution
 
 /**
  Resolves the shell used to run a background command.
  
- Resolution mirrors Pi's own documented order, `/bin/bash` then `bash` on
- `PATH` then `sh`, because the Pi setting that would override it is unreachable
- from an extension and diverging would change command semantics for the same
- keystroke.
+ The Pi `shellPath` setting wins when present, matching the shell Pi's own bash
+ tool would take. Without that setting, the person's `SHELL` wins when it names
+ an executable, so a `!` line runs in their own shell. When neither resolves,
+ Pi's documented order applies: `/bin/bash`, then `bash` on `PATH`, then `sh`.
  
  @param exists - executability probe
  
  @param pathValue - `PATH` content
  
- @returns shell command plus the flag pair that carries command text
+ @param shellPath - Pi's configured `shellPath`, absent when unset
+ 
+ @param userShellPath - value of the person's `SHELL` variable
+ 
+ @param home - home directory used to expand a leading tilde in `shellPath`
+ 
+ @returns shell command plus the flags that carry command text
+ 
+ @throws Error when Pi's configured `shellPath` is not executable
  
  @example
  ```ts
@@ -192,9 +297,15 @@ async function resolveShell(
   {
     exists = executableExists,
     pathValue,
+    shellPath,
+    userShellPath,
+    home = homedir(),
   }: {
     readonly exists?: ExistsProbe;
     readonly pathValue: string;
+    readonly shellPath?: string;
+    readonly userShellPath?: string;
+    readonly home?: string;
   },
 ): Promise<ShellInvocation> {
   /**
@@ -205,17 +316,34 @@ async function resolveShell(
     l: bashPokeLogger,
   }, );
 
+  if ((shellPath !== undefined) && (shellPath !== '')) {
+    /**
+     Configured shell path after Pi's own normalization.
+     */
+    const configured = normalizeConfiguredShellPath({
+      path: shellPath,
+      home,
+    }, );
+    if (!(await exists(configured, )))
+      throw new Error(`Pi shellPath is not executable: ${configured}`, );
+    l.debug(`resolved configured shell ${configured}`, );
+    return shellInvocationFor(configured, );
+  }
+
   /**
-   Flags carrying command text, identical for every candidate.
+   Whether the person's shell variable names an executable.
    */
-  const args: readonly string[] = [SHELL_COMMAND_FLAG, ];
+  const userShellIsExecutable = (userShellPath !== undefined)
+    && (userShellPath !== '')
+    && await exists(userShellPath, );
+  if (userShellIsExecutable) {
+    l.debug(`resolved person shell ${userShellPath}`, );
+    return shellInvocationFor(userShellPath, );
+  }
 
   if (isAbsolute(ABSOLUTE_BASH_PATH, ) && (await exists(ABSOLUTE_BASH_PATH, ))) {
     l.debug(`resolved shell ${ABSOLUTE_BASH_PATH}`, );
-    return {
-      command: ABSOLUTE_BASH_PATH,
-      args,
-    };
+    return shellInvocationFor(ABSOLUTE_BASH_PATH, );
   }
 
   /**
@@ -232,10 +360,7 @@ async function resolveShell(
   const [bashPath] = bashCandidates;
   if (bashPath !== undefined) {
     l.debug(`resolved shell ${bashPath}`, );
-    return {
-      command: bashPath,
-      args,
-    };
+    return shellInvocationFor(bashPath, );
   }
 
   /**
@@ -252,19 +377,13 @@ async function resolveShell(
   const [shPath] = shCandidates;
   if (shPath !== undefined) {
     l.debug(`resolved shell ${shPath}`, );
-    return {
-      command: shPath,
-      args,
-    };
+    return shellInvocationFor(shPath, );
   }
 
   // Nothing is executable on this machine, so the bare name is returned and the
   // spawn failure reaches the user as a poke instead of an extension crash.
   l.warn(`no executable shell found; falling back to bare ${SH_COMMAND_NAME}`, );
-  return {
-    command: SH_COMMAND_NAME,
-    args,
-  };
+  return shellInvocationFor(SH_COMMAND_NAME, );
 }
 
 //endregion Resolution

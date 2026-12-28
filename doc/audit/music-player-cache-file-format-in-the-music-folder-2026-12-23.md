@@ -5,8 +5,7 @@ read by the coordinating session,
 checked by nobody else.
 It changed no product code.
 Its scratch folder named here expires;
-what the design needs from it stands in
-[the design](../planning/music-player-cache-in-the-music-folder.md).
+what the design needs from it stands in [the design](../planning/music-player-cache-in-the-music-folder.md).
 
 ## Answers first
 

@@ -69,6 +69,8 @@
 //!   when the service settles its held commits,
 //!   which records it tries again,
 //!   and the push each landed commit owes.
+//! - `held_commit_service_settling_pause_and_start.rs`:
+//!   the service's start state and its growing pause between looks.
 //! - `held_commit_service_tasks.rs`:
 //!   the serving loop's held commit state,
 //!   what it looks at,
@@ -93,6 +95,9 @@ pub mod held_commit_service_watch_and_push;
 
 /// The service's settling of the held commits of its worktree.
 pub mod held_commit_service_settling;
+
+/// The service's start state and its growing pause between looks.
+pub mod held_commit_service_settling_pause_and_start;
 
 /// The serving loop's held commit state and its wait.
 pub mod held_commit_service_tasks;

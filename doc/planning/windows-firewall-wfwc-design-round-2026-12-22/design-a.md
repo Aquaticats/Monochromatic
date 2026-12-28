@@ -190,8 +190,7 @@ enum Subject { App(AppId), Folder(PathBuf), File(PathBuf), Port(Port) }
 enum Origin { You, Windows, Installer(String), Sandbox }
 ```
 
-An `App` is a name plus how to find its programs again (publisher and product from the file's version
-information,
+An `App` is a name plus how to find its programs again (publisher and product from the file's version information,
 plus the folder pattern),
 which is what keeps k) true.
 
@@ -242,8 +241,7 @@ The screens in this file are the first ones.
 
 - Naming programs well:
   version information is missing or generic for some files.
-  Measure on the real PC
-  how many of the programs seen get a recognisable name.
+  Measure on the real PC how many of the programs seen get a recognisable name.
 - Recognising an update as the same app without trusting a lookalike;
   needs the publisher signature.
 - Saying why something was stopped in one sentence when several Windows rules take part.

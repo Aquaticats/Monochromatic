@@ -352,8 +352,7 @@ pub fn previous_power_of_two_megabytes(current: usize) -> Option<usize> {
 }
 
 /// What:
-/// `next_power_of_two_megabytes` gives the next larger whole-MB power of two that still fits the
-/// device's memory,
+/// `next_power_of_two_megabytes` gives the next larger whole-MB power of two that still fits the device's memory,
 /// or `None` when none does.
 /// Why:
 /// the plus button steps to that size and stops at the device limit (D144).

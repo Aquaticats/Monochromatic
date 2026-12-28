@@ -172,24 +172,24 @@ Searches of `Nitrokey/pynitrokey` for "canonical",
 "CBOR" and "strict_cbor" found no other report,
 and no open pull request there names this crash.
 
-1.  **Upstream's fault:**
+1.  Upstream's fault:
     yes for the firmware,
     which already has the correction,
     and yes for `nitropy`,
     which cannot open the keys its update command is for.
-2.  **Can upstream fix it:**
+2.  Can upstream fix it:
     yes,
     in `pynitrokey/fido2/client.py`.
-3.  **Supported use:**
+3.  Supported use:
     yes,
     the `pynitrokey` readme names the Nitrokey FIDO2 first.
-4.  **Contributions welcome:**
+4.  Contributions welcome:
     no ban was found.
     A word search of the `pynitrokey` checkout for AI and vouching terms found nothing,
     and the firmware readme says contributors are welcome.
-5.  **Likely to be fixed:**
+5.  Likely to be fixed:
     no sign against it.
-6.  **Prototype:**
+6.  Prototype:
     partial.
     Reading the key works,
     updating it was not tried.

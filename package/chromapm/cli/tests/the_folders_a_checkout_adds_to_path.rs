@@ -431,8 +431,7 @@ fn install_writes_the_list_only_when_it_changes_and_allows_its_own_list() {
 /// although the plan never names that folder.
 /// Why:
 /// The shell hook adds the list in order,
-/// so the checkout's own installed commands must come before a folder
-/// the plan names.
+/// so the checkout's own installed commands must come before a folder the plan names.
 #[test]
 fn install_lists_the_command_folder_of_chromapm_before_the_plans_folders() {
     let plan = r#"{
@@ -511,8 +510,7 @@ fn a_plan_says_where_the_command_folder_of_chromapm_stands() {
 /// and `--yes` allows it for a script.
 /// Why:
 /// A list that came with a downloaded project is never allowed by itself,
-/// and a person needs to see what they
-/// are allowing in plain words and be able to take it back.
+/// and a person needs to see what they are allowing in plain words and be able to take it back.
 #[test]
 fn allow_shows_and_asks_and_forbid_takes_the_allowance_back() {
     let fixture =
@@ -704,8 +702,7 @@ fn two_installs_at_the_same_time_in_two_checkouts_both_count_afterwards() {
 /// Why:
 /// The writer checks these,
 /// and a downloaded list did not come through the writer,
-/// so the command that allows it
-/// checks the same rules before copying anything.
+/// so the command that allows it checks the same rules before copying anything.
 #[test]
 fn allow_refuses_a_list_with_a_folder_outside_the_checkout_or_a_colon() {
     for bad_line in ["../outside", "/absolute", "a:b", ""] {

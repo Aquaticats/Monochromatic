@@ -32,8 +32,8 @@ not 21.
 `#60`,
 `#66` and `#68` all name "entries settled under the current pipeline" as
 their input and none can be satisfied from that directory today.
-**`#426` must land before the next draw,
-or the draw mixes generations.**
+`#426` must land before the next draw,
+or the draw mixes generations.
 The spread is still growing:
 `pass13` loaded its source at 19:41 and keeps stamping that tip while `SLICE_CACHE_VERSION` has since gone to 23.
 

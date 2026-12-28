@@ -1,9 +1,7 @@
 # @monochromatic-dev/terminal-recording-recorder
 
-Records committed TypeScript scenarios into asciinema `.cast` files inside a
-throwaway Podman container,
-scans each cast for private data and compares
-replays with declared masks.
+Records committed TypeScript scenarios into asciinema `.cast` files inside a throwaway Podman container,
+scans each cast for private data and compares replays with declared masks.
 
 Status:
 unapproved and non-final;
@@ -13,14 +11,18 @@ Their lint,
 type check and unit tests passed,
 and the weekly-check run also replayed `package/watch-restart/cli` for real on this machine.
 The container integration test passed only in the recorder run.
-A follow-up Pi run on 2026-12-22 tightened issue ownership and removed
-`GITHUB_TOKEN` from child processes,
+A follow-up Pi run on 2026-12-22 tightened issue ownership and removed `GITHUB_TOKEN` from child processes,
 and its lint,
 type check and unit tests passed.
 A further Pi run on 2026-12-22 added concurrent replay,
 `--concurrency`,
 interruption cleanup and their tests;
 its checks are recorded in the final report of that run.
+A Pi run on 2026-12-27 added a `systemd` service manager and pre-recording commands
+for the `secret-store/cli` recording;
+its lint,
+type check and unit tests passed,
+and the recording replayed in its container.
 Open:
 the accepted design's pilot READMEs,
 the SVG converter and the player page are other work,
@@ -36,8 +38,7 @@ pants --no-pantsd export-codegen //package/terminal-recording/recorder:image.bui
 ```
 
 The image starts from the CachyOS image
-[`doc/decision/container-base-distro.md`](../../../doc/decision/container-base-distro.md)
-names,
+[`doc/decision/container-base-distro.md`](../../../doc/decision/container-base-distro.md) names,
 with the host CPU level passed through `CACHYOS_IMAGE`.
 It carries the exact approved versions:
 
@@ -47,6 +48,9 @@ It carries the exact approved versions:
   URL and SHA-256 read from `chromapm.lock.json`
   (`doc/audit/tech-asciinema-vet-2026-12-21.md`,
   "Result and conditions").
+- PowerShell 7.7.1 from the GitHub release archive,
+  URL and SHA-256 read from `chromapm.lock.json`,
+  installed under `/opt/powershell` with `pwsh` linked into `/usr/local/bin`.
 - `node-pty` 1.1.0 compiled from the published npm tarball on Linux x64,
   with the tarball integrity read from `pnpm-lock.yaml`
   (`doc/audit/tech-node-pty-vet-2026-12-21.md`,
@@ -54,8 +58,7 @@ It carries the exact approved versions:
 - The nightly Rust toolchain `tools.rust.version` in `chromapm.lock.json`,
   installed through the CachyOS `rustup` package with its minimal profile,
   and with its real `cargo`,
-  `rustc` and `rustdoc` binaries linked into
-  `/usr/local/bin` so no rustup proxy or `RUSTUP_HOME` is needed while
+  `rustc` and `rustdoc` binaries linked into `/usr/local/bin` so no rustup proxy or `RUSTUP_HOME` is needed while
   recording.
 
 It also installs `wireguard-tools`,
@@ -67,8 +70,7 @@ It also installs `wireguard-tools`,
 `libdrm`,
 `wayland`,
 `libxkbcommon`,
-`wayland-protocols` and
-`openbsd-netcat` from the CachyOS repositories,
+`wayland-protocols` and `openbsd-netcat` from the CachyOS repositories,
 for recordings whose program needs `wg`,
 decrypts a sops/age store,
 creates its own age identity,
@@ -77,8 +79,7 @@ renders a headless Wayland session with Mesa's software rasterizer,
 compiles a small Wayland client against xdg-shell,
 or reaches a control socket with `nc`.
 
-The GPL asciinema binary exists only in this local image and is never
-committed to the repository.
+The GPL asciinema binary exists only in this local image and is never committed to the repository.
 
 ### Programs and the workstation's AppArmor profiles
 
@@ -101,8 +102,7 @@ which a container shares with its host.
 ### Install behaviour on macOS and Windows
 
 `node-pty` is a `dependencies` entry marked optional in `dependenciesMeta`,
-and the repository's `.pnpmfile.mjs` `readPackage` hook restricts its
-manifest to `os: [linux]` and `cpu: [x64]`,
+and the repository's `.pnpmfile.mjs` `readPackage` hook restricts its manifest to `os: [linux]` and `cpu: [x64]`,
 matching the `node-pty` vet conditions.
 macOS and Windows `pnpm install` runs skip the optional dependency,
 so they never consume the unapproved prebuilt binaries.
@@ -112,6 +112,9 @@ The recorder itself also refuses any platform other than Linux x64.
 
 A scenario is a committed `.ts` file whose default export holds `name`,
 `title`,
+optional `shell`,
+which is `bash` when absent,
+`fish` or `zsh`,
 optional `columns` and `rows` (default 100 by 30),
 optional pacing settings,
 sample files,
@@ -163,8 +166,7 @@ export default scenario;
 Steps:
 
 - `waitFor`:
-  waits until the terminal emitted `text` from the current
-  search point,
+  waits until the terminal emitted `text` from the current search point,
   then pauses for reading;
   `timeoutMs` defaults to 30000 and a failure names the step.
 - `type`:
@@ -186,14 +188,12 @@ Steps:
   `Control-D`),
   optionally `repeat` times.
 - `writeFile`:
-  changes a sample file from outside the recorded terminal while a program
-  runs and prints a caption line;
+  changes a sample file from outside the recorded terminal while a program runs and prints a caption line;
   `path` must stay inside the invented home folder,
   `content` holds the new text,
   and optional `caption` defaults to `write <path>`.
 - `waitForExit`:
-  waits for the recorded program's exit event and checks
-  `code` (default 0).
+  waits for the recorded program's exit event and checks `code` (default 0).
 
 `waitFor` never uses a fixed delay to know when output is ready:
 each wait resolves when the expected output arrives,
@@ -202,15 +202,13 @@ or fails at its deadline naming the scenario step.
 
 A viewing pace runs on top of those waits to make a recording readable:
 
-- `type` sends one character at a time with a default interval of
-  `DEFAULT_TYPE_CHARACTER_INTERVAL_MS` (40 ms),
+- `type` sends one character at a time with a default interval of `DEFAULT_TYPE_CHARACTER_INTERVAL_MS` (40 ms),
   which is about 25 characters a second,
   so a viewer can follow a command as it is typed.
 - Before Enter it pauses `DEFAULT_TYPE_ENTER_PAUSE_MS` (240 ms),
   about six character intervals,
   so the finished command is readable before the shell runs it.
-- `waitFor` pauses `DEFAULT_READING_PAUSE_MS` (1000 ms) after expected
-  output appears,
+- `waitFor` pauses `DEFAULT_READING_PAUSE_MS` (1000 ms) after expected output appears,
   so a short answer can be read before the next step.
 - A longer `DEFAULT_END_PAUSE_MS` (2000 ms) runs before the last input step
   or the exit wait,
@@ -386,10 +384,57 @@ Each `writableFolders` entry is an absolute path without `..` and outside the re
 it becomes an empty writable `--tmpfs` mount with mode 1777,
 which the scenario's `.bashrc` can fill with sample files before the first prompt.
 The container still runs with `--network=none`,
-a read-only root,
 no `--privileged`,
 and its default limits,
 and a scenario that asks for nothing keeps its arguments unchanged.
+Its root is read-only unless the scenario names a service manager.
+
+### A service manager and commands before recording
+
+A scenario whose program needs a running service manager names it in
+`container.serviceManager` and lists commands to run before recording in
+`container.beforeRecording`:
+
+```ts
+// package/demo/asset/readme/demo.scenario.ts
+const scenario: Scenario = {
+  name: 'demo',
+  title: 'Demo with a service manager',
+  container: {
+    serviceManager: 'systemd',
+    beforeRecording: [
+      {
+        program: '/usr/bin/sudo',
+        arguments: ['--non-interactive', '/recording/input/bin/demo', 'install'],
+      },
+      { program: '/usr/bin/touch', arguments: ['/home/recorder/note'], asRoot: true },
+    ],
+  },
+  steps: [{ kind: 'waitForExit' }],
+};
+```
+
+The known service manager is `systemd`.
+It starts `/sbin/init` as the container's first process with `--systemd=always`,
+a private cgroup namespace,
+the `SYS_ADMIN` capability inside the rootless user namespace,
+a writable root filesystem and `/run` as a writable `--tmpfs`.
+Before `/sbin/init` starts,
+an invented machine id from the container's random device is written to
+`/etc/machine-id`,
+so `systemd-creds` does not see the text `uninitialized`.
+The container keeps `--network=none` and its default limits.
+
+Each `beforeRecording` command runs through `podman exec` before the recorder
+starts,
+in declaration order.
+`program` is an absolute path inside the container and `arguments` are passed
+unchanged without a shell.
+A command runs as the invented user unless `asRoot` is `true`.
+A nonzero exit stops the recording and names the command and its output.
+`beforeRecording` needs `serviceManager: "systemd"`.
+The recorder itself then runs through `podman exec` as the invented user
+while the container stays detached.
 
 Before recording starts,
 the container checks each requested facility:
@@ -445,8 +490,7 @@ The container places the files in the invented home before recording starts,
 writable by the recorded user.
 A path that is absolute or contains `..` is refused,
 and two entries may not declare the same path.
-An optional `modifiedAt` is an ISO 8601 date time set as the modification time
-of the file and its parent folder,
+An optional `modifiedAt` is an ISO 8601 date time set as the modification time of the file and its parent folder,
 so a scenario can place an old file before the first prompt.
 
 A `writeFile` step changes one of those files while the program runs:
@@ -462,11 +506,9 @@ const step = {
 ```
 
 The recorder writes the file from outside the terminal and prints
-`[outside the terminal] edit src/server.js` in the recorded terminal before
-the change,
+`[outside the terminal] edit src/server.js` in the recorded terminal before the change,
 so a viewer sees why a watcher restarts.
-This was chosen over a second shell because the recording keeps one shell and
-one foreground program,
+This was chosen over a second shell because the recording keeps one shell and one foreground program,
 and the caption explains the invisible filesystem change.
 
 ## Record a scenario
@@ -477,11 +519,7 @@ then call the recorder with its built entry and the name the scenario types:
 ```sh
 # package/terminal-recording/recorder/README.md
 pants --no-pantsd export-codegen //package/terminal-recording/recorder:build
-node package/terminal-recording/recorder/dist/final/node/cli.mjs record \
-  package/terminal-recording/recorder/tests/fixtures/sample.scenario.ts \
-  --cli package/terminal-recording/recorder/dist/final/node/cli.mjs \
-  --name terminal-recorder \
-  --out /path/to/package/asset/readme/sample.cast
+node package/terminal-recording/recorder/dist/final/node/cli.mjs record package/terminal-recording/recorder/tests/fixtures/sample.scenario.ts --cli package/terminal-recording/recorder/dist/final/node/cli.mjs --name terminal-recorder --out /path/to/package/asset/readme/sample.cast
 ```
 
 A program that selects a mode by the name it was started under adds each
@@ -502,8 +540,7 @@ its bare imports are scanned,
 and the installed packages they reach,
 with their runtime dependencies,
 are dereferenced into a `node_modules` folder beside the staged command,
-so a CLI such as `watch-restart` finds `chokidar` without any host folder
-being mounted or shown.
+so a CLI such as `watch-restart` finds `chokidar` without any host folder being mounted or shown.
 An optional dependency of a staged package is staged when it is installed
 and skipped when it is absent,
 so platform bindings for other operating systems do not stop staging.
@@ -514,28 +551,98 @@ Inside the container:
   the host name is `recording`,
   the home folder is `/home/recorder`,
   and the prompt is `recorder@recording:~$ `.
-- the shell is `/bin/bash --noprofile --rcfile /recording/input/recording-bashrc -i`.
+- the shell is the entry of the scenario's `shell` field,
+  and bash when the field is absent.
+  Bash runs `/bin/bash --noprofile --rcfile /recording/input/recording-bashrc -i`.
   Its start-up sets the plain prompt,
   creates the invented `XDG_RUNTIME_DIR`
   (`/home/recorder/.run`) with owner-only permissions,
-  and sources the
-  invented home's `.bashrc` when a scenario places one there,
-  as a person's
-  own shell start-up would.
+  and sources the invented home's `.bashrc` when a scenario places one there,
+  as a person's own shell start-up would.
 - `node-pty` types the scenario into asciinema,
   which records the shell without `--headless`.
 - asciinema captures only `RECORDING_IMAGE`,
   `SHELL`,
   `TERM` and `USER`.
 - no folder or variable of the host is mounted or passed into the recording.
-- sample files are written into the invented home folder before asciinema
-  starts,
+- sample files are written into the invented home folder before asciinema starts,
   and `writeFile` captions are written to the recorded shell's terminal device,
   not as input to the foreground program.
 
-The cast header's `env.RECORDING_IMAGE` records the image name and its
-digest-qualified id,
+The cast header's `env.RECORDING_IMAGE` records the image name and its digest-qualified id,
 for example `localhost/monochromatic/terminal-recording:latest@sha256:...`.
+The cast header's `env.SHELL` and `command` name the chosen shell and its command.
+
+The recording pseudo-terminal has no terminal emulator behind it.
+When a program asks the terminal for its cursor position with `ESC [ 6 n`,
+the recorder tracks the cursor from the recorded output and writes the
+`ESC [ row ; column R` answer back as terminal input,
+so an editor such as PowerShell's PSReadLine does not wait forever.
+The query and its answer stay out of the cast's session input,
+and the tracker follows the common cursor movement,
+erase and title
+sequences a shell emits.
+
+### Shells a scenario can name
+
+A scenario's optional `shell` field names the shell asciinema records.
+Absent it means `bash`,
+and a bash scenario records the same command,
+start file and `SHELL` value as before the field existed.
+
+Every shell is one entry in `src/recorded-shell.ts`:
+its name in `RECORDED_SHELL_NAMES`,
+its executable inside the recording image
+(also set as `SHELL` in the container and captured in the cast header),
+the complete asciinema `--command` string,
+and its start files,
+each with a relative path under `/recording/input` and its text.
+The start file sets the invented prompt,
+creates the invented `XDG_RUNTIME_DIR` when it is missing,
+keeps shell history out of the throwaway home,
+and sources the scenario's own start file in the invented home
+(`~/.bashrc` for bash,
+`~/.config/fish/config.fish` for fish,
+`~/.zshrc` for zsh,
+`~/.config/powershell/Microsoft.PowerShell_profile.ps1` for pwsh).
+The recording image's `Containerfile` installs the shell,
+and a test scenario records in it.
+
+`bash` records `/bin/bash --noprofile --rcfile /recording/input/recording-bashrc -i`.
+`fish` records `/usr/bin/fish --no-config --private --interactive --features=no-query-term,no-mark-prompt --init-command 'source /recording/input/recording-fish'`.
+`--no-config` makes the staged start file the only configuration fish reads,
+`--private` stores no history,
+and `--features=no-query-term,no-mark-prompt` stops fish waiting for terminal
+answers the recording pseudo-terminal never sends and keeps OSC 133 prompt markers out of the cast.
+The fish start file also turns autosuggestions off,
+so the recording shows no dim ghost text from the image's filesystem.
+
+`zsh` records `ZDOTDIR=/recording/input/recording-zsh /usr/bin/zsh --no-globalrcs --interactive`.
+`ZDOTDIR` makes the staged start file `recording-zsh/.zshrc` the start file zsh reads,
+so the new-user questions of `zsh-newuser-install` never ask;
+`--no-globalrcs` keeps the image's `/etc/zsh` start files out.
+The zsh start file turns `PROMPT_SP` off,
+so zsh's end-of-line mark does not clear the row at every prompt,
+and zsh has no suggestions or highlighting beyond a plain zsh.
+
+`pwsh` records `XDG_CONFIG_HOME=/recording/input/recording-pwsh /usr/local/bin/pwsh -NoLogo -Interactive`.
+`XDG_CONFIG_HOME` makes the staged profile
+`recording-pwsh/powershell/Microsoft.PowerShell_profile.ps1`
+the only profile PowerShell reads,
+so no profile from the image or a person is loaded;
+the staged profile restores the invented home config folder and sources the
+scenario's own `~/.config/powershell/Microsoft.PowerShell_profile.ps1`
+when one was placed there.
+`-NoLogo` keeps PowerShell's banner out of the cast,
+and `-Interactive` reads typed lines.
+The pwsh profile sets the invented prompt,
+creates the invented `XDG_RUNTIME_DIR` when it is missing,
+turns PSReadLine's history suggestions and history saving off with
+`-PredictionSource None` and `-HistorySaveStyle SaveNothing`,
+and keeps PSReadLine's default colors,
+so typed text looks as a person sees it.
+The recorder answers PowerShell's terminal cursor position query,
+so PSReadLine's `ESC [ 6 n` at each prompt does not wait.
 
 Before writing the final `.cast`,
 the recorder scans it for private data.
@@ -545,8 +652,7 @@ A finding fails the recording and leaves the destination untouched.
 
 ```sh
 # package/terminal-recording/recorder/README.md
-node package/terminal-recording/recorder/dist/final/node/cli.mjs scan \
-  package/demo/asset/readme/demo.cast
+node package/terminal-recording/recorder/dist/final/node/cli.mjs scan package/demo/asset/readme/demo.cast
 ```
 
 The scan refuses:
@@ -572,14 +678,11 @@ and never repeat the matched private value.
 
 ```sh
 # package/terminal-recording/recorder/README.md
-node package/terminal-recording/recorder/dist/final/node/cli.mjs compare \
-  package/demo/asset/readme/a.cast \
-  package/demo/asset/readme/b.cast
+node package/terminal-recording/recorder/dist/final/node/cli.mjs compare package/demo/asset/readme/a.cast package/demo/asset/readme/b.cast
 ```
 
 A match prints `match:` and exits 0;
-a difference prints `changed:` with the first differing header or session
-line and exits 1.
+a difference prints `changed:` with the first differing header or session line and exits 1.
 The comparison reads the whole session's output text and the header fields,
 normalizes the wall-clock header `timestamp` to a fixed marker,
 and normalizes the image digest in `env.RECORDING_IMAGE` to a fixed marker,
@@ -597,20 +700,17 @@ It then applies these declared masks to both sides:
 - `duration`:
   numbers followed by a time unit from nanoseconds to hours.
 - `version`:
-  three-part dotted versions with an optional `v` prefix and
-  suffix.
+  three-part dotted versions with an optional `v` prefix and suffix.
 - `process`:
   `pid`,
   `PID` or `process` followed by a number.
 - `fs-id`:
   a filesystem identity,
-  a mechanism name from `monochromatic-fs-id` and the value after its
-  underscore replaced by `<fs-id>`,
+  a mechanism name from `monochromatic-fs-id` and the value after its underscore replaced by `<fs-id>`,
   keeping the mechanism name.
 - `spawn-id`:
   a generated spawn identifier after a `spawnId` field,
-  a `SPAWN_ID` setting such as `CLAUDE_SPAWN_ID=` or
-  the spawns folder path,
+  a `SPAWN_ID` setting such as `CLAUDE_SPAWN_ID=` or the spawns folder path,
   replaced by `<spawn-id>` while the label stays.
 - `staged-command-position`:
   line and column numbers in `<file>:<line>` or `<file>:<line>:<column>`,
@@ -665,8 +765,7 @@ beside its scenarios and casts:
 optional `aliases` names the same built program is staged under as well,
 `entry` is the built program path relative to the package folder,
 and `build` lists commands that run in the repository root before replay.
-An optional `aliases` array holds plain command names without duplicates or
-the command itself,
+An optional `aliases` array holds plain command names without duplicates or the command itself,
 and cannot be combined with `installInHome`.
 The replay check finds every `package/**/asset/readme/*.scenario.ts` file,
 so adding a package needs no list elsewhere.
@@ -721,8 +820,7 @@ and `--update-issue` runs once after every replay ended.
 Two replays running at the same time share nothing on the host or in Podman:
 
 - Folder and files:
-each replay creates its own staging folder with `mkdtemp`
-under the recording cache base,
+each replay creates its own staging folder with `mkdtemp` under the recording cache base,
 and stages its scenario,
 recorder bundle,
 command,
@@ -738,8 +836,7 @@ no `--publish`,
 and the container runs with `--network=none`,
 so no replay claims a host port.
 
-An interrupted `replay` that receives `SIGINT` or `SIGTERM`
-stops every running build and replay,
+An interrupted `replay` that receives `SIGINT` or `SIGTERM` stops every running build and replay,
 removes each recording container it started with `podman rm --force --ignore --time 0`,
 removes every staging folder,
 and exits with 128 plus the signal number (130 for `SIGINT`).
@@ -809,8 +906,7 @@ and runs `replay --update-issue` with only `contents: read` and `issues: write`.
 
 ## Recording environment seam
 
-`createPodmanRecordingEnvironment()` implements the `RecordingEnvironment`
-interface:
+`createPodmanRecordingEnvironment()` implements the `RecordingEnvironment` interface:
 
 - `recordScenario` receives the validated scenario,
   the built CLI and command name,
@@ -838,6 +934,8 @@ pants --no-pantsd export-codegen //package/terminal-recording/recorder:test.cont
 
 The unit tests cover scenario validation,
 including refused unknown container rights,
+refused unknown service managers and malformed pre-recording commands,
+the systemd container and podman exec arguments,
 packages and kernel modules,
 the container requirement probe and missing-requirement report,
 including the `sops --version`,
@@ -878,14 +976,17 @@ updating and closing the issue against a stand-in for the GitHub API.
 `test.container` records the committed sample fixture twice in the container,
 matches the replays,
 places sample files and records an outside change with its caption,
+records fish,
+zsh and pwsh scenarios with their start files,
+prompts,
+sample files and outside changes,
 grants a scenario the capability,
 sysctl,
 packages and kernel module it names,
 including compiling and running a small Cargo crate with the nightly Rust toolchain,
 reports a planted change,
 checks the missing-prompt,
-early-exit and private-data failure paths with the real `node-pty` and
-asciinema,
+early-exit and private-data failure paths with the real `node-pty` and asciinema,
 and checks that an interrupted `replay` removes its container and staging folder.
 
 ## Conditions and limits
@@ -898,11 +999,9 @@ and checks that an interrupted `replay` removes its container and staging folder
   `node-pty` supplies the controlling pseudo-terminal.
 - The cast header keeps asciinema's wall-clock `timestamp`;
   comparison masks it and reviewers see it before commit.
-- The image build and recordings need Podman and network during image build
-  only;
+- The image build and recordings need Podman and network during image build only;
   the container itself runs with `--network=none`.
-- The sample recording's cast events totalled about 5.6 seconds in the
-  final run with the viewing pace;
+- The sample recording's cast events totalled about 5.6 seconds in the final run with the viewing pace;
   the 30 second step deadline leaves room for a slow CI host.
 - Several replays at once share the host's processors,
   and each container is bounded to the default container limits
@@ -918,5 +1017,4 @@ and checks that an interrupted `replay` removes its container and staging folder
   because comparison runs only after a replay cast is complete.
 - The manifest declares build commands and command naming only;
   a package that needs other container rights,
-  packages or kernel modules
-  extends the recording environment and manifest together.
+  packages or kernel modules extends the recording environment and manifest together.

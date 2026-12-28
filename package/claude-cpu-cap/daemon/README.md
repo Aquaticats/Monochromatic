@@ -708,8 +708,7 @@ so they are out of scope for this package.
 The service runs a built copy,
 never repository source.
 `pants --no-pantsd export-codegen //package/claude-cpu-cap/daemon:build` writes `dist/final/node/cpu-watch.mjs`,
-a self-contained bundle that
-imports only node built-ins,
+a self-contained bundle that imports only node built-ins,
 and builds `@monochromatic-dev/desktop-notification-core`,
 whose library needs Cargo.
 `pants --no-pantsd export-codegen //package/claude-cpu-cap/daemon:install` copies the bundle and that library into
@@ -734,8 +733,7 @@ Its `CPU_WATCH_CAP_FILE`,
 `CPU_WATCH_PROC_ROOT`,
 `CPU_WATCH_SAMPLE_DIR` and `CPU_WATCH_HOOK_CLAIMS_DIR` all point inside that probe folder,
 so even a copy that ignored `--check-start` could not write the live cgroup,
-sample log or hook claims before a ten
-second deadline kills it.
+sample log or hook claims before a ten second deadline kills it.
 Its bus address names a socket that is not there,
 and its data and config folders are inside the probe folder,
 so it can show nothing on the desktop.
@@ -745,8 +743,7 @@ naming the failure,
 its output and the copy
 that remains current.
 The `current` link is replaced with a sibling link renamed over it in one step,
-so a running watcher keeps the release
-it started from.
+so a running watcher keeps the release it started from.
 After a successful switch the older release folders are removed;
 a release folder that cannot be removed is reported
 as a warning and kept.
@@ -776,10 +773,8 @@ and after each edit of the unit file:
 # Install the built watcher copy before restarting the unit.
 pants --no-pantsd export-codegen //package/claude-cpu-cap/daemon:install
 # systemd/claude-cpu-watch.service is the single source of the unit; the installed file is a copy of it.
-cp "${HOME}/Monochromatic/package/claude-cpu-cap/daemon/systemd/claude-cpu-watch.service" \
-  "${HOME}/.config/systemd/user/claude-cpu-watch.service.new"
-mv --no-target-directory "${HOME}/.config/systemd/user/claude-cpu-watch.service.new" \
-  "${HOME}/.config/systemd/user/claude-cpu-watch.service"
+cp "$HOME/Monochromatic/package/claude-cpu-cap/daemon/systemd/claude-cpu-watch.service" "$HOME/.config/systemd/user/claude-cpu-watch.service.new"
+mv --no-target-directory "$HOME/.config/systemd/user/claude-cpu-watch.service.new" "$HOME/.config/systemd/user/claude-cpu-watch.service"
 systemctl --user daemon-reload
 systemctl --user restart claude-cpu-watch.service
 ```

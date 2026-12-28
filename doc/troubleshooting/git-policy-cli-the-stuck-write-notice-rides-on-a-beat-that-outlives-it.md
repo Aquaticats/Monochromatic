@@ -216,23 +216,30 @@ The control asserts the notice comes inside those two beats.
 
 ## What does not work, and why
 
-- **A longer client ceiling.**
-  A person's wait is the thing the notice is for;
-  lengthening it makes our lateness the client's cost,
-  and the same defect comes back the next time the pool is busy.
-- **A second read when the first is late.**
-  Two reads queue behind each other in the same pool,
-  so the second answer is later than the first,
-  and each holds a thread every other waiting client needs.
-- **A wider blocking pool for this note.**
-  The pool's width is the runtime's width
-  (`the_build_of_the_process_runtime.rs`),
-  and raising it for a capped run raises the blocking work the whole process may run at once,
-  which the budget exists to bound.
-- **Awaiting the note before writing the beat.**
-  A writer that waits for the read before it writes the beat is the shape whose 27 to 32 s silence this service
-  already measured
-  (`doc/troubleshooting/git-policy-cli-service-answers-a-commit-late-while-a-round-is-busy.md`).
+### A longer client ceiling
+
+A person's wait is the thing the notice is for;
+lengthening it makes our lateness the client's cost,
+and the same defect comes back the next time the pool is busy.
+
+### A second read when the first is late
+
+Two reads queue behind each other in the same pool,
+so the second answer is later than the first,
+and each holds a thread every other waiting client needs.
+
+### A wider blocking pool for this note
+
+The pool's width is the runtime's width
+(`the_build_of_the_process_runtime.rs`),
+and raising it for a capped run raises the blocking work the whole process may run at once,
+which the budget exists to bound.
+
+### Awaiting the note before writing the beat
+
+A writer that waits for the read before it writes the beat is the shape whose 27 to 32 s silence this service
+already measured
+(`doc/troubleshooting/git-policy-cli-service-answers-a-commit-late-while-a-round-is-busy.md`).
 
 ## Upstream filing
 

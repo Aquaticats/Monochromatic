@@ -21,8 +21,7 @@ these citations in this record name paths that no longer exist.
 `package/pi-plugin/auto-mode/src/visible-context.ts` left the tree on 2026-10-19 in `7ac15b19b4`.
 `package/pi-shared/model-selection/src/types.ts` is now `package/agent-harness-shared/model-selection/src/types.ts`,
 moved 2026-10-20 in `b710410e81`.
-`package/advisor/core/src/advisor-client.ts`
-moved 2026-10-20 in `093f32832a`.
+`package/advisor/core/src/advisor-client.ts` moved 2026-10-20 in `093f32832a`.
 
 ## Symptom
 

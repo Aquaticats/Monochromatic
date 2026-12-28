@@ -346,8 +346,7 @@ pub(crate) fn end_with_the_parent(command: &mut Command) {
 ///       The session can then report a helper that exited and can rely on the helper ending
 ///  when the session is killed,
 ///  even though the helper's profile transition cleared its parent-death signal.
-///  Optional arguments let the same supervisor run `speech-dispatcher` with its private
-///  config and socket.
+///  Optional arguments let the same supervisor run `speech-dispatcher` with its private config and socket.
 ///
 /// # Errors
 ///

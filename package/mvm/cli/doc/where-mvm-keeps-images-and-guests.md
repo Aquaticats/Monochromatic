@@ -33,8 +33,7 @@ Its `images/` folder holds every file `mvm` can make again:
   with an undated `template-<image>.qcow2` from an earlier `mvm` counting as the oldest;
 - `virtio-win.iso` for the Windows guest tools and the ReactOS serial driver,
   `winfsp.msi` for the Windows share and `qemu-ga-x64-7.6.2.msi` for ReactOS.
-- `.verification/` holds the [download checks](how-mvm-checks-guest-downloads.md)
-  for Ubuntu,
+- `.verification/` holds the [download checks](how-mvm-checks-guest-downloads.md) for Ubuntu,
   WinFsp and ReactOS builds.
 
 The data folder is `~/.local/share/mvm`,

@@ -589,34 +589,34 @@ so a completed run needs one read of its run URL.
 
 ## What does not work
 
-- **Trusting `gh api rate_limit` as the budget left.**
+- Trusting `gh api rate_limit` as the budget left.
    GitHub's documentation names the `X-Ratelimit-*` headers as authoritative
    and says the endpoint may differ from them.
    In the incident the endpoint reported 179 used while every call was refused,
    and here it reported 19 used while the headers reported 320.
-- **`gh run watch --compact` to save calls.**
+- `gh run watch --compact` to save calls.
    It changes only the renderer;
    the run,
    workflow,
    jobs and annotations reads happen before it.
-- **`gh run watch` at its default interval on a run with jobs running.**
+- `gh run watch` at its default interval on a run with jobs running.
    39 calls per refresh for 36 jobs,
    so the 5,000 budget is gone within the first half hour at the measured pace,
    and much sooner if request time is ignored.
-- **`gh run view <id> --json status` at a short interval.**
+- `gh run view <id> --json status` at a short interval.
    It is still 2 core calls per look (run and workflow),
    2,400 calls an hour if looped every three seconds.
-- **`gh api --cache <duration>` as a proven saving.**
+- `gh api --cache <duration>` as a proven saving.
    Two calls with `gh api --cache 1h` to the same run URL both reached the server
    and both answered `200 OK` (the second took 9.0 ms instead of 829.5 ms),
    so the cache header gh adds did not turn the second into a `304`.
    Whether GitHub counts that cached answer is not established here,
    and the documentation's non-counting promise is written for `304` responses to conditional requests.
-- **`--interval 0` or a negative interval.**
+- `--interval 0` or a negative interval.
    `time.ParseDuration` accepts them and `time.Sleep` returns at once,
    so the watch refreshes as fast as its requests return.
    The flag carries no lower bound.
-- **Reading the endpoint's count as evidence that the budget reset.**
+- Reading the endpoint's count as evidence that the budget reset.
    Three endpoint reads in a row reported 190 used with the same reset time,
    while calls were still being counted against the header's window.
    The endpoint showed a reset 14 minutes later than the header's reset.
@@ -654,36 +654,36 @@ The rate-limit cost of the watch has no issue and no duplicate.
 
 The 6-constraint check:
 
-1. **Is it really upstream's fault?**
+1. Is it really upstream's fault?
    Not for the budget exhaustion as a defect:
    `gh run watch --help` says "This command polls the run" and names `gh event listen` to avoid polling,
    so polling and its cost are deliberate and documented.
    The avoidable part is that `GetRun` reads the workflow on every refresh and
    that annotations for jobs other than completed ones are re-read each refresh (tracked in `#15186`).
    As a defect the rate-limit cost fails this constraint.
-2. **Can upstream fix it?**
+2. Can upstream fix it?
    Yes.
    Caching annotations per job (the shape of PR `#15221`),
    not re-reading the workflow per refresh (or using a conditional request),
    and a warning or a larger default interval are all ordinary changes in `watch.go` and `shared.go`.
-3. **Are they supporting this use case?**
+3. Are they supporting this use case?
    Polling to wait for a run is supported,
    but the help text directs non-polling waiting to `gh event listen`
    for pull request checks on `github.com`.
    So the use case of waiting is supported and the cost is not a goal by itself.
-4. **Would the repo welcome our contribution?**
+4. Would the repo welcome our contribution?
    Issues are welcome for all contributions;
    external pull requests are accepted only for issues labelled `help wanted` with explicit Acceptance Criteria
    ([`.github/CONTRIBUTING.md:5,15,19-22`](https://github.com/cli/cli/blob/2f28d66fec4786d7e0fe6e549407932b73435b81/.github/CONTRIBUTING.md#:~:text=We%20accept%20external%20pull%20requests%20only%20for%20issues%20labelled)).
    No ban on AI-assisted filings was found in `.github/CONTRIBUTING.md`,
    `.github/ISSUE_TEMPLATE/` or `.github/PULL_REQUEST_TEMPLATE.md`;
    the pull request template asks an AI agent to answer the "Who wrote this" section honestly.
-5. **Will they likely fix it?**
+5. Will they likely fix it?
    Not established this session:
    no maintainer statement about the watch's request count was found in this section's searches,
    and `#15186` shows the annotation code has had attention,
    with its fix PR closed unmerged.
-6. **Has a minimal fix been prototyped?**
+6. Has a minimal fix been prototyped?
    No.
    The skill's auto-prototype trigger is constraints 1 to 5 all holding or sorta-holding;
    constraint 1 does not hold for the rate-limit cost as a defect,

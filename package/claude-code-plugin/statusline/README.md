@@ -26,7 +26,7 @@ Opus     51,045/1,000,000    Refactoring
 Opus     51,045/1,000,000    28% left (1h23m)    Refactoring
 ```
 
-**Both tiers constrained**:
+Both tiers constrained:
 
 ```text
 Opus     51,045/1,000,000    28% left (1h23m) · 12% left (3d2h)    Compiling
@@ -114,41 +114,41 @@ the render returns the word taken from the transcript and creates no state direc
 Both kinds are typed by hand,
 and the things also take in the nouns of `src/wordnet-nouns.json`.
 
-- **Phase-implying**:
+- Phase-implying:
    "beginning",
    "completing",
    "finishing",
    "stopping";
   sound wrong at arbitrary points in processing
-- **Too generic**:
+- Too generic:
    "asking",
    "doing",
    "getting",
    "making",
    "working";
   uninformative as status words
-- **Pronouns/determiners**:
+- Pronouns/determiners:
    "something",
    "nothing",
    "anything",
    "everything"
-- **Prepositions/conjunctions**:
+- Prepositions/conjunctions:
    "according",
    "during",
    "including",
    "regarding"
-- **Adjectives**:
+- Adjectives:
    "interesting",
    "existing",
    "surprising",
    "confusing"
-- **Not gerunds**:
+- Not gerunds:
    "string",
    "king",
    "ring",
    "spring";
    root contains "-ing"
-- **Common filler verbs**:
+- Common filler verbs:
    "being",
    "needing",
    "using",
@@ -267,13 +267,13 @@ before the context counter,
 rate limit indicators and activity word.
 Version and context size are stripped when they match the current defaults:
 
-- **Opus**:
+- Opus:
    latest 4.8,
    default 1M context
-- **Sonnet**:
+- Sonnet:
    latest 4.6,
    default 200K context
-- **Haiku**:
+- Haiku:
    latest 4.5,
    default 200K context
 
@@ -286,14 +286,14 @@ an older model shows `Opus 4.5`.
 When the effort level is below "high" (the default),
 a yellow symbol appears after the model name:
 
-- **low**:
+- low:
    `Opus ○`
-- **medium**:
+- medium:
    `Opus ◐`
-- **high**:
+- high:
    no indicator (default,
    nothing extra shown)
-- **max**:
+- max:
    `Opus ◉`
 
 The symbols match Claude Code's built-in effort indicators.
@@ -317,7 +317,7 @@ resets at 4pm,
 Indicators appear when either condition holds:
 
 - Remaining capacity drops to 50% or below,
-   **or**
+   or
 - Current burn rate,
    extrapolated to the window reset,
    exceeds 100%.
@@ -359,20 +359,20 @@ Data is only available for Pro/Max subscribers after the first API response in a
 
 - **Default** (no color):
    under 100,000 tokens
-- **Yellow**:
+- Yellow:
    100,000 or more
-- **Pink/magenta**:
+- Pink/magenta:
    200,000 or more
-- **White**:
+- White:
    900,000 or more (near context limit)
 
-**Rate limit remaining**:
+Rate limit remaining:
 
-- **Green**:
+- Green:
    more than 25% remaining
-- **Yellow**:
+- Yellow:
    10-25% remaining
-- **Red**:
+- Red:
    10% or less remaining,
    **or** projection exceeds 100% at any remaining level
 

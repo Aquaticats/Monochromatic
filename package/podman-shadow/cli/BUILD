@@ -382,7 +382,8 @@ adhoc_tool(
         "../../speed-comparison-in-turns/core-rust/README.md",
         "../../speed-comparison-in-turns/core-rust/src/**",
     ],
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    # The switch of package/container-limit/core for a machine without a disk weight.
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "CONTAINER_LIMIT_DISK_WEIGHT"],
     timeout=900,
     log_output=True,
 )

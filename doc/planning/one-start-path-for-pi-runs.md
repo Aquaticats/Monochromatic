@@ -174,8 +174,7 @@ Paths that start it:
   It is a check,
   not a run path for a person.
 
-What the launcher itself adds over the driver's unit is in
-`start-pi-run-in-a-worktree.ts`:
+What the launcher itself adds over the driver's unit is in `start-pi-run-in-a-worktree.ts`:
 pool placement for a command line naming no provider
 (`src/pool-placement-of-a-worktree-launch.ts:228-374`),
 the worktree (`src/worktree-of-a-run.ts:261`),
@@ -198,14 +197,12 @@ a run they describe is started by one of the paths above.
 
 - `package/pi-shared/subagent-driver/src/write-a-prompt-and-its-batch-entry-from-a-frame.ts:376-403`
   writes one entry through `entryOfARound` (`src/entry-of-a-rounds-batch-list.ts:80-103`),
-  leaving out every limit
-  the caller did not name.
+  leaving out every limit the caller did not name.
 - `package/pi-shared/subagent-driver/src/write-the-prompts-and-batches-of-a-file-of-briefs.ts:328-341`
   through `src/a-briefs-file-becomes-prompts-and-batches.ts:250-256`.
 - `package/pi-shared/subagent-driver/src/write-a-fix-brief-for-each-review.ts:510-521`
   writes `wall: options.wallSeconds`,
-  whose default is `FIX_BRIEF_WALL_SECONDS` (`src/fix-brief.ts:313`)
-  read at `src/parse-fix-brief-options.ts:319-327`.
+  whose default is `FIX_BRIEF_WALL_SECONDS` (`src/fix-brief.ts:313`) read at `src/parse-fix-brief-options.ts:319-327`.
 - `package/pi-shared/subagent-driver/src/resume-one-ended-round-with-a-note-from-the-session.ts:428-432`
   through `resumeEntryOf` (`src/a-resume-of-one-ended-round.ts:86-100`).
 - `package/pi-shared/subagent-driver/src/the-rounds-a-provider-error-ended.ts:296-301, 452-471`
@@ -482,16 +479,13 @@ The batch unit and send-back launch unit must keep their `launch-` names:
 ### What one place decides after the proposal
 
 All eleven settings are decided in one module,
-`run-settings-of-one-run.ts` (the name its existing unit test
-`src/run-settings-of-one-run.unit.test.ts` already uses):
+`run-settings-of-one-run.ts` (the name its existing unit test `src/run-settings-of-one-run.unit.test.ts` already uses):
 one typed input,
 one `normalise` step for defaults and checks,
-one serializer to launcher argv and to
-driver argv,
+one serializer to launcher argv and to driver argv,
 and one call to the unit builder in `unit-command-of-a-run.ts`.
 The other sites keep only what they alone must do:
-the driver parses its own process argv into the same
-typed settings when started by hand;
+the driver parses its own process argv into the same typed settings when started by hand;
 the launcher performs the worktree,
 scratch and wait;
 batch writers copy the caller's fields;
@@ -541,20 +535,16 @@ Every other command becomes an adapter that produces the typed request or calls 
   which move to the normaliser.
 - `start-pi-run-when-a-pool-has-room`:
   joined into the launcher for starting;
-  kept as a thin entry for
-  `--counts-only` and for callers that still name it.
-  Its start branch and `launcherArgumentsOf` word rewriting
-  are removed:
+  kept as a thin entry for `--counts-only` and for callers that still name it.
+  Its start branch and `launcherArgumentsOf` word rewriting are removed:
   the launcher already has `poolPlacementOfAWorktreeLaunch` and applies a chosen pool to typed
   settings instead of raising argv.
   The gate's choice function is shared with the launcher,
   not copied.
 - `retry-pi-run-start-until-a-pool-has-room`:
   kept as a thin entry around the wait loop,
-  but its loop calls
-  the launcher's slot refusal (status 3) directly instead of going through the gate command;
-  or kept calling the
-  thin gate entry if a smaller first step is wanted.
+  but its loop calls the launcher's slot refusal (status 3) directly instead of going through the gate command;
+  or kept calling the thin gate entry if a smaller first step is wanted.
   Both keep its status contract and `WAITING:` line.
 - `start-pi-runs-from-a-batch-list`:
   kept as a thin entry.
@@ -564,8 +554,7 @@ Every other command becomes an adapter that produces the typed request or calls 
   and its hand-built `retryWordsOf` go.
 - `start-a-batch-in-its-own-unit`:
   kept as a thin entry.
-  `batch-run-as-a-unit.ts` uses the shared unit-words
-  helper;
+  `batch-run-as-a-unit.ts` uses the shared unit-words helper;
   its unit name stays `launch-`.
 - `start-batches-in-turn-and-say-which-rounds-did-not-start`,
   `start-held-batches-at-the-writers-pace`,
@@ -578,14 +567,12 @@ Every other command becomes an adapter that produces the typed request or calls 
   kept as a thin entry.
   It builds a typed request and calls the one executor
   (or asks the manager for its launch unit built by the shared unit-words helper),
-  instead of owning its own
-  caps,
+  instead of owning its own caps,
   wall,
   provider/model and argv builder.
 - `start-reviews-of-finished-branches`:
   kept as a thin entry.
-  It passes review settings (provider/model and
-  explicit turn cap) to the one serializer and calls the retrying start;
+  It passes review settings (provider/model and explicit turn cap) to the one serializer and calls the retrying start;
   it no longer imports the batch defaults
   as its own defaults.
 - Prompt and batch writers (`write-a-prompt-and-its-batch-entry-from-a-frame`,
@@ -595,13 +582,11 @@ Every other command becomes an adapter that produces the typed request or calls 
   `resume-every-round-a-provider-error-ended`):
   kept as entries;
   they build entries from the shared `RunInput` type and serializer,
-  and copy only what
-  the caller named.
+  and copy only what the caller named.
   They never invent a default or validate the task limit.
 - `check-a-start-after-a-merge-to-the-drivers-source`:
   kept as its check;
-  it calls the one executor with
-  fixture caps and stand-in programs.
+  it calls the one executor with fixture caps and stand-in programs.
 - `.agents/skills/pi-as-subagent/SKILL.md` and `.claude/skills/pi-as-subagent/SKILL.md`:
   change the "Start a run"
   recipe from a hand-built `systemd-run ... drive-pi-subagent.ts` call to the launcher (or to the one
@@ -612,20 +597,18 @@ Every other command becomes an adapter that produces the typed request or calls 
 
 ### Order of tasks, each leaving every command working
 
-1. **Move the run settings schema,
+1. Move the run settings schema,
    defaults and checks into one module,
-   behind unchanged command lines.**
+   behind unchanged command lines.
    Create `run-settings-of-one-run.ts` with the typed input,
    the default table,
-   validation (including the time
-   limit helper,
+   validation (including the time limit helper,
    CPU minimum,
    turn-cap sizing hook),
    provider/model placement hook and the two serializers.
    Make `parse-driver-options.ts`,
    `parse-worktree-launcher-options.ts`,
-   `parse-pool-gate-options.ts` and
-   `parse-retry-start-options.ts` read through it;
+   `parse-pool-gate-options.ts` and `parse-retry-start-options.ts` read through it;
    make the gate and retry accept `--no-enforce-task-time-limit`
    so the existing batch flag travels.
    Keep every command's options,
@@ -635,20 +618,18 @@ Every other command becomes an adapter that produces the typed request or calls 
    keep the defaults the shared table gives them.
    Done check:
    the new module's unit test covers every setting and every refusal;
-   the existing unit tests for
-   `parse-driver-options`,
+   the existing unit tests for `parse-driver-options`,
    `parse-worktree-launcher-options`,
    `batch-list`,
    `retry-start`,
-   `pool-gate` and
-   `the-time-limit-of-one-task` pass;
+   `pool-gate` and `the-time-limit-of-one-task` pass;
    `pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:test.unit`
    passes and its `[PASS]` lines name those suites.
    Nothing breaks for an outside caller:
    every option name,
    usage line and status stays.
 
-2. **Make the launcher the only starting entry and fold the gate's start branch into it.**
+2. Make the launcher the only starting entry and fold the gate's start branch into it.
    Move the launcher's start sequence into one exported executor in `start-pi-run-in-a-worktree.ts` (or a
    sibling library module it owns),
    taking the typed request and returning the same result.
@@ -664,21 +645,18 @@ Every other command becomes an adapter that produces the typed request or calls 
    `retry-start-and-the-batch.unit.test.ts`,
    `start-held-batches-at-the-writers-pace.unit.test.ts` and
    `start-each-waiting-brief-the-moment-a-place-frees.unit.test.ts` pass;
-   the start recording and
-   `check-a-start-after-a-merge-to-the-drivers-source` answer the same lines.
+   the start recording and `check-a-start-after-a-merge-to-the-drivers-source` answer the same lines.
    Outside callers of the gate keep its name,
    options and statuses;
-   callers that used its start line see the
-   launcher's unchanged output.
+   callers that used its start line see the launcher's unchanged output.
 
-3. **Put send-back,
+3. Put send-back,
    reviews,
-   fixes and the wake on the same executor and unit helper.**
+   fixes and the wake on the same executor and unit helper.
    Replace `send-back-launch-command.ts`'s own caps/wall/provider/model/argv building with a typed request
    and the shared unit-words helper;
    keep its `launch-` unit name and its caps as request values.
-   Replace `reviews-of-finished-branches.ts`'s copied batch defaults with the shared table and its own review
-   values;
+   Replace `reviews-of-finished-branches.ts`'s copied batch defaults with the shared table and its own review values;
    replace `write-a-fix-brief-for-each-review`'s default wall with the shared default.
    Change `the-resume-of-a-session.ts`/`wake-a-run-whose-work-outlives-its-turn.ts` to pass a typed request rather
    than rebuilding launcher argv;
@@ -687,25 +665,19 @@ Every other command becomes an adapter that produces the typed request or calls 
    `send-back-an-ended-agent.unit.test.ts`,
    `write-a-fix-brief-refusals.unit.test.ts`,
    `reviews-of-finished-branches.unit.test.ts`,
-   `the-resume-of-a-session.ts` tests and
-   `wake-a-run-whose-work-outlives-its-turn.unit.test.ts` pass;
-   `check-a-start-after-a-merge-to-the-drivers-source`
-   still passes;
+   `the-resume-of-a-session.ts` tests and `wake-a-run-whose-work-outlives-its-turn.unit.test.ts` pass;
+   `check-a-start-after-a-merge-to-the-drivers-source` still passes;
    the `--help` of each changed command prints the same option names.
    Outside callers keep `send-back-an-ended-agent`,
-   `start-reviews-of-finished-branches` and the writer
-   commands with the same names and fields;
-   only the `--wall`/provider/model values they used to duplicate
-   now come from one table.
+   `start-reviews-of-finished-branches` and the writer commands with the same names and fields;
+   only the `--wall`/provider/model values they used to duplicate now come from one table.
 
-4. **Update the skill recipe and the README records.**
+4. Update the skill recipe and the README records.
    Replace the hand-built `systemd-run ... drive-pi-subagent.ts` recipe with the one start path,
    move the task-time-limit and setting descriptions to the one module,
-   and record the old numbers as history in
-   `doc/decision/` if needed.
+   and record the old numbers as history in `doc/decision/` if needed.
    Keep the direct driver section for a hand start,
-   naming that it has no launcher
-   cleanup.
+   naming that it has no launcher cleanup.
    Done check:
    `VB7` rendered check of the changed Markdown and `rg` finds no second copy of the task wall
    default or the four hand-built unit property lists in the skill.
@@ -713,8 +685,7 @@ Every other command becomes an adapter that produces the typed request or calls 
    only documentation readers who copied the old recipe now call the launcher.
 
 Steps 1 and 2 are the de-dup the owner asked for;
-steps 3 and 4 remove the remaining duplicate settings and
-the manual path.
+steps 3 and 4 remove the remaining duplicate settings and the manual path.
 
 ## 4. What must stay apart, with the reason in code or records
 
@@ -732,16 +703,14 @@ the manual path.
   (`drive-pi-subagent.ts:5-6,29-34`).
   It must not be reduced to "only callable by the launcher".
 - The launcher's wait after starting the unit stays in the launcher,
-  not in a systemd `OnSuccess=`/`OnFailure=`
-  handler.
+  not in a systemd `OnSuccess=`/`OnFailure=` handler.
   The record
   `package/pi-shared/subagent-driver/doc/part-2-of-issue-6991-the-launcher-keeps-its-wait-because-the-systemd-unit-has-no-caller-2026-12-16.md`
   states that the caller's promise (exit status and after-run lines) cannot be kept by a handler,
   and that polling would put back the timer issue 6991 forbids.
 - The batch's own unit and the send-back launch unit stay separate transient units with `launch-` names and
   their own caps/output.
-  `batch-run-as-a-unit.ts:5-7,56` records that the slot count reads every `pi-*` unit as a
-  run,
+  `batch-run-as-a-unit.ts:5-7,56` records that the slot count reads every `pi-*` unit as a run,
   and the batch unit must outlive the caller after the 2026-11-11 restart loss;
   `send-back-launch-command.ts:166-183` runs the launcher after `send-back` has returned,
   with a wrapper cap
@@ -750,18 +719,14 @@ the manual path.
   It starts nothing and must stay callable without a run name;
   do not make counts depend on the start executor.
 - The wake path from `finish-a-run.ts:340-382` stays separate from a new external start:
-  it re-runs the same
-  launcher with `wakeResumeWordsOf` (`wake-a-run-whose-work-outlives-its-turn.ts:143-160`),
+  it re-runs the same launcher with `wakeResumeWordsOf` (`wake-a-run-whose-work-outlives-its-turn.ts:143-160`),
   replaces `prompt`,
   `session` and `run`,
   and increments `PI_RUN_WAKES`.
-  It preserves the run's own settings and
-  must not be turned into a fresh run or a second pool slot.
+  It preserves the run's own settings and must not be turned into a fresh run or a second pool slot.
 - A run in the checkout itself (`--branch=none`) stays apart from a worktree run:
-  it gets no worktree and
-  the checkout is its working folder (`start-pi-run-in-a-worktree.ts:142,179-184`);
-  the file-system rules
-  are built around that difference (`file-system-of-a-run.ts:25-27`).
+  it gets no worktree and the checkout is its working folder (`start-pi-run-in-a-worktree.ts:142,179-184`);
+  the file-system rules are built around that difference (`file-system-of-a-run.ts:25-27`).
 - The batch,
   review and resume orchestration commands stay separate from the one start executor.
   They choose which work starts and when,
@@ -773,13 +738,11 @@ the manual path.
   not the run's Pi start
   (`checks-before-a-start.ts:488`);
   its cached answer is a check,
-  and its stand-in in tests is separate from
-  the real Pi process (`the-programs-a-check-of-a-start-writes.ts:169`).
+  and its stand-in in tests is separate from the real Pi process (`the-programs-a-check-of-a-start-writes.ts:169`).
 - The check `check-a-start-after-a-merge-to-the-drivers-source.ts` keeps its own throwaway repository,
   no-session-bus environment and stand-in `systemd-run`/`systemctl`/`git`/`pi`
   (`check-a-start-after-a-merge-to-the-drivers-source.ts:338-388,439-457`);
-  it must not be made to call the
-  real manager or a provider.
+  it must not be made to call the real manager or a provider.
 
 ## 5. What is unsure or unverified
 
@@ -794,12 +757,10 @@ the manual path.
   `package/pi-shared/subagent-driver/README.md:4805-4820,5080-5100`;
   no unit file on the machine was read
   (no `systemctl` verb allowed),
-  so whether a live unit still uses a different command line is not known from
-  this checkout.
+  so whether a live unit still uses a different command line is not known from this checkout.
 - `start-each-waiting-brief-the-moment-a-place-frees` takes `--launcher` from its caller
   (`parse-waiting-brief-filling-options.ts:151-160`);
-  the repository records the built
-  `start-batches-in-turn...mjs` as the launcher,
+  the repository records the built `start-batches-in-turn...mjs` as the launcher,
   but the fixture in the unit tests and the old scratch
   `start-a-batch.py` path are not in this repository (`README.md:3937-3939`).
 - The README still says a review's wall is six hours (`README.md:5339`) and the send-back launch's
@@ -807,10 +768,8 @@ the manual path.
   while the code as it stands sets both to `TASK_TIME_LIMIT_SECONDS`
   (`reviews-of-finished-branches.ts:43`,
   `send-back-launch-command.ts:58,196`).
-  I did not decide which is
-  intended;
+  I did not decide which is intended;
   the map cites the code.
 - I did not inspect external scripts,
-  personal scratch files or other checkouts that may invoke the
-  commands,
+  personal scratch files or other checkouts that may invoke the commands,
   so the list of outside callers that would break is based only on this repository's records and code.

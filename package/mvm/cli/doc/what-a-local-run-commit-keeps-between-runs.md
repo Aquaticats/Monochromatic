@@ -7,31 +7,22 @@ and its report cites no owner acceptance.
 What is done:
 the local `libvirt` port of the provider-neutral `run-commit` core keeps one
 qcow2 template per worktree under `~/.local/share/mvm/run-commit/`,
-boots from the Ubuntu base template on a first run and from a hidden backing link
-to that template on later runs,
+boots from the Ubuntu base template on a first run and from a hidden backing link to that template on later runs,
 replaces the template atomically after stopping the guest,
-and reports the kept templates in `leftovers` and `destroy --all` without
-deleting a warm cache.
-`mvm --backend libvirt remove-template <name>` removes one kept template that
-no machine still uses,
+and reports the kept templates in `leftovers` and `destroy --all` without deleting a warm cache.
+`mvm --backend libvirt remove-template <name>` removes one kept template that no machine still uses,
 refuses a name that is not a kept template in that folder or a template a
 machine's disk or hidden backing link still uses,
 says what it removed,
 and exits nonzero when it removed nothing.
 What is checked:
-the stand-in controls in
-`src/backend/libvirt/run-commit.unit.test.ts` and
-`src/run-commit.unit.test.ts`,
-the `leftovers` and `destroy --all` cases in
-`src/destroy-leaves-no-folder.unit.test.ts`,
-the removal and refusal cases in
-`src/remove-run-commit-template.unit.test.ts`,
+the stand-in controls in `src/backend/libvirt/run-commit.unit.test.ts` and `src/run-commit.unit.test.ts`,
+the `leftovers` and `destroy --all` cases in `src/destroy-leaves-no-folder.unit.test.ts`,
+the removal and refusal cases in `src/remove-run-commit-template.unit.test.ts`,
 the package's build,
 `lint.types` and `lint`,
-and the real local runs of a small command in a local guest recorded in the
-round's report,
-the first from the base template and the second from the prepared worktree
-template,
+and the real local runs of a small command in a local guest recorded in the round's report,
+the first from the base template and the second from the prepared worktree template,
 each pulling a named result,
 replacing its template and destroying its ephemeral machine.
 What is open:
@@ -41,22 +32,17 @@ and a person removes one with `mvm --backend libvirt remove-template <name>`.
 
 ## The template
 
-One standalone qcow2 file per worktree template stands at
-`~/.local/share/mvm/run-commit/<template name>.qcow2`.
-The template name is the core's worktree hash under `wt-` (or the caller's
-two-letter prefix),
+One standalone qcow2 file per worktree template stands at `~/.local/share/mvm/run-commit/<template name>.qcow2`.
+The template name is the core's worktree hash under `wt-` (or the caller's two-letter prefix),
 the same name Beam and Google Cloud use,
 so switching provider does not change which caller locks the worktree.
 
 The first run has no template and boots the Ubuntu guest from the same baked
 `template-ubuntu.qcow2` base a local create uses.
-At the end of the run the machine's disk is converted to a standalone qcow2 and
-published under the template name.
+At the end of the run the machine's disk is converted to a standalone qcow2 and published under the template name.
 
-A later run lists the template and boots its overlay through a hidden hard link
-to the template's inode,
-so replacing the template's own name while the machine stands leaves that
-machine's base whole.
+A later run lists the template and boots its overlay through a hidden hard link to the template's inode,
+so replacing the template's own name while the machine stands leaves that machine's base whole.
 
 The name `mvm run-commit` creates for its ephemeral guest is separate from the
 template name and is removed by the core's teardown after every run,
@@ -65,32 +51,26 @@ including a failed command or an interruption.
 ## Saving the template
 
 After the guest command and the result pull,
-the port stops the guest through the QEMU guest agent and waits for libvirt to
-report it `shut off`,
+the port stops the guest through the QEMU guest agent and waits for libvirt to report it `shut off`,
 so the disk converted is consistent.
 It converts the machine's disk with `qemu-img convert -O qcow2` into a hidden
 part file beside the template and renames that whole file over the template name.
 A failed conversion removes its part file and leaves the old template whole.
-A stale part file a killed process left is ignored by every listing and removed
-by the next save.
+A stale part file a killed process left is ignored by every listing and removed by the next save.
 
 The core holds the worktree lock under `~/.local/share/mvm/run-commit-locks/`
 before any template operation,
-and the local port sets `templateIsReplacedAtomically` so the core does not
-remove the old template first.
+and the local port sets `templateIsReplacedAtomically` so the core does not remove the old template first.
 
 ## The local branch of the virtual provider
 
 `mvm --backend auto run-commit` runs the shared preflight once,
 measures this workstation with the `LXO` probe,
-and adds this workstation's port only while the probe admits it and the local
-toolchain is usable.
+and adds this workstation's port only while the probe admits it and the local toolchain is usable.
 A job that declares no virtual-machine need runs on this workstation's Podman,
 not in a libvirt guest;
-the libvirt port serves only a job whose `--needs-vm` need selects a virtual
-machine.
-When the `LXO` reading is at or above its threshold the local attempt is not
-tried,
+the libvirt port serves only a job whose `--needs-vm` need selects a virtual machine.
+When the `LXO` reading is at or above its threshold the local attempt is not tried,
 and the chain moves to the cheapest offer that has a `run-commit` port:
 for a container job a virtual machine or Beam's container sandbox,
 and for a virtual-machine job a virtual machine.
@@ -99,14 +79,12 @@ Google Cloud Run jobs are passed over with the reason that a job has no standing
 filesystem between executions and refuses file push and pull,
 and the final refusal names every passed-over offer and suggests `--needs-vm`
 when the job needs a virtual machine.
-A direct `mvm --backend libvirt run-commit` is an explicit choice of the local
-virtual machine,
+A direct `mvm --backend libvirt run-commit` is an explicit choice of the local virtual machine,
 so it makes its guest without the virtual chain's probe.
 
 ## Cleanup
 
-The ephemeral guest is destroyed by the core through the local backend's
-`destroy`,
+The ephemeral guest is destroyed by the core through the local backend's `destroy`,
 which confirms the machine gone before the port removes its hidden backing link.
 A destroy that fails leaves the link in place and reports the may-still-stand
 sentence naming `mvm --backend libvirt destroy <name>`.
@@ -116,8 +94,7 @@ ends the line with `mvm --backend libvirt remove-template <name>`.
 `mvm --backend libvirt destroy --all` reports each kept template as `keeping`
 and deletes none of them,
 because a template is a warm cache and not a machine.
-`mvm --backend libvirt remove-template <name>` removes one kept template that
-no machine still uses,
+`mvm --backend libvirt remove-template <name>` removes one kept template that no machine still uses,
 naming the machines that use it and refusing when a disk still names it as its
 backing file or a hidden backing link still stands;
 `mvm --backend libvirt destroy <name>` given a template's name says it is a

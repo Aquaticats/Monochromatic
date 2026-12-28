@@ -270,8 +270,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeSea
 ///     `nativeAwaitUnlocked` queues `await_unlocked` and returns whether the cache unlocked.
 /// Why:
 ///     a sealed held list is written on a worker thread right after a folder's write failed,
-/// while the cache may
-///     still be waiting for its keystore answer.
+/// while the cache may still be waiting for its keystore answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

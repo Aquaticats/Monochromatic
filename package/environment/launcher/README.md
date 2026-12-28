@@ -15,8 +15,7 @@ a clean clone without Mise runs `./node_modules/.bin/launcher exec -- node --ver
 `./node_modules/.bin/launcher exec -- pants --version`,
 and the repository command guard passes.
 Open:
-the callers named in
-[`doc/planning/the-end-of-mise.md`](../../../doc/planning/the-end-of-mise.md)
+the callers named in [`doc/planning/the-end-of-mise.md`](../../../doc/planning/the-end-of-mise.md)
 keep their own steps.
 
 ## What it does
@@ -58,7 +57,7 @@ Print the computed environment as shell assignments and load it into your shell:
 </picture>
 </a>
 
-**Known issue**:
+Known issue:
 the line that starts with `logger file sink:` in both recordings is an internal notice.
 It appears at each launcher run in a folder with no `node_modules` in it or above it,
 and nothing is wrong when you see it
@@ -103,13 +102,10 @@ ExecStart=node /path/to/Monochromatic/package/environment/launcher/bundle/node/b
 from any other directory,
 name the checkout's absolute shim or committed bundle.
 
-The command requires `--` after `exec` and then one program name followed by its
-arguments.
-It starts the program with the computed environment and inherits
-standard input,
+The command requires `--` after `exec` and then one program name followed by its arguments.
+It starts the program with the computed environment and inherits standard input,
 standard output and standard error.
-It exits with the child's
-status,
+It exits with the child's status,
 `128` plus the signal number when the child died by a signal,
 `127` when the program cannot be found,
 and `126` for another start failure.
@@ -123,8 +119,7 @@ eval "$(./node_modules/.bin/launcher shell --shell bash)"
 
 The owner chose an explicit command only,
 with no directory hook,
-so entering a
-checkout changes no shell state.
+so entering a checkout changes no shell state.
 
 Run the Slint language server through the launcher so it receives the repository's Slint LSP variables,
 including from an editor plugin that configures only a program and its arguments:
@@ -138,16 +133,11 @@ including from an editor plugin that configures only a program and its arguments
 The launcher finds the checkout root through the nearest Git repository marker,
 or uses the root a library caller passes explicitly,
 then reads three declarations from that root.
-Every declaration is owned by the
-current user and must carry no group or other write permission;
-a file owned by
-another user or writable by group or others is refused with a diagnostic naming
-it.
+Every declaration is owned by the current user and must carry no group or other write permission;
+a file owned by another user or writable by group or others is refused with a diagnostic naming it.
 
-- `package/environment/launcher/repository-declaration.json` is committed with
-  this package.
-  Its `pathEntries` are checkout-relative directories placed at
-  the front of `PATH`;
+- `package/environment/launcher/repository-declaration.json` is committed with this package.
+  Its `pathEntries` are checkout-relative directories placed at the front of `PATH`;
   they include the checkout's `.cache/chromapm-bin` tool links;
   its `shellPathPrepend` array names declaration entries that file-enforcer's
   `shell-path` rule puts ahead of the inherited shell `PATH` for agent shells only
@@ -161,20 +151,16 @@ it.
   `pnpm-shadow` and the forbidden-strings scanner own them since their programs read their own configuration.
 - `.cache/package-bin-dirs.json` is written by `file-enforcer` and lists the
   checkout-relative package bin directories pnpm created.
-  It is absent on a
-  fresh checkout and then contributes no entries.
+  It is absent on a fresh checkout and then contributes no entries.
 - `.cache/chromapm.env.json` is written by `chromapm install` and maps the
   repository tool variables to their resolved values.
-  It is absent before the
-  first install and then contributes no variables.
+  It is absent before the first install and then contributes no variables.
 
 The final `PATH` is the fixed repository path entries,
-then the package bin
-directories,
+then the package bin directories,
 then the `PATH` the caller already holds.
 Declared variables override inherited variables of the same name,
-and tool variables override the
-repository declaration when both name one variable.
+and tool variables override the repository declaration when both name one variable.
 
 The launcher does not read `.env.local.json` or decrypt secrets;
 [`@monochromatic-dev/env-local-json-core`](../../env-local-json/core/README.md)

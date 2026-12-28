@@ -1,6 +1,6 @@
 # What the mark a scope start writes costs
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 Measured on 2026-12-01 on this workstation,
 in this package's worktree,
 by the round that made a second run of a command rest on a mark its own start writes

@@ -4,6 +4,9 @@
   "description": "The secret command: keeps each secret in its own encrypted file and gives programs stand-ins.",
   "type": "module",
   "private": true,
+  "devDependencies": {
+    "@monochromatic-dev/terminal-recording-recorder": "workspace:*"
+  },
   "version": "0.0.1",
   "repository": {
     "type": "git",

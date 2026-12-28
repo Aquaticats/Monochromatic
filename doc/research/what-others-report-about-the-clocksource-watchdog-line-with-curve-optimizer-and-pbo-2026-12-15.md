@@ -539,7 +539,7 @@ guides and posts without logs are marked as anecdotes.
 Only the named tests and what their sources say they load and how long they run are recorded here.
 None was run for this report.
 
-- **CoreCycler**:
+- CoreCycler:
   a PowerShell script that runs Prime95,
   y-cruncher,
   AIDA64 or Linpack with one or two worker threads and moves process affinity through each physical core in turn.
@@ -553,7 +553,7 @@ None was run for this report.
   and 12 hours per core (144 hours for a 12-core CPU) for a 12-hour Prime-stable target in the CoreCycler README.
   A full 16-core pass at 12 hours per core would be 192 hours.
 
-- **Prime95**:
+- Prime95:
   small FFTs or huge FFTs;
   SSE small FFTs are light enough to let one core reach its highest boost and expose low-load offset failures,
   while all-core AVX workloads push power and heat.
@@ -562,37 +562,37 @@ None was run for this report.
   or short runs for thermal behavior,
   and CoreCycler uses it per core.
 
-- **y-cruncher**:
+- y-cruncher:
   vector and memory-heavy stress;
   CoreCycler can run it per core,
   guides ask for all tests or specific tests such as 2.5b and P4P or Kagari,
   and it is also used for memory and fabric testing.
 
-- **OCCT**:
+- OCCT:
   CPU tests with variable load profiles,
   core cycling,
   or large data set;
   guides give 15 to 30 minutes for CPU variable load and 30 to 60 minutes for the large data set,
   with longer 4-hour runs in some industrial advice.
 
-- **Cinebench R23 or R24**:
+- Cinebench R23 or R24:
   quick single-core and multi-core benchmark loops,
   often 10 minutes;
   every source says it is not sufficient alone because it can complete on an unstable core.
 
-- **Linpack,
+- Linpack,
   AIDA64,
   TestMem5,
   MemTest86,
-  Prime95 large FFTs**:
+  Prime95 large FFTs:
   named for per-core or memory and thermal stress;
   TestMem5 and MemTest86 test memory rather than the core offset.
 
-- **Ryzen Master built-in stress test**:
+- Ryzen Master built-in stress test:
   Automatic Curve Optimizer and Apply and Test use a stress test with a duration from 10 to 600 seconds;
   AMD says it might not fully stress the CPU and that derived values still need validation with the user's workloads.
 
-- **`zensmu test` and `zensmu sweep`**:
+- `zensmu test` and `zensmu sweep`:
   Linux tools using the `ryzen_smu` kernel module;
   the README shows a 30-second mixed-workload test,
   a sweep with steps from 0 to -30,

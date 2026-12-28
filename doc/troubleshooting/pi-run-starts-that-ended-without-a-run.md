@@ -700,14 +700,14 @@ not on a reproduction.
 
 ## Verified workarounds
 
-1.  **Start the run again when the host is quieter.**
+1.  Start the run again when the host is quieter.
     This is what the driver's own line says to do,
     and what the session did at 2026-11-28T02:50:06 for the 23:03 start.
     - Tradeoff:
       the work waits,
       and nothing measures when the host is quiet enough,
       so the next attempt can meet the same 15 000 ms read.
-2.  **Measure a warm decrypt before a batch of starts.**
+2.  Measure a warm decrypt before a batch of starts.
     One read of the real store,
     timed,
     says whether 15 000 ms is plausible at all:
@@ -723,8 +723,8 @@ not on a reproduction.
       which this repository's rules refuse for a run (a secret value must never reach a model);
       it belongs to a person's terminal,
       and its output must go to `/dev/null`.
-3.  **Bound the wait,
-    not the child's run**
+3.  Bound the wait,
+    not the child's run
     (a change to the reader,
     not made by this round).
     `runSopsDecrypt` could stop waiting at `SOPS_TIMEOUT_MS` and answer `(timeout)` then,
@@ -734,7 +734,7 @@ not on a reproduction.
       a decrypt that finishes a moment later is thrown away,
       and the child stays in the run's control group after the answer,
       which the run's ending then has to survive.
-4.  **End the child with `SIGKILL` instead of `SIGTERM`**
+4.  End the child with `SIGKILL` instead of `SIGTERM`
     (`killSignal` in the `execFile` options,
     also not made).
     - Tradeoff:

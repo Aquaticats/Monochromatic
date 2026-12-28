@@ -4,8 +4,7 @@
 //! Whoever opens,
 //! seeks or fills the sound buffer raises it and holds the guard while that lasts;
 //! dropping the guard lowers it.
-//! Threads that read in the background look at it between two small
-//! pieces of a file,
+//! Threads that read in the background look at it between two small pieces of a file,
 //! not between two files.
 //! A read-ahead uses it like this:
 //! `let _heard = HeardFirst::shared().raise();`.

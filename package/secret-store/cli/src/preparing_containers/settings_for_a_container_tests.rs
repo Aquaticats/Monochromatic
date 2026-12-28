@@ -21,7 +21,10 @@
 /// ```
 use std::{
     fs,
-    os::unix::fs::symlink,
+    os::unix::fs::{
+        MetadataExt,
+        symlink,
+    },
     path::PathBuf,
 };
 
@@ -298,6 +301,42 @@ fn other_containers_are_left_alone() {
     assert!(log[0].contains("not understood"), "{log:?}");
 }
 
+/// What:
+/// A running program that does not belong to the person of this test,
+/// or `None` when there is none.
+/// Why:
+/// The first program of a computer is not always the administrator's:
+/// on a build machine that runs in a container it can be the person's own.
+/// Only the owner of the folder in `/proc` is looked at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aProgramOfSomebodyElse = () => readdirSync('/proc').filter(isNumber).find((id) => statSync(`/proc/${id}`).uid !== process.getuid());
+/// ```
+fn a_program_of_somebody_else() -> Option<RunningProgram> {
+    let person: u32 = rustix::process::getuid().as_raw();
+    for entry in fs::read_dir("/proc").expect("can look").flatten() {
+        let Some(number) = entry
+            .file_name()
+            .to_str()
+            .and_then(|name| return name.parse::<u32>().ok())
+        else {
+            continue;
+        };
+        // A program can end between the two looks.
+        let Ok(details) = entry.metadata() else {
+            continue;
+        };
+        if details.uid() == person {
+            continue;
+        }
+        if let Ok(Some(found)) = RunningProgram::look_up(number) {
+            return Some(found);
+        }
+    }
+    return None;
+}
+
 /// A stand-in that names a program that does not run,
 /// or one of somebody else,
 /// leaves the container alone.
@@ -313,16 +352,19 @@ fn a_stranger_stand_in_changes_nothing() {
         running.started - 1,
         "0".repeat(32)
     );
-    let other: String = match RunningProgram::look_up(1).expect("can look") {
-        Some(first) => format!(
+    // Where every program is this person's,
+    // as on some build machines,
+    // there is no stranger to try:
+    // `a_stand_in_counts_only_for_a_running_program_of_the_person` shows the rule everywhere.
+    let other: Option<String> = a_program_of_somebody_else().map(|stranger| {
+        return format!(
             "standin-GH_TOKEN-{}-{}-{}",
-            first.process,
-            first.started,
+            stranger.process,
+            stranger.started,
             "0".repeat(32)
-        ),
-        None => String::from("standin-GH_TOKEN-1-1-00000000000000000000000000000000"),
-    };
-    for value in [ended, other] {
+        );
+    });
+    for value in std::iter::once(ended).chain(other) {
         let input: String = format!(
             r#"{{ "process": {{ "env": ["GH_TOKEN={value}"] }}, "root": {{ "path": "rootfs" }}, "linux": {{ "namespaces": [{ITS_OWN}] }} }}"#
         );
@@ -617,8 +659,7 @@ fn a_file_under_run_secrets_counts_for_a_build_step() {
 /// A link to a magic file,
 /// a link to a file of this computer,
 /// a link to a folder,
-/// a folder instead of a list and a list that is too large
-/// are passed over,
+/// a folder instead of a list and a list that is too large are passed over,
 /// and the list of this computer counts.
 #[test]
 fn a_strange_list_falls_back_to_the_computer_list() {

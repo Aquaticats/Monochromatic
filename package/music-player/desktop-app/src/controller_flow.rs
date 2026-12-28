@@ -335,8 +335,7 @@ impl Controller {
     ///      and remembers its version as told.
     /// Why:
     ///       The person waits for an answer (D148),
-    ///      and a later sweep must not post a notification
-    ///  about a file the person was already told about.
+    ///      and a later sweep must not post a notification about a file the person was already told about.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

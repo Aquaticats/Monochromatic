@@ -1,6 +1,6 @@
 # GLib 2.90.2 opens Konsole for `Terminal=true` despite Plasma's OdyTTY default
 
-**GIO found Konsole before any code ran that could read the KDE preference.**
+GIO found Konsole before any code ran that could read the KDE preference.
 It looked for an executable named `xdg-terminal-exec` across the caller's entire `PATH`.
 Bazzite supplied that command under `/usr/bin`.
 The CachyOS installation lacked it.
@@ -251,7 +251,7 @@ or that anyone deleted a file.
 
 #### Why this Plasma installation omitted the package
 
-**CachyOS has no blanket exclusion of `xdg-terminal-exec`.**
+CachyOS has no blanket exclusion of `xdg-terminal-exec`.
 The KDE package group supplies a terminal that GIO recognizes.
 The stock combination can launch the updater without a separate dispatcher.
 That explains why the omission can go unnoticed.
@@ -395,7 +395,7 @@ A transient file between snapshots or a process changing its own environment wou
 
 The checks use GLib tag `2.90.2` and Cachy-Update `4.5.1-1`.
 They isolate the terminal choice from the behavior of any real terminal.
-**Do not run the real updater entry in a normal session as a probe.**
+Do not run the real updater entry in a normal session as a probe.
 It can start a system update.
 The examples use an empty environment,
 a private home and harmless substitutes.
@@ -685,7 +685,7 @@ Each test started the dispatcher exactly once.
   or the launch can fail entirely.
 - Copying the AppImage-era list cannot restore its missing desktop entry.
   A stale explicit list can also take precedence over the repository launcher's KDE lookup.
-- **Older builds can run a command requested as a preview.**
+- Older builds can run a command requested as a preview.
   Before the fix,
   `--print-id --print-cmd -- arch-update` reached the terminal stand-in with `-e arch-update` for both KDE choices.
   The [current parser](../../package/terminal-exec/cli/src/cli.ts) recognizes preview requests.
@@ -731,7 +731,7 @@ Whether a future installed stack will route this request to OdyTTY is untested.
 
 ## Upstream filing decision
 
-**Nothing to add.**
+Nothing to add.
 Codex checked GNOME's issue and merge request records via the public GitLab APIs.
 The issue pages returned HTTP `406` in the verification browser.
 The tracker IDs identify those records.
@@ -739,15 +739,15 @@ The source links use the matching GNOME GitHub mirror.
 No issue,
 comment or patch was submitted.
 
-1.  **Responsibility.**
+1.  Responsibility.
     The silent built-in fallback belongs to GLib.
     The missing external program is an installation gap.
     The installed GIO selected the dispatcher as soon as it was available.
-2.  **Feasibility.**
+2.  Feasibility.
     GLib already changed this selection mechanism.
     Merge request `!2839` landed at `2022-10-26T17:03:25Z`.
     Its support for an external dispatcher is in the installed source and the running library.
-3.  **Supported use.**
+3.  Supported use.
     The [terminal launch test][test] covers the dispatcher and its argument convention.
 
     ```c
@@ -758,7 +758,7 @@ comment or patch was submitted.
       return "-e";
     ```
 
-4.  **Contribution policy.**
+4.  Contribution policy.
     The [reporting instructions][reports] direct bugs to GNOME.
     The [contributing guide][contribute] welcomes reports and tests.
     The checked tree had no issue or merge request templates.
@@ -766,7 +766,7 @@ comment or patch was submitted.
     still open at the check.
     It discourages pasted model output.
     It was not an adopted rule in the checked contributing guide.
-5.  **Disposition.**
+5.  Disposition.
     The GitHub mirror has issues disabled.
     GNOME closed preferred-terminal issue `#338` at `2022-10-27T18:54:50Z`.
     Note `1583827` cites the dispatcher support due in stable GLib `2.76.0`.
@@ -777,7 +777,7 @@ comment or patch was submitted.
     maintainers declined more hardcoded terminal names.
     Note `1076172` on `#338` explains the reason.
     A separate dispatcher can change independently while the specification evolves.
-6.  **Applicability.**
+6.  Applicability.
     The deployed implementation already contains the change for `#338`.
     The installation and controlled launches exercise that implementation,
     including negative cases.
