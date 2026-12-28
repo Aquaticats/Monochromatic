@@ -292,8 +292,7 @@ impl Reconciling {
                          merge {}/{short} into {merged_into} in a worktree that has {merged_into} checked out, resolve the conflicts and push.",
                         destination.remote,
                         paths.join(", "),
-                        destination.remote,
-                        merged_into
+                        destination.remote
                     ),
                 )))));
             }
