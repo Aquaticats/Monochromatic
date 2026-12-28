@@ -13,8 +13,6 @@
 /// The frame the window draws,
 ///  and the platform the window is drawn on.
 use super::gpu_snapshot::snapshot;
-/// The test gate that holds the next tile build until the test releases it.
-use super::tile_build::BUILD_GATE;
 /// Settling a tile,
 ///  scrolling the window,
 ///  and the counters of the worker.
@@ -24,6 +22,8 @@ use super::overscan_tile_tests::{
     settle_tile,
     worker_counts,
 };
+/// The test gate that holds the next tile build until the test releases it.
+use super::tile_build::BUILD_GATE;
 /// The fixture the window is opened with,
 ///  and the waiting of every test.
 use super::{
@@ -253,7 +253,8 @@ fn the_view_is_drawn_at_the_tile_edge_until_the_tile_for_the_real_offset_lands()
         reach_bottom > START + height && reach_bottom < START + 4.0 * height,
         "the reach of the tile ends within three view heights of the view, not at {reach_bottom}"
     );
-    // Hold the worker's build of the new tile so the held view is the state the next assertions see, whatever the host speed.
+    // Hold the worker's build of the new tile so the held view is the state the next assertions see,
+    // whatever the host speed.
     let release = hold_next_build();
     // The set offset is far past the tile; the worker has not answered yet, and no timer has run.
     let real = START + 6.0 * height;
