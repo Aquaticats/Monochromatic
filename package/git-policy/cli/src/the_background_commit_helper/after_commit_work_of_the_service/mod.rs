@@ -145,6 +145,9 @@
 //!   the service's consumer of after-commit push and upkeep work.
 //! - `service_work_run_round.rs`:
 //!   runs one round of the service's work over several directories.
+//! - `service_work_slow_lane_waited.rs`:
+//!   the lane of the work a person waits for,
+//!   whose every wake starts a look of its own.
 //! - `service_work_slow_lane.rs`:
 //!   the service's work that can take minutes:
 //!   a lane of its own,
@@ -340,6 +343,10 @@ pub mod service_work_drains_awaiting_the_due_push_retries;
 mod service_work_the_line_of_a_try;
 
 pub mod service_work_drains_awaiting;
+
+/// The lane of the work a person waits for,
+/// whose every wake starts a look of its own.
+pub mod service_work_slow_lane_waited;
 
 /// The service's work that can take minutes:
 /// a lane of its own,

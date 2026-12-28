@@ -6,7 +6,7 @@
 //!  and the guest proves the calls themselves;
 //!  here every call is recorded,
 //!  every answer is scripted,
-//!  and an arm asserts that no move ran before an identity refusal.
+//!  and an arm asserts the order of the calls.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -64,13 +64,9 @@ pub(crate) struct RecordingCalls {
     pub observed: PathBuf,
     /// What the handle open answers.
     pub open_handle: RefCell<Option<Result<std::fs::File, StagingCallRefusal>>>,
-    /// What the bind answers.
-    pub bind: RefCell<Option<Result<std::fs::File, StagingCallRefusal>>>,
     /// What each by-name open answers,
     /// in order.
     pub open_by_name: RefCell<VecDeque<Result<std::fs::File, StagingCallRefusal>>>,
-    /// What the move answers.
-    pub move_result: RefCell<Option<StagingCallRefusal>>,
     /// What each unmount answers,
     /// in order.
     pub unmount_results: RefCell<VecDeque<Option<StagingCallRefusal>>>,
@@ -95,9 +91,7 @@ impl Default for RecordingCalls {
             facts_by_id: RefCell::new(Vec::new()),
             observed: PathBuf::from("/fixture/slot"),
             open_handle: RefCell::new(None),
-            bind: RefCell::new(None),
             open_by_name: RefCell::new(VecDeque::new()),
-            move_result: RefCell::new(None),
             unmount_results: RefCell::new(VecDeque::new()),
             name_handle: RefCell::new(Some(Ok((1, vec![1, 2, 3])))),
             namespace: (7, 9),
@@ -145,42 +139,6 @@ impl RecordingCalls {
 }
 
 impl StagingCalls for RecordingCalls {
-    fn bind_the_folder(
-        &self,
-        _folder: &std::fs::File,
-        _cache: &std::fs::File,
-        name: &OsStr,
-    ) -> Result<std::fs::File, StagingCallRefusal> {
-        self.note(StagingCall::Bind, name.to_string_lossy().to_string());
-        return self.bind.borrow_mut().take().unwrap_or_else(|| {
-            return Err(StagingCallRefusal {
-                call: StagingCall::Bind,
-                errno: libc::EIO,
-                detail: String::from("the control scripted no bind"),
-            });
-        });
-    }
-
-    fn make_private(
-        &self,
-        _bind: &std::fs::File,
-    ) -> Result<(), StagingCallRefusal> {
-        self.note(StagingCall::MakePrivate, String::new());
-        return Ok(());
-    }
-
-    fn move_clone(
-        &self,
-        _clone: &std::fs::File,
-        _bind: &std::fs::File,
-    ) -> Result<(), StagingCallRefusal> {
-        self.note(StagingCall::Move, String::new());
-        return match self.move_result.borrow().as_ref() {
-            Some(refusal) => Err(refusal.clone()),
-            None => Ok(()),
-        };
-    }
-
     fn unmount_top(
         &self,
         held: &std::fs::File,

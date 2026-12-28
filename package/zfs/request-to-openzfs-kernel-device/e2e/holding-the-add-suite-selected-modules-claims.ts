@@ -4,10 +4,15 @@ import {
   addSuiteTestNamesFromListJson,
 } from './reading-the-add-suite-test-names-from-a-list.ts';
 import {
+  ADD_SUITE_MODULES,
+  NOT_YET_JOINED_GUEST_MODULES,
   addSuiteListFilterset,
   addSuiteMeasuredKeyOf,
   isAddSuiteTestName,
 } from './the-add-suite-selected-modules.ts';
+import {
+  otherGuestEnvironmentWords,
+} from './the-step-10-arm-paths.ts';
 import {
   narrowAddSuiteTests,
 } from './the-add-suite-narrowing.ts';
@@ -18,6 +23,57 @@ import {
   hold,
 } from './the-claims-a-check-holds.ts';
 
+/**
+ The guest test modules whose tests need only a throwaway runner with a real pool and root.
+ */
+const POOL_AND_ROOT_GUEST_MODULES: readonly string[] = [
+  'zfs_adoption_guest',
+  'zfs_doctor_route_guest',
+  'zfs_enclosed_unit_guest',
+  'zfs_grammar_commands_guest',
+  'zfs_holder_scan_guest',
+  'zfs_managed_lock_guest',
+  'zfs_momentary_holder_guest',
+  'zfs_refused_removal_guest',
+  'zfs_removal_force_guest_arms',
+  'zfs_removal_force_guest_holders',
+  'zfs_removal_force_guest_lock_and_changes',
+  'zfs_removal_force_guest_plan',
+  'zfs_removal_refusal_guest',
+  'zfs_removal_slot_unmount_guest',
+  'zfs_shutdown_unmount_guest',
+  'zfs_slot_state_guest',
+  'zfs_sweep_guest',
+  'zfs_unmount_guest',
+];
+/**
+ The environment words every joined guest module reads.
+ */
+const POOL_AND_ROOT_GUEST_ENVIRONMENT: readonly string[] = [
+  'CLI_GIT_ZFS_ADOPTION_GUEST=',
+  'CLI_GIT_ZFS_DOCTOR_GUEST=',
+  'CLI_GIT_ZFS_DOCTOR_POOL=',
+  'CLI_GIT_ZFS_ENCLOSED_UNIT_GUEST=',
+  'CLI_GIT_ZFS_GRAMMAR_GUEST=',
+  'CLI_GIT_ZFS_GRAMMAR_POOL=',
+  'CLI_GIT_ZFS_GRAMMAR_SBIN=',
+  'CLI_GIT_ZFS_GRAMMAR_CHECKOUT=',
+  'CLI_GIT_ZFS_LOCK_GUEST=',
+  'CLI_GIT_ZFS_REMOVAL_FORCE_GUEST=',
+  'CLI_GIT_ZFS_REMOVAL_REFUSAL_GUEST=',
+  'CLI_GIT_ZFS_REMOVAL_SLOT_UNMOUNT_GUEST=',
+  'CLI_GIT_ZFS_SCAN_GUEST=',
+  'CLI_GIT_ZFS_SCAN_POOL=',
+  'CLI_GIT_ZFS_SCAN_SBIN=',
+  'CLI_GIT_ZFS_SCAN_CHECKOUT=',
+  'CLI_GIT_ZFS_SHUTDOWN_UNMOUNT_GUEST=',
+  'CLI_GIT_ZFS_SLOT_STATE_GUEST=',
+  'CLI_GIT_ZFS_SWEEP_GUEST=',
+  'CLI_GIT_ZFS_SWEEP_POOL=',
+  'CLI_GIT_ZFS_SWEEP_SBIN=',
+  'CLI_GIT_ZFS_SWEEP_CHECKOUT=',
+  'CLI_GIT_ZFS_UNMOUNT_GUEST=',
+];
 /**
  The tests of the other add-suite modules, each in its own selected module.
  */
@@ -67,6 +123,26 @@ function narrowsAfterTheNewModule(): boolean {
     console.log(String(error,),);
     return false;
   }
+}
+
+/**
+ Whether every joined guest module's environment variable is assigned.
+
+ @returns whether every word is present
+ */
+function environmentCoversEveryWord(): boolean {
+  /**
+   The environment assignments the joined modules receive.
+   */
+  const words = otherGuestEnvironmentWords({
+    hostname: 'a-guest',
+    sbin: '/opt/openzfs-2.4.4/sbin',
+  },);
+  return POOL_AND_ROOT_GUEST_ENVIRONMENT.every(function present(word: string,): boolean {
+    return words.some(function assignment(line: string,): boolean {
+      return line.startsWith(word,);
+    },);
+  },);
 }
 
 /**
@@ -157,5 +233,20 @@ export function holdTheAddSuiteSelectedModulesClaims(): void {
     holds: OTHER_SELECTED_TEST_NAMES.every(function selected(name: string,): boolean {
       return isAddSuiteTestName(name,);
     },),
+  },);
+  hold({
+    claim: 'every guest module that needs only a real pool and root is selected or listed as not yet joined',
+    holds: POOL_AND_ROOT_GUEST_MODULES.every(function selected(module: string,): boolean {
+      return ADD_SUITE_MODULES.some(function named(entry: { readonly name: string },): boolean {
+        return entry.name === module;
+      },)
+        || NOT_YET_JOINED_GUEST_MODULES.some(function joined(entry: { readonly name: string },): boolean {
+          return entry.name === module;
+        },);
+    },),
+  },);
+  hold({
+    claim: 'the add suite environment names the guest and fixtures every joined module reads',
+    holds: environmentCoversEveryWord(),
   },);
 }

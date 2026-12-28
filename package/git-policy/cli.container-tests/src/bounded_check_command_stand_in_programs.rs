@@ -28,6 +28,22 @@ use crate::bounded_check_command_stand_in_scope_files::{
     stand_in_directory,
     write_quietly,
 };
+/// Import the named pipe maker for the scope's last counter file.
+///
+/// What:
+///     `mkfifoat` makes the `cpu.stat` pipe with `CWD` and `Mode`.
+/// Why:
+///     the watch reads that last file only after it has taken the other files of a sample.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // mkfifoSync(join(written, 'cpu.stat'), 0o600)
+/// ```
+use rustix::fs::{
+    CWD,
+    Mode,
+    mkfifoat,
+};
 /// Import rustix process and signal calls for the leftover child.
 ///
 /// What:
@@ -80,6 +96,18 @@ use std::fs::{
     rename,
     write,
 };
+/// Import `Write` to put the captured counter text into its pipe.
+///
+/// What:
+///     `Write::write_all` writes whole bytes to the pipe.
+/// Why:
+///     the watch receives the last counter file only after this write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // pipe.write('nr_periods 557\nnr_throttled 314\nusage_usec 74283909\n')
+/// ```
+use std::io::Write as _;
 /// Import `Path` and `PathBuf` for fixture paths.
 ///
 /// What:
@@ -137,6 +165,11 @@ use std::time::{
     Duration,
     Instant,
 };
+
+/// How long a stand-in hangs that a deadline is to stop:
+/// so long that no machine is slow enough to see it end by itself,
+/// and an end all the same when nobody stops it.
+const HANGS_UNTIL_STOPPED: Duration = Duration::from_secs(600);
 
 /// Set the C library's SIGTERM disposition to ignore it.
 ///
@@ -272,10 +305,10 @@ pub fn pants(arguments: &[String]) -> ExitCode {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (process.env.CHECK_TEST_HANG_TASK === task) { Atomics.wait(..., 4000); ... }
+    // if (process.env.CHECK_TEST_HANG_TASK === task) { Atomics.wait(..., HANGS_UNTIL_STOPPED); ... }
     // ```
     if environment_text("CHECK_TEST_HANG_TASK") == task {
-        std::thread::sleep(Duration::from_millis(4_000));
+        std::thread::sleep(HANGS_UNTIL_STOPPED);
         write_quietly(std::io::stdout(), b"the hanging check ended by itself\n");
         return ExitCode::SUCCESS;
     }
@@ -352,7 +385,10 @@ pub fn pants(arguments: &[String]) -> ExitCode {
 /// ```ts
 /// fs.mkdirSync(written, { recursive: true }); fs.writeFileSync(...); fs.renameSync(written, directory);
 /// ```
-fn write_scope_cgroup_files(cgroup_text: &str) -> String {
+fn write_scope_cgroup_files(
+    cgroup_text: &str,
+    cpu_stat_waits_for_a_reader: bool,
+) -> String {
     // What: `written` is the temporary folder renamed into the group path.
     // Why:  the watcher sees a complete folder rather than files appearing one by one.
     //
@@ -389,6 +425,9 @@ fn write_scope_cgroup_files(cgroup_text: &str) -> String {
         ),
     ];
     for (name, text) in entries {
+        if cpu_stat_waits_for_a_reader && name == "cpu.stat" {
+            continue;
+        }
         // What: `write` creates one cgroup file with its captured text.
         // Why:  the accounting reader parses these exact shapes.
         //
@@ -397,6 +436,14 @@ fn write_scope_cgroup_files(cgroup_text: &str) -> String {
         // fs.writeFileSync(path.join(written, name), text);
         // ```
         let _written = write(Path::new(written.as_str()).join(name), text);
+    }
+    if cpu_stat_waits_for_a_reader {
+        // What: `cpu.stat` is a named pipe with no content until this script writes it.
+        // Why:  the watch reads the last file of a sample only when its look runs,
+        //  so the writer blocks until the look has started and then gives the whole sample.
+        let pipe_path: PathBuf = Path::new(written.as_str()).join("cpu.stat");
+        mkfifoat(CWD, pipe_path.as_path(), Mode::RUSR | Mode::WUSR)
+            .expect("the CPU stat pipe is made");
     }
     // What: `rename` moves the complete folder to the scope's cgroup path.
     // Why:  the watcher reads it as the live control group.
@@ -450,16 +497,25 @@ pub fn command(
             write_quietly(std::io::stderr(), b"and said why\n");
             return ExitCode::from(3);
         }
-        "sleep-4000" => {
-            std::thread::sleep(Duration::from_millis(4_000));
+        "hang" => {
+            std::thread::sleep(HANGS_UNTIL_STOPPED);
             return ExitCode::SUCCESS;
         }
         "write-cgroup-remove" => {
             let cgroup_text: String = environment_text("CHECK_TEST_CGROUP_PATH");
-            let _written = write_scope_cgroup_files(cgroup_text.as_str());
-            std::thread::sleep(Duration::from_millis(400));
+            let _written = write_scope_cgroup_files(cgroup_text.as_str(), true);
+            // What: opening the last file's named pipe waits until the watch reaches it.
+            // Why:  the scope is removed only after a whole look has read its figures.
+            let pipe_path: PathBuf = Path::new(cgroup_text.as_str()).join("cpu.stat");
+            let mut cpu_stat_pipe: std::fs::File = std::fs::OpenOptions::new()
+                .write(true)
+                .open(pipe_path.as_path())
+                .expect("the CPU stat pipe opens when the watch reads it");
+            let _wrote_stat: std::io::Result<()> =
+                cpu_stat_pipe.write_all(b"nr_periods 557\nnr_throttled 314\nusage_usec 74283909\n");
             // What: `gone` is the folder renamed away before deletion.
-            // Why:  the watcher sees one vanished cgroup instead of files disappearing.
+            // Why:  it is removed while the pipe still holds the reader,
+            //  so a later look finds no group instead of waiting at the pipe again.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -468,11 +524,12 @@ pub fn command(
             let gone: String = format!("{cgroup_text}.gone");
             let _renamed = rename(cgroup_text.as_str(), gone.as_str());
             let _removed = remove_dir_all(gone.as_str());
+            drop(cpu_stat_pipe);
             return ExitCode::SUCCESS;
         }
         "write-cgroup-lose-parts" => {
             let cgroup_text: String = environment_text("CHECK_TEST_CGROUP_PATH");
-            let _written = write_scope_cgroup_files(cgroup_text.as_str());
+            let _written = write_scope_cgroup_files(cgroup_text.as_str(), false);
             std::thread::sleep(Duration::from_millis(400));
             // What: removes two of the group's files, leaving the folder behind.
             // Why:  the final look answers a partial reading that must not replace the whole one.

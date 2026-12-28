@@ -30,7 +30,7 @@ import {
 import {
   ACCOUNT_TEST_NAME,
   addSuitePlanOf,
-  addSuiteShareAssignedNamesOf,
+  type AddSuiteShare,
   suiteOnlyWordOf,
 } from './the-add-suite-share-plan.ts';
 import {
@@ -56,6 +56,16 @@ import {
   preparePoolOnThisMachine,
   prepareThisMachineAsGuest,
 } from './preparing-this-machine-as-the-add-suite-guest.ts';
+import {
+  prepareJoinedModuleOnThisMachine,
+} from './preparing-a-joined-module-on-this-machine.ts';
+import {
+  joinedModuleEnvironmentWords,
+  STEP10_OPENZFS,
+} from './the-step-10-arm-paths.ts';
+import {
+  OPENZFS_PREFIX,
+} from './the-guest-and-openzfs-paths.ts';
 
 //region Constants
 
@@ -70,6 +80,20 @@ const LOG_TAIL_LINES = 100;
 const LOG_FILE_MODE = 0o600;
 
 /**
+ Whether the workflow's schedule, release call or manual joined-modules input asked for the joined modules.
+
+ @returns whether this run includes the joined modules outside the add family
+ */
+function joinedModulesRequested(): boolean {
+  /**
+   The workflow's joined-module switch as text.
+   */
+  const included = process.env
+    .INCLUDE_JOINED;
+  return included === '1';
+}
+
+/**
  The plan file this run's build step writes into its build folder for the later jobs.
  */
 export const SUITE_PLAN_FILE = 'suite-plan.json';
@@ -80,9 +104,11 @@ export const SUITE_PLAN_FILE = 'suite-plan.json';
 export type SavedSuitePlan = {
   readonly shareCount: number;
   readonly accountSelected: boolean;
+  readonly suiteRepeats: number;
   readonly testNames: readonly string[];
   readonly names: readonly string[];
   readonly wholeNames: readonly string[];
+  readonly shares: readonly AddSuiteShare[];
 };
 
 //endregion Constants
@@ -181,6 +207,7 @@ export async function runThisMachineAddSuitePlan(options: Options,): Promise<voi
    */
   const plan = addSuitePlanOf({
     listJson,
+    includeJoined: joinedModulesRequested(),
     ...((suiteOnly === '') ? {} : { suiteOnly, }),
   },);
   /**
@@ -189,9 +216,11 @@ export async function runThisMachineAddSuitePlan(options: Options,): Promise<voi
   const saved: SavedSuitePlan = {
     shareCount: plan.shareCount,
     accountSelected: plan.accountSelected,
+    suiteRepeats: options.suiteRepeats ?? 1,
     testNames: plan.testNames,
     names: plan.names,
     wholeNames: plan.wholeNames,
+    shares: plan.shares,
   };
   await writeFile(
     join(
@@ -269,26 +298,35 @@ export async function runThisMachineAddSuiteShare(options: Options,): Promise<vo
    */
   const plan = addSuitePlanOf({
     listJson,
+    includeJoined: joinedModulesRequested(),
     ...((suiteOnly === '') ? {} : { suiteOnly, }),
   },);
   /**
-   Which share this job runs, naming both its tests and its log folder.
+   Which share this job runs, named by its module.
    */
   const shareIndex = options.suiteShareIndex;
   /**
-   Whether this share is the trailing delegated-account share, whose arm differs from the root suite.
+   This share's plan entry.
    */
-  const accountShare = plan.accountSelected && (shareIndex === plan.shareCount);
+  const share = plan.shares
+    .find(function atIndex(entry: AddSuiteShare,): boolean {
+      return entry.index === shareIndex;
+    },);
+  if (share === undefined)
+    throw new Error(`share index ${String(shareIndex,)} names no share of this plan`,);
+  /**
+   Whether this share is the add-family delegated-account share.
+   */
+  const accountShare = share.module === 'add-account';
+  /**
+   Whether this share is one joined module alone on a fresh runner.
+   */
+  const joinedShare = (share.module !== 'add-family')
+    && (!accountShare);
   /**
    Exactly the tests this share must run, so a missing row is this share’s fault and no other’s.
    */
-  const assignedNames = accountShare
-    ? []
-    : addSuiteShareAssignedNamesOf({
-      testNames: plan.testNames,
-      shareIndex,
-      accountSelected: plan.accountSelected,
-    },);
+  const assignedNames = share.names;
   /**
    When this share began, so its timing line covers preparation and tests together.
    */
@@ -297,8 +335,28 @@ export async function runThisMachineAddSuiteShare(options: Options,): Promise<vo
    The step timings as they happen, written beside the logs because a share’s cost is judged from them.
    */
   const timings: string[] = [];
-  await prepareThisMachineAsGuest(options,);
-  await preparePoolOnThisMachine(options,);
+  if (joinedShare) {
+    await prepareJoinedModuleOnThisMachine({
+      options,
+      module: share.module,
+    },);
+  }
+  else {
+    await prepareThisMachineAsGuest(options,);
+    await preparePoolOnThisMachine(options,);
+  }
+  /**
+   The environment this share's tests read: only the joined module's own names, or the add family's names.
+   */
+  const environment = joinedShare
+    ? joinedModuleEnvironmentWords({
+      module: share.module,
+      hostname: options.backend
+        .hostnameOf(options.name,),
+      sbin: `${OPENZFS_PREFIX}/sbin`,
+    },)
+      .join(' ',)
+    : undefined;
   await installZfsAddTestsBuild({
     options,
     guest,
@@ -316,6 +374,7 @@ export async function runThisMachineAddSuiteShare(options: Options,): Promise<vo
       guestOptions: options,
       filterset: addSuiteFiltersetOf(assignedNames,),
       assignedNames,
+      ...((environment === undefined) ? {} : { environment, }),
       timings,
     },)).text;
   await step10Teardown({
@@ -352,7 +411,7 @@ export async function runThisMachineAddSuiteShare(options: Options,): Promise<vo
   const merged = mergeAddSuiteLogs({
     parts: [
       {
-        label: `share-${String(shareIndex,)}`,
+        label: `${share.module} (share-${String(shareIndex,)})`,
         assignedNames,
         text: logText,
       },

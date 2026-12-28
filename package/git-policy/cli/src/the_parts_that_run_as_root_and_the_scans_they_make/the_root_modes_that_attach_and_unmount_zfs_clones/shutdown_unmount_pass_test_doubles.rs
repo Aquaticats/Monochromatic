@@ -166,30 +166,6 @@ pub(crate) struct StatedCalls {
 }
 
 impl StagingCalls for StatedCalls {
-    fn bind_the_folder(
-        &self,
-        _folder: &std::fs::File,
-        _cache: &std::fs::File,
-        _name: &OsStr,
-    ) -> Result<std::fs::File, StagingCallRefusal> {
-        return Err(unused(StagingCall::Bind));
-    }
-
-    fn make_private(
-        &self,
-        _bind: &std::fs::File,
-    ) -> Result<(), StagingCallRefusal> {
-        return Err(unused(StagingCall::MakePrivate));
-    }
-
-    fn move_clone(
-        &self,
-        _clone: &std::fs::File,
-        _bind: &std::fs::File,
-    ) -> Result<(), StagingCallRefusal> {
-        return Err(unused(StagingCall::Move));
-    }
-
     fn unmount_top(
         &self,
         held: &std::fs::File,

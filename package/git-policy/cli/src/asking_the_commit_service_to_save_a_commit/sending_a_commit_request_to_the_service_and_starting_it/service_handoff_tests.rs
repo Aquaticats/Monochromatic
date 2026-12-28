@@ -340,6 +340,78 @@ fn the_wake_message_carries_the_key_to_the_service() {
 }
 
 /// What:
+///  A stopping service's `Unavailable` refusal of a work wake leaves the push hand-over silent and its records queued.
+/// Why:
+///  A service that is just stopping never took the work,
+///  and the records wait for the next service,
+///  so the command ends as it did before and prints no error for it.
+#[test]
+fn a_stopping_services_unavailable_answer_leaves_the_push_hand_over_silent_and_queued() {
+    let root: std::path::PathBuf = fixture("handoff-stopping-unavailable");
+    let name: String = format!("cli-git-test-handoff-stopping-{}", std::process::id());
+    let mut config: ServiceHandoff = handoff(
+        root.as_path(),
+        Activation::Unsupported(Platform::LinuxWithoutUserServices),
+    );
+    config.config.address = Bind::Abstract(name.clone());
+    let listener: std::os::unix::net::UnixListener =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::bind(&Bind::Abstract(name))
+            .expect("fake service socket");
+    let server: std::thread::JoinHandle<()> = std::thread::spawn(move || {
+        use std::io::{
+            BufRead,
+            Write,
+        };
+        let Ok((mut stream, _)) = listener.accept() else {
+            return;
+        };
+        let welcome: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service(
+            &crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
+                version: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
+                release: Some(String::from(crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE)),
+            },
+        );
+        let _written = writeln!(stream, "{welcome}");
+        let mut line: String = String::new();
+        let _read = std::io::BufReader::new(&stream).read_line(&mut line);
+        let refused: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service(
+            &crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Failed {
+                id: String::new(),
+                code: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode::Unavailable,
+                cause: None,
+            },
+        );
+        let _answered = writeln!(stream, "{refused}");
+    });
+    let mut notices: Vec<u8> = Vec::new();
+    hand_over(&config, OID, &mut notices)
+        .expect("a stopping service leaves the hand-over silent and successful");
+    let _joined = server.join();
+    assert!(
+        notices.is_empty(),
+        "the person reads no error for a service that is stopping: {}",
+        String::from_utf8_lossy(&notices)
+    );
+    let pending: std::path::PathBuf =
+        state_directory(work_directory(config.git_dir.as_path()).as_path(), PENDING);
+    assert_eq!(
+        std::fs::read_dir(pending)
+            .expect("pending")
+            .flatten()
+            .filter(|entry| {
+                return entry
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with("maintenance-");
+            })
+            .count(),
+        1,
+        "the record stays pending for the next service"
+    );
+    remove(root.as_path());
+}
+
+/// What:
 ///  A gate that blocks the backup forgets the record an earlier release named as well as this release's.
 /// Why:
 ///   `promote_the_push` moves a held record of an earlier release,

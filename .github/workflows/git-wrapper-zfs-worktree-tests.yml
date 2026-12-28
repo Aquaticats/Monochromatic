@@ -13,12 +13,17 @@ on:
         type: string
         default: ''
       suite-only:
-        description: 'Only tests whose full name holds this word; empty runs the whole add suite'
+        description: 'Only tests whose full name holds this word; joined-modules runs the joined modules; empty runs the add family only by hand'
         required: false
         type: string
         default: ''
       archive-run:
         description: 'Run id whose zfs-add-tests-build artifact the build job reuses; empty builds it here'
+        required: false
+        type: string
+        default: ''
+      suite-repeat:
+        description: 'How many times each share runs its selected tests on its one machine; empty runs once'
         required: false
         type: string
         default: ''
@@ -30,12 +35,17 @@ on:
         type: string
         default: ''
       suite-only:
-        description: 'Only tests whose full name holds this word; empty runs the whole add suite'
+        description: 'Only tests whose full name holds this word; joined-modules runs the joined modules; empty runs the add family only by hand'
         required: false
         type: string
         default: ''
       archive-run:
         description: 'Run id whose zfs-add-tests-build artifact the build job reuses; empty builds it here'
+        required: false
+        type: string
+        default: ''
+      suite-repeat:
+        description: 'How many times each share runs its selected tests on its one machine; empty runs once'
         required: false
         type: string
         default: ''
@@ -51,6 +61,7 @@ env:
   GIT_HTTP_LOW_SPEED_TIME: '60'
   # The suite-only word a dispatch or call named, empty for the whole suite.
   SUITE_ONLY: ${{ inputs.suite-only || '' }}
+  SUITE_REPEAT: ${{ inputs.suite-repeat || '' }}
 
 jobs:
   module:
@@ -84,7 +95,7 @@ jobs:
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: ${{ runner.temp }}/zfs-module-cache
-          key: zfs-module-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.kernel.outputs.release }}-${{ hashFiles('package/zfs/request-to-openzfs-kernel-device/e2e/the-guest-and-openzfs-paths.ts') }}
+          key: zfs-module-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.kernel.outputs.release }}-${{ hashFiles('package/zfs/request-to-openzfs-kernel-device/e2e/the-guest-and-openzfs-paths.ts') }}
 
       - name: Build the guest OpenZFS module and userspace
         id: module-build
@@ -98,7 +109,7 @@ jobs:
         uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: ${{ runner.temp }}/zfs-module-cache
-          key: zfs-module-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.kernel.outputs.release }}-${{ hashFiles('package/zfs/request-to-openzfs-kernel-device/e2e/the-guest-and-openzfs-paths.ts') }}
+          key: zfs-module-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.kernel.outputs.release }}-${{ hashFiles('package/zfs/request-to-openzfs-kernel-device/e2e/the-guest-and-openzfs-paths.ts') }}
 
   build:
     name: build the ZFS add tests archive
@@ -152,7 +163,9 @@ jobs:
         id: plan
         env:
           BUILD_DIRECTORY: ${{ runner.temp }}/add-tests-build
-        run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-add-suite-plan --backend this-machine --name zfs-add-suite --add-tests-build-dir "$BUILD_DIRECTORY" --log-dir "${{ runner.temp }}/build-logs"
+          # Joined modules run on the nightly schedule, a release's workflow_call and a manual joined-modules run.
+          INCLUDE_JOINED: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_call' || inputs.suite-only != '') && '1' || '' }}
+        run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-add-suite-plan --backend this-machine --name zfs-add-suite --add-tests-build-dir "$BUILD_DIRECTORY" --log-dir "${{ runner.temp }}/build-logs" --suite-repeat "$SUITE_REPEAT"
 
       - name: Upload the archive, its list and its plan
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -164,13 +177,13 @@ jobs:
           include-hidden-files: true
 
   shares:
-    name: share (${{ matrix.index }})
+    name: share (${{ matrix.module }} ${{ matrix.index }})
     needs: [build, module]
     strategy:
       fail-fast: false
-      # At most five GitHub machines at once: the measured suite needs three waves of five or fewer shares inside the
-      # hour and a half bound, and no person's run waits on this nightly check (measured numbers in the final record).
-      max-parallel: 5
+      # Five machines on the nightly schedule leave room in the account's 20 concurrent GitHub jobs for the push checks
+      # (doc/decision/ci-provider.md:85); a manual run or a release call starts up to eight shares so a landing waits less.
+      max-parallel: ${{ github.event_name == 'schedule' && 5 || 8 }}
       matrix:
         include: ${{ fromJSON(needs.build.outputs.matrix) }}
     runs-on: ubuntu-latest
@@ -196,12 +209,14 @@ jobs:
           printf 'release=' > "$GITHUB_OUTPUT"
           cat /proc/sys/kernel/osrelease >> "$GITHUB_OUTPUT"
 
-      # A share whose kernel differs from the one the module job built misses this cache and builds its own module.
+      # A share whose kernel differs from the one the module job built misses this cache and builds its own module,
+      # then saves it under the same key so the next wave and the next run of this branch find it.
       - name: Restore the built OpenZFS module and userspace
+        id: module-cache-restore
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: ${{ runner.temp }}/zfs-module-cache
-          key: zfs-module-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.kernel.outputs.release }}-${{ hashFiles('package/zfs/request-to-openzfs-kernel-device/e2e/the-guest-and-openzfs-paths.ts') }}
+          key: zfs-module-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.kernel.outputs.release }}-${{ hashFiles('package/zfs/request-to-openzfs-kernel-device/e2e/the-guest-and-openzfs-paths.ts') }}
 
       - name: Download the archive, its list and its plan
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
@@ -210,12 +225,24 @@ jobs:
           path: ${{ runner.temp }}/add-tests-build
 
       - name: Run one share of the ZFS add suite on this machine
+        id: share
         env:
           BUILD_DIRECTORY: ${{ runner.temp }}/add-tests-build
           LOG_DIRECTORY: ${{ runner.temp }}/suite-logs/suite-share-${{ matrix.index }}
           SHARE_INDEX: ${{ matrix.index }}
           ZFS_MODULE_CACHE_DIR: ${{ runner.temp }}/zfs-module-cache
-        run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-add-suite --backend this-machine --name zfs-add-suite --add-tests-build-dir "$BUILD_DIRECTORY" --log-dir "$LOG_DIRECTORY" --suite-share-index "$SHARE_INDEX" --wrapper-repository "$GITHUB_WORKSPACE"
+          INCLUDE_JOINED: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_call' || inputs.suite-only != '') && '1' || '' }}
+        run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-add-suite --backend this-machine --name zfs-add-suite --add-tests-build-dir "$BUILD_DIRECTORY" --log-dir "$LOG_DIRECTORY" --suite-share-index "$SHARE_INDEX" --suite-repeat "$SUITE_REPEAT" --wrapper-repository "$GITHUB_WORKSPACE"
+
+      # The first share whose kernel had no cache saves its build; a concurrent share that loses the reservation is green
+      # and keeps going, because the winner's bytes serve the next wave.
+      - name: Save the built OpenZFS module and userspace
+        if: ${{ steps.module-cache-restore.outputs.cache-hit != 'true' && steps.share.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: ${{ runner.temp }}/zfs-module-cache
+          key: zfs-module-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.kernel.outputs.release }}-${{ hashFiles('package/zfs/request-to-openzfs-kernel-device/e2e/the-guest-and-openzfs-paths.ts') }}
 
       - name: Upload this share's log
         if: ${{ always() }}

@@ -88,7 +88,7 @@ fn main_worktree_is_observed_with_the_main_checkout_selection() {
 }
 
 /// Linked and bare repositories keep the standard selection,
-/// which leaves out the Cargo build folders and nothing else.
+/// whose copy applies the same leave-out rule as the main checkout's copy.
 #[test]
 fn linked_and_bare_observations_keep_the_standard_selection() {
     let root: PathBuf = fixture("registry-observe-standard");
@@ -114,7 +114,15 @@ fn linked_and_bare_observations_keep_the_standard_selection() {
     .expect("observation")
     .expect("applicable");
     assert_eq!(linked_observation.selection, CopySelection::Ignored);
-    assert_eq!(linked_observation.selection.prune(), Prune::CopyIgnored);
+    assert!(
+        matches!(
+            linked_observation.selection.prune(),
+            Prune::CopyMainCheckout {
+                run_records: false,
+            }
+        ),
+        "a linked worktree's copy leaves out what can wait, as the main checkout's copy does"
+    );
     let bare_root: PathBuf = bare(root.as_path(), "shared.git");
     let bare_observation: WorktreeCopyObservation = observe_copy_source(
         &WorktreeIdentity::BareRepository {

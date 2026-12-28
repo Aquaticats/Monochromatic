@@ -59,7 +59,7 @@ const TRASH_MODE: u32 = 0o700;
 const TRASH_RANDOM_BYTES: usize = 20;
 
 /// Make one trash directory in the clone and answer its manifest.
-pub(super) fn make_a_trash(
+pub(crate) fn make_a_trash(
     root: &std::fs::File,
     clone_root: &Path,
 ) -> Result<TrashManifest, String> {
@@ -223,7 +223,7 @@ pub(super) fn read_file_at(
 
 /// Write the manifest inside the trash in one rename,
 /// replacing nothing else.
-pub(super) fn write_the_manifest_atomically(
+pub(crate) fn write_the_manifest_atomically(
     trash: &std::fs::File,
     manifest: &TrashManifest,
 ) -> Result<(), String> {

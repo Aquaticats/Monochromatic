@@ -52,6 +52,7 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::th
 };
 /// The crate's command wait that keeps a ceiling.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until as wait_while_the_run_works;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::AFTER_PROMOTE;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER;
 use std::ffi::OsStr;
@@ -293,7 +294,9 @@ fn remote_has(
     return asked.status.success();
 }
 
-fn wait_until(
+/// Fail unless `condition` holds within `patience`,
+/// for the controls whose claim is how soon the service looks by itself.
+fn happens_within(
     what: &str,
     patience: Duration,
     condition: &dyn Fn() -> bool,
@@ -303,6 +306,16 @@ fn wait_until(
         assert!(began.elapsed() < patience, "never happened: {what}");
         std::thread::sleep(Duration::from_millis(20));
     }
+}
+
+fn wait_until(
+    what: &str,
+    condition: &dyn Fn() -> bool,
+) {
+    assert!(
+        wait_while_the_run_works(condition),
+        "never happened: {what}"
+    );
 }
 
 /// What:
@@ -428,7 +441,7 @@ fn a_running_service_pushes_a_promoted_record_within_the_bound() {
         !remote_has(&setup, commit.as_str()),
         "nothing pushed it before the look"
     );
-    wait_until(
+    happens_within(
         "the running service pushed the record",
         LOOK_AGAIN_AFTER * 3,
         &|| {
@@ -489,7 +502,7 @@ fn every_kind_of_record_waiting_with_no_wake_is_claimed_within_the_bound() {
     //  the look's bound and each may wait for the ones beside it.
     let patience: Duration = LOOK_AGAIN_AFTER * 3;
     for (id, kind) in written.iter().zip(SERVICE_KINDS.iter()) {
-        wait_until(
+        happens_within(
             format!(
                 "the running service claimed the {} record within the bound",
                 kind.name()
@@ -522,21 +535,13 @@ fn every_kind_of_record_waiting_with_no_wake_is_claimed_within_the_bound() {
 fn a_record_the_look_ran_is_not_run_again_by_a_late_wake() {
     let setup: Setup = setup("nothing-announced-late-wake");
     let looked: String = commit_and_die_after_promote(&setup, "one\n");
-    wait_until(
-        "the running service pushed the record",
-        LOOK_AGAIN_AFTER * 3,
-        &|| {
-            return remote_has(&setup, looked.as_str());
-        },
-    );
+    wait_until("the running service pushed the record", &|| {
+        return remote_has(&setup, looked.as_str());
+    });
     // The service's line about its push is copied to its log by a thread of the fixture, so the line is waited for.
-    wait_until(
-        "the service said it pushed the record",
-        LOOK_AGAIN_AFTER,
-        &|| {
-            return push_lines_naming(&setup, looked.as_str()) > 0;
-        },
-    );
+    wait_until("the service said it pushed the record", &|| {
+        return push_lines_naming(&setup, looked.as_str()) > 0;
+    });
     assert_eq!(
         push_lines_naming(&setup, looked.as_str()),
         1,
@@ -544,20 +549,12 @@ fn a_record_the_look_ran_is_not_run_again_by_a_late_wake() {
     );
     // A later commit wakes the service for the same repository, which is the late wake the record's own wake would have been.
     let later: String = commit_through(&setup, "two\n");
-    wait_until(
-        "the later commit's push settled",
-        LOOK_AGAIN_AFTER * 6,
-        &|| {
-            return records_in(&setup, PENDING).is_empty();
-        },
-    );
-    wait_until(
-        "the later commit reached the remote",
-        LOOK_AGAIN_AFTER * 6,
-        &|| {
-            return remote_has(&setup, later.as_str());
-        },
-    );
+    wait_until("the later commit's push settled", &|| {
+        return records_in(&setup, PENDING).is_empty();
+    });
+    wait_until("the later commit reached the remote", &|| {
+        return remote_has(&setup, later.as_str());
+    });
     assert_eq!(
         push_lines_naming(&setup, looked.as_str()),
         1,

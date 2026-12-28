@@ -39,7 +39,7 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_git::RouteGit;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::ConversionEnvironment;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::for_context;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore::restore_dirty;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore::restore_dirty_carrying;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::Target;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use super::add_proof_clean_removes_record::publish_clean_removes;
@@ -104,7 +104,8 @@ pub(super) fn the_restore_still_runs(
 pub(super) fn restore_the_clone(
     input: &FillInput<'_>,
     fresh_proof: bool,
-) -> Result<(), String> {
+    carried: Option<crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest>,
+) -> Result<Option<crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest>, String>{
     let target: Target = Target {
         admin: input.admin_path.to_path_buf(),
         index: Some(input.admin_path.join(PENDING_INDEX_NAME)),
@@ -122,11 +123,14 @@ pub(super) fn restore_the_clone(
     // ```ts
     // if (freshProof) publishCleanRemoves(home, slot, nonce, listedUntracked(...));
     // ```
+    input.stops.hold("restore").map_err(|reason| {
+        return reason;
+    })?;
+    let removes: Vec<Vec<u8>> = end_step_with(
+        begin_step("zfsCleanList"),
+        listed_untracked(input.context, &target, input.clone_root),
+    )?;
     if fresh_proof {
-        let removes: Vec<Vec<u8>> = end_step_with(
-            begin_step("zfsCleanList"),
-            listed_untracked(input.context, &target, input.clone_root),
-        )?;
         publish_clean_removes(input.home, input.slot, input.nonce, removes.as_slice())?;
     }
     let conversion: ConversionEnvironment = for_context(input.context);
@@ -134,15 +138,25 @@ pub(super) fn restore_the_clone(
         real_git: input.real_git,
         overlay: input.overlay,
     };
+    let carried_ignored: Vec<Vec<u8>> = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::listed_ignored(
+        input.context,
+        &target,
+        input.clone_root,
+    )?;
+    let with_kept: Option<crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest> = end_step_with(
+        begin_step("zfsRestore"),
+        super::add_fill_keep_the_writers_files::set_aside_who_wrote(input, carried, &removes, &carried_ignored),
+    )?;
     end_step_with(
         begin_step("zfsRestore"),
-        restore_dirty(
+        restore_dirty_carrying(
             input.source,
             &target,
             input.clone_root,
             &mut runner,
             input.context,
             &conversion,
+            Some(carried_ignored.as_slice()),
         ),
     )?;
     let written: usize = end_step_with(
@@ -177,5 +191,5 @@ pub(super) fn restore_the_clone(
         )
         .as_str(),
     );
-    return Ok(());
+    return Ok(with_kept);
 }

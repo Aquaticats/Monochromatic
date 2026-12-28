@@ -56,7 +56,19 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
     the_sockets_the_table_lists,
     this_accounts_user,
 };
-use std::path::PathBuf;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::{
+    ROOT_MODE_INSTALL_PATH,
+    ZEDLET_INSTALL_PATH,
+};
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::root_mode_names::ZEDLET_START_NAME;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+    SMALL_FILE_LIMIT,
+    read_plain_file,
+};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  Every path holder of this command's own mount namespace,
@@ -160,6 +172,9 @@ pub fn the_path_holders_the_commands_namespace_has(
                 continue;
             }
         }
+        if is_our_root_half(process.as_path()) {
+            continue;
+        }
         let record: ProcessRecord = match read_process_record(request.records_root, pid) {
             ReadOutcome::Found(record) if !record.has_exited() => record,
             ReadOutcome::Found(_exited) => continue,
@@ -217,6 +232,52 @@ pub fn the_path_holders_the_commands_namespace_has(
         holders,
         blind,
     };
+}
+
+/// Whether one byte ends a command-line word.
+fn a_zero_byte(byte: &u8) -> bool {
+    return *byte == 0;
+}
+
+/// Whether one byte separates folders of a path.
+fn a_slash(byte: &u8) -> bool {
+    return *byte == b'/';
+}
+
+/// Whether one process is our own root half started by the pool's event:
+/// its command word is the zedlet's whole name and its executable is the one that word or an installed path names.
+/// The pass reads this account's processes only,
+/// so this answers for a command root itself runs.
+fn is_our_root_half(process: &Path) -> bool {
+    let Ok(bytes) = read_plain_file(process.join("cmdline").as_path(), SMALL_FILE_LIMIT) else {
+        return false;
+    };
+    let first: &[u8] = bytes.split(a_zero_byte).next().unwrap_or(&[]);
+    let name: &[u8] = first.rsplit(a_slash).next().unwrap_or(first);
+    if name != ZEDLET_START_NAME.as_bytes() {
+        return false;
+    }
+    let Ok(exe) = std::fs::read_link(process.join("exe").as_path()) else {
+        return false;
+    };
+    let Ok(exe_real) = std::fs::canonicalize(exe) else {
+        return false;
+    };
+    if let Ok(word) = std::str::from_utf8(first)
+        && word.contains('/')
+        && let Ok(word_real) = std::fs::canonicalize(word)
+        && word_real == exe_real
+    {
+        return true;
+    }
+    for installed in [ROOT_MODE_INSTALL_PATH, ZEDLET_INSTALL_PATH] {
+        if let Ok(installed_real) = std::fs::canonicalize(installed)
+            && installed_real == exe_real
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// Controls stay out of the release executable.

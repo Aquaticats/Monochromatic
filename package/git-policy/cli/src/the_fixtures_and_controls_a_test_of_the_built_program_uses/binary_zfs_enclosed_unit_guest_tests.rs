@@ -99,6 +99,31 @@ fn main_pid_of(unit: &str) -> String {
     }
 }
 
+/// Wait,
+/// bounded,
+/// for the unit to enter its working folder and hide its own /proc.
+fn wait_for_the_units_started_scene(
+    pid: &str,
+    folder: &Path,
+) -> std::path::PathBuf {
+    let deadline: Instant = Instant::now() + UNIT_START_WAIT;
+    loop {
+        let cwd: std::io::Result<std::path::PathBuf> =
+            std::fs::read_link(format!("/proc/{pid}/cwd"));
+        let hidden: bool = !Path::new(format!("/proc/{pid}/root/proc/mountinfo").as_str()).exists();
+        match cwd.as_ref() {
+            Ok(found) if found == folder && hidden => return found.clone(),
+            Ok(_) | Err(_) => {}
+        }
+        assert!(
+            Instant::now() < deadline,
+            "the unit's working folder becomes {} and its /proc hides in time; the folder was {cwd:?} and hidden was {hidden}",
+            folder.display()
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
 /// Start a unit enclosed the way the Pi launcher encloses a run,
 /// with its task working in another worktree.
 fn start_enclosed_unit(
@@ -141,6 +166,7 @@ fn start_enclosed_unit(
         String::from_utf8_lossy(started.stderr.as_slice())
     );
     let pid: String = main_pid_of(UNIT_NAME);
+    let cwd: std::path::PathBuf = wait_for_the_units_started_scene(pid.as_str(), other_worktree);
     let table: String = std::fs::read_to_string(format!("/proc/{pid}/mountinfo"))
         .expect("the unit's mount table reads");
     let slot: String = arm.place.slot.display().to_string();
@@ -151,8 +177,6 @@ fn start_enclosed_unit(
         }),
         "the unit holds a copy of the clone at its slot: {table}"
     );
-    let cwd: std::path::PathBuf =
-        std::fs::read_link(format!("/proc/{pid}/cwd")).expect("the unit's working folder reads");
     assert_eq!(
         cwd, other_worktree,
         "the unit's only task works in the other worktree"

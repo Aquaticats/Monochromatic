@@ -209,12 +209,27 @@ pub fn cancel_the_removal(input: &TheCancelCommand<'_>) -> Result<TheCancellatio
         slot: input.request.slot.as_str(),
         reads: input.reads,
         absence: input.absence,
+        mounts: input.mounts,
     };
     // The records are proved before the claim is taken, so a caller's mistake leaves it untouched.
     let claimed: DatasetGuid = prove_the_slot_is_a_removals(&proof)?;
     // The held claim gives the slot back on every path out, the refusals included, when it is dropped.
     let _held: HeldClaim = input.claim.take(input.request.slot.as_str())?;
     return act_under_the_claim(input, &proof, claimed);
+}
+
+/// Add the kept folder's sentence to a refusal that came after entries moved aside.
+fn with_moved_note(
+    refusal: CancelRefusal,
+    moved_to: &Option<PathBuf>,
+) -> CancelRefusal {
+    return match moved_to {
+        Some(folder) => CancelRefusal::TheFilesWereMovedAside {
+            said: refusal.message(),
+            folder: folder.clone(),
+        },
+        None => refusal,
+    };
 }
 
 /// Everything after the claim is held,
@@ -261,6 +276,7 @@ fn act_under_the_claim(
         return Ok(TheCancellation::AlreadyCancelled {
             report: TheCancelReport {
                 already_cancelled: true,
+                never_removed: false,
                 reversal_unanswered: false,
                 slot: input.request.slot.clone(),
                 dataset: proved.recorded.clone_dataset.clone(),
@@ -311,15 +327,6 @@ fn act_under_the_claim(
             moved_to = Some(folder);
         }
     }
-    let with_moved_note = |refusal: CancelRefusal| -> CancelRefusal {
-        return match &moved_to {
-            Some(folder) => CancelRefusal::TheFilesWereMovedAside {
-                said: refusal.message(),
-                folder: folder.clone(),
-            },
-            None => refusal,
-        };
-    };
     let reversal: TheReversalDone = match reverse_the_removal(&TheReversalRequest {
         common_dir: input.common_dir,
         recorded,
@@ -339,6 +346,7 @@ fn act_under_the_claim(
                 return Ok(TheCancellation::MountBackWithOpenWork {
                     report: TheCancelReport {
                         already_cancelled: false,
+                        never_removed: proved.never_removed,
                         reversal_unanswered: true,
                         slot: input.request.slot.clone(),
                         dataset: proved.recorded.clone_dataset.clone(),
@@ -355,7 +363,7 @@ fn act_under_the_claim(
                     },
                 });
             }
-            return Err(with_moved_note(refusal));
+            return Err(with_moved_note(refusal, &moved_to));
         }
     };
     let after: CloneMount = input.mounts.where_the_clone_stands(
@@ -370,11 +378,13 @@ fn act_under_the_claim(
                     slot_word(&after)
                 ),
             },
+            &moved_to,
         ));
     }
     return Ok(TheCancellation::Reversed {
         report: TheCancelReport {
             already_cancelled: false,
+            never_removed: proved.never_removed,
             reversal_unanswered: false,
             slot: input.request.slot.clone(),
             dataset: proved.recorded.clone_dataset.clone(),

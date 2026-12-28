@@ -14127,6 +14127,7 @@ adhoc_tool(
     runnable="//:node",
     args=["src/wait-for-a-github-run.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
+    runnable_dependencies=["//:gh"],
     workdir=".",
     environment="workspace",
     cache_scope="session",

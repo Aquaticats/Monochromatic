@@ -260,6 +260,177 @@ fn added_worktree_receives_ignored_state_without_a_lock() {
     remove(root.as_path());
 }
 
+/// A worktree added from a linked worktree gets what it needs at once and leaves out caches,
+/// run records and another checkout,
+/// which the clone route leaves to the commit service.
+#[cfg(unix)]
+#[test]
+fn linked_worktree_source_leaves_out_caches_run_records_and_checkouts() {
+    let root: PathBuf = fixture("lifecycle-linked-leaves-out");
+    let (main, common) = source(root.as_path());
+    let source_root: PathBuf = root.join("source");
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "source",
+            source_root.to_str().expect("utf8"),
+        ],
+    );
+    let source_canonical: PathBuf = std::fs::canonicalize(source_root).expect("canonical source");
+    std::fs::write(
+        source_canonical.join(".gitignore"),
+        b"ignored.txt\nnode_modules/\n.pnpm-store/\nother/\n",
+    )
+    .expect("gitignore");
+    std::fs::write(source_canonical.join("ignored.txt"), b"local").expect("local file");
+    std::fs::create_dir_all(source_canonical.join("node_modules/pkg")).expect("dependency");
+    std::fs::write(source_canonical.join("node_modules/pkg/data"), b"module")
+        .expect("dependency data");
+    std::fs::create_dir_all(source_canonical.join("node_modules/.monochromatic"))
+        .expect("run record folder");
+    std::fs::write(
+        source_canonical.join("node_modules/.monochromatic/log"),
+        b"log",
+    )
+    .expect("run record");
+    std::fs::create_dir_all(source_canonical.join(".pnpm-store/v11")).expect("cache");
+    std::fs::write(source_canonical.join(".pnpm-store/v11/blob"), b"cache").expect("cache file");
+    std::fs::create_dir_all(source_canonical.join("other")).expect("other checkout");
+    std::fs::write(source_canonical.join("other/.git"), b"gitdir: elsewhere\n")
+        .expect("checkout marker");
+    let topic: PathBuf = root.join("topic");
+    let identity: WorktreeIdentity = WorktreeIdentity::LinkedWorktree {
+        common_dir: common.clone(),
+        git_dir: common.join("worktrees").join("source"),
+        worktree_root: source_canonical.clone(),
+    };
+    let mut stderr: Vec<u8> = Vec::new();
+    let args: Vec<String> = vec![
+        String::from("worktree"),
+        String::from("add"),
+        String::from("--quiet"),
+        String::from("-b"),
+        String::from("topic"),
+        topic.to_string_lossy().into_owned(),
+    ];
+    let settlement: Settlement = run_with_worktree_copy(
+        &Invocation {
+            identity,
+            effective_cwd: source_canonical.clone(),
+            creates: true,
+            destination: Some(topic.clone()),
+            opted_out: false,
+            short_circuit: false,
+            context: git_context(),
+            add_plan: None,
+            repair: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::default(),
+            quiet: false,
+        },
+        &mut |_step: &GitStep<'_>| return Ok(run_real(source_canonical.as_path(), args.as_slice())),
+        &mut stderr,
+    )
+    .expect("settled");
+    assert_eq!(exit_code(&settlement), 0);
+    assert_eq!(
+        std::fs::read(topic.join("node_modules/pkg/data")).expect("copied dependency"),
+        b"module"
+    );
+    assert_eq!(
+        std::fs::read(topic.join("ignored.txt")).expect("copied local file"),
+        b"local"
+    );
+    assert!(!topic.join(".pnpm-store").exists(), "a cache can wait");
+    assert!(
+        !topic.join("node_modules/.monochromatic").exists(),
+        "a run record can wait"
+    );
+    assert!(
+        !topic.join("other").exists(),
+        "another checkout is no state"
+    );
+    let said: String = String::from_utf8(stderr).expect("utf8");
+    assert!(
+        said.contains("copied 4 ignored filesystem entries"),
+        "only what cannot wait is copied: {said}"
+    );
+    remove(root.as_path());
+}
+
+/// The add timing record of a linked-worktree copy names how many files and bytes it copied.
+#[cfg(unix)]
+#[test]
+fn linked_worktree_copy_records_files_and_bytes_in_the_add_record() {
+    let root: PathBuf = fixture("lifecycle-linked-record-size");
+    let (main, common) = source(root.as_path());
+    let source_root: PathBuf = root.join("source");
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "source",
+            source_root.to_str().expect("utf8"),
+        ],
+    );
+    let source_canonical: PathBuf = std::fs::canonicalize(source_root).expect("canonical source");
+    std::fs::write(source_canonical.join(".gitignore"), b"local.txt\nstore/\n").expect("gitignore");
+    std::fs::write(source_canonical.join("local.txt"), b"12345").expect("local file");
+    std::fs::create_dir_all(source_canonical.join("store")).expect("store");
+    std::fs::write(source_canonical.join("store/data"), b"abcdefg").expect("data");
+    let topic: PathBuf = root.join("topic");
+    let identity: WorktreeIdentity = WorktreeIdentity::LinkedWorktree {
+        common_dir: common.clone(),
+        git_dir: common.join("worktrees").join("source"),
+        worktree_root: source_canonical.clone(),
+    };
+    let mut stderr: Vec<u8> = Vec::new();
+    let args: Vec<String> = vec![
+        String::from("worktree"),
+        String::from("add"),
+        String::from("--quiet"),
+        String::from("-b"),
+        String::from("topic"),
+        topic.to_string_lossy().into_owned(),
+    ];
+    let settlement: Settlement = run_with_worktree_copy(
+        &Invocation {
+            identity,
+            effective_cwd: source_canonical.clone(),
+            creates: true,
+            destination: Some(topic),
+            opted_out: false,
+            short_circuit: false,
+            context: git_context(),
+            add_plan: None,
+            repair: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::default(),
+            quiet: false,
+        },
+        &mut |_step: &GitStep<'_>| return Ok(run_real(source_canonical.as_path(), args.as_slice())),
+        &mut stderr,
+    )
+    .expect("settled");
+    assert_eq!(exit_code(&settlement), 0);
+    let record: String = std::fs::read_to_string(common.join(
+        crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE,
+    ))
+    .expect("the add record");
+    assert!(
+        record.contains("\"copyIgnoredFiles\":\"2\""),
+        "the record names the two files copied: {record}"
+    );
+    assert!(
+        record.contains("\"copyIgnoredBytes\":\"12\""),
+        "the record names the twelve bytes copied: {record}"
+    );
+    remove(root.as_path());
+}
+
 /// The opt-out flag skips synchronization and recovery,
 /// and the flag never reaches the runner.
 #[cfg(unix)]

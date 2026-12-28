@@ -15,6 +15,7 @@
 //! ```
 
 use super::*;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_slow_lane_waited::drain_the_slow_work_awaiting;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
     HostResources,
     TheHostOfABatch,
@@ -36,6 +37,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that
     OTHER_SLOW_KINDS,
     PREWARM_KINDS,
     PUSH_KINDS,
+    RELINK_KINDS,
     SERVICE_KINDS,
     SLOW_KINDS,
 };
@@ -92,6 +94,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
     git_text,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_dispose_awaiting::inside_a_slow_step_point;
+use std::path::Path;
 use std::sync::atomic::{
     AtomicBool,
     AtomicU32,
@@ -461,20 +464,25 @@ fn the_two_claim_lists_partition_the_kinds_the_service_runs() {
 }
 
 /// What:
-///  The prewarm lane and the other slow lane together claim every slow kind,
+///  The prewarm lane,
+///  the relink lane and the other slow lane together claim every slow kind,
 ///  each kind once.
 /// Why:
-///   The two lists are written apart,
-/// and a kind added to `SLOW_KINDS` but neither lane's list would wait in `pending` for ever.
+///   The lists are written apart,
+/// and a kind added to `SLOW_KINDS` but none of the lanes' lists would wait in `pending` for ever.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect([...PREWARM_KINDS, ...OTHER_SLOW_KINDS].sort()).toEqual([...SLOW_KINDS].sort())
+/// expect([...PREWARM_KINDS, ...RELINK_KINDS, ...OTHER_SLOW_KINDS].sort()).toEqual([...SLOW_KINDS].sort())
 /// ```
 #[test]
-fn the_two_slow_lanes_partition_the_slow_kinds() {
+fn the_slow_lanes_partition_the_slow_kinds() {
     let mut claimed: Vec<&str> = Vec::new();
-    for kind in PREWARM_KINDS.iter().chain(OTHER_SLOW_KINDS.iter()) {
+    for kind in PREWARM_KINDS
+        .iter()
+        .chain(RELINK_KINDS.iter())
+        .chain(OTHER_SLOW_KINDS.iter())
+    {
         claimed.push(kind.name());
     }
     let mut slow: Vec<&str> = Vec::new();
@@ -485,7 +493,16 @@ fn the_two_slow_lanes_partition_the_slow_kinds() {
     slow.sort_unstable();
     assert_eq!(
         claimed, slow,
-        "the prewarm lane and the other slow lane are the slow kinds, each named once"
+        "the prewarm lane, the relink lane and the other slow lane are the slow kinds, each named once"
+    );
+    assert_eq!(
+        RELINK_KINDS,
+        &[WorkKind::Relink],
+        "the relink lane claims only the relink"
+    );
+    assert!(
+        !OTHER_SLOW_KINDS.contains(&WorkKind::Relink),
+        "the housekeeping lane never claims a relink"
     );
 }
 
@@ -1869,7 +1886,7 @@ fn a_filling_older_than_a_pending_relink_waits_then_runs_after_the_relink() {
     let _ = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_slow_kinds(
         git_dir.as_path(),
         Arc::clone(&counted),
-        OTHER_SLOW_KINDS,
+        RELINK_KINDS,
     ));
     assert_eq!(
         counted.relinks.load(Ordering::SeqCst),
@@ -2017,7 +2034,7 @@ fn a_dead_holders_relink_waits_out_its_lease_and_the_filling_waits_with_it() {
     let _ = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_slow_kinds(
         git_dir.as_path(),
         Arc::clone(&counted),
-        OTHER_SLOW_KINDS,
+        RELINK_KINDS,
     ));
     assert_eq!(counted.relinks.load(Ordering::SeqCst), 1);
     let _ = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_slow_kinds(
@@ -2030,5 +2047,320 @@ fn a_dead_holders_relink_waits_out_its_lease_and_the_filling_waits_with_it() {
         1,
         "the filling ran once the dead relink was cleared"
     );
+    remove(staged.root.as_path());
+}
+
+/// How long a relink handed over in these controls has to be claimed.
+const RELINK_CLAIM_BOUND: Duration = Duration::from_millis(500);
+
+/// A host one housekeeping item at a time runs on.
+const ONE_ITEM_HOST: HostResources = HostResources {
+    parallelism: 1,
+    memory_available: None,
+};
+
+/// Hold whichever item reaches `point` in its handler.
+fn hold_inside_point(point: String) -> HeldTrash {
+    let (reached, reached_wait) = tokio::sync::oneshot::channel::<()>();
+    let (let_go, held) = tokio::sync::oneshot::channel::<()>();
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::hold_awaiting_on_any_thread(
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::HoldAwaitingOnAnyThread {
+            point,
+            reached,
+            let_go: held,
+        },
+    );
+    let arrived: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
+    let told: Arc<AtomicBool> = Arc::clone(&arrived);
+    let _watching = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
+        let _said = reached_wait.await;
+        told.store(true, Ordering::SeqCst);
+    })
+    .expect("the runtime says the point was reached");
+    return HeldTrash {
+        arrived,
+        let_go,
+    };
+}
+
+/// A trash record of `oid` for the worktree directory `worktree` of `staged`.
+fn a_trash_for(
+    staged: &Stage,
+    worktree: &str,
+    oid: &str,
+) -> WorkItem {
+    let directory: PathBuf = staged.root.join(worktree);
+    std::fs::create_dir_all(directory.as_path()).expect("the worktree directory");
+    let mut record: WorkItem = a_trash_record(staged, oid);
+    record.repository = directory;
+    return record;
+}
+
+/// A relink record of `oid` for the worktree directory `worktree` of `staged`.
+fn a_relink_for(
+    staged: &Stage,
+    worktree: &str,
+    oid: &str,
+) -> WorkItem {
+    let directory: PathBuf = staged.root.join(worktree);
+    std::fs::create_dir_all(directory.as_path()).expect("the worktree directory");
+    let mut record: WorkItem = a_relink_record(staged);
+    record.repository = directory;
+    record.oid = String::from(oid);
+    return record;
+}
+
+/// Whether `id` left `pending` of `work` within `bound`.
+fn claimed_within(
+    work: &Path,
+    id: &str,
+    bound: Duration,
+) -> bool {
+    let began: std::time::Instant = std::time::Instant::now();
+    while began.elapsed() < bound {
+        if !names_in_at(work, PENDING)
+            .iter()
+            .any(|name| return name == id)
+        {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    return !names_in_at(work, PENDING)
+        .iter()
+        .any(|name| return name == id);
+}
+
+fn lane_with_host(
+    handlers: &GitHandlers,
+    busy: Arc<AtomicUsize>,
+    host: TheHostOfABatch,
+) -> SlowLane {
+    return crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(async move {
+        return SlowLane::start_with_slice_lease_and_host(
+            handlers,
+            busy,
+            HOUSEKEEPING_OF_ONE_ROUND,
+            CLAIM_LEASE,
+            host,
+        );
+    });
+}
+
+/// What:
+///  A relink handed over while one housekeeping item runs is claimed within the bound.
+/// Why:
+///  This is the state of the service journal of 2026-12-28:
+///  a housekeeping item ran for minutes and every relink that arrived during it stayed pending until the add did it itself.
+#[test]
+fn a_relink_handed_over_while_one_item_runs_is_claimed_within_the_bound() {
+    let staged: Stage = stage("slow-lane-relink-during-an-item");
+    let git_dir: PathBuf = staged.repo.join(".git");
+    let work: PathBuf = work_directory(git_dir.as_path());
+    let trash: WorkItem = a_trash_for(
+        &staged,
+        "old-worktree",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    );
+    enqueue(work.as_path(), &trash).expect("the trash is written");
+    let held: HeldTrash = hold_inside_a_trash(&trash);
+    let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context());
+    let lane: SlowLane = lane_with_host(
+        &handlers,
+        Arc::new(AtomicUsize::new(0)),
+        TheHostOfABatch::Stated(LARGE_HOST),
+    );
+    lane.ask((git_dir.clone(), None));
+    assert!(
+        wait_until(&|| return held.arrived.load(Ordering::SeqCst)),
+        "the service is inside the housekeeping item"
+    );
+    let relink: WorkItem = a_relink_for(
+        &staged,
+        "new-worktree",
+        "7777777777777777777777777777777777777777",
+    );
+    let id: String = relink.id();
+    enqueue(work.as_path(), &relink).expect("the relink is written");
+    lane.ask((git_dir, None));
+    assert!(
+        claimed_within(work.as_path(), id.as_str(), RELINK_CLAIM_BOUND),
+        "the relink was claimed within {RELINK_CLAIM_BOUND:?} while the housekeeping item ran"
+    );
+    let _let_go = held.let_go.send(());
+    drop(lane);
+    remove(staged.root.as_path());
+}
+
+/// What:
+///  A relink is claimed within the bound while every housekeeping worker is taken.
+/// Why:
+///  Housekeeping leaves one worker free,
+///  and the relink belongs to a lane housekeeping never takes.
+#[test]
+fn a_relink_is_claimed_while_every_housekeeping_worker_is_taken() {
+    let staged: Stage = stage("slow-lane-relink-all-housekeeping-taken");
+    let git_dir: PathBuf = staged.repo.join(".git");
+    let work: PathBuf = work_directory(git_dir.as_path());
+    let mut held: Vec<HeldTrash> = Vec::new();
+    for at in 0..crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_items_side_by_side::HOUSEKEEPING_ITEMS_CEILING {
+        let trash: WorkItem = a_trash_for(
+            &staged,
+            format!("housekeeping-{at}").as_str(),
+            format!("{:040x}", at + 1).as_str(),
+        );
+        enqueue(work.as_path(), &trash).expect("a trash is written");
+        held.push(hold_inside_a_trash(&trash));
+    }
+    let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context());
+    let lane: SlowLane = lane_with_host(
+        &handlers,
+        Arc::new(AtomicUsize::new(0)),
+        TheHostOfABatch::Stated(LARGE_HOST),
+    );
+    lane.ask((git_dir.clone(), None));
+    for one in &held {
+        assert!(
+            wait_until(&|| return one.arrived.load(Ordering::SeqCst)),
+            "a housekeeping item took its worker"
+        );
+    }
+    let relink: WorkItem = a_relink_for(
+        &staged,
+        "new-worktree",
+        "8888888888888888888888888888888888888888",
+    );
+    let id: String = relink.id();
+    enqueue(work.as_path(), &relink).expect("the relink is written");
+    lane.ask((git_dir, None));
+    assert!(
+        claimed_within(work.as_path(), id.as_str(), RELINK_CLAIM_BOUND),
+        "the relink was claimed within {RELINK_CLAIM_BOUND:?} while every housekeeping worker was taken"
+    );
+    for one in held {
+        let _let_go = one.let_go.send(());
+    }
+    drop(lane);
+    remove(staged.root.as_path());
+}
+
+/// What:
+///  Two relinks at once are both claimed,
+///  the second while the first still runs.
+/// Why:
+///  A long relink is an item of the waited lane itself,
+///  and it must not hold the claim of the next add's relink.
+#[test]
+fn two_relinks_at_once_are_both_claimed() {
+    let staged: Stage = stage("slow-lane-two-relinks");
+    let git_dir: PathBuf = staged.repo.join(".git");
+    let work: PathBuf = work_directory(git_dir.as_path());
+    let first: WorkItem = a_relink_for(
+        &staged,
+        "new-worktree-one",
+        "9999999999999999999999999999999999999991",
+    );
+    let second: WorkItem = a_relink_for(
+        &staged,
+        "new-worktree-two",
+        "9999999999999999999999999999999999999992",
+    );
+    let first_id: String = first.id();
+    let second_id: String = second.id();
+    enqueue(work.as_path(), &first).expect("the first relink is written");
+    let held: HeldTrash = hold_inside_point(
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job::inside_a_relink_step_point(&first),
+    );
+    let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context());
+    let lane: SlowLane = lane_with_host(
+        &handlers,
+        Arc::new(AtomicUsize::new(0)),
+        TheHostOfABatch::Stated(LARGE_HOST),
+    );
+    lane.ask((git_dir.clone(), None));
+    assert!(
+        wait_until(&|| return held.arrived.load(Ordering::SeqCst)),
+        "the first relink runs"
+    );
+    enqueue(work.as_path(), &second).expect("the second relink is written");
+    lane.ask((git_dir.clone(), None));
+    assert!(
+        claimed_within(work.as_path(), second_id.as_str(), RELINK_CLAIM_BOUND),
+        "the second relink was claimed within {RELINK_CLAIM_BOUND:?} while the first ran"
+    );
+    assert!(
+        !names_in_at(work.as_path(), PENDING).contains(&first_id),
+        "the first relink stays claimed, not done twice"
+    );
+    let _let_go = held.let_go.send(());
+    assert!(
+        wait_until(&|| {
+            let settled: usize =
+                names_in_at(work.as_path(), FAILED).len() + names_in_at(work.as_path(), DONE).len();
+            return settled == 2 && names_in_at(work.as_path(), CLAIMED).is_empty();
+        }),
+        "both relinks settle once"
+    );
+    drop(lane);
+    remove(staged.root.as_path());
+}
+
+/// What:
+///  After a held housekeeping item ends the housekeeping goes on and nothing is done twice.
+/// Why:
+///  Splitting the relink lane must leave every housekeeping item to the lane that owned it and claim each record once.
+#[test]
+fn after_the_item_housekeeping_goes_on_and_nothing_is_done_twice() {
+    let staged: Stage = stage("slow-lane-housekeeping-continues");
+    let git_dir: PathBuf = staged.repo.join(".git");
+    let work: PathBuf = work_directory(git_dir.as_path());
+    let first: WorkItem = a_trash_for(
+        &staged,
+        "old-worktree-one",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    );
+    let second: WorkItem = a_trash_for(
+        &staged,
+        "old-worktree-two",
+        "cccccccccccccccccccccccccccccccccccccccc",
+    );
+    enqueue(work.as_path(), &first).expect("the first trash is written");
+    enqueue(work.as_path(), &second).expect("the second trash is written");
+    let held: HeldTrash = hold_inside_a_trash(&first);
+    let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context());
+    let lane: SlowLane = lane_with_host(
+        &handlers,
+        Arc::new(AtomicUsize::new(0)),
+        TheHostOfABatch::Stated(ONE_ITEM_HOST),
+    );
+    lane.ask((git_dir.clone(), None));
+    assert!(
+        wait_until(&|| return held.arrived.load(Ordering::SeqCst)),
+        "the first housekeeping item runs"
+    );
+    let relink: WorkItem = a_relink_for(
+        &staged,
+        "new-worktree",
+        "dddddddddddddddddddddddddddddddddddddddd",
+    );
+    let relink_id: String = relink.id();
+    enqueue(work.as_path(), &relink).expect("the relink is written");
+    lane.ask((git_dir.clone(), None));
+    assert!(
+        claimed_within(work.as_path(), relink_id.as_str(), RELINK_CLAIM_BOUND),
+        "the relink was claimed while the housekeeping item ran"
+    );
+    let _let_go = held.let_go.send(());
+    assert!(
+        wait_until(&|| {
+            let settled: usize =
+                names_in_at(work.as_path(), DONE).len() + names_in_at(work.as_path(), FAILED).len();
+            return settled == 3
+                && names_in_at(work.as_path(), PENDING).is_empty()
+                && names_in_at(work.as_path(), CLAIMED).is_empty();
+        }),
+        "both housekeeping items finished and the relink settled once"
+    );
+    drop(lane);
     remove(staged.root.as_path());
 }

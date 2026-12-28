@@ -40,5 +40,11 @@
     "folder": "after_commit_work_of_the_service",
     "file": "service_work_drain_frees_space",
     "why": "It holds the drain step that deletes subvolumes, runs landed sweeps and empties trashes."
+  },
+  "native/the_background_commit_helper/after_commit_work_of_the_service/service_work_slow_lane_waited.rs": {
+    "crate": "cli",
+    "folder": "after_commit_work_of_the_service",
+    "file": "service_work_slow_lane_waited",
+    "why": "It runs the relink lane so every wake starts a look of its own and holds the slow lanes' shared helpers."
   }
 }
