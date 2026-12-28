@@ -58,7 +58,7 @@ export async function prepareJoinedModuleOnThisMachine({
     '  if [ -x /opt/openzfs-2.4.4/sbin/mount.zfs ]; then',
     '    ln --symbolic /opt/openzfs-2.4.4/sbin/mount.zfs /sbin/mount.zfs',
     '  else',
-    String.raw`    printf '#!/bin/sh\nexec /opt/openzfs-2.4.4/sbin/zfs mount "$@"\n' > /sbin/mount.zfs`,
+    String.raw`    printf '#!/bin/sh\nset -eu\n/opt/openzfs-2.4.4/sbin/zfs set mountpoint="$2" "$1"\nexec /opt/openzfs-2.4.4/sbin/zfs mount "$1"\n' > /sbin/mount.zfs`,
     '    chmod 0755 /sbin/mount.zfs',
     '  fi',
     'fi',
