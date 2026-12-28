@@ -14474,6 +14474,12 @@ so the open merge's conflict stages do not stop the save:
 the second merge is saved on its side reference and the next git command lands it
 after the open merge is concluded or aborted,
 with or without a recorded `rerere` resolution in the open merge's worktree.
+An index can hold unmerged entries with no `MERGE_HEAD`,
+as after a conflicted `git stash pop`:
+the capture itself refuses any path whose index entry is unmerged before it records that path,
+and a merge beside such a conflict that changes only other paths follows Git and is refused with Git's own unmerged-files answer,
+leaving the conflict stages,
+the worktree bytes and the stash entry as they were.
 The one other ending this path keeps is a merge that cannot create a commit (a fast-forward,
 or nothing to merge):
 it has no result a side reference can keep,
