@@ -287,7 +287,7 @@ pub(crate) fn a_word_asks_a_live_process(path: &Path) -> bool {
     let Ok(ticks) = ticks_text.parse::<u64>() else {
         return false;
     };
-    let Ok(stat) = std::fs::read_to_string("/proc/stat") else {
+    let Ok(stat) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(Path::new("/proc/stat")) else {
         return false;
     };
     let mut btime_seconds: Option<u64> = None;
