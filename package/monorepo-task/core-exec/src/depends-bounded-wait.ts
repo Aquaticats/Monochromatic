@@ -9,6 +9,8 @@
  */
 
 import type { ChildProcess, } from 'node:child_process';
+import { once, } from 'node:events';
+import { setTimeout as delay, } from 'node:timers/promises';
 
 import spawn, {
   type Options,
@@ -81,6 +83,37 @@ export class BoundedWaitTimeoutError extends Error {
 }
 
 /**
+ Longest wait after `SIGKILL` for a process group to leave the process table, in milliseconds.
+
+ A group killed with `SIGKILL` ended within a few milliseconds in a local run; this bound keeps a task that cannot be
+ interrupted, such as one waiting in an unkillable driver call, from holding the stopped parent forever.
+ */
+const PROCESS_GROUP_GONE_BOUND_MS = 5_000;
+
+/**
+ Pause between two looks at a process group that was sent `SIGKILL`, in milliseconds.
+ */
+const PROCESS_GROUP_LOOK_INTERVAL_MS = 10;
+
+/**
+ Says whether an error reports that no such process exists.
+
+ @param error - value a kill call threw
+
+ @returns whether it carries the operating system's `ESRCH` code
+
+ @example
+ ```ts
+ saysNoSuchProcess(error,); // true once the process group is gone
+ ```
+ */
+function saysNoSuchProcess(error: unknown,): boolean {
+  return Error.isError(error,)
+    && ('code' in error)
+    && (error.code === 'ESRCH');
+}
+
+/**
  Ends a child and everything it started, by killing its process group with `SIGKILL`.
 
  The child leads its own group (it is spawned detached), so a shell and every member of its pipeline end together
@@ -106,10 +139,71 @@ function endProcessGroup({ child, }: { readonly child: ChildProcess; },): void {
   }
   catch (error) {
     // ESRCH means the group already ended on its own, which is the wanted outcome.
-    if (!((Error.isError(error,)) && ('code' in error)
-      && (error.code === 'ESRCH')))
-      console.error(`[task-depends] could not end the timed-out child (process group ${String(child.pid,)}): ${String(error,)}`,);
+    if (!saysNoSuchProcess(error,))
+      console.error(`[task-depends] could not end the child (process group ${String(child.pid,)}): ${String(error,)}`,);
   }
+}
+
+/**
+ Says whether a process group has no member left.
+
+ @param processGroupId - process id its leader started with, negated when passed to `process.kill`
+
+ @returns whether the group is gone
+
+ @example
+ ```ts
+ processGroupIsGone(child.pid,); // true once every member has left the process table
+ ```
+ */
+function processGroupIsGone(processGroupId: number,): boolean {
+  try {
+    process.kill(
+      -processGroupId,
+      0,
+    );
+    return false;
+  }
+  catch (error) {
+    if (saysNoSuchProcess(error,)) return true;
+    console.error(`[task-depends] could not look for process group ${String(processGroupId,)}: ${String(error,)}`,);
+    return true;
+  }
+}
+
+/**
+ Waits, bounded, until a killed child and every member of its process group are gone.
+
+ @param child - Child whose group was sent `SIGKILL`
+
+ @example
+ ```ts
+ await waitForProcessGroupGone({ child, },);
+ ```
+ */
+async function waitForProcessGroupGone({ child, }: { readonly child: ChildProcess; },): Promise<void> {
+  if ((process.platform === 'win32') || (child.pid === undefined)) {
+    if ((child.exitCode === null) && (child.signalCode === null))
+      await Promise.race([
+        once(
+          child,
+          'exit',
+        ),
+        delay(PROCESS_GROUP_GONE_BOUND_MS,),
+      ],);
+    return;
+  }
+  /**
+   When this wait stops looking.
+   */
+  const deadline = Date.now() + PROCESS_GROUP_GONE_BOUND_MS;
+  while (Date.now() < deadline) {
+    if (processGroupIsGone(child.pid,)) return;
+    // oxlint-disable-next-line no-await-in-loop -- one look after another
+    await delay(PROCESS_GROUP_LOOK_INTERVAL_MS,);
+  }
+  if (!processGroupIsGone(child.pid,))
+    console.error(`[task-depends] process group ${String(child.pid,)} is still present after ${String(PROCESS_GROUP_GONE_BOUND_MS / MS_PER_SECOND,)} seconds`,);
 }
 
 /**
@@ -122,49 +216,64 @@ const END_SIGNALS = [
 ] as const;
 
 /**
- Makes an interrupt of this process end the child's whole group too, then lets the interrupt take its default effect.
+ What guards one running child: the bound's timer, the signal handlers, and the stop they start.
+ */
+type ChildGuard = Disposable & {
+  /**
+   Takes the child the spawn call started and ends it at once when a stop signal already arrived.
+   */
+  readonly attach: (child: ChildProcess,) => void;
+  /**
+   Ends this process with the stop signal it heard when no child was ever started.
+   */
+  readonly endWithoutChild: () => void;
+  /**
+   Whether a stop signal has been heard and its cleanup is under way.
+   */
+  readonly isStopping: () => boolean;
+  /**
+   Whether the bound has ended the child.
+   */
+  readonly wasEnded: () => boolean;
+  /**
+   Resolves once the stop cleanup has re-raised its signal; stays pending while the process ends.
+   */
+  readonly whenStopped: () => Promise<void>;
+};
 
- The child's own group no longer receives the terminal's interrupt, so this process passes it on.
+/**
+ Starts the bound's timer and the signal handlers before the child starts.
 
- @param child - Child started by {@link spawnBounded}
+ Installing the signal handlers before the spawn call closes the window in which a stop signal would otherwise end
+ this process by default, leaving the detached child group behind.
 
- @returns Removes the handlers again once the child is done
+ @param timeoutMs - Bound in milliseconds
+
+ @returns The guard; disposing it stops the timer and removes the signal handlers
 
  @example
  ```ts
- const remove = endSignalsFor({ child, },);
- remove();
+ using guard = guardChild({ timeoutMs: 1_000, },);
  ```
  */
-function endSignalsFor({ child, }: { readonly child: ChildProcess; },): () => void {
+function guardChild({ timeoutMs, }: { readonly timeoutMs: number },): ChildGuard {
   /**
-   Handlers by signal, kept so each can be removed again.
+   Guard state: the timer flag, the child once its start settled, the first stop signal, and its cleanup.
+
+   `timedOut` lets the caller tell a spawn error caused by the bound from an ordinary failure. `child` is absent until
+   the spawn call reports it, and `stopSignal` and `stopFinished` are absent until a stop signal arrives.
    */
-  const handlers = END_SIGNALS.map(function handlerFor(signal,) {
-    /**
-     Ends the group, removes this handler, and re-raises the signal so the default action ends this process.
-     */
-    function endGroupThenSelf(): void {
-      endProcessGroup({ child, },);
-      process.removeListener(
-        signal,
-        endGroupThenSelf,
-      );
-      process.kill(
-        process.pid,
-        signal,
-      );
-    }
-    process.on(
-      signal,
-      endGroupThenSelf,
-    );
-    return {
-      signal,
-      handler: endGroupThenSelf,
-    };
-  },);
-  return function removeHandlers(): void {
+  const state: {
+    timedOut: boolean;
+    child?: ChildProcess;
+    stopSignal?: NodeJS.Signals;
+    stopFinished?: Promise<void>;
+  } = { timedOut: false, };
+
+  /**
+   Removes every signal handler this guard installed.
+   */
+  function removeSignalHandlers(): void {
     for (const {
       signal,
       handler,
@@ -173,61 +282,119 @@ function endSignalsFor({ child, }: { readonly child: ChildProcess; },): () => vo
         signal,
         handler,
       );
-  };
-}
+  }
 
-/**
- What guards one running child: the bound's timer and the signal handlers.
- */
-type ChildGuard = Disposable & {
   /**
-   Whether the bound has ended the child.
+   Waits for the killed group to leave, then repeats the stop signal with its default effect.
    */
-  readonly wasEnded: () => boolean;
-};
+  async function finishStop(
+    {
+      stoppingChild,
+      signal,
+    }: {
+      readonly stoppingChild: ChildProcess;
+      readonly signal: NodeJS.Signals
+    },
+  ): Promise<void> {
+    await waitForProcessGroupGone({ child: stoppingChild, },);
+    removeSignalHandlers();
+    process.kill(
+      process.pid,
+      signal,
+    );
+  }
 
-/**
- Starts the bound's timer and the signal handlers for a running child.
-
- @param child - Running child
-
- @param timeoutMs - Bound in milliseconds
-
- @returns The guard; disposing it stops the timer and removes the signal handlers
-
- @example
- ```ts
- using guard = guardChild({ child, timeoutMs: 1_000, },);
- ```
- */
-function guardChild({
-  child,
-  timeoutMs,
-}: {
-  readonly child: ChildProcess;
-  readonly timeoutMs: number
-},): ChildGuard {
   /**
-   Set by the timer, so a spawn error caused by the kill is told from an ordinary failure.
+   Kills the stopped child's group and waits for it before this process ends.
    */
-  const state = { timedOut: false, };
+  function stopChild(
+    {
+      stoppingChild,
+      signal,
+    }: {
+      readonly stoppingChild: ChildProcess;
+      readonly signal: NodeJS.Signals
+    },
+  ): void {
+    endProcessGroup({ child: stoppingChild, },);
+    state.stopFinished = finishStop({
+      stoppingChild,
+      signal,
+    },);
+  }
+
+  /**
+   Records the first stop signal and kills the child's group when the child is already known.
+
+   @param signal - stop signal this process received
+   */
+  function requestStop(signal: NodeJS.Signals,): void {
+    if (state.stopSignal !== undefined) return;
+    state.stopSignal = signal;
+    if (state.child !== undefined)
+      stopChild({
+        stoppingChild: state.child,
+        signal,
+      },);
+  }
+
+  /**
+   Handlers by signal, kept so each can be removed again.
+   */
+  const handlers = END_SIGNALS.map(function handlerFor(signal,) {
+    /**
+     Ends the child's group, then this process with the same signal.
+     */
+    function handleStop(): void {
+      requestStop(signal,);
+    }
+    process.on(
+      signal,
+      handleStop,
+    );
+    return {
+      signal,
+      handler: handleStop,
+    };
+  },);
   /**
    Timer that ends the child's group when the bound passes.
    */
   const timer = setTimeout(
     function endChildAfterBound() {
       state.timedOut = true;
-      endProcessGroup({ child, },);
+      if (state.child !== undefined) endProcessGroup({ child: state.child, },);
     },
     timeoutMs,
   );
-  /**
-   Removes the signal handlers.
-   */
-  const removeSignalHandlers = endSignalsFor({ child, },);
   return {
+    attach(attachedChild: ChildProcess,): void {
+      state.child = attachedChild;
+      if (state.stopSignal !== undefined) {
+        stopChild({
+          stoppingChild: attachedChild,
+          signal: state.stopSignal,
+        },);
+        return;
+      }
+      if (state.timedOut) endProcessGroup({ child: attachedChild, },);
+    },
+    endWithoutChild(): void {
+      if (state.stopSignal === undefined) return;
+      removeSignalHandlers();
+      process.kill(
+        process.pid,
+        state.stopSignal,
+      );
+    },
+    isStopping(): boolean {
+      return state.stopSignal !== undefined;
+    },
     wasEnded(): boolean {
       return state.timedOut;
+    },
+    whenStopped(): Promise<void> {
+      return state.stopFinished ?? Promise.resolve();
     },
     [Symbol.dispose](): void {
       clearTimeout(timer,);
@@ -273,6 +440,10 @@ export async function spawnBounded(
   },
 ): Promise<Result> {
   /**
+   Timer and signal handlers, installed before the child starts so a stop signal cannot end this process first.
+   */
+  using guard = guardChild({ timeoutMs, },);
+  /**
    The running child; `detached` makes it the leader of a new process group that {@link endProcessGroup} can signal.
    */
   const subprocess = spawn(
@@ -287,24 +458,23 @@ export async function spawnBounded(
    Outcome of starting the child; settled, not thrown, because a failed start is reported by awaiting `subprocess` below.
    */
   const [started,] = await Promise.allSettled([subprocess.nodeChildProcess,],);
-  if (started.status === 'rejected')
+  if (started.status === 'rejected') {
+    guard.endWithoutChild();
     return await subprocess;
-  /**
-   Timer and signal handlers for the running child.
-   */
-  using guard = guardChild({
-    child: started.value,
-    timeoutMs,
-  },);
+  }
+  guard.attach(started.value,);
   try {
     return await subprocess;
   }
   catch (error) {
-    if (guard.wasEnded())
+    if (guard.isStopping()) await guard.whenStopped();
+    if (guard.wasEnded()) {
+      await waitForProcessGroupGone({ child: started.value, },);
       throw new BoundedWaitTimeoutError({
         timeoutMs,
         cause: error,
       },);
+    }
     throw error;
   }
 }

@@ -47,6 +47,9 @@ pub struct LogReport {
     /// How many tests nextest reported run,
     /// when a summary named a count.
     pub tests_run: Option<u64>,
+    /// How many tests the cli.container-tests run reported,
+    /// when its summary named a count.
+    pub container_tests_run: Option<u64>,
 }
 
 /// Remove terminal colour escapes from one log line.
@@ -243,6 +246,7 @@ fn ends_message_block(line: &str) -> bool {
 pub fn log_report_of(text: &str) -> LogReport {
     let mut report = LogReport::default();
     let mut current_message: Option<String> = None;
+    let mut current_tests_detail: Option<String> = None;
     for raw_line in text.split('\n') {
         let cleaned: String = strip_ansi(raw_line);
         let line: &str = cleaned.trim_end_matches('\r');
@@ -251,15 +255,26 @@ pub fn log_report_of(text: &str) -> LogReport {
         }
         if let Some(record) = step_record_of(line) {
             let is_end: bool = record.name == "END";
+            if record.name == "TESTS" {
+                current_tests_detail = Some(record.detail.clone());
+            }
             report.steps.push(record);
             if is_end {
                 current_message = None;
+                current_tests_detail = None;
             }
             continue;
         }
         if line.trim_start().starts_with("Summary [") {
             report.summary = line.trim().to_owned();
-            report.tests_run = tests_run_of(report.summary.as_str());
+            let is_container_tests: bool = current_tests_detail
+                .as_deref()
+                .is_some_and(|detail| return detail.ends_with("cli.container-tests"));
+            if is_container_tests {
+                report.container_tests_run = tests_run_of(report.summary.as_str());
+            } else {
+                report.tests_run = tests_run_of(report.summary.as_str());
+            }
             current_message = None;
             continue;
         }
