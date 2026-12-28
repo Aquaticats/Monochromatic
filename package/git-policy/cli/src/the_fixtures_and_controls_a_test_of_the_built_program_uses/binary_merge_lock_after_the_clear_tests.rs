@@ -587,7 +587,7 @@ fn a_merge_whose_branch_moved_behind_the_lock_says_so_and_lands_nothing() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const paused = pausedAt('merge-before-native-git'); write('.git/index.lock', '');
+/// const paused = pausedAt('merge-before-native-git', ['merge','--no-edit','-s','ort','feature']); write('.git/index.lock', '');
 /// const ran = paused.releasedRemovingOnWaitLine('merge-before-native-git', lock); expect(ran.code).toBe(0);
 /// ```
 #[test]
@@ -598,7 +598,7 @@ fn a_lock_taken_after_the_wait_ends_runs_the_merge_again_and_lands_once() {
         &fixture,
         repo.as_path(),
         "merge-before-native-git",
-        &["merge", "--no-edit", "feature"],
+        &["merge", "--no-edit", "-s", "ort", "feature"],
     );
     let lock: PathBuf = lock_of(repo.as_path());
     std::fs::write(lock.as_path(), b"").expect("another program takes the index after the wait");
@@ -737,7 +737,7 @@ fn a_lock_taken_after_the_wait_that_never_goes_ends_at_the_bound_unchanged() {
         &fixture,
         repo.as_path(),
         "merge-before-native-git",
-        &["merge", "--no-edit", "feature"],
+        &["merge", "--no-edit", "-s", "ort", "feature"],
     );
     let lock: PathBuf = lock_of(repo.as_path());
     std::fs::write(lock.as_path(), b"").expect("a lock that never goes");
