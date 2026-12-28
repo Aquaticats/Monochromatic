@@ -545,6 +545,17 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 // ```
 import androidx.compose.ui.semantics.Role
 
+// What:     `import androidx.compose.ui.semantics.clearAndSetSemantics` removes a subtree's accessibility
+//           information and replaces it with an empty block, while the composable still draws.
+// Why:      The placeholder under the query is a visual copy of the field's name, so TalkBack must not read it as
+//           a second piece of text beside the name on the field.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// <span aria-hidden="true">Search music</span>
+// ```
+import androidx.compose.ui.semantics.clearAndSetSemantics
+
 // What:     `import androidx.compose.ui.semantics.contentDescription` names the query field and icon buttons.
 // Why:      Icon-only controls and the field need an accessible name.
 //
@@ -1413,8 +1424,18 @@ private fun searchHeader(
             decorator = TextFieldDecorator { field ->
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
                     if (fieldState.text.isEmpty()) {
+                        // What:     `Modifier.clearAndSetSemantics { }` drops this placeholder from the accessibility
+                        //           tree and leaves it drawn behind the cursor.
+                        // Why:      TalkBack already reads the field's contentDescription as its name, and the
+                        //           placeholder's own text made the empty field say `Search music` twice.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // <span aria-hidden="true">Search music</span>
+                        // ```
                         Text(
                             text = SEARCH_FIELD_LABEL,
+                            modifier = Modifier.clearAndSetSemantics { },
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

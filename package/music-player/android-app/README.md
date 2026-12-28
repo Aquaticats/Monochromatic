@@ -903,6 +903,10 @@ They cover the Compose call sites that no pure function can reach:
   `Ctrl+F` on an open page puts the caret at the end without selecting,
   a caret the person placed in the middle is kept,
   and it comes back after the state is saved and restored,
+- the Search field's TalkBack name,
+  in `SearchFieldSpeechWiringTest`:
+  TalkBack is given `Search music` once on the empty field and once beside a typed word,
+  while the empty field stays a typeable edit box,
 - a tap on a Search result through the real host,
   in `PlayerHostWiringTest`:
   the first tap selects the track paused,
@@ -1346,7 +1350,7 @@ notification or another app,
 reads the kept value before its first sample.
 Every target is at least 48 dp high;
 a vertical scroll of the page over the slider scrolls the page and leaves the volume alone;
-TalkBack reads it as a slider named **Volume** with its percentage.
+TalkBack reaches the slider once and reads it as a slider named **Volume** with its percentage.
 
 ## Memory for track levels in Settings
 
@@ -2258,6 +2262,12 @@ tint,
 state layer,
 bold or size change;
 hover and press keep their own state layers.
+The deck's position slider and the Settings volume slider are one TalkBack stop each,
+at the slider node itself:
+the position slider says **Track position** and its elapsed and total time,
+such as **0:03 of 0:12**,
+and the volume slider says **Volume** and its percentage.
+A TalkBack slider step moves the position by a twentieth of the song and the volume in whole percentages.
 The drawing is [`FocusRing.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FocusRing.kt) and the geometry,
 a spec of widths,
 gap and square-corner radius,
@@ -2830,6 +2840,17 @@ the key handler in `HostKeyboard.kt` and `wiring/SearchFieldCaretWiringTest` car
 records the field's type,
 the key port,
 the restore guard and the measurement behind the chord.
+
+### Search field speech
+
+D75 keeps the field's accessible name **Search music**,
+separate from the current value.
+Compose gives the field a child with that name,
+while the drawn placeholder also carried the same words as text,
+so TalkBack heard the name twice on an empty field.
+The placeholder is hidden from accessibility while still drawn,
+so the nodes Android gives TalkBack carry the name once when the field is empty and once beside the typed word.
+`wiring/SearchFieldSpeechWiringTest` reads those nodes and pins both states.
 
 ### Search page style
 
