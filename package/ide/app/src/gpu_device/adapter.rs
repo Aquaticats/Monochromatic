@@ -42,11 +42,9 @@ pub(super) fn is_hardware(
     kind: wgpu::DeviceType,
     accept_cpu_adapter: bool,
 ) -> bool {
-    // PLANTED FAULT: accept the CPU adapter in the shipped build too; taken back in the next commit.
-    if kind == wgpu::DeviceType::Cpu {
+    if accept_cpu_adapter && kind == wgpu::DeviceType::Cpu {
         return true;
     }
-    let _ = accept_cpu_adapter;
     return kind == wgpu::DeviceType::DiscreteGpu || kind == wgpu::DeviceType::IntegratedGpu;
 }
 
