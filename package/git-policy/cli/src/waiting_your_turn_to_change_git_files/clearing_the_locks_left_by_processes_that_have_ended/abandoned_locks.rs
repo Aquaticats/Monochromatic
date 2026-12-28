@@ -694,6 +694,17 @@ pub(crate) fn meet_the_optional_locks_of_the_working_directory(
     };
     // The common Git directory holds the records for every worktree of this repository.
     let common: PathBuf = common_directory_of(git_dir.as_path());
+    // PLANTED FAULT: one lookup of every tracked file in the status path.
+    if let Ok(bytes) = std::fs::read(git_dir.join("index"))
+        && let Some(index) = crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::parse_full_index(bytes.as_slice(), 20)
+    {
+        use std::os::unix::ffi::OsStrExt as _;
+        let root: &Path = git_dir.parent().unwrap_or(git_dir.as_path());
+        for entry in index.entries {
+            let path = root.join(std::ffi::OsStr::from_bytes(entry.path.as_slice()));
+            let _ = std::fs::symlink_metadata(path);
+        }
+    }
     // This process is noted before Git can take its optional lock, so a later command can prove a killed holder gone.
     note_this_command_in_the_repository(common.as_path());
     // Only this worktree's index lock is judged, and no record window is read when it does not stand.
