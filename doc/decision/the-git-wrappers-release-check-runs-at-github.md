@@ -24,7 +24,14 @@ The rule is in [CI provider](ci-provider.md#since-2026-12-26-the-jobs-people-wai
 a job runs on a Namespace machine when the whole run is over at least twelve minutes sooner with it and a person or an agent may wait for it,
 and on GitHub's own machines otherwise.
 The owner added at about 01:49 that the twelve minutes always count for the entire run,
-not for one job or step.
+not for one job or step,
+and at about 01:50:
+
+> And "could be waiting on it" is loose,
+> so release jobs probably should get namespace.
+
+So the check beside a release runs on Namespace machines,
+although an alpha does not wait for it.
 
 Asked whether `0.6.1-alpha.150` waits for the release check and the ZFS run,
 the owner chose "Don't wait (Recommended)".
@@ -56,9 +63,9 @@ what the check finds is fix work for the next alpha.
   An alpha is published without waiting for them.
 - The nightly run stays on GitHub's own machines,
   because nobody waits for it.
-  For the run beside a release both kinds of machine are timed once,
-  from the start of the whole run to its end,
-  and the twelve minutes decide.
+  The run beside a release takes Namespace machines,
+  and its first run is timed from start to end,
+  so the record says what they save.
 - The ZFS suite is tried first:
   whether these machines can start its guests with a ZFS kernel and the AppArmor rules is not known.
   At Beam the guests stop in `apparmor_parser` on that provider's kernel.

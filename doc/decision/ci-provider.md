@@ -25,8 +25,14 @@ On 2026-12-28 at about 01:49 (-05:00) the owner said what the twelve minutes are
 > On "per run" - that always applies to the entire run,
 > not per job/step.
 
-So a job belongs on a Namespace machine when the whole run is over at least twelve minutes sooner with it.
-The code does not measure that yet:
+And at about 01:50:
+
+> And "could be waiting on it" is loose,
+> so release jobs probably should get namespace.
+
+So a job belongs on a Namespace machine when the whole run is over at least twelve minutes sooner with it,
+and a release counts as a run somebody may wait for.
+The code does not measure the entire run yet:
 `takesNamespaceMachine` in `package/monorepo-task/core-exec/src/ci-push-checks-where-the-rust-jobs-run.ts`
 compares the summed time of one check with the twelve minutes.
 
