@@ -904,6 +904,19 @@ and the second no longer applies to the desktop programs (see [Amendment of 2026
   a Licenses row in Settings of both apps
   (see [Licenses row in Settings](#licenses-row-in-settings-2026-10-18)).
 
+## Amendment of 2026-12-27: Symphonia's source is our fork
+
+Since D195,
+the music player takes Symphonia from [`Aquaticat/Symphonia`](https://github.com/Aquaticat/Symphonia)
+rather than crates.io.
+The notice file's intro names that fork as the source of the Symphonia crates,
+because MPL-2.0 asks that the source of changed files be available;
+the fork is where our changes live.
+The desktop `licenses_tests.rs` checks that an embedded release notice names the fork.
+The cargo-about allow-lists still accept MPL-2.0,
+and `about.toml` in both apps records the fork as that license's source.
+Every other crate in the notice stays from crates.io as recorded above.
+
 ## Alternatives rejected
 
 - cargo-deny `licenses`:

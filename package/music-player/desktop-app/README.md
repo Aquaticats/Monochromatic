@@ -901,6 +901,7 @@ on a release or a manual run of that workflow.
 ## Codecs
 
 Symphonia identifies the container and the first supported audio track.
+Symphonia comes from this project's fork at https://github.com/Aquaticat/Symphonia (D195).
 The player lists `.flac`,
 `.wav`,
 `.wave`,
@@ -925,7 +926,7 @@ and a picture-only file is refused as having no audio track.
 An Ogg file joined from several streams (`cat a.ogg b.ogg > c.ogg`) plays only its first one
 ([issue 7331](https://github.com/Aquaticats/Monochromatic/issues/7331)).
 Seeking in a WebM or Matroska file retries from further back and opens the reader again before each retry after the first,
-because Symphonia 0.6.1's cue seek with a relative position lands late and keeps stale frames in its queue;
+because Symphonia's cue seek with a relative position lands late and keeps stale frames in its queue;
 see [Matroska cue seek](../../../doc/troubleshooting/symphonia-matroska-cue-seek-lands-at-zero-timestamp.md).
 On a 9,988,371,110-byte film on an imitated 2 MB/s drive with 20 ms per read,
 a jump to its middle took 451 reads,
@@ -946,7 +947,7 @@ while one `next_packet` drain cost nothing but leaves frames of a laced block be
    AIFF.
 - libopus (the `opus` crate) for Opus,
    fed raw packets from symphonia's Ogg demuxer.
-   The symphonia 0.6 meta-crate exposes no Opus decoder
+   The symphonia meta-crate exposes no Opus decoder
   (`symphonia-codec-opus` exists but is not in its `all` feature set),
    so the dedicated library handles it.
 - If Symphonia rejects HE-AAC or HE-AAC v2 in an MP4 container,
@@ -963,9 +964,6 @@ while one `next_packet` drain cost nothing but leaves frames of a laced block be
   - the Matroska `mkv: missing Tracks element` answer for a file with junk bytes
     after an unknown-size Segment header,
     proven in [`doc/planning/which-files-symphonia-refuses-and-ffmpeg-reads.md`](../../../doc/planning/which-files-symphonia-refuses-and-ffmpeg-reads.md);
-  - the FLAC `flac: stream sample rate out of bounds` answer for a 768 kHz file,
-    proven in
-    [`doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md`](../../../doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md);
   - the WAV `wav: bits per sample for fmt_adpcm must be 4 bits` answer for an IMA ADPCM file declaring 3 bits,
     proven in [`doc/planning/which-files-symphonia-refuses-and-ffmpeg-reads.md`](../../../doc/planning/which-files-symphonia-refuses-and-ffmpeg-reads.md);
   - the fact that a FLAC file declares 32 bits per sample,
@@ -995,7 +993,6 @@ without one the dialog says "Unknown" as before.
 
 For HE-AAC the player knows the sound track from Symphonia.
 For a refused Matroska or WebM file,
-a 768 kHz FLAC,
 or a WAV IMA ADPCM file declaring 3 bits,
 nothing is known from Symphonia:
 the player takes the first sound track,
@@ -1050,7 +1047,7 @@ a loud synthetic mid-side stereo tone whose decode through FFmpeg differs from S
 and checks playback,
 seeking and both peak paths.
 The 768 kHz FLAC test uses `fixture/invented-flac-768khz.flac`,
-refused by Symphonia with its exact words and played through FFmpeg.
+which Symphonia reads and plays itself since the fork's newer main fixed the sample-rate bound.
 AIFF has no committed fixture or decode test.
 
 ## Background measuring and what is heard

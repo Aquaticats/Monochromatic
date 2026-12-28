@@ -49,6 +49,19 @@ fn release_notices_name_known_crates() {
     }
 }
 
+// What:     When the build embedded the release notices, they name the fork Symphonia's changed files come from.
+// Why:      MPL-2.0 asks the source of changed files to be available; the notice names the fork's address (D195).
+#[test]
+fn release_notices_name_the_symphonia_fork_source() {
+    if !NOTICES.contains("Rust crates under") {
+        return;
+    }
+    assert!(
+        NOTICES.contains("https://github.com/Aquaticat/Symphonia"),
+        "the notices do not name the Symphonia fork"
+    );
+}
+
 // What:     The printer writes exactly the embedded text.
 // Why:      `--licenses` must print the notices byte for byte, nothing added or cut.
 #[test]

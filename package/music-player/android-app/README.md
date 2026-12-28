@@ -72,7 +72,7 @@ The phone's own library (MediaStore) lists no films:
 that would need the permission to see videos and would put every camera video among the songs,
 so films are listed only from a chosen folder (D193).
 Seeking in a WebM or Matroska file retries from further back and opens the reader again before each retry after the first,
-because Symphonia 0.6.1's cue seek with a relative position lands late and keeps stale frames in its queue;
+because Symphonia's cue seek with a relative position lands late and keeps stale frames in its queue;
 see [Matroska cue seek](../../../doc/troubleshooting/symphonia-matroska-cue-seek-lands-at-zero-timestamp.md).
 On a 9,988,371,110-byte film on an imitated 2 MB/s drive with 20 ms per read,
 a jump to its middle took 451 reads,
