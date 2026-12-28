@@ -26,8 +26,13 @@ use crate::the_commit_command::running_the_typed_push_upload_on_the_persons_own_
     InteractiveUpload,
     upload_first,
 };
-/// The coordinator's Git.
-use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
+/// The coordinator's Git and its read-only query runner.
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::{
+    PushGit,
+    run_query,
+};
+/// The diagnostic log of the wrapper.
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The destination and object names the push would send.
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::one_pushed_ref_and_query_limits::PushUpdate;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward::run_forwarded_git;
@@ -43,8 +48,72 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 /// ```
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::HeldJudgement;
 use std::ffi::OsString;
+/// Values of remote-tracking references by full reference name.
+use std::collections::BTreeMap;
 /// Standard error as a writable stream.
 use std::io::Write;
+
+/// Tag used for diagnostics from this module.
+const TAG: &str = "monochromatic-git-policy-cli";
+
+/// What:
+///  Values of the local remote-tracking references before the push began,
+///  by full reference name.
+/// Why:
+///   A push declined on purpose leaves the remote where it was,
+///  so a remote value equal to the noted one is no move this push can answer by repeating.
+pub(crate) type NotedRemoteTracking = BTreeMap<String, String>;
+
+/// What:
+///  The one local read's format,
+///  which the wrapper's in-process `for-each-ref` reader answers without starting Git.
+/// Why:
+///  The reader accepts exactly this format and no reference operands,
+///  so the note costs no program start in a checkout with at most 256 references.
+const LISTING_FORMAT: &str = "--format=%(refname)%00%(objectname)%00%(symref)";
+
+/// What:
+///  Note the remote-tracking reference values before the push runs.
+/// Why:
+///   This is the witness that the remote moved during the push:
+///  the dry run after a refusal reports where the remote is,
+///  and only a value that differs from the noted one can be the other push's advance.
+///  A linked worktree or more than 256 references starts one Git process;
+///  otherwise the in-process reader answers with no program started.
+pub(crate) fn note_remote_tracking_values(git: &PushGit) -> NotedRemoteTracking {
+    let mut noted: NotedRemoteTracking = BTreeMap::new();
+    let arguments: Vec<OsString> = [
+        OsString::from("for-each-ref"),
+        OsString::from(LISTING_FORMAT),
+    ]
+    .to_vec();
+    let output = match run_query(git, arguments.as_slice()) {
+        Ok(found) => found,
+        Err(error) => {
+            debug(
+                TAG,
+                &format!("remote-tracking values could not be read: {error}"),
+            );
+            return noted;
+        }
+    };
+    if output.code != Some(0) {
+        return noted;
+    }
+    for line in String::from_utf8_lossy(output.stdout.as_slice()).lines() {
+        let mut fields = line.split('\0');
+        let (Some(name), Some(object), Some(symref)) =
+            (fields.next(), fields.next(), fields.next())
+        else {
+            continue;
+        };
+        if !name.starts_with("refs/remotes/") || !symref.is_empty() || object.is_empty() {
+            continue;
+        }
+        noted.insert(name.to_owned(), object.to_owned());
+    }
+    return noted;
+}
 
 /// How the push the person typed ended,
 /// and what an integration of its failure needs.
@@ -72,6 +141,8 @@ pub(crate) enum PushOutcome {
         stack: bool,
         /// How what the destinations hold is judged.
         held: HeldJudgement,
+        /// The remote-tracking reference values before the push began.
+        noted: NotedRemoteTracking,
     },
 }
 
@@ -123,6 +194,34 @@ pub(crate) fn the_push_itself(
     //       the signal is what it reads; a push stacking does not take over must still end the way native Git's caller
     //       sees it, so the signal itself is kept for that end
     //       (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`, finding 4 of the round-4 review).
+    // What: the remote-tracking values of the references this push sends are noted before Git reads the remote.
+    // Why:  the note tells a move during the push from a deliberate decline that left the remote where it was.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const noted = held !== 'leftToGit' ? noteRemoteTrackingValues(git) : new Map();
+    // ```
+    let cwd: Option<std::path::PathBuf> = forward.start_directory.clone();
+    let mut git_before_push: Option<PushGit> = None;
+    if let Some(directory) = cwd.as_ref() {
+        git_before_push = Some(PushGit {
+            real_git: forward.real_git.clone(),
+            cwd: directory.clone(),
+            environment: environment_with_overlay(
+                forward.environment.as_slice(),
+                forward.overlay.as_slice(),
+            ),
+            lfs: false,
+        });
+    }
+    let noted: NotedRemoteTracking = if forward.held != HeldJudgement::LeftToGit {
+        match git_before_push.as_ref() {
+            Some(git) => note_remote_tracking_values(git),
+            None => NotedRemoteTracking::new(),
+        }
+    } else {
+        NotedRemoteTracking::new()
+    };
     let mut signalled: Option<i32> = None;
     let code: i32 = match run_forwarded_git(
         forward.real_git.as_path(),
@@ -156,17 +255,8 @@ pub(crate) fn the_push_itself(
         return PushOutcome::Ended(ended);
     }
     // The directory the command was started in, which the forward carried; nothing to name leaves the status as it is.
-    let Some(cwd) = forward.start_directory.clone() else {
+    let Some(git) = git_before_push else {
         return PushOutcome::Ended(code);
-    };
-    let git = PushGit {
-        real_git: forward.real_git.clone(),
-        cwd,
-        environment: environment_with_overlay(
-            forward.environment.as_slice(),
-            forward.overlay.as_slice(),
-        ),
-        lfs: false,
     };
     return PushOutcome::Failed {
         git,
@@ -175,6 +265,7 @@ pub(crate) fn the_push_itself(
         code,
         stack: forward.stack,
         held: forward.held,
+        noted,
     };
 }
 
@@ -195,16 +286,34 @@ pub(crate) fn the_same_push_again(
     forward: &crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::PushForward,
     forced_arm: &dyn crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
 ) -> i32 {
+    return the_push_again_with_arguments(forward, forward.arguments.as_slice(), forced_arm);
+}
+
+/// What:
+///  Run the person's push again with the same streams and the arguments given.
+/// Why:
+///   A push that repeats only its refused references keeps the settlement,
+///  the environment and the streams of the push it repeats.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function thePushAgainWithArguments(forward, arguments, forcedArm): number
+/// ```
+pub(crate) fn the_push_again_with_arguments(
+    forward: &crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::PushForward,
+    arguments: &[OsString],
+    forced_arm: &dyn crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
+) -> i32 {
     // What: `match` picks by which way the run ended and binds what that way carries.
     // Why:  A status, a signal and a start that failed each end this command differently.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const run = runForwardedGit(forward);
+    // const run = runForwardedGit(forward, arguments);
     // ```
     return match run_forwarded_git(
         forward.real_git.as_path(),
-        forward.arguments.as_slice(),
+        arguments,
         forward.overlay.as_slice(),
         forward.copy.as_deref(),
         forced_arm,

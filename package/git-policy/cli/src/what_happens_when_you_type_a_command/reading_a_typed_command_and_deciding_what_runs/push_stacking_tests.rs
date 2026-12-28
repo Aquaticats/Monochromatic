@@ -236,6 +236,7 @@ fn stack(
         code: 1,
         stack: true,
         held: HeldJudgement::Judged,
+        noted: std::collections::BTreeMap::new(),
     };
     let mut err: Vec<u8> = Vec::new();
     let mut state: StackingState = match before_the_integration(failed, &mut err) {
@@ -258,6 +259,9 @@ fn stack(
         // throw new Error('a push that records no upstream is never run again');
         // ```
         BeforeTheIntegration::PushAgain => std::unreachable!("this push records no upstream"),
+        BeforeTheIntegration::Repeat(_) => {
+            std::unreachable!("this helper's remote is never behind the push")
+        }
     };
     let mut answered: Option<i32> = None;
     loop {
