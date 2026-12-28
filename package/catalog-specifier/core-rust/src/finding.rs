@@ -12,8 +12,8 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // finding.ts
-//! export type FindingKind = 'unsupported-manifest-format' | 'invalid-manifest' | /* ... */;
-//! export type Finding = { kind: FindingKind; path: string; section?: string; name?: string; specifier?: string; detail?: string };
+//! export type FindingKind = 'unsupported-manifest-format' | 'invalid-manifest' | /* ... */ | 'missing-catalog-entry';
+//! export type Finding = { kind: FindingKind; path: string; section?: string; name?: string; specifier?: string; detail?: string; catalog?: string; overridden: boolean };
 //! ```
 
 /// What:
@@ -47,7 +47,7 @@ const REMEDY: &str = "move the version into the `catalog:` section of pnpm-works
                       or write `workspace:*` for a package of this workspace";
 
 /// What:
-/// `pub enum FindingKind { ... }` declares a type that is exactly one of six named cases.
+/// `pub enum FindingKind { ... }` declares a type that is exactly one of seven named cases.
 /// `#[derive(...)]` asks the compiler to write the standard comparison and copy code for us:
 /// `Clone` and `Copy` (duplicate it cheaply,
 /// like a number),
@@ -60,7 +60,8 @@ const REMEDY: &str = "move the version into the `catalog:` section of pnpm-works
 /// ```ts
 /// export type FindingKind =
 ///   | 'unsupported-manifest-format' | 'invalid-manifest' | 'malformed-section'
-///   | 'duplicate-key' | 'non-string-specifier' | 'disallowed-specifier';
+///   | 'duplicate-key' | 'non-string-specifier' | 'disallowed-specifier'
+///   | 'missing-catalog-entry';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FindingKind {
@@ -80,6 +81,8 @@ pub enum FindingKind {
     NonStringSpecifier,
     /// A dependency string is not an accepted specifier for its section.
     DisallowedSpecifier,
+    /// A catalog reference names a package that has no entry in its catalog.
+    MissingCatalogEntry,
 }
 
 /// What:
@@ -119,6 +122,7 @@ impl FindingKind {
             FindingKind::DuplicateKey => "duplicate-key",
             FindingKind::NonStringSpecifier => "non-string-specifier",
             FindingKind::DisallowedSpecifier => "disallowed-specifier",
+            FindingKind::MissingCatalogEntry => "missing-catalog-entry",
         };
     }
 }
@@ -138,7 +142,7 @@ impl FindingKind {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export type Finding = { kind: FindingKind; path: string; section?: string; name?: string; specifier?: string; detail?: string };
+/// export type Finding = { kind: FindingKind; path: string; section?: string; name?: string; specifier?: string; detail?: string; catalog?: string; overridden: boolean };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Finding {
@@ -161,6 +165,13 @@ pub struct Finding {
     /// Extra text for `InvalidManifest`:
     /// why the bytes could not be read.
     pub detail: Option<String>,
+    /// The catalog a missing-entry finding names:
+    /// `default` for bare `catalog:`,
+    /// otherwise the named catalog.
+    pub catalog: Option<String>,
+    /// Whether the `overrides` block names the same package;
+    /// an override is not a catalog entry.
+    pub overridden: bool,
 }
 
 /// What:
@@ -207,6 +218,7 @@ impl fmt::Display for Finding {
         let specifier: &str = self.specifier.as_deref().unwrap_or("");
         let detail: &str = self.detail.as_deref().unwrap_or("");
         let path: &str = self.path.as_str();
+        let catalog: &str = self.catalog.as_deref().unwrap_or("");
 
         // What: `write!(formatter, "...", args)` writes formatted text into the formatter and returns a `fmt::Result`;
         //       `{path}` inserts the variable named `path`. As the last expression of each branch it is the function's return.
@@ -255,6 +267,29 @@ impl fmt::Display for Finding {
                 formatter,
                 "{path}: {section} `{name}` is \"{specifier}\"; {REMEDY}"
             ),
+            FindingKind::MissingCatalogEntry => {
+                // What: the section where the missing entry belongs is `catalog:` for the default catalog and
+                //       `catalogs.<name>` for a named one.
+                // Why:  the remedy spells the block the person has to edit.
+                let catalog_section: String = if catalog == crate::workspace::DEFAULT_CATALOG_NAME {
+                    String::from("catalog:")
+                } else {
+                    format!("catalogs.{catalog}")
+                };
+                // What: the override clause appears only when an override of the same name exists.
+                // Why:  a person seeing an override named like the package must be told that it is not a catalog entry.
+                let override_note: String = if self.overridden {
+                    format!("; an override named `{name}` in `overrides` is not a catalog entry")
+                } else {
+                    String::new()
+                };
+                write!(
+                    formatter,
+                    "{path}: {section} `{name}` is \"{specifier}\"; catalog '{catalog}' of pnpm-workspace.yaml has no entry \
+                     for `{name}`{override_note}; add `{name}` to the `{catalog_section}` block of pnpm-workspace.yaml \
+                     or write `workspace:*` for a package of this workspace"
+                )
+            }
         };
     }
 }

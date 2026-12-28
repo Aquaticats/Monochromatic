@@ -52,6 +52,9 @@
 //!   the sentence a refused name is reported with.
 //! - `policy_audited.rs`:
 //!   the two commands the wrapper records and never refuses.
+//! - `policy_catalog_specifiers_snapshot.rs`:
+//!   the workspace file and the tracked manifests of one lifecycle's snapshot,
+//!   read through the candidate store.
 //! - `policy_catalog_specifiers.rs`:
 //!   the optional catalog-specifier policy over the shared rule crate:
 //!   every dependency in a tracked `package.json` is a catalog or workspace reference.
@@ -230,6 +233,9 @@ pub(crate) mod policy_shallow_fetch;
 
 /// The branch-worktree-only check.
 pub mod policy_branch_worktree;
+
+/// The workspace file and tracked manifests of one lifecycle's snapshot.
+pub(crate) mod policy_catalog_specifiers_snapshot;
 
 /// The optional catalog-specifier policy over the shared rule crate:
 ///  every dependency in a tracked `package.json` is a catalog or workspace reference.

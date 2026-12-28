@@ -4,10 +4,14 @@ EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 
 Pure checker for the repository's catalog specifier rule:
 every dependency specifier in a package manifest is `catalog:`,
-`catalog:<name>` or exactly `workspace:*`.
+`catalog:<name>` or exactly `workspace:*`,
+and every catalog reference of a workspace package names an entry of its catalog in `pnpm-workspace.yaml`.
 
 The crate reads no files and starts no processes.
-A caller hands it a manifest path and the manifest's bytes and gets findings back,
+A caller hands it a manifest path,
+the manifest's bytes,
+and the parsed `pnpm-workspace.yaml` of the same snapshot when that file exists,
+and gets findings back,
 so the `cli-git` commit policy `mono/catalog-specifiers`,
 the `pnpm-shadow` wrapper and any CI step share one reading of the rule.
 
@@ -19,6 +23,11 @@ yet pnpm consults that mode only for `pnpm add` and `pnpm update`.
 Upstream closed the request for install-time enforcement without implementing it
 (pnpm issue 8644),
 so the repository checks the rule itself.
+pnpm rejects a `catalog:` or `catalog:<name>` reference with no entry at pack time
+(`ERR_PNPM_CATALOG_ENTRY_NOT_FOUND_FOR_SPEC`),
+so the check reads the list,
+not only the syntax,
+through the `WorkspaceCatalog` reader of this crate.
 The record of the decisions is `doc/handover/catalog-specifier-policy.md`.
 
 ## Contract
@@ -31,12 +40,21 @@ and a consumer must not re-implement any step of it.
 
 - `path`:
   the manifest's repository-relative path with forward slashes.
-  It is only used to name the file in findings and to detect unsupported manifest formats.
+  It is used to name the file in findings,
+  to detect unsupported manifest formats,
+  and to decide whether the manifest is a workspace package.
 - `bytes`:
   the manifest file's bytes,
   from whichever snapshot the caller means to check
   (the staged blob for a commit policy,
   the working-tree file for an advisory scan).
+- `workspace`:
+  `None` when that snapshot has no `pnpm-workspace.yaml`,
+  or when the caller judges spelling only (a manual push does),
+  otherwise a `WorkspaceCatalog` parsed from that snapshot's bytes with `WorkspaceCatalog::from_yaml`.
+  A caller never passes the working folder's workspace file when it checks a commit snapshot.
+  `from_yaml` returns an error naming what it could not read;
+  a caller must fail the check rather than treat that error as an empty catalog.
 
 ### Unsupported manifest formats
 
@@ -142,12 +160,29 @@ with no trimming:
   `npm:` aliases and the empty string.
 - A specifier containing an unpaired UTF-16 surrogate escape is a `disallowed-specifier`.
 
-The check is about syntax only.
-It does not look up a catalog entry,
-it does not read `pnpm-workspace.yaml`,
-and it does not validate what a catalog entry itself says
-(`pnpm add --workspace` can write `workspace:^1.0.0` into the catalog,
-which this check cannot see).
+### Catalog entries and workspace membership
+
+- A bare `catalog:` selects the default catalog,
+  whose entries are the keys of the `catalog` block of `pnpm-workspace.yaml`.
+- A named `catalog:<name>` selects the catalog `catalogs.<name>`.
+  A missing named catalog has no entries.
+- A catalog reference in a workspace package whose package name has no entry in that catalog
+  yields one `missing-catalog-entry` finding.
+- The workspace root `package.json` is always a workspace package.
+  Any other manifest belongs to the workspace when its directory
+  (the path without `/package.json`) matches the `packages` patterns in order,
+  with a leading `!` pattern excluding the directories it matches.
+  A manifest outside the workspace patterns,
+  such as one under `package-paused/`,
+  is not judged for a catalog entry;
+  only the syntax rules judge it.
+- An entry of the `overrides` block is not a catalog entry.
+  When `overrides` names the same package as the reference,
+  the finding says that an override is not a catalog entry.
+- The check still does not validate what a catalog entry itself says
+  (`pnpm add --workspace` can write `workspace:^1.0.0` into the catalog,
+  which this check cannot see),
+  and it does not read other catalog consumers such as `packageExtensions` or `.pnpmfile.mjs`.
 
 ### Findings
 
@@ -157,23 +192,30 @@ and,
 where they apply,
 the section,
 the dependency name and the specifier.
+A `missing-catalog-entry` finding also carries the catalog name
+(`default` for bare `catalog:`,
+otherwise the named catalog) and whether `overrides` names the same package.
 Findings come in source order:
 section by section as the members appear,
 then entry by entry.
 The `Display` text names the file,
-the section and the dependency,
+the section,
+the dependency,
+the catalog and the package,
 and states the remedy:
 move the version into the `catalog:` section of `pnpm-workspace.yaml` and write `catalog:`,
-or write `workspace:*` for a package of this workspace.
+or write `workspace:*` for a package of this workspace;
+a missing entry says to add the package to the named catalog block,
+and says that an override of that name is not a catalog entry when one exists.
 A dependency name that holds an unpaired surrogate is shown with the replacement character.
 
 ## Not covered
 
-- Catalog indirection,
-  `overrides`,
-  package extensions and `.pnpmfile.mjs` rewrites.
-- A tracked manifest outside the pnpm workspace gets no pnpm validation,
-  only this check.
+- `overrides` rewrites,
+  package extensions and `.pnpmfile.mjs` rewrites;
+  only the fact that an override of a missing entry's name is not an entry is reported.
+- A tracked manifest outside the pnpm workspace gets no pnpm validation and is not judged for a catalog entry,
+  only for the syntax rules.
 - Published manifests,
   which pnpm rewrites and which legitimately carry literal versions.
 - The result is a preflight on the bytes given,

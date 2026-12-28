@@ -29,6 +29,10 @@ import {
   encodeVideo,
 } from './host.ts';
 import {
+  makeSureKeysReachTheTerminal,
+  openTheTerminal,
+} from './keys-reach-the-terminal.ts';
+import {
   namedKeyOf,
   typeKeyOf,
 } from './keys.ts';
@@ -212,72 +216,6 @@ export async function recordScenarioToVideo(options: {
     }
     throw new RecordingEnvironmentError(`guest command did not answer: ${command}`,);
   }
-  await environment.createGuest();
-  state.created = true;
-  /**
-   Host UTC time in epoch seconds written into the guest.
-   */
-  const epoch = Math.floor(Date.now() / LIMITS.millisecondsPerSecond,);
-  await environment.exec(`Set-TimeZone -Id 'UTC'; Set-Date -Date ([DateTimeOffset]::FromUnixTimeSeconds(${String(epoch,)}).LocalDateTime)`,);
-  await waitFor(`if ((Get-Process explorer -ErrorAction SilentlyContinue) -and ((Get-TimeZone).Id -eq 'UTC') -and ([Math]::Abs(((Get-Date).ToUniversalTime() - [DateTimeOffset]::FromUnixTimeSeconds(${String(epoch,)}).UtcDateTime).TotalSeconds) -lt ${String(LIMITS.clockToleranceSeconds,)})) { exit 0 } else { exit 1 }`,);
-  await pause(LIMITS.settlePauseMs,);
-  for (const pushed of scenario.pushFiles ?? []) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- files are pushed in order.
-    await environment.pushFile({
-      guestPath: pushed.guestPath,
-      hostPath: resolve(
-        scenarioFolder,
-        pushed.hostPath,
-      ),
-    },);
-  }
-  for (const command of [
-    WRITE_TERMINAL_SETTINGS,
-    ...scenario.commands ?? [],
-  ]) {
-    /**
-     Result of one preparation command.
-     */
-    // oxlint-disable-next-line eslint/no-await-in-loop -- preparation commands run in order.
-    const result = await environment.exec(command,);
-    if (result.exitCode !== 0) {
-      throw new RecordingEnvironmentError(`preparation command failed with exit code ${String(result.exitCode,)}: ${command}\n${result.stdout}${result.stderr}`,);
-    }
-  }
-  await environment.sendKey('meta_l-r',);
-  await pause(LIMITS.settlePauseMs,);
-  await environment.sendKey('w',);
-  await environment.sendKey('t',);
-  await environment.sendKey('ret',);
-  await waitFor(TERMINAL_IS_READY,);
-  await pause(LIMITS.settlePauseMs,);
-  /**
-   Takes repeated screenshots until stopped.
-   */
-  async function captureFrames(): Promise<void> {
-    for (let index = 1; state.running && (!isAbortSignalAborted(signal,)); index += 1) {
-      /**
-       Picture file written by this capture.
-       */
-      const file = `${work}/frame-${String(index,)}.png`;
-      /**
-       Time the picture was requested.
-       */
-      const timeMs = Date.now();
-      try {
-        // oxlint-disable-next-line no-await-in-loop -- pictures are taken one after another.
-        await environment.screenshot(file,);
-        frames.push({
-          path: file,
-          timeMs,
-        },);
-      }
-      catch (error) {
-        failure.error = Error.isError(error,) ? error : new RecordingEnvironmentError(caughtValueText(error,),);
-        return;
-      }
-    }
-  }
   /**
    Place of the pointer, which starts in the middle of the screen.
    */
@@ -318,6 +256,78 @@ export async function recordScenarioToVideo(options: {
       },],);
       // oxlint-disable-next-line no-await-in-loop -- a press lasts long enough for Windows to see it.
       await pause(LIMITS.keyHoldMs,);
+    }
+  }
+  await environment.createGuest();
+  state.created = true;
+  /**
+   Host UTC time in epoch seconds written into the guest.
+   */
+  const epoch = Math.floor(Date.now() / LIMITS.millisecondsPerSecond,);
+  await environment.exec(`Set-TimeZone -Id 'UTC'; Set-Date -Date ([DateTimeOffset]::FromUnixTimeSeconds(${String(epoch,)}).LocalDateTime)`,);
+  await waitFor(`if ((Get-Process explorer -ErrorAction SilentlyContinue) -and ((Get-TimeZone).Id -eq 'UTC') -and ([Math]::Abs(((Get-Date).ToUniversalTime() - [DateTimeOffset]::FromUnixTimeSeconds(${String(epoch,)}).UtcDateTime).TotalSeconds) -lt ${String(LIMITS.clockToleranceSeconds,)})) { exit 0 } else { exit 1 }`,);
+  await pause(LIMITS.settlePauseMs,);
+  for (const pushed of scenario.pushFiles ?? []) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- files are pushed in order.
+    await environment.pushFile({
+      guestPath: pushed.guestPath,
+      hostPath: resolve(
+        scenarioFolder,
+        pushed.hostPath,
+      ),
+    },);
+  }
+  for (const command of [
+    WRITE_TERMINAL_SETTINGS,
+    ...scenario.commands ?? [],
+  ]) {
+    /**
+     Result of one preparation command.
+     */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- preparation commands run in order.
+    const result = await environment.exec(command,);
+    if (result.exitCode !== 0) {
+      throw new RecordingEnvironmentError(`preparation command failed with exit code ${String(result.exitCode,)}: ${command}\n${result.stdout}${result.stderr}`,);
+    }
+  }
+  await openTheTerminal({
+    environment,
+    pause,
+  },);
+  await waitFor(TERMINAL_IS_READY,);
+  await makeSureKeysReachTheTerminal({
+    async clickIntoTheTerminal(): Promise<void> {
+      await clickAt(pointer.at,);
+    },
+    environment,
+    pause,
+  },);
+  await pause(LIMITS.settlePauseMs,);
+  /**
+   Takes repeated screenshots until stopped.
+   */
+  async function captureFrames(): Promise<void> {
+    for (let index = 1; state.running && (!isAbortSignalAborted(signal,)); index += 1) {
+      /**
+       Picture file written by this capture.
+       */
+      const file = `${work}/frame-${String(index,)}.png`;
+      /**
+       Time the picture was requested.
+       */
+      const timeMs = Date.now();
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- pictures are taken one after another.
+        await environment.screenshot(file,);
+        frames.push({
+          path: file,
+          timeMs,
+        },);
+      }
+      catch (error) {
+        failure.error = Error.isError(error,) ? error : new RecordingEnvironmentError(caughtValueText(error,),);
+        return;
+      }
     }
   }
   frames.push({
