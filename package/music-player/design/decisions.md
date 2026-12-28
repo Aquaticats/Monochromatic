@@ -7092,3 +7092,20 @@ What this means (**Written by Claude**):
 - Our fix goes from the fork when the makers have one of their own.
 - Nothing is sent to the makers from the fork.
   The owner's own reports go on as before.
+
+### D196. Levels are always re-measured when the decoder changes (2026-12-27T21:35:53-05:00)
+
+Whenever Symphonia or opus changes,
+even only to another revision of the same version number,
+every cached peak level is measured anew rather than kept.
+The task of 2026-12-27 named this wanted and asked for it to be recorded here.
+
+This is **written by Claude**:
+
+- `decoder_stack_id` hashes each decoder package's name,
+  version,
+  source line (including a git repository and its revision),
+  and checksum,
+  so the Symphonia fork's move to the makers' newer main changes it with no further change.
+- The cache keeps levels only under the current identity and deletes the others on open,
+  so the first open after an upgrade measures them again.

@@ -23,8 +23,7 @@ fn sample_lock() -> String {
         "[[package]]",
         "name = \"symphonia-core\"",
         "version = \"0.6.1\"",
-        "source = \"registry+https://github.com/rust-lang/crates.io-index\"",
-        "checksum = \"cccc\"",
+        "source = \"git+https://github.com/Aquaticat/Symphonia?rev=1111111111111111111111111111111111111111#1111111111111111111111111111111111111111\"",
         "",
     ]
     .join("\n");
@@ -53,6 +52,13 @@ fn changed_decoder_version_changes_id_and_unrelated_crate_does_not() {
         "name = \"opus\"\nversion = \"0.4.0\"\nsource = \"git+https://example.invalid/opus?rev=deadbeef#deadbeef\"",
     );
     assert_ne!(decoder_stack_id_from_lock(&changed_opus_revision), base);
+
+    let changed_symphonia_revision = base_lock.replacen(
+        "1111111111111111111111111111111111111111",
+        "2222222222222222222222222222222222222222",
+        2,
+    );
+    assert_ne!(decoder_stack_id_from_lock(&changed_symphonia_revision), base);
 
     let changed_unrelated = base_lock.replacen("version = \"1.0.105\"", "version = \"9.9.9\"", 1);
     assert_eq!(decoder_stack_id_from_lock(&changed_unrelated), base);

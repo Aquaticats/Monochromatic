@@ -680,8 +680,11 @@ and shared PCM conversion),
 with comments and blank lines ignored and tests excluded,
 so a changed code line changes the identity and a changed comment does not.
 `decoder_stack_id` is computed by each app's `build.rs` through `decoder_lock_hash::decoder_stack_id_from_lock`,
-which hashes the `symphonia` and `opus` package versions and revisions and ignores unrelated crates,
-so both apps derive the same decoder part from equal decoder versions.
+which hashes the `symphonia` and `opus` package versions,
+source lines (including git revisions),
+and checksums and ignores unrelated crates,
+so both apps derive the same decoder part from equal decoder versions,
+and every cached level is measured anew when either decoder changes (D196).
 Both apps also call the shared `pcm_conversion` step and `resolve_for_playback`,
 so their decoder-to-meter path and measurement choice stay identical and hashed.
 Desktop's optional FFmpeg HE-AAC fallback runs only where the native decoder returns Unsupported,

@@ -281,7 +281,7 @@ pub(crate) fn seek_format(
 ///     `&mut Option<Box<dyn FormatReader>>` is a changeable loan of the holder,
 ///     so the old reader can be taken out.
 /// Why:
-///     symphonia 0.6.1 cannot read an MP4 packet again once it has answered that there are none left:
+///     Symphonia cannot read an MP4 packet again once it has answered that there are none left:
 ///     every later read fails with "isomp4:
 ///     no atom pending read".
 ///     See `doc/troubleshooting/symphonia-mp4-cannot-read-again-after-its-end.md`.
