@@ -81,6 +81,17 @@ const RUST_TESTS_CHECK = (function findRustTests() {
 }());
 
 /**
+ The Rust lint check's catalogue entry.
+ */
+const RUST_LINT_CHECK = (function findRustLint() {
+  const found = CHECK_CATALOGUE.find(function isRustLint(check,) {
+    return check.id === 'rust-lint';
+  },);
+  if (found === undefined) throw new Error('the catalogue has no rust-lint check',);
+  return found;
+}());
+
+/**
  The four checks' answers when one task was stopped at its limit.
 
  `recorded` says whether the stopped task is known, as the list records it after renewal.
@@ -303,6 +314,43 @@ await describe({
           runnerName: 'GitHub Actions 1000000001',
         },),);
         expect(planned.log,).not.toContain('moved: rust-tests',);
+      },
+    },),
+    it({
+      name: 'moves rust-tests for the real measured time of package/ide/app in run 52367863690 and names its source',
+      fn: async () => {
+        const packages = 'package/ide/app';
+        const planned = await planMachinesOf({
+          decisions: [
+            { id: 'rust-tests', run: true, start: 'whole-tree', reason: 'tests selected crates', record: 'never', fail: false, packages, },
+            { id: 'rust-lint', run: true, start: 'whole-tree', reason: 'lints selected crates', record: 'never', fail: false, packages, },
+          ],
+          checks: [RUST_TESTS_CHECK, RUST_LINT_CHECK,],
+          pending: [0, 1,].map(function pendingAt(decisionIndex: number,) {
+            return {
+              decisionIndex,
+              checkId: decisionIndex === 0 ? 'rust-tests' : 'rust-lint',
+              matrixOf: function matrixOf({ takesNamespaceMachine, }: { readonly takesNamespaceMachine: boolean; },): string {
+                return JSON.stringify([{
+                  shard: 1,
+                  shards: 1,
+                  ...(takesNamespaceMachine ? { namespace: true, } : {}),
+                },],);
+              },
+            };
+          },),
+          runnerName: 'nsc-runner-1',
+          machines: 'github',
+        },);
+        expect(planned.log,).toContain('rust-tests',);
+        expect(planned.log,).not.toContain('moved: none',);
+        expect(planned.log,).toContain('1498.3 s',);
+        expect(planned.log,).toContain('52367863690',);
+        expect(planned.log,).toContain('GitHub',);
+        const rustTestsMatrix = JSON.parse(planned.decisions[0]?.matrix ?? '[]',) as readonly { readonly namespace?: boolean; }[];
+        expect(rustTestsMatrix[0]?.namespace,).toBe(true,);
+        const rustLintMatrix = JSON.parse(planned.decisions[1]?.matrix ?? '[]',) as readonly { readonly namespace?: boolean; }[];
+        expect(rustLintMatrix[0]?.namespace,).toBe(true,);
       },
     },),
     it({
