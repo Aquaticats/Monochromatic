@@ -206,8 +206,6 @@ export component FeedbackOverlay inherits Rectangle {
                             width: parent.width;
                             height: parent.height;
                             mouse-cursor: pointer;
-                            accessible-role: button;
-                            accessible-label: item.action-label;
                             clicked => {
                                 Focus.ring-visible = false;
                                 root.action(item.id);
@@ -223,7 +221,7 @@ export component FeedbackOverlay inherits Rectangle {
                         }
                         action-stop := FocusStop {
                             label: "feedback-action";
-                            accessible-role: none;
+                            spoken-name: item.action-label;
                             in-message: true;
                             activated => { root.action(item.id); }
                             gained => {
@@ -285,8 +283,6 @@ export component FeedbackOverlay inherits Rectangle {
                         }
                         dismiss-touch := TouchArea {
                             mouse-cursor: pointer;
-                            accessible-role: button;
-                            accessible-label: "Dismiss";
                             clicked => {
                                 Focus.ring-visible = false;
                                 root.dismiss(item.id);
@@ -298,7 +294,7 @@ export component FeedbackOverlay inherits Rectangle {
                         }
                         dismiss-stop := FocusStop {
                             label: "feedback-dismiss";
-                            accessible-role: none;
+                            spoken-name: "Dismiss";
                             in-message: true;
                             activated => { root.dismiss(item.id); }
                             gained => {
