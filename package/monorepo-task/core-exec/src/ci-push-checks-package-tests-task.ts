@@ -160,7 +160,10 @@ function toStandardOutput(text: string,): void {
 
  @param cwd - the folder it runs in
 
- @param limitMilliseconds - how long it may run
+ @param limitMilliseconds - how long it may run; `null` means no limit of the step's own.
+ Only a step that runs one task carrying its own limit may pass `null`:
+ the publish workflow's `crate-publish-test-step.ts`,
+ whose Pants task has the `timeout` and whose job keeps `timeout-minutes` as the outer bound.
 
  @param heldOutputMilliseconds - how long its output may stay open once it is gone
 
