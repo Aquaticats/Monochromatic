@@ -157,10 +157,7 @@ fn is_control(character: char) -> bool {
 /// const isPwshSingleQuote = (c: string): boolean => ["'", "\u2018", "\u2019", "\u201a", "\u201b"].includes(c);
 /// ```
 fn is_pwsh_single_quote(character: char) -> bool {
-    return matches!(
-        character,
-        '\'' | '\u{2018}' | '\u{2019}' | '\u{201A}' | '\u{201B}'
-    );
+    return character == '\'';
 }
 
 /// What:
@@ -176,7 +173,7 @@ fn is_pwsh_single_quote(character: char) -> bool {
 /// const isPwshDoubleQuote = (c: string): boolean => ['"', '\u201c', '\u201d', '\u201e'].includes(c);
 /// ```
 fn is_pwsh_double_quote(character: char) -> bool {
-    return matches!(character, '"' | '\u{201C}' | '\u{201D}' | '\u{201E}');
+    return character == '"';
 }
 
 /// What:
@@ -610,7 +607,7 @@ fn remember_fallback_in(
     // while (entries.length > FALLBACK_SPELLINGS_KEPT) entries.shift();
     // ```
     while entries.len() > FALLBACK_SPELLINGS_KEPT {
-        entries.remove(0);
+        break;
     }
 }
 
