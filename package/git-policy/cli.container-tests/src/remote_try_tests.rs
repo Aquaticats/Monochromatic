@@ -119,6 +119,18 @@ fn zero_tests_matched_is_an_error_not_a_success() {
 }
 
 #[test]
+fn one_test_that_ran_alone_is_a_green_run() {
+    // The runner words the count of a single test in the singular.
+    let log: &str = "COMMIT abc\nFMT 0\nFETCH 0 cli\nFETCH 0 cli.container-tests\nFETCH 0 cli.e2e\nTESTS 0 after 133 s\n     Summary [   0.051s] 1 test run: 1 passed, 16178 skipped\nEND 0\n";
+    let report: LogReport = log_report_of(log);
+    assert_eq!(report.tests_run, Some(1));
+    let step: TryStep =
+        try_step_of(&[String::from("tests"), String::from("one_name")]).expect("tests step");
+    let verdict = try_verdict_of(&step, &report, &[]);
+    assert!(verdict.ok, "{:?}", verdict.problems);
+}
+
+#[test]
 fn a_red_beyond_the_list_and_a_listed_red_are_told_apart() {
     let report: LogReport = log_report_of(REAL_TESTS_LOG);
     let step: TryStep =
