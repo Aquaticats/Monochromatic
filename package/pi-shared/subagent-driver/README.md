@@ -6626,8 +6626,9 @@ the list file,
 and a `PATH` of the checkout's `.cache/chromapm-bin` then `/usr/bin`,
 so the unit finds `node` and `gh`.
 The unit name is the owner:
-a `systemd-run` answer that the unit already exists counts as the start that succeeded,
-so several waits that find the list stale together lead to one writer.
+a refused start counts as the start that succeeded when `systemctl --user is-active` answers `active` or `activating` for the unit,
+so several waits that find the list stale together lead to one writer,
+and a refusal whose unit is not active ends as refused.
 A started writer gets the same time a stale list has today,
 `STALE_ASKS_IN_A_ROW` asks,
 before the list counts as stale again;

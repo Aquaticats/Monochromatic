@@ -268,11 +268,6 @@ const staleAfterMilliseconds = STALE_ASKS_IN_A_ROW
 const deadline = Date.now() + (deadlineSeconds * MILLISECONDS_PER_SECOND);
 
 /**
- The words a systemd-run answer carries when another wait already started the one unit both name.
- */
-const UNIT_ALREADY_EXISTS = 'already exists';
-
-/**
  The writer-start state one wait keeps, so it tries the unit once and gives a started writer its grace.
  */
 type WriterStartState = {
@@ -298,20 +293,58 @@ type WriterStartState = {
 };
 
 /**
- Says whether systemd-run answered that the unit already exists, which is the success a second wait sees.
+ The unit states systemd reports for a writer that stands already, so a refused start of the unit name is another wait's start.
+ */
+const STANDING_UNIT_STATES: ReadonlySet<string> = new Set([
+  'active',
+  'activating',
+],);
 
- @param said - what systemd-run printed
+/**
+ Asks this account's manager whether the writer's unit stands already.
 
- @returns whether the unit was already the owner of the name
+ @param unit - the writer unit's name without its type suffix
+
+ @param timeoutMilliseconds - how long the question may take, bounded by what the wait has left
+
+ @returns whether systemctl answered active or activating
 
  @example
  ```ts
- const exists = alreadyExistsIn({ said: 'Unit keep-the-list-of-github-runs.service already exists.', });
+ const stands = await writerUnitStands({ unit: 'keep-the-list-of-github-runs', timeoutMilliseconds: 1000 });
  ```
  */
-function alreadyExistsIn({ said, }: { readonly said: string },): boolean {
-  return said.toLowerCase()
-    .includes(UNIT_ALREADY_EXISTS,);
+async function writerUnitStands({
+  unit,
+  timeoutMilliseconds,
+}: {
+  readonly unit: string;
+  readonly timeoutMilliseconds: number;
+},): Promise<boolean> {
+  /**
+   What systemctl answered about the unit's state.
+   */
+  const asked = await runCommandWithChildProcess({
+    command: 'systemctl',
+    words: [
+      '--user',
+      'is-active',
+      `${unit}.service`,
+    ],
+    timeoutMilliseconds,
+  },);
+  /**
+   The state word systemctl printed, which it prints for every state whether or not it exits zero.
+   */
+  const firstLine = asked.stdout
+    .trim()
+    .split('\n',)
+    .at(0);
+  /**
+   The state word systemctl printed, or empty text when it printed none.
+   */
+  const state = firstLine?.trim() ?? '';
+  return STANDING_UNIT_STATES.has(state,);
 }
 
 /**
@@ -433,7 +466,19 @@ async function waitForRun(): Promise<number> {
        What systemd-run printed, both streams together.
        */
       const said = `${started.stderr}${started.stdout}`.trim();
-      if ((started.status === 0) || alreadyExistsIn({ said, },)) {
+      /**
+       Whether a refused start found the writer unit already standing, which systemd-run's words cannot say because they
+       change with the release and the language.
+       */
+      const writerStands = (started.status !== 0)
+        && await writerUnitStands({
+          unit: GITHUB_RUNS_WRITER_UNIT_NAME,
+          timeoutMilliseconds: Math.max(
+            1,
+            deadline - Date.now(),
+          ),
+        },);
+      if ((started.status === 0) || writerStands) {
         writer.graceUntil = Date.now() + staleAfterMilliseconds;
         /**
          Why the writer was started, as the line names it.

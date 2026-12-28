@@ -179,12 +179,15 @@ const STAND_IN_SYSTEMD_RUN_BODY = [
   "const finish = () => {",
   "  if (plan.lock !== undefined) {",
   "    try { fs.mkdirSync(plan.lock); } catch (error) {",
-  String.raw`      if (error.code === 'EEXIST') { process.stderr.write('Unit keep-the-list-of-github-runs.service already exists.\n'); process.exit(1); }`,
+  String.raw`      if (error.code === 'EEXIST') { process.stderr.write('Failed to start transient service unit: Unit keep-the-list-of-github-runs.service was already loaded or has a fragment file.\n'); process.exit(1); }`,
   "      throw error;",
   "    }",
   "  }",
   String.raw`  if (plan.startMarker !== undefined) { fs.appendFileSync(plan.startMarker, 'started\n'); }`,
-  "  if (plan.refusal !== undefined) { process.stderr.write(plan.refusal); process.exit(plan.status ?? 1); }",
+  "  if (plan.refusal !== undefined) {",
+  "    if (plan.updateListOnRefusal && plan.updateList !== undefined) { fs.mkdirSync(path.dirname(plan.updateList.file), { recursive: true }); fs.writeFileSync(plan.updateList.file, plan.updateList.text); }",
+  "    process.stderr.write(plan.refusal); process.exit(plan.status ?? 1);",
+  "  }",
   "  if (plan.updateList !== undefined) {",
   "    fs.mkdirSync(path.dirname(plan.updateList.file), { recursive: true });",
   "    fs.writeFileSync(plan.updateList.file, plan.updateList.text);",
@@ -216,6 +219,53 @@ async function writeStandInSystemdRun({ folder, }: { readonly folder: string },)
   await writeFile(
     file,
     `#!/usr/bin/env node\n${STAND_IN_SYSTEMD_RUN_BODY}`,
+  );
+  await chmod(
+    file,
+    0o700,
+  );
+}
+
+/**
+ The stand-in `systemctl`: it answers the plan's `systemctl` state, inactive by default, so a refused start asks whether the
+ writer unit stands already without reaching a real user manager.
+
+ @example
+ ```ts
+ await writeStandInSystemctl({ folder: fixture.bins, });
+ ```
+ */
+const STAND_IN_SYSTEMCTL_BODY = [
+  "const fs = require('node:fs');",
+  "const plan = JSON.parse(fs.readFileSync(process.env.STAND_IN_SYSTEMD_RUN_PLAN, 'utf8'));",
+  String.raw`const answer = plan.systemctl ?? { stdout: 'inactive\n', status: 3 };`,
+  "if (answer.stderr) { process.stderr.write(answer.stderr); }",
+  "if (answer.stdout !== undefined) { process.stdout.write(answer.stdout); }",
+  "process.exit(answer.status ?? 0);",
+  '',
+].join('\n');
+
+/**
+ Writes the stand-in `systemctl` as a Node program.
+
+ @param folder - the folder the stand-in is written in
+
+ @example
+ ```ts
+ await writeStandInSystemctl({ folder: fixture.bins, });
+ ```
+ */
+async function writeStandInSystemctl({ folder, }: { readonly folder: string },): Promise<void> {
+  /**
+   The stand-in's path.
+   */
+  const file = join(
+    folder,
+    'systemctl',
+  );
+  await writeFile(
+    file,
+    `#!/usr/bin/env node\n${STAND_IN_SYSTEMCTL_BODY}`,
   );
   await chmod(
     file,
@@ -310,6 +360,7 @@ async function makeFixture(): Promise<Fixture> {
   ],);
   await writeStandInGh({ folder: bins, },);
   await writeStandInSystemdRun({ folder: bins, },);
+  await writeStandInSystemctl({ folder: bins, },);
   await writeFile(
     plan,
     JSON.stringify({ list: [], runs: {}, },),
@@ -1412,7 +1463,7 @@ await describe({
           },
         },),
         it({
-          name: 'starts one writer when two waits find the list stale together and treats already exists as success',
+          name: 'starts one writer when two waits find the list stale together and finds the writer unit standing after a refusal',
           fn: async () => {
             await using fixture = await makeFixture();
             await writeList({
@@ -1440,6 +1491,7 @@ await describe({
                 lock,
                 startMarker,
                 delayMilliseconds: 1_200,
+                systemctl: { stdout: 'active\n', status: 0 },
                 updateList: {
                   file: fixture.list,
                   text: [
@@ -1490,7 +1542,52 @@ await describe({
           },
         },),
         it({
-          name: 'shows a refused systemd-run with its words and the command to type, and ends stale as today',
+          name: 'takes an activating writer unit after a refused start as the wait\'s writer',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await writeList({
+              file: fixture.list,
+              askedAt: '2026-12-26T21:01:00.000Z',
+              lines: [lineOf({ id: 100, }),],
+            },);
+            await setSystemdRunPlan({
+              fixture,
+              plan: {
+                refusal: 'Failed to start transient service unit: Unit keep-the-list-of-github-runs.service was already loaded or has a fragment file.\n',
+                status: 1,
+                systemctl: { stdout: 'activating\n', status: 3 },
+                updateListOnRefusal: true,
+                updateList: {
+                  file: fixture.list,
+                  text: [
+                    `# asked ${new Date()
+                      .toISOString()}${HEADER_SUFFIX}`,
+                    lineOf({
+                      id: 100,
+                      status: 'completed',
+                      conclusion: 'success',
+                    },),
+                    '',
+                  ].join('\n',),
+                },
+              },
+            },);
+            const ran = await runWaiter({
+              fixture,
+              words: [
+                '--run=100',
+                `--file=${fixture.list}`,
+                '--deadline-seconds=2',
+                '--period-seconds=0.02',
+                '--seconds-between-asks=0.05',
+              ],
+            },);
+            expect(ran.status,).toBe(0,);
+            expect(ran.stderr,).toContain('started it with systemd-run',);
+          },
+        },),
+        it({
+          name: 'shows a refused systemd-run with its words and ends refused when the writer unit is not active',
           fn: async () => {
             await using fixture = await makeFixture();
             await writeList({
@@ -1503,6 +1600,7 @@ await describe({
               plan: {
                 refusal: 'the stand-in systemd-run refused: the manager is away\n',
                 status: 1,
+                systemctl: { stdout: 'inactive\n', status: 3 },
               },
             },);
             /**
@@ -1538,6 +1636,7 @@ await describe({
               plan: {
                 refusal: '`systemd-run --user` is refused, and nothing was sent: a guard refusal\n',
                 status: 77,
+                systemctl: { stderr: 'a guarded systemctl refusal\n', status: 77 },
               },
             },);
             /**
