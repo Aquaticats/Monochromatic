@@ -246,6 +246,9 @@ pub fn suite_pwsh_arguments() -> Vec<String> {
         resolved_pwsh_on_path(Some(&environment))
     };
     let Some(real_pwsh) = real else {
+        eprintln!(
+            "no PowerShell 7 program was found at /opt/pwsh/pwsh or on PATH, so pwsh is missing from the suite container"
+        );
         return Vec::new();
     };
     let host = suite_pwsh_host_of(real_pwsh.as_path());
