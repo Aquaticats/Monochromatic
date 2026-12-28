@@ -73,6 +73,7 @@ export const CONTAINER_TESTS_SHARED_INPUT_PATTERNS: readonly string[] = [
   'package/monorepo-task/core-exec/src/ci-push-checks-container-tests-summary.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-container-tests-targets.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-container-tests.data.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-container-tests-extra-tasks.data.ts',
   'package/test-harness/core-matrix/src/bin/',
   'package/test-harness/core-matrix/src/cachyos-image-cli.ts',
   'package/test-harness/core-matrix/src/container-image-rebuild-on-changed-inputs.ts',

@@ -180,7 +180,12 @@ adhoc_tool(
     name="test",
     runnable="//:cargo",
     args=["nextest", "run", "--locked", "--offline"],
-    execution_dependencies=[":sources", "//:gitignore", ":format.rust.check"],
+    execution_dependencies=[
+        ":sources",
+        "//:gitignore",
+        ":format.rust.check",
+        "//package/git-policy/cli:native.build",
+    ],
     workdir=".",
     environment="workspace",
     cache_scope="session",
