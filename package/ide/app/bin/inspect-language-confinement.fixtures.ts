@@ -371,6 +371,13 @@ export async function makeTypeScript(root: string): Promise< void > {
   (await write({
     path: join(
       root,
+      'node_modules/tsrs/bin/package.json'
+    ),
+    text: '{\n  "type": "commonjs"\n}\n'
+  }));
+  (await write({
+    path: join(
+      root,
       'node_modules/tsrs/bin/tsrs'
     ),
     text: [
