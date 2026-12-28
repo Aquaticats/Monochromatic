@@ -280,9 +280,7 @@ pub(crate) async fn put_the_install_back_awaiting<W: std::io::Write + ?Sized>(
     // What: the person's captured work is restored after the merge's paths are put back on every pass.
     // Why:  on a resumed pass restoring first can write an edit that equals the merge's content where the steps read it
     //       as the merge's, and then write the old content over it.
-    if intent.carried.is_some()
-        && !restore_the_capture_awaiting(place, root, intent, out).await?
-    {
+    if intent.carried.is_some() && !restore_the_capture_awaiting(place, root, intent, out).await? {
         return Ok(PutBackEnding::RestoreWaits);
     }
     for path in &left_paths {
