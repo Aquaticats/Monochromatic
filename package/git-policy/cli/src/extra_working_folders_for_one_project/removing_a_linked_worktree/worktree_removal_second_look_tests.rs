@@ -636,6 +636,61 @@ fn an_ordinary_add_ignored_file_main_changed_after_the_add_goes() {
 }
 
 /// What:
+///  An ordinary add's differing ignored file whose add record is missing or names another path stays,
+///  and the reason names the file.
+/// Why:
+///  Without a readable record of the add that carried the file in,
+///  nothing can prove it unchanged;
+///  a damaged record must not date the file either.
+#[test]
+fn an_ordinary_add_ignored_file_without_a_good_record_stays() {
+    use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::ADDED_RECORD_NAME;
+    for (label, record) in [
+        ("second-look-ordinary-missing-record", None),
+        ("second-look-ordinary-damaged-record", Some("another/worktree\n")),
+    ] {
+        let fixture: Fixture = a_repository_with_a_worktree(label, "*.secret\n");
+        let folder: PathBuf = fixture.worktree.join("local");
+        std::fs::create_dir_all(folder.as_path()).expect("the folder");
+        std::fs::write(
+            folder.join("draft.secret").as_path(),
+            b"as the add gave it\n",
+        )
+        .expect("the add's copied file");
+        if let Some(bytes) = record {
+            std::fs::write(fixture.admin().join(ADDED_RECORD_NAME).as_path(), bytes.as_bytes())
+                .expect("the add's record");
+        }
+        std::fs::create_dir_all(fixture.main.join("local").as_path()).expect("main's folder");
+        std::fs::write(
+            fixture.main.join("local/draft.secret").as_path(),
+            b"main's newer bytes\n",
+        )
+        .expect("main's newer file");
+        let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+            git_context();
+        let empty: PathBuf = fixture.root.join("proc");
+        std::fs::create_dir(empty.as_path()).expect("an empty process table");
+        let look: SecondLook<'_> = SecondLook {
+            context: &context,
+            common_dir: fixture.common.as_path(),
+            proc_root: empty.as_path(),
+            landed_on: None,
+            source: Some(fixture.main.as_path()),
+            file_comparison: None,
+        };
+        let why: Option<String> =
+            why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
+        let said: String = why.expect("a file with no good add record keeps the worktree");
+        assert!(
+            said.contains("draft.secret"),
+            "the reason names the file: {said}"
+        );
+        remove(fixture.root.as_path());
+    }
+}
+
+/// What:
 ///  A worktree with no worktree the ignored files could be compared with stays,
 ///  and the reason says there is none.
 /// Why:

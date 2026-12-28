@@ -353,17 +353,20 @@ fn a_clone_whose_file_was_changed_in_it_with_its_time_set_back_stays() {
 }
 
 #[test]
-fn a_clone_holding_the_last_copy_of_a_file_stays() {
+fn a_clone_whose_file_main_deleted_after_the_add_is_removed() {
     if !guest() {
         return;
     }
     let fixture: Fixture = prepared();
-    let name: &str = "landed-last-copy";
-    let file: String = format!("{name}-dir/{name}.secret");
+    let name: &str = "landed-source-deleted";
     let (slot, said) = land_a_worktree(&fixture, name, |_fixture, secret, _slot| {
         std::fs::remove_file(secret).expect("the main checkout drops its file");
     });
-    assert_kept(&fixture, slot.as_path(), name, file.as_str(), said.as_str());
+    assert!(!slot.exists(), "the worktree goes: {said}");
+    assert!(
+        !fixture.dataset_stands(fixture.clone(name).as_str()),
+        "the clone goes: {said}"
+    );
 }
 
 #[test]
