@@ -53,6 +53,7 @@ use crate::lean_guard::{
     GuardEnvironment,
     Guarded,
     guard_profile,
+    profile_busy_reason,
 };
 /// Imports the names this file uses from `crate::lean_identity`.
 use crate::lean_identity::{
@@ -148,6 +149,10 @@ pub struct ProfileOutcome {
     /// Refusals,
     /// with the reason of each.
     pub refusals: Vec<String>,
+    /// The unreadable fingerprint directories with the metadata key each had.
+    pub unreadable_dirs: Vec<(PathBuf, String)>,
+    /// How many of the refusals are the unreadable fingerprint directories' own names.
+    pub unreadable_refusals: usize,
 }
 
 /// What:
@@ -199,6 +204,7 @@ fn note_unreadable(
         outcome.refusals.push(format!(
             "{label} is a fingerprint directory this reader could not read, so its unit is left untouched"
         ));
+        outcome.unreadable_refusals += 1;
     }
 }
 
@@ -228,6 +234,7 @@ pub fn apply_removals(
     };
     let first: Removals = match read_profile(profile, deadline) {
         ProfileRead::Known(units) => {
+            outcome.unreadable_dirs = units.unreadable_dirs.clone();
             note_unreadable(&units, &mut outcome);
             planner.plan(&units, now)
         }
@@ -361,6 +368,91 @@ pub fn apply_removals(
     }
     let _ = std::fs::remove_dir(&trash);
     return outcome;
+}
+
+/// What:
+/// `pub fn apply_removals_all(profile, planners, environment, now, dry_run, deadline, log) -> Option<Vec<ProfileOutcome>>` answers all planners from one read when none of them removes anything.
+/// Why:
+/// A due profile directory that has nothing to remove was read once for each of the three rules;
+/// one read is enough to learn that,
+/// and a busy folder is skipped without reading anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function applyRemovalsAll(profile, planners, env, now, dryRun, deadline, log): ProfileOutcome[] | undefined { ... }
+/// ```
+pub fn apply_removals_all(
+    profile: &Path,
+    planners: &[&dyn Planner],
+    environment: &GuardEnvironment,
+    now: i64,
+    dry_run: bool,
+    deadline: &Deadline,
+    log: &mut Vec<String>,
+) -> Option<Vec<ProfileOutcome>> {
+    let mut outcomes: Vec<ProfileOutcome> = Vec::with_capacity(planners.len());
+    if let Some(reason) = profile_busy_reason(profile, environment) {
+        for _ in planners {
+            outcomes.push(ProfileOutcome {
+                profile: profile.to_path_buf(),
+                skipped: Some(reason.clone()),
+                next_due: Some(now),
+                ..ProfileOutcome::default()
+            });
+        }
+        return Some(outcomes);
+    }
+    let trash: PathBuf = profile.join(TRASH_DIRECTORY_NAME);
+    if !dry_run && trash.exists() {
+        return None;
+    }
+    let units: ProfileUnits = match read_profile(profile, deadline) {
+        ProfileRead::Known(found) => found,
+        ProfileRead::Unknown(reason) => {
+            for _ in planners {
+                outcomes.push(ProfileOutcome {
+                    profile: profile.to_path_buf(),
+                    skipped: Some(format!("unknown layout: {reason}")),
+                    ..ProfileOutcome::default()
+                });
+            }
+            return Some(outcomes);
+        }
+        ProfileRead::Cut => {
+            for _ in planners {
+                outcomes.push(ProfileOutcome {
+                    profile: profile.to_path_buf(),
+                    skipped: Some(String::from(CUT_READ)),
+                    ..ProfileOutcome::default()
+                });
+            }
+            return Some(outcomes);
+        }
+    };
+    let mut plans: Vec<Removals> = Vec::with_capacity(planners.len());
+    for planner in planners {
+        let plan: Removals = planner.plan(&units, now);
+        if !plan.units.is_empty() || !plan.incremental.is_empty() {
+            return None;
+        }
+        plans.push(plan);
+    }
+    for plan in plans {
+        let mut outcome: ProfileOutcome = ProfileOutcome {
+            profile: profile.to_path_buf(),
+            unreadable_dirs: units.unreadable_dirs.clone(),
+            ..ProfileOutcome::default()
+        };
+        note_unreadable(&units, &mut outcome);
+        outcome.without_a_use_file = plan.without_a_use_file;
+        outcome.withheld = plan.withheld;
+        outcome.next_due = plan.next_due;
+        for line in &plan.kept_notes {
+            emit(log, line.clone());
+        }
+        outcomes.push(outcome);
+    }
+    return Some(outcomes);
 }
 
 /// The tests of the lines a pass and a dry run print,

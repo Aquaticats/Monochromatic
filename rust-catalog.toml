@@ -151,7 +151,12 @@ slint = ">=1.19.1"
 slint-build = ">=1.19.1"
 ssh-key = ">=0.7.1"
 swash = ">=0.2.11"
-symphonia = ">=0.6.1"
+# package/music-player/desktop-app, package/music-player/android-app/rust and package/audio-file-facts/core-rust:
+# the player takes Symphonia from our own fork (D195), which carries the mends whose proof pages this repository holds.
+# A daily run in the fork (.github/workflows/take-in-the-makers-newest-commits.yml there) merges the makers' newest
+# commits when every test passes.
+# package/monorepo-task/core-exec/src/update-catalog-branch-revisions.ts moves `rev` to the newest commit of `main`.
+symphonia = { git = "https://github.com/Aquaticat/Symphonia", rev = "bf59f2eeb47fe2271f881ff28a7eb8f1fa32bcc1" }
 sysinfo = ">=0.40.5"
 tar = ">=0.4.47"
 tempfile = ">=3.27.0"

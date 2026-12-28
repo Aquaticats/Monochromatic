@@ -191,7 +191,7 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'tool:slint-viewer',
       'user-namespaces',
     ],
-    reason: 'its tests and window test build the source navigator on the runner, where the notices task runs cargo-about, the tests search through ripgrep, and its window test starts the built source navigator in the nested compositor and times its first picture against an empty Slint window run by slint-viewer, drawing through Mesa\'s llvmpipe CPU Vulkan adapter; its inspections check Slint layout constraints and accessible roles with slint-viewer, and its find-reference inspection drives agent-browser, whose Chrome sandbox needs a user namespace',
+    reason: 'its tests and window test build the source navigator on the runner, where the notices task runs cargo-about, the tests search through ripgrep, and its program tests and window test draw through Mesa\'s llvmpipe CPU Vulkan adapter, the window test timing its first picture against an empty Slint window run by slint-viewer; its inspections check Slint layout constraints and accessible roles with slint-viewer, and its find-reference inspection drives agent-browser, whose Chrome sandbox needs a user namespace',
   },
   {
     folder: 'package/linter/monochromatic-lint-closure',
@@ -262,11 +262,10 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/podman-shadow/cli',
     needs: [
       'apt:catatonit',
-      'image:docker.io/cachyos/cachyos-v4:latest',
       'runs-alone',
       'user-namespaces',
     ],
-    reason: 'its tests of the note of a pause process start catatonit, the program Podman runs as one, its tests of a folder that Podman cannot see mount one inside a user namespace of their own, its automatic cleaning test starts one bounded container with its own systemd user manager from the CachyOS image, and its cleanup speed test compares the processor time of one pass with that of a program that does nothing, which took 8 ms alone (run 51989568214) and 34 beside other crates (run 51992088245), over its bound',
+    reason: 'its tests of the note of a pause process start catatonit, the program Podman runs as one, its tests of a folder that Podman cannot see mount one inside a user namespace of their own, its automatic cleaning test starts one bounded container with its own systemd user manager from the CachyOS image it chooses for the processor and lets Podman fetch, and its cleanup speed test compares the processor time of one pass with that of a program that does nothing, which took 8 ms alone (run 51989568214) and 34 beside other crates (run 51992088245), over its bound',
   },
   {
     folder: 'package/putting-a-hook-into-every-shell/core-rust',

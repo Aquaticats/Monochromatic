@@ -29,7 +29,7 @@ use crate::lean_build_folders::{
 use crate::lean_build_trees::{
     NotABuildTree,
     NotRead,
-    list_trees_with_the_folders_not_listed,
+    list_trees_with_memory,
 };
 /// The learning of which workspace each folder belongs to.
 use crate::lean_folder_owners::{
@@ -64,6 +64,12 @@ use crate::lean_run_report::{
     free_bytes,
     gib,
     total_bytes,
+};
+/// The listings memory read once and written only when a walk changed it.
+use crate::lean_units_listings::{
+    ListingsMemory,
+    read_listings,
+    save_listings,
 };
 /// The base path type.
 /// The base path type.
@@ -323,8 +329,22 @@ pub(crate) fn folder_report(
     now: i64,
     deleter: Option<FolderClaimDeleter>,
 ) -> MechanismReport {
-    let listing = match list_trees_with_the_folders_not_listed(base, deadline) {
-        Some(found) => found,
+    let state_for_listing: Option<std::path::PathBuf> = crate::lean_progress::state_directory();
+    let mut listing_memory: ListingsMemory = match state_for_listing.as_deref() {
+        Some(directory) => read_listings(directory).0,
+        None => ListingsMemory::default(),
+    };
+    let listings_before = listing_memory.clone();
+    let listing = match list_trees_with_memory(base, deadline, &mut listing_memory) {
+        Some(found) => {
+            if !options.dry_run
+                && listing_memory != listings_before
+                && let Some(directory) = state_for_listing.as_deref()
+            {
+                let _ = save_listings(directory, &listing_memory);
+            }
+            found
+        }
         None => {
             return MechanismReport {
                 lines: vec![String::from(
@@ -350,6 +370,7 @@ pub(crate) fn folder_report(
         start: &options.start,
         dry_run: options.dry_run,
         deadline,
+        now,
     });
     // What: `missed` is what could not be written down of the workspaces the listed folders' ledgers name. The list is
     // lent with `&`, so it stays whole. A dry run takes nothing, so it writes nothing: `default()` is the empty answer.

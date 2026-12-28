@@ -443,6 +443,22 @@ Found while choosing meow's cache key hash and measuring it on a second machine:
   `pmset -g therm` is the one-shot form
 - [`rustix` configures `fs::fadvise` out on Apple targets](rustix-apple-fadvise-gate.md)
 
+### Symphonia
+
+- [Symphonia 0.6.1 plays the AAC lead-in and tail padding of an MP4 or M4A file](symphonia-aac-in-mp4-plays-lead-in-and-tail-padding.md)
+- [Symphonia 0.6.1 lands a backward Matroska seek without a usable cue far after the place](symphonia-matroska-backward-seek-without-cue-lands-far-after-the-place.md)
+- [Symphonia 0.6.1 lands an ADPCM WAV or AIFF seek after the end of the file](symphonia-adpcm-seek-lands-after-the-end-of-a-wav-or-aiff.md)
+- [Symphonia 0.6.1 reads a Matroska or WebM Info title and never hands it on](symphonia-matroska-info-title-is-not-handed-on.md)
+- [Symphonia 0.6.1 ends an unknown-size Matroska Segment with an unexpected-Eof error](symphonia-matroska-unknown-size-segment-ends-with-unexpected-eof.md)
+- [Symphonia 0.6.1 gives blocks the wrong times after a jump to a cue inside a Matroska cluster](symphonia-matroska-times-are-wrong-after-a-jump-to-a-cue-inside-a-cluster.md)
+- [Symphonia 0.6.1 cannot read an MP4 again once it reached the end](symphonia-mp4-cannot-read-again-after-its-end.md)
+- [Symphonia 0.6.1 cannot seek in a Matroska file once it reached the end](symphonia-matroska-cannot-seek-after-its-end.md)
+- [Symphonia 0.6.1 lands a Matroska cue seek at a wrong place](symphonia-matroska-cue-seek-lands-at-zero-timestamp.md)
+- [Symphonia 0.6.1 ignores Matroska ContentEncodings and refuses or misreads valid files](symphonia-ignores-matroska-content-encodings.md)
+- [Symphonia refuses WebM and Matroska files missing MuxingApp, WritingApp, or EditionUID](symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md)
+- [Symphonia FLAC refuses 768 kHz and decodes 32-bit wrongly](symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md)
+- [Symphonia 0.6.0 rejects MP4 HE-AAC/SBR during true-peak measurement with `aac too complex`](symphonia-he-aac-sbr.md)
+
 ### Rust nightlies and the daily update's checks
 
 - [A Rust nightly extends a Clippy lint to a match that rebuilds `Option::map`](clippy-manual-map-on-a-match.md),

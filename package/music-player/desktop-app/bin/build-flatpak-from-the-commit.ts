@@ -16,7 +16,8 @@ with its sources and vendored crates, for the release job's tests inside the run
 so an installation from that file checks its signature against the committed public key.
 `FLATPAK_REPOSITORY_URL` overrides the Worker origin the single file carries for updates.
 
-Needs `git`, `flatpak`, `flatpak-builder` and a network for the runtime and the crates.
+Needs `git`, `cargo`, `flatpak`, `flatpak-builder` and a network for the runtime and the crates.
+Host cargo only asks the fork's crates for their workspace-resolved manifests; compiling happens in the Flatpak's own Rust.
 Compiling itself has none: the crates are those of `Cargo.lock`, fetched and checked before it starts.
 Nothing goes into the person's own Flatpak installation: the runtime and SDK are installed below
 `target/flatpak/installation`, unless `FLATPAK_USER_DIR` names another one.
@@ -67,6 +68,11 @@ The one registry `Cargo.lock` may name, as Cargo writes it there.
 const CRATES_IO = 'registry+https://github.com/rust-lang/crates.io-index';
 
 /**
+The one git repository `Cargo.lock` may name besides crates.io (D195).
+*/
+const SYMPHONIA_GIT_URL = 'https://github.com/Aquaticat/Symphonia';
+
+/**
 Folder of the player in the repository, from which the folders of its path dependencies are read.
 */
 const PLAYER_FOLDER = 'package/music-player/desktop-app';
@@ -84,6 +90,44 @@ type LockedCrate = Readonly<{
   name: string;
   version: string;
   checksum: string;
+}>;
+
+/**
+One crate of `Cargo.lock` that comes from the Symphonia fork, with the manifest Cargo writes for a vendor folder.
+*/
+type LockedGitCrate = Readonly<{
+  name: string;
+  version: string;
+  manifest: string;
+}>;
+
+/**
+The crates one locked git revision of the Symphonia fork provides.
+*/
+type LockedGitSource = Readonly<{
+  url: string;
+  rev: string;
+  crates: readonly LockedGitCrate[];
+}>;
+
+/**
+Every crate of `Cargo.lock` this build vendors, split by how it fetches them.
+*/
+type LockedCrates = Readonly<{
+  registry: readonly LockedCrate[];
+  git: readonly LockedGitSource[];
+}>;
+
+/**
+The locked crates before the git crates are asked for their resolved manifests.
+*/
+type ParsedCrates = Readonly<{
+  registry: readonly LockedCrate[];
+  git: readonly Readonly<{
+    url: string;
+    rev: string;
+    crates: readonly Readonly<{ name: string; version: string; }>[];
+  }>[];
 }>;
 
 /**
@@ -129,38 +173,110 @@ function sourceFolders({ root, commit, }: Readonly<{ root: string; commit: strin
 }
 
 /**
-Lists the crates the lock takes from crates.io; crates of this repository have no source line and are left out.
+Lists the crates the lock takes from crates.io and the Symphonia fork; crates of this repository have no source line
+and are left out.
 
 @param lockText - content of `Cargo.lock`
 
-@returns crates to fetch
+@returns crates to fetch, split by source
 
 @throws Error when a crate comes from anywhere else, which this build cannot fetch
 */
-function lockedCrates(lockText: string,): readonly LockedCrate[] {
-  return lockText.split('[[package]]',).slice(1,).flatMap(function toCrate(block,): LockedCrate[] {
+function lockedCrates(lockText: string,): ParsedCrates {
+  const registry: LockedCrate[] = [];
+  const git = new Map<string, { url: string; rev: string; crates: { name: string; version: string; }[]; }>();
+  for (const block of lockText.split('[[package]]',).slice(1,)) {
     const name = lockValue({ block, key: 'name', },);
+    const version = lockValue({ block, key: 'version', },);
     const source = lockValue({ block, key: 'source', },);
     if (source === '')
-      return [];
-    const checksum = lockValue({ block, key: 'checksum', },);
-    if (source !== CRATES_IO || checksum === '') {
-      throw new Error(`Cargo.lock takes ${name} from ${source}; only crates.io crates with a checksum can be vendored`,);
+      continue;
+    if (source === CRATES_IO) {
+      const checksum = lockValue({ block, key: 'checksum', },);
+      if (checksum === '') {
+        throw new Error(`Cargo.lock takes ${name} from ${source}; crates.io crates need a checksum to be vendored`,);
+      }
+      registry.push({ name, version, checksum, },);
+      continue;
     }
-    return [{ name, version: lockValue({ block, key: 'version', },), checksum, },];
+    const gitSource = /^git\+(?<url>[^?#]+)\?rev=(?<rev>[0-9a-f]{40})#(?<fragment>[0-9a-f]{40})$/u.exec(source,)
+      ?.groups;
+    if (gitSource === undefined || gitSource['url'] !== SYMPHONIA_GIT_URL
+      || gitSource['rev'] !== gitSource['fragment']) {
+      throw new Error(`Cargo.lock takes ${name} from ${source}; only crates.io crates with a checksum and the Symphonia fork at ${SYMPHONIA_GIT_URL} can be vendored`,);
+    }
+    const key = `${gitSource['url']}?rev=${gitSource['rev']}`;
+    const sourceCrates = git.get(key,)
+      ?? {
+        url: gitSource['url'],
+        rev: gitSource['rev'],
+        crates: [],
+      };
+    sourceCrates.crates.push({ name, version, },);
+    git.set(key, sourceCrates,);
+  }
+  return { registry, git: [...git.values(),], };
+}
+
+/**
+Asks Cargo which manifests the fork's workspace gives its crates: inherited fields are already written out in a vendor
+folder, and copying the workspace's own manifests would leave Cargo without a workspace root.
+
+@param parsed - crates of the lock, before the git crates have manifests
+
+@param work - scratch folder below `target/flatpak`
+
+@returns crates of the lock, with each git crate's resolved manifest
+*/
+function resolvedGitCrates({ parsed, work, }: Readonly<{ parsed: ParsedCrates; work: string; }>,): LockedCrates {
+  const git = parsed.git.map(function resolveSource(source, index,): LockedGitSource {
+    const project = join(work, `git-manifests-${String(index,)}`,);
+    rmSync(project, { recursive: true, force: true, },);
+    mkdirSync(join(project, 'src',), { recursive: true, },);
+    const dependencies = source.crates.map(function entry({ name, }: Readonly<{ name: string; }>,): string {
+      return `"${name}" = { git = "${source.url}", rev = "${source.rev}", default-features = false }`;
+    },).join('\n',);
+    writeFileSync(
+      join(project, 'Cargo.toml',),
+      [
+        '[package]',
+        'name = "flatpak-git-manifests"',
+        'version = "0.0.0"',
+        'edition = "2021"',
+        '',
+        // The scratch project sits under the desktop app's target folder, inside its Cargo workspace; an empty
+        // [workspace] table makes this project its own root so Cargo does not refuse it as an unlisted member.
+        '[workspace]',
+        '',
+        '[dependencies]',
+        dependencies,
+        '',
+      ].join('\n',),
+    );
+    writeFileSync(join(project, 'src', 'main.rs',), 'fn main() {}\n',);
+    const env = { ...process.env, };
+    delete env['CARGO_NET_OFFLINE'];
+    execFileSync('cargo', ['vendor', '--manifest-path', join(project, 'Cargo.toml',), '--versioned-dirs', join(project, 'vendor',),], { encoding: 'utf8', env, });
+    const crates = source.crates.map(function vendorManifest({ name, version, },): LockedGitCrate {
+      const manifest = readFileSync(join(project, 'vendor', `${name}-${version}`, 'Cargo.toml',), 'utf8',);
+      return { name, version, manifest, };
+    },);
+    rmSync(project, { recursive: true, force: true, },);
+    return { url: source.url, rev: source.rev, crates, };
   },);
+  return { registry: parsed.registry, git, };
 }
 
 /**
 Turns the locked crates into the sources `flatpak-builder` downloads, verifies and unpacks,
-with the Cargo configuration that makes Cargo read them in place of crates.io.
+with the Cargo configuration that makes Cargo read them in place of crates.io and the Symphonia fork.
 
-@param crates - crates of the lock
+@param locked - crates of the lock, split by source
 
 @returns entries for the manifest's `sources`
 */
-function cargoSources(crates: readonly LockedCrate[],): readonly object[] {
-  const sources = crates.flatMap(function toSources({ name, version, checksum, },): object[] {
+function cargoSources(locked: LockedCrates,): readonly object[] {
+  const registrySources = locked.registry.flatMap(function toSources({ name, version, checksum, },): object[] {
     const dest = `cargo/vendor/${name}-${version}`;
     return [
       {
@@ -178,21 +294,80 @@ function cargoSources(crates: readonly LockedCrate[],): readonly object[] {
       },
     ];
   },);
+  const gitSources = locked.git.flatMap(function toGitSources(source, index,): object[] {
+    const fetched = `cargo/git-sources/${String(index,)}`;
+    for (const crate of source.crates) {
+      if (!/^[a-z0-9-]+$/u.test(crate.name,) || !/^[A-Za-z0-9.+-]+$/u.test(crate.version,)) {
+        throw new Error(`Cargo.lock names the Symphonia crate ${crate.name} ${crate.version}, which is not a directory name`,);
+      }
+    }
+    return [
+      {
+        type: 'git',
+        url: source.url,
+        commit: source.rev,
+        dest: fetched,
+      },
+      {
+        type: 'shell',
+        commands: [
+          'mkdir --parents cargo/vendor',
+          ...source.crates.map(function copyCrate({ name, version, },): string {
+            return `cp --recursive "${fetched}/${name}" "cargo/vendor/${name}-${version}"`;
+          },),
+          ...source.crates.map(function writeChecksum({ name, version, },): string {
+            return `printf '{"files":{},"package":null}\\n' > "cargo/vendor/${name}-${version}/.cargo-checksum.json"`;
+          },),
+        ],
+      },
+      ...source.crates.map(function resolvedManifest({ name, version, manifest, },): object {
+        return {
+          type: 'inline',
+          contents: manifest,
+          dest: `cargo/vendor/${name}-${version}`,
+          'dest-filename': 'Cargo.toml',
+        };
+      },),
+    ];
+  },);
+  const config = [
+    '[source.crates-io]',
+    'replace-with = "vendored-sources"',
+    ...locked.git.flatMap(function gitReplacement(source,): string[] {
+      return [
+        `[source."git+${source.url}?rev=${source.rev}"]`,
+        `git = "${source.url}"`,
+        `rev = "${source.rev}"`,
+        'replace-with = "vendored-sources"',
+      ];
+    },),
+    '[source.vendored-sources]',
+    'directory = "/run/build/music-player/cargo/vendor"',
+    '',
+  ];
   return [
-    ...sources,
+    ...registrySources,
+    ...gitSources,
     {
       type: 'inline',
-      contents: [
-        '[source.crates-io]',
-        'replace-with = "vendored-sources"',
-        '[source.vendored-sources]',
-        'directory = "/run/build/music-player/cargo/vendor"',
-        '',
-      ].join('\n',),
+      contents: config.join('\n',),
       dest: 'cargo',
       'dest-filename': 'config.toml',
     },
   ];
+}
+
+/**
+Turns the lock file's crates into the manifest's sources, resolving the fork crates' manifests with Cargo.
+
+@param lockText - content of `Cargo.lock`
+
+@param work - scratch folder below `target/flatpak`
+
+@returns entries for the manifest's `sources`
+*/
+export function cargoSourcesFromLock({ lockText, work, }: Readonly<{ lockText: string; work: string; }>,): readonly object[] {
+  return cargoSources(resolvedGitCrates({ parsed: lockedCrates(lockText,), work, },),);
 }
 
 /**
@@ -317,7 +492,7 @@ function main(): void {
   stampRelease({ root, commit, source, },);
 
   const lockText = readFileSync(join(source, PLAYER_FOLDER, 'Cargo.lock',), 'utf8',);
-  writeFileSync(join(work, 'cargo-sources.json',), JSON.stringify(cargoSources(lockedCrates(lockText,),),),);
+  writeFileSync(join(work, 'cargo-sources.json',), JSON.stringify(cargoSourcesFromLock({ lockText, work, },),),);
 
   const env = { FLATPAK_USER_DIR: process.env['FLATPAK_USER_DIR'] ?? join(work, 'installation',), };
   if (armoredKeys === '')
@@ -390,4 +565,5 @@ function main(): void {
   );
 }
 
-main();
+if (import.meta.main)
+  main();

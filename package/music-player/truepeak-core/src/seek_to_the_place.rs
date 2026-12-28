@@ -52,15 +52,6 @@ pub trait SeeksByFrame {
         &mut self,
         frame: i64,
     ) -> Result<i64, Self::Failure>;
-
-    /// Prepares the reader for another try after a late or refused landing.
-    ///
-    /// # Errors
-    ///
-    /// The reader's own error when it cannot be made ready.
-    fn prepare_retry(&mut self) -> Result<(), Self::Failure> {
-        return Ok(());
-    }
 }
 
 /// What:
@@ -164,7 +155,6 @@ pub fn seek_to_before_the_place<Reader: SeeksByFrame>(
                 tracing::debug!(asked, place, "the reader refused the frame");
             }
         }
-        reader.prepare_retry()?;
         step = step.saturating_mul(2);
         asked = asked.saturating_sub(step).max(lowest);
     }
