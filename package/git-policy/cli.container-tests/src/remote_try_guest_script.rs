@@ -12,24 +12,6 @@ fn setup_lines() -> Vec<String> {
         String::from("cd /root/mvm-run-commit/repository || exit 1"),
         String::from("P=package/git-policy"),
         String::from("echo \"COMMIT $(git rev-parse --short HEAD)\""),
-        String::from("if ! id ubuntu > /dev/null 2>&1; then useradd --create-home ubuntu; fi"),
-        String::from(
-            "back() { chown -R root:root /root/mvm-run-commit /root/.cargo /root/.rustup 2>/dev/null; for d in \"${CARGO_BUILD_BUILD_DIR:-}\" \"${CARGO_TARGET_DIR:-}\"; do if [ -n \"$d\" ] && [ -d \"$d\" ]; then chown -R root:root \"$d\"; fi; done; }",
-        ),
-        String::from("trap back EXIT"),
-        String::from(
-            "for d in \"${CARGO_BUILD_BUILD_DIR:-}\" \"${CARGO_TARGET_DIR:-}\"; do if [ -n \"$d\" ]; then mkdir -p \"$d\"; chown -R ubuntu:ubuntu \"$d\"; fi; done",
-        ),
-        String::from("chmod a+rx /root"),
-        String::from(
-            "chown -R ubuntu:ubuntu /root/mvm-run-commit /root/.cargo /root/.rustup 2>/dev/null || true",
-        ),
-        String::from("mkdir -p /home/ubuntu/git-tests"),
-        String::from("chown ubuntu:ubuntu /home/ubuntu/git-tests"),
-        String::from("NEW_GIT=$(command -v git)"),
-        String::from(
-            "if [ \"$NEW_GIT\" != \"/usr/bin/git\" ]; then dpkg-divert --local --rename --add /usr/bin/git > /dev/null 2>&1 || true; ln -f \"$NEW_GIT\" /usr/bin/git 2> /dev/null || ln -sf \"$NEW_GIT\" /usr/bin/git; fi",
-        ),
         String::from(
             "as_a_person() { runuser -u ubuntu -- env --unset=GIT_CONFIG_GLOBAL --unset=GIT_CONFIG_NOSYSTEM --unset=GIT_LFS_SKIP_SMUDGE HOME=/home/ubuntu CARGO_HOME=/root/.cargo RUSTUP_HOME=/root/.rustup PATH=\"$PATH\" CLI_GIT_TEST_ROOT=/home/ubuntu/git-tests CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_OPENSSH_DIRECTORY=\"${CLI_GIT_OPENSSH_DIRECTORY:-/opt/openssh}\" bash -c 'cd /root/mvm-run-commit/repository/package/git-policy/cli && exec \"$@\"' person \"$@\"; }",
         ),
@@ -89,6 +71,26 @@ pub fn guest_script_of(step: &TryStep) -> String {
         .collect();
     lines.push(format!("set -- {}", quoted.join(" ")));
     lines.extend(setup_lines());
+    lines.extend(vec![
+        String::from("if ! id ubuntu > /dev/null 2>&1; then useradd --create-home ubuntu; fi"),
+        String::from(
+            "back() { chown -R root:root /root/mvm-run-commit /root/.cargo /root/.rustup 2>/dev/null; for d in \"${CARGO_BUILD_BUILD_DIR:-}\" \"${CARGO_TARGET_DIR:-}\"; do if [ -n \"$d\" ] && [ -d \"$d\" ]; then chown -R root:root \"$d\"; fi; done; }",
+        ),
+        String::from("trap back EXIT"),
+        String::from(
+            "for d in \"${CARGO_BUILD_BUILD_DIR:-}\" \"${CARGO_TARGET_DIR:-}\"; do if [ -n \"$d\" ]; then mkdir -p \"$d\"; chown -R ubuntu:ubuntu \"$d\"; fi; done",
+        ),
+        String::from("chmod a+rx /root"),
+        String::from(
+            "chown -R ubuntu:ubuntu /root/mvm-run-commit /root/.cargo /root/.rustup 2>/dev/null || true",
+        ),
+        String::from("mkdir -p /home/ubuntu/git-tests"),
+        String::from("chown ubuntu:ubuntu /home/ubuntu/git-tests"),
+        String::from("NEW_GIT=$(command -v git)"),
+        String::from(
+            "if [ \"$NEW_GIT\" != \"/usr/bin/git\" ]; then dpkg-divert --local --rename --add /usr/bin/git > /dev/null 2>&1 || true; ln -f \"$NEW_GIT\" /usr/bin/git 2> /dev/null || ln -sf \"$NEW_GIT\" /usr/bin/git; fi",
+        ),
+    ]);
     lines.extend(step_lines());
     return lines.join("\n");
 }
