@@ -836,9 +836,15 @@ The old Mise hold ended with the reboot of 2026-12-19.
   in this order:
   - See that `/mnt/encrypted` is mounted:
     the run logs are there.
-  - Read run 52243477859 at GitHub,
+  - Find out why 211 of 16,067 tests are red in run 52243477859 at GitHub,
     the first try of the tests of the finished wrapper there
-    (branch `feat/git-policy-cli-one-workflow-tests-and-publishes-the-wrapper`).
+    (branch `feat/git-policy-cli-one-workflow-tests-and-publishes-the-wrapper`,
+    863 seconds on 4 processors;
+    the same tests are green on a rented machine).
+    Two traces in its log,
+    neither proven as the cause:
+    "Too many open files",
+    and tests whose planted fault never fired.
   - Join three finished repairs into `fix/git-policy-cli-a-filled-build-folder-stays-small`,
     the collecting branch of the release:
     `fix/git-policy-cli-a-merge-waits-again-when-the-lock-is-taken-first` (its diff is not read yet),
