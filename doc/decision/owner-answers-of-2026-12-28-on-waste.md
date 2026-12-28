@@ -285,3 +285,11 @@ It does not have to be set at each provider.
 ## Nothing is measured when the answer changes nothing
 
 > Why would you waste time and compute for a long measure for stuff we're going to get rid of anyway?
+
+## No metric for size
+
+A note at landing was to ask whether the size of a change is in proportion to the one sentence it was for:
+
+> that's a terrible metric.
+
+Whether something was built with more than its result needed is judged and not counted.
