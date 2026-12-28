@@ -226,5 +226,8 @@ A third run with 16 at once met a machine that was several times slower
 (1,196.9 s,
 2.1 of 16 processors busy);
 ten more tests were red there.
-Nothing is changed:
-`AGENTS.md` keeps nextest's default unless the owner asks for another number.
+Since then the push check runs two tests for each processor for this package
+(`TESTS_FOR_EACH_PROCESSOR` in `package/monorepo-task/core-exec/src/cargo-nextest-wrapper.ts`).
+On a Namespace machine with 16 processors all 16,128 tests passed in 263.1 s (run 52378232822),
+in place of 366.5 s with nextest's default (run 52363648640).
+A run started by hand without that wrapper keeps nextest's default.
