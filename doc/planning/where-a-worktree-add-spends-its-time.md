@@ -146,7 +146,7 @@ The slow adds stayed outside the ranking of what the add itself makes long:
 - The add started at `11:16:58` local took 286.0 s,
   and 202.7 s of it was `zfsSnapshot`.
   The pool was in two write rounds of 106 s and 151 s
-  (`/home/user/temp/agent/resume-codex-session-01a295da-2026-12-22/keep/txg-now.txt`).
+  ([what makes a write round last minutes](what-makes-a-zfs-write-round-last-minutes.md)).
 - The `Git's checkout` add recorded at `2026-12-28T16:24:38Z` took 589.5 s.
 - The `Git's checkout` add recorded at `2026-12-28T15:33:50Z` took 144.3 s.
 
@@ -254,7 +254,10 @@ The sum of the 17 waits is 34.1 s.
 Each of those 17 adds spent its wait in `work.relinkHandOver`,
 and its `zfsFinish` came to 109.1 s of the 113.8 s,
 of which `repairPnpm` 44.3 s and `repairToolchain` 29.8 s ran in turn.
-How the service claims the record is being mended by the author of `why-the-service-does-not-take-the-relink`.
+The cause:
+one lane of the service ran the relink and the housekeeping,
+and a housekeeping item that had begun ran for minutes.
+Branch `fix/git-policy-cli-the-service-takes-a-relink-while-it-keeps-house` gives the relink a lane of its own.
 
 ## What takes the time in `zfsFinish`, and the change built
 
@@ -497,7 +500,7 @@ saving one of the four calls at most.
    It removes 59.0 s of the 113.8 s of `zfsFinish` since `07:59`
    and 43.5 s of 84.7 s since `10:49`,
    and 49.3 s of `zfsFinish` remains on the 17 adds whose service did not claim the record.
-2. Mended by the author of `why-the-service-does-not-take-the-relink`:
+2. Built on branch `fix/git-policy-cli-the-service-takes-a-relink-while-it-keeps-house`:
    have the commit service claim the relink record,
    as it did in 6 adds within 79 ms.
    Claimed within that time,
