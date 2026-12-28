@@ -261,18 +261,19 @@ mod ui_keys_player_page_actions;
 use ui_keys_player_page_actions::run_player_page_action;
 
 /// What:
-///      `pub(crate) use ui_keys_player_page_actions::{...}` re-exports the two reveal actions at this module's path.
+///      `pub(crate) use ui_keys_player_page_actions::{...}` re-exports the reveal actions and the folder button toggle at this module's path.
 /// Why:
 ///       The deck's title and folder name call `ui_keys_actions::reveal_playing` and its sibling,
-///  and only where they are declared moved.
+///  and the folder button's callback reaches its toggle through `ui_wire`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { reveal_playing, reveal_playing_folder } from "./ui_keys_player_page_actions";
+/// export { reveal_playing, reveal_playing_folder, toggle_folder_button } from "./ui_keys_player_page_actions";
 /// ```
 pub(crate) use ui_keys_player_page_actions::{
     reveal_playing,
     reveal_playing_folder,
+    toggle_folder_button,
 };
 
 /// What:

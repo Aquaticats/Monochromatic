@@ -347,14 +347,9 @@ fn wire_library(
         }
     });
     let picker_weak = app.as_weak();
-    app.on_toggle_picker(move || {
+    app.on_toggle_picker(move |by_key| {
         if let Some(window) = picker_weak.upgrade() {
-            {
-                let mut state = write_screen();
-                // An empty library has nothing to list, so the folder button does not open an empty picker (EM5).
-                state.picker_open = !state.picker_open && !state.names.is_empty();
-            }
-            project(&window);
+            crate::ui_keys_actions::toggle_folder_button(&window, by_key);
         }
     });
     let folder_host = Rc::clone(host);

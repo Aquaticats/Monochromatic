@@ -217,8 +217,10 @@ export component CoverTopRow inherits Rectangle {
     in property <bool> picker-open;
     // True when the search button takes room before the Open pill.
     in property <bool> show-search;
-    // Invoked when the title trigger is tapped.
-    callback toggle-picker();
+    // Invoked when the title trigger is tapped (false) or activated from the keyboard (true).
+    callback toggle-picker(bool);
+    // True while the folder trigger holds the keyboard, so closing the names from it keeps the keyboard there.
+    out property <bool> trigger-focused: trigger-stop.has-focus;
     // Invoked when the Open pill is tapped.
     callback open();
     // Left edge of the search button: 8 px left of the Open pill, whose width follows its label.
@@ -286,7 +288,7 @@ export component CoverTopRow inherits Rectangle {
             mouse-cursor: pointer;
             clicked => {
                 Focus.ring-visible = false;
-                root.toggle-picker();
+                root.toggle-picker(false);
             }
             Tooltip {
                 text: @markdown("Folders (\{Keys.texts.folder-trigger})");
@@ -298,7 +300,7 @@ export component CoverTopRow inherits Rectangle {
             accessible-expandable: true;
             accessible-expanded: root.picker-open;
             activated => {
-                root.toggle-picker();
+                root.toggle-picker(true);
             }
         }
         FocusRing {

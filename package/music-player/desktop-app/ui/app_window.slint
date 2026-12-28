@@ -396,7 +396,7 @@ export component AppWindow inherits Window {
     callback select-mode(int);
     callback select-index(int);
     callback open-files();
-    callback toggle-picker();
+    callback toggle-picker(bool);
     callback select-folder(string);
     callback name-pointer-event(string, string);
     callback open-search();
@@ -542,7 +542,11 @@ export component AppWindow inherits Window {
     // the folded and the unfolded layout, the first-run pane) would leave no focused element, so the key scope takes focus
     // back; a list that was asked for takes it again one frame later.
     changed picker-open => {
-        key-scope.focus();
+        // Closing the names from the folder button leaves the keyboard on the button itself; every other open or close
+        // keeps the key scope as before.
+        if (root.picker_open || !cover-top.trigger-focused) {
+            key-scope.focus();
+        }
         // The overlay of the folded layout fades in each time the picker opens (see page-enter).
         if (root.picker-open) {
             root.enter-reset = true;
@@ -604,7 +608,7 @@ export component AppWindow inherits Window {
             folder-title: root.folded-title;
             picker-open: root.picker-open;
             show-search: root.library-available;
-            toggle-picker => { root.toggle-picker(); }
+            toggle-picker(by-key) => { root.toggle-picker(by-key); }
             open => { root.open-files(); }
         }
         if root.first-run-state != 0 : FirstRunPane {

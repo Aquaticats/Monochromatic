@@ -136,7 +136,7 @@ fn drawn_costs(folders: usize) -> [u64; 4] {
     let (folded, _host) = fresh_window_at(400.0, 800.0);
     show_list(&folded, &tagged_updates(folders));
     let open: Cost = cost_of(|| {
-        folded.invoke_toggle_picker();
+        folded.invoke_toggle_picker(false);
         settle();
         wait_for_the_picker(&folded);
         let _built: usize = names_built(&folded);
@@ -294,7 +294,7 @@ fn measured(
         return;
     }
     if !app.get_unfolded() {
-        show("the picker opens", &mut || app.invoke_toggle_picker());
+        show("the picker opens", &mut || app.invoke_toggle_picker(false));
         println!("  names built with the picker open: {}", names_built(app));
     }
     show("a letter is typed", &mut || {
@@ -314,7 +314,7 @@ fn measured(
         );
     });
     if !app.get_unfolded() {
-        show("the picker closes", &mut || app.invoke_toggle_picker());
+        show("the picker closes", &mut || app.invoke_toggle_picker(false));
     }
 }
 
@@ -531,7 +531,7 @@ fn showing(widen: bool) -> u64 {
             app.window()
                 .set_size(slint::LogicalSize::new(1280.0, 800.0));
         } else {
-            app.invoke_toggle_picker();
+            app.invoke_toggle_picker(false);
         }
         settle();
         wait_for_the_picker(&app);
