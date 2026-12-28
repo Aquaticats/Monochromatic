@@ -145,13 +145,15 @@ pub struct GitRequest {
     /// Whether this Git child must end when the thread that started it ends,
     ///  which is the thread that ends with this process.
     /// Why:
-    ///  A read the ladder leaves unjoined when the add ends has no owner left to wait for it.
+    ///  A read the ladder leaves unjoined when the add ends has no owner left to wait for it,
+    ///  and a landing's Git child,
+    ///  the branch move above all,
+    ///  must not outlive a killed service and move a branch after
+    ///  another service's recovery already read the old one.
     ///  Its child must not outlive the command that started it,
     /// so the kernel is asked to end it
     ///  (`PR_SET_PDEATHSIG`),
-    /// and that is what the early size read sets here.
-    ///  A run of the command's own turn keeps the default,
-    /// because no such run outlives its caller.
+    /// and that is what the early size read and the landing's Git steps set here.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
