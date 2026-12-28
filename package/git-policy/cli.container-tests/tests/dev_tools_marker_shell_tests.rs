@@ -164,7 +164,7 @@ fn prepare_script_with_matching_marker_uses_image_and_installs_nothing() {
     );
     assert!(
         stdout.contains(
-            "used from image: packages git git-lfs pnpm pants openssh rust cargo-nextest"
+            "used from image: packages git git-lfs pnpm pants pwsh openssh rust cargo-nextest"
         ),
         "{stdout}"
     );
@@ -204,7 +204,7 @@ fn prepare_script_installs_only_missing_packages() {
     );
     assert!(!calls.contains("curl "), "no tool download ran: {calls}");
     assert!(
-        stdout.contains("used from image: git git-lfs pnpm pants openssh rust cargo-nextest"),
+        stdout.contains("used from image: git git-lfs pnpm pants pwsh openssh rust cargo-nextest"),
         "{stdout}"
     );
     assert!(
@@ -269,7 +269,7 @@ fn prepare_script_without_marker_installs_every_tool() {
     assert!(stdout.contains("found none"), "{stdout}");
     assert!(stdout.contains("used from image: packages"), "{stdout}");
     assert!(
-        stdout.contains("installed: git git-lfs pnpm pants openssh rust cargo-nextest"),
+        stdout.contains("installed: git git-lfs pnpm pants pwsh openssh rust cargo-nextest"),
         "{stdout}"
     );
 }
@@ -382,7 +382,7 @@ fn gate_preparation_with_matching_marker_uses_image_and_installs_nothing() {
         image_before,
         "the image folder changed"
     );
-    assert!(stdout.contains("used from image: podman node pnpm monochromatic-lint"));
+    assert!(stdout.contains("used from image: podman node pwsh pnpm monochromatic-lint"));
     assert!(
         !calls.contains("pants "),
         "the gate preparation starts no second Pants: {calls}"
@@ -410,7 +410,7 @@ fn gate_preparation_without_marker_installs_every_tool() {
     }
     assert!(stdout.contains("found none"), "{stdout}");
     assert!(
-        stdout.contains("installed: podman node pnpm monochromatic-lint"),
+        stdout.contains("installed: podman node pwsh pnpm monochromatic-lint"),
         "{stdout}"
     );
 }

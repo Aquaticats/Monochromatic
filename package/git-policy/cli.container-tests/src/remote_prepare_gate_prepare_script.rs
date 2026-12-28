@@ -35,6 +35,8 @@ use crate::remote_prepare_downloaded_release_constants::{
     RENTED_MACHINE_ROOT,
     RENTED_PNPM_PREFIX,
 };
+/// Import the line builder that unpacks the locked PowerShell 7 archive.
+use crate::remote_prepare_downloaded_release_lines::pwsh_lines_of;
 /// What:
 /// imports RENTED_LINTER_PREFIX,
 /// RENTED_NODE_PREFIX,
@@ -432,6 +434,7 @@ pub fn gate_preparation_script_of(pins: &RentedMachinePins) -> String {
         container_engine_lines(),
     ));
     lines.extend(step_here_lines_of("node-check", node_lines(&pins.node)));
+    lines.extend(step_here_lines_of("pwsh-check", pwsh_lines_of(&pins.pwsh)));
     lines.extend(step_here_lines_of(
         "gate-pnpm",
         workspace_pnpm_lines(&pins.pnpm),

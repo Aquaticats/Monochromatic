@@ -6,6 +6,20 @@
 //! and names that folder for the real-subvolume controls as well.
 
 /// Import the borrowed path type the evidence directory is handed in as.
+/// Import the ordered environment map the host search path is read from.
+///
+/// What:
+///     `BTreeMap<String, String>` holds one value per environment name in sorted order;
+///     its sibling `HashMap` would not keep a stable order.
+/// Why:
+///     The host PowerShell lookup reads `PATH` from the caller's environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const environment: Record<string, string> = {};
+/// ```
+use std::collections::BTreeMap;
+/// Import the borrowed path type the mounted folders are built from.
 use std::path::Path;
 
 /// Import the lowest disk weight the container option library allows,
@@ -133,6 +147,52 @@ pub fn fixture_root_arguments() -> Vec<String> {
         "--env".to_string(),
         real_btrfs_root_argument,
     ];
+}
+
+/// What:
+///  `suite_pwsh_arguments` mounts the prepared PowerShell 7 folder and puts it first on the suite's search path.
+/// Why:
+///  the suite's image has no network and pwsh comes from the lock's archive on the machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function suitePwshArguments(): string[]
+/// ```
+pub fn suite_pwsh_arguments() -> Vec<String> {
+    return suite_pwsh_arguments_from("/opt/pwsh");
+}
+
+/// Build the suite's PowerShell arguments for one host folder.
+pub fn suite_pwsh_arguments_from(host_folder: &str) -> Vec<String> {
+    return vec![
+        String::from("--volume"),
+        format!("{host_folder}:/opt/pwsh:ro"),
+        String::from("--env"),
+        String::from(
+            "PATH=/opt/pwsh:/opt/rustup/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        ),
+    ];
+}
+
+/// Find the host folder holding `pwsh` on one search path and answer the suite's mount arguments.
+/// An empty list means the host has no pwsh to mount.
+pub fn host_pwsh_suite_arguments(environment: Option<&BTreeMap<String, String>>) -> Vec<String> {
+    let Some(given) = environment else {
+        return Vec::new();
+    };
+    let Some(path) = given.get("PATH") else {
+        return Vec::new();
+    };
+    for folder in path.split(':') {
+        if folder.is_empty() {
+            continue;
+        }
+        let candidate: std::path::PathBuf = Path::new(folder).join("pwsh");
+        if candidate.is_file() {
+            return suite_pwsh_arguments_from(folder);
+        }
+    }
+    return Vec::new();
 }
 
 /// The extra Clippy-container arguments for one mounted toolchain symlink path.

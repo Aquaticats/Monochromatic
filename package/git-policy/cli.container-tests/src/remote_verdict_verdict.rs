@@ -371,3 +371,24 @@ pub fn gate_verdict_with_podman_shadow_of(
         unacknowledged_btrfs_not_run_controls,
     );
 }
+
+/// The status of a gate whose record must name every shell it asks with a version.
+pub fn gate_verdict_with_shells_of(
+    gate_run_status: i32,
+    controls_ran: bool,
+    checks_passed: bool,
+    unacknowledged_btrfs_not_run_controls: usize,
+    podman_shadow_accepted: bool,
+    shells_accepted: bool,
+) -> i32 {
+    if !shells_accepted {
+        return 1;
+    }
+    return gate_verdict_with_podman_shadow_of(
+        gate_run_status,
+        controls_ran,
+        checks_passed,
+        unacknowledged_btrfs_not_run_controls,
+        podman_shadow_accepted,
+    );
+}

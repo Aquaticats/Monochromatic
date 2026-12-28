@@ -11,6 +11,7 @@ use git_policy_cli_container_tests::remote_verdict_program_bounds::{
     clippy_toolchain_arguments,
     fixture_root_arguments,
     gate_container_arguments_of,
+    suite_pwsh_arguments,
 };
 use git_policy_cli_container_tests::remote_verdict_program_operations::{
     BuiltImage,
@@ -106,6 +107,7 @@ fn program_success_runs_every_stage_and_prints_stage_lines() {
     suite_args.extend(gate_container_arguments_of(run_id.as_str(), "suite"));
     suite_args.extend(program.bounds.suite.iter().cloned());
     suite_args.extend(fixture_root_arguments());
+    suite_args.extend(suite_pwsh_arguments());
     suite_args.push(String::from("sha256:image-id"));
     assert_eq!(calls.commands[1].args, suite_args);
     assert_eq!(calls.commands[1].deadline_milliseconds, Some(7_200_000));

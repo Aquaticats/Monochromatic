@@ -264,6 +264,10 @@ pub fn gate_script_with(
         "podman-shadow-proof",
         podman_shadow_record_lines_of(RENTED_GATE_LOG),
     ));
+    lines.extend(step_beside_lines_of(
+        "shells-record",
+        crate::gate_shells_record::shells_record_lines_of(RENTED_GATE_LOG),
+    ));
     lines.push(format!("cd {}", shell_quote(RENTED_REPOSITORY_DIR)));
     lines.extend(step_here_lines_of(
         "pnpm-install",
@@ -280,6 +284,7 @@ pub fn gate_script_with(
     // The checks and the gate's program need every crate.
     lines.push(step_wait_line_of("cargo-fetch"));
     lines.push(step_wait_line_of("podman-shadow-proof"));
+    lines.push(step_wait_line_of("shells-record"));
     lines.push(mark_line_of("install-end"));
     lines.extend(sampler_lines_of());
     // `if let` runs only for a present deadline.

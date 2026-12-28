@@ -162,13 +162,17 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   {
     folder: 'package/git-policy/cli',
     needs: [
+      'apt:fish',
       'apt:git-lfs',
+      'apt:ksh',
       'apt:strace',
+      'apt:zsh',
       // The oldest Git the wrapper runs with, MINIMUM_GIT_VERSION in its git_version.rs.
       'git:2.56.0',
+      'tool:pwsh',
       'user-namespaces',
     ],
-    reason: 'its upload controls prove against git-lfs, its fault controls run under strace, its private-namespace tests re-execute under unshare, and many of its tests compare it with Git',
+    reason: 'its upload controls prove against git-lfs, its fault controls run under strace, its private-namespace tests re-execute under unshare, many of its tests compare it with Git, and its printed-word control reads bash, zsh, ksh, fish and pwsh',
   },
   {
     folder: 'package/ide/app',
