@@ -222,8 +222,7 @@ const A_FIXTURE_TOOLS_SLEEP_SECONDS: u32 = 1;
 /// Why:
 ///  Two tools in turn take at least twice `A_FIXTURE_TOOLS_SLEEP_SECONDS`;
 ///  side by side they take about one sleep.
-const TWO_TOOLS_TOGETHER_LAST_UNDER_THIS: Duration =
-    Duration::from_millis(1_700);
+const TWO_TOOLS_TOGETHER_LAST_UNDER_THIS: Duration = Duration::from_millis(1_700);
 
 /// What:
 ///  A destination holding a lockfile and a `node_modules`,
@@ -858,7 +857,6 @@ fn a_missing_metadata_refusal_prints_one_line_naming_the_package_and_the_network
     remove(&scene.root);
 }
 
-
 /// What:
 ///  A destination that needs both tools of the relink,
 ///  and fixture programs that each record their start and sleep one turn.
@@ -1012,18 +1010,19 @@ fn the_add_relinks_pnpm_and_the_toolchain_without_waiting_for_each_other() {
     > = std::sync::Arc::new(NoServiceTakesTheRelink);
     let mut sink: SharedSink = SharedSink::default();
     let began: Instant = Instant::now();
-    let did: WhatTheRepairDid = the_repair_of_with(
-        &scene,
-        RepairSwitch::default(),
-        &mut sink,
-        &program,
-    );
+    let did: WhatTheRepairDid =
+        the_repair_of_with(&scene, RepairSwitch::default(), &mut sink, &program);
     let elapsed: Duration = began.elapsed();
-    let tools: Vec<Tool> = did.findings.iter().map(|finding| return finding.tool).collect();
+    let tools: Vec<Tool> = did
+        .findings
+        .iter()
+        .map(|finding| return finding.tool)
+        .collect();
     assert_eq!(
         tools,
         vec![Tool::Pnpm, Tool::Toolchain],
-        "the report keeps pnpm before the toolchain: {did:?} {}",
+        "the report keeps pnpm before the toolchain: {} findings, {}",
+        did.findings.len(),
         sink.text()
     );
     assert!(
