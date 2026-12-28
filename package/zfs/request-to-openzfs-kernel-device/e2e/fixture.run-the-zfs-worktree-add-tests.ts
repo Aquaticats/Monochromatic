@@ -145,6 +145,7 @@ export const asRoot = [
   'kept_writers::a_new_file_whose_name_the_commit_has_keeps_its_bytes_in_the_trash',
   'kept_writers::an_executable_made_at_the_restore_keeps_its_mode',
   'kept_writers::an_ordinary_add_with_source_changes_prints_nothing_and_sets_nothing_aside',
+  'kept_writers::a_folder_made_at_the_restore_holds_an_ignored_file_and_a_new_file',
   'an_add_stopped_before_its_mount_record_compares_with_its_origin_snapshot',
   'untouched_clone::a_retry_destroys_a_clone_nobody_wrote_into_without_comparing_it',
   'untouched_clone::a_retry_destroys_a_clone_zfs_itself_wrote_into_without_comparing_it',

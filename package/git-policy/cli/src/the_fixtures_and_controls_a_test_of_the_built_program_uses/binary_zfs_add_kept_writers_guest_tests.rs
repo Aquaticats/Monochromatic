@@ -251,6 +251,62 @@ fn an_executable_made_at_the_restore_keeps_its_mode() {
 }
 
 #[test]
+fn a_folder_made_at_the_restore_holds_an_ignored_file_and_a_new_file() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "kept-folder";
+    let restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let _ignored = write_ignored_node_modules(&fixture);
+    let release: PathBuf = PathBuf::from("/root/zfs-kept-folder-release");
+    let child: Child = hold_at_restore(&fixture, name, release.as_path());
+    let slot: PathBuf = fixture.slot(name);
+    let ignored_file: PathBuf = slot.join("new-folder/node_modules/kept-ignored.txt");
+    std::fs::create_dir_all(ignored_file.parent().expect("a parent")).expect("the folder");
+    std::fs::write(
+        ignored_file.as_path(),
+        b"ignored
+",
+    )
+    .expect("the ignored file");
+    let notes: &[u8] = b"notes written while the add ran
+";
+    std::fs::write(slot.join("new-folder/notes.txt"), notes).expect("the new file");
+    std::fs::write(
+        release.as_path(),
+        b"release
+",
+    )
+    .expect("the control releases the add");
+    fixture.serve_the_real_handler_until_end(&child);
+    let output: Output = output_of_the_started_child(child);
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the add succeeds: {stderr}");
+    assert!(
+        !slot.join("new-folder/notes.txt").exists(),
+        "the clean removed the new file after it was set aside: {stderr}"
+    );
+    assert_eq!(
+        std::fs::read(ignored_file.as_path()).ok().as_deref(),
+        Some(
+            b"ignored
+"
+            .as_slice()
+        ),
+        "the ignored file stays in the worktree at its place"
+    );
+    let kept: String =
+        kept_path_in(&stderr, "new-folder/notes.txt").expect("the line names new-folder/notes.txt");
+    assert_eq!(std::fs::read(kept.as_str()).ok().as_deref(), Some(notes));
+    let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    fixture.clear_the_slot(name);
+    restore.forget();
+}
+
+#[test]
 fn an_ordinary_add_with_source_changes_prints_nothing_and_sets_nothing_aside() {
     if !guest() {
         return;
