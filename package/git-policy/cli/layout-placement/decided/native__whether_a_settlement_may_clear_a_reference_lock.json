@@ -1,0 +1,8 @@
+{
+  "native/whether_a_settlement_may_clear_a_reference_lock/clearing.rs": {
+    "crate": "cli",
+    "folder": "whether_a_settlement_may_clear_a_reference_lock",
+    "file": "clearing",
+    "why": "It holds the Clearing word several folders name, in a folder of its own below every folder that uses it."
+  }
+}

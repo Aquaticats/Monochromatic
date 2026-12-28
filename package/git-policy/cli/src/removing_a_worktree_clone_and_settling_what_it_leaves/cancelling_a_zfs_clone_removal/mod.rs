@@ -187,7 +187,7 @@ pub mod the_cancelled_removal;
 pub mod the_self_cancelling_answer;
 
 /// The new kept folder that holds the entries moved out of a bare slot folder.
-mod the_entries_below_an_unmounted_clone_kept_folder;
+pub(crate) mod the_entries_below_an_unmounted_clone_kept_folder;
 
 /// Moving files below an unmounted clone aside before mounting it again.
 pub(crate) mod the_entries_below_an_unmounted_clone;

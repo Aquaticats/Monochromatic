@@ -176,7 +176,7 @@ fn a_held_push_stays_held_when_the_service_restarts() {
     assert!(held.exists(), "the landing held the push");
     // The restart: the queue is drained as a service start does, and nothing about an owner is judged.
     let handlers: crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers =
-        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers::new(
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers::new_for_a_test(
             crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
         );
     let _drained = crate::the_background_commit_helper::after_commit_work_of_the_service::service_work::drain(
@@ -304,6 +304,7 @@ fn a_batchs_programs_are_held_against_the_record_its_commit_becomes() {
             index: git_dir.join("index"),
             git_dir: git_dir.clone(),
             staging_index: None,
+        captures: Vec::new(),
         corrections: Vec::new(),
         };
     let programs: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms =
@@ -376,6 +377,7 @@ fn a_batchs_hold_names_the_command_that_will_decide_the_checks() {
             git_dir: git_dir.clone(),
             transports: Vec::new(),
             staging_index: None,
+        captures: Vec::new(),
         corrections: Vec::new(),
         };
     crate::the_background_commit_helper::landing_commits::service_server_land_group_owed_pushes::hold_the_pushes_of(&intent);
@@ -448,6 +450,7 @@ fn a_batch_that_never_lands_gives_back_the_values_held_against_its_pushes() {
             index: git_dir.join("index"),
             git_dir: git_dir.clone(),
             staging_index: None,
+        captures: Vec::new(),
         corrections: Vec::new(),
         };
     let programs: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms =

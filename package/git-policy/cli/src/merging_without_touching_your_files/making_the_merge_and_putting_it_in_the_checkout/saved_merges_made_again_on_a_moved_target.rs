@@ -55,17 +55,19 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     list_merge_intents,
     parse_merge_intent,
 };
-/// The mark of a merge that is installing in this worktree.
-use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard::{
-    InstallGuard,
-    TakeOutcome,
-    take_install_guard,
+/// The claim on one merge record,
+/// so one finisher works on it at a time.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_record_claim::{
+    RecordClaimTake,
+    take_record_claim,
 };
+/// Whether recovery may write the index now.
 /// Running Git in the worktree,
 /// and its merge configuration.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::{
     Session,
 };
+/// Whether a merge another command left open stands in this checkout.
 /// Reading a record without following a link,
 /// and how much of one is read.
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
@@ -77,14 +79,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitContext,
 };
 /// Whether the owner of a record still runs.
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
-    TransactionOwner,
-    current_transaction_owner,
-};
-/// A fresh transaction identifier for the pass's own install mark.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
-/// An ISO 8601 time for the pass's own install mark.
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 /// The debug line.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// An owned operating system string.
@@ -115,6 +109,15 @@ use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
+/// import { commit_the_merge } from './saved_merge_made_again_commit';
+/// ```
+/// What:
+///  The items of the sibling file.
+/// Why:
+///  This step is made of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
 /// import { rewrite_the_record, return_to_recovery, tell_that_it_was_not_made } from './saved_merge_made_again_record';
 /// ```
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_record::{
@@ -133,7 +136,9 @@ use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_
 /// ```ts
 /// import { type TheWait, theWaitOf } from '../the_record/notices_of_saved_merges_not_made_again';
 /// ```
-use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::notices_of_saved_merges_not_made_again::TheWait;
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::notices_of_saved_merges_not_made_again::{
+    TheWait,
+};
 
 /// What:
 ///  Make again every saved merge of this worktree whose target has moved,
@@ -164,13 +169,8 @@ pub(crate) fn make_saved_merges_again<W: Write + ?Sized>(
     if first_look.is_empty() {
         return false;
     }
-    // What: the mark that lets one pass run at a time in this worktree.
-    // Why:  two passes would read one record, make it again twice and write back a record the other removed.
-    let Some(_pass_mark) = take_the_pass_mark(place.git_dir) else {
-        return false;
-    };
-    // What: the records are listed again under the mark, so a record another pass removed is not read.
-    // Why:  what the mark holds is the list this pass acts on.
+    // What: the records as the pass acts on them.
+    // Why:  each record is claimed on its own, so another finisher works on another record at the same time.
     let Ok(records) = list_merge_intents(place.git_dir) else {
         return false;
     };
@@ -195,6 +195,30 @@ pub(crate) fn make_saved_merges_again<W: Write + ?Sized>(
         if !record.exists() {
             continue;
         }
+        // What: this finisher's claim on this record, or the process of another finisher that holds it.
+        // Why:  two finishers on one record would make the merge twice and write a record the other removed.
+        let _claim = match take_record_claim(record.as_path()) {
+            Ok(RecordClaimTake::Took(held)) => held,
+            Ok(RecordClaimTake::HeldBy(holder_pid)) => {
+                debug(
+                    "savedMergeMadeAgain",
+                    format!("process {holder_pid} holds the claim on {}, so it is left to that finisher", record.display()).as_str(),
+                );
+                continue;
+            }
+            Err(error) => {
+                debug(
+                    "savedMergeMadeAgain",
+                    format!(
+                        "the claim on {} could not be taken: {}",
+                        record.display(),
+                        error.0
+                    )
+                    .as_str(),
+                );
+                continue;
+            }
+        };
         let Some(intent) = read_record(record.as_path()) else {
             continue;
         };
@@ -239,45 +263,6 @@ pub(crate) fn make_saved_merges_again<W: Write + ?Sized>(
         }
     }
     return any;
-}
-
-/// What:
-///  Take the worktree's install mark for one pass over the saved merges,
-///  or nothing when another install or pass holds it.
-/// Why:
-///   The pass rewrites records and makes merge objects,
-///  and two passes at once made one saved merge twice and wrote a removed record back.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const mark = tryTakeInstallGuard(gitDir, newOwner()); if (!mark) return undefined;
-/// ```
-fn take_the_pass_mark(git_dir: &Path) -> Option<InstallGuard> {
-    let Ok(transaction_id) = random_uuid() else {
-        return None;
-    };
-    let Ok(owner): Result<TransactionOwner, _> =
-        current_transaction_owner(transaction_id.as_str(), now_iso().as_str())
-    else {
-        return None;
-    };
-    return match take_install_guard(git_dir, &owner) {
-        Ok(TakeOutcome::Took(guard)) => Some(guard),
-        Ok(TakeOutcome::HeldBy(holder_pid)) => {
-            debug(
-                "savedMergeMadeAgain",
-                format!("process {holder_pid} holds the install mark, so no saved merge is made again here").as_str(),
-            );
-            None
-        }
-        Err(error) => {
-            debug(
-                "savedMergeMadeAgain",
-                format!("the install mark could not be taken: {}", error.0).as_str(),
-            );
-            None
-        }
-    };
 }
 
 /// What:

@@ -220,9 +220,37 @@ const sweepSteps: Record<string, (checked: Options) => unknown> = {
 };
 
 /**
+ The GitHub archive builder, loaded with the other recipe modules so its step joins the same dispatch table below.
+ */
+const {
+  buildAddTestsArchiveHere,
+} = await import('./building-the-add-tests-archive-here.ts');
+/**
+ The this-machine plan, module and check steps, loaded here because they belong to the GitHub workflow and not to a guest run.
+ */
+/**
+ The this-machine module step, loaded here because it belongs to the GitHub workflow and not to a guest run.
+ */
+const {
+  runThisMachineAddSuiteModule,
+} = await import('./preparing-this-machine-as-the-add-suite-guest.ts');
+/**
+ The this-machine plan step, loaded here because it belongs to the GitHub workflow and not to a guest run.
+ */
+const {
+  runThisMachineAddSuitePlan,
+} = await import('./the-add-suite-on-this-machine.ts');
+/**
+ The this-machine check step, loaded here because it belongs to the GitHub workflow and not to a guest run.
+ */
+const {
+  runThisMachineAddSuiteCheck,
+} = await import('./the-add-suite-on-this-machine-check.ts');
+
+/**
  The arguments selecting this guest and its work.
  */
-const chosen = parseFixtureOptions();
+const chosen = await parseFixtureOptions();
 await mkdir(
   chosen.logDir,
   {
@@ -243,6 +271,10 @@ const commands: ReadonlyMap<string, (checked: Options) => Promise<void>> = new M
   ...step16Steps,
   ...sweepSteps,
   'zfs-add-build': buildZfsAddTestsStep,
+  'zfs-add-archive': buildAddTestsArchiveHere,
+  'zfs-add-suite-plan': runThisMachineAddSuitePlan,
+  'zfs-add-module': runThisMachineAddSuiteModule,
+  'zfs-add-suite-check': runThisMachineAddSuiteCheck,
   'zfs-add-suite': addSuiteStep,
   'zfs-add': step10Step,
   'zfs-add-arm': step10ArmsStep,

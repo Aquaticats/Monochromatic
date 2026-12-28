@@ -20,6 +20,11 @@
 //! zsh 5.9.2 and fish 4.9.3.
 //! The control prints each version it found and each shell it skipped.
 
+use super::super::what_pwsh_reads_differently_and_the_note_about_it::{
+    FALLBACK_SPELLINGS_KEPT,
+    pwsh_note_for_line,
+    remember_fallback_in,
+};
 use super::*;
 use std::os::unix::ffi::OsStrExt;
 use std::process::Command;
@@ -38,32 +43,36 @@ fn each_kind_of_value_gets_its_form() {
         "/mnt/work-1_a.b,c=d:e@f%g+h"
     );
     assert_eq!(shell_quote(b"=ab"), "'=ab'");
+    for split_by_pwsh in ["-x.env", "-a:b", "ab,", "a,,b", "a,@b", "a,-b.c"] {
+        assert_eq!(
+            shell_quote(split_by_pwsh.as_bytes()),
+            format!("'{split_by_pwsh}'"),
+            "pwsh reads the bare word as more than one word, or not at all"
+        );
+    }
+    assert_eq!(shell_quote(b"-rf"), "-rf");
     assert_eq!(
         shell_quote(b"/mnt/work; sudo reboot"),
         "'/mnt/work; sudo reboot'"
     );
-    // What: `'it'`, then the escaped quote `\\'`, then `'s'`, so the text holds two quotes side by side.
-    // Why:  the closing quote of one run and the opening quote of the next stand either side of the escaped quote,
-    //       and a reader who expects one quote there would edit the form of the text and not the form of the word.
+    // What: the apostrophe is held inside double quotes, which bash, zsh, ksh, fish and pwsh all read as one word.
+    // Why:  the old single-quote escape `'it'\\''s'` is three pieces in a row, and pwsh makes three arguments of it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(shellQuote(Buffer.from("it's"))).toBe("'it'\\''s'");
+    // expect(shellQuote(Buffer.from("it's"))).toBe('"it\\'s"');
     // ```
-    assert_eq!(shell_quote(b"it's"), "'it'\\''s'");
+    assert_eq!(shell_quote(b"it's"), "\"it's\"");
     assert_eq!(shell_quote("naïve dir".as_bytes()), "'naïve dir'");
-    assert_eq!(
-        shell_quote(b"$(id)`id`\"x\" \\y"),
-        "'$(id)`id`\"x\" '\\\\'y'"
-    );
-    // What: a backslash is written outside the quotes, because fish reads `\\` and `\'` inside single quotes as escapes.
-    // Why:  the printed word then holds no backslash a shell of the four reads differently.
+    assert_eq!(shell_quote(b"$(id)`id`\"x\" \\y"), "'$(id)`id`\"x\" \\y'");
+    // What: a backslash before an ordinary character stays inside the single quotes, which fish also keeps literal.
+    // Why:  the printed word is one piece, so pwsh reads one word, and fish keeps the backslash before a letter.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(shellQuote(Buffer.from('a\\b'))).toBe("'a'\\\\'b'");
+    // expect(shellQuote(Buffer.from('a\\b'))).toBe("'a\\b'");
     // ```
-    assert_eq!(shell_quote(b"a\\b"), "'a'\\\\'b'");
+    assert_eq!(shell_quote(b"a\\b"), "'a\\b'");
     assert_eq!(shell_quote(b"a\\"), "'a'\\\\");
 }
 
@@ -72,16 +81,15 @@ fn each_kind_of_value_gets_its_form() {
 /// and a line break is printed as the line break itself.
 #[test]
 fn controls_are_written_by_a_printf_and_a_line_break_is_printed() {
-    // What: the byte kinds, in the order the value holds them: a tab is an octal escape in a substitution, and the
-    //       line breaks either side of it sit in the literal runs.
-    // Why:  this is the whole of the form the four shells read the same, and the two exact strings are what a reader
-    //       compares the module's doc with.
+    // What: the byte kinds, in the order the value holds them: a tab and a line break both sit inside the one pair
+    //       of single quotes.
+    // Why:  every shell of the five reads a literal tab inside single quotes as a tab, so pwsh reads the word too.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(shellQuote(Buffer.from('a\nb\tc'))).toBe(`'a\nb'"$(printf '\\011')"'c'`);
+    // expect(shellQuote(Buffer.from('a\nb\tc'))).toBe("'a\nb\tc'");
     // ```
-    assert_eq!(shell_quote(b"a\nb\tc"), "'a\nb'\"$(printf '\\011')\"'c'");
+    assert_eq!(shell_quote(b"a\nb\tc"), "'a\nb\tc'");
     assert_eq!(shell_quote(b"a\x1b[0m"), "'a'\"$(printf '\\033')\"'[0m'");
     assert_eq!(shell_quote(b"work-\xff"), "'work-'\"$(printf '\\377')\"");
     assert_eq!(
@@ -259,4 +267,227 @@ fn a_dot_slash_puts_a_folder_in_front_of_every_value() {
     );
     let broken: String = operand_under_a_dot_slash(b"-work-\xff");
     assert_eq!(words_of(broken.as_str()), vec![b"./-work-\xff".to_vec()]);
+}
+
+/// What:
+///  A name with an apostrophe and nothing double quotes expand is one double-quoted word all five shells read,
+///  while a name with an apostrophe and a dollar sign takes the fallback spelling and the pwsh sentence.
+/// Why:
+///  the form is chosen by what each shell does with the bytes,
+///  and the test pins both branches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(shellQuote(Buffer.from("it's"))).toBe('"it\'s"');
+/// expect(printedWordIsForPwsh(Buffer.from("it's$x"))).toBe(false);
+/// ```
+#[test]
+fn an_apostrophe_uses_double_quotes_when_double_quotes_are_literal_and_the_note_names_pwsh_otherwise()
+ {
+    // What: the common double-quoted word for an apostrophe with only literal characters.
+    // Why:  bash, zsh, ksh, fish and pwsh all read it as the same one word.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(shellQuote(Buffer.from("it's"))).toBe('"it\'s"');
+    // ```
+    assert_eq!(shell_quote(b"it's"), "\"it's\"");
+    assert!(printed_word_is_for_pwsh(b"it's"));
+    assert_eq!(shell_quote(b"a\tb"), "'a\tb'");
+    assert!(printed_word_is_for_pwsh(b"a\tb"));
+    assert_eq!(shell_quote(b"a\\b"), "'a\\b'");
+    assert!(printed_word_is_for_pwsh(b"a\\b"));
+    assert_eq!(shell_quote(b"a\\\\b"), "'a'\\\\\\\\'b'");
+    assert!(!printed_word_is_for_pwsh(b"a\\\\b"));
+    assert!(!printed_word_is_for_pwsh(b"--%"));
+    assert_eq!(shell_quote(b",ab"), "',ab'");
+    assert!(printed_word_is_for_pwsh(b",ab"));
+    // What: the fallback word for an apostrophe and a dollar sign, which no common spelling holds.
+    // Why:  pwsh is told to type its own spelling, with the apostrophe doubled inside single quotes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const printed = shellQuote(Buffer.from("a's$note_check")); const note = pwshNoteForLine(printed);
+    // ```
+    let printed: String = shell_quote(b"a's$note_check");
+    assert!(!printed_word_is_for_pwsh(b"a's$note_check"));
+    let note: String = pwsh_note_for_line(printed.as_str()).expect("the note for a fallback word");
+    assert!(note.contains("Not for pwsh"), "{note}");
+    assert!(
+        note.contains("in pwsh type `'a''s$note_check'` instead"),
+        "{note}"
+    );
+    // What: the fallback spelling of a byte that is not UTF-8 has no pwsh spelling at all.
+    // Why:  pwsh hands a native program text and cannot carry a byte outside UTF-8, so the note says so.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const impossible = shellQuote(Buffer.from([0x6e, 0xfe])); expect(pwshNoteForLine(impossible)).toContain('cannot pass this name');
+    // ```
+    let impossible: String = shell_quote(b"n-\xfe-note");
+    assert!(!printed_word_is_for_pwsh(b"n-\xfe-note"));
+    let impossible_note: String =
+        pwsh_note_for_line(impossible.as_str()).expect("the note for a non-UTF-8 word");
+    assert!(
+        impossible_note.contains("Not for pwsh, which cannot pass this name."),
+        "{impossible_note}"
+    );
+}
+
+/// What:
+///  The typographic quotes pwsh reads as quotes take the other common spelling when the value has one kind,
+///  both kinds take the fallback with a sentence doubling every pwsh single quote,
+///  and a plain apostrophe beside a typographic one counts as a single quote there.
+/// Why:
+///  pwsh's `IsSingleQuote` and `IsDoubleQuote` at tag v7.7.1 read U+2018 to U+201B and U+201C to U+201E as quotes;
+///  a name like `John’s “list”` is ordinary and its printed word must still be read back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(shellQuote(Buffer.from('a\u2019b'))).toBe('"a\u2019b"');
+/// expect(shellQuote(Buffer.from('a\u201cb'))).toBe("'a\u201cb'");
+/// expect(noteFor(shellQuote(Buffer.from('John\u2019s \u201clist\u201d')))).toContain("in pwsh type `'John\u2019\u2019s \u201clist\u201d'` instead");
+/// ```
+#[test]
+fn typographic_quotes_take_the_other_common_spelling_and_both_kinds_take_the_note() {
+    // What: each of the four single quote characters pwsh reads alone in a name takes the double-quoted spelling.
+    // Why:  none of them closes a double-quoted string, while each ends or doubles in a single-quoted one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const c of ['\u2018', '\u2019', '\u201a', '\u201b']) expect(shellQuote(Buffer.from(`a${c}b`))).toBe(`"a${c}b"`);
+    // ```
+    for character in ['\u{2018}', '\u{2019}', '\u{201A}', '\u{201B}'] {
+        let value: String = format!("a{character}b");
+        assert_eq!(shell_quote(value.as_bytes()), format!("\"a{character}b\""));
+        assert!(printed_word_is_for_pwsh(value.as_bytes()));
+    }
+    // What: each of the three double quote characters pwsh reads alone in a name takes the single-quoted spelling.
+    // Why:  none of them closes a single-quoted string, while each ends a double-quoted one in pwsh.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const c of ['\u201c', '\u201d', '\u201e']) expect(shellQuote(Buffer.from(`a${c}b`))).toBe(`'a${c}b'`);
+    // ```
+    for character in ['\u{201C}', '\u{201D}', '\u{201E}'] {
+        let value: String = format!("a{character}b");
+        assert_eq!(shell_quote(value.as_bytes()), format!("'a{character}b'"));
+        assert!(printed_word_is_for_pwsh(value.as_bytes()));
+    }
+    // What: a name with one of each kind takes the fallback and a sentence naming the doubled pwsh word.
+    // Why:  neither common spelling is safe in pwsh when both kinds appear.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const printed = shellQuote(Buffer.from('John\u2019s \u201clist\u201d'));
+    // expect(printed).toBe("'John\u2019s \u201clist\u201d'");
+    // expect(pwshNoteForLine(printed)).toContain("in pwsh type `'John\u2019\u2019s \u201clist\u201d'` instead");
+    // ```
+    let both: String = String::from("John\u{2019}s \u{201C}list\u{201D}");
+    let printed_both: String = shell_quote(both.as_bytes());
+    assert_eq!(printed_both, "'John\u{2019}s \u{201C}list\u{201D}'");
+    assert!(!printed_word_is_for_pwsh(both.as_bytes()));
+    let note_both: String =
+        pwsh_note_for_line(printed_both.as_str()).expect("the note for both kinds");
+    assert!(
+        note_both.contains("in pwsh type `'John\u{2019}\u{2019}s \u{201C}list\u{201D}'` instead"),
+        "{note_both}"
+    );
+    // What: a plain apostrophe beside a typographic single quote is still a single quote, so the name takes double quotes.
+    // Why:  pwsh reads both characters as quotes, and neither is a double quote.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(shellQuote(Buffer.from("it's\u2019"))).toBe('"it\'s\u2019"');
+    // ```
+    let mixed: String = String::from("it's\u{2019}");
+    assert_eq!(shell_quote(mixed.as_bytes()), "\"it's\u{2019}\"");
+    assert!(printed_word_is_for_pwsh(mixed.as_bytes()));
+    // What: a fallback word holding all four typographic single quotes has each of them doubled in the pwsh word.
+    // Why:  pwsh reads the first four as single quotes just as it reads the plain apostrophe.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = 'a\u2018\u2019\u201a\u201b$';
+    // expect(pwshSingleQuoted(Buffer.from(text))).toBe(`'${[...text].map((c) => c === '$' ? c : c + c).join('')}'`);
+    // ```
+    let singles: String = String::from("a\u{2018}\u{2019}\u{201A}\u{201B}$");
+    let printed_singles: String = shell_quote(singles.as_bytes());
+    assert!(!printed_word_is_for_pwsh(singles.as_bytes()));
+    let note_singles: String = pwsh_note_for_line(printed_singles.as_str())
+        .expect("the note for all four typographic single quotes");
+    assert!(
+        note_singles.contains(
+            "in pwsh type `'a\u{2018}\u{2018}\u{2019}\u{2019}\u{201A}\u{201A}\u{201B}\u{201B}$'` instead"
+        ),
+        "{note_singles}"
+    );
+}
+
+/// What:
+///  The fallback registry keeps the newest `FALLBACK_SPELLINGS_KEPT` words,
+///  moving a repeated word to the newest end and dropping a word quoted and never printed with the oldest ones.
+/// Why:
+///  The commit service lives for days and may write about many names,
+///  and every diagnostic line is searched for every word in the registry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const entries = []; remember(entries, buffer("a's$never"), "'a'\\''s$never'");
+/// for (let n = 0; n < FALLBACK_SPELLINGS_KEPT + 5; n++) remember(entries, buffer(`a's$${n}`), `'a'\\''s$${n}'`);
+/// expect(entries.length).toBe(FALLBACK_SPELLINGS_KEPT); expect(entries.map(([s]) => s)).not.toContain("'a'\\''s$never'");
+/// ```
+#[test]
+fn the_fallback_registry_keeps_only_the_newest_words_a_line_can_need() {
+    // What: a word quoted and never printed, followed by more fallback words than the registry keeps.
+    // Why:  the oldest words, printed or never printed, must leave so the list stays bounded.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entries: [string, string?][] = []; rememberFallbackIn(entries, Buffer.from("a's$never"), "'a'\\''s$never'");
+    // ```
+    let never_printed: &[u8] = b"a's$never";
+    let never_printed_word: &str = "'a'\\''s$never'";
+    let mut entries: Vec<(String, Option<String>)> = Vec::new();
+    remember_fallback_in(&mut entries, never_printed, never_printed_word);
+    // What: more new fallback words than the list holds.
+    // Why:  this proves the list does not grow without an end and drops the oldest word.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let n = 0; n < FALLBACK_SPELLINGS_KEPT + 5; n++) rememberFallbackIn(entries, Buffer.from(`a's$${n}`), `'a'\\''s$${n}'`);
+    // ```
+    for number in 0..FALLBACK_SPELLINGS_KEPT + 5 {
+        let value: String = format!("a's${number}");
+        let spelling: String = format!("'a'\\''s${number}'");
+        remember_fallback_in(&mut entries, value.as_bytes(), spelling.as_str());
+    }
+    assert_eq!(entries.len(), FALLBACK_SPELLINGS_KEPT);
+    assert!(
+        !entries
+            .iter()
+            .any(|entry| return entry.0 == never_printed_word),
+        "the never-printed word left with the oldest words: {entries:?}"
+    );
+    let newest: String = format!("'a'\\''s${}'", FALLBACK_SPELLINGS_KEPT + 4);
+    assert_eq!(
+        entries.last().map(|entry| return entry.0.as_str()),
+        Some(newest.as_str())
+    );
+    // What: the oldest word still kept, repeated on a new line.
+    // Why:  a repeated spelling becomes the newest so the line being built still finds it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const oldest = entries[0][0]; rememberFallbackIn(entries, bufferFrom(oldest), oldest);
+    // expect(entries.at(-1)[0]).toBe(oldest); expect(entries.length).toBe(FALLBACK_SPELLINGS_KEPT);
+    // ```
+    let oldest: String = entries.first().expect("a kept word").0.clone();
+    let oldest_value: String = format!("a's${}", 5);
+    remember_fallback_in(&mut entries, oldest_value.as_bytes(), oldest.as_str());
+    assert_eq!(entries.len(), FALLBACK_SPELLINGS_KEPT);
+    assert_eq!(
+        entries.last().map(|entry| return entry.0.as_str()),
+        Some(oldest.as_str())
+    );
 }

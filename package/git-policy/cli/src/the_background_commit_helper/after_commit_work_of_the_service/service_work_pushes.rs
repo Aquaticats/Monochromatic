@@ -28,7 +28,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_holding_the_verdicts_and_the_promotion::BlockedVerdict;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::pushing_a_landed_commit::AutoPushOutcome;
-use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_awaiting::push_once_awaiting;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_awaiting::push_once_awaiting;
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
 /// The proof that the address the push went to can never hold a repository,
 /// which ends the plan of that branch.
@@ -73,10 +73,10 @@ pub(super) fn push_awaiting<'a>(
                 newest.id().as_str(),
             );
         if let Some(gone) =
-            crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::push_without_its_transport::gone(held.as_ref(), newest.transport)
+            crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::push_without_its_transport::gone(held.as_ref(), newest.transport)
         {
             return Verdict::Skipped(
-                crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::push_without_its_transport::words(&git, newest, gone).await,
+                crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::push_without_its_transport::words(&git, newest, gone).await,
             );
         }
         // The commit this push may send is fixed before the worktree's records are read. Every commit's record is written before its
@@ -128,6 +128,7 @@ pub(super) fn push_awaiting<'a>(
             blocked.as_slice(),
             undecided.as_slice(),
             &mut output,
+            handlers.settle_failed_merge_on_a_task,
         )
         .await
         {

@@ -35,7 +35,9 @@ pub struct SnapshotIdentity {
     pub creation_txg: u64,
 }
 
-/// The file name of one add's list beside its slot's binding record.
+/// The file name an add of an earlier release gave its list beside its slot's binding record,
+/// which the controls plant to see such a list go.
+#[cfg(test)]
 pub(crate) fn leave_out_list_file_name(
     slot: &str,
     snapshot: SnapshotIdentity,

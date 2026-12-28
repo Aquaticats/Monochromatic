@@ -79,11 +79,6 @@ use std::time::{
     Instant,
 };
 
-/// The program whose form a bound takes in this harness:
-///  `/usr/bin/timeout`,
-///  from `binary_support.rs`'s `bounded_for`.
-const TIMEOUT: &str = "/usr/bin/timeout";
-
 /// The shell every scripted command of these controls is.
 const SHELL: &str = "/bin/sh";
 
@@ -174,24 +169,20 @@ fn spent_bound() -> Duration {
 /// What:
 ///  A command in the harness's own bounded form,
 ///  built as `bounded_for` builds one:
-///  `timeout --signal=KILL <seconds> <script>`,
+///  the script carrying its bound in its environment,
 ///  with the fixture's hermetic environment and the fixture as its directory.
 /// Why:
-///  Every command of the binary controls carries its bound in its own line,
-///  and the bound this wait keeps is the one that line states;
-///  the wait starts the program such a line names,
-///  which it does from the environment the line sets.
+///  Every command of the binary controls carries its bound in its own environment,
+///  the bound this wait keeps is the one that carries,
+///  and no outside program such as `timeout` stands between this wait and the script.
 fn bounded_script(
     made: &Fixture,
     script: &Path,
     seconds: u64,
 ) -> Command {
-    let mut command: Command = Command::new(TIMEOUT);
-    command
-        .arg("--signal=KILL")
-        .arg(seconds.to_string())
-        .arg(script);
+    let mut command: Command = Command::new(script);
     crate::support::hermetic(&mut command, made, std::ffi::OsStr::new("/usr/bin:/bin"));
+    crate::support::put_bound(&mut command, seconds.to_string().as_str());
     command.current_dir(made.root.as_path());
     return command;
 }
@@ -336,18 +327,17 @@ fn a_lines_two_bounds_are_read_once_and_reach_the_wait() {
         "keeps-alive",
         format!("#!/bin/sh\nexec /usr/bin/sleep {HOLDS_SECONDS}\n").as_str(),
     );
-    // A line of the bounded form states the seconds it names, and this wait keeps the same bound.
+    // A bound carried in the environment is what this wait keeps, and no outside program states a second one.
     let wrapped: Command = bounded_script(&made, command.as_path(), ONE_SECOND);
     let line: LineBound = line_bound_of(&wrapped);
     assert_eq!(
-        line.stated,
-        Some(Duration::from_secs(ONE_SECOND)),
-        "a line of the bounded form states the seconds it names"
+        line.stated, None,
+        "no program in the line states a bound of its own"
     );
     assert_eq!(
         line.kept,
         Duration::from_secs(ONE_SECOND),
-        "this wait keeps the bound the command's own line states"
+        "this wait keeps the bound the command carries"
     );
     // A line that names no `timeout` states nothing, so the shared backstop is what this wait keeps.
     let mut plain: Command = Command::new(SHELL);
@@ -361,17 +351,22 @@ fn a_lines_two_bounds_are_read_once_and_reach_the_wait() {
         unstated.kept, UNSTATED_BOUND,
         "a command whose line states no bound runs under the shared backstop"
     );
-    // A `timeout` asked for no limit states nothing either: nothing waits without a bound.
+    // A zero bound asks for no limit and states nothing either: nothing waits without a bound.
     let no_limit: Command = bounded_script(&made, command.as_path(), 0);
     assert_eq!(
         line_bound_of(&no_limit).stated,
         None,
-        "`timeout --signal=KILL 0` asks for no limit, so the line states no bound"
+        "a zero bound asks for no limit, so nothing states a bound of its own"
+    );
+    assert_eq!(
+        line_bound_of(&no_limit).kept,
+        UNSTATED_BOUND,
+        "a command whose zero bound is no bound runs under the shared backstop"
     );
     // The shipped faces hand the wait the bounds one reading gave, and never a pair of their own.
     let faces: &str = include_str!("binary_support_observation.rs");
     assert!(
-        faces.contains("wait_under_bound(child, Some(group), line_bound_of(command), input)"),
+        faces.contains("wait_under_bound(child, Some(group), line, input)"),
         "the shipped face hands the wait the bounds one reading of the command's line gave, never a pair it made itself"
     );
     remove(&made);
@@ -475,8 +470,8 @@ fn the_inner_timer_of_a_child_is_never_the_ending_this_wait_reports() {
     let made: Fixture = fixture("observe-inner-timer");
     let command: PathBuf = script(
         &made,
-        "kept-alive",
-        format!("#!/bin/sh\nexec /usr/bin/sleep {HOLDS_SECONDS}\n").as_str(),
+        "ends-at-its-own-second",
+        "#!/bin/sh\nsleep 1\nkill -KILL -$$\n",
     );
     let mut wrapped: Command = bounded_script(&made, command.as_path(), ONE_SECOND);
     let (child, group): (Child, libc::pid_t) = spawned_beside_the_control(&mut wrapped);
@@ -498,7 +493,7 @@ fn the_inner_timer_of_a_child_is_never_the_ending_this_wait_reports() {
     assert_ne!(
         answer.ending,
         Ending::Itself,
-        "the child's own `timeout` fired inside the bound this wait states, so this wait must not call that ending the child's own"
+        "the child's own timer fired inside the bound this wait states, so this wait must not call that ending the child's own"
     );
     remove(&made);
 }
@@ -522,8 +517,8 @@ fn a_death_by_the_lines_own_timeout_at_its_bound_is_the_bounds_ending() {
     let made: Fixture = fixture("observe-line-timer-at-the-bound");
     let command: PathBuf = script(
         &made,
-        "kept-alive",
-        format!("#!/bin/sh\nexec /usr/bin/sleep {HOLDS_SECONDS}\n").as_str(),
+        "ends-at-the-lines-second",
+        "#!/bin/sh\nsleep 1\nkill -KILL -$$\n",
     );
     let mut wrapped: Command = bounded_script(&made, command.as_path(), ONE_SECOND);
     let (child, group): (Child, libc::pid_t) = spawned_beside_the_control(&mut wrapped);
@@ -545,7 +540,7 @@ fn a_death_by_the_lines_own_timeout_at_its_bound_is_the_bounds_ending() {
     assert_eq!(
         std::os::unix::process::ExitStatusExt::signal(&answer.status),
         Some(libc::SIGKILL),
-        "the line's own `timeout` ends its group and itself with `SIGKILL` at the one second it states: {:?}",
+        "a command that ends its group and itself with `SIGKILL` at the one second its line states dies by `SIGKILL`: {:?}",
         answer.status
     );
     assert_eq!(
@@ -699,6 +694,11 @@ const THE_WAIT: &[(&str, &str, &str)] = &[
         "binary_support_observation_bound.rs",
         include_str!("binary_support_observation_bound.rs"),
         "libc::WNOWAIT",
+    ),
+    (
+        "binary_support_observation_bound_the_exit_and_the_remaining_bound.rs",
+        include_str!("binary_support_observation_bound_the_exit_and_the_remaining_bound.rs"),
+        "remaining_of(",
     ),
     (
         "binary_support_observation_bound_what_the_wait_answers_with.rs",

@@ -56,6 +56,8 @@
     "checkBins": ["monochromatic-git-policy-cli"],
     "publishCache": "gpc",
     "lockedPublish": true,
+    "alphasNeedTests": true,
+    "testsOnNamespaceMachine": true,
     "publishWaitsFor": ["forbidden-strings"],
     "githubRelease": {
       "builds": {

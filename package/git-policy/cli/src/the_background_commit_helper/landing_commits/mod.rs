@@ -3,6 +3,15 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `held_commit_base_behind.rs`:
+//!   the merge base a held commit uses for the paths it names when it was held behind earlier held commits.
+//!
+//! - `held_commit_replay_member.rs`:
+//!   writing one carried commit of a held batch with its own message scratch folder.
+//!
+//! - `held_commit_replay_reads.rs`:
+//!   the reads of Git objects a held commit replay makes.
+//!
 //! - `held_commit_replay.rs`:
 //!   the change of a held commit put onto the branch as it is now,
 //!   when that branch moved while the lock stood.
@@ -336,6 +345,9 @@
 //!   the entries installed under it,
 //!   and the conclusion state,
 //!   the push and the owed record that follow.
+//!
+//! - `held_commit_push_release.rs`:
+//!   the held push record of a landed held commit made runnable for every settlement route.
 //!
 //! - `service_land_hold_a_batch.rs`:
 //!   what a landing does when a reference lock keeps its branch where it is,
@@ -675,6 +687,18 @@ pub mod service_scratch_ref_of_a_dropped_batch_awaiting;
 /// so a restart can remove a reference whose landing was killed before its intent.
 pub mod service_scratch_ref_marker_of_a_batch;
 
+/// The merge base a held commit uses for the paths it names when it was held behind earlier held commits.
+pub mod held_commit_base_behind;
+
+/// Writing one carried commit of a held batch with its own message scratch folder.
+pub mod held_commit_replay_member;
+
+/// The reads of Git objects a held commit replay makes:
+/// parents,
+/// ancestry,
+/// raw commit and whether one cannot be carried.
+pub mod held_commit_replay_reads;
+
 /// The change of a held commit put onto the branch as it is now,
 /// when that branch moved while the lock stood.
 pub mod held_commit_replay;
@@ -690,6 +714,9 @@ pub mod held_commit_settle_the_entries_still_ours;
 
 /// What a settlement owes after the branch of a held commit moved.
 pub mod held_commit_settle_what_the_move_owes;
+
+/// The held push record of a landed held commit made runnable for every settlement route.
+pub mod held_commit_push_release;
 
 /// What became of one held commit when a settlement looked at it,
 /// and the journal line the service writes about it.

@@ -282,6 +282,9 @@
 //!   the one question a removal asks about the Git work its destroy would destroy,
 //!   in the words a person reads,
 //!   asked by every route at the moment it decides.
+//! - `worktree_removal_second_look_ignored_files.rs`:
+//!   which checkout the ignored files of a worktree are compared with,
+//!   and the allowed or refused answer of that comparison.
 //! - `worktree_removal_second_look.rs`:
 //!   the proof that a removal may go,
 //!   made again immediately before the destruction.
@@ -595,6 +598,10 @@ pub(crate) mod worktree_removal_the_checkout_of_a_branch;
 /// Which checkout a landed worktree's ignored files are compared with,
 /// and why that one.
 pub(crate) mod worktree_removal_the_checkout_a_landed_commit_is_compared_in;
+
+/// Which checkout the ignored files of a worktree are compared with,
+/// and the allowed or refused answer of that comparison.
+pub(crate) mod worktree_removal_second_look_ignored_files;
 
 /// The proof that a removal may go,
 /// made again immediately before the destruction.

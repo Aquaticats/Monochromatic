@@ -245,3 +245,41 @@ fn an_empty_report_is_told_apart_from_a_report_of_deletions() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A folder whose last untracked file was deleted while its ignored files stay is no report of the person's work.
+/// Why:
+///  Git's untracked cache keeps listing `?? pkg/b/` after `pkg/b/settings.ini` is deleted and only `pkg/b/ignored/out` remains.
+///  The second look without the cache answers nothing,
+///  so the worktree is not kept over a file that does not exist;
+///  a real new file there still answers something.
+#[test]
+fn a_stale_untracked_folder_keeps_nothing_and_a_real_file_keeps_the_worktree() {
+    let (root, _repo, worktree) = a_repository_with_a_worktree("only-deletions-stale-cache");
+    git(
+        worktree.as_path(),
+        &["config", "core.untrackedCache", "true"],
+    );
+    let folder: PathBuf = worktree.join("pkg/b");
+    std::fs::create_dir_all(folder.join("ignored")).expect("the ignored folder");
+    std::fs::write(folder.join("ignored/out"), b"x\n").expect("an ignored file");
+    std::fs::write(folder.join("settings.ini"), b"s\n").expect("an untracked file");
+    std::thread::sleep(std::time::Duration::from_millis(1_100));
+    git(worktree.as_path(), &["status", "--short"]);
+    std::thread::sleep(std::time::Duration::from_millis(1_100));
+    std::fs::remove_file(folder.join("settings.ini")).expect("delete the untracked file");
+    std::thread::sleep(std::time::Duration::from_millis(1_100));
+    let admin: PathBuf = admin_of(worktree.as_path());
+    assert_eq!(
+        reported_outside(&git_context(), worktree.as_path(), admin.as_path(), &[]),
+        Reported::Nothing,
+        "the stale cached folder is not a change of the person's"
+    );
+    std::fs::write(folder.join("new-work.txt"), b"n\n").expect("a real untracked file");
+    assert_eq!(
+        reported_outside(&git_context(), worktree.as_path(), admin.as_path(), &[]),
+        Reported::Something,
+        "a real file in that folder still keeps the worktree"
+    );
+    remove(root.as_path());
+}

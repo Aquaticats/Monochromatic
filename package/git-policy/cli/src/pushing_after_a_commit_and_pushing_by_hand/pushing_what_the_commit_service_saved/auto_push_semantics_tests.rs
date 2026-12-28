@@ -4,7 +4,7 @@
 //! in disposable repositories with a local bare remote.
 
 use super::*;
-use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_awaiting::push_once;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_awaiting::push_once;
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
@@ -203,7 +203,7 @@ fn service_push_in(
 ) -> (AutoPushResult, String) {
     let mut err: Vec<u8> = Vec::new();
     let result =
-        push_once(&push_git(repo), BRANCH_REF, landed, &[], &[], &mut err).expect("the push runs");
+        push_once(&push_git(repo), BRANCH_REF, landed, &[], &[], &mut err, crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task).expect("the push runs");
     return (result, String::from_utf8_lossy(&err).into_owned());
 }
 
@@ -748,7 +748,7 @@ fn a_branch_that_tracks_a_local_branch_is_skipped_with_a_note() {
         &[],
         &[],
         &mut err,
-    )
+    crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect("the push runs");
     let shown = String::from_utf8_lossy(&err).into_owned();
     assert_eq!(result.outcome, AutoPushOutcome::Skipped, "{shown}");

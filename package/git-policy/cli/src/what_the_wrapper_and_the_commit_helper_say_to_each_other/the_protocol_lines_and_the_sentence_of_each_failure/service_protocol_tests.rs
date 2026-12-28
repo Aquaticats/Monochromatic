@@ -71,6 +71,7 @@ fn request() -> CommitRequest {
         holder: String::new(),
         programs: None,
         staging: None,
+        named_paths: Vec::new(),
     };
 }
 
@@ -84,6 +85,34 @@ fn a_commit_request_round_trips() {
     assert_eq!(
         decode_client(line.as_str()),
         Ok(ClientMessage::Commit(Box::new(sent)))
+    );
+}
+
+/// What:
+///  The exact paths a commit was asked to record survive the socket,
+///  and a request of an earlier release carries none.
+/// Why:
+///  A held replay needs a named path whose bytes equal the old branch to apply its take-back,
+///  and a request without the field must read as no named paths rather than as damage.
+#[test]
+fn a_request_carries_the_exact_paths_it_was_asked_to_record_or_none() {
+    let carrying: CommitRequest = CommitRequest {
+        named_paths: vec![PathBuf::from("f.txt"), PathBuf::from("g.txt")],
+        ..request()
+    };
+    let line: String = encode_client(&ClientMessage::Commit(Box::new(carrying.clone())));
+    assert_eq!(
+        decode_client(line.as_str()),
+        Ok(ClientMessage::Commit(Box::new(carrying)))
+    );
+    let plain: String = encode_client(&ClientMessage::Commit(Box::new(request())));
+    let mut value: serde_json::Value = serde_json::from_str(plain.as_str()).expect("a JSON line");
+    value
+        .as_object_mut()
+        .expect("an object")
+        .remove("namedPaths");
+    assert!(
+        matches!(decode_client(value.to_string().as_str()), Ok(ClientMessage::Commit(sent)) if sent.named_paths.is_empty())
     );
 }
 

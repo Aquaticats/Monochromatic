@@ -78,8 +78,7 @@ use std::path::Path;
 ///  the service pushes it whatever becomes of this command.
 ///   The judgement is the trigger's own,
 ///  without its question about `HEAD`:
-///  a branch already on its upstream,
-///  diverged from it or with nowhere to go owes nothing.
+///  a branch already on its upstream or diverged from it owes nothing.
 ///  Settings or a repository that cannot be read say nothing either way,
 ///  so the record is written and the service decides.
 ///
@@ -116,10 +115,20 @@ pub(crate) fn owe_the_push_of_a_merge(
         None => true,
         Some(watch) => match the_moved_tip_or_why(&watch, tip.to_owned()) {
             Ok(_judged) => true,
-            Err(why) => matches!(
-                why.reason,
-                "upstream-config-unreadable" | "object-database-unopened"
-            ),
+            Err(why) => {
+                debug(
+                    "oweThePush",
+                    format!(
+                        "the merge on {branch} at {tip} owes no push: {} ({})",
+                        why.reason, why.detail
+                    )
+                    .as_str(),
+                );
+                matches!(
+                    why.reason,
+                    "upstream-config-unreadable" | "object-database-unopened"
+                )
+            }
         },
     };
     if !owed {

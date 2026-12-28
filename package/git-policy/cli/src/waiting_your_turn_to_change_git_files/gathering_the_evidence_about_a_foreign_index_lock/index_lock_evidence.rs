@@ -31,6 +31,8 @@
 //! const evidence = await gatherIndexLockEvidence({ realIndexPath }); classifyIndexLock(evidence);
 //! ```
 
+/// The holder scans of the program for a question about a lock.
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence_holder_scans::the_holder_scan_where_only_a_writer_counts;
 /// Whether a process's command name is Git's.
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::git_command_name::names_git_command;
 /// Open-holder scans.
@@ -42,6 +44,12 @@ use monochromatic_starting_and_watching_programs::which_programs_are_running_and
 };
 /// Git's PID file path.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path;
+/// Opening only a plain file and judging the index content it holds.
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::whole_index_judged_from_the_file::{
+    IndexContent,
+    judge_index_at,
+};
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,
@@ -180,7 +188,7 @@ pub enum PidFile {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type IndexLockEvidence = { lockPath; lock; pidFile; holders? };
+/// type IndexLockEvidence = { lockPath; lock; pidFile; holders?; content? };
 /// ```
 #[derive(Clone, Debug, PartialEq)]
 pub struct Evidence {
@@ -193,6 +201,28 @@ pub struct Evidence {
     /// Open-holder scan,
     ///  absent when the PID file proved a live owner.
     pub holders: Option<HolderEvidence>,
+    /// What the lock's content is,
+    ///  when it was judged:
+    ///  absent when another proof already showed a live owner.
+    pub(crate) content: Option<IndexContent>,
+}
+
+/// Judges the lock file at `lock_path`,
+/// or says why it could not be opened.
+fn judge_lock_content(
+    lock_path: &Path,
+    real_index: &Path,
+) -> Option<IndexContent> {
+    let mut file: std::fs::File = match open_plain_file(lock_path) {
+        Ok(opened) => opened,
+        Err(error) if is_missing(&error) => return None,
+        Err(error) => {
+            return Some(IndexContent::Unjudged(format!(
+                "the lock could not be opened: {error}"
+            )));
+        }
+    };
+    return Some(judge_index_at(&mut file, real_index));
 }
 
 /// What:
@@ -465,123 +495,15 @@ pub(crate) struct HoldersWalk {
 /// async function gatherIndexLockEvidence({ realIndexPath, sources }): Promise<IndexLockEvidence | typeof LOCK_ABSENT>;
 /// ```
 /// What:
-///  The environment variable the Restart Manager script reads the lock's path from,
-///  which the scan hands in rather than spelling.
+///  Gather one attempt's evidence with the given start-time source and holder scan.
 /// Why:
-///  The name is this program's,
-///  so it stands here in the program and the library takes it as an argument
-///  (`index_lock_holders.rs`,
-///  `scan_restart_manager_holders`).
-///  The Windows route that reads it is untested:
-///  no gate compiles or runs that branch
-///  (the crate does not build for Windows;
-///  README,
-///  Requirements).
+///   `gatherIndexLockEvidence`;
+///  nothing when the lock is gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const RESTART_MANAGER_TARGET_VARIABLE = 'CLI_GIT_RM_TARGET';
+/// async function gatherIndexLockEvidence({ realIndexPath, sources }): Promise<IndexLockEvidence | typeof LOCK_ABSENT>;
 /// ```
-pub const RESTART_MANAGER_TARGET_VARIABLE: &str = "CLI_GIT_RM_TARGET";
-
-/// What:
-///  The holder scan of the program for a question where only a writer of a lock counts,
-///  with the program's own variable name filled in.
-/// Why:
-///  A Git lock is held open for writing by its maker and opened read-only by a judge,
-///  so only a write descriptor is a holder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const scan = (path, device, inode) => scanPlatformHolders(path, device, inode, RESTART_MANAGER_TARGET_VARIABLE, 'only-a-writer-of-a-lock');
-/// ```
-pub fn the_holder_scan_where_only_a_writer_counts(
-    lock_path: &Path,
-    device: u64,
-    inode: u64,
-) -> HolderEvidence {
-    return monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::programs_holding_a_file_open::scan_platform_holders(
-        lock_path,
-        device,
-        inode,
-        RESTART_MANAGER_TARGET_VARIABLE,
-        monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder::OnlyAWriterOfALock,
-    );
-}
-
-/// What:
-///  The bounded holder scan for a question where only a writer of a lock counts,
-///  with the program's own variable name filled in,
-///  and its reason as `the_holder_scan_where_only_a_writer_counts`'s.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const scan = (path, device, inode) => scanPlatformHoldersBounded(path, device, inode, RESTART_MANAGER_TARGET_VARIABLE, 'only-a-writer-of-a-lock');
-/// ```
-pub fn the_bounded_holder_scan_where_only_a_writer_counts(
-    lock_path: &Path,
-    device: u64,
-    inode: u64,
-) -> HolderEvidence {
-    return monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::programs_holding_a_file_open::scan_platform_holders_bounded(
-        lock_path,
-        device,
-        inode,
-        RESTART_MANAGER_TARGET_VARIABLE,
-        monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder::OnlyAWriterOfALock,
-    );
-}
-
-/// What:
-///  The holder scan of the program for a question where any open descriptor counts,
-///  with the program's own variable name filled in.
-/// Why:
-///  For a person's file,
-///  a copy aside,
-///  a worktree,
-///  a build folder or a dataset any open descriptor counts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const scan = (path, device, inode) => scanPlatformHolders(path, device, inode, RESTART_MANAGER_TARGET_VARIABLE, 'anyone-with-it-open');
-/// ```
-pub fn the_holder_scan_where_any_open_descriptor_counts(
-    lock_path: &Path,
-    device: u64,
-    inode: u64,
-) -> HolderEvidence {
-    return monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::programs_holding_a_file_open::scan_platform_holders(
-        lock_path,
-        device,
-        inode,
-        RESTART_MANAGER_TARGET_VARIABLE,
-        monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder::AnyoneWithItOpen,
-    );
-}
-
-/// What:
-///  The bounded holder scan for a question where any open descriptor counts,
-///  with the program's own variable name filled in,
-///  and its reason as `the_holder_scan_where_any_open_descriptor_counts`'s.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const scan = (path, device, inode) => scanPlatformHoldersBounded(path, device, inode, RESTART_MANAGER_TARGET_VARIABLE, 'anyone-with-it-open');
-/// ```
-pub fn the_bounded_holder_scan_where_any_open_descriptor_counts(
-    lock_path: &Path,
-    device: u64,
-    inode: u64,
-) -> HolderEvidence {
-    return monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::programs_holding_a_file_open::scan_platform_holders_bounded(
-        lock_path,
-        device,
-        inode,
-        RESTART_MANAGER_TARGET_VARIABLE,
-        monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder::AnyoneWithItOpen,
-    );
-}
-
 pub fn gather_with(
     real_index: &Path,
     resolve: fn(i64) -> PidProcess,
@@ -648,8 +570,12 @@ fn gather_when(
             lock,
             pid_file,
             holders: None,
+            content: None,
         }));
     }
+    let Some(content) = judge_lock_content(lock_path.as_path(), real_index) else {
+        return Ok(None);
+    };
     // What: the walk this lock already had, where it was made for this very file.
     // Why: a walk of another device or inode is another file's, and its holders say nothing about this one,
     //  so the lock is walked again rather than answered for by an earlier walk.
@@ -669,6 +595,7 @@ fn gather_when(
         lock,
         pid_file,
         holders: Some(holders),
+        content: Some(content),
     }));
 }
 

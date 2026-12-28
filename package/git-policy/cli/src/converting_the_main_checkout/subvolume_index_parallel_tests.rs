@@ -464,7 +464,11 @@ fn the_report_keeps_the_order_of_the_checkout_then_its_worktrees() {
 #[test]
 fn an_index_that_cannot_be_rewritten_leaves_the_others_rewritten() {
     let (parent, root) = checkout_with_linked("index-parallel-skip");
-    std::fs::write(root.join(".git/worktrees/w0/index.lock"), b"another git").expect("lock");
+    std::fs::write(
+        root.join(".git/worktrees/w0/index.lock"),
+        whole_index_bytes(),
+    )
+    .expect("lock");
     let (count, lines) = refresh_with(
         root.as_path(),
         &LARGE_HOST,
@@ -1237,4 +1241,14 @@ fn a_run_that_flushes_reaches_the_disk_for_every_index() {
             remove(parent.as_path());
         },
     );
+}
+
+fn whole_index_bytes() -> Vec<u8> {
+    let mut bytes: Vec<u8> = b"DIRC\0\0\0\x02\0\0\0\0".to_vec();
+    let checksum: [u8; 20] =
+        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(
+            bytes.as_slice(),
+        );
+    bytes.extend_from_slice(&checksum);
+    return bytes;
 }

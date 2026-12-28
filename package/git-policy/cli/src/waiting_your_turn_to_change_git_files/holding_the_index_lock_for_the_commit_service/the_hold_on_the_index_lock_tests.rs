@@ -87,6 +87,19 @@ fn index_in(name: &str) -> (PathBuf, PathBuf) {
     return (root, index);
 }
 
+/// A small whole Git index:
+/// an empty version 2 index with its SHA-1 checksum.
+/// A lock standing for another program's hold holds this,
+/// since a cut or invented lock is removed
+/// when no PID file stands and no live Git using the index exists.
+fn whole_index_bytes() -> Vec<u8> {
+    let mut bytes: Vec<u8> = b"DIRC\0\0\0\x02\0\0\0\0".to_vec();
+    let checksum: [u8; 20] =
+        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(bytes.as_slice());
+    bytes.extend_from_slice(&checksum);
+    return bytes;
+}
+
 /// The marker this process writes for batch `seq`.
 fn own_marker(seq: u64) -> String {
     return marker_text(seq, &own_identity).expect("this process has an identity");
@@ -305,7 +318,7 @@ fn a_wait_ends_when_the_foreign_holder_lets_go_and_does_not_wake_itself() {
     const HOLD: Duration = Duration::from_millis(400);
     let (root, index) = index_in("index-lock-wait");
     let foreign: PathBuf = lock_path_of(&index);
-    std::fs::write(&foreign, "foreign").expect("foreign lock");
+    std::fs::write(&foreign, whole_index_bytes()).expect("foreign lock");
     let (looked, looking) = std::sync::mpsc::channel::<()>();
     let let_go: PathBuf = foreign.clone();
     let release = std::thread::spawn(move || {
@@ -389,7 +402,7 @@ fn a_wait_ends_when_the_foreign_holder_lets_go_and_does_not_wake_itself() {
 #[test]
 fn an_owner_nothing_proves_alive_is_waited_for_like_a_proven_one() {
     let (root, index) = index_in("index-lock-unproven-unbounded");
-    std::fs::write(lock_path_of(&index), "foreign").expect("foreign lock");
+    std::fs::write(lock_path_of(&index), whole_index_bytes()).expect("foreign lock");
     let holding: Duration = LONG_HOLD;
     let foreign: PathBuf = lock_path_of(&index);
     let heard: Mutex<Vec<Announce>> = Mutex::new(Vec::new());
@@ -444,7 +457,7 @@ fn an_owner_nothing_proves_alive_is_waited_for_like_a_proven_one() {
 #[test]
 fn where_no_watch_can_be_set_the_wait_polls_until_the_lock_goes() {
     let (root, index) = index_in("index-lock-no-watch-poll");
-    std::fs::write(lock_path_of(&index), "foreign").expect("foreign lock");
+    std::fs::write(lock_path_of(&index), whole_index_bytes()).expect("foreign lock");
     let foreign: PathBuf = lock_path_of(&index);
     let release = std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(300));
@@ -505,7 +518,7 @@ const NO_CEILING: Duration = Duration::ZERO;
 #[test]
 fn a_number_this_table_does_not_have_is_waited_for_within_the_ceiling() {
     let (root, index) = index_in("index-lock-dead-owner");
-    std::fs::write(lock_path_of(&index), "foreign").expect("foreign lock");
+    std::fs::write(lock_path_of(&index), whole_index_bytes()).expect("foreign lock");
     let gone: i64 = dead_pid();
     std::fs::write(
         crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index),
@@ -527,8 +540,8 @@ fn a_number_this_table_does_not_have_is_waited_for_within_the_ceiling() {
         "the ceiling's words end the wait: {said:?}"
     );
     assert_eq!(
-        std::fs::read_to_string(lock_path_of(&index)).expect("foreign lock stands"),
-        "foreign"
+        std::fs::read(lock_path_of(&index)).expect("foreign lock stands"),
+        whole_index_bytes()
     );
     remove(root.as_path());
 }
@@ -546,7 +559,7 @@ fn a_number_this_table_does_not_have_is_waited_for_within_the_ceiling() {
 #[test]
 fn a_holder_proven_alive_is_waited_for_until_the_holder_lets_go() {
     let (root, index) = index_in("index-lock-proven-alive");
-    std::fs::write(lock_path_of(&index), "foreign").expect("foreign lock");
+    std::fs::write(lock_path_of(&index), whole_index_bytes()).expect("foreign lock");
     // The PID file names this process, which runs and started before the lock was made.
     std::fs::write(
         crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index),
@@ -778,7 +791,7 @@ fn a_stale_lock_is_removed_only_when_it_is_the_services_own() {
         lock_path_of(&index).exists(),
         "a live holder's lock is never touched"
     );
-    std::fs::write(lock_path_of(&index), "DIRCbinary").expect("foreign");
+    std::fs::write(lock_path_of(&index), whole_index_bytes()).expect("foreign");
     remove_stale(&index, 5);
     assert!(
         lock_path_of(&index).exists(),
@@ -1537,11 +1550,11 @@ fn a_lock_that_is_not_the_holders_own_is_left_when_the_holder_goes_out_of_scope(
     let (root, index) = index_in("index-lock-replaced-drop");
     let lock_path: PathBuf = lock_path_of(&index);
     let lock = acquire(&index, 73, &|_| {}).expect("taken");
-    std::fs::write(&lock_path, "foreign").expect("replaced");
+    std::fs::write(&lock_path, whole_index_bytes()).expect("replaced");
     drop(lock);
     assert_eq!(
-        std::fs::read_to_string(&lock_path).expect("stands"),
-        "foreign"
+        std::fs::read(&lock_path).expect("stands"),
+        whole_index_bytes()
     );
     std::fs::remove_file(&lock_path).expect("cleanup");
     let gone = acquire(&index, 74, &|_| {}).expect("taken");
@@ -1762,7 +1775,7 @@ fn a_release_whose_check_cannot_be_made_keeps_the_lock_and_the_old_index() {
 fn an_ended_watch_is_dropped_before_the_next_is_set() {
     let (root, index) = index_in("index-lock-watch-quota");
     let foreign: PathBuf = lock_path_of(&index);
-    std::fs::write(&foreign, "foreign").expect("foreign lock");
+    std::fs::write(&foreign, whole_index_bytes()).expect("foreign lock");
     let decoy: PathBuf = root.join("decoy");
     std::fs::create_dir(&decoy).expect("decoy");
     let calls: Cell<u32> = Cell::new(0);
@@ -3018,7 +3031,7 @@ fn a_new_pid_namespace_over_the_old_proc_is_told_from_the_view() {
 #[test]
 fn a_holder_proven_alive_is_named_with_its_program_start_time_and_the_way_out() {
     let (root, index) = index_in("index-lock-named-holder");
-    std::fs::write(lock_path_of(&index), "foreign").expect("foreign lock");
+    std::fs::write(lock_path_of(&index), whole_index_bytes()).expect("foreign lock");
     // The PID file names this process, which runs and started before the lock was made.
     let pid: u32 = std::process::id();
     std::fs::write(
@@ -3093,7 +3106,7 @@ fn a_holder_proven_alive_is_named_with_its_program_start_time_and_the_way_out() 
 fn a_lock_that_outlasted_one_wait_is_refused_at_once_to_the_next_commit() {
     crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::in_a_landing(|| {
         let (root, index) = index_in("index-lock-refused-once");
-        std::fs::write(lock_path_of(&index), "foreign").expect("foreign lock");
+        std::fs::write(lock_path_of(&index), whole_index_bytes()).expect("foreign lock");
         // Over a whole second, so the first wait's seconds cannot be the zero a fresh wait of the second commit would report.
         let first_ceiling: Duration = Duration::from_millis(1200);
         let first_heard: Mutex<Vec<Announce>> = Mutex::new(Vec::new());
@@ -3155,11 +3168,11 @@ fn a_lock_that_outlasted_one_wait_is_refused_at_once_to_the_next_commit() {
 #[test]
 fn a_new_lock_is_waited_for_after_the_one_that_outlasted_a_wait_is_gone() {
     let (root, index) = index_in("index-lock-refused-then-replaced");
-    std::fs::write(lock_path_of(&index), "foreign").expect("foreign lock");
+    std::fs::write(lock_path_of(&index), whole_index_bytes()).expect("foreign lock");
     let ceiling: Duration = Duration::from_millis(400);
     assert!(acquire_within(&SYSTEM, &index, 23, ceiling, &|_| {}).is_err());
     std::fs::remove_file(lock_path_of(&index)).expect("the holder lets go");
-    std::fs::write(lock_path_of(&index), "another foreign").expect("another program's lock");
+    std::fs::write(lock_path_of(&index), whole_index_bytes()).expect("another program's lock");
     let began: Instant = Instant::now();
     assert!(acquire_within(&SYSTEM, &index, 24, ceiling, &|_| {}).is_err());
     assert!(

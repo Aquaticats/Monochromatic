@@ -242,6 +242,10 @@ pub struct Ready {
     /// a symbolic link or an executable,
     /// or there are too many.
     pub changes: Option<Vec<Change>>,
+    /// The exact path names the command asked this commit to record,
+    /// at repository-relative paths;
+    /// empty when it named none or only a pattern.
+    pub(crate) named_paths: Vec<Vec<u8>>,
     /// The policies' events,
     /// with the fix summary when a correction changed a file.
     pub events: Vec<PolicyEvent>,
@@ -308,6 +312,29 @@ pub struct Ready {
     /// (`service_replay.rs`,
     /// `Captured::conclusion`).
     pub conclusion_state: Option<String>,
+}
+
+impl Ready {
+    /// What:
+    ///  The exact path names the command asked this commit to record,
+    ///  as owned paths.
+    /// Why:
+    ///  A request carries paths,
+    ///  and the preparation records them as the bytes Git listed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// ready.named_paths.map((bytes) => pathFromBytes(bytes))
+    /// ```
+    pub(crate) fn named_paths_as_paths(&self) -> Vec<PathBuf> {
+        let mut paths: Vec<PathBuf> = Vec::with_capacity(self.named_paths.len());
+        for path in &self.named_paths {
+            paths.push(PathBuf::from(
+                crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(path),
+            ));
+        }
+        return paths;
+    }
 }
 
 /// What:
@@ -394,6 +421,7 @@ impl ReadyShape {
             reference: self.reference.clone(),
             base: self.announced_base.clone(),
             changes,
+            named_paths: Vec::new(),
             events,
             uses_lfs: taken.layout.config_snapshot.as_ref().is_none_or(uses_lfs),
             scratch: scratch_dir,

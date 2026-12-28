@@ -130,16 +130,49 @@ pub(crate) fn reported_outside(
         environment: crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::checkout_environment(admin, worktree),
         ..GitRequest::default()
     };
-    // A Git that cannot answer proves nothing, and nothing is what it then says: a caller may not read it as a shape of the
-    // tree.
     let Ok(output): std::io::Result<GitOutput> = run_git(context, &request) else {
         return Reported::Nothing;
     };
     if output.code != Some(0) {
         return Reported::Nothing;
     }
+    let filtered: Vec<u8> =
+        crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::without_stale_untracked_folders(
+            output.stdout.as_slice(),
+            true,
+            |arguments: &[OsString]| {
+                let mut question: GitRequest = request.clone().own_pathspecs();
+                question.arguments = arguments.to_vec();
+                let answer: std::io::Result<GitOutput> = run_git(context, &question);
+                let Ok(finished) = answer else {
+                    return None;
+                };
+                if finished.code != Some(0) {
+                    return None;
+                }
+                return Some(
+                    crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::nul_separated_paths(finished.stdout.as_slice()),
+                );
+            },
+        );
+    return reported_by(filtered.as_slice(), &inside);
+}
+
+/// What:
+///  What one `git status` listing reports about the worktree.
+/// Why:
+///  `reported_outside` filters Git's listing of stale untracked folders before reading it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reported = reportedBy(listing, insideVolumes);
+/// ```
+fn reported_by(
+    listing: &[u8],
+    inside: &[String],
+) -> Reported {
     let mut reported: Reported = Reported::Nothing;
-    let mut entries = output.stdout.split(
+    let mut entries = listing.split(
         crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte,
     );
     while let Some(entry) = next_non_empty(&mut entries) {
@@ -154,13 +187,13 @@ pub(crate) fn reported_outside(
         // What follows the two status letters and a space is the path; a rename or a copy names two of them.
         let renamed: bool =
             entry[0] == b'R' || entry[0] == b'C' || entry[1] == b'R' || entry[1] == b'C';
-        if !names_only_volumes(entry, &inside) {
+        if !names_only_volumes(entry, inside) {
             return Reported::Something;
         }
         if renamed {
             let second: Option<&[u8]> = next_non_empty(&mut entries);
             let named: bool = match second {
-                Some(second_entry) => names_only_volumes(second_entry, &inside),
+                Some(second_entry) => names_only_volumes(second_entry, inside),
                 None => false,
             };
             if !named {

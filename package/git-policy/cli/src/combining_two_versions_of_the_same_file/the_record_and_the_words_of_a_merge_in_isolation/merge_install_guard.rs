@@ -56,9 +56,13 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
 use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
     OwnerLiveness,
     TransactionOwner,
+    current_transaction_owner,
     encode_transaction_owner,
     parse_transaction_owner,
 };
+/// A fresh transaction identifier and an ISO 8601 time for a settle's mark.
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,
@@ -227,6 +231,43 @@ pub(crate) fn install_guard_holder(
             path.display()
         ))),
     };
+}
+
+/// What:
+///  Take the worktree's install mark for a settle,
+///  or nothing when a command that still runs holds it.
+/// Why:
+///  A held mark means another command is writing this checkout,
+///  a merge or a settle,
+///  and it settles what it claimed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theMarkForASettle(gitDir: string): InstallGuard | undefined;
+/// ```
+pub(crate) fn the_mark_for_a_settle(git_dir: &Path) -> Result<Option<InstallGuard>, RecoveryError> {
+    let transaction_id: String = match random_uuid() {
+        Ok(id) => id,
+        Err(error) => return Err(RecoveryError(error.0)),
+    };
+    let owner: TransactionOwner =
+        match current_transaction_owner(transaction_id.as_str(), now_iso().as_str()) {
+            Ok(found) => found,
+            Err(error) => return Err(RecoveryError(error.to_string())),
+        };
+    return Ok(match take_install_guard(git_dir, &owner)? {
+        TakeOutcome::Took(guard) => Some(guard),
+        TakeOutcome::HeldBy(holder_pid) => {
+            debug(
+                "recoverInterruptedMerges",
+                format!(
+                    "process {holder_pid} holds the install mark, so no record is settled here"
+                )
+                .as_str(),
+            );
+            None
+        }
+    });
 }
 
 /// What:

@@ -716,11 +716,8 @@ fn an_add_says_nothing_about_a_lock_a_live_program_holds_in_another_worktree() {
     assert_eq!(other.code, Some(0), "{}", stderr_of(&other));
     let admin: PathBuf = held.repo.join(".git/worktrees/other");
     let lock: PathBuf = admin.join("index.lock");
-    std::fs::write(
-        lock.as_path(),
-        b"a half-written index the live program never renamed\n",
-    )
-    .expect("the lock");
+    let whole: Vec<u8> = std::fs::read(admin.join("index")).expect("the whole index");
+    std::fs::write(lock.as_path(), whole).expect("the lock");
     // This control's own process has the number, so nothing proves the lock abandoned and the lock's own command ends by itself.
     write_pid_file_after_the_lock(
         lock.as_path(),

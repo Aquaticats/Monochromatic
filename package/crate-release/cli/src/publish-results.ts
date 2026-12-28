@@ -15,8 +15,8 @@ import {
 import {
   describeRunFailures,
   describeRunOutcome,
+  releaseJobsThatDidNotPass,
   type RunOutcome,
-  runPassed,
 } from './run-outcome.ts';
 
 /**
@@ -388,7 +388,7 @@ export type PublishReport = {
 
  @param outcome - what the run says about itself, or a miss that says why it could not be followed to its end
 
- @returns one reason per way the run keeps the publish from being complete; empty when the run ended with success
+ @returns one reason per named release job that did not pass; empty when every release job passed, whatever the run's conclusion is
 
  @example
  ```ts
@@ -406,13 +406,10 @@ function problemsOfRun({
 }): readonly string[] {
   if (!outcome.found)
     return [`${workflow} run ${runId} did not finish: ${outcome.reason}`];
-  if (runPassed(outcome.value))
-    return [];
-  /**
-   Conclusion the run ended with.
-   */
-  const { conclusion } = outcome.value;
-  return [`${workflow} run ${runId} concluded ${conclusion}`];
+  return releaseJobsThatDidNotPass(outcome.value)
+    .map(function describeJob(job) {
+      return `${workflow} run ${runId}: job ${job.name} concluded ${job.conclusion}`;
+    });
 }
 
 /**

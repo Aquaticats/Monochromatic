@@ -26,6 +26,7 @@ use super::dead_index_lock::run_in_the_first_process_namespace;
 use super::merge_isolation::diverged;
 use super::service_commit::runtime_for;
 use super::support::{
+    bounded_for,
     hermetic,
     wrapper_first_path,
 };
@@ -42,6 +43,7 @@ use crate::support_observation::{
     Observed,
     observe,
 };
+use crate::support_program_names_and_time_bound::REAL_GIT;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
@@ -53,6 +55,7 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::th
     HELD_EXTENSION,
     directory_of,
 };
+
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_for;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WAITING_NOTICE_VARIABLE;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
@@ -81,6 +84,33 @@ use std::time::{
 
 /// The longest a control waits for an event that a healthy run reaches at once.
 const PATIENCE: Duration = Duration::from_secs(60);
+
+/// The kernel's spelling of the computer's first process namespace.
+const FIRST_PROCESS_NAMESPACE: &str = "pid:[4026531836]";
+
+/// The kernel's spelling of the computer's first user namespace.
+const FIRST_USER_NAMESPACE: &str = "user:[4026531837]";
+
+/// The test-only switch that names the process table a service reads its namespaces from.
+const PROCESS_TABLE_VARIABLE: &str = "CLI_GIT_TEST_ONLY_COMMAND_PROCESS_TABLE";
+
+/// A fixture process table whose namespace links stand where `processes` and `users` say.
+fn process_table_for(
+    fixture: &Fixture,
+    name: &str,
+    processes: Option<&str>,
+    users: Option<&str>,
+) -> PathBuf {
+    let table: PathBuf = fixture.root.join(format!("process-table-{name}"));
+    let links: PathBuf = table.join("self").join("ns");
+    std::fs::create_dir_all(links.as_path()).expect("the namespace folder of the fixture");
+    for (file, target) in [("pid", processes), ("user", users)] {
+        if let Some(path) = target {
+            std::os::unix::fs::symlink(path, links.join(file)).expect("the namespace link");
+        }
+    }
+    return table;
+}
 
 /// The bound of a wait for a commit the service must land without another command.
 /// Above the service's own five-second look interval plus a landing,
@@ -114,15 +144,11 @@ fn wrapped_on(
     runtime: &Path,
     arguments: &[&str],
 ) -> Command {
-    let mut command: Command = Command::new("/usr/bin/timeout");
-    command
-        .arg("--signal=KILL")
-        .arg(COMMIT_BOUND_SECONDS)
-        .arg(fixture.root.join("bin/git"));
-    hermetic(
-        &mut command,
+    let mut command: Command = bounded_for(
         fixture,
+        fixture.root.join("bin/git").as_path(),
         wrapper_first_path(fixture).as_os_str(),
+        COMMIT_BOUND_SECONDS,
     );
     command.env("XDG_RUNTIME_DIR", runtime);
     command.env(WAITING_NOTICE_VARIABLE, COMMIT_BOUND_SECONDS);
@@ -221,6 +247,15 @@ fn start_service(
             crate::support_fixture_service_start::journal_nobody_listens_at(),
         )
         .env("CLI_GIT_TEST_ONLY_FIXTURE_SERVICE_SEES_ITS_FIXTURE", "1")
+        .env(
+            PROCESS_TABLE_VARIABLE,
+            process_table_for(
+                fixture,
+                format!("first-{name}").as_str(),
+                Some(FIRST_PROCESS_NAMESPACE),
+                Some(FIRST_USER_NAMESPACE),
+            ),
+        )
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::from(log));
@@ -351,6 +386,32 @@ fn assert_one_set_aside(
     );
 }
 
+/// Writes the cut half of the repository's real index as `index.lock`,
+/// and answers its path,
+/// inode and bytes.
+fn write_cut_lock(repo: &Path) -> (PathBuf, u64, Vec<u8>) {
+    let whole: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the whole index");
+    let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
+    let lock: PathBuf = repo.join(".git/index.lock");
+    std::fs::write(&lock, cut.as_slice()).expect("the cut lock");
+    let metadata: std::fs::Metadata =
+        std::fs::symlink_metadata(&lock).expect("the lock's metadata");
+    let inode: u64 = metadata.ino();
+    let created_ms: f64 = (metadata.ctime() * 1000 + metadata.ctime_nsec() / 1_000_000) as f64;
+    wait_for_event(
+        "the cut lock stands older than any process a request starts after it",
+        PATIENCE,
+        &|| return now_ms() - created_ms > LOCK_OLDER_THAN_A_NEW_PROCESS_MS,
+        &|| {
+            return format!(
+                "the lock was made at {created_ms} ms and now is {} ms",
+                now_ms()
+            );
+        },
+    );
+    return (lock, inode, cut);
+}
+
 /// The held-commit records of `repo`,
 /// oldest batch first.
 fn held_records(repo: &Path) -> Vec<PathBuf> {
@@ -401,15 +462,17 @@ fn wait_for_event(
 }
 
 /// What:
-///  A stand-in named `git` whose working directory is `cwd`,
+///  A real Git reading its standard input whose working directory is `cwd`,
 ///  started before the lock and stopped so it is a living Git of that checkout.
 /// Why:
-///  The look at living Gits reads `/proc/<pid>/comm` and the working directory,
-///  so a copy of `sleep` named `git` in the checkout is a living Git of it that holds no descriptor on the lock.
+///  The look at living Gits reads `/proc/<pid>/comm` and the working directory;
+///  a copy of `sleep` named `git` was a living Git on GNU coreutils,
+///  but uutils coreutils is one multicall program that reads its own name and refuses the name `git`,
+///  so the stand-in is the real Git blocked on a pipe nobody closes and holding no descriptor on the lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const child = spawn('sleep', ['120'], { cwd }); await comm(child.pid) === 'git'; return child;
+/// const child = spawn('/usr/bin/git', ['hash-object', '--stdin'], { cwd, stdio: ['pipe', 'ignore', 'ignore'] }); await comm(child.pid) === 'git'; return child;
 /// ```
 struct StandInGit {
     /// The process,
@@ -422,18 +485,14 @@ struct StandInGit {
 /// waits until its command name is Git's,
 /// and waits until it is older than a lock written now beyond the start-time resolution.
 fn start_stand_in_git(
-    fixture: &Fixture,
+    _fixture: &Fixture,
     cwd: &Path,
 ) -> StandInGit {
-    let folder: PathBuf = fixture.root.join("stand-in-git");
-    std::fs::create_dir_all(folder.as_path()).expect("the stand-in's folder");
-    let program: PathBuf = folder.join("git");
-    std::fs::copy("/bin/sleep", program.as_path()).expect("a copy named git");
     let child: Child = spawn_owned(
-        Command::new(program.as_path())
-            .arg("120")
+        Command::new(REAL_GIT)
+            .args(["hash-object", "--stdin"])
             .current_dir(cwd)
-            .stdin(Stdio::null())
+            .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::null()),
     )
@@ -605,6 +664,198 @@ fn a_commit_meeting_a_dead_lock_lands_and_the_journal_names_the_set_aside_lock()
         service_log(fixture.root.as_path()).contains("no live Git process started at or before it"),
         "the journal states the proof of disuse: {}",
         service_log(fixture.root.as_path())
+    );
+    drop(service);
+    remove_settled(&fixture);
+}
+
+/// A `git commit` that meets a cut index lock through the real service lands,
+/// sets the cut lock aside once with its own bytes,
+/// and the journal names it as not a whole index.
+#[test]
+fn a_commit_meeting_a_dead_cut_lock_lands_and_keeps_the_cut_bytes_aside() {
+    let fixture: Fixture = fixture("dead-cut-lock-service-commit");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("a.txt"), "base\n").expect("a.txt");
+    git(&fixture, repo.as_path(), &["add", "--", "a.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    std::fs::write(repo.join("a.txt"), "mine\n").expect("a.txt");
+    let (lock, inode, cut): (PathBuf, u64, Vec<u8>) = write_cut_lock(repo.as_path());
+    let (service, runtime): (FixtureService, PathBuf) =
+        start_service(&fixture, "dead-cut-lock-service-commit", &[], &[]);
+    let observed: Observed = observe(
+        &mut wrapped_on(
+            &fixture,
+            repo.as_path(),
+            runtime.as_path(),
+            &["commit", "--message", "mine", "--", "a.txt"],
+        ),
+        b"",
+    );
+    let said: String = said_by(&observed);
+    assert_eq!(observed.code, Some(0), "{said}");
+    assert!(!lock.exists(), "the cut lock is gone: {said}");
+    assert!(
+        said.contains("removed the index lock") && said.contains("not a whole index"),
+        "the person is told: {said}"
+    );
+    let files: Vec<PathBuf> = set_aside_files(repo.as_path());
+    assert_eq!(files.len(), 1, "exactly one file is set aside: {files:?}");
+    assert_eq!(
+        files[0].file_name().expect("the set-aside name"),
+        format!("index.lock-inode-{inode}").as_str()
+    );
+    assert_eq!(
+        std::fs::read(&files[0]).expect("the set-aside cut bytes"),
+        cut,
+        "the cut bytes are kept in the set-aside file"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["log", "-1", "--format=%s"]).trim(),
+        "mine",
+        "the commit landed: {said}"
+    );
+    wait_for_event(
+        "the service journal names the removed cut lock",
+        PATIENCE,
+        &|| {
+            return service_log(fixture.root.as_path()).contains(
+                format!(
+                    "removing the index lock {} whose content is not a whole index",
+                    lock.display()
+                )
+                .as_str(),
+            );
+        },
+        &|| return service_log(fixture.root.as_path()),
+    );
+    drop(service);
+    remove_settled(&fixture);
+}
+
+/// A commit service that cannot see every process keeps a cut index lock,
+/// the person is told why it stays and what to do,
+/// and the branch does not move.
+#[test]
+fn a_service_that_cannot_see_every_process_keeps_a_cut_lock_and_tells_the_person() {
+    let fixture: Fixture = fixture("dead-cut-lock-service-unseen-commit");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("a.txt"), "base\n").expect("a.txt");
+    git(&fixture, repo.as_path(), &["add", "--", "a.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    std::fs::write(repo.join("a.txt"), "mine\n").expect("a.txt");
+    let (lock, _inode, cut): (PathBuf, u64, Vec<u8>) = write_cut_lock(repo.as_path());
+    let table: PathBuf = process_table_for(
+        &fixture,
+        "unseen-commit",
+        Some("pid:[4026532000]"),
+        Some(FIRST_USER_NAMESPACE),
+    );
+    let table_text: String = table.to_string_lossy().into_owned();
+    let (service, runtime): (FixtureService, PathBuf) = start_service(
+        &fixture,
+        "dead-cut-lock-service-unseen-commit",
+        &["--lock-ceiling-millis", LOCK_CEILING_MILLIS],
+        &[(PROCESS_TABLE_VARIABLE, table_text.as_str())],
+    );
+    let observed: Observed = observe(
+        &mut wrapped_on(
+            &fixture,
+            repo.as_path(),
+            runtime.as_path(),
+            &["commit", "--message", "mine", "--", "a.txt"],
+        ),
+        b"",
+    );
+    let said: String = said_by(&observed);
+    assert_eq!(observed.code, Some(0), "{said}");
+    for part in [
+        "kept the index lock",
+        "not a whole index",
+        "cannot see every process",
+        "remove it by hand",
+    ] {
+        assert!(said.contains(part), "{part}: {said}");
+    }
+    assert_eq!(
+        std::fs::read(&lock).expect("the cut lock stays"),
+        cut,
+        "the cut bytes are not moved or removed"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["log", "-1", "--format=%s"]).trim(),
+        "base",
+        "the branch has not moved while the lock stands: {said}"
+    );
+    wait_for_event(
+        "the service settlement names the kept lock in its journal",
+        SETTLED_PATIENCE,
+        &|| {
+            let log: String = service_log(fixture.root.as_path());
+            return log.contains("kept the index lock") && log.contains("cannot see every process");
+        },
+        &|| return service_log(fixture.root.as_path()),
+    );
+    drop(service);
+    remove_settled(&fixture);
+}
+
+/// A commit service outside the first namespaces still removes an empty index lock on the proof of release 0.6.1-alpha.149.
+#[test]
+fn a_service_outside_the_first_namespaces_still_removes_an_empty_lock() {
+    let fixture: Fixture = fixture("dead-empty-lock-service-unseen");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("a.txt"), "base\n").expect("a.txt");
+    git(&fixture, repo.as_path(), &["add", "--", "a.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    std::fs::write(repo.join("a.txt"), "mine\n").expect("a.txt");
+    let (lock, inode): (PathBuf, u64) = write_dead_lock(repo.as_path());
+    let table: PathBuf = process_table_for(
+        &fixture,
+        "unseen-empty",
+        Some("pid:[4026532000]"),
+        Some(FIRST_USER_NAMESPACE),
+    );
+    let table_text: String = table.to_string_lossy().into_owned();
+    let (service, runtime): (FixtureService, PathBuf) = start_service(
+        &fixture,
+        "dead-empty-lock-service-unseen",
+        &[],
+        &[(PROCESS_TABLE_VARIABLE, table_text.as_str())],
+    );
+    let observed: Observed = observe(
+        &mut wrapped_on(
+            &fixture,
+            repo.as_path(),
+            runtime.as_path(),
+            &["commit", "--message", "mine", "--", "a.txt"],
+        ),
+        b"",
+    );
+    let said: String = said_by(&observed);
+    assert_eq!(observed.code, Some(0), "{said}");
+    assert!(!lock.exists(), "the empty lock is gone: {said}");
+    assert_one_set_aside(
+        repo.as_path(),
+        inode,
+        "empty lock outside the first namespaces",
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["log", "-1", "--format=%s"]).trim(),
+        "mine",
+        "the commit landed: {said}"
     );
     drop(service);
     remove_settled(&fixture);

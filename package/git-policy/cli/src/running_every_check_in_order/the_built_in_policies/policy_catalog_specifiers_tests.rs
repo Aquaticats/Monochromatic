@@ -74,6 +74,22 @@ pub(super) fn add_outcome(
     );
 }
 
+/// The check's outcome for these paths of `repo` as one whole,
+/// as a direct check and a commit judge them:
+/// with the workspace file of the same snapshot.
+fn direct_outcome(
+    repo: &Path,
+    values: &[OsString],
+) -> PolicyOutcome {
+    let mut facts: ScriptedFacts = scripted_facts();
+    facts.candidates_repository = Some(repo.to_path_buf());
+    return check_catalog_specifiers(
+        &mut ContentState::new(),
+        &LifecycleContent::Requested(CandidateRequest::Direct(values.to_vec())),
+        &mut facts,
+    );
+}
+
 /// The findings of an outcome that was evaluated;
 ///  any other outcome fails the test with what it was.
 pub(super) fn findings_of(outcome: PolicyOutcome) -> Vec<PolicyFinding> {
@@ -171,7 +187,7 @@ fn every_kind_of_finding_reaches_the_engine() {
         br#"{"dependencies": {"missing": "catalog:"}}"#,
     );
     write(repo.as_path(), "unsupported/package.json5", b"{}");
-    let found: Vec<PolicyFinding> = findings_of(add_outcome(
+    let found: Vec<PolicyFinding> = findings_of(direct_outcome(
         repo.as_path(),
         &os(&[
             "disallowed",
@@ -390,7 +406,7 @@ fn a_manifest_uses_the_snapshot_workspace_not_the_worktree_one() {
         "package/example/cli/package.json",
         br#"{"dependencies": {"fast-xml-parser": "catalog:"}, "type": "module"}"#,
     );
-    let found: Vec<PolicyFinding> = findings_of(add_outcome(
+    let found: Vec<PolicyFinding> = findings_of(direct_outcome(
         repo.as_path(),
         &os(&["package/example/cli/package.json"]),
     ));
@@ -423,7 +439,7 @@ fn a_manifest_uses_the_snapshot_workspace_not_the_worktree_one() {
         "package/example/cli/package.json",
         br#"{"dependencies": {"fast-xml-parser": "catalog:"}, "sideEffects": false}"#,
     );
-    let passed: Vec<PolicyFinding> = findings_of(add_outcome(
+    let passed: Vec<PolicyFinding> = findings_of(direct_outcome(
         repo.as_path(),
         &os(&["package/example/cli/package.json"]),
     ));
@@ -461,8 +477,10 @@ fn removing_an_entry_still_in_use_is_refused() {
         "pnpm-workspace.yaml",
         b"packages:\n  - 'package/*/*'\ncatalog:\n",
     );
-    let found: Vec<PolicyFinding> =
-        findings_of(add_outcome(repo.as_path(), &os(&["pnpm-workspace.yaml"])));
+    let found: Vec<PolicyFinding> = findings_of(direct_outcome(
+        repo.as_path(),
+        &os(&["pnpm-workspace.yaml"]),
+    ));
     assert_eq!(
         code_and_path(found.as_slice()),
         vec![(
@@ -511,7 +529,7 @@ fn an_outside_manifest_is_not_judged_and_an_override_is_not_an_entry() {
         "package-paused/webapp-search/exa-search/package.json",
         br#"{"dependencies": {"tsdown": "catalog:"}, "type": "module"}"#,
     );
-    let paused: Vec<PolicyFinding> = findings_of(add_outcome(
+    let paused: Vec<PolicyFinding> = findings_of(direct_outcome(
         repo.as_path(),
         &os(&["package-paused/webapp-search/exa-search/package.json"]),
     ));
@@ -521,7 +539,7 @@ fn an_outside_manifest_is_not_judged_and_an_override_is_not_an_entry() {
         "package/example/cli/package.json",
         br#"{"dependencies": {"fast-xml-parser": "catalog:"}}"#,
     );
-    let found: Vec<PolicyFinding> = findings_of(add_outcome(
+    let found: Vec<PolicyFinding> = findings_of(direct_outcome(
         repo.as_path(),
         &os(&["package/example/cli/package.json"]),
     ));
@@ -630,6 +648,53 @@ fn a_push_judges_spelling_only_with_the_two_commits() {
     remove(root.as_path());
 }
 
+/// A `git add` of a new manifest passes while the list still lacks its entry,
+/// because the list can be staged next or named by the commit;
+/// the same files judged as one whole are refused,
+/// and a wrong spelling is refused at the `git add` too.
+#[test]
+fn a_git_add_judges_the_spelling_and_leaves_the_entry_to_the_commit() {
+    let root: PathBuf = fixture("catalog-add-order");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    write(
+        repo.as_path(),
+        "pnpm-workspace.yaml",
+        b"packages:\n  - 'package/*/*'\ncatalog:\n",
+    );
+    git(repo.as_path(), &["add", "--", "pnpm-workspace.yaml"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=initial"]);
+    write(
+        repo.as_path(),
+        "package/example/cli/package.json",
+        br#"{"dependencies": {"fast-xml-parser": "catalog:"}}"#,
+    );
+    let manifest: Vec<OsString> = os(&["package/example/cli/package.json"]);
+    let at_add: Vec<PolicyFinding> = findings_of(add_outcome(repo.as_path(), &manifest));
+    assert_eq!(at_add, Vec::<PolicyFinding>::new());
+    let as_a_whole: Vec<PolicyFinding> = findings_of(direct_outcome(repo.as_path(), &manifest));
+    assert_eq!(
+        code_and_path(as_a_whole.as_slice()),
+        vec![(
+            "missing-catalog-entry",
+            event("package/example/cli/package.json")
+        )]
+    );
+    write(
+        repo.as_path(),
+        "package/example/cli/package.json",
+        br#"{"dependencies": {"fast-xml-parser": "^5.7.0"}}"#,
+    );
+    let wrong_spelling: Vec<PolicyFinding> = findings_of(add_outcome(repo.as_path(), &manifest));
+    assert_eq!(
+        code_and_path(wrong_spelling.as_slice()),
+        vec![(
+            "disallowed-specifier",
+            event("package/example/cli/package.json")
+        )]
+    );
+    remove(root.as_path());
+}
+
 /// A workspace file that is present but not valid fails the policy instead of reading clean.
 #[test]
 fn an_unreadable_workspace_file_fails_the_policy() {
@@ -641,7 +706,7 @@ fn an_unreadable_workspace_file_fails_the_policy() {
         "package/example/cli/package.json",
         br#"{"dependencies": {"fast-xml-parser": "catalog:"}}"#,
     );
-    let outcome: PolicyOutcome = add_outcome(
+    let outcome: PolicyOutcome = direct_outcome(
         repo.as_path(),
         &os(&["pnpm-workspace.yaml", "package/example/cli/package.json"]),
     );

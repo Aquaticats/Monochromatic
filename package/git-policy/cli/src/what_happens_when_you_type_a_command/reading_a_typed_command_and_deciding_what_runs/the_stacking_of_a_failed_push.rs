@@ -46,7 +46,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::a_command_to_run_next::NextCommand;
 /// The diagnostic log of the wrapper.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_awaiting::enter_the_runtime;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_awaiting::enter_the_runtime;
 /// What every line a run adds begins with,
 /// which the line about a push that sent nothing repeats.
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::run_line_prefix;
@@ -58,10 +58,8 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 /// The reconcile of an integrated push,
 /// the step it answers with,
 /// and the way into the runtime for one of its steps.
-use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_run::{
-    ReconcileStep,
-    Reconciling,
-};
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_plan::ReconcileStep;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_run::Reconciling;
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::what_a_dry_run_push_would_send::{
     ProbedPush,
     probe_manual_push_and_destination,
@@ -339,7 +337,12 @@ fn before_the_integration(
         global_prefix: prefix,
         tokens,
         ended: code,
-        reconciling: Reconciling::start(git, plan, rejected),
+        reconciling: Reconciling::start(
+            git,
+            plan,
+            rejected,
+            crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
+        ),
     }));
 }
 
@@ -389,7 +392,7 @@ fn continue_the_integration(
             merge_oid,
         } => {
             let command: NextCommand = gated_merge_push(
-                integrating.reconciling.git(),
+                &integrating.reconciling.git,
                 integrating.global_prefix.as_slice(),
                 integrating.tokens.as_slice(),
                 &destination,
@@ -458,7 +461,7 @@ fn the_words_of_a_stopped_integration(
     stderr: &mut dyn Write,
 ) -> i32 {
     debug(TAG, &format!("stacking the failed push stopped: {error}"));
-    let plan: &Reconcile = integrating.reconciling.plan();
+    let plan: &Reconcile = &integrating.reconciling.plan;
     let wording = wording_of(plan);
     let remote: &str = plan.destination.remote.as_str();
     let kept: &str = plan.local.as_str();

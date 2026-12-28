@@ -19,12 +19,11 @@
 /// which recovery clears before the records are walked.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard::{
     InstallGuard,
-    TakeOutcome,
     a_dead_install_guard,
     clear_install_guard,
-    take_install_guard,
     dead_install_guard_owner,
     install_guard_holder,
+    the_mark_for_a_settle,
 };
 /// The one job of the blocking pool that reads the records,
 /// so a disk that makes a read wait holds no worker of the runtime
@@ -47,6 +46,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
     read_plain_file,
 };
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::owner_liveness;
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_record_claim::claim_or_leave_to_its_finisher;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::{
     MergeIntent,
     list_merge_intents,
@@ -54,7 +54,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     waiting_marker,
 };
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_kept_copies_decisions_sweep::sweep_kept_copies_awaiting;
-use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_awaiting;
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_settle_awaiting::settle_failed_merge_awaiting;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_records_saved_twice::without_the_records_a_saved_record_replaced;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_notice::recovery_notice;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
@@ -67,14 +67,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
     RecoveryError,
     io_failure,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
-    OwnerLiveness,
-    TransactionOwner,
-    current_transaction_owner,
-};
-/// The identifier and the time of the mark a settle takes.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::OwnerLiveness;
 use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
     Phase,
     reach_transaction_phase,
@@ -196,43 +189,6 @@ fn a_dead_owners_record_is_among(planned: &[(PathBuf, MergeIntent, OwnerLiveness
 }
 
 /// What:
-///  Take the worktree's install mark for a settle,
-///  or nothing when a command that still runs holds it.
-/// Why:
-///  A held mark means another command is writing this checkout,
-///  a merge or a settle,
-///  and it settles what it claimed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theMarkForASettle(gitDir: string): InstallGuard | undefined;
-/// ```
-fn the_mark_for_a_settle(git_dir: &Path) -> Result<Option<InstallGuard>, RecoveryError> {
-    let transaction_id: String = match random_uuid() {
-        Ok(id) => id,
-        Err(error) => return Err(RecoveryError(error.0)),
-    };
-    let owner: TransactionOwner =
-        match current_transaction_owner(transaction_id.as_str(), now_iso().as_str()) {
-            Ok(found) => found,
-            Err(error) => return Err(RecoveryError(error.to_string())),
-        };
-    return Ok(match take_install_guard(git_dir, &owner)? {
-        TakeOutcome::Took(guard) => Some(guard),
-        TakeOutcome::HeldBy(holder_pid) => {
-            debug(
-                "recoverInterruptedMerges",
-                format!(
-                    "process {holder_pid} holds the install mark, so no record is settled here"
-                )
-                .as_str(),
-            );
-            None
-        }
-    });
-}
-
-/// What:
 ///  What one record's recovery answers,
 ///  from the record and what was done with it.
 /// Why:
@@ -303,6 +259,7 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
     if let Some(dead) = dead_install_guard_owner(git_dir)? {
         clear_install_guard(git_dir, &dead)?;
     }
+    crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_record_claim::sweep_claims_without_records(git_dir)?;
     // What: a live merge is installing its result in this worktree, so no record is settled here.
     // Why:  the live merge owns the checkout until its install ends, and a second settle would read the
     //       installing merge's own files and index as another merge's partial work and call it interrupted.
@@ -406,11 +363,41 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
             MergeRecoveryAction::Discarded,
         ));
     }
-    for (record, intent, liveness) in to_settle {
+    for (record, mut intent, liveness) in to_settle {
         // A record another command settled between the reading and the mark is gone, and settling it again would report
         //  that merge a second time.
         if liveness == OwnerLiveness::Dead && !record.exists() {
             continue;
+        }
+        // What: this finisher's claim on the dead record, or nothing when another live finisher holds it.
+        // Why:  a finisher's pass over saved merges and another command's recovery can read one dead record together,
+        //       and each would make or install the merge again; one claim on the record lets one of them work.
+        let _claim: Option<crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_record_claim::RecordClaim> = match liveness {
+            OwnerLiveness::Alive => None,
+            OwnerLiveness::Dead => match claim_or_leave_to_its_finisher(record.as_path())? {
+                Some(held) => Some(held),
+                None => continue,
+            },
+        };
+        // A finisher that held the claim before this one may have rewritten the record, so its bytes are read again
+        //  under the claim, and a record that is gone is skipped.
+        if liveness == OwnerLiveness::Dead {
+            intent = match read_plain_file(record.as_path(), SMALL_FILE_LIMIT) {
+                Ok(bytes) => match parse_merge_intent(bytes.as_slice()) {
+                    Some(fresh) => fresh,
+                    None => {
+                        return Err(RecoveryError(format!(
+                            "The merge record {} is malformed. It was left in place; if no merge is running in this worktree, \
+                             remove it, and check the branch and `git status` before merging again.",
+                            record.display()
+                        )));
+                    }
+                },
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(error) => {
+                    return Err(a_record_this_command_cannot_read(record.as_path(), &error));
+                }
+            };
         }
         // A record the pass over saved merges left waiting for a cause that can go away stays for the next command,
         //  so recovery does not end it now.
@@ -434,19 +421,29 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
         } else {
             match settle_failed_merge_awaiting(place, record.as_path(), &intent, out).await {
                 Ok(settled) => settled,
-                // A merge that was saved on a side ref has nothing of itself in the checkout, so a command that cannot finish it
-                //  has nothing to be stopped for: it says where the merge is and what blocked it, and goes on. A begun merge's
-                //  refusal still stops the command, because the checkout may hold its files.
-                Err(refusal) if !refusal.began && intent.side_ref.is_some() => {
-                    let side_ref: &str = intent.side_ref.as_deref().unwrap_or("its side ref");
-                    let _noted = out.write_all(
-                        format!(
-                            "monochromatic-git-policy-cli: the merge saved on {side_ref} was not finished, and nothing of it is in the \
-                             checkout; this command goes on. {}\n",
-                            refusal.error.0
-                        )
-                        .as_bytes(),
-                    );
+                // A merge that wrote nothing of itself in this command stops no command: a saved merge on a side ref says where
+                //  it waits and goes on, and a record without a side ref goes on the same way, because nothing it names is in the
+                //  checkout from this command. A begun merge's refusal still stops the command, because the checkout may hold its files.
+                Err(refusal) if !refusal.began => {
+                    let target: &str = intent.target_ref.as_deref().unwrap_or("HEAD");
+                    let _noted = match intent.side_ref.as_deref() {
+                        Some(side_ref) => out.write_all(
+                            format!(
+                                "monochromatic-git-policy-cli: the merge saved on {side_ref} was not finished, and nothing of it is in the \
+                                 checkout; this command goes on. {}\n",
+                                refusal.error.0
+                            )
+                            .as_bytes(),
+                        ),
+                        None => out.write_all(
+                            format!(
+                                "monochromatic-git-policy-cli: the merge for {target} was not finished and this command wrote nothing of it; \
+                                 this command goes on. {}\n",
+                                refusal.error.0
+                            )
+                            .as_bytes(),
+                        ),
+                    };
                     MergeRecoveryAction::DeferredRefused
                 }
                 Err(refusal) => {

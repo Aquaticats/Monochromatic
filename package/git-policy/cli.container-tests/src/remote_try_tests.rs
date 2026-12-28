@@ -146,6 +146,19 @@ fn a_listed_test_that_passed_is_named() {
     assert!(verdict.list_now_passing[0].name.contains("unlock"));
 }
 
+/// A wrapper crate that does not compile runs no test,
+/// so no listed test is called passing by the summary of the package beside it.
+#[test]
+fn a_test_step_that_did_not_compile_calls_no_listed_test_passing() {
+    let log: &str = "COMMIT abc\nFMT 0\nFETCH 0 cli\nTESTS 101 after 70 s\n     Summary [   1.0s] 5 tests run: 5 passed, 0 skipped\nTESTS 0 cli.fuzz\nEND 0\n";
+    let report: LogReport = log_report_of(log);
+    assert_eq!(report.tests_run, Some(5));
+    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let verdict = try_verdict_of(&TryStep::Whole, &report, entries.as_slice());
+    assert!(!verdict.ok);
+    assert!(verdict.list_now_passing.is_empty());
+}
+
 #[test]
 fn refusals_name_uncommitted_paths_and_refuse_long_names_and_bad_steps() {
     let status: &str = " M src/a.rs\n?? added.rs\n!! ignored\n";

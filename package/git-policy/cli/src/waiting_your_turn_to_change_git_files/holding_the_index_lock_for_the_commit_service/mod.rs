@@ -75,6 +75,8 @@
 //!   the identity recheck and the discarded folder where a removed lock and its stale PID file are set aside.
 //! - `own_descriptors_that_write_the_lock.rs`:
 //!   how many descriptors of this process hold a lock open for writing.
+//! - `service_index_unheld_removal_content.rs`:
+//!   whether an open index lock carries no service marker and its content may be removed.
 //! - `service_index_unheld_removal_walk_reason_and_empty_folder.rs`:
 //!   the holder scan source,
 //!   unreadable-process reason and empty set-aside folder cleanup of a removal.
@@ -177,6 +179,9 @@ pub mod service_index_unheld_removal_set_aside;
 
 /// How many descriptors of this process hold a lock open for writing.
 pub mod own_descriptors_that_write_the_lock;
+
+/// Whether an open index lock carries no service marker and its content may be removed.
+pub(crate) mod service_index_unheld_removal_content;
 
 /// The holder scan source,
 /// unreadable-process reason and empty set-aside folder cleanup of a removal.

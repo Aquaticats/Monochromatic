@@ -44,6 +44,12 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
     DatasetReader,
     ZfsDatasetReader,
 };
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::{
+    BeforeRequests,
+    LiveGate,
+    Verdict,
+    verdict_line,
+};
 use std::path::Path;
 
 /// What:
@@ -82,6 +88,37 @@ fn proved_clone_absence(
     clone_dataset: &str,
     clone_guid: DatasetGuid,
 ) -> ProvedCloneAbsence {
+    // What: the compatibility gate every account-side pool read asks before its first request.
+    // Why:  the absence proof opens the kernel's ZFS device, so a gate that refused must answer here and be named,
+    //  rather than the proof opening the device and reporting a pool read failure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const gate = reads.kind === 'live' ? liveGate : reads.gate;
+    // const verdict = gate.verdict();
+    // ```
+    let gate: &dyn BeforeRequests = match reads {
+        RemovalReads::Live => &LiveGate,
+        RemovalReads::ScriptedWithProbe {
+            gate,
+            ..
+        } => *gate,
+        RemovalReads::Scripted(_pool) => {
+            return ProvedCloneAbsence::Unproved(String::from(
+                "this control's pool answers no dataset absence read",
+            ));
+        }
+        RemovalReads::Unreadable(reason) => {
+            return ProvedCloneAbsence::Unproved(String::from(*reason));
+        }
+    };
+    let verdict: Verdict = gate.verdict();
+    if let Verdict::Refused(_refusal) = &verdict {
+        return ProvedCloneAbsence::Unproved(format!(
+            "the ZFS compatibility gate refused before any pool request, so the clone's absence was not proved: {}",
+            verdict_line(&verdict)
+        ));
+    }
     let live: Option<ZfsDatasetReader> = match reads {
         RemovalReads::Live => match ZfsDatasetReader::open() {
             Ok(reader) => Some(reader),
@@ -89,9 +126,6 @@ fn proved_clone_absence(
         },
         _other => None,
     };
-    if let RemovalReads::Unreadable(reason) = reads {
-        return ProvedCloneAbsence::Unproved(String::from(*reason));
-    }
     let probe: &dyn DatasetReader = match reads {
         RemovalReads::Live => match &live {
             Some(reader) => reader as &dyn DatasetReader,
@@ -148,7 +182,8 @@ pub(super) fn with_set_aside_line(
 ///  The refusal an unforced removal gives when a pending removal's clone is not proved gone.
 /// Why:
 ///  A removal that resumes its own plan goes on,
-///  and one whose standing plan's unmount is not the request,
+///  and one whose standing plan's unmount is not the request
+///  (either another operation or another run's nonce),
 ///  or whose head may be gone,
 ///  refuses with the sentence of an unmounted clone.
 ///
@@ -180,7 +215,7 @@ pub(super) fn pending_removal_refusal(
         },
         _other => None,
     };
-    let standing_is_the_plans_unmount: bool = match (binding, standing_plan.as_ref()) {
+    let standing_is_an_unmount_request: bool = match (binding, standing_plan.as_ref()) {
         (BindingReading::Record(record), Some(plan)) => match readings
             .sources
             .intents
@@ -194,13 +229,14 @@ pub(super) fn pending_removal_refusal(
         },
         _other => false,
     };
-    let plan_names_a_head_that_may_be_gone: bool = standing_plan.as_ref().is_some_and(|plan| {
-        return matches!(
+    let plan_names_a_head_that_may_be_gone: bool = match &standing_plan {
+        Some(plan) => matches!(
             plan.head,
             HeadWord::Requested | HeadWord::Unknown | HeadWord::Gone
-        );
-    });
-    if standing_is_the_plans_unmount && !plan_names_a_head_that_may_be_gone {
+        ),
+        None => false,
+    };
+    if standing_is_an_unmount_request && !plan_names_a_head_that_may_be_gone {
         return None;
     }
     let pending: Option<(&str, DatasetGuid)> = match (&at.state, binding) {
@@ -210,9 +246,10 @@ pub(super) fn pending_removal_refusal(
                 ..
             },
             BindingReading::Record(record),
-        ) => record
-            .clone_guid
-            .map(|guid| return (clone_dataset.as_str(), guid)),
+        ) => match record.clone_guid {
+            Some(guid) => Some((clone_dataset.as_str(), guid)),
+            None => None,
+        },
         _other => None,
     };
     let absence: ProvedCloneAbsence = match pending {
@@ -226,7 +263,7 @@ pub(super) fn pending_removal_refusal(
     return match absence {
         ProvedCloneAbsence::Gone => None,
         ProvedCloneAbsence::Stands => {
-            if !standing_is_the_plans_unmount {
+            if !standing_is_an_unmount_request {
                 return Some(BoundSlotRemovalAnswer {
                     stderr: with_set_aside_line(set_aside_line, an_unmounted_clones_sentence(slot)),
                     code: REFUSED_EXIT_CODE,

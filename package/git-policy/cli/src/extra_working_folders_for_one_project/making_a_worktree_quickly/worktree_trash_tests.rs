@@ -863,7 +863,7 @@ fn the_two_faces_of_the_trash_handler_empty_what_a_task_and_a_thread_ask_about()
         .expect(".git file");
         let manifest: TrashManifest = plant_trash(worktree.as_path(), name.as_str(), 2);
         let item: WorkItem = item_of(worktree.as_path(), git_dir.as_path(), &manifest);
-        let handlers: GitHandlers = GitHandlers::new(git_context());
+        let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context());
         let answered: Verdict = if face == "thread" {
             handlers.trash(&item)
         } else {

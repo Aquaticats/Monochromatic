@@ -16,6 +16,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::reading_the_live_state_of_one_clone_slot::slot_state_live_read::SlotReadingSources;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::DatasetReader;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::BeforeRequests;
 use std::path::Path;
 
 /// What:
@@ -41,6 +42,8 @@ pub enum RemovalReads<'a> {
         pool: &'a dyn RemovalPoolReads,
         /// The reader that proves one clone's absence.
         probe: &'a dyn DatasetReader,
+        /// The compatibility gate the absence proof asks before it reads the pool.
+        gate: &'a dyn BeforeRequests,
     },
     /// A pool that cannot be read,
     /// with the reason its reader answered.

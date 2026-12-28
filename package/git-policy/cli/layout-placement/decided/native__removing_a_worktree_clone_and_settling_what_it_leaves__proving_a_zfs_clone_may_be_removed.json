@@ -10,5 +10,17 @@
     "folder": "proving_a_zfs_clone_may_be_removed",
     "file": "waiting_for_a_holder_to_leave",
     "why": "It takes its wait from the program's own measured waits and belongs to the removal the program runs."
+  },
+  "native/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_resumed_unmount_proof.rs": {
+    "crate": "cli",
+    "folder": "proving_a_zfs_clone_may_be_removed",
+    "file": "the_resumed_unmount_proof",
+    "why": "It publishes a resumed removal's standing plan under its new unmount nonce before asking only while the clone is mounted nowhere, and holds the request properties and answer check both entries share."
+  },
+  "native/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_slot_identity_stop_sentence.rs": {
+    "crate": "cli",
+    "folder": "proving_a_zfs_clone_may_be_removed",
+    "file": "the_slot_identity_stop_sentence",
+    "why": "It holds the sentence of a slot-identity unmount refusal and the two ways forward it names."
   }
 }

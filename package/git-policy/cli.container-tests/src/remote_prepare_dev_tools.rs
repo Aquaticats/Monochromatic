@@ -60,6 +60,17 @@ pub const DEV_TOOLS_PNPM_DIR: &str = "/opt/mvm-dev-tools/pnpm";
 pub const DEV_TOOLS_PANTS_DIR: &str = "/opt/mvm-dev-tools/pants";
 
 /// What:
+///  `DEV_TOOLS_PWSH_DIR` is the image's PowerShell 7 folder.
+/// Why:
+///  Rented scripts link their pwsh prefix here when the marker matches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DEV_TOOLS_PWSH_DIR = `${DEV_TOOLS_ROOT}/pwsh`;
+/// ```
+pub const DEV_TOOLS_PWSH_DIR: &str = "/opt/mvm-dev-tools/pwsh";
+
+/// What:
 ///  `DEV_TOOLS_LINTER_DIR` is the image's repository linter folder.
 /// Why:
 ///  The rented gate links its linter prefix here when the marker matches.

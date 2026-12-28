@@ -17,10 +17,34 @@
     "file": "owed_index_exclude_or_stop",
     "why": "It is the wiring between a commit's owed-index repair and its transaction stop, which the commit preparation asks."
   },
+  "native/the_background_commit_helper/landing_commits/held_commit_base_behind.rs": {
+    "crate": "cli",
+    "folder": "landing_commits",
+    "file": "held_commit_base_behind",
+    "why": "It builds the tree a held commit is merged from on the paths it names when it was held behind earlier held commits, so a second pathspec commit of one file does not conflict with the first for ever."
+  },
+  "native/the_background_commit_helper/landing_commits/held_commit_replay_member.rs": {
+    "crate": "cli",
+    "folder": "landing_commits",
+    "file": "held_commit_replay_member",
+    "why": "It writes one carried commit of a held batch with its own message scratch folder, so each member has a scratch folder of its own."
+  },
   "native/the_background_commit_helper/landing_commits/held_commit_settle_the_entries_still_ours.rs": {
     "crate": "cli",
     "folder": "landing_commits",
     "file": "held_commit_settle_the_entries_still_ours",
     "why": "It narrows the index entries a held commit settlement installs to the paths whose index entry still holds what the commit was made from, so staging another program did meanwhile is kept."
+  },
+  "native/the_background_commit_helper/landing_commits/held_commit_push_release.rs": {
+    "crate": "cli",
+    "folder": "landing_commits",
+    "file": "held_commit_push_release",
+    "why": "It promotes the held push record of a held commit a settlement landed and wakes the service once, so every settlement route releases the push the same way."
+  },
+  "native/the_background_commit_helper/landing_commits/held_commit_replay_reads.rs": {
+    "crate": "cli",
+    "folder": "landing_commits",
+    "file": "held_commit_replay_reads",
+    "why": "It reads the parents, ancestry and raw object of held commits for the replay and decides whether one cannot be carried onto a moved branch, so the replay stays inside the line limit."
   }
 }

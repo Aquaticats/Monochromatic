@@ -22,6 +22,7 @@ use super::tests::{
     World,
     built_request,
     request,
+    without_reference_lock_wait,
     world,
 };
 use super::*;
@@ -803,7 +804,9 @@ fn a_batch_that_will_not_land_says_nothing_about_a_commit_it_did_not_make() {
     std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o755))
         .expect("executable");
     world.context.git.real_git = program;
-    let (landed, lines) = land_one_built(&world, &built, false);
+    let (landed, lines) = without_reference_lock_wait(|| {
+        return land_one_built(&world, &built, false);
+    });
     let said: String = lines.join("");
     remove(world.root.as_path());
     assert_eq!(

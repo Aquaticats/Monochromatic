@@ -27,6 +27,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of
     hold,
     list,
 };
+
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::{
     answer,
     waiting,
@@ -61,6 +62,56 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
+/// What:
+///  The place and commit of every request whose commit this batch built.
+/// Why:
+///  A request the batch left out is not in `built.commits`,
+///  so it gets no held answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// heldPlacesOf(landing, commits, newCommit) // [[place, commit], ...]
+/// ```
+pub(crate) fn held_places_of(
+    landing: &[(usize, &CommitRequest)],
+    commits: &[String],
+    new: &str,
+) -> Vec<(usize, String)> {
+    let mut held: Vec<(usize, String)> = Vec::with_capacity(landing.len());
+    for (slot, (place, _)) in landing.iter().enumerate() {
+        let commit: String = match commits.get(slot) {
+            Some(found) => found.clone(),
+            None => new.to_owned(),
+        };
+        held.push((*place, commit));
+    }
+    return held;
+}
+
+/// What:
+///  The exact path names each commit of a batch asked to record,
+///  as bytes,
+///  in the order of the batch's requests.
+/// Why:
+///  The held record carries them so a replay can apply a take-back of an earlier held commit's change on a path
+///  whose content equals the old branch and so appears in no difference.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namedPathsOf = (batch) => batch.map((request) => request.named_paths.map((path) => pathBytes(path)));
+/// ```
+pub(crate) fn named_paths_of(batch: &[&CommitRequest]) -> Vec<Vec<Vec<u8>>> {
+    let mut all: Vec<Vec<Vec<u8>>> = Vec::with_capacity(batch.len());
+    for request in batch {
+        let mut paths: Vec<Vec<u8>> = Vec::new();
+        for path in &request.named_paths {
+            paths.push(crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(path.as_path()).to_vec());
+        }
+        all.push(paths);
+    }
+    return all;
+}
+
 /// What a landing knows when a reference lock kept its branch where it was.
 pub struct ARefusedBatch<'a> {
     /// How the landing runs Git.
@@ -93,14 +144,29 @@ pub struct ARefusedBatch<'a> {
     /// When the landing took the index lock,
     /// which the hold and the wait are counted from.
     pub held_at: Instant,
-    /// How many requests the batch carries.
-    pub requests: usize,
+    /// The outcomes of the attempt,
+    /// one per request,
+    /// with `RetryPrepare` at every place the batch left out.
+    pub(crate) outcomes: Vec<Outcome>,
+    /// The places of the requests whose commits this batch built,
+    /// each with the commit it became,
+    /// which are the only ones that become `Held`.
+    pub(crate) held_places: Vec<(usize, String)>,
+    /// Whether an earlier held commit of this branch waits for a lock,
+    /// so this commit lands after that one.
+    pub(crate) behind_earlier: bool,
+    /// The exact path names each commit of this batch asked to record,
+    /// in the same order as `held_places`.
+    pub(crate) named_paths: Vec<Vec<Vec<u8>>>,
 }
 
 /// What:
 ///  Holds the batch behind the locks that stand,
-///  and answers one held outcome per request.
+///  gives each request built into the batch its own held outcome,
+///  and leaves the answer of every request the batch left out as it was.
 /// Why:
+///   A request left out was answered `retry-prepare` and is prepared again,
+///  so giving it the batch's commit would say its change was made when it is in none.
 ///   The record is published before the client is answered,
 ///  so a kill at any instruction leaves either no record and the batch's intent
 ///  (which a restart settles from the branch,
@@ -112,7 +178,7 @@ pub struct ARefusedBatch<'a> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const held = await hold(recordOf(refused)); forgetThePushes(); return requests.map(() => heldOutcome(held))
+/// const held = await hold(recordOf(refused)); forgetThePushes(); return outcomes.map((outcome, i) => heldPlaces.includes(i) ? heldOutcome(held, commitOf(i)) : outcome)
 /// ```
 ///
 /// # Errors
@@ -131,6 +197,7 @@ pub(crate) fn hold_the_batch(refused: ARefusedBatch<'_>) -> Result<Vec<Outcome>,
         seq: refused.seq,
         intent: refused.intent,
         locks: refused.locks,
+        named_paths: refused.named_paths,
         reflog: crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(Path::new(refused.reflog.as_os_str())),
     };
     match hold(holding) {
@@ -159,19 +226,37 @@ The branch moves as soon as the lock is gone. {}",
                 refused.new,
             );
             let held_now: usize = list(refused.first.git_dir.as_path()).0.len();
-            let answer: String = answer(&held_batch, short.as_str(), held_now);
+            let can_be_carried: bool = !crate::the_background_commit_helper::landing_commits::held_commit_replay_reads::cannot_be_carried(refused.git, &held_batch);
             refused.announce.announce(Announce::Holder(waiting(
                 &held_batch,
                 short.as_str(),
                 held_batch.locks.as_slice(),
+                refused.behind_earlier,
+                can_be_carried,
             )));
-            return Ok(vec![
-                Outcome::Held {
-                    commit: refused.new.to_string(),
-                    words: answer
-                };
-                refused.requests
-            ]);
+            let mut outcomes: Vec<Outcome> = refused.outcomes;
+            for (place, commit) in refused.held_places {
+                let held_short: String = short_name(
+                    refused.git,
+                    refused.repository,
+                    objects.as_path(),
+                    None,
+                    commit.as_str(),
+                );
+                if let Some(slot) = outcomes.get_mut(place) {
+                    *slot = Outcome::Held {
+                        commit,
+                        words: answer(
+                            &held_batch,
+                            held_short.as_str(),
+                            held_now,
+                            refused.behind_earlier,
+                            can_be_carried,
+                        ),
+                    };
+                }
+            }
+            return Ok(outcomes);
         }
         // A record that cannot be written is a commit that could not be made durable: the words are the lock's own, and nothing
         //  was changed.

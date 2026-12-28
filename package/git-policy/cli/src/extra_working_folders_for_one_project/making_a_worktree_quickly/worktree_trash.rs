@@ -58,21 +58,6 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 /// import type { WalkWork } from './worktreeTrashLeaveOutCounts';
 /// ```
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_leave_out_counts::WalkWork;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_format::KeptList;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_follow_a_list::Followed;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_follow_a_list_route::follow_an_earlier_list;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_notes::{
-    ZfsLeaveOutRoute,
-    note_the_list_route,
-    note_the_walked_list,
-    walk_and_list_for_a_zfs_add,
-};
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_changes_reconciler::LeaveOutAnswer;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_mounted_tree::MountedSnapshotTree;
-use std::time::{
-    SystemTime,
-    UNIX_EPOCH,
-};
 use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::fs::File;
@@ -174,19 +159,6 @@ pub fn prune_snapshot(
     return prune_snapshot_beside_destination(stage, source, source.root.as_path());
 }
 
-/// The same leave-out for one ZFS add that follows an earlier kept list,
-/// or walks when no list can serve.
-/// The kept list is written before the trash folder is made,
-/// so a kill at the list write leaves no trash that no record explains.
-pub(crate) fn prune_snapshot_for_a_zfs_add(
-    stage: &Path,
-    source: &SnapshotSource,
-    destination: &Path,
-    route: &mut ZfsLeaveOutRoute<'_>,
-) -> Result<Pruned, String> {
-    return prune_snapshot_with(stage, source, destination, Some(route));
-}
-
 /// What:
 ///  The same leave-out for one add whose destination is `destination`.
 /// Why:
@@ -203,16 +175,14 @@ pub(crate) fn prune_snapshot_beside_destination(
     source: &SnapshotSource,
     destination: &Path,
 ) -> Result<Pruned, String> {
-    return prune_snapshot_with(stage, source, destination, None);
+    return prune_snapshot_with(stage, source, destination);
 }
 
-/// The one leave-out body,
-/// with an optional kept-list route for a ZFS add.
+/// The one leave-out body.
 fn prune_snapshot_with(
     stage: &Path,
     source: &SnapshotSource,
     destination: &Path,
-    mut route: Option<&mut ZfsLeaveOutRoute<'_>>,
 ) -> Result<Pruned, String> {
     // A linked or bare source hands over everything it ignores, so the main checkout's cache and run-record rule is not its own;
     //  the stage-container exclusion is, because such a container is never state of any source.
@@ -236,71 +206,12 @@ fn prune_snapshot_with(
     // ```ts
     // const walkBegan = performance.now();
     // ```
-    let (mut left_out_found, walked, walk_ms, list_to_save): (
-        Vec<worktree_trash_leave_out_walk::LeftOut>,
-        WalkWork,
-        u64,
-        Option<KeptList>,
-    ) = if let Some(route_ref) = route.as_mut() {
-        let active_route: &mut ZfsLeaveOutRoute<'_> = &mut **route_ref;
-        let mut tree = MountedSnapshotTree::new(stage, active_route.origin_snapshot);
-        let now_seconds: u64 = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_secs();
-        let followed: Followed = follow_an_earlier_list(
-            active_route.home,
-            active_route.origin_identity,
-            active_route.origin_snapshot,
-            &tracked,
-            prune,
-            &mut tree,
-            active_route.pool,
-            &mut *active_route.clock,
-            now_seconds,
-        );
-        note_the_list_route(&followed);
-        match followed.answer {
-            LeaveOutAnswer::FromList(mut from) => {
-                from.list.walked_at_seconds = now_seconds;
-                let mut left_out: Vec<worktree_trash_leave_out_walk::LeftOut> = Vec::new();
-                for entry in from.left_out {
-                    left_out.push(worktree_trash_leave_out_walk::LeftOut {
-                        relative: entry.relative,
-                        checkout: entry.checkout,
-                    });
-                }
-                let walked: WalkWork = WalkWork {
-                    folders_listed: from.work.folders_listed,
-                    entries_listed: from.work.entries_listed,
-                    entry_lookups: from.work.identity_lookups,
-                };
-                (left_out, walked, 0, Some(from.list))
-            }
-            LeaveOutAnswer::Walk(reason) => {
-                note("leaveOutListWalkReason", &reason);
-                walk_and_list_for_a_zfs_add(
-                    stage,
-                    &tracked,
-                    prune,
-                    active_route,
-                    &mut tree,
-                    now_seconds,
-                )?
-            }
-        }
-    } else {
-        let walk_began: std::time::Instant = std::time::Instant::now();
-        let found = worktree_trash_leave_out_walk::walk_for_left_out(stage, &tracked, prune)?;
-        (
-            found.left_out,
-            found.work,
-            walk_began.elapsed().as_millis() as u64,
-            None,
-        )
-    };
-    // The nested copies are set aside by name before the leave-out moves anything, so the walk sees
-    //  them and only their moves are left out of this add; their entries stay in the kept list.
+    let walk_began: std::time::Instant = std::time::Instant::now();
+    let found = worktree_trash_leave_out_walk::walk_for_left_out(stage, &tracked, prune)?;
+    let mut left_out_found: Vec<worktree_trash_leave_out_walk::LeftOut> = found.left_out;
+    let walked: WalkWork = found.work;
+    let walk_ms: u64 = walk_began.elapsed().as_millis() as u64;
+    // The nested copies are set aside by name before the leave-out moves anything.
     let mut nested_bytes: Vec<Vec<u8>> = Vec::new();
     for nested in &nested_copies {
         nested_bytes.push(nested.as_os_str().as_bytes().to_vec());
@@ -312,12 +223,6 @@ fn prune_snapshot_with(
         }
     }
     left_out_found = kept_left_out;
-    // The kept list keeps the registered worktree entries: only the moves leave them out.
-    // Why:  a worktree whose registration goes while its folder stays is then named by the kept list
-    // and set aside by the next add, as the walk would set it aside.
-    // The kept list is the record of what the leave-out will move, so it is written before the trash folder exists; a kill at the
-    //  list write leaves no trash the clone cannot explain, and the add run again writes the list the full walk gives.
-    note_the_walked_list(route.as_deref(), list_to_save.as_ref());
     note("leaveOutWalkMs", &walk_ms.to_string());
     note("leaveOutFoldersListed", &walked.folders_listed.to_string());
     note("leaveOutEntriesListed", &walked.entries_listed.to_string());

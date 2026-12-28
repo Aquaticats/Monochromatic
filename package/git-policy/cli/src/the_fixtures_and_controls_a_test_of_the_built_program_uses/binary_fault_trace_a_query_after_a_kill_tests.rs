@@ -121,7 +121,8 @@ fn a_recovery_query_held_by_a_pipe_fails_inside_the_bound_it_carries() {
     let message: String = panic_text(payload.as_ref());
     eprintln!("a recovery query held by a pipe failed with: {message}");
     let named: String = format!(
-        "/usr/bin/timeout --signal=KILL {RECOVERY_QUERY_BOUND_SECONDS} /usr/bin/git rev-list --count --merges HEAD"
+        "native Git /usr/bin/git rev-list --count --merges HEAD in {} was ended at its {RECOVERY_QUERY_BOUND_SECONDS} s bound",
+        repo.display()
     );
     assert!(
         message.contains(named.as_str()),

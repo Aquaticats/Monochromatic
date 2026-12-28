@@ -14,6 +14,7 @@ a_transfer_that_meets_the_floor_is_work_however_slow	a shell whose /dev/tcp open
 a_trickle_below_the_floor_is_ended_at_the_connected_window	a shell whose /dev/tcp opens a TCP connection (the machine's sh is dash)
 a_typed_command_over_ssh_at_a_terminal_asks_no_passphrase	a newer OpenSSH whose sshd accepts PerSourcePenalties (the machine's sshd refused the configuration)
 a_window_with_no_bytes_is_bounded_by_the_connected_window_and_no_sooner	a shell whose /dev/tcp opens a TCP connection (the machine's sh is dash)
+every_shell_reads_every_kind_of_word_to_the_same_bytes	pwsh
 failures_report_git_and_leave_the_index_alone	a real Git at /usr/bin/git whose add starts from a fixture
 signals_reach_git_in_the_same_process	a real Git whose executable path is /usr/bin/git (a symlink resolves to /usr/local/bin/git)
 the_cache_place_a_request_names_wins_over_the_one_this_process_names	a writable cache folder for the fact the wrapper records about the real Git
@@ -22,3 +23,5 @@ the_same_trickle_without_a_floor_is_progress	a shell whose /dev/tcp opens a TCP 
 the_status_needs_the_real_git_to_name_the_worktree	a working directory outside the rented checkout's own Git repository
 uninterpretable_answers_are_failures	a working directory outside the rented checkout's own Git repository
 uninterpretable_identity_output_stops	a working directory outside the rented checkout's own Git repository
+every_documented_hook_event_is_listed	Git's manual pages, which a minimized image leaves out
+a_help_request_beside_an_open_merge_answers_at_once_and_does_not_wait	Git's manual pages, which a minimized image leaves out

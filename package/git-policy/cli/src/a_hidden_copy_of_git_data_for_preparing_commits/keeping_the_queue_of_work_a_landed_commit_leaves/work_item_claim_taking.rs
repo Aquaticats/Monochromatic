@@ -209,6 +209,8 @@ pub(crate) struct ClaimsOfALook {
     pub(crate) waiting_for_sweep: Vec<LandedSweepWaiting>,
     /// The filling records it left pending because a relink of their worktree is pending or claimed.
     pub(crate) waiting_for_relink: Vec<String>,
+    /// The unfinished-add upkeep records it left pending because a live command holds the slot's claim.
+    pub(crate) waiting_for_slot: Vec<String>,
 }
 
 /// What:

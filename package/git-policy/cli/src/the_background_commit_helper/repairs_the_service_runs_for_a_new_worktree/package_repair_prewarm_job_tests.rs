@@ -767,6 +767,38 @@ fn a_build_directory_beside_a_folder_that_is_not_there_yet_is_still_filled() {
 }
 
 /// What:
+///  A filling whose source build directory disappeared while it copied retries later.
+/// Why:
+///  The hourly cleanup of the source build folders can take a workspace away between its build and a filling;
+///  a failed record is scanned by nothing and would leave that workspace without build state for ever.
+#[test]
+fn a_filling_whose_source_disappeared_returns_to_the_queue() {
+    let root: PathBuf = fixture("prewarm-source-disappeared");
+    let entry: PrewarmEntry = built_workspace(root.as_path());
+    register_the_worktree(root.as_path(), entry.root.as_path(), "source-disappeared");
+    let item: WorkItem = item_for(root.as_path(), entry.root.as_path(), &entry);
+    let source: PathBuf = entry.from.clone().expect("the source's build directory");
+    remove(source.as_path());
+    let verdict: Verdict =
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+            super::prewarm_awaiting_with(&item, &an_environment_of_this_process()),
+        )
+        .expect("the filling runs");
+    let Verdict::Retry(reason) = verdict else {
+        panic!("a missing source is retried, not failed: {verdict:?}");
+    };
+    assert!(
+        reason.contains("No such file or directory"),
+        "the retry keeps the operating system's reason: {reason}"
+    );
+    assert!(
+        !entry.to.exists(),
+        "nothing is published from a source that is gone"
+    );
+    remove(root.as_path());
+}
+
+/// What:
 ///  A staging copy is published under the build directory's name when nothing is there,
 /// and a second publish over an existing directory answers that it was not published.
 /// Why:

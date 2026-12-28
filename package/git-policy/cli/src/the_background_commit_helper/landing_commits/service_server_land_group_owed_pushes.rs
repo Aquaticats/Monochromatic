@@ -135,6 +135,42 @@ pub(crate) fn hold_the_pushes_of(
 }
 
 /// What:
+///  Writes the passed verdict beside every held push record of the intent's commits,
+///  so a look or command after a kill finds the push ready to run.
+/// Why:
+///  A held commit's command ended without a gate;
+///  the settlement that lands it knows the push goes out,
+///  and a record left undecided would wait for a verdict that never comes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// markThePushesPassed(intent) // recordPass for each commit's push record
+/// ```
+pub(crate) fn mark_the_pushes_passed(
+    intent: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent
+) {
+    let Some(reference) = intent.reference.text() else {
+        return;
+    };
+    let work_dir: std::path::PathBuf =
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(intent.git_dir.as_path());
+    for commit in &intent.commits {
+        let item = push_item_of(
+            intent.repository.as_path(),
+            intent.git_dir.as_path(),
+            reference,
+            commit.as_str(),
+            intent.old.as_str(),
+            false,
+        );
+        let _passed = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_holding_the_verdicts_and_the_promotion::record_pass(
+            work_dir.as_path(),
+            item.id().as_str(),
+        );
+    }
+}
+
+/// What:
 ///  Says that a batch's commits have no push record,
 ///  and why.
 /// Why:

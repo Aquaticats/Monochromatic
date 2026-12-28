@@ -30,6 +30,14 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     stamp_of,
 };
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_placing::CopyFileFailure;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_open_files::{
+    FIRST_OPEN_FILE_PAUSE,
+    LONGEST_OPEN_FILE_PAUSE,
+    WAIT_FOR_OPEN_FILES,
+    hold_open_file_room,
+    is_out_of_open_files,
+    wait_before_another_open_file_try,
+};
 use std::path::Path;
 use std::time::UNIX_EPOCH;
 /// What:
@@ -258,66 +266,162 @@ pub fn copy_file_exclusive_with(
     destination: &Path,
     clone: fn(&std::fs::File, &std::fs::File) -> bool,
 ) -> Result<Option<FileStamp>, CopyFileFailure> {
-    let opened_source: std::io::Result<std::fs::File> =
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(source);
-    let mut input: std::fs::File = match opened_source {
-        Ok(file) => file,
-        // What: the source could not be opened, so this copy created nothing at the destination.
-        // Why:  a caller must not remove another command's file when the destination already holds one.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (error) return { error, madeTheDestination: false };
-        // ```
-        Err(error) => {
-            return Err(CopyFileFailure {
-                error,
-                made_the_destination: false,
-            });
-        }
-    };
-    let created_destination: std::io::Result<std::fs::File> = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(destination);
-    let mut output: std::fs::File = match created_destination {
-        Ok(file) => file,
-        // What: exclusive creation found a file already there, so this copy made nothing.
-        // Why:  that file belongs to another command and must never be removed by this copy's caller.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (error) return { error, madeTheDestination: false };
-        // ```
-        Err(error) => {
-            return Err(CopyFileFailure {
-                error,
-                made_the_destination: false,
-            });
-        }
-    };
-    let source_metadata: Option<std::fs::Metadata> = input.metadata().ok();
-    let before: Option<FileStamp> = source_metadata.as_ref().and_then(stamp_of);
-    // A successful clone already holds every byte, so only a refused clone copies them.
-    if !clone(&input, &output) {
-        let copied: std::io::Result<u64> = std::io::copy(&mut input, &mut output);
-        if let Err(error) = copied {
-            // What: the bytes could not be copied after this call created the destination.
-            // Why:  the partial file it left is its own to remove, and no other command's file is.
+    return copy_file_exclusive_with_waits(
+        source,
+        destination,
+        clone,
+        WAIT_FOR_OPEN_FILES,
+        FIRST_OPEN_FILE_PAUSE,
+        LONGEST_OPEN_FILE_PAUSE,
+    );
+}
+
+/// What:
+///  `copy_file_exclusive_with` with the wait bound and pauses its retries take given,
+///  so a control can show the retry and the bound in a moment.
+/// Why:
+///  The process's open files are held by other work for a moment;
+///  a copy that met `EMFILE` or `ENFILE` on either open closes what it opened,
+///  gives its room back,
+///  waits one growing pause,
+///  and opens both files again until the bound ends.
+///  The bytes are never held whole in memory,
+///  so the copy stays a clone where the filesystem allows one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function copyFileExclusiveWithWaits(source, destination, clone, total, first, longest) {
+///   for (;;) {
+///     const room = holdOpenFileRoom(2);
+///     try { const input = openPlain(source); const output = createNew(destination); ...clone or copy...; return stamp; }
+///     catch (error) { if (!isOutOfOpenFiles(error) || !waitBeforeAnotherTry(...)) throw { error, madeTheDestination }; }
+///   }
+/// }
+/// ```
+pub(crate) fn copy_file_exclusive_with_waits(
+    source: &Path,
+    destination: &Path,
+    clone: fn(&std::fs::File, &std::fs::File) -> bool,
+    wait_total: std::time::Duration,
+    first_pause: std::time::Duration,
+    longest_pause: std::time::Duration,
+) -> Result<Option<FileStamp>, CopyFileFailure> {
+    let mut waited: std::time::Duration = std::time::Duration::ZERO;
+    let mut pause: std::time::Duration = first_pause;
+    loop {
+        // What: both files of the clone take room from the process's budget of open files before either is opened.
+        // Why:  a clone that opened without a bound could leave the process at its open-file limit.
+        // In TS: `const both = await holdOpenFileRoom(2);`
+        let both = hold_open_file_room(2);
+        let opened_source: std::io::Result<std::fs::File> =
+            crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(source);
+        let input: std::fs::File = match opened_source {
+            Ok(file) => file,
+            Err(error) if is_out_of_open_files(&error) => {
+                // What: the process is out of open files, so the room is given back and the open waited out.
+                // Why:  the wait holds no room other copies could use, and a shortage elsewhere ends meanwhile.
+                drop(both);
+                if !wait_before_another_open_file_try(
+                    &mut waited,
+                    &mut pause,
+                    wait_total,
+                    longest_pause,
+                ) {
+                    return Err(CopyFileFailure {
+                        error,
+                        made_the_destination: false,
+                    });
+                }
+                continue;
+            }
+            // What: the source could not be opened, so this copy created nothing at the destination.
+            // Why:  a caller must not remove another command's file when the destination already holds one.
+            Err(error) => {
+                return Err(CopyFileFailure {
+                    error,
+                    made_the_destination: false,
+                });
+            }
+        };
+        let created_destination: std::io::Result<std::fs::File> = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(destination);
+        let output: std::fs::File = match created_destination {
+            Ok(file) => file,
+            Err(error) if is_out_of_open_files(&error) => {
+                // What: the process is out of open files, so the source is closed and the room given back before
+                //       the copy waits and opens both files again.
+                // Why:  the wait holds no descriptor and no room another copy could use.
+                drop(input);
+                drop(both);
+                if !wait_before_another_open_file_try(
+                    &mut waited,
+                    &mut pause,
+                    wait_total,
+                    longest_pause,
+                ) {
+                    return Err(CopyFileFailure {
+                        error,
+                        made_the_destination: false,
+                    });
+                }
+                continue;
+            }
+            // What: exclusive creation found a file already there, so this copy made nothing.
+            // Why:  that file belongs to another command and must never be removed by this copy's caller.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (error) return { error, madeTheDestination: true };
+            // if (error) return { error, madeTheDestination: false };
             // ```
+            Err(error) => {
+                return Err(CopyFileFailure {
+                    error,
+                    made_the_destination: false,
+                });
+            }
+        };
+        return finish_the_copy(clone, &input, &output);
+    }
+}
+
+/// What:
+///  Fill the created destination from the opened source and give it the source's times,
+///  answering the stamp a settled clone proves.
+/// Why:
+///  The copy of the bytes is one step for every way the source could be opened:
+///  the clone the filesystem allows,
+///  or a plain byte copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function finishTheCopy(source, clone, input, output) { const metadata = input.metadata(); if (!clone(input, output)) copyBytes(input, output); giveTimes(metadata, output); return stamp; }
+/// ```
+fn finish_the_copy(
+    clone: fn(&std::fs::File, &std::fs::File) -> bool,
+    input: &std::fs::File,
+    output: &std::fs::File,
+) -> Result<Option<FileStamp>, CopyFileFailure> {
+    let source_metadata: Option<std::fs::Metadata> = input.metadata().ok();
+    let before: Option<FileStamp> = source_metadata.as_ref().and_then(stamp_of);
+    let mut reader: &std::fs::File = input;
+    let mut writer: &std::fs::File = output;
+    // A successful clone already holds every byte, so only a refused clone copies them.
+    if !clone(input, output) {
+        let copied: std::io::Result<u64> = std::io::copy(&mut reader, &mut writer);
+        if let Err(error) = copied {
+            // What: the bytes could not be copied after this call created the destination.
+            // Why:  the partial file it left is its own to remove, and no other command's file is.
             return Err(CopyFileFailure {
                 error,
                 made_the_destination: true,
             });
         }
-        give_the_source_times(source_metadata.as_ref(), &output)?;
+        give_the_source_times(source_metadata.as_ref(), output)?;
         return Ok(None);
     }
-    give_the_source_times(source_metadata.as_ref(), &output)?;
+    give_the_source_times(source_metadata.as_ref(), output)?;
     let after: Option<FileStamp> = input.metadata().ok().as_ref().and_then(stamp_of);
     return Ok(match (before, after) {
         (Some(first), Some(second)) if first == second && stamp_is_settled(second.changed) => {

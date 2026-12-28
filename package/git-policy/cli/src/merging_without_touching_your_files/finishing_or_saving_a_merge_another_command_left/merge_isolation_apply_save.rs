@@ -42,6 +42,9 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
 use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase;
 /// A transaction identifier of the record that names the save.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
+/// Keeping a saved merge's commit on a side ref,
+/// so the record that names it outlives garbage collection.
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_keep_a_saved_merge_on_a_side_ref::keep_on_a_side_ref;
 /// The merge another command left open in this checkout.
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_a_merge_that_is_open::AnOpenMerge;
 /// The words a saved merge prints,
@@ -54,6 +57,7 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
     a_deferred_save_finding,
     a_merge_the_branch_moved_before_its_save,
     a_merge_the_branch_moved_before_its_save_behind_the_lock,
+    a_save_behind_a_held_commit,
     a_save_behind_an_open_merge,
 };
 /// What stood in the checkout and the lines for a save that could not be kept or recorded.
@@ -101,8 +105,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// The clock a side ref's number starts from.
-use std::time::SystemTime;
 
 /// What held the checkout against this merge's own apply,
 /// so its result is kept beside the checkout for a later command instead.
@@ -124,62 +126,8 @@ pub(crate) enum WhatHeldTheCheckout<'a> {
     TheIndexLock(&'a WhyTheMergeIsSaved),
     /// A merge another command left open in this checkout has not concluded.
     AnOpenMerge(&'a AnOpenMerge),
-}
-
-/// What:
-///  How many names are tried when the merge is kept on a side ref.
-/// Why:
-///   A name a landing already kept is never written over;
-/// the next number is tried instead,
-/// and a host that took all of them is a refusal rather than a loop.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const SIDE_REF_ATTEMPTS = 8;
-/// ```
-const SIDE_REF_ATTEMPTS: u128 = 8;
-
-/// What:
-///  Keep the merge commit on `refs/cli-git/kept/<number>`,
-/// which only a deletion removes,
-/// and return the name it took.
-/// Why:
-///   The record that names the merge is not enough:
-/// `git gc` collects a commit nothing points at,
-/// and a deferred merge must still be finishable after the lock frees.
-/// The write is an `update-ref` whose old value is all zeros,
-/// so a name another command kept is never written over,
-/// and the walk to the next number is bounded.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// keepOnASideRef(session, mergeOid): string | undefined; // update-ref --no-deref refs/cli-git/kept/<ms+n> <oid> 0000...
-/// ```
-pub(crate) fn keep_on_a_side_ref(
-    session: &Session,
-    merge_oid: &str,
-) -> Option<String> {
-    let zeros: String = "0".repeat(merge_oid.len());
-    let first: u128 = SystemTime::now()
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .ok()?
-        .as_millis();
-    for step in 0..SIDE_REF_ATTEMPTS {
-        let name: String = format!("refs/cli-git/kept/{}", first + step);
-        let made: GitOutput = session
-            .run(&[
-                "update-ref",
-                "--no-deref",
-                name.as_str(),
-                merge_oid,
-                zeros.as_str(),
-            ])
-            .ok()?;
-        if made.succeeded() {
-            return Some(name);
-        }
-    }
-    return None;
+    /// An earlier held commit of this branch still waits for a lock.
+    HeldCommit(&'a crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held),
 }
 
 /// What:
@@ -367,6 +315,7 @@ pub(crate) fn save_for_a_later_finish(
             WhatStoodInTheCheckout::TheIndexLock(lock.as_path())
         }
         WhatHeldTheCheckout::AnOpenMerge(open) => WhatStoodInTheCheckout::AnOpenMerge(open),
+        WhatHeldTheCheckout::HeldCommit(held) => WhatStoodInTheCheckout::HeldCommit(held),
     };
     // The branch is read before anything of the save is written: a merge built on a head the branch no longer names can never be
     //  finished by a later command, so saving it would report a merge that never lands (issue 6473).
@@ -375,7 +324,10 @@ pub(crate) fn save_for_a_later_finish(
     }
     let mut later: MergeIntent = intent.clone();
     // A save behind another program's held index lock makes its merge again from the commit that was typed, never from the branch name it may have moved on to.
-    later.saved_behind_index_lock = matches!(&hold, WhatHeldTheCheckout::TheIndexLock(_));
+    later.saved_behind_index_lock = matches!(
+        &hold,
+        WhatHeldTheCheckout::TheIndexLock(_) | WhatHeldTheCheckout::HeldCommit(_)
+    );
     // What: the ref the person typed is kept with every saved merge.
     // Why:  the target can move before a later command finishes this one, behind an index lock as behind an open
     //       merge, and that command needs the name to make the merge again (issue 7290; for the open merge,
@@ -453,6 +405,9 @@ pub(crate) fn save_for_a_later_finish(
         }
         WhatHeldTheCheckout::AnOpenMerge(open) => {
             a_save_behind_an_open_merge(reference, side_ref.as_str(), open, &bytes)
+        }
+        WhatHeldTheCheckout::HeldCommit(held) => {
+            a_save_behind_a_held_commit(reference, side_ref.as_str(), held, &bytes)
         }
     };
     return Ok(IsolatedMerge::Finished {

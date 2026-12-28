@@ -48,6 +48,7 @@ use crate::support_fixture_service::Fixture;
 /// ```
 use crate::support::{
     hermetic,
+    put_bound,
     wrapper_first_path,
 };
 
@@ -234,19 +235,17 @@ fn commit_so_that_a_service_starts(held: &Fixture) {
     git(held, repo.as_path(), &["add", "--", "file.txt"]);
     let runtime: PathBuf = held.root.join("runtime");
     std::fs::create_dir(runtime.as_path()).expect("the fixture's runtime folder");
-    // What:     `Command::new` builds a program start; `timeout` ends the wrapper after a minute.
+    // What:     `Command::new` builds a program start; the harness's own wait ends the wrapper after a minute.
     // Why:      A control may not wait without a bound. `bounded_for` is not used, because it also starts the
     //           fixture's own service, and this control is about the one the command starts.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const command = commandOf('/usr/bin/timeout', ['--signal=KILL', '60', join(held.root, 'bin/git')]);
+    // const command = commandOf(join(held.root, 'bin/git'), { boundSeconds: '60' });
     // ```
-    let mut command: std::process::Command = std::process::Command::new("/usr/bin/timeout");
-    command
-        .args(["--signal=KILL", "60"])
-        .arg(held.root.join("bin/git"));
+    let mut command: std::process::Command = std::process::Command::new(held.root.join("bin/git"));
     hermetic(&mut command, held, wrapper_first_path(held).as_os_str());
+    put_bound(&mut command, "60");
     command
         .env("XDG_RUNTIME_DIR", runtime)
         .current_dir(repo.as_path())

@@ -7,6 +7,9 @@
 //!  and journaling the proof.
 //! Why:
 //!  The empty lock no living record and no live Git stands behind is removed only on a complete proof;
+//!  a lock with content that is not a whole index is removed only where this process stands in the computer's first process
+//!  and user namespaces,
+//!  so a Git outside them writing the lock is not read as absent;
 //!  the identity opened,
 //!  scanned and removed must be the same in both callers,
 //!  and a file a third Git made meanwhile is put back rather than overwritten.
@@ -21,7 +24,6 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::rename_that_never_replaces::rename_unsupported;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_of_file;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile as JudgedPidFile;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::judging_one_reference_lock::Judge;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::lock_birth_times::birth_time_of;
@@ -32,6 +34,11 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::*;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_set_aside::*;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_content::cut_lock_has_no_proof_of_its_writer;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_content::RemovableIndexContent;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_content::removable_content;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_content::still_the_removable_content;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_content::disuse_is_proved;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::HolderEvidence;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
@@ -59,7 +66,7 @@ pub(crate) fn remove_when(
         return Unheld::Kept;
     }
     let lock: PathBuf = lock_path_of(index);
-    let file: std::fs::File = match open_to_judge(lock.as_path()) {
+    let mut file: std::fs::File = match open_to_judge(lock.as_path()) {
         Ok(opened) => opened,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Unheld::Changed,
         Err(_) => return Unheld::Kept,
@@ -67,9 +74,17 @@ pub(crate) fn remove_when(
     let Ok(opened) = file.metadata() else {
         return Unheld::Kept;
     };
-    // A lock with content is a Git's editor-phase or hook-phase lock as readily as a dead one's (see the module's measurement).
-    if !opened.is_file() || opened.len() != 0 || marker_of_file(&file).is_some() {
+    let Some(content) = (if opened.is_file() {
+        removable_content(&mut file, index)
+    } else {
+        None
+    }) else {
         return Unheld::Kept;
+    };
+    // A lock that is not empty may be what a Git outside this process namespace or user namespace is writing now,
+    // so only a process in the computer's first namespaces may remove it (the empty lock keeps the rule of release 0.6.1-alpha.149).
+    if content == RemovableIndexContent::NotWholeIndex && !(platform.in_the_first_namespaces)() {
+        return Unheld::KeptForAnUnseenGit;
     }
     let identity: LockMetadata = LockMetadata {
         device: opened.dev(),
@@ -85,35 +100,16 @@ pub(crate) fn remove_when(
     let pid_state: JudgedPidFile = Judge::pid_file_state(lock.as_path(), lock_born);
     let mut stale_pid_file: bool = matches!(&pid_file, PidFile::Owner(_, owner) if owner.gone());
     let no_live_writer: bool = (platform.live_git_writer)(index, identity.ctime_ms);
-    let disuse_proved: bool = match disuse {
-        Disuse::Unowned => match &pid_file {
-            // A PID file that names nobody says nothing, so the other proofs decide and it goes with the lock.
-            PidFile::Absent => no_live_writer,
-            PidFile::Malformed(_) | PidFile::Unreadable(_) => {
-                stale_pid_file = true;
-                no_live_writer
-            }
-            PidFile::Owner(_, owner) => match pid_state {
-                JudgedPidFile::Names(_) if owner.names_git() && !owner.starts_after(&identity) => {
-                    false
-                }
-                JudgedPidFile::Names(_) | JudgedPidFile::Unproven(_) if owner.gone() => true,
-                JudgedPidFile::Names(_) | JudgedPidFile::Unproven(_)
-                    if owner.starts_after(&identity) =>
-                {
-                    stale_pid_file = true;
-                    true
-                }
-                // A PID file born strictly before the lock belongs to an earlier holder, so it is no record of this lock's maker.
-                JudgedPidFile::Older(_) => {
-                    stale_pid_file = owner.gone() || owner.starts_after(&identity);
-                    no_live_writer
-                }
-                _ => false,
-            },
-        },
-    };
-    if !disuse_proved {
+    let cut_lock_kept: bool = cut_lock_has_no_proof_of_its_writer(index, content, &pid_file);
+    let disuse_proved: bool = disuse_is_proved(
+        disuse,
+        &pid_file,
+        &pid_state,
+        &identity,
+        no_live_writer,
+        &mut stale_pid_file,
+    );
+    if !disuse_proved || cut_lock_kept {
         return Unheld::Kept;
     }
     let scanned: HolderEvidence = match walk {
@@ -158,10 +154,7 @@ pub(crate) fn remove_when(
     // module measured, and the scan sees no holder of it then: the file is judged again here, through the descriptor it was
     // opened with and as late as the removal can be decided, so the emptiness the removal rests on is the file's at the moment
     // of the removal (cross-vendor review of 2026-11-09, finding 1).
-    let Ok(filled) = file.metadata() else {
-        return Unheld::Kept;
-    };
-    if !filled.is_file() || filled.len() != 0 || marker_of_file(&file).is_some() {
+    if !still_the_removable_content(&mut file, index, content) {
         return Unheld::Kept;
     }
     match same_file(lock.as_path(), &file) {
