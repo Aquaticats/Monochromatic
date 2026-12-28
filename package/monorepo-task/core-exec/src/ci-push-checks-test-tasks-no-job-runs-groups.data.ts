@@ -40,10 +40,6 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
     tasks: ['//package/ide/app:inspect.language-toolchain',],
   },
   {
-    reason: 'is green on a rented machine and red on a hosted runner (run 52202846482): each has one check that sees nothing there',
-    tasks: ['//package/ide/app:{inspect.language,inspect.language-confinement}',],
-  },
-  {
     reason: 'reports measurements of the language servers\' inotify watches and asserts nothing',
     tasks: ['//package/ide/app:inspect.server-watches',],
   },
