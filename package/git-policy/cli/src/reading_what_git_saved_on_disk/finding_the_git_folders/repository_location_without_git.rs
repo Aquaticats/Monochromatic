@@ -483,8 +483,7 @@ where
     Value: Send + 'static,
     Job: FnOnce() -> Value + Send + 'static,
 {
-    let _ = LOCATION_READ_CEILING;
-    return Some(job());
+    return work_within(LOCATION_READ_CEILING, job);
 }
 
 /// Walk from `start` to the root looking for the first `.git`,
