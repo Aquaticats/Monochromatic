@@ -166,8 +166,7 @@ pub fn native_git_output(
         ));
     let child: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(command).expect("native Git starts");
     let id: u32 = child.id();
-    let group: libc::pid_t =
-        libc::pid_t::try_from(id).expect("a process ID fits the pid type");
+    let group: libc::pid_t = libc::pid_t::try_from(id).expect("a process ID fits the pid type");
     // What: the harness's own wait keeps the bound this command carries, ending the whole group at it.
     // Why:  a `timeout` in front would pass no bytes that are not text on uutils coreutils
     //       and would exit 124 where this wait ends the command with `SIGKILL`.

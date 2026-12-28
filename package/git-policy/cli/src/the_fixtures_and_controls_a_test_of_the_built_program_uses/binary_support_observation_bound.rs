@@ -525,16 +525,14 @@ pub fn line_bound_of(command: &Command) -> LineBound {
     // What: the bound a command of this harness carries in its environment, in whole seconds.
     // Why:  no outside program states the bound in the command's line, so the line itself states none
     //       and the harness's wait is the one that ends the command at the bound.
-    let carried: Option<std::time::Duration> = command
-        .get_envs()
-        .find_map(|(name, value)| {
-            if name != crate::support_program_names_and_time_bound::COMMAND_BOUND_VARIABLE {
-                return None;
-            }
-            let text = value?.to_str()?;
-            let seconds = text.parse::<u64>().ok()?;
-            return (seconds > 0).then(|| return std::time::Duration::from_secs(seconds));
-        });
+    let carried: Option<std::time::Duration> = command.get_envs().find_map(|(name, value)| {
+        if name != crate::support_program_names_and_time_bound::COMMAND_BOUND_VARIABLE {
+            return None;
+        }
+        let text = value?.to_str()?;
+        let seconds = text.parse::<u64>().ok()?;
+        return (seconds > 0).then(|| return std::time::Duration::from_secs(seconds));
+    });
     if let Some(bound) = carried {
         return LineBound {
             kept: bound,

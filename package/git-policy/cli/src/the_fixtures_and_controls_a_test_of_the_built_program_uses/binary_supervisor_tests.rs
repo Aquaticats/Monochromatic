@@ -460,11 +460,12 @@ fn the_readers_take_the_fields_whatever_the_command_is_called() {
 #[test]
 fn only_the_shared_backstop_makes_a_command_shared() {
     assert!(is_shared(
-        &Command::new("/x/git").env(COMMAND_BOUND_VARIABLE, SHARED_BACKSTOP_SECONDS)
+        Command::new("/x/git").env(COMMAND_BOUND_VARIABLE, SHARED_BACKSTOP_SECONDS)
     ));
-    assert!(!is_shared(
-        &Command::new("/x/git").env(COMMAND_BOUND_VARIABLE, "120")
-    ), "a commit's bound");
+    assert!(
+        !is_shared(Command::new("/x/git").env(COMMAND_BOUND_VARIABLE, "120")),
+        "a commit's bound"
+    );
     assert!(!is_shared(&Command::new("/x/git")));
     let made: Fixture = fixture("supervisor-shared");
     let path = wrapper_first_path(&made);

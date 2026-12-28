@@ -264,7 +264,13 @@ pub enum SharedBoundMisuse {
 /// while a wrapped command names the fixture's link to the wrapper.
 pub fn shared_bound_misuse(command: &Command) -> Option<SharedBoundMisuse> {
     let bound: Duration = line_bound_of(command).kept;
-    if bound != Duration::from_secs(TIME_BOUND_SECONDS.parse::<u64>().expect("the shared bound is whole seconds")) {
+    if bound
+        != Duration::from_secs(
+            TIME_BOUND_SECONDS
+                .parse::<u64>()
+                .expect("the shared bound is whole seconds"),
+        )
+    {
         return None;
     }
     let program: &OsStr = command.get_program();

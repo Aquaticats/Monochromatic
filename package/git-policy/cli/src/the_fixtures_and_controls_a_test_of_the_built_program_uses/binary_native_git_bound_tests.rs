@@ -144,7 +144,11 @@ fn every_native_git_command_a_fixture_starts_carries_its_own_bound() {
     );
     assert_eq!(
         line_bound_of(&command).kept,
-        Duration::from_secs(NATIVE_GIT_BOUND_SECONDS.parse::<u64>().expect("whole seconds")),
+        Duration::from_secs(
+            NATIVE_GIT_BOUND_SECONDS
+                .parse::<u64>()
+                .expect("whole seconds")
+        ),
         "a native Git command of a fixture carries the harness's bound: a Git that never answers would hold its control until the runner ends the run"
     );
     remove(&fixture);
