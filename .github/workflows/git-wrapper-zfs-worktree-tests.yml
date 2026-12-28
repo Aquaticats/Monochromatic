@@ -164,7 +164,7 @@ jobs:
         env:
           BUILD_DIRECTORY: ${{ runner.temp }}/add-tests-build
           # Joined modules run on the nightly schedule, a release's workflow_call and a manual joined-modules run.
-          INCLUDE_JOINED: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_call' || inputs.suite-only == 'joined-modules') && '1' || '' }}
+          INCLUDE_JOINED: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_call' || inputs.suite-only != '') && '1' || '' }}
         run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-add-suite-plan --backend this-machine --name zfs-add-suite --add-tests-build-dir "$BUILD_DIRECTORY" --log-dir "${{ runner.temp }}/build-logs" --suite-repeat "$SUITE_REPEAT"
 
       - name: Upload the archive, its list and its plan
@@ -228,7 +228,7 @@ jobs:
           LOG_DIRECTORY: ${{ runner.temp }}/suite-logs/suite-share-${{ matrix.index }}
           SHARE_INDEX: ${{ matrix.index }}
           ZFS_MODULE_CACHE_DIR: ${{ runner.temp }}/zfs-module-cache
-          INCLUDE_JOINED: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_call' || inputs.suite-only == 'joined-modules') && '1' || '' }}
+          INCLUDE_JOINED: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_call' || inputs.suite-only != '') && '1' || '' }}
         run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-add-suite --backend this-machine --name zfs-add-suite --add-tests-build-dir "$BUILD_DIRECTORY" --log-dir "$LOG_DIRECTORY" --suite-share-index "$SHARE_INDEX" --suite-repeat "$SUITE_REPEAT" --wrapper-repository "$GITHUB_WORKSPACE"
 
       - name: Upload this share's log
