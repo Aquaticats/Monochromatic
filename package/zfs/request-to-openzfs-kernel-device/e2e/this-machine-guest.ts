@@ -9,17 +9,17 @@ import {
 /**
  The environment variable GitHub Actions sets in every job.
  */
-export const GITHUB_ACTIONS_VARIABLE = 'GITHUB_ACTIONS';
+export const GITHUB_ACTIONS_VARIABLE: string = 'GITHUB_ACTIONS';
 
 /**
  The environment variable that says whether the job's runner is GitHub's own or self-hosted.
  */
-export const RUNNER_ENVIRONMENT_VARIABLE = 'RUNNER_ENVIRONMENT';
+export const RUNNER_ENVIRONMENT_VARIABLE: string = 'RUNNER_ENVIRONMENT';
 
 /**
  The value a GitHub-hosted runner answers for {@link RUNNER_ENVIRONMENT_VARIABLE}.
  */
-export const GITHUB_HOSTED_RUNNER_ENVIRONMENT = 'github-hosted';
+export const GITHUB_HOSTED_RUNNER_ENVIRONMENT: string = 'github-hosted';
 
 /**
  Why this machine must not be used as the suite's guest, or empty text when it may.

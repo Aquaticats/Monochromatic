@@ -19,7 +19,7 @@ import {
 /**
  The full nextest name of the delegated account arm, which runs in its own share.
  */
-export const ACCOUNT_TEST_NAME = `zfs_add_guest::${asAccount}`;
+export const ACCOUNT_TEST_NAME: string = `zfs_add_guest::${asAccount}`;
 
 /**
  A small number below any floating-point difference of equal ratios.
@@ -150,9 +150,12 @@ export function addSuiteShareAssignedNamesOf({
     return [];
   if ((!Number.isInteger(shareIndex,)) || (shareIndex < 0) || (shareIndex >= shareCount))
     throw new Error(`share index ${String(shareIndex,)} names no share of this plan (${String(shareCount,)} test shares${accountSelected ? ' and one account share' : ''})`,);
+  // Each GitHub share is its own fresh job, not an mvm guest, so the rented-guest bound
+  // (MAX_ADD_SUITE_GUESTS) does not cap this split: the measured share count is the bound.
   return partitionAddSuiteTests({
     names: testNames,
     guestCount: shareCount,
+    guestBound: shareCount,
   },)[shareIndex] ?? [];
 }
 

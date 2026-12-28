@@ -7,6 +7,9 @@ import {
   MEASURED_ADD_SUITE_SECONDS,
 } from './measured-add-suite-times.ts';
 import {
+  addSuiteCoverageProblemsOf,
+} from './the-add-suite-split-across-guests.ts';
+import {
   addSuitePlanOf,
   addSuiteShareAssignedNamesOf,
   addSuiteShareCountOf,
@@ -144,6 +147,22 @@ hold({
     return (assigned.length === MEASURED_NAMES.length)
       && (new Set(assigned,).size === MEASURED_NAMES.length);
   })(),
+},);
+hold({
+  claim: 'the check names an archive test taken out of the share logs as never ran',
+  holds: addSuiteCoverageProblemsOf({
+    expectedNames: ['zfs_add_guest::a', 'zfs_add_guest::b',],
+    ranNames: ['zfs_add_guest::a',],
+  },)
+    .includes('never ran: zfs_add_guest::b',),
+},);
+hold({
+  claim: 'the check names a test whose name ran twice in the share logs',
+  holds: addSuiteCoverageProblemsOf({
+    expectedNames: ['zfs_add_guest::a',],
+    ranNames: ['zfs_add_guest::a', 'zfs_add_guest::a',],
+  },)
+    .includes('ran 2 times: zfs_add_guest::a',),
 },);
 hold({
   claim: 'one short test gets one share and no account share when the account is not selected',
