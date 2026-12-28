@@ -45,6 +45,7 @@ use crate::ui_test_shortcuts::press;
 use crate::ui_test_support::{
     advance,
     focus_label,
+    focused_accessible,
     fresh_window_at,
     settle,
     tap,
@@ -79,13 +80,15 @@ fn read_bool(
 }
 
 /// What:
-/// `focused_row` asks the element that has keyboard focus for its accessible role,
-/// name,
-/// state and place,
+/// `focused_row` asks the element that has keyboard focus for its accessible role and name through the shared
+/// `focused_accessible` helper,
+/// and for its state and place,
 /// resolving delegated focus the way AccessKit does.
 /// Why:
 /// the tests must see the row itself and not the stop that holds the keyboard.
 fn focused_row(app: &AppWindow) -> SpokenRow {
+    let (role, name) = focused_accessible(app);
+    let name = name.unwrap_or_default();
     let window = app.window();
     let inner = WindowInner::from_pub(&window);
     let label = focus_label(app);
@@ -98,10 +101,6 @@ fn focused_row(app: &AppWindow) -> SpokenRow {
     let delegated = accessible_focus_delegate_position(&parent)
         .and_then(|position| return accessible_descendents(&parent).nth(position));
     let focus = delegated.unwrap_or(parent);
-    let name = focus
-        .accessible_string_property(AccessibleStringProperty::Label)
-        .map(|text| return text.to_string())
-        .unwrap_or_default();
     let item_index = focus
         .accessible_string_property(AccessibleStringProperty::ItemIndex)
         .and_then(|text| return text.parse::<usize>().ok());
@@ -109,7 +108,7 @@ fn focused_row(app: &AppWindow) -> SpokenRow {
         .accessible_string_property(AccessibleStringProperty::ItemCount)
         .and_then(|text| return text.parse::<usize>().ok());
     return SpokenRow {
-        role: focus.accessible_role(),
+        role,
         name,
         checkable: read_bool(&focus, AccessibleStringProperty::Checkable),
         checked: read_bool(&focus, AccessibleStringProperty::Checked),
