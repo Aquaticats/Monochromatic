@@ -19,7 +19,7 @@ the steps in [the release runbook](../runbook/release-the-music-player.md).
 The owner chose what 1.0 waits for on 2026-12-28
 ([D197](../../package/music-player/design/decisions.md)).
 What is left of it (**Written by Claude**).
-All of it is on `main` since 2026-12-28 except the last item for TalkBack,
+All of it is on `main` since 2026-12-28,
 and no release has it:
 
 - A song whose level is not known starts at -3 dB in both apps
@@ -45,23 +45,19 @@ and no release has it:
   [7364](https://github.com/Aquaticats/Monochromatic/issues/7364),
   [7365](https://github.com/Aquaticats/Monochromatic/issues/7365),
   [7367](https://github.com/Aquaticats/Monochromatic/issues/7367)).
-  Heard on an emulator after the mends.
+  Heard on an emulator after the mends
+  ([record](../audit/music-player-android-the-mends-heard-with-talkback-2026-12-28.md));
+  one mend came after that run and is checked by tests only,
+  that the media Next key makes the position slider say the time of the new song alone.
 - Search finds words inside Chinese,
   Japanese and Korean names
   ([7339](https://github.com/Aquaticats/Monochromatic/issues/7339)).
 
-What is left:
-
-1.  `fix/music-player-android-talkback-says-only-the-time-of-the-next-song`,
-    with the record of that last run and a mend for what it found:
-    after the media Next key the old song's time was said once before the new one.
-    `push-checks.yml` runs on it;
-    then the merge.
-2.  A plain release with everything the alphas brought,
-    when the owner says so.
-    The work after 0.2.1-alpha.6 gets no release of its own,
-    not even an alpha
-    ([D200](../../package/music-player/design/decisions.md)).
+What is left is a plain release with everything the alphas brought,
+when the owner says so.
+The work after 0.2.1-alpha.6 gets no release of its own,
+not even an alpha
+([D200](../../package/music-player/design/decisions.md)).
 
 What else is known to be wrong with the player stands in the open issues with the label `app:music-player`.
 Those from 7339 to 7371 were each checked in the code or by a run before they were opened on 2026-12-28,
