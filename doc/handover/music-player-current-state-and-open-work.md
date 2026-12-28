@@ -19,8 +19,8 @@ the steps in [the release runbook](../runbook/release-the-music-player.md).
 The owner chose what 1.0 waits for on 2026-12-28
 ([D197](../../package/music-player/design/decisions.md)).
 What is left of it (**Written by Claude**).
-Two branches collect the work,
-and neither is on `main` yet.
+The mends for TalkBack on Android are on `main`;
+those of the desktop app are on a branch.
 
 1.  `fix/music-player-quieter-unknown-start-chinese-fonts-and-spoken-control-names`,
     the desktop app and the start at -3 dB.
@@ -36,56 +36,46 @@ and neither is on `main` yet.
     - A screen reader hears every control,
       the time on the seek bar,
       the messages,
-      and the rows of the song list,
-      the folder names and Search
+      a search that finds nothing,
+      the rows of the song list,
+      the folder names,
+      Search and Settings,
+      and the menu of a song
       ([7348](https://github.com/Aquaticats/Monochromatic/issues/7348),
       [7369](https://github.com/Aquaticats/Monochromatic/issues/7369)).
-      Heard with Orca 51.2 in a container.
+      Return on the folder button puts the keyboard in the folder names
+      ([7368](https://github.com/Aquaticats/Monochromatic/issues/7368)).
+      Heard with Orca 51.2 in a container,
+      except Settings and the search that finds nothing,
+      which were mended after that run.
 
-    Being written,
-    each on a branch of its own that starts from this one:
-    - rows as places in a list,
-      because Orca calls every song a toggle button that is not pressed
-      (`fix/music-player-desktop-app-a-screen-reader-hears-the-row-the-keyboard-is-on`);
-    - the rows of Settings
-      (`fix/music-player-desktop-app-a-screen-reader-hears-the-settings-row-the-keyboard-is-on`);
-    - the menu of a song
-      (`fix/music-player-desktop-app-a-screen-reader-hears-the-song-menu-entry-the-keyboard-is-on`);
-    - Return on the folder button
-      (`fix/music-player-desktop-app-return-on-the-folder-button-puts-the-keyboard-in-the-folder-names`,
-      [7368](https://github.com/Aquaticats/Monochromatic/issues/7368)).
+    Being written:
+    the window with the file details,
+    in which Orca hears nothing
+    (`fix/music-player-desktop-app-a-screen-reader-hears-the-file-details`).
 
     Then one run with Orca over every page,
     `push-checks.yml`,
     one run of `music-player-tests-on-windows-and-mac.yml` for all of it,
     and the merge.
-2.  `fix/music-player-android-everything-talkback-said-wrong`,
-    what TalkBack said wrong on Android.
-    The pass from item to item was done on 2026-12-28
-    ([record](../audit/music-player-android-heard-with-talkback-item-by-item-2026-12-28.md)).
-    Finished on it:
+2.  One run with TalkBack over what was mended on Android,
+    with ten seconds of rest on the position slider while a song plays
+    and with the hints that come after a pause
+    (`docs/music-player-android-the-mends-heard-with-talkback`).
+    The mends stand on `main` since 2026-12-28 and no release has them:
     the order on the unfolded screen
     ([7362](https://github.com/Aquaticats/Monochromatic/issues/7362),
-    D201)
+    D201),
+    the two sliders
+    ([7363](https://github.com/Aquaticats/Monochromatic/issues/7363)),
+    the count of the play orders
+    ([7364](https://github.com/Aquaticats/Monochromatic/issues/7364)),
+    "Current track" on the row of the current song
+    ([7365](https://github.com/Aquaticats/Monochromatic/issues/7365))
     and the name of the search field
     ([7367](https://github.com/Aquaticats/Monochromatic/issues/7367)).
-
-    Being written:
-    - the two sliders,
-      which must stay quiet while a song plays
-      (`fix/music-player-android-talkback-hears-the-name-and-the-time-of-a-slider`,
-      [7363](https://github.com/Aquaticats/Monochromatic/issues/7363));
-    - the count of the play orders
-      (`fix/music-player-android-talkback-counts-the-four-play-orders-right`,
-      [7364](https://github.com/Aquaticats/Monochromatic/issues/7364));
-    - "Current track" on the row of the current song
-      (`fix/music-player-android-talkback-calls-the-current-song-the-current-track`,
-      [7365](https://github.com/Aquaticats/Monochromatic/issues/7365)).
-
-    Then one run with TalkBack on an emulator over the same pages,
-    with ten seconds of rest on the position slider while a song plays
-    and with the hints that come after a pause,
-    then `push-checks.yml` and the merge.
+    What was wrong before is in the
+    [record of the first pass](../audit/music-player-android-heard-with-talkback-item-by-item-2026-12-28.md).
 3.  A plain release with everything the alphas brought,
     when the owner says so.
     The work after 0.2.1-alpha.6 gets no release of its own,
