@@ -292,8 +292,11 @@ fn linked_worktree_source_leaves_out_caches_run_records_and_checkouts() {
         .expect("dependency data");
     std::fs::create_dir_all(source_canonical.join("node_modules/.monochromatic"))
         .expect("run record folder");
-    std::fs::write(source_canonical.join("node_modules/.monochromatic/log"), b"log")
-        .expect("run record");
+    std::fs::write(
+        source_canonical.join("node_modules/.monochromatic/log"),
+        b"log",
+    )
+    .expect("run record");
     std::fs::create_dir_all(source_canonical.join(".pnpm-store/v11")).expect("cache");
     std::fs::write(source_canonical.join(".pnpm-store/v11/blob"), b"cache").expect("cache file");
     std::fs::create_dir_all(source_canonical.join("other")).expect("other checkout");
@@ -345,7 +348,10 @@ fn linked_worktree_source_leaves_out_caches_run_records_and_checkouts() {
         !topic.join("node_modules/.monochromatic").exists(),
         "a run record can wait"
     );
-    assert!(!topic.join("other").exists(), "another checkout is no state");
+    assert!(
+        !topic.join("other").exists(),
+        "another checkout is no state"
+    );
     let said: String = String::from_utf8(stderr).expect("utf8");
     assert!(
         said.contains("copied 4 ignored filesystem entries"),
@@ -373,8 +379,7 @@ fn linked_worktree_copy_records_files_and_bytes_in_the_add_record() {
         ],
     );
     let source_canonical: PathBuf = std::fs::canonicalize(source_root).expect("canonical source");
-    std::fs::write(source_canonical.join(".gitignore"), b"local.txt\nstore/\n")
-        .expect("gitignore");
+    std::fs::write(source_canonical.join(".gitignore"), b"local.txt\nstore/\n").expect("gitignore");
     std::fs::write(source_canonical.join("local.txt"), b"12345").expect("local file");
     std::fs::create_dir_all(source_canonical.join("store")).expect("store");
     std::fs::write(source_canonical.join("store/data"), b"abcdefg").expect("data");

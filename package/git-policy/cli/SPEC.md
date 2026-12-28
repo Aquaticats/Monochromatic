@@ -1696,7 +1696,8 @@ ignored build folders are copied
 (owner's decision of 2026-11-02,
 "Builds must be copied",
 `doc/planning/cli-git-main-worktree-ignored-copy.md`),
-without caches and run records when the source is the main checkout.
+without caches and run records,
+whichever worktree the source is.
 A refusal of a bound slot's removal or move is not the ladder:
 those read the global options Git's own table lists,
 `-c`,
@@ -6011,8 +6012,13 @@ The repository root's own `.cache` is kept,
 because tasks read the tools and generated inputs it holds.
 Dependencies,
 builds and local files are copied.
-A linked or bare source copies everything it ignores except its nested registered worktrees,
-and except an ignored entry that stands on another file system than its own root does.
+A linked or bare source's ignored-state copy applies the same leave-out rule as the main checkout's copy:
+it leaves out caches,
+run records,
+another checkout,
+the Cargo build folders the commit service fills later,
+its nested registered worktrees,
+and an ignored entry that stands on another file system than its own root does.
 A file or directory the running user cannot read is left out of every source's copy instead of failing the copy,
 and one stderr line names the count and the first three paths:
 `monochromatic-git-policy-cli: left out <n> unreadable ignored entries from <source>: <paths>`.

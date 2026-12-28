@@ -442,15 +442,12 @@ fn a_file_by_file_copy_leaves_out_cargo_build_folders_and_keeps_other_target_fol
     let copy_main: Prune = Prune::CopyMainCheckout {
         run_records: false,
     };
-    let copy_ignored: Prune = Prune::CopyIgnored;
-    for prune in [copy_main, copy_ignored] {
-        assert!(
-            prune.skips_cargo_build_folder(root.as_path(), b"ws/target", true),
-            "a Cargo build folder is left out of a file-by-file copy"
-        );
-        assert!(!prune.skips_cargo_build_folder(root.as_path(), b"tools/target", true));
-        assert!(!prune.skips_cargo_build_folder(root.as_path(), b"linked/target", false));
-    }
+    assert!(
+        copy_main.skips_cargo_build_folder(root.as_path(), b"ws/target", true),
+        "a Cargo build folder is left out of a file-by-file copy"
+    );
+    assert!(!copy_main.skips_cargo_build_folder(root.as_path(), b"tools/target", true));
+    assert!(!copy_main.skips_cargo_build_folder(root.as_path(), b"linked/target", false));
     assert!(!Prune::main_checkout().skips_cargo_build_folder(root.as_path(), b"ws/target", true));
     assert!(!Prune::Never.skips_cargo_build_folder(root.as_path(), b"ws/target", true));
     remove(root.as_path());
