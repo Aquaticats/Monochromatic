@@ -141,16 +141,21 @@ fn trash_directory(clone_root: &Path) -> Result<PathBuf, String> {
         }
     }
     let root: std::fs::File = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(clone_root)
-        .map_err(|error| format!("the clone root {} cannot be opened ({error})", clone_root.display()))?;
+        .map_err(|error| { return format!("the clone root {} cannot be opened ({error})", clone_root.display()); })?;
     let made = crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_set_aside::make_trash(&root)?;
     let name: String = made.name().to_string();
     let trash_dir: PathBuf = parent.join(name.as_str());
     // The manifest needs the trash directory's own identity; reopen it through the existing writer.
     let dir_identity = {
-        let trash_root: std::fs::File = std::fs::File::open(trash_dir.as_path())
-            .map_err(|error| format!("the trash {} cannot be opened ({error})", trash_dir.display()))?;
+        let trash_root: std::fs::File =
+            std::fs::File::open(trash_dir.as_path()).map_err(|error| {
+                return format!(
+                    "the trash {} cannot be opened ({error})",
+                    trash_dir.display()
+                );
+            })?;
         crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(&trash_root)
-            .map_err(|error| format!("the trash cannot be examined ({error})"))?
+            .map_err(|error| { return format!("the trash cannot be examined ({error})"); })?
     };
     let manifest: TrashManifest = TrashManifest {
         name: name.clone(),
@@ -168,14 +173,12 @@ fn trash_directory(clone_root: &Path) -> Result<PathBuf, String> {
 /// made or removed in the clone since the capture,
 /// copy the bytes into the trash,
 /// and write down where each one's bytes are.
-pub(crate) fn keep_who_wrote(
-    input: &FillInput<'_>,
-) -> Result<Vec<KeptFile>, String> {
+pub(crate) fn keep_who_wrote(input: &FillInput<'_>) -> Result<Vec<KeptFile>, String> {
     let path: PathBuf = record_path(input);
-    if let Ok(text) = std::fs::read_to_string(path.as_path()) {
-        if let Some(kept) = parse_record(input, text.as_str()) {
-            return Ok(kept);
-        }
+    if let Ok(text) = std::fs::read_to_string(path.as_path())
+        && let Some(kept) = parse_record(input, text.as_str())
+    {
+        return Ok(kept);
     }
     let mut kept: Vec<KeptFile> = Vec::new();
     for entry in &input.capture.entries {
@@ -205,7 +208,7 @@ pub(crate) fn keep_who_wrote(
                     let link_target: Option<Vec<u8>> = if meta.file_type().is_symlink() {
                         std::fs::read_link(full.as_path())
                             .ok()
-                            .map(|target| target.as_os_str().as_bytes().to_vec())
+                            .map(|target| return target.as_os_str().as_bytes().to_vec())
                     } else {
                         None
                     };
@@ -224,7 +227,7 @@ pub(crate) fn keep_who_wrote(
         .source
         .dirty
         .as_ref()
-        .map(|dirty| dirty.untracked.clone())
+        .map(|dirty| return dirty.untracked.clone())
         .unwrap_or_default();
     if input.capture.head != input.capture.source_head {
         let target: crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::Target =
@@ -247,17 +250,16 @@ pub(crate) fn keep_who_wrote(
             .capture
             .entries
             .iter()
-            .map(|entry| entry.path.clone())
+            .map(|entry| return entry.path.clone())
             .collect();
         for path in listed {
-            if captured.contains(&path) || kept.iter().any(|one| one.path == path) {
+            if captured.contains(&path) || kept.iter().any(|one| return one.path == path) {
                 continue;
             }
             let under_baseline: bool = baseline.iter().any(|base| {
                 let trimmed: &[u8] = base.strip_suffix(b"/").unwrap_or(base.as_slice());
-                path == trimmed
-                    || (path.starts_with(trimmed)
-                        && path.get(trimmed.len()) == Some(&b'/'))
+                return path == trimmed
+                    || (path.starts_with(trimmed) && path.get(trimmed.len()) == Some(&b'/'));
             });
             if under_baseline {
                 continue;
@@ -281,15 +283,18 @@ pub(crate) fn keep_who_wrote(
             .clone_root
             .join(Path::new(OsStr::from_bytes(file.path.as_slice())));
         let bytes: Vec<u8> = std::fs::read(full.as_path()).map_err(|error| {
-            format!(
+            return format!(
                 "{} cannot be read before the restore ({error})",
                 full.display()
-            )
+            );
         })?;
         let name: String = format!("kept-{index}");
-        std::fs::write(trash.join(name.as_str()).as_path(), bytes.as_slice()).map_err(
-            |error| format!("the kept copy of {} cannot be written ({error})", full.display()),
-        )?;
+        std::fs::write(trash.join(name.as_str()).as_path(), bytes.as_slice()).map_err(|error| {
+            return format!(
+                "the kept copy of {} cannot be written ({error})",
+                full.display()
+            );
+        })?;
         file.store = Some(name);
     }
     let mut text: String = format!("nonce={}\n", input.nonce.as_str());
@@ -301,8 +306,9 @@ pub(crate) fn keep_who_wrote(
         }
         text.push('\n');
     }
-    std::fs::write(path.as_path(), text.as_bytes())
-        .map_err(|error| format!("the kept-files record cannot be written ({error})"))?;
+    std::fs::write(path.as_path(), text.as_bytes()).map_err(|error| {
+        return format!("the kept-files record cannot be written ({error})");
+    })?;
     return Ok(kept);
 }
 
@@ -355,28 +361,26 @@ pub(crate) fn put_back_and_name(
                     Ok(()) => {}
                     Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
                     Err(error) => {
-                        return Err(format!(
-                            "{shown} could not be left removed ({error})"
-                        ));
+                        return Err(format!("{shown} could not be left removed ({error})"));
                     }
                 }
                 lines.push(format!("{shown} (removed, and left removed)"));
             }
             KeptWhat::Changed | KeptWhat::Made => {
                 let store: &String = file.store.as_ref().ok_or_else(|| {
-                    format!("the kept record of {shown} names no copy of its bytes")
+                    return format!("the kept record of {shown} names no copy of its bytes");
                 })?;
-                let bytes: Vec<u8> = std::fs::read(trash.join(store.as_str()).as_path())
-                    .map_err(|error| {
-                        format!("the kept copy of {shown} cannot be read ({error})")
+                let bytes: Vec<u8> =
+                    std::fs::read(trash.join(store.as_str()).as_path()).map_err(|error| {
+                        return format!("the kept copy of {shown} cannot be read ({error})");
                     })?;
                 if let Some(parent) = full.parent() {
                     std::fs::create_dir_all(parent).map_err(|error| {
-                        format!("the folder of {shown} cannot be made ({error})")
+                        return format!("the folder of {shown} cannot be made ({error})");
                     })?;
                 }
                 std::fs::write(full.as_path(), bytes.as_slice()).map_err(|error| {
-                    format!("{shown} cannot be put back in place ({error})")
+                    return format!("{shown} cannot be put back in place ({error})");
                 })?;
                 lines.push(format!(
                     "{shown} (kept in place; its bytes are also at {})",
