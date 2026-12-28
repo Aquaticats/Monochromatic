@@ -206,6 +206,15 @@ fn zfs_lost_event_zedlet_arm() {
         );
         return;
     }
+    // The add suite runs every test of the module in one nextest pass, while ZED invokes this test as its own child
+    // with the event in ZEVENT_* variables. A direct run has no delivery to record and must not change the log the
+    // judge reads.
+    let from_zed: bool = std::env::vars_os()
+        .any(|(name, _value)| return name.to_string_lossy().starts_with("ZEVENT_"));
+    if !from_zed {
+        println!("ZEDLET no ZEVENT_ variable names an event; this arm ran only through its ZED delivery");
+        return;
+    }
     let delivery: EventIdentity = EventIdentity::live();
     let decided = decide_about_the_event(&delivery, Some(&parent()));
     append(

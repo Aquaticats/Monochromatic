@@ -72,8 +72,10 @@ mod the_unit_files_an_earlier_release_left;
 /// import { makingAndMountingAWorktreeClone, removingAWorktreeClone } from './git-policy-cli.ts';
 /// ```
 use git_policy_cli::{
+    linux_file_and_disk_calls,
     making_and_mounting_a_worktree_clone,
     removing_a_worktree_clone_and_settling_what_it_leaves,
+    waits_logs_names_and_checksums_used_everywhere,
 };
 
 /// The destruction plan a control plants,
@@ -1711,6 +1713,11 @@ mod zfs_doctor_route_guest;
 /// Sanoid 2.3.0 with the Ubuntu package's 2.2.0 beside it.
 #[path = "binary_zfs_sanoid_coverage_guest_tests.rs"]
 mod zfs_sanoid_coverage_guest;
+
+/// Plan step 7's guest arms,
+/// moved here so the add suite's archive runs them.
+#[path = "binary_zfs_mount_protocol_guest_tests.rs"]
+mod mount_protocol_arm_tests;
 
 /// Plan step 12's slot classes and `git worktree move` refusal in the throwaway guest.
 #[path = "binary_zfs_slot_state_guest_fixture.rs"]

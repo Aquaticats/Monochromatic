@@ -282,16 +282,6 @@ pub(crate) mod unanswered_requests_while_the_helper_runs;
 /// one page.
 pub mod unanswered_requests_one_entry_read;
 
-/// Step 7's guest arms:
-/// the intent refusals with no mount,
-/// the nudge under the proposed grants,
-/// and the property event to the product's receipt,
-/// run in the throwaway guest the recipe prepares,
-/// never in the release build.
-#[cfg(all(test, target_os = "linux"))]
-#[path = "mount_protocol_arm_tests.rs"]
-mod mount_protocol_arm_tests;
-
 /// The intent,
 /// its reading and the text one request is written as.
 pub use clone_mount_intent::{

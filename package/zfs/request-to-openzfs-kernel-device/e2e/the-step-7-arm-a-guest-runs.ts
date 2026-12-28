@@ -236,7 +236,7 @@ export async function step7Arms({
     `export ${STEP4_OPENZFS}`,
     `export ${step7Environment(options)}`,
     'if cargo nextest run --release --test-threads 1 --no-fail-fast --status-level all --no-capture ' +
-      '--run-ignored all --lib --filterset "test(mount_protocol_arm_)" '
+      '--run-ignored all --test native_binary --filterset "test(mount_protocol_arm_)" '
       +
       '> /root/step7-suite.log 2>&1; then status=0; else status=$?; fi',
     'tail --lines=80 /root/step7-suite.log',
