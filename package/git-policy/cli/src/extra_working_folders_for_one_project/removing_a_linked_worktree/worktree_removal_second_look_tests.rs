@@ -647,7 +647,10 @@ fn an_ordinary_add_ignored_file_without_a_good_record_stays() {
     use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::ADDED_RECORD_NAME;
     for (label, record) in [
         ("second-look-ordinary-missing-record", None),
-        ("second-look-ordinary-damaged-record", Some("another/worktree\n")),
+        (
+            "second-look-ordinary-damaged-record",
+            Some("another/worktree\n"),
+        ),
     ] {
         let fixture: Fixture = a_repository_with_a_worktree(label, "*.secret\n");
         let folder: PathBuf = fixture.worktree.join("local");
@@ -658,8 +661,11 @@ fn an_ordinary_add_ignored_file_without_a_good_record_stays() {
         )
         .expect("the add's copied file");
         if let Some(bytes) = record {
-            std::fs::write(fixture.admin().join(ADDED_RECORD_NAME).as_path(), bytes.as_bytes())
-                .expect("the add's record");
+            std::fs::write(
+                fixture.admin().join(ADDED_RECORD_NAME).as_path(),
+                bytes.as_bytes(),
+            )
+            .expect("the add's record");
         }
         std::fs::create_dir_all(fixture.main.join("local").as_path()).expect("main's folder");
         std::fs::write(

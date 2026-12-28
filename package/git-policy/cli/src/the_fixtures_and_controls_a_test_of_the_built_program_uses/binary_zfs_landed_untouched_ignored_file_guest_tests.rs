@@ -2,8 +2,8 @@
 //!  Guest controls on a real ZFS clone:
 //!  a landed worktree whose ignored file differs only because the main checkout changed it after the add is removed,
 //!  and it stays where the file was changed in the worktree,
-//!  where the main checkout has no file at its path,
-//!  and where the add did not bring the file.
+//!  while a file the main checkout deleted after the add no longer keeps it,
+//!  and where the add did not bring the file it stays.
 //! Why:
 //!  The proof rests on what ZFS does with change times and on what the pool answers about the clone's snapshot,
 //!  which no folder on a person's machine stands in for.

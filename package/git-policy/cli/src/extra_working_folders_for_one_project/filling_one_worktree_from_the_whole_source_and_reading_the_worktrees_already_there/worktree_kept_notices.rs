@@ -397,6 +397,50 @@ fn parse_record(text: &str) -> Option<(PathBuf, String, String)> {
 }
 
 /// What:
+///  The kept-worktree records as lines the doctor prints,
+///  read without claiming or removing any record.
+/// Why:
+///  A person asking why a finished worktree stayed reads the worktree,
+///  its branch,
+///  the file that kept it and the reason,
+///  and the doctor changes nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// doctorKeptWorktreeLines(commonDir) // 'git monochromatic-git-policy-cli doctor: kept worktree: ...\n'
+/// ```
+pub(crate) fn doctor_kept_worktree_lines(common_dir: &Path) -> String {
+    let Ok(listing) = std::fs::read_dir(kept_notice_directory(common_dir)) else {
+        return String::new();
+    };
+    let mut paths: Vec<PathBuf> = listing.flatten().map(|entry| return entry.path()).collect();
+    paths.sort();
+    let mut lines: String = String::new();
+    for path in paths {
+        let Some(file_name) = path.file_name() else {
+            continue;
+        };
+        let name: String = file_name.to_string_lossy().into_owned();
+        if !name.ends_with(RECORD_SUFFIX) || record_of_claim(name.as_str()).is_some() {
+            continue;
+        }
+        let text: String = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()) {
+            Ok(text) => text,
+            Err(_) => continue,
+        };
+        let Some((worktree, branch, why)) = parse_record(text.as_str()) else {
+            continue;
+        };
+        let words: String = words_of(worktree.as_path(), branch.as_str(), why.as_str());
+        let body: &str = words.strip_prefix(PREFIX).unwrap_or(words.as_str());
+        lines.push_str(
+            format!("git monochromatic-git-policy-cli doctor: kept worktree: {body}\n").as_str(),
+        );
+    }
+    return lines;
+}
+
+/// What:
 ///  The records this repository holds,
 ///  oldest name first,
 ///  each claimed by this command so only one command shows it.

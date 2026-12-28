@@ -1893,10 +1893,16 @@ fn the_report_names_a_kept_worktrees_file_and_reason_without_taking_the_record()
     .expect("the kept worktree record is written");
     let (code, stdout, stderr) = exit_parts(doctor_action(&git_context(), repo.as_path()));
     assert_eq!((code, stdout.as_str()), (0, ""), "{stderr}");
-    assert!(stderr.contains(worktree.to_str().expect("a text path")), "{stderr}");
+    assert!(
+        stderr.contains(worktree.to_str().expect("a text path")),
+        "{stderr}"
+    );
     assert!(stderr.contains("branch feature"), "{stderr}");
     assert!(stderr.contains("private.ignored"), "{stderr}");
-    assert!(stderr.contains("does not hold with the same bytes"), "{stderr}");
+    assert!(
+        stderr.contains("does not hold with the same bytes"),
+        "{stderr}"
+    );
     assert!(
         crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::kept_notice_directory(common.as_path()).is_dir(),
         "the doctor leaves the notice directory in place"

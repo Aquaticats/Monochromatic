@@ -2408,8 +2408,9 @@ A landed worktree is removed provided all of these hold:
    what no look can keep is an add that lands between that last look and the destroy,
    which is the window Git's own removal takes for every write and lock in the tree it deletes;
 - the merge is running in a different worktree and the candidate has no personal lock.
-- every ignored file listed there stands with the same kind,
+- every ignored file listed there either stands with the same kind,
    mode and bytes in the checkout compared with,
+   or still stands exactly as the add put it there,
    whichever worktree the merge runs in.
    That is the checkout of the branch the work landed on:
    the main checkout's branch when it holds the work,
@@ -2424,12 +2425,17 @@ A landed worktree is removed provided all of these hold:
    one with such a file stays and the reason names the branch and the files,
    and one whose files cannot be listed stays.
    The reason names the folder that was compared and why it was taken.
-   A file that differs keeps nothing when it stands as the add put it there
-   and the compared checkout has a file at its path,
-   which is what happens when that checkout's file was changed after the add.
+   A file that differs keeps nothing when it stands as the add put it there,
+   also when the compared checkout changed that file after the add
+   or deleted it since.
+   A file changed in the worktree after the add,
+   or made there,
+   keeps the worktree,
+   and a file whose add record is missing or damaged keeps it too.
    For a ZFS clone that moment is the snapshot the clone was made from,
    confirmed by the pool for the clone and that snapshot;
-   for an ordinary add it is the modification time of the record the add writes after its copy.
+   for an ordinary add it is the modification time of the record the add writes after its copy,
+   which must name this worktree.
    The file stands so when its own change time is older than that moment,
    and no folder between the worktree and the file was moved into place after it:
    a folder whose change time moved after the moment while its modification time stayed before keeps the worktree,
@@ -3703,6 +3709,15 @@ Each line names the worktree,
 the place,
 and the `git worktree move --` and `git worktree remove --` commands that would move or remove it.
 Nothing is moved and nothing is refused,
+and the exit status never depends on it.
+
+The doctor also names each worktree an automatic removal kept,
+one line each on standard error,
+with its path,
+its branch,
+the file that kept it and the reason,
+read from its kept-worktree notice without claiming or removing the record.
+Nothing is removed or changed,
 and the exit status never depends on it.
 
 The doctor also names each unfinished ZFS add that the commit service tried and could not settle,
