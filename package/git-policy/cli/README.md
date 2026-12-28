@@ -378,12 +378,17 @@ run the real Git unchanged.
   before they wait or start Git;
   a merge that finds the lock already gone goes on whoever removed it.
   The removed lock is set aside in the common Git directory's `monochromatic-git-policy-cli/discarded/<stamp>` folder.
-  A process in another user namespace,
+  A process in another process or user namespace,
   or one the scan may not read,
   cannot be seen,
-  so in a sandbox or a container a forwarded command leaves the lock.
-  The service's removal for a commit does not ask this,
-  so a service inside a container can remove a lock holding no whole index left by a Git outside it that wrote no PID file naming a living process.
+  so in a sandbox or a container a forwarded command leaves an empty lock,
+  and keeps any lock holding no whole index.
+  The same guard holds for the service's own wait and for the settlement of held commits
+  (`service_index_unheld_removal_after_the_proof.rs`):
+  a service inside a container removes an empty lock as release 0.6.1-alpha.149 did,
+  and keeps a lock that is not empty,
+  because a Git outside it may be writing that lock now.
+  The person or the command that meets such a kept lock gets a line that says why it stays and gives `rm -- '<path>'` for a person who knows no Git uses the repository in any container.
   A lock with content that is no whole index stays while its PID file names a number this process table does not have,
   unless a record of the wrapper's own commands proves that very process ended:
   a Git in another container can still be writing it.
@@ -397,8 +402,10 @@ run the real Git unchanged.
   with no descriptor open and no PID file unless `core.lockfilePid` is on
   (measured with Git 2.56.0,
   `src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_index_unheld_removal.rs`);
-  a lock whose content is not a whole index is removed on the same proof as an empty one,
+  a lock whose content is not a whole index is removed on the same proof as an empty one
+  where the remover stands in the computer's first process and user namespaces,
   by the service and by a forwarded command that writes the index,
+  kept with a line saying why and what to do outside them,
   and a lock that changed in size,
   time or inode between the two looks is kept.
 - A record from another PID namespace that is older than two minutes (`FOREIGN_OWNER_PATIENCE`) is never taken over (the owner,
@@ -7250,8 +7257,11 @@ No lock is ever removed by the wait itself.
 A lock whose Git lock PID file names a process that no longer runs is released by nobody,
 so the merge clears it on the commit service's proof of disuse
 (an empty lock keeps its own rule,
-including one whose PID file names a number this table does not have;
-a lock with content that is not a whole index goes where no PID file stands and no live Git using this index exists,
+including one whose PID file names a number this table does not have,
+and is removed in any namespace release 0.6.1-alpha.149 allowed;
+a lock with content that is not a whole index stays outside the computer's first process and user namespaces,
+with a line saying why it stays and what to do,
+and goes where the process stands in those first namespaces and no PID file stands and no live Git using this index exists,
 or where a record of the wrapper's own commands proves that very process ended;
 a lock with content whose PID file names a number this table does not have and which no record of the wrapper's own commands names stays,
 because a Git in another PID namespace or container may be writing at that moment;

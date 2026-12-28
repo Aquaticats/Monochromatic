@@ -35,6 +35,8 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     remove_if_unowned,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::Unheld;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::kept_for_an_unseen_git_words;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
 use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::{
     PidFile,
@@ -322,6 +324,9 @@ pub(crate) fn readiness(
                 held.index.as_path(),
                 &the_bounded_holder_scan_where_only_a_writer_counts,
             );
+            if let Unheld::KeptForAnUnseenGit = &outcome {
+                service_error_line(kept_for_an_unseen_git_words(index_lock.as_path()).as_str());
+            }
             if matches!(outcome, Unheld::Removed(_)) {
                 // The lock is set aside, so the branch may move.
             } else if index_lock.symlink_metadata().is_ok() {

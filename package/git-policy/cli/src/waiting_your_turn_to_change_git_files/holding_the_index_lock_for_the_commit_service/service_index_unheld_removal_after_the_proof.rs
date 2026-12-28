@@ -7,6 +7,9 @@
 //!  and journaling the proof.
 //! Why:
 //!  The empty lock no living record and no live Git stands behind is removed only on a complete proof;
+//!  a lock with content that is not a whole index is removed only where this process stands in the computer's first process
+//!  and user namespaces,
+//!  so a Git outside them writing the lock is not read as absent;
 //!  the identity opened,
 //!  scanned and removed must be the same in both callers,
 //!  and a file a third Git made meanwhile is put back rather than overwritten.
@@ -32,6 +35,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_set_aside::*;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_content::cut_lock_has_no_proof_of_its_writer;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_content::RemovableIndexContent;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_content::removable_content;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_content::still_the_removable_content;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_content::disuse_is_proved;
@@ -77,6 +81,11 @@ pub(crate) fn remove_when(
     }) else {
         return Unheld::Kept;
     };
+    // A lock that is not empty may be what a Git outside this process namespace or user namespace is writing now,
+    // so only a process in the computer's first namespaces may remove it (the empty lock keeps the rule of release 0.6.1-alpha.149).
+    if content == RemovableIndexContent::NotWholeIndex && !(platform.in_the_first_namespaces)() {
+        return Unheld::KeptForAnUnseenGit;
+    }
     let identity: LockMetadata = LockMetadata {
         device: opened.dev(),
         inode: opened.ino(),

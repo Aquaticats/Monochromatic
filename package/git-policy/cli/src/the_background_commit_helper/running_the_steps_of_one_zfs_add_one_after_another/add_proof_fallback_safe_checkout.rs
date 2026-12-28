@@ -28,6 +28,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::remove_if_unowned;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::{
     Unheld,
+    kept_for_an_unseen_git_words,
     told_words,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
@@ -141,6 +142,11 @@ pub(super) fn clear_the_dead_index_lock(
     );
     if let Unheld::Removed(proof) = &outcome {
         steps.out.borrow_mut().push(told_words(proof));
+    }
+    if let Unheld::KeptForAnUnseenGit = &outcome {
+        return Err(StepRefusal::refused(kept_for_an_unseen_git_words(
+            lock.as_path(),
+        )));
     }
     if std::fs::symlink_metadata(lock.as_path()).is_ok() {
         return Err(StepRefusal::refused(format!(
