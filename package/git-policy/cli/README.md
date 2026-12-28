@@ -8190,15 +8190,15 @@ The reading of this repository on 2026-11-12 is in the
 [kept-references note](../../../doc/troubleshooting/cli-git-kept-references-are-pruned-by-size-and-age.md).
 
 The worktree's service moves the branch when the lock goes,
-and a command in that worktree settles it otherwise,
-by one compare-and-swap from the value the batch was prepared on.
-The batch's index entries are installed under Git's index lock,
-taken before the move,
-and only where the index still holds what the commit was made from,
-so nothing another program staged is overwritten and one line names the paths left as the person staged them;
-a detached HEAD's commit lands only at its own detached HEAD,
-a loser of a race leaves the winner's records alone,
-and a change already in the tip's tree makes no empty commit.
+and a command in that worktree settles it otherwise.
+The batch's index entries are installed only where the index still holds what the commit was made from,
+so nothing another program staged is overwritten,
+and one line names the paths left as the person staged them.
+[A landing whose branch write a lock refuses](SPEC.md#a-landing-whose-branch-write-a-lock-refuses) in `SPEC.md`
+gives the compare-and-swap the move uses,
+the index lock it takes,
+where a detached HEAD or a lost race lands the commit,
+and why an unchanged tree makes no empty commit.
 If the index lock is another program's at that instant,
 the entries are left to the record of what the batch owes,
 which the next commit in the worktree settles first (`SPEC.md`,
@@ -8230,10 +8230,12 @@ because a command that resumes a commit cannot do what a command that makes one 
   which would have to be signed again by a program that may ask for a key,
   and no command starts a wait like that on its own.
 
-The service's settlement promotes the push record the landed commit owes and wakes the service's after-commit work,
-so the push goes out as after any landing.
-The command that made the commit had already ended when it was held,
-so no post-commit gate ran for it.
+When the held commit lands,
+the push it owes goes out as after any landing,
+and no post-commit gate runs for it.
+[A landing whose branch write a lock refuses](SPEC.md#a-landing-whose-branch-write-a-lock-refuses) in `SPEC.md`
+gives how the service's settlement wakes that push
+and why no post-commit gate ran.
 
 One state still ends such a commit with `1`:
 the record of the hold cannot be written,
@@ -8346,23 +8348,25 @@ none is waited out or retried on the moved head yet:
    (`doc/troubleshooting/git-policy-cli-service-answers-a-commit-late-while-a-round-is-busy.md`).
 - Every step between a commit and that service is bounded:
   the connection at `CONNECT_CEILING` (5 seconds),
-  the write of the request at `REQUEST_WRITE_SILENCE` (5 seconds without a byte taken,
-  because the wait is on what the service reads and not on a clock) and `REQUEST_WRITE_CEILING` (10 seconds for the whole
-  request),
+  the write of the request at `REQUEST_WRITE_SILENCE` (5 seconds without a byte taken)
+  and `REQUEST_WRITE_CEILING` (10 seconds for the whole request),
   the greeting at the start wait the command was given,
   and the answer at `ANSWER_CEILING`,
-  or earlier where the service is shown unable to answer
-  (`src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs` has the measurement beside each).
-  A request is a JSON object and a framing newline,
-  and the service takes it only when the whole line arrived:
-  a line that ends with the connection instead of its newline is refused and never queued.
-  So a commit is called "not made,
-  and it cannot land later" only when no attempt of it put one whole line on the wire;
+  or earlier where the service is shown unable to answer.
+  [Every wait has a bound](SPEC.md#every-wait-has-a-bound) in `SPEC.md`
+  gives why the write wait counts what the service reads rather than a clock,
+  and the measurement beside each bound.
+  A commit is called "not made,
+  and it cannot land later" only when no attempt of it delivered a whole request line to the service;
   after an attempt that did,
   the same give-up is reported as a result that is not known,
   and the commit's staged work and scratch tree stay where they are.
   A commit whose whole request did reach the service is never described as one a waking service cannot land:
   that message says the service may still make it and names `git log -1`.
+  [Windows that need another process](SPEC.md#windows-that-need-another-process) in `SPEC.md`
+  gives the request's framing,
+  what the service takes as a whole line,
+  and why the client's write is judged by progress and not a clock.
 - A commit whose service stopped says four things,
   whether it stopped before it answered,
   after the request reached it,
@@ -8376,17 +8380,18 @@ none is waited out or retried on the moved head yet:
   `git monochromatic-git-policy-cli service status`,
   which says whether this worktree's service answers and names the address it serves at;
   `git monochromatic-git-policy-cli service stop`,
-  which asks this worktree's service to leave and ends one that does not,
-  because a service that is running and answers nothing has stopped inside itself,
-  and this failure is also what a fresh one that answers nothing gives;
-  and the same commit again,
-  which is safe because the request of the failed one is dropped rather than landed.
+  which asks this worktree's service to leave and ends one that does not;
+  and the same commit again.
   The step names this worktree's own service,
-  never every service of the account,
-  because stopping them all stops the commits of every other worktree.
-  A service that wakes after the command ended makes no commit:
-  the request it still holds is dropped,
-  because the command on that connection is gone.
+  never every service of the account.
+  A service that wakes after the command ended makes no commit.
+  [Stopping this worktree's service](SPEC.md#stopping-this-worktrees-service) in `SPEC.md`
+  gives what `service stop` ends
+  and why a service that answers nothing is taken as stopped inside itself,
+  and [Windows that need another process](SPEC.md#windows-that-need-another-process) in `SPEC.md`
+  gives why the same commit is safe to run again,
+  why a waking service makes no commit,
+  and what a fresh service that answers nothing gives.
 - The branch keeps changing:
   `LANDING_ATTEMPTS` (3,
   `service_land.rs`) landings lost to other commits end with `BranchKeepsChanging`,
