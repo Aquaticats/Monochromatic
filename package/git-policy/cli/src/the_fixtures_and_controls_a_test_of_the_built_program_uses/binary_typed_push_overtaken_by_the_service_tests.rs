@@ -465,6 +465,7 @@ fn origin_repository(name: &str) -> (Fixture, PathBuf, PathBuf) {
             "init",
             "--quiet",
             "--bare",
+            "--ref-format=files",
             "--initial-branch=main",
             "origin.git",
         ],
