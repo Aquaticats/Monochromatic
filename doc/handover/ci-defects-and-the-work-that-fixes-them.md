@@ -41,22 +41,12 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 ## Where the work stands
 
-Open branches as of 2026-12-27T21:55:29-05:00.
-Each is written by an agent through Pi and pushed as it grows;
+No branch of this work is open as of 2026-12-27T23:38:28-05:00.
+A new one is written by an agent through Pi and pushed as it grows;
 its report,
 measurements and `state-so-far.md` lie in `${HOME}/temp/agent/<name>-scratch/keep/`,
 and its run in `${HOME}/temp/agent/pi-runs/<name>-1/`.
 An agent that a restart cut off goes on from the session file its run folder names.
-
-- `ci/push-checks-a-push-runs-the-git-wrappers-own-tests`
-  (`wrapper-own-suite-on-push`):
-  a push that changes the Git wrapper runs the wrapper's own tests.
-- `ci/push-checks-the-source-navigators-program-tests-run-on-a-push`
-  (`navigator-program-tests`):
-  the tests in the program of the source navigator run on a push.
-- `fix/ide-app-two-language-inspections-pass-on-a-github-machine`
-  (`two-language-inspections`):
-  two inspections of the source navigator are green on a GitHub machine and join the night.
 
 Landings go through user units named `ci-landing-queue-<number>`;
 one that a restart cut off is started again.
@@ -171,28 +161,15 @@ Counted on 2026-12-24 over 309 package folders,
 by comparing each `BUILD` file with the tasks the workflows and the push-checks catalogue name
 ([the counts](../audit/ci-package-and-job-counts-of-2026-12-24.md)).
 
-- The Git wrapper's own library tests,
-  about 13,800,
-  run before a release and at night,
-  and on no push.
-  A push that changes `git-policy/cli` runs the suites of its five sidecar packages only
-  (seen on 2026-12-28 in run 52190189461),
-  because the crate has no task `test` and its `test.unit` is empty.
-  Being mended on `ci/push-checks-a-push-runs-the-git-wrappers-own-tests`.
-- About 355 of the 1,192 tests of `ide/app` run in no job.
-  They are compiled into the program,
-  which needs the feature `gui`,
-  and the push checks run the package without it
-  (counted on 2026-12-28 in run 52200870876).
-  Being mended on `ci/push-checks-the-source-navigators-program-tests-run-on-a-push`.
-- These two are all.
-  On 2026-12-28 the tests in the source of each of the 95 crates that have any were compared
-  with the tests nextest ran for it in four runs.
-  What was left over beside these is code for Windows or macOS,
+- Since 2026-12-27 the check `package-test-kinds` is red for a crate whose Rust tests no push runs.
+  What it does not see is a test no job on Linux can run:
+  code for Windows or macOS,
   which `music-player-tests-on-windows-and-mac.yml` and the Windows jobs of the push checks run,
   the Rust part of the Android app,
   which the Android check runs,
-  and tests marked `#[ignore]`.
+  and tests marked `#[ignore]`
+  (counted on 2026-12-28 over the 95 crates that have tests,
+  against what nextest ran for each in four runs).
 - Two crates have code for another system that Clippy does not read:
   `chromapm/cli` for macOS and `linter/monochromatic-lint` for Windows.
   In each it is a few lines,
