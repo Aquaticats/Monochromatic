@@ -106,6 +106,19 @@ pub const RUNTIME_BUILD_PATIENCE: Duration = START_CEILING;
 /// so two seconds is twice the slowest start this repository has recorded.
 pub const HAND_OVER_GREETING_WAIT: Duration = Duration::from_secs(2);
 
+/// The longest an add waits after its wake for the commit service to claim the relink record,
+/// before taking the record back and relinking the worktree itself.
+///  Why:
+///   The greeting bound is sized for starting a cold service;
+///   a running service that already answered the wake and is busy with a long round cannot claim the record,
+///   and the add running the tools itself finishes sooner than waiting out the greeting bound.
+///  Measured on the 19 successful ZFS adds since 0.6.1-alpha.150 entered use at 2026-12-28T12:59Z:
+/// six services claimed the record within 79 ms of the record write and wake together,
+/// while thirteen did not claim within 2 s and the add then ran the tools itself
+/// (`doc/planning/where-a-worktree-add-spends-its-time.md`).
+/// 250 ms is more than three times the slowest measured claim.
+pub(crate) const RELINK_CLAIM_WAIT: Duration = Duration::from_millis(250);
+
 /// The longest the look at the running processes (`names_kept_from_the_earlier_release/reading_one_process_command_line_to_find_the_earlier_service/earlier_service_process_look.rs`) takes before the adoption of an
 ///  earlier helper's journal counts the answer as "a service may be running".
 /// A read of another process's command line waits

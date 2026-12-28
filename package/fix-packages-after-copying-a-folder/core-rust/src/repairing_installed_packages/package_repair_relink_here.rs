@@ -247,34 +247,41 @@ async fn relink_here(
     steps: &StepTimesMeasured,
     the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
 ) -> LinksHandedOver {
+    let wants_pnpm: bool = tools.iter().any(|tool| return *tool == RelinkTool::Pnpm);
+    let wants_toolchain: bool = tools
+        .iter()
+        .any(|tool| return *tool == RelinkTool::Toolchain);
+    // One tool rewrites the worktree's `node_modules`, the other its launcher directory and records, so neither
+    // waits for the other's program. Both still end before this function answers, and the report keeps pnpm first.
+    let pnpm_future = async {
+        if !wants_pnpm {
+            return None;
+        }
+        let began: Instant = Instant::now();
+        let found: Option<Finding> =
+            repair_pnpm_awaiting(request.destination, request.environment).await;
+        steps.note("repairPnpm", began.elapsed());
+        return found;
+    };
+    let toolchain_future = async {
+        if !wants_toolchain {
+            return None;
+        }
+        let began: Instant = Instant::now();
+        let found: Option<Finding> =
+            repair_toolchain_awaiting(request.destination, request.environment, the_program).await;
+        steps.note("repairToolchain", began.elapsed());
+        return found;
+    };
+    let (pnpm_found, toolchain_found): (Option<Finding>, Option<Finding>) =
+        tokio::join!(pnpm_future, toolchain_future);
+    let note: Option<String> = pnpm_found
+        .as_ref()
+        .and_then(|finding| return finding.note.clone());
     let mut pnpm: Vec<Finding> = Vec::new();
     let mut toolchain: Vec<Finding> = Vec::new();
-    let mut note: Option<String> = None;
-    for tool in tools {
-        match tool {
-            RelinkTool::Pnpm => {
-                let began: Instant = Instant::now();
-                let found: Option<Finding> =
-                    repair_pnpm_awaiting(request.destination, request.environment).await;
-                steps.note("repairPnpm", began.elapsed());
-                if let Some(finding) = found.as_ref() {
-                    note = finding.note.clone();
-                }
-                pnpm.extend(found);
-            }
-            RelinkTool::Toolchain => {
-                let began: Instant = Instant::now();
-                let found: Option<Finding> = repair_toolchain_awaiting(
-                    request.destination,
-                    request.environment,
-                    the_program,
-                )
-                .await;
-                steps.note("repairToolchain", began.elapsed());
-                toolchain.extend(found);
-            }
-        }
-    }
+    pnpm.extend(pnpm_found);
+    toolchain.extend(toolchain_found);
     return LinksHandedOver {
         pnpm,
         toolchain,
