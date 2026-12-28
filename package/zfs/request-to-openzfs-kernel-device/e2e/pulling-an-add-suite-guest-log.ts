@@ -84,11 +84,13 @@ export async function runSuiteShare({
   guestOptions,
   filterset,
   assignedNames = [],
+  environment,
   timings,
 }: {
   readonly guestOptions: Options;
   readonly filterset: string;
   readonly assignedNames?: readonly string[];
+  readonly environment?: string;
   readonly timings: string[];
 }): Promise<{
   readonly text: string;
@@ -124,7 +126,7 @@ export async function runSuiteShare({
       `cd ${run.directory}`,
       'export HOME=/root',
       `export ${run.environment}`,
-      `export ${step10Environment(guestOptions)}`,
+      `export ${environment ?? step10Environment(guestOptions)}`,
       'unset CLI_GIT_ZFS_ADD_PHASE CLI_GIT_ZFS_ADD_PLANT CLI_GIT_ZFS_ADD_ACCOUNT_ARM',
       'log=/root/step10-suite.log',
       'marker=/root/step10-suite-cut-off',

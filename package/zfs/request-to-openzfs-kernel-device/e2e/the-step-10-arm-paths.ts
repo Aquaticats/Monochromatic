@@ -223,6 +223,162 @@ export function otherGuestEnvironmentWords({
 }
 
 /**
+ The environment variables each joined module reads, by module name.
+ */
+const JOINED_MODULE_VARIABLE_NAMES: Readonly<Record<string, readonly string[]>> = {
+  zfs_adoption_guest: [
+    'CLI_GIT_ZFS_ADOPTION_GUEST',
+  ],
+  zfs_doctor_route_guest: [
+    'CLI_GIT_ZFS_DOCTOR_GUEST',
+    'CLI_GIT_ZFS_DOCTOR_POOL',
+  ],
+  zfs_enclosed_unit_guest: [
+    'CLI_GIT_ZFS_ENCLOSED_UNIT_GUEST',
+    'CLI_GIT_ZFS_SWEEP_SBIN',
+  ],
+  zfs_grammar_commands_guest: [
+    'CLI_GIT_ZFS_GRAMMAR_GUEST',
+    'CLI_GIT_ZFS_GRAMMAR_POOL',
+    'CLI_GIT_ZFS_GRAMMAR_SBIN',
+    'CLI_GIT_ZFS_GRAMMAR_CHECKOUT',
+  ],
+  zfs_holder_scan_guest: [
+    'CLI_GIT_ZFS_SCAN_GUEST',
+    'CLI_GIT_ZFS_SCAN_POOL',
+    'CLI_GIT_ZFS_SCAN_SBIN',
+    'CLI_GIT_ZFS_SCAN_CHECKOUT',
+  ],
+  zfs_managed_lock_guest: [
+    'CLI_GIT_ZFS_LOCK_GUEST',
+    'CLI_GIT_ZFS_SWEEP_GUEST',
+    'CLI_GIT_ZFS_SWEEP_POOL',
+    'CLI_GIT_ZFS_SWEEP_SBIN',
+    'CLI_GIT_ZFS_SWEEP_CHECKOUT',
+  ],
+  zfs_momentary_holder_guest: [
+    'CLI_GIT_ZFS_REMOVAL_FORCE_GUEST',
+    'CLI_GIT_ZFS_SWEEP_SBIN',
+  ],
+  zfs_refused_removal_guest: [
+    'CLI_GIT_ZFS_REMOVAL_FORCE_GUEST',
+    'CLI_GIT_ZFS_SWEEP_POOL',
+    'CLI_GIT_ZFS_SWEEP_SBIN',
+    'CLI_GIT_ZFS_SWEEP_CHECKOUT',
+  ],
+  zfs_removal_force_guest_arms: [
+    'CLI_GIT_ZFS_REMOVAL_FORCE_GUEST',
+    'CLI_GIT_ZFS_SWEEP_SBIN',
+  ],
+  zfs_removal_force_guest_holders: [
+    'CLI_GIT_ZFS_REMOVAL_FORCE_GUEST',
+    'CLI_GIT_ZFS_SWEEP_SBIN',
+  ],
+  zfs_removal_force_guest_lock_and_changes: [
+    'CLI_GIT_ZFS_REMOVAL_FORCE_GUEST',
+    'CLI_GIT_ZFS_SWEEP_SBIN',
+  ],
+  zfs_removal_force_guest_plan: [
+    'CLI_GIT_ZFS_REMOVAL_FORCE_GUEST',
+    'CLI_GIT_ZFS_SWEEP_SBIN',
+  ],
+  zfs_removal_refusal_guest: [
+    'CLI_GIT_ZFS_REMOVAL_REFUSAL_GUEST',
+    'CLI_GIT_ZFS_SWEEP_POOL',
+    'CLI_GIT_ZFS_SWEEP_SBIN',
+    'CLI_GIT_ZFS_SWEEP_CHECKOUT',
+  ],
+  zfs_removal_slot_unmount_guest: [
+    'CLI_GIT_ZFS_REMOVAL_SLOT_UNMOUNT_GUEST',
+    'CLI_GIT_ZFS_SWEEP_SBIN',
+  ],
+  zfs_shutdown_unmount_guest: [
+    'CLI_GIT_ZFS_SHUTDOWN_UNMOUNT_GUEST',
+    'CLI_GIT_ZFS_SWEEP_POOL',
+    'CLI_GIT_ZFS_SWEEP_SBIN',
+    'CLI_GIT_ZFS_SWEEP_CHECKOUT',
+  ],
+  zfs_slot_state_guest: [
+    'CLI_GIT_ZFS_SLOT_STATE_GUEST',
+    'CLI_GIT_ZFS_SWEEP_POOL',
+    'CLI_GIT_ZFS_SWEEP_SBIN',
+    'CLI_GIT_ZFS_SWEEP_CHECKOUT',
+  ],
+  zfs_step9_m_arms: [
+    'CLI_GIT_ZFS_M_GUEST',
+    'CLI_GIT_ZFS_SWEEP_POOL',
+    'CLI_GIT_ZFS_SWEEP_SBIN',
+    'CLI_GIT_ZFS_SWEEP_CHECKOUT',
+  ],
+  zfs_sweep_guest: [
+    'CLI_GIT_ZFS_SWEEP_GUEST',
+    'CLI_GIT_ZFS_SWEEP_POOL',
+    'CLI_GIT_ZFS_SWEEP_SBIN',
+    'CLI_GIT_ZFS_SWEEP_CHECKOUT',
+  ],
+  zfs_unmount_guest: [
+    'CLI_GIT_ZFS_UNMOUNT_GUEST',
+    'CLI_GIT_ZFS_SWEEP_POOL',
+    'CLI_GIT_ZFS_SWEEP_SBIN',
+    'CLI_GIT_ZFS_SWEEP_CHECKOUT',
+  ],
+};
+
+/**
+ The environment one joined module reads inside its fresh share.
+
+ @param module - selected joined module name
+
+ @param hostname - guest hostname
+
+ @param sbin - OpenZFS userspace sbin folder
+
+ @returns only this module's shell assignments
+
+ @example
+ ```ts
+ joinedModuleEnvironmentWords({ module: 'zfs_adoption_guest', hostname: 'a', sbin: '/opt/openzfs-2.4.4/sbin' });
+ ```
+ */
+export function joinedModuleEnvironmentWords({
+  module,
+  hostname,
+  sbin,
+}: {
+  readonly module: string;
+  readonly hostname: string;
+  readonly sbin: string;
+},): readonly string[] {
+  /**
+   The variable names this module reads.
+   */
+  const wanted: readonly string[] = JOINED_MODULE_VARIABLE_NAMES[module] ?? [];
+  return otherGuestEnvironmentWords({
+    hostname,
+    sbin,
+  },)
+    .filter(function wantedWord(word: string,): boolean {
+      return wanted.includes(word.split('=',)[0] ?? '',);
+    },);
+}
+
+/**
+ The joined modules that read a pool and checkout fixtures their driver prepared.
+ */
+export const JOINED_MODULES_NEEDING_FIXTURE_POOL: readonly string[] = [
+  'zfs_holder_scan_guest',
+  'zfs_grammar_commands_guest',
+  'zfs_managed_lock_guest',
+  'zfs_refused_removal_guest',
+  'zfs_removal_refusal_guest',
+  'zfs_shutdown_unmount_guest',
+  'zfs_slot_state_guest',
+  'zfs_step9_m_arms',
+  'zfs_sweep_guest',
+  'zfs_unmount_guest',
+];
+
+/**
  The environment the add arms read inside the guest.
 
  @param options - the run's options, whose guest name and backend the environment carries
@@ -251,10 +407,6 @@ export function step10Environment(options: Options,): string {
     `CLI_GIT_ZFS_ADD_SBIN=${openZfsSbin}`,
     `CLI_GIT_ZFS_ADD_LARGE_FILES=${String(STEP10_LARGE_FILES_COUNT,)}`,
     `CLI_GIT_ZFS_ORIGIN_SNAPSHOT_PARENT=/home/${STEP10_ORIGIN_SNAPSHOT_ACCOUNT}`,
-    ...otherGuestEnvironmentWords({
-      hostname,
-      sbin: openZfsSbin,
-    },),
   ].join(' ',);
 }
 

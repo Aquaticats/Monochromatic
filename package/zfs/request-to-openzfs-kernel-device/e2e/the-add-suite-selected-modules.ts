@@ -114,6 +114,16 @@ export const ADD_SUITE_MODULES: readonly AddSuiteModule[] = [
 ] as const;
 
 /**
+ The add family's module names, whose tests share the add-family shares as before.
+ */
+export const ADD_FAMILY_MODULE_NAMES: readonly string[] = [
+  'zfs_add_guest',
+  'zfs_add_changed_kind_guest',
+  'zfs_add_large_files_guest',
+  'zfs_landed_untouched_ignored_file_guest',
+];
+
+/**
  The module holding the ordinary add tests and the delegated account test.
  */
 export const ADD_SUITE_MAIN_MODULE: string = (function mainModule(): string {

@@ -1,6 +1,7 @@
 // Narrowing the add-suite test list and refusing a word that matches no test.
 
 import {
+  ADD_FAMILY_MODULE_NAMES,
   ADD_SUITE_MODULES,
 } from './the-add-suite-selected-modules.ts';
 
@@ -34,11 +35,17 @@ export function narrowAddSuiteTests({
   if (only === '')
     throw new Error('--suite-only must name a word of a test, and it was empty',);
   /**
-   The test names whose full name holds the word.
+   The test names whose full name holds the word, or every joined module's test when the word is `joined-modules`.
    */
-  const selected = allNames.filter(function named(name: string,): boolean {
-    return name.includes(only,);
-  },);
+  const selected = (only === 'joined-modules')
+    ? allNames.filter(function joined(name: string,): boolean {
+      return !ADD_FAMILY_MODULE_NAMES.some(function addFamily(module: string,): boolean {
+        return name.startsWith(`${module}::`,);
+      },);
+    },)
+    : allNames.filter(function named(name: string,): boolean {
+      return name.includes(only,);
+    },);
   if (selected.length === 0) {
     /**
      The selected module names the refusal lists.

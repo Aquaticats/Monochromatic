@@ -164,7 +164,7 @@ jobs:
           include-hidden-files: true
 
   shares:
-    name: share (${{ matrix.index }})
+    name: share (${{ matrix.module }} ${{ matrix.index }})
     needs: [build, module]
     strategy:
       fail-fast: false

@@ -10,7 +10,9 @@ import {
   narrowAddSuiteTests,
 } from './the-add-suite-narrowing.ts';
 import {
+  ADD_FAMILY_MODULE_NAMES,
   ADD_SUITE_MAIN_MODULE,
+  ADD_SUITE_MODULES,
 } from './the-add-suite-selected-modules.ts';
 import {
   partitionAddSuiteTests,
@@ -34,10 +36,20 @@ const RATIO_EPSILON = 1e-9;
 //region The share plan
 
 /**
- One share of the GitHub job matrix.
+ One share of the GitHub job matrix, named by its module or add-family role.
  */
 export type AddSuiteShareEntry = {
   readonly index: number;
+  readonly module: string;
+};
+
+/**
+ One share and the tests assigned to it.
+ */
+export type AddSuiteShare = {
+  readonly index: number;
+  readonly module: string;
+  readonly names: readonly string[];
 };
 
 /**
@@ -50,7 +62,102 @@ export type AddSuitePlan = {
   readonly names: readonly string[];
   readonly wholeNames: readonly string[];
   readonly matrix: readonly AddSuiteShareEntry[];
+  readonly shares: readonly AddSuiteShare[];
 };
+
+/**
+ The selected module a full nextest name belongs to.
+
+ @param name - full nextest test name
+
+ @returns the selected module name
+ */
+function selectedModuleOf(name: string,): string {
+  for (const { name: module, } of ADD_SUITE_MODULES) {
+    if (name.startsWith(`${module}::`,))
+      return module;
+  }
+  return name.split('::',)[0] ?? name;
+}
+
+/**
+ Every share of one run: the add family split by measured time, the account share, and one fresh share per joined module.
+
+ @param names - every selected test name
+
+ @returns each share with its module label and assigned names
+
+ @example
+ ```ts
+ addSuiteSharesOf({ names: ['zfs_add_guest::a'] });
+ ```
+ */
+export function addSuiteSharesOf({
+  names,
+}: {
+  readonly names: readonly string[];
+},): readonly AddSuiteShare[] {
+  /**
+   The add family's module names.
+   */
+  const addFamily = new Set(ADD_FAMILY_MODULE_NAMES,);
+  /**
+   The add family's selected tests without the delegated account arm.
+   */
+  const addTests = names.filter(function inAddFamily(name: string,): boolean {
+    return (name !== ACCOUNT_TEST_NAME) && addFamily.has(selectedModuleOf(name,),);
+  },);
+  /**
+   How many add-family shares the measured times ask for.
+   */
+  const addShareCount = addSuiteShareCountOf(addTests,);
+  /**
+   The add-family test lists one per share.
+   */
+  const addParts = (addShareCount === 0)
+    ? []
+    : partitionAddSuiteTests({
+      names: addTests,
+      guestCount: addShareCount,
+      guestBound: addShareCount,
+    },);
+  /**
+   The shares in index order.
+   */
+  const shares: AddSuiteShare[] = [];
+  for (let index = 0; index < addShareCount; index += 1) {
+    shares.push({
+      index: shares.length,
+      module: 'add-family',
+      names: addParts[index] ?? [],
+    },);
+  }
+  if (names.includes(ACCOUNT_TEST_NAME,)) {
+    shares.push({
+      index: shares.length,
+      module: 'add-account',
+      names: [],
+    },);
+  }
+  for (const { name: module, } of ADD_SUITE_MODULES) {
+    if (addFamily.has(module,))
+      continue;
+    /**
+     The selected tests of this joined module.
+     */
+    const moduleNames = names.filter(function inModule(name: string,): boolean {
+      return name.startsWith(`${module}::`,);
+    },);
+    if (moduleNames.length > 0) {
+      shares.push({
+        index: shares.length,
+        module,
+        names: moduleNames,
+      },);
+    }
+  }
+  return shares;
+}
 
 /**
  How many test shares measured times ask for: the total measured seconds divided by the slowest measured test.
@@ -145,29 +252,32 @@ export function addSuitePlanOf({
    */
   const accountSelected = names.includes(ACCOUNT_TEST_NAME,);
   /**
-   The selected names without the delegated-account test, which runs alone because its arm differs.
+   The add-family module names.
    */
-  const testNames = names.filter(function notAccount(name: string,): boolean {
-    return name !== ACCOUNT_TEST_NAME;
+  const addFamily = new Set(ADD_FAMILY_MODULE_NAMES,);
+  /**
+   The selected add-family names without the delegated-account test.
+   */
+  const testNames = names.filter(function inAddFamily(name: string,): boolean {
+    return (name !== ACCOUNT_TEST_NAME) && addFamily.has(selectedModuleOf(name,),);
   },);
   /**
-   How many shares the measured times imply, recomputed from the names rather than trusted from the plan.
+   How many add-family shares the measured times imply, recomputed from the names rather than trusted from the plan.
    */
   const shareCount = addSuiteShareCountOf(testNames,);
   /**
+   Every share in index order, including one fresh share for every joined module.
+   */
+  const shares = addSuiteSharesOf({ names, },);
+  /**
    One entry per share job, in index order, so the workflow matrix and the checker agree on the count.
    */
-  const matrix: AddSuiteShareEntry[] = Array.from(
-    { length: shareCount, },
-    function oneShare(
-      _unused: unknown,
-      index: number,
-    ): AddSuiteShareEntry {
-      return { index, };
-    },
-  );
-  if (accountSelected)
-    matrix.push({ index: shareCount, },);
+  const matrix: AddSuiteShareEntry[] = shares.map(function entryOf(share: AddSuiteShare,): AddSuiteShareEntry {
+    return {
+      index: share.index,
+      module: share.module,
+    };
+  },);
   return {
     shareCount,
     accountSelected,
@@ -175,6 +285,7 @@ export function addSuitePlanOf({
     names,
     wholeNames,
     matrix,
+    shares,
   };
 }
 
