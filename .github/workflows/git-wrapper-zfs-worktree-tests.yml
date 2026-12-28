@@ -17,6 +17,11 @@ on:
         required: false
         type: string
         default: ''
+      archive-run:
+        description: 'Run id whose zfs-add-tests-build artifact the build job reuses; empty builds it here'
+        required: false
+        type: string
+        default: ''
   workflow_dispatch:
     inputs:
       commit:
@@ -26,6 +31,11 @@ on:
         default: ''
       suite-only:
         description: 'Only tests whose full name holds this word; empty runs the whole add suite'
+        required: false
+        type: string
+        default: ''
+      archive-run:
+        description: 'Run id whose zfs-add-tests-build artifact the build job reuses; empty builds it here'
         required: false
         type: string
         default: ''
@@ -63,15 +73,27 @@ jobs:
         with:
           install-dependencies: 'false'
 
+      - name: Download the archive an earlier run built
+        if: ${{ inputs.archive-run != '' }}
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: zfs-add-tests-build
+          path: ${{ runner.temp }}/add-tests-build
+          run-id: ${{ inputs.archive-run }}
+          github-token: ${{ github.token }}
+
       - name: Install the Rust toolchain the lock records
+        if: ${{ inputs.archive-run == '' }}
         uses: ./.github/actions/rust-toolchain-setup
 
       - name: Install cargo-nextest at the version the lock records
+        if: ${{ inputs.archive-run == '' }}
         uses: ./.github/actions/repo-tools-setup
         with:
           tools: nextest
 
       - name: Build the add tests archive and list its tests
+        if: ${{ inputs.archive-run == '' }}
         env:
           BUILD_DIRECTORY: ${{ runner.temp }}/add-tests-build
         run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-add-archive --backend this-machine --name zfs-add-suite --add-tests-build-dir "$BUILD_DIRECTORY" --log-dir "${{ runner.temp }}/build-logs" --wrapper-repository "$GITHUB_WORKSPACE"

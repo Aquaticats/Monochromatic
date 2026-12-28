@@ -128,8 +128,8 @@ export function assertThisMachineIsAThrowawayGitHubRunner({
 export function thisMachineModuleStep(): readonly string[] {
   return [
     'set -eu',
-    'test -s /sys/module/zfs/version',
-    'test -f /sys/kernel/btf/zfs',
+    'if test ! -s /sys/module/zfs/version; then echo "zfs add step 10: /sys/module/zfs/version is missing or empty" >&2; exit 1; fi',
+    'if test ! -f /sys/kernel/btf/zfs; then echo "zfs add step 10: /sys/kernel/btf/zfs is missing" >&2; exit 1; fi',
     'echo "zfs add step 10: this machine runs zfs $(cat /sys/module/zfs/version)"',
   ];
 }
