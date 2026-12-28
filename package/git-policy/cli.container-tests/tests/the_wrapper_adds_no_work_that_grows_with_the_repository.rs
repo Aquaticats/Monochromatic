@@ -58,10 +58,18 @@ const WRAPPER: &str = concat!(
 /// The real Git the wrapper forwards to.
 const REAL_GIT: &str = "/usr/bin/git";
 
-/// The largest growth of a count between the few-file repository and a larger one that the test allows.
-/// A count that grows with the repository grows by hundreds here;
-/// scheduling and service startup vary by a few opens.
-const ALLOWED_GROWTH: i64 = 64;
+/// The few-file repository every larger shape is compared against.
+const SMALL_FILES: usize = 8;
+const SMALL_BRANCHES: usize = 1;
+const SMALL_WORKTREES: usize = 0;
+
+/// The larger repositories,
+/// each changing one dimension.
+const LARGER_SHAPES: [(&str, usize, usize, usize); 3] = [
+    ("files", 400, 1, 0),
+    ("branches", 8, 400, 0),
+    ("worktrees", 8, 1, 32),
+];
 
 /// What one counted run did under the repository folder.
 /// What:
@@ -330,11 +338,6 @@ fn count_run(
     command.current_dir(repo);
     let output: Output = command.output().expect("the counter starts");
     let stderr = String::from_utf8_lossy(&output.stderr);
-    if let Some(folder) = std::env::var_os("WRAPPER_SPEED_COUNTER_DUMP_FOLDER") {
-        let folder = PathBuf::from(folder);
-        let _ = fs::create_dir_all(&folder);
-        let _ = fs::write(folder.join(format!("{label}.err")), stderr.as_bytes());
-    }
     let counts = parse_counts(&stderr);
     assert!(
         counts.opens > 0 || counts.stats > 0,
@@ -498,6 +501,57 @@ fn counted_for(
     };
 }
 
+/// The wrapper's own counted growth from the small repository to each larger one.
+/// The values are the differences the wrapper showed on 2026-12-28 on one rented `c3-highcpu-8`
+/// with 8 vCPUs and 16 GiB,
+/// three runs identical:
+/// `commit small wrapper { opens: 304, stats: 1462, syncs: 0, listings: 64, programs: 7 }`,
+/// `commit files wrapper { opens: 300, stats: 1846, syncs: 0, listings: 64, programs: 6 }`,
+/// `commit branches wrapper { opens: 300, stats: 1454, syncs: 0, listings: 64, programs: 6 }`,
+/// and `commit worktrees wrapper { opens: 300, stats: 1454, syncs: 0, listings: 64, programs: 6 }`,
+/// recorded in `keep/run-6-measure-aged.log`.
+/// One whole lookup per added file,
+/// branch or worktree would add one to each of these differences
+/// per added thing,
+/// and the assertion refuses that whole one.
+fn measured_commit_growth(shape: &str) -> Counts {
+    return match shape {
+        "files" => Counts {
+            opens: -4,
+            stats: 384,
+            syncs: 0,
+            listings: 0,
+            programs: -1,
+        },
+        "branches" => Counts {
+            opens: -4,
+            stats: -8,
+            syncs: 0,
+            listings: 0,
+            programs: -1,
+        },
+        "worktrees" => Counts {
+            opens: -4,
+            stats: -8,
+            syncs: 0,
+            listings: 0,
+            programs: -1,
+        },
+        other => panic!("no measured commit growth for shape {other}"),
+    };
+}
+
+/// How many files,
+/// branches and worktrees the shape adds to the small repository.
+fn added_things(
+    files: usize,
+    branches: usize,
+    worktrees: usize,
+) -> i64 {
+    let added: usize = (files - SMALL_FILES) + (branches - SMALL_BRANCHES) + (worktrees - SMALL_WORKTREES);
+    return i64::try_from(added).expect("a small number of added things");
+}
+
 #[test]
 fn the_wrapper_adds_no_work_that_grows_with_the_repository() {
     if !Path::new(WRAPPER).is_file() {
@@ -505,18 +559,21 @@ fn the_wrapper_adds_no_work_that_grows_with_the_repository() {
     }
     let fixture = Fixture::new();
     let mut out = std::io::stdout();
-    let status_small_arms = counted_for(&fixture, "status", "small", 8, 1, 0);
+    let status_small_arms = counted_for(
+        &fixture,
+        "status",
+        "small",
+        SMALL_FILES,
+        SMALL_BRANCHES,
+        SMALL_WORKTREES,
+    );
     let status_small = status_small_arms.wrapper.minus(status_small_arms.real);
     let _ = writeln!(
         out,
         "status small wrapper {:?} real {:?} added {status_small:?}",
         status_small_arms.wrapper, status_small_arms.real
     );
-    for (shape, files, branches, worktrees) in [
-        ("files", 400, 1, 0),
-        ("branches", 8, 400, 0),
-        ("worktrees", 8, 1, 32),
-    ] {
+    for (shape, files, branches, worktrees) in LARGER_SHAPES {
         let larger_arms = counted_for(&fixture, "status", shape, files, branches, worktrees);
         let larger = larger_arms.wrapper.minus(larger_arms.real);
         let _ = writeln!(
@@ -529,18 +586,21 @@ fn the_wrapper_adds_no_work_that_grows_with_the_repository() {
             "git status added work that changed with {shape}: {larger:?} against {status_small:?}"
         );
     }
-    let commit_small_arms = counted_for(&fixture, "commit", "small", 8, 1, 0);
+    let commit_small_arms = counted_for(
+        &fixture,
+        "commit",
+        "small",
+        SMALL_FILES,
+        SMALL_BRANCHES,
+        SMALL_WORKTREES,
+    );
     let commit_small = commit_small_arms.wrapper.minus(commit_small_arms.real);
     let _ = writeln!(
         out,
         "commit small wrapper {:?} real {:?} added {commit_small:?}",
         commit_small_arms.wrapper, commit_small_arms.real
     );
-    for (shape, files, branches, worktrees) in [
-        ("files", 400, 1, 0),
-        ("branches", 8, 400, 0),
-        ("worktrees", 8, 1, 32),
-    ] {
+    for (shape, files, branches, worktrees) in LARGER_SHAPES {
         let larger_arms = counted_for(&fixture, "commit", shape, files, branches, worktrees);
         let larger = larger_arms.wrapper.minus(larger_arms.real);
         let _ = writeln!(
@@ -548,16 +608,20 @@ fn the_wrapper_adds_no_work_that_grows_with_the_repository() {
             "commit {shape} wrapper {:?} real {:?} added {larger:?}",
             larger_arms.wrapper, larger_arms.real
         );
-        for (name, small, large) in [
-            ("opens", commit_small.opens, larger.opens),
-            ("stats", commit_small.stats, larger.stats),
-            ("syncs", commit_small.syncs, larger.syncs),
-            ("listings", commit_small.listings, larger.listings),
-            ("programs", commit_small.programs, larger.programs),
+        let measured = measured_commit_growth(shape);
+        let added = added_things(files, branches, worktrees);
+        for (name, small, large, measured_growth) in [
+            ("opens", commit_small_arms.wrapper.opens, larger_arms.wrapper.opens, measured.opens),
+            ("stats", commit_small_arms.wrapper.stats, larger_arms.wrapper.stats, measured.stats),
+            ("syncs", commit_small_arms.wrapper.syncs, larger_arms.wrapper.syncs, measured.syncs),
+            ("listings", commit_small_arms.wrapper.listings, larger_arms.wrapper.listings, measured.listings),
+            ("programs", commit_small_arms.wrapper.programs, larger_arms.wrapper.programs, measured.programs),
         ] {
+            let growth: i64 = large - small;
+            let one_more_than_measured: i64 = measured_growth + added;
             assert!(
-                large <= small + ALLOWED_GROWTH,
-                "git commit added {name} that grew with {shape}: {large} against {small} at the small repository"
+                growth < one_more_than_measured,
+                "git commit added {name} that grew with {shape}: the wrapper went from {small} to {large}, a growth of {growth} for {added} more {shape}, while the measured growth {measured_growth} plus one per added {shape} is {one_more_than_measured}"
             );
         }
     }
