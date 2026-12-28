@@ -705,6 +705,11 @@ fn a_drain_with_a_running_look_does_not_spin_and_the_try_comes_when_it_ends() {
     let home: PathBuf = home_folder(common.as_path());
     drop(release);
     wait_for_try_end(home.as_path());
+    assert_eq!(
+        looks_reached(LookKind::UnfinishedAdds, common.as_path()),
+        looks_before + 1,
+        "the look asked for while it ran looked once more"
+    );
     remove(root.as_path());
 }
 
@@ -720,6 +725,7 @@ fn a_drain_with_a_held_pass_claim_does_not_spin_and_the_try_comes_after_it_is_gi
     assert!(is_acceptable(&item, common.as_path()));
     enqueue(work.as_path(), &item).expect("the record is queued");
     let pass_folder = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::given_up_folder(common.as_path());
+    std::fs::create_dir_all(pass_folder.as_path()).expect("the pass folder");
     let mut claim = match crate::converting_the_main_checkout::single_owner_claim::take_claim(
         pass_folder.as_path(),
         std::ffi::OsStr::new(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::UNFINISHED_ADD_PASS_CLAIM),
