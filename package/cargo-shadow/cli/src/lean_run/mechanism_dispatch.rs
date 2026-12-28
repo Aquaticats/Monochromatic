@@ -166,7 +166,6 @@ pub(crate) fn run_mechanism(
                     }
                     found
                 }
-                Some(found) => found,
                 None => {
                     return MechanismReport {
                         lines: vec![String::from(

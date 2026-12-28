@@ -102,7 +102,6 @@ use super::{
     WalkUnknown,
     directories_read,
     not_a_build_tree,
-    profile_dirs_of,
 };
 
 /// What:
