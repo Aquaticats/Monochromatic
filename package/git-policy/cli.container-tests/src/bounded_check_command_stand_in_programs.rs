@@ -28,16 +28,16 @@ use crate::bounded_check_command_stand_in_scope_files::{
     stand_in_directory,
     write_quietly,
 };
-/// Import serde's serializer for recorded calls.
+/// Import the named pipe maker for the scope's last counter file.
 ///
 /// What:
-///     `Serialize` turns a recorded call object into JSON text.
+///     `mkfifoat` makes the `cpu.stat` pipe with `CWD` and `Mode`.
 /// Why:
-///     the fixture reads `pants.jsonl` and `git.jsonl` records.
+///     the watch reads that last file only after it has taken the other files of a sample.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // JSON.stringify(...)
+/// // mkfifoSync(join(written, 'cpu.stat'), 0o600)
 /// ```
 use rustix::fs::{
     CWD,
@@ -63,6 +63,17 @@ use rustix::process::{
     kill_process,
     test_kill_process,
 };
+/// Import serde's serializer for recorded calls.
+///
+/// What:
+///     `Serialize` turns a recorded call object into JSON text.
+/// Why:
+///     the fixture reads `pants.jsonl` and `git.jsonl` records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // JSON.stringify(...)
+/// ```
 use serde::Serialize;
 /// Import filesystem operations for the fixture files.
 ///
@@ -85,6 +96,18 @@ use std::fs::{
     rename,
     write,
 };
+/// Import `Write` to put the captured counter text into its pipe.
+///
+/// What:
+///     `Write::write_all` writes whole bytes to the pipe.
+/// Why:
+///     the watch receives the last counter file only after this write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // pipe.write('nr_periods 557\nnr_throttled 314\nusage_usec 74283909\n')
+/// ```
+use std::io::Write as _;
 /// Import `Path` and `PathBuf` for fixture paths.
 ///
 /// What:
@@ -483,11 +506,8 @@ pub fn command(
                 .write(true)
                 .open(pipe_path.as_path())
                 .expect("the CPU stat pipe opens when the watch reads it");
-            {
-                use std::io::Write as _;
-                let _written: std::io::Result<()> = cpu_stat_pipe
-                    .write_all(b"nr_periods 557\nnr_throttled 314\nusage_usec 74283909\n");
-            }
+            let _written: std::io::Result<()> =
+                cpu_stat_pipe.write_all(b"nr_periods 557\nnr_throttled 314\nusage_usec 74283909\n");
             // What: `gone` is the folder renamed away before deletion.
             // Why:  it is removed while the pipe still holds the reader,
             //  so a later look finds no group instead of waiting at the pipe again.
