@@ -145,8 +145,10 @@ pub fn run_profiles(
             deadline: *deadline,
             count_bytes: allocated_bytes_of,
         };
-        let aged_planner: Option<&dyn crate::lean_removal_decision::Planner> =
-            rule.map(|chosen| return chosen as &dyn crate::lean_removal_decision::Planner);
+        let aged_planner: Option<&dyn crate::lean_removal_decision::Planner> = match rule {
+            Some(chosen) => Some(chosen as &dyn crate::lean_removal_decision::Planner),
+            None => None,
+        };
         let mut planners: Vec<&dyn crate::lean_removal_decision::Planner> = vec![&older];
         if let Some(chosen) = aged_planner {
             planners.push(chosen);
