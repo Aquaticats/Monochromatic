@@ -19,7 +19,7 @@
   owner @{run}/git-worktree-clone-mount-{sweeps,slot-claims}/{,*} rwl,
   __CHECKOUT_PATH__/{,.claude/,.claude/worktrees/,.claude/worktrees/[a-z0-9]*/} r,
   owner /var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities/ r,
-  owner /var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities/{.parent,..parent.*.partial,.[0-9a-f]*,[a-z0-9]*} rwl,
+  owner /var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities/{.parent,.[0-9a-f]*,[a-z0-9]*} rwl,
   owner @{run}/git-worktree-clone-mount-results/{,*} rw,
   __CHECKOUT_PATH__/.claude/worktrees/[a-z0-9]*/.git r,
   __CHECKOUT_PATH__/.git/worktrees/*/gitdir r,
