@@ -44,6 +44,10 @@ export const ADD_SUITE_MODULES: readonly AddSuiteModule[] = [
     sourceFile: 'binary_zfs_doctor_route_guest_tests.rs',
   },
   {
+    name: 'zfs_grammar_commands_guest',
+    sourceFile: 'binary_zfs_grammar_commands_guest_tests.rs',
+  },
+  {
     name: 'zfs_managed_lock_guest',
     sourceFile: 'binary_zfs_managed_lock_guest_tests.rs',
   },
@@ -100,10 +104,6 @@ export const NOT_YET_JOINED_GUEST_MODULES: readonly {
   readonly name: string;
   readonly reason: string;
 }[] = [
-  {
-    name: 'zfs_grammar_commands_guest',
-    reason: 'cancel-worktree-removal on a slot no removal touched returned status 0 and said the removal was already cancelled; the test expects status 2 and the sentence that the slot is not being removed',
-  },
   {
     name: 'zfs_enclosed_unit_guest',
     reason: 'on a GitHub runner the enclosed systemd unit started by systemd-run reports its main process working folder as / instead of the other worktree, so the arm fails before the removal runs',

@@ -73,11 +73,6 @@ const GUEST_MODULES_RUN_ELSEWHERE: readonly {
     task: '//package/zfs/request-to-openzfs-kernel-device:e2e',
   },
   {
-    modules: ['zfs_grammar_commands_guest',],
-    driver: 'not yet joined: program fault, cancel-worktree-removal returns status 0 on a slot no removal touched',
-    task: 'not yet joined',
-  },
-  {
     modules: ['zfs_enclosed_unit_guest',],
     driver: 'not yet joined: the enclosed systemd unit reports working folder / instead of the other worktree',
     task: 'not yet joined',
