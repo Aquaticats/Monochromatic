@@ -245,3 +245,21 @@ and not for what the owner chose and uses.
 
 The subscriptions are why tokens count at a small part of their published price,
 so letting one lapse would make waste and not save it.
+
+## Judgement at the right moment, not a list that refuses
+
+Asked which fix keeps things off `main` that do not belong there,
+with a rule and a check for file names as the first proposal:
+
+> No,
+> all proposals are not good.
+> This is inherently a task needing judgement.
+> And you've forgot how raw output (specifically the ones that are meaningless) is far from the whole problem.
+> And didn't you read our AGENTS.md's philosophy and how agents are good and only good at following JIT instructions?
+
+So the measures against waste are short notes at the moment of the act that ask for judgement,
+and not more rules in `AGENTS.md`.
+
+A permanent fix is meant broadly:
+
+> Sometimes it's just a scheduled task or something that cleans up after the fact.
