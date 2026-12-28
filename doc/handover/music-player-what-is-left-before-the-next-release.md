@@ -47,6 +47,26 @@ What they changed since 0.2.0 also belongs into the changelog of the next plain 
   WebM and Matroska,
   FFmpeg and what else [`changelog/0.2.1-alpha.5.md`](../../package/music-player/changelog/0.2.1-alpha.5.md) tells.
 
+## The fork of Symphonia
+
+The player takes Symphonia from a fork of our own,
+[`Aquaticat/Symphonia`](https://github.com/Aquaticat/Symphonia),
+with every fix we know of
+([D195](../../package/music-player/design/decisions.md),
+2026-12-27).
+What is left of that:
+
+- Five branches of the fork mend FLAC,
+  what Matroska files are refused,
+  Matroska encodings and delays,
+  seeking in Matroska,
+  and the readers of MP4,
+  WAV and Ogg.
+  The coordinating session reads each and brings it to the fork's `main`.
+- The branch `feat/music-player-symphonia-from-our-fork` here switches both apps to the fork.
+- Then the workarounds and the entries for FFmpeg go that the fork makes unnecessary.
+- Nobody brings the makers' newer commits into the fork by itself yet.
+
 ## Before a change lands
 
 A plain version goes through the checks of the running program
@@ -236,6 +256,17 @@ until the owner quits it and starts it again.
   Each needs two events within milliseconds or under the system's own dialog,
   and nothing is lost,
   so they stay (**Written by Claude**).
+- When another folder is opened on the desktop while the drive of the one before needs more than a quarter of a second
+  for its last write,
+  a slow stick for example,
+  the new folder is walked instead of shown from its kept list,
+  and its kept place is not restored.
+  Its levels come back with the walk.
+  The mend would hand the writer number from one folder to the next and keep account of the folders still being written,
+  which is more code than it saves,
+  and nobody has reported it
+  (found on 2026-12-27,
+  **Written by Claude**).
 - A read that the Flatpak's document portal never answered,
   once in the running player and not in 800 rounds without it:
   [the record](../troubleshooting/xdg-document-portal-a-read-that-is-never-answered.md).
