@@ -94,7 +94,7 @@ pub fn runner_prepare_script_of(
         lines.push(line.to_string());
     }
     lines.push(String::from("echo \"RENTED-MACHINE: processors $(nproc)\""));
-    lines.push(String::from("free --mebibytes"));
+    lines.push(String::from("free --mebi"));
     lines.push(String::from("df --human-readable /"));
     lines.push(format!("rm --recursive --force {RENTED_REPOSITORY_DIR}"));
     lines.push(format!(
@@ -121,7 +121,7 @@ pub fn runner_prepare_script_of(
             shell_quote(&place)
         ));
     }
-    lines.push(String::from("free --mebibytes"));
+    lines.push(String::from("free --mebi"));
     lines.push(String::from("df --human-readable /"));
     lines.push(String::from("echo \"RENTED-MACHINE: runner prepared\""));
     lines.push(String::new());
