@@ -121,24 +121,6 @@ fn differing_paths(
     return Ok(paths);
 }
 
-/// Open the trash directory `name` below the clone's trash parent.
-fn open_trash(
-    root: &std::fs::File,
-    name: &str,
-    clone_root: &Path,
-) -> Result<std::fs::File, String> {
-    let claude: std::fs::File = open_directory_at(root, OsStr::new(".claude"))
-        .map_err(|error| return format!("the clone's .claude cannot be opened ({error})"))?;
-    let parent: std::fs::File = open_directory_at(&claude, OsStr::new("cli-git-trash"))
-        .map_err(|error| return format!("the trash parent cannot be opened ({error})"))?;
-    return open_directory_at(&parent, OsStr::new(name)).map_err(|error| {
-        return format!(
-            "the trash {} cannot be opened ({error})",
-            clone_root.join(TRASH_PARENT).join(name).display()
-        );
-    });
-}
-
 /// Move each differing path into a new trash entry and say where it went.
 ///
 /// # Errors
@@ -162,7 +144,12 @@ pub(crate) fn set_aside_who_wrote(
         Some(found) => found,
         None => make_a_trash(&root, input.clone_root)?,
     };
-    let trash: std::fs::File = open_trash(&root, manifest.name.as_str(), input.clone_root)?;
+    let claude: std::fs::File = open_directory_at(&root, OsStr::new(".claude"))
+        .map_err(|error| return format!("the clone's .claude cannot be opened ({error})"))?;
+    let parent: std::fs::File = open_directory_at(&claude, OsStr::new("cli-git-trash"))
+        .map_err(|error| return format!("the trash parent cannot be opened ({error})"))?;
+    let trash: std::fs::File = open_directory_at(&parent, OsStr::new(manifest.name.as_str()))
+        .map_err(|error| return format!("the trash cannot be opened ({error})"))?;
     let Ok(mut chain) = DirectoryChain::new(&root) else {
         return Err(String::from("the clone root cannot be walked"));
     };
