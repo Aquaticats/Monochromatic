@@ -2821,21 +2821,28 @@ The mechanisms
   `deps`,
   `build` and `incremental` directories,
   and the first second at which a unit's grace or age can make the answer differ.
-  It also remembers each tree and checkout target walk with the metadata keys of the directories the walk visited,
+  It also remembers each tree and checkout target walk in `lean-units-listings` under the state directory,
+  with the metadata keys the visited directories had before each walk read them,
   and each unreadable fingerprint directory with its metadata key:
   an unchanged walk needs only those directory stats,
-  and a stable refusal is read again only when its own directory changed.
+  a stable refusal is read again only when its own directory changed,
+  and a refusal changed within the last minute is read again because a build writes the JSON after creating it.
+  A complete listing drops the remembered walks whose roots are gone,
+  and a listing cut by the deadline drops nothing.
   A profile directory whose build locks are held or queued on is skipped without reading it,
   and a due profile directory whose rules remove nothing is read once for all of them.
   A pass reads a profile directory only when its key changed,
   an unreadable fingerprint directory changed,
+  a removal or failed rule asks for the next pass,
   that due second has passed,
   the digest of the pinned toolchain names changed,
   free room is below the drive's bound,
   or the record is missing or damaged;
   it also reads every profile directory after `FULL_PASS_INTERVAL_SECONDS` (six hours) as a fallback for a key that
   cannot see an in-place rewrite.
-  The memory is written through the same staged rename as the other records,
+  Both records are written through the same staged rename as the other records,
+  only when a pass changed them,
+  a quiet pass writes neither,
   a dry run writes none,
   and a lost or damaged record only means reading every profile directory again.
   The older-compiler sweep line names how many of the judged profile directories were read and how many were unchanged in memory.
