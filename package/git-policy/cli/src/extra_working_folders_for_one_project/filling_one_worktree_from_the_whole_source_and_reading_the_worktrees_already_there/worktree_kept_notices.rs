@@ -413,7 +413,10 @@ pub(crate) fn doctor_kept_worktree_lines(common_dir: &Path) -> String {
     let Ok(listing) = std::fs::read_dir(kept_notice_directory(common_dir)) else {
         return String::new();
     };
-    let mut paths: Vec<PathBuf> = listing.flatten().map(std::fs::DirEntry::path).collect();
+    let mut paths: Vec<PathBuf> = Vec::new();
+    for entry in listing.flatten() {
+        paths.push(entry.path());
+    }
     paths.sort();
     let mut lines: String = String::new();
     for path in paths {
