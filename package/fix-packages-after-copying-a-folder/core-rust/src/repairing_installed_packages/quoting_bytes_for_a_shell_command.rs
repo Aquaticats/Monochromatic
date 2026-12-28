@@ -422,7 +422,8 @@ pub fn printed_word_is_for_pwsh(value: &[u8]) -> bool {
     if value == b"--%" {
         return false;
     }
-    return single_quoted_word_read_by_all(value).is_some() || double_quoted_word_read_by_all(value).is_some();
+    return single_quoted_word_read_by_all(value).is_some()
+        || double_quoted_word_read_by_all(value).is_some();
 }
 
 /// What:

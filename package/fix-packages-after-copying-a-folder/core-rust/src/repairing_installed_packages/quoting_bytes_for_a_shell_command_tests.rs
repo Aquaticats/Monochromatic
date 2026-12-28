@@ -51,10 +51,7 @@ fn each_kind_of_value_gets_its_form() {
     // ```
     assert_eq!(shell_quote(b"it's"), "\"it's\"");
     assert_eq!(shell_quote("naïve dir".as_bytes()), "'naïve dir'");
-    assert_eq!(
-        shell_quote(b"$(id)`id`\"x\" \\y"),
-        "'$(id)`id`\"x\" \\y'"
-    );
+    assert_eq!(shell_quote(b"$(id)`id`\"x\" \\y"), "'$(id)`id`\"x\" \\y'");
     // What: a backslash before an ordinary character stays inside the single quotes, which fish also keeps literal.
     // Why:  the printed word is one piece, so pwsh reads one word, and fish keeps the backslash before a letter.
     //
@@ -272,7 +269,8 @@ fn a_dot_slash_puts_a_folder_in_front_of_every_value() {
 /// expect(printedWordIsForPwsh(Buffer.from("it's$x"))).toBe(false);
 /// ```
 #[test]
-fn an_apostrophe_uses_double_quotes_when_double_quotes_are_literal_and_the_note_names_pwsh_otherwise() {
+fn an_apostrophe_uses_double_quotes_when_double_quotes_are_literal_and_the_note_names_pwsh_otherwise()
+ {
     // What: the common double-quoted word for an apostrophe with only literal characters.
     // Why:  bash, zsh, ksh, fish and pwsh all read it as the same one word.
     //
@@ -300,7 +298,10 @@ fn an_apostrophe_uses_double_quotes_when_double_quotes_are_literal_and_the_note_
     assert!(!printed_word_is_for_pwsh(b"a's$note_check"));
     let note: String = pwsh_note_for_line(printed.as_str()).expect("the note for a fallback word");
     assert!(note.contains("Not for pwsh"), "{note}");
-    assert!(note.contains("in pwsh type `'a''s$note_check'` instead"), "{note}");
+    assert!(
+        note.contains("in pwsh type `'a''s$note_check'` instead"),
+        "{note}"
+    );
     // What: the fallback spelling of a byte that is not UTF-8 has no pwsh spelling at all.
     // Why:  pwsh hands a native program text and cannot carry a byte outside UTF-8, so the note says so.
     //
@@ -310,6 +311,10 @@ fn an_apostrophe_uses_double_quotes_when_double_quotes_are_literal_and_the_note_
     // ```
     let impossible: String = shell_quote(b"n-\xfe-note");
     assert!(!printed_word_is_for_pwsh(b"n-\xfe-note"));
-    let note: String = pwsh_note_for_line(impossible.as_str()).expect("the note for a non-UTF-8 word");
-    assert!(note.contains("Not for pwsh, which cannot pass this name."), "{note}");
+    let note: String =
+        pwsh_note_for_line(impossible.as_str()).expect("the note for a non-UTF-8 word");
+    assert!(
+        note.contains("Not for pwsh, which cannot pass this name."),
+        "{note}"
+    );
 }
