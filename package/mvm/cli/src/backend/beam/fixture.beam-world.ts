@@ -230,6 +230,34 @@ export type BeamWorld = {
    */
   readonly execHeld?: boolean;
   /**
+   How one guest phase command answers on its first and later sendings: never
+   starts, starts late after a second sending, or starts silently until released.
+   */
+  readonly phaseSends?: readonly {
+    readonly behavior:
+      | 'first-holds-second-fails'
+        | 'never-starts'
+        | 'never-starts-always'
+        | 'silent-started'
+        | 'starts-late';
+    readonly contains: string;
+    readonly reply?: {
+      readonly exit_code: number;
+      readonly stderr: string;
+      readonly stdout: string;
+    };
+  }[];
+  /**
+   How many `test -e` questions the stand-in holds without answering before it
+   answers normally.
+   */
+  readonly questionHangsTimes?: number;
+  /**
+   How many claim-token `cat` questions the stand-in holds without answering
+   before it answers normally.
+   */
+  readonly claimQuestionHangsTimes?: number;
+  /**
    Piece of a pulled file that comes back empty with status 0, and how many
    reads of it do.
    */

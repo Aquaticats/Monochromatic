@@ -747,24 +747,12 @@ the others that of 2026-12-25 13:20.
   The ZFS suite keeps a finished build when only its machine is not confirmed gone (task 327)
   on `fix/zfs-request-a-built-archive-is-used-though-its-machine-stays`;
   one of its new checks was red twice at 05:38.
-- **`main` was red on GitHub from 2026-12-27 23:02 on** in one test of the UTM base (task 339):
-  the stand-in Mac programs were written again by every call while others started them (`ETXTBSY`).
-  Mended on `main` at 23:55:33;
-  18 of 42 runs were red before and none of 42 after.
-  Closes with a green push run of `main`.
+- **The push run of `main` of 2026-12-28 00:25** is green in every job that ran,
+  the Hyper-V tests (task 329) and the UTM base (task 339) among them.
 - **A command that never starts at Beam** (issue 7333,
   task 340) is sent once more:
   on `fix/mvm-cli-a-command-that-does-not-start-at-beam-is-sent-again`,
   back with its author for three points.
-- **The Hyper-V tests are red on GitHub since 2026-12-27 04:09** (task 329):
-  single steps take seconds and the files pass their time limits.
-  On `fix/mvm-cli-the-hyper-v-run-commit-test-never-hangs`;
-  its mend lands by itself,
-  before every other change of `mvm`.
-- **A first read of the Windows computer fails now and then with status 1** (task 331):
-  `src/backend/hosts/host-note-files.ts` drops what the host said.
-  On `fix/mvm-cli-a-delete-at-google-is-asked-again`,
-  whose first change has landed.
 
 ### Old issues open to work
 

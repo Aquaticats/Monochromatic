@@ -156,6 +156,11 @@ export type RunCommitPort = {
    */
   readonly templateIsStaged?: boolean;
   /**
+   Whether each guest phase makes an exclusive start claim in the machine and
+   the port may send an unstarted phase again without running it twice.
+   */
+  readonly claimsGuestPhaseStart?: boolean;
+  /**
    Streams one guest command line and tells a command's own exit from a lost
    connection; when omitted, streamCommand answers only an exit status.
    */
@@ -163,6 +168,7 @@ export type RunCommitPort = {
     readonly name: string;
     readonly phase?: 'setup' | 'command' | 'single';
     readonly signal?: AbortSignal;
+    readonly startClaimPath?: string;
     readonly words: readonly string[];
   },) => Promise<GuestCommandOutcome>;
   /**
@@ -198,6 +204,7 @@ export type RunCommitPort = {
     readonly name: string;
     readonly phase?: 'setup' | 'command' | 'single';
     readonly signal?: AbortSignal;
+    readonly startClaimPath?: string;
     readonly words: readonly string[];
   },) => Promise<number>;
   /**

@@ -8,9 +8,9 @@
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
+import { claimedPhaseScriptsOf, } from './claim-phase-scripts.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import type { GuestCommandOutcome, } from './connection-lost.ts';
-import { runCommitTwoPhaseGuestScripts, } from '../run-report/run-commit-two-phase-metrics.ts';
 import type { RunCommitPort, } from './port.ts';
 
 //region Shapes
@@ -62,12 +62,14 @@ async function streamGuest({
   phase,
   port,
   signal,
+  startClaimPath,
 }: {
   readonly guestScript: string;
   readonly machineName: string;
   readonly phase: 'setup' | 'command';
   readonly port: RunCommitPort;
   readonly signal: AbortSignal;
+  readonly startClaimPath?: string;
 },): Promise<GuestCommandOutcome> {
   /**
    Words this port uses to run one guest script.
@@ -83,6 +85,7 @@ async function streamGuest({
       name: machineName,
       phase,
       signal,
+      ...((startClaimPath === undefined) ? {} : { startClaimPath, }),
       words,
     },);
   }
@@ -91,6 +94,7 @@ async function streamGuest({
       name: machineName,
       phase,
       signal,
+      ...((startClaimPath === undefined) ? {} : { startClaimPath, }),
       words,
     },),
     kind: 'exited',
@@ -130,11 +134,13 @@ async function streamGuest({
  ```
  */
 export async function runRunCommitGuestPhases({
+  commandClaimPath,
   commandScript,
   interrupted,
   machineName,
   port,
   rl,
+  setupClaimPath,
   setupScript,
   signal,
   templateName,
@@ -142,11 +148,13 @@ export async function runRunCommitGuestPhases({
   templateState,
   worktree,
 }: {
+  readonly commandClaimPath?: string;
   readonly commandScript: string;
   readonly interrupted: { readonly flag: boolean; };
   readonly machineName: string;
   readonly port: RunCommitPort;
   readonly rl: PhaseLogger;
+  readonly setupClaimPath?: string;
   readonly setupScript: string;
   readonly signal: AbortSignal;
   readonly templateName: string;
@@ -171,6 +179,7 @@ export async function runRunCommitGuestPhases({
     phase: 'setup',
     port,
     signal,
+    ...((setupClaimPath === undefined) ? {} : { startClaimPath: setupClaimPath, }),
   },);
   if (setup.kind === 'connection-lost') {
     rl.error(`the connection to the machine was lost during setup (${setup.detail}), so no template is saved from this run`,);
@@ -221,6 +230,7 @@ export async function runRunCommitGuestPhases({
     phase: 'command',
     port,
     signal,
+    ...((commandClaimPath === undefined) ? {} : { startClaimPath: commandClaimPath, }),
   },);
   if (ran.kind === 'connection-lost') {
     lost.happened = true;
@@ -423,23 +433,22 @@ export async function runChosenPortCommand({
     },);
   }
   /**
-   Measured scripts for a two-phase provider, spanning both guest phases.
+   Scripts and start claim paths for this port's two guest phases.
    */
-  const measured = (quietReport || (port.writesGuestMetrics === false))
-    ? {
-      commandScript,
-      setupScript,
-    }
-    : runCommitTwoPhaseGuestScripts({
-      commandScript,
-      setupScript,
-    },);
+  const measured = claimedPhaseScriptsOf({
+    claimsGuestPhaseStart: port.claimsGuestPhaseStart === true,
+    commandScript,
+    measured: !(quietReport || (port.writesGuestMetrics === false)),
+    setupScript,
+  },);
   return (await runRunCommitGuestPhases({
+    ...((measured.commandClaimPath === undefined) ? {} : { commandClaimPath: measured.commandClaimPath, }),
     commandScript: measured.commandScript,
     interrupted,
     machineName,
     port,
     rl,
+    ...((measured.setupClaimPath === undefined) ? {} : { setupClaimPath: measured.setupClaimPath, }),
     setupScript: measured.setupScript,
     signal,
     templateName,
