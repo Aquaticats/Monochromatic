@@ -424,16 +424,20 @@ fn a_held_commit_whose_change_is_already_on_the_branch_makes_no_empty_commit() {
         ),
         "the held commit brings no change"
     );
-    assert_eq!(
-        git_text(
-            &scene.fixture,
-            &scene.repo,
-            &["rev-parse", "refs/remotes/origin/main"]
-        )
-        .trim()
-        .to_string(),
-        landed,
-        "the held commit's push goes out and the remote names it"
+    // What: the push goes out after the held record is gone, so the test waits until the remote names the commit.
+    // Why:  a look right after the landing can come before the push ends.
+    // In TS: `await waitFor("the push", () => revParse("refs/remotes/origin/main") === landed)`
+    wait_for(
+        "the held commit's push to go out and the remote to name it",
+        || {
+            return git_text(
+                &scene.fixture,
+                &scene.repo,
+                &["rev-parse", "refs/remotes/origin/main"],
+            )
+            .trim()
+                == landed;
+        },
     );
     remove_settled(&scene.fixture);
 }
