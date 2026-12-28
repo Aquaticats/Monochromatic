@@ -276,3 +276,21 @@ fn captured_scope_run_cases_match() {
         drop(outside);
     }
 }
+
+#[test]
+fn clippy_check_container_tests() {
+    let status = std::process::Command::new("cargo")
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .args([
+            "clippy",
+            "--locked",
+            "--offline",
+            "--all-targets",
+            "--",
+            "-D",
+            "warnings",
+        ])
+        .status()
+        .expect("cargo clippy runs");
+    assert!(status.success(), "cargo clippy failed: {status}");
+}
