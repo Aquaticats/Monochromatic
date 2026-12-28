@@ -158,7 +158,8 @@ and 4 lost their mend in a later change.
   found by [comparing the owner's library with FFmpeg](../audit/music-player-songs-of-a-real-library-decoded-like-ffmpeg-2026-12-28.md).
   The whole Linux check,
   the tests of the Android engine and the repository's own checks passed with them;
-  Windows and the Mac were not run again for these two.
+  Windows and the Mac too
+  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52236133533)).
 - An Ogg file joined from several streams plays only its first one.
   Two ways were tried and neither is worth its code,
   so it is not built for now (**Written by Claude**);
@@ -229,9 +230,18 @@ until the owner quits it and starts it again.
 ## Not before
 
 - 2027-01-31:
-  signing for the Mac,
-  and with it the notifications and media keys that need a signed program there.
+  the Apple developer account,
+  which only takes away the warning a Mac shows when the app is opened for the first time.
   The owner said to be asked again on that day.
+  Notifications and media keys on the Mac do not wait for it
+  (corrected on 2026-12-28,
+  **Written by Claude**):
+  the release carries an ad-hoc signature,
+  and other projects post notifications with one.
+  Open is whether macOS 27 asks for the permission of such an app,
+  whether the permission outlives an update,
+  and that nobody has pressed a media key or seen a notification of the player on a Mac;
+  a rented Mac with macOS 27 can show it.
 
 ## Seen and left
 
