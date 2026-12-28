@@ -913,7 +913,11 @@ run the real Git unchanged.
    tags and forced pushes.
   A push that records an upstream (`--set-upstream`,
    `push.autoSetupRemote`) runs once more so that Git records it.
-  Git's refusal and status stand when the remote lacks anything the push asked for.
+  Git's refusal and status stand when the remote lacks anything the push asked for,
+  and for the pushes the wrapper leaves to Git,
+  such as one with `--porcelain`,
+  `--dry-run`,
+  push options or a signature.
   [A typed push that another push overtook](SPEC.md#a-typed-push-that-another-push-overtook) in `SPEC.md`
   gives how the wrapper judges the failure and every push it leaves to Git.
 - Linked worktrees.
