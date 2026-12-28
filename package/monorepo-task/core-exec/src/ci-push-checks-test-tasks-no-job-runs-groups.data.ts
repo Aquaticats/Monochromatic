@@ -26,24 +26,26 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
   {
     reason: 'builds or runs a container image of its own, which no job does for it yet',
     tasks: [
-      '//package/ide/app:test.nextest-config',
       '//package/forbidden-strings/cli:lint.clippy.container',
       '//package/forbidden-strings/cli.fuzz:lint.clippy.container',
-      '//package/ide/app:inspect.find-regex',
-      '//package/ide/app:inspect.language',
-      '//package/ide/app:inspect.language-confinement',
-      '//package/ide/app:inspect.language-lifecycle',
-      '//package/ide/app:inspect.language-toolchain',
-      '//package/ide/app:inspect.listview-algorithm',
-      '//package/ide/app:inspect.search-runtime',
-      '//package/ide/app:inspect.server-watches',
-      '//package/ide/app:lint.release',
       '//package/linter/monochromatic-lint:lint.container',
       '//package/linter/monochromatic-lint:lint.processors',
       '//package/linter/monochromatic-lint:lint.rust-style',
       '//package/music-player/desktop-app:lint.clippy.container',
       '//package/nested-wayland-session/cli:lint.clippy.container',
     ],
+  },
+  {
+    reason: 'needs the worktree toolchain links and provisioned servers of `chromapm install`, which no job runs, and its bin lookup requires a node the node system package row does not link',
+    tasks: ['//package/ide/app:inspect.language-toolchain',],
+  },
+  {
+    reason: 'reports measurements of the language servers\' inotify watches and asserts nothing',
+    tasks: ['//package/ide/app:inspect.server-watches',],
+  },
+  {
+    reason: 'needs the path of Slint\'s virtualization function source as its required positional argument, which no job gives it',
+    tasks: ['//package/ide/app:inspect.listview-algorithm',],
   },
   {
     reason: 'needs arguments that no job gives it',

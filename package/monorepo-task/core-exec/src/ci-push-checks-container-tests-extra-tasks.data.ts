@@ -49,14 +49,9 @@ export const CONTAINER_TEST_EXTRA_TASKS: readonly ContainerTestExtraTask[] = [
       + 'name starts the inspect family and its target declares no podman program',
   },
   {
-    address: '//package/ide/app:inspect.language-toolchain',
-    reason: 'builds ide-language-inspect in the source navigator image and runs the toolchain lookup checks; its name '
-      + 'starts the inspect family and its target declares no podman program',
-  },
-  {
-    address: '//package/ide/app:inspect.server-watches',
-    reason: 'builds ide-language-inspect in the source navigator image and counts the language servers\' inotify watches; '
-      + 'its name starts the inspect family and its target declares no podman program',
+    address: '//package/ide/app:inspect.search-runtime',
+    reason: 'runs rg --version in the source navigator image; its name starts the inspect family and its target declares '
+      + 'no podman program',
   },
   {
     address: '//package/ide/app:lint.release',

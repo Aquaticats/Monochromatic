@@ -106,6 +106,11 @@ export const CONTAINER_TEST_NEEDS: readonly ContainerTestNeed[] = [
       + 'and its language inspections start bubblewrap on the runner',
   },
   {
+    of: '//package/ide/app:inspect.search-runtime',
+    needs: ['tool:ripgrep',],
+    reason: 'its target runs the root rg system binary, which resolves the locked ripgrep on PATH',
+  },
+  {
     of: 'package/linter/monochromatic-lint',
     needs: [
       'tool:cargo-shadow',

@@ -1495,14 +1495,15 @@ jobs:
         uses: ./.github/actions/rust-toolchain-setup
         with:
           components: clippy
-      - name: Install the language server the source navigator's language inspections run
-        run: rustup component add rust-analyzer
       - name: Say which repository tools this leg's tasks need
         id: needs
         env:
           PACKAGES: ${{ needs.plan.outputs.check-container-tests-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-container-tests-prepare-runner.ts
+      - name: Install the language server the source navigator's language inspections run
+        if: ${{ contains(steps.needs.outputs.libraries, 'bubblewrap') }}
+        run: rustup component add rust-analyzer
       - name: Install the repository tools this leg's tasks run
         uses: ./.github/actions/repo-tools-setup
         with:
