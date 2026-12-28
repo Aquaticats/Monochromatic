@@ -4810,7 +4810,8 @@ the clone dataset and its files stay,
 and deciding between a re-registration at a commit a person names and removing the clone is theirs to make.
 
 `git monochromatic-git-policy-cli doctor --every-line` prints the same reports for each slot a record names.
-`doctor` runs the ZFS route's checks too:
+The route's checks exist in this build,
+and `doctor` reaches them in this release:
 it prints one line per check on standard error,
 after the filesystem section and its group-drop report,
 where the checkout Git reports stands on a ZFS dataset.
