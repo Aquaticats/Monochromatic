@@ -576,7 +576,10 @@ await describe({
             /**
              A package whose only task is an inspection no rule chooses.
              */
-            const buildFiles = new Map([['package/a/app', targetText({ name: 'inspect.probe', },),],],);
+            const buildFiles = new Map([[
+              'package/a/app',
+              ['files(name="sources", sources=["**/*"])', targetText({ name: 'inspect.probe', },),].join('\n',),
+            ],],);
             expect([...testableContainerTasksOf({
               buildFiles,
               rootBuildText: ROOT_BUILD,
