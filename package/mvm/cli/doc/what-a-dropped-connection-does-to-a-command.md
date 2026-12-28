@@ -47,8 +47,19 @@ Read from the source on the branch on 2026-12-25:
   4,200 seconds,
   on this computer,
   so this computer and its firewall end no silent connection as such.
-  Its `ssh` still carries one command per connection;
-  it was left as it is.
+  Its `ssh` still carries one command per connection and does not reconnect;
+  when `ssh` exits 255,
+  `streamAwsCommand` asks Amazon whether the machine still runs.
+  A machine that no longer runs (reclaimed spot,
+  ended or deleted)
+  gives the gone sentence and status 121;
+  a machine that still runs gives the broken-connection sentence and status 123.
+  Both are lost-command statuses,
+  so no result is pulled and no template is kept.
+  A spot machine Amazon takes back is named as a spot machine taken back when its
+  lifecycle or this computer's record says it was rented at spot;
+  [one such run](../../../../doc/troubleshooting/amazon-spot-machine-taken-back-during-a-run-commit.md)
+  is recorded.
 - **hetzner** and **ovh**:
   `exec` runs one `ssh` command per call with only `ConnectTimeout=10` in `sshBaseOpts` and `ovhSshBaseOpts`;
   neither has a reconnect or a detached guest command,
