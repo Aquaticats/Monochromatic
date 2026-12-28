@@ -8,7 +8,7 @@ import {
 } from './measured-add-suite-times.ts';
 import {
   addSuiteCoverageProblemsOf,
-} from './the-add-suite-split-across-guests.ts';
+} from './the-add-suite-ran-name-coverage.ts';
 import {
   addSuitePlanOf,
   addSuiteShareAssignedNamesOf,
@@ -102,9 +102,9 @@ hold({
 },);
 hold({
   claim: 'resolving this-machine off GitHub refuses before any step runs',
-  holds: (function refuses(): boolean {
+  holds: await (async function refuses(): Promise<boolean> {
     try {
-      resolveGuestBackend({
+      await resolveGuestBackend({
         raw: 'this-machine',
         env: {},
       },);
@@ -261,14 +261,14 @@ hold({
 },);
 hold({
   claim: 'an empty SUITE_ONLY input runs the whole suite while a word narrows it',
-  holds: (suiteOnlyWordOf({ env: { SUITE_ONLY: '', }, },) === undefined)
+  holds: (suiteOnlyWordOf({ env: { SUITE_ONLY: '', }, },) === '')
     && (suiteOnlyWordOf({ env: { SUITE_ONLY: '::a', }, },) === '::a'),
 },);
 hold({
   claim: 'asserting the runner guard throws on a non-GitHub environment',
-  holds: (function refuses(): boolean {
+  holds: await (async function refuses(): Promise<boolean> {
     try {
-      assertThisMachineIsAThrowawayGitHubRunner({
+      await assertThisMachineIsAThrowawayGitHubRunner({
         env: {},
         existingPools: [],
       },);

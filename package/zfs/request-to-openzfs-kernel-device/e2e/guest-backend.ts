@@ -559,13 +559,13 @@ export function isGuestBackendKind(value: string,): value is GuestBackendKind {
  resolveGuestBackend({ env: {} }); // throws: no backend named
  ```
  */
-export function resolveGuestBackend({
+export async function resolveGuestBackend({
   raw,
   env,
 }: {
   readonly raw?: string;
   readonly env: Readonly<NodeJS.ProcessEnv>;
-},): GuestBackend {
+},): Promise<GuestBackend> {
   /**
    The word that decides: the run's own when it gave one, and otherwise the environment's.
    */
@@ -581,7 +581,7 @@ export function resolveGuestBackend({
     );
   }
   if (word === 'this-machine') {
-    assertThisMachineIsAThrowawayGitHubRunner({ env, },);
+    await assertThisMachineIsAThrowawayGitHubRunner({ env, },);
     return THIS_MACHINE_BACKEND;
   }
   if (!isGuestBackendKind(word,)) {

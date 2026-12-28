@@ -109,7 +109,7 @@ export async function buildAddTestsArchiveHere(options: Options,): Promise<void>
    */
   const script = [
     'set -eu',
-    'export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-target}"',
+    String.raw`export CARGO_TARGET_DIR="\${CARGO_TARGET_DIR:-target}"`,
     `rm --force ${shellQuote(archivePath,)}`,
     `cargo nextest archive --release --locked --features test-only-switches --test native_binary --archive-file ${shellQuote(archivePath,)}`,
     `cargo nextest list --release --locked --features test-only-switches --test native_binary --run-ignored all --filterset 'test(zfs_add_guest::)' --message-format json > ${shellQuote(listPath,)}`,

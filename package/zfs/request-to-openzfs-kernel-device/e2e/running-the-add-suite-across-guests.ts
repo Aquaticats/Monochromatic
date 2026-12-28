@@ -53,7 +53,9 @@ import {
   secondsSince,
 } from './the-add-suite-step-seconds.ts';
 import {
-  failureTextWithStandingMachines,
+  throwIfTheAddSuiteRunFailed,
+} from './throwing-when-the-add-suite-run-failed.ts';
+import {
   standingMachineWordsOf,
   type StandingMachine,
 } from './the-add-suite-standing-machines.ts';
@@ -427,52 +429,13 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     options.logDir,
     'step10-suite.log',
   );
-  if (!outcome.ok) {
-    /**
-     The archive failure's words before standing machines are appended.
-     */
-    const archiveFailure = `the add suite archive build failed: ${outcome.errorText}; combined log in ${combinedLogPath}`;
-    throw new Error(failureTextWithStandingMachines({
-      message: archiveFailure,
-      machines: standingMachines,
-    },),);
-  }
-  if (
-    (standingMachines.length > 0)
-      && (neverRanNames.length === 0)
-      && (failedNames.length === 0)
-  ) {
-    for (const machine of standingMachines)
-      console.error(`zfs add suite: ${standingMachineWordsOf([machine,],)}`,);
-  }
-  if (neverRanNames.length > 0) {
-    /**
-     The never-ran names joined for the error message.
-     */
-    const neverRanList = neverRanNames.join(', ',);
-    /**
-     The cut-off failure's words before standing machines are appended.
-     */
-    const cutOffFailure = `the add suite was cut off by the limit and ${neverRanNames.length} tests never ran: ${neverRanList}; combined log in ${combinedLogPath}`;
-    throw new Error(failureTextWithStandingMachines({
-      message: cutOffFailure,
-      machines: standingMachines,
-    },),);
-  }
-  if (failedNames.length > 0) {
-    /**
-     The failed names joined for the error message.
-     */
-    const failedList = failedNames.join(', ',);
-    /**
-     The failed-suite error's words before standing machines are appended.
-     */
-    const suiteFailure = `the add suite failed ${failedNames.length} tests: ${failedList}; combined log in ${combinedLogPath}`;
-    throw new Error(failureTextWithStandingMachines({
-      message: suiteFailure,
-      machines: standingMachines,
-    },),);
-  }
+  throwIfTheAddSuiteRunFailed({
+    outcome,
+    neverRanNames,
+    failedNames,
+    standingMachines,
+    combinedLogPath,
+  },);
 }
 
 //endregion The whole suite

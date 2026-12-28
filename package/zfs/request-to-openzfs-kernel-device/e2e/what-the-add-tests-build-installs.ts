@@ -87,15 +87,21 @@ export async function installZfsAddTestsBuild({
       stagingFolder,
       { recursive: true, },
     );
-    for (const file of zfsAddTestsBuildFiles({ buildDirectory, },)) {
-      await copyFile(
-        file.localPath,
-        join(
-          stagingFolder,
-          file.sharedName,
-        ),
-      );
-    }
+    await Promise.all(zfsAddTestsBuildFiles({ buildDirectory, },)
+      .map(
+      async function copyOne(file: {
+        readonly localPath: string;
+        readonly sharedName: string;
+      },): Promise<void> {
+        await copyFile(
+          file.localPath,
+          join(
+            stagingFolder,
+            file.sharedName,
+          ),
+        );
+      },
+      ));
     await guest({
       options,
       script: zfsAddTestsGuestInstallLines({

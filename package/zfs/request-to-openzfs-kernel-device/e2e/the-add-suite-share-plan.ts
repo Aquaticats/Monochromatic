@@ -65,22 +65,38 @@ export function addSuiteShareCountOf(testNames: readonly string[],): number {
   if (testNames.length === 0)
     return 0;
   /**
+   Every selected test’s measured weight and the slowest one, so the count needs no running totals.
+   */
+  const weights = testNames.map(function weightOf(name: string,): number {
+    return weightOfTest(name,);
+  },);
+  /**
    Summed measured seconds, the numerator of the share count.
    */
-  let total = 0;
+  const total = weights.reduce(
+    function add(
+      left: number,
+      right: number,
+    ): number {
+      return left + right;
+    },
+    0
+  );
   /**
    The slowest measured test, the denominator that caps one share at one test.
    */
-  let longest = 0;
-  for (const name of testNames) {
-    /**
-     One test’s measured weight, read from the map that a measured run produced.
-     */
-    const seconds = weightOfTest(name,);
-    total += seconds;
-    if (seconds > longest)
-      longest = seconds;
-  }
+  const longest = weights.reduce(
+    function slowest(
+      left: number,
+      right: number,
+    ): number {
+      return Math.max(
+        left,
+        right,
+      );
+    },
+    0
+  );
   if (longest <= 0)
     return 1;
   return Math.max(
@@ -171,6 +187,11 @@ export function addSuitePlanOf({
  @returns the assigned test names, or none for the account share
 
  @throws Error when the index names no share of this plan
+
+ @example
+ ```ts
+ addSuiteShareAssignedNamesOf({ testNames, shareIndex: 0, accountSelected: false });
+ ```
  */
 export function addSuiteShareAssignedNamesOf({
   testNames,
@@ -206,7 +227,7 @@ export function addSuiteShareAssignedNamesOf({
  
  @param env - the environment the workflow step gives
 
- @returns the word, or `undefined` for the whole suite
+ @returns the word, or empty text for the whole suite
 
  @example
  ```ts
@@ -218,8 +239,8 @@ export function suiteOnlyWordOf({
   env = process.env,
 }: {
   readonly explicit?: string;
-  readonly env?: Readonly<Record<string, string | undefined>>;
-},): string | undefined {
+  readonly env?: Readonly<NodeJS.ProcessEnv>;
+},): string {
   if (explicit !== undefined)
     return explicit;
   /**
@@ -227,7 +248,7 @@ export function suiteOnlyWordOf({
    */
   const fromEnvironment = env.SUITE_ONLY;
   if ((fromEnvironment === undefined) || (fromEnvironment === ''))
-    return undefined;
+    return '';
   return fromEnvironment;
 }
 

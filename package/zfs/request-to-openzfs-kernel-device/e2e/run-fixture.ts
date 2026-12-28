@@ -228,16 +228,29 @@ const {
 /**
  The this-machine plan, module and check steps, loaded here because they belong to the GitHub workflow and not to a guest run.
  */
+/**
+ The this-machine module step, loaded here because it belongs to the GitHub workflow and not to a guest run.
+ */
 const {
-  runThisMachineAddSuiteCheck,
   runThisMachineAddSuiteModule,
+} = await import('./preparing-this-machine-as-the-add-suite-guest.ts');
+/**
+ The this-machine plan step, loaded here because it belongs to the GitHub workflow and not to a guest run.
+ */
+const {
   runThisMachineAddSuitePlan,
 } = await import('./the-add-suite-on-this-machine.ts');
+/**
+ The this-machine check step, loaded here because it belongs to the GitHub workflow and not to a guest run.
+ */
+const {
+  runThisMachineAddSuiteCheck,
+} = await import('./the-add-suite-on-this-machine-check.ts');
 
 /**
  The arguments selecting this guest and its work.
  */
-const chosen = parseFixtureOptions();
+const chosen = await parseFixtureOptions();
 await mkdir(
   chosen.logDir,
   {

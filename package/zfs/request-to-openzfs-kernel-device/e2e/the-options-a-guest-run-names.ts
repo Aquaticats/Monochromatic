@@ -198,7 +198,7 @@ export function parseSuiteShareIndex(value: string,): number {
  node e2e/run-fixture.ts create
  ```
  */
-export function parseFixtureOptions(): Options {
+export async function parseFixtureOptions(): Promise<Options> {
   /**
    The step word this run named and the options after it.
    */
@@ -285,7 +285,7 @@ export function parseFixtureOptions(): Options {
     ...((values['kernel-release'] === undefined) ? {} : { kernelRelease: values['kernel-release'], }),
     // The one place this run takes its machine from: the run's own word, then `MVM_BACKEND`; a run that names
     // neither refuses here, before any step reaches a guest.
-    backend: resolveGuestBackend({
+    backend: await resolveGuestBackend({
       ...((backendWord === undefined) ? {} : { raw: backendWord, }),
       env: process.env,
     },),
