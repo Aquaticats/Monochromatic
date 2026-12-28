@@ -457,7 +457,7 @@ pub fn command(
         "write-cgroup-remove" => {
             let cgroup_text: String = environment_text("CHECK_TEST_CGROUP_PATH");
             let _written = write_scope_cgroup_files(cgroup_text.as_str());
-            std::thread::sleep(Duration::from_millis(400));
+            std::thread::sleep(Duration::from_millis(0));
             // What: `gone` is the folder renamed away before deletion.
             // Why:  the watcher sees one vanished cgroup instead of files disappearing.
             //
