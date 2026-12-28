@@ -239,7 +239,7 @@ fn the_player_controls_are_named_when_the_keyboard_reaches_them() {
                 "folder-list" | "track-list" => {
                     // The list delegates its keyboard focus to the row that has the ring, so the focused element is the
                     // row itself with its name and its state; `ui_screen_reader_rows_window_tests` checks each list.
-                    assert_eq!(role, AccessibleRole::Button, "the focused row of {label}");
+                    assert_eq!(role, AccessibleRole::ListItem, "the focused row of {label}");
                     assert!(!name.trim().is_empty(), "{label} row has a name");
                 }
                 "seek" => {

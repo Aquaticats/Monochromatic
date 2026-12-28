@@ -3012,16 +3012,22 @@ with its role,
 its name and its state.
 In the track list and the folder names the keyboard sits on the list,
 and the list hands the focus to the drawn row that has the ring (D197).
+A row of the track list,
+of the folder names and of the search results is a list item of its list,
+not a button or a toggle button:
+nothing is ever said of pressed or not pressed.
 A track row says its title,
 its second line,
-whether it is the playing track,
-and its place and count in the list.
+and its place and count in the list;
+the current track adds a description saying `Current track`,
+and no other row says anything of it.
 A folder name says the name,
-whether it is the shown folder,
-and its place among all folders and how many there are;
+its place among all folders and how many there are,
+and the shown folder adds a description saying `Current folder`;
 only the names in view exist,
 so a screen reader gets those and not all names at once (D156).
-The list itself is named `Tracks` or `Folders` for a screen reader's own navigation;
+The list itself is named `Tracks` or `Folders` for a screen reader's own navigation,
+with the count of the whole list;
 when the ringed row is scrolled out of view the list keeps the focus until the row is drawn again.
 Moving the ring with Up,
 Down,
@@ -3031,11 +3037,13 @@ PageUp,
 PageDown or a typed letter makes the new row the focused element.
 A search result row says its name,
 kind and parent folder,
-and whether it is the current track;
-the query field keeps the keyboard for typing,
+and its place and count;
+its current track adds a description saying `Current track, playing` or `Current track, paused`,
+as on Android,
+and no other result says anything of it.
+The query field keeps the keyboard for typing,
 and the focused element is the ringed result row while there is one and the query field otherwise.
-Every row keeps its own role,
-name and default action for a screen reader's own keys.
+Every row keeps its own name and default action for a screen reader's own keys.
 
 ### Key hint badges
 

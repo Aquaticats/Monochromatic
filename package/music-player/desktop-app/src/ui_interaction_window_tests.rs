@@ -521,10 +521,10 @@ fn the_menu_is_wide_enough_for_its_longest_shortcut() {
     }
 }
 
-// ---- KF2: track rows and menu rows are named buttons ----
+// ---- KF2: track rows and menu rows are named controls ----
 
 #[test]
-fn every_track_row_is_a_named_button_with_its_state_and_action() {
+fn every_track_row_is_a_named_list_item_with_its_state_and_action() {
     let (app, host) = library_window(1200.0, 800.0);
     // The window builds both layouts; the track list on screen is the one in the right pane.
     let rows: Vec<ElementHandle> = elements(&app, "TrackListPane::row-touch")
@@ -539,23 +539,37 @@ fn every_track_row_is_a_named_button_with_its_state_and_action() {
     );
     assert!(
         rows.iter()
-            .all(|row| return row.accessible_role() == Some(AccessibleRole::Button)),
-        "each row is a button"
+            .all(|row| return row.accessible_role() == Some(AccessibleRole::ListItem)),
+        "each row is a list item"
     );
     let current: Vec<&ElementHandle> = rows
         .iter()
-        .filter(|row| return row.accessible_checked() == Some(true))
+        .filter(|row| return row.accessible_item_selected() == Some(true))
         .collect();
-    assert_eq!(current.len(), 1, "only the playing track reads as checked");
+    assert_eq!(current.len(), 1, "only the playing track is selected");
     assert!(
         current[0]
             .accessible_label()
             .is_some_and(|label| return label.starts_with("02 Fernando")),
         "it is the second track"
     );
+    assert_eq!(
+        current[0].accessible_description().as_deref(),
+        Some("Current track"),
+        "the current track says so in words"
+    );
     assert!(
         rows.iter()
-            .all(|row| return row.accessible_checkable() == Some(true))
+            .all(|row| return row.accessible_checkable().is_none()
+                && row.accessible_checked().is_none()),
+        "no row is a toggle button"
+    );
+    assert!(
+        rows.iter()
+            .filter(|row| return row.accessible_item_selectable() == Some(true))
+            .count()
+            == 1,
+        "only the current track is exposed as selectable"
     );
     host.clear();
     let waterloo = rows
@@ -581,7 +595,7 @@ fn a_left_click_on_the_selected_row_toggles_play_and_pause_and_never_reloads_it(
     let current: ElementHandle = elements(&app, "TrackListPane::row-touch")
         .into_iter()
         .filter(|row| return box_of(row).0 >= 600.0)
-        .find(|row| return row.accessible_checked() == Some(true))
+        .find(|row| return row.accessible_item_selected() == Some(true))
         .expect("the selected track's row");
     let (x, y, width, height) = box_of(&current);
     host.clear();
@@ -599,7 +613,7 @@ fn a_left_click_on_an_unselected_row_only_selects_it() {
     let unselected: ElementHandle = elements(&app, "TrackListPane::row-touch")
         .into_iter()
         .filter(|row| return box_of(row).0 >= 600.0)
-        .find(|row| return row.accessible_checked() == Some(false))
+        .find(|row| return row.accessible_item_selected() == Some(false))
         .expect("a row that is not the selected track");
     let (x, y, width, height) = box_of(&unselected);
     host.clear();

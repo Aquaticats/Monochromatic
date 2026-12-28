@@ -267,6 +267,7 @@ export component TrackListPane inherits Rectangle {
         spoken-name: "Tracks";
         accessible-role: list;
         accessible-delegate-focus: root.ring-place;
+        accessible-item-count: root.rows.length;
         zone: 2;
         activates: false;
         gained(reason) => {
@@ -325,14 +326,15 @@ export component TrackListPane inherits Rectangle {
                             width: parent.width;
                             height: parent.height;
                             mouse-cursor: pointer;
-                            // A track row is a button that plays it; the label is the visible title and second line, and the
-                            // playing track reads as checked, so a screen reader announces the row, its state and its action.
-                            accessible-role: button;
+                            // A track row is a list item that plays it; the label is the visible title and second line,
+                            // the current track says "Current track" in its description, and no row is a toggle button.
+                            accessible-role: list-item;
                             accessible-label: entry.supporting == "" ? entry.title : entry.title + ", " + entry.supporting;
-                            accessible-checkable: true;
-                            accessible-checked: entry.current;
+                            accessible-description: entry.current ? "Current track" : "";
                             accessible-item-index: root.first-row + k;
                             accessible-item-count: root.rows.length;
+                            accessible-item-selectable: entry.current;
+                            accessible-item-selected: entry.current;
                             accessible-action-default => { root.play(entry.index); }
 
                             // Milliseconds between the press and the menu request.
