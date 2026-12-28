@@ -55,10 +55,6 @@ An agent that a restart cut off goes on from the session file its run folder nam
   The lint check of a push exempts two rules in `package/git-policy/cli`,
   which has no such finding on `main` any more,
   so the exemption only hides new ones.
-- `test/git-policy-cli-the-wrapper-adds-no-work-that-grows-with-the-repository`
-  (`git-policy-speed-proved`):
-  the automatic speed test of the Git wrapper.
-  It is written and has not run yet.
 - `ci/push-checks-the-git-wrappers-fuzz-run-joins-the-night`:
   the Git wrapper's fuzz run joins the nightly check.
   It was left out for its memory on 2026-12-25,
@@ -221,12 +217,11 @@ First counted on 2026-12-24:
 263 packages needed tests and 13 had every kind.
 On 2026-12-27 the package test kinds check judged 285 packages and found none missing.
 
-- Three packages still need a speed test (rule `HFM` in `AGENTS.md`),
-  counted on 2026-12-27:
+- Two packages still need a speed test (rule `HFM` in `AGENTS.md`),
+  counted on 2026-12-28:
   `chromapm/cli` and `music-player/design`,
-  both in the work of other sessions,
-  and `git-policy/cli`,
-  whose test is being written.
+  both in the work of other sessions.
+  `git-policy/cli` counts what the wrapper adds to a status and a commit since 2026-12-27T20:47-05:00.
   `music-player/search-core` counts what a keystroke goes through since that day.
   On 2026-12-24 there were 249.
   Since 2026-12-25T09:50-05:00 a package without one is refused unless `speed_test_entries.json` says why:
