@@ -359,6 +359,12 @@ once their content is shown to live elsewhere;
 not shown:
 keep them and say why.
 
+RWN:
+Removals that are due to happen and nothing is using don't wait for anything else.
+As using,
+count only what relies on it
+and would crash and burn money or time already spent if it were removed.
+
 TSK:
 For broad requests spanning several areas,
 make one independently verifiable task per major area.
