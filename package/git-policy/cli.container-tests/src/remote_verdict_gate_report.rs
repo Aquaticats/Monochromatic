@@ -2,6 +2,8 @@
 //! printing every report line,
 //! ending the call's machine and deciding the call's final verdict.
 
+/// Import the reader that prints the podman shadow proof and refuses a record without it.
+use crate::gate_podman_shadow_record::podman_shadow_verdict_lines_of;
 /// Import the guest backend record that spells the machine's words for deleting a machine.
 use crate::guest_options_backend::GuestBackend;
 /// Import the guest facts record naming the guest and log folder the report reads for.
@@ -71,7 +73,6 @@ use crate::remote_verdict_verdict::{
     gate_verdict_with_podman_shadow_of,
 };
 /// Import the reader that prints the podman shadow proof and refuses a record without it.
-use crate::gate_podman_shadow_record::podman_shadow_verdict_lines_of;
 /// Import the summary readers that pick the stage,
 /// control and failed-tail lines out of a log.
 use crate::rented_options_summary::{

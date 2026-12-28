@@ -26,7 +26,10 @@ fn record_line(
     );
 }
 
-fn write_program(path: &Path, text: &str) {
+fn write_program(
+    path: &Path,
+    text: &str,
+) {
     fs::write(path, text).expect("stand-in writes");
     let mut mode = fs::metadata(path).expect("metadata").permissions();
     mode.set_mode(0o700);
@@ -48,7 +51,7 @@ fn a_record_with_the_shadow_line_is_read_and_accepted() {
 
 #[test]
 fn a_record_without_the_shadow_line_still_reads_as_an_older_record() {
-    let text: String = "1798363021 GATE-GIT=2.98.0 MINIMUM_GIT_VERSION=2.56.0\n";
+    let text: &str = "1798363021 GATE-GIT=2.98.0 MINIMUM_GIT_VERSION=2.56.0\n";
     assert_eq!(gate_podman_shadow_record_of(text), Ok(None));
     assert!(!container_stage_ran("no container here\n"));
     let (lines, accepted) = podman_shadow_verdict_lines_of("no container here\n");
@@ -58,7 +61,7 @@ fn a_record_without_the_shadow_line_still_reads_as_an_older_record() {
 
 #[test]
 fn a_container_stage_without_the_shadow_line_is_refused() {
-    let text: String = "1798363000 stage suite: 62 s, status 0\n1798363021 GATE-END=0\n";
+    let text: &str = "1798363000 stage suite: 62 s, status 0\n1798363021 GATE-END=0\n";
     assert!(container_stage_ran(text));
     let (lines, accepted) = podman_shadow_verdict_lines_of(text);
     assert!(!accepted);
@@ -84,9 +87,9 @@ fn a_record_naming_the_real_podman_is_refused() {
 
 #[test]
 fn a_malformed_shadow_line_is_refused_while_an_absent_one_is_not_an_error() {
-    let malformed: String = "1798363021 GATE-PODMAN-SHADOW=only-one-word\n";
-    assert!(gate_podman_shadow_record_of(malformed.as_str()).is_err());
-    let (lines, accepted) = podman_shadow_verdict_lines_of(malformed.as_str());
+    let malformed: &str = "1798363021 GATE-PODMAN-SHADOW=only-one-word\n";
+    assert!(gate_podman_shadow_record_of(malformed).is_err());
+    let (lines, accepted) = podman_shadow_verdict_lines_of(malformed);
     assert!(!accepted);
     assert!(lines[0].contains("cannot be read"));
 }

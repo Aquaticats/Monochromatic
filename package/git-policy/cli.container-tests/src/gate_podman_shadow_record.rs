@@ -44,9 +44,7 @@ pub struct GatePodmanShadowRecord {
 /// ```ts
 /// function gatePodmanShadowRecordOf(text: string): GatePodmanShadowRecord | undefined
 /// ```
-pub fn gate_podman_shadow_record_of(
-    text: &str
-) -> Result<Option<GatePodmanShadowRecord>, String> {
+pub fn gate_podman_shadow_record_of(text: &str) -> Result<Option<GatePodmanShadowRecord>, String> {
     let mut last: Option<&str> = None;
     for line in text.lines() {
         if let Some(at) = line.find(GATE_PODMAN_SHADOW_MARK) {
@@ -64,10 +62,14 @@ pub fn gate_podman_shadow_record_of(
     }
     let program: String = words[0].to_string();
     let Some(resolved) = words[1].strip_prefix("RESOLVED=") else {
-        return Err(String::from("its GATE-PODMAN-SHADOW= line names no RESOLVED="));
+        return Err(String::from(
+            "its GATE-PODMAN-SHADOW= line names no RESOLVED=",
+        ));
     };
     let Some(version) = words[2].strip_prefix("VERSION=") else {
-        return Err(String::from("its GATE-PODMAN-SHADOW= line names no VERSION="));
+        return Err(String::from(
+            "its GATE-PODMAN-SHADOW= line names no VERSION=",
+        ));
     };
     let Some(podman_version) = words[3].strip_prefix("PODMAN_VERSION=") else {
         return Err(String::from(
@@ -119,7 +121,12 @@ pub fn container_stage_ran(text: &str) -> bool {
         if line.contains("GATE-GIT=") {
             return true;
         }
-        for stage in ["stage base image:", "stage compile:", "stage suite:", "stage clippy:"] {
+        for stage in [
+            "stage base image:",
+            "stage compile:",
+            "stage suite:",
+            "stage clippy:",
+        ] {
             if line.contains(stage) && !line.contains("never began") {
                 return true;
             }
