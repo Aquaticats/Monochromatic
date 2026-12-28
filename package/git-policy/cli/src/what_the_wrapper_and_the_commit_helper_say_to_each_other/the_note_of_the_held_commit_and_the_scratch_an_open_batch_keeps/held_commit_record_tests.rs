@@ -204,10 +204,12 @@ fn a_record_without_named_paths_reads_none() {
     write(git_dir.as_path(), &held).expect("the record is published");
     let path: PathBuf = path_of(git_dir.as_path(), 7);
     let text: String = std::fs::read_to_string(path.as_path()).expect("the record text");
-    let older: Vec<&str> = text
-        .lines()
-        .filter(|line| !line.starts_with("namedPathsHex="))
-        .collect();
+    let mut older: Vec<&str> = Vec::new();
+    for line in text.lines() {
+        if !line.starts_with("namedPathsHex=") {
+            older.push(line);
+        }
+    }
     std::fs::write(path.as_path(), format!("{}\n", older.join("\n"))).expect("the older text");
     let (found, damaged) = list(git_dir.as_path());
     assert!(damaged.is_empty(), "{damaged:?}");

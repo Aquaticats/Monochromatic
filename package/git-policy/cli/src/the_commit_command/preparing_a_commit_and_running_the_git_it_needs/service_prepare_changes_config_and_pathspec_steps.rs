@@ -384,8 +384,10 @@ pub(crate) fn named_paths_of_selection(
     let Selected::Items(items) = selection_items(selection) else {
         return Vec::new();
     };
-    if items.iter().any(|item| excludes_paths(item.as_os_str())) {
-        return Vec::new();
+    for item in &items {
+        if excludes_paths(item.as_os_str()) {
+            return Vec::new();
+        }
     }
     let Some((layout, base)) = layout_and_base(context, cwd) else {
         return Vec::new();

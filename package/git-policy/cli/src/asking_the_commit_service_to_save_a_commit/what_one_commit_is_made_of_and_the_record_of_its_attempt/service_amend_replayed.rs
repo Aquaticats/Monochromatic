@@ -76,15 +76,7 @@ pub(crate) fn request_for_git_built(
         base: ready.base.clone(),
         // The service names the index entries from the commit itself, so no list of changes travels.
         changes: Vec::new(),
-        named_paths: ready
-            .named_paths
-            .iter()
-            .map(|path| {
-                std::path::PathBuf::from(
-                    crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(path),
-                )
-            })
-            .collect(),
+        named_paths: ready.named_paths_as_paths(),
         // The commit is Git's whole: message, identities and tree are in it.
         message: String::new(),
         author: None,

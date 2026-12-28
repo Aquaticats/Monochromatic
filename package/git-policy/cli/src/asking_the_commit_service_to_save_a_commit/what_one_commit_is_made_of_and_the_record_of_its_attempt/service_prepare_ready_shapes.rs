@@ -314,6 +314,29 @@ pub struct Ready {
     pub conclusion_state: Option<String>,
 }
 
+impl Ready {
+    /// What:
+    ///  The exact path names the command asked this commit to record,
+    ///  as owned paths.
+    /// Why:
+    ///  A request carries paths,
+    ///  and the preparation records them as the bytes Git listed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// ready.named_paths.map((bytes) => pathFromBytes(bytes))
+    /// ```
+    pub(crate) fn named_paths_as_paths(&self) -> Vec<PathBuf> {
+        let mut paths: Vec<PathBuf> = Vec::with_capacity(self.named_paths.len());
+        for path in &self.named_paths {
+            paths.push(PathBuf::from(
+                crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(path),
+            ));
+        }
+        return paths;
+    }
+}
+
 /// What:
 ///  What every `Ready` of one preparation shares:
 /// the pathspecs,

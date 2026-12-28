@@ -79,13 +79,8 @@ pub fn commit_line(request: &CommitRequest) -> String {
             request
                 .named_paths
                 .iter()
-                .map(|path| {
-                    change_json(&crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Change {
-                        path: path.clone(),
-                        mode: 0,
-                        blob: None,
-                    })
-                })
+                .map(std::path::PathBuf::as_path)
+                .map(named_path_json)
                 .collect(),
         ),
     );
@@ -129,6 +124,31 @@ pub fn commit_line(request: &CommitRequest) -> String {
     );
     return Value::Object(fields).to_string();
 }
+/// What:
+///  One named path of a commit request as a JSON object:
+///  its path,
+///  and its bytes when the path is not text.
+/// Why:
+///  A path that is not text reaches the service as the bytes Git listed,
+///  and a text path stays in the plain field alone so the line keeps its size.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namedPathJson = (path) => ({ path: path, pathHex: isNotText(path) ? hex(path) : undefined });
+/// ```
+fn named_path_json(path: &std::path::Path) -> Value {
+    let mut fields: Map<String, Value> = Map::new();
+    put(&mut fields, "path", Value::from(path.display().to_string()));
+    if path.to_str().is_none() {
+        put(
+            &mut fields,
+            "pathHex",
+            Value::from(path_bytes::hex_of_path(path)),
+        );
+    }
+    return Value::Object(fields);
+}
+
 /// What:
 ///  Whether the line that carries `request` is one the service accepts.
 /// Why:
