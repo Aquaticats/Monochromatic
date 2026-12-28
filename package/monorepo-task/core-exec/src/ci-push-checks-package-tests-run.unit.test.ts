@@ -30,6 +30,7 @@ import {
   packageTestsOutputLinesOf,
   redReasonOf,
   runStreamed,
+  TASK_ENDS_ITSELF,
   shardCountOfWork,
   summaryLinesOf,
   testPackages,
@@ -833,7 +834,7 @@ await describe({
               file: process.execPath,
               args: ['--eval', 'process.stdout.write("done")'],
               cwd: process.cwd(),
-              limitMilliseconds: null,
+              limitMilliseconds: TASK_ENDS_ITSELF,
             },);
             expect(run.status,).toBe(0,);
             expect(run.output,).toBe('done',);

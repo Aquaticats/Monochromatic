@@ -391,10 +391,10 @@ await describe({
       name: 'takes the test-crate runner from the plan\'s matrix and prepares a Namespace machine only for a leg that asks for one',
       fn: async () => {
         const testJob = jobOf('test-crate');
-        expect(testJob.lines.join('\n')).toContain('runs-on: ${{ matrix.runner }}');
+        expect(testJob.lines.join('\n')).toContain(`runs-on: \${{ matrix.runner }}`);
         const prepare = testJob.lines.join('\n');
         expect(prepare).toContain('- name: Prepare a Namespace machine and the caches it keeps');
-        expect(prepare).toContain('if: ${{ matrix.namespaceMachine }}');
+        expect(prepare).toContain(`if: \${{ matrix.namespaceMachine }}`);
         expect(prepare).toContain('uses: ./.github/actions/namespace-machine-setup');
       },
     }),

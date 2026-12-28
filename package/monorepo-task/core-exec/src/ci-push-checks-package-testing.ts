@@ -36,6 +36,7 @@ export {
   partRedReasonOf,
   redReasonOf,
   runStreamed,
+  TASK_ENDS_ITSELF,
   typeCheckRedReasonOf,
   type PackageTestRun,
   type PackageTestRunner,
