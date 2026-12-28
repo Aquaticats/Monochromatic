@@ -19,9 +19,13 @@ import {
   PART_LIMIT_MILLISECONDS,
   planMachinesOf,
   reportMeasuredTime,
+  RUST_JOB_PREREQUISITES,
   rustTestsEndsOf,
 } from '../dist/final/node/ci-push-checks-rust-lint-testing.mjs';
-import { CHECK_CATALOGUE, } from '../dist/final/node/ci-push-checks-rust-tests-testing.mjs';
+import {
+  CHECK_CATALOGUE,
+  testCrates,
+} from '../dist/final/node/ci-push-checks-rust-tests-testing.mjs';
 import {
   renewedMeasuredTimeFiles,
   stoppedMeasurementsOfLog,
@@ -81,7 +85,13 @@ const RUST_TESTS_CHECK = (function findRustTests() {
 
  `recorded` says whether the stopped task is known, as the list records it after renewal.
  */
-function planInputOf({ packages, }: { readonly packages: string; },) {
+function planInputOf({
+  packages,
+  runnerName = 'nsc-runner-1',
+}: {
+  readonly packages: string;
+  readonly runnerName?: string;
+},) {
   return {
     decisions: [{
       id: 'rust-tests',
@@ -104,7 +114,7 @@ function planInputOf({ packages, }: { readonly packages: string; },) {
         },],);
       },
     },],
-    runnerName: 'nsc-runner-1',
+    runnerName,
     machines: 'github',
   };
 }
@@ -209,6 +219,90 @@ await describe({
           currentText: '{"package/other/core-rust": 1000}',
         },);
         expect(renewed,).toBe(PART_LIMIT_MILLISECONDS + 1,);
+      },
+    },),
+    it({
+      name: 'leaves a stopped entry alone for a Namespace leg log and clears it for a GitHub pass inside the limit',
+      fn: async () => {
+        const printed: string[] = [];
+        const originalLog = console.log;
+        {
+          using restoreConsole = {
+            [Symbol.dispose]: function restore(): void {
+              console.log = originalLog;
+            },
+          };
+          console.log = function take(line: string,) {
+            printed.push(line,);
+          };
+          reportMeasuredTime({
+            list: 'rust-tests',
+            item: 'package/git-policy/cli',
+            milliseconds: 400_000,
+            listedMilliseconds: PART_LIMIT_MILLISECONDS + 1,
+            passed: true,
+            runnerName: 'nsc-runner-1',
+          },);
+        }
+        const namespaceLog = printed.join('\n',);
+        expect(namespaceLog,).toContain(' namespace',);
+        const currentText = JSON.stringify({ 'package/git-policy/cli': PART_LIMIT_MILLISECONDS + 1, },);
+        const unchanged = await renewedMeasuredTimeFiles({
+          logs: [namespaceLog,],
+          pathExists: async function exists() {
+            return true;
+          },
+          readText: async function read(path: string,) {
+            return path.endsWith('ci-push-checks-rust-tests-times.data.json',) ? currentText : '{}';
+          },
+        },);
+        expect(unchanged,).toStrictEqual([],);
+        const renewed = await renewedRustTestsValueOf({
+          item: 'package/git-policy/cli',
+          logs: ['measured-time rust-tests package/git-policy/cli 400000',],
+          currentText,
+        },);
+        expect(renewed,).toBe(400_000,);
+      },
+    },),
+    it({
+      name: 'gives the wrapper a GitHub-only longer task limit where no Namespace machine can be taken',
+      fn: async () => {
+        const limits: { readonly limitMilliseconds?: number }[] = [];
+        async function askLimit(runnerName: string,): Promise<void> {
+          await testCrates({
+            folders: ['package/git-policy/cli',],
+            cwd: '/nowhere',
+            runnerName,
+            prerequisites: RUST_JOB_PREREQUISITES,
+            fetch: async function fetch() {
+              return { status: 0, stdout: '', stderr: '', };
+            },
+            runNeeded: async function runNeeded() {
+              return { status: 0, output: '', };
+            },
+            runTest: async function runTest({ limitMilliseconds, },) {
+              limits.push(limitMilliseconds === undefined ? {} : { limitMilliseconds, },);
+              return {
+                status: 0,
+                output: '     Summary [   0.012s] 1 test run: 1 passed, 0 skipped',
+              };
+            },
+            print: function quiet() {},
+            printError: function quiet() {},
+          },);
+        }
+        await askLimit('GitHub Actions 1000000001',);
+        await askLimit('nsc-runner-1',);
+        expect(limits,).toStrictEqual([
+          { limitMilliseconds: RUST_JOB_PREREQUISITES['package/git-policy/cli']?.limitMilliseconds, },
+          {},
+        ],);
+        const planned = await planMachinesOf(planInputOf({
+          packages: 'package/git-policy/cli',
+          runnerName: 'GitHub Actions 1000000001',
+        },),);
+        expect(planned.log,).not.toContain('moved: rust-tests',);
       },
     },),
     it({
