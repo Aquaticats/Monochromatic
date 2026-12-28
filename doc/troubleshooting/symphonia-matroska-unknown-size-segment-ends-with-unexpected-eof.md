@@ -195,8 +195,7 @@ A read-only search of the makers' tracker on 2026-12-27 found open pull request
 [#623](https://github.com/pdeljanov/Symphonia/pull/623),
 `mkv (ebml): End elements of unknown size at end of file`,
 which reports the same unknown-size `Segment` EOF on live WebM and MediaRecorder output and changes `ebml.rs`;
-closed issue
-[#541](https://github.com/pdeljanov/Symphonia/issues/541),
+closed issue [#541](https://github.com/pdeljanov/Symphonia/issues/541),
 `mkv: unknown-size Cluster is never terminated`,
 was the different unknown-size nesting fault and is fixed;
 no open issue was found for the unknown-size `Segment` end error alone.
