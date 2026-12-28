@@ -6,7 +6,8 @@
 
 use std::env;
 use std::fs;
-use std::os::unix::fs::symlink;
+/// Import permission-mode setting for the stand-in scripts.
+use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
     PathBuf,
@@ -56,20 +57,6 @@ fn shell_request_of(input: &Value) -> ShellBodyRequest {
     };
 }
 
-/// Find one system program on the test process PATH.
-fn find_program(name: &str) -> PathBuf {
-    // What: Walk each PATH entry looking for an executable file.
-    // Why: The test symlinks native grep and printf instead of adding fixture scripts.
-    let path_text: String = env::var("PATH").expect("PATH is set");
-    for directory in path_text.split(':') {
-        let candidate: PathBuf = Path::new(directory).join(name);
-        if candidate.exists() {
-            return candidate;
-        }
-    }
-    panic!("program {name} exists on PATH");
-}
-
 /// Build the shell request for one execution row with the chosen log path and gate format.
 fn execution_request(
     input: &Value,
@@ -97,7 +84,7 @@ fn execution_request(
 /// Execute one captured shell-body row and return its attempt count and delivered arguments.
 async fn run_shell_body(input: &Value) -> (usize, Vec<String>) {
     // What: Create a disposable directory under the package build directory.
-    // Why: Logs and native program symlinks stay out of the workspace and home.
+    // Why: Logs and stand-in scripts stay out of the workspace and home.
     let base: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("target")
         .join("test-fixtures");
@@ -108,10 +95,24 @@ async fn run_shell_body(input: &Value) -> (usize, Vec<String>) {
         .expect("shell row directory");
     let bin = directory.path().join("bin");
     fs::create_dir_all(bin.as_path()).expect("shell bin directory");
-    // What: Stand in for rg with native grep and node with native printf.
-    // Why: Both native utilities accept the invocation shape without a shell fixture script.
-    symlink(find_program("grep").as_path(), bin.join("rg")).expect("grep symlink");
-    symlink(find_program("printf").as_path(), bin.join("node")).expect("printf symlink");
+    // What: Write inert sh stand-ins for node and rg.
+    // Why: Their behavior is fixed by this file, not by which host programs PATH offers first.
+    let node_path: PathBuf = bin.join("node");
+    fs::write(
+        node_path.as_path(),
+        "#!/bin/sh\nfor argument in \"$@\"; do printf '%s\u{001f}' \"$argument\"; done\n",
+    )
+    .expect("node stand-in written");
+    fs::set_permissions(node_path.as_path(), fs::Permissions::from_mode(0o755))
+        .expect("node stand-in executable");
+    let rg_path: PathBuf = bin.join("rg");
+    fs::write(
+        rg_path.as_path(),
+        "#!/bin/sh\nmarker=\"$4\"\nfile=\"$5\"\nwhile IFS= read -r line || [ -n \"$line\" ]; do\n  case \"$line\" in\n    *\"$marker\"*) exit 0 ;;\n  esac\ndone < \"$file\"\nexit 1\n",
+    )
+    .expect("rg stand-in written");
+    fs::set_permissions(rg_path.as_path(), fs::Permissions::from_mode(0o755))
+        .expect("rg stand-in executable");
     // What: Use a printf format as the gate path so each delivered argument ends with SOH.
     // Why: This records exact argument boundaries including spaces and newlines.
     let format_path: &str = "%s\u{001f}";
