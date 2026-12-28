@@ -33,6 +33,7 @@ use crate::ui_settings::open_settings;
 use crate::ui_test_support::{
     advance,
     focus_label,
+    focused_accessible,
     fresh_window_at,
     load_library,
     settle,
@@ -556,6 +557,11 @@ fn the_keyboard_presses_the_row() {
         played_page(NARROW_WIDTH, PermissionSystem::Windows, Permission::Allowed);
     press(&app, "Tab");
     assert_eq!(focus_label(&app), "permissions-notifications");
+    assert_eq!(
+        focused_accessible(&app),
+        (AccessibleRole::Button, Some("Notifications".to_owned())),
+        "the focused notification row gives its role and name"
+    );
     for key in ["\n", " "] {
         press(&app, key);
         assert_eq!(next(&done), "read");
