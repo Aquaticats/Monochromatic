@@ -73,6 +73,7 @@ jobs:
             /home/ubuntu/git-policy-cli-rented/rented-gate.log
             /home/ubuntu/git-policy-cli-rented/rented-gate-stream.log
             /home/ubuntu/git-policy-cli-rented/rented-samples.txt
+            /home/ubuntu/git-policy-cli-rented/rented-gate-base-image-build.log
             /home/ubuntu/git-policy-cli-rented/rented-timeline.log
           if-no-files-found: warn
           retention-days: 7

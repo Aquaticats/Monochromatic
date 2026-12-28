@@ -226,7 +226,7 @@ pub fn run_wrapper(
 ) -> std::process::Output {
     let package_dir: PathBuf = root.join("package/git-policy/cli");
     let fake_bin: PathBuf = root.join("fake-bin");
-    let path_value: String = format!("{}:/usr/bin:/bin", fake_bin.to_string_lossy());
+    let path_value: String = fake_bin.to_string_lossy().into_owned();
     return Command::new(env!("CARGO_BIN_EXE_check_wrapper"))
         .current_dir(package_dir.as_path())
         .env_clear()
