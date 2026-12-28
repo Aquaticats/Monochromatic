@@ -16,6 +16,12 @@ backend_packages = ["pants.backend.build_files.fmt.ruff", "pants.backend.experim
 # finding started the task again without end, and it never became red (push check run 52196589971, 2026-12-28).
 pants_ignore = [".*/", "!.claude-plugin/", "!**/.claude-plugin/", "!package/forbidden-strings/core/.cargo/", "node_modules/", "target/", "package-deprecated/", "package-paused/", ".pants.d/", "**/uses/", "**/dist/temp/", "package/*/*.fuzz/artifacts/", "package/*/*.fuzz/corpus/", "package/linter/kotlin/build/", "package/music-player/android-app/build/", "package/music-player/android-app/app/build/", "package/music-player/android-app/app/src/main/jniLibs/", "package/music-player/android-app/tools/invented-library-provider/dist/"]
 local_cache = true
+# Every Pants run creates <pants_workdir>/run-tracker/pants_run_<time>_<uuid>/logs at startup and Pants 2.34.0 never
+# removes one (src/python/pants/goal/run_tracker.py:74-83, no bounding option). Inside each checkout that made 5,434
+# folders in the main checkout on 2026-12-28, which every new worktree read. This puts the physical workdir under the
+# cache in a folder named from its source path, unique per checkout, and leaves .pants.d/workdir a symlink
+# (src/python/pants/init/util.py:14-45).
+pants_physical_workdir_base = "%(env.HOME)s/.cache/pants/workdirs"
 pants_ignore_use_gitignore = false
 # Test fixtures hold copies of BUILD files named `BUILD.fixture`, and Pants reads every `BUILD.*` as a build file of its
 # own: one of them ended `list package::`, so the daily update ran no package checks and fetched no crates on

@@ -95,6 +95,41 @@ pants --no-pantsd run //:chromapm.install -- --frozen-lockfile
 replaces a missing or damaged version directory and rebuilds the `.cache/chromapm-bin/pants` link.
 `pants --no-pantsd run //:chromapm.lock.check` verifies the plan and lock offline.
 
+## Where Pants writes its work directory and run folders
+
+Pants 2.34.0 creates `<pants_workdir>/run-tracker/pants_run_<time>_<millis>_<uuid>/logs` in `RunTracker.__init__`
+for every invocation,
+`pantsd` or `--no-pantsd`,
+and has no option that trims or bounds those folders
+(`src/python/pants/goal/run_tracker.py:70-83` of pantsbuild/pants at commit `a174b8e950d2ca828c353f5353a6dd75129815de`,
+the 2.34.0 release tag).
+Only that run's `RunTracker.retrieve_logs()` reads its `logs` file (`run_tracker.py:238-249`);
+nothing reads an older run's folder.
+The default workdir inside every checkout accumulated 5,434 of them in the main checkout on 2026-12-28.
+
+`pants.toml` sets `pants_physical_workdir_base = "%(env.HOME)s/.cache/pants/workdirs"`.
+Pants makes the physical workdir `~/.cache/pants/workdirs/<safe name of the workdir path>`
+and makes `.pants.d/workdir` a symlink to it
+(`src/python/pants/init/util.py:14-45`).
+The name includes the checkout's absolute path,
+so the main checkout and each linked worktree get separate work directories;
+runs in one checkout share its work directory as before.
+`pants_subprocessdir` keeps the daemon pid files in the checkout's `.pants.d/pids`.
+
+### Removing the run folders that stood before the setting
+
+No Pants process may be running in that checkout while its work directory is replaced.
+Check the processes whose working folder is the checkout,
+then let one Pants invocation start:
+when `.pants.d/workdir` is still a real directory,
+`init_workdir` removes it and creates the symlink
+(`src/python/pants/init/util.py:41`).
+Alternatively,
+after the same check,
+delete only the checkout's `.pants.d/workdir` folder by its literal path.
+Nothing outside that ignored folder is touched,
+and the old run folders are not read again.
+
 ## When Pants does not start
 
 See `doc/troubleshooting/pants-does-not-start.md`.
