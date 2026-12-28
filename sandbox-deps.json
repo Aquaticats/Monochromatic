@@ -7431,11 +7431,11 @@
       },
       "ajv": {
         "kind": "store",
-        "version": "8.20.0"
+        "version": "8.21.0"
       },
       "ajv-formats": {
         "kind": "store",
-        "version": "3.0.1(ajv@8.20.0)"
+        "version": "3.0.1(ajv@8.21.0)"
       },
       "dot-prop": {
         "kind": "store",
@@ -7473,11 +7473,11 @@
       },
       "ajv": {
         "kind": "store",
-        "version": "8.20.0"
+        "version": "8.21.0"
       },
       "ajv-formats": {
         "kind": "store",
-        "version": "3.0.1(ajv@8.20.0)"
+        "version": "3.0.1(ajv@8.21.0)"
       },
       "atomically": {
         "kind": "store",
