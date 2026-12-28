@@ -87,6 +87,19 @@ beside its other checks,
 so nothing waits longer for it:
 `gh workflow run push-checks.yml --ref <branch> --field packages=changed`
 (["Checking a branch before it lands"](../../package/monorepo-task/core-exec/README.md#checking-a-branch-before-it-lands)).
+On Linux that run is the whole check of the desktop player:
+on 2026-12-28 it ran all 2,624 tests of the app,
+Clippy for Linux and Windows,
+rustfmt and the closure rule within eight minutes
+([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52246772308)).
+So none of it runs a second time on a rented machine or on this computer
+(the owner,
+2026-12-28:
+"My impression:
+We don't need to run the linux check on here or a rented machine?",
+"Please don't waste more.").
+A rented machine is for what GitHub does not run,
+such as showing that a new test fails without its mend.
 Two changes of the player broke a lint rule on `main` on 2026-12-27,
 one in a workflow and one in Rust,
 because only their own tests had run before
@@ -115,6 +128,11 @@ A new name starts without one
 against 3 to 4 with a prepared disk),
 and because all sessions share one disk quota,
 it pushes out the oldest prepared disk of another.
+On 2026-12-28 every prepared disk was deleted at the owner's word,
+because keeping one costs more than the machine time it saves
+([issue 7336](https://github.com/Aquaticats/Monochromatic/issues/7336)):
+until that issue is settled,
+remove the disk after the last run of a piece of work with `mvm --backend gcloud remove-template <name>`.
 
 ## The open issues at GitHub
 
