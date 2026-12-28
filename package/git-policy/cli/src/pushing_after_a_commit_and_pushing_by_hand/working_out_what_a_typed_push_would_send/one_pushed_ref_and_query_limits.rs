@@ -254,7 +254,7 @@ fn run_git_bytes_starting_with(
     // The input is written on this thread while the runtime reads both replies: neither can hold the other up, which is what a
     //  request list larger than a pipe did before. What became of that write is told back, because a list that was cut short
     //  leaves a partial answer that only its own report can name (the fourth review's finding 7).
-    let (wrote, watch_the_write) = std::sync::mpsc::channel::<bool>();
+    let (wrote, watch_the_write) = std::sync::mpsc::channel::<InputWriteEnd>();
     let writing: Option<std::thread::JoinHandle<()>> = match input {
         Some(requests) => {
             let text: String = requests.to_owned();
@@ -264,9 +264,9 @@ fn run_git_bytes_starting_with(
                 .spawn(move || {
                     // A Git that exits before reading the whole list surfaces through its status, and one that never reads it has
                     //  its own ceiling: the write gives up when that passes rather than waiting for the reader's life.
-                    let wrote_all: bool =
+                    let ended: InputWriteEnd =
                         write_within(&mut writing_end, text.as_bytes(), RANGE_QUERY_CEILING);
-                    let _reported = wrote.send(wrote_all);
+                    let _reported = wrote.send(ended);
                 });
             match started {
                 Ok(written) => {
@@ -306,6 +306,8 @@ fn run_git_bytes_starting_with(
             ));
         }
     };
+    // The command still holds the read end of the input pipe, so dropping it lets the writer see the child close its input.
+    drop(command);
     // The runtime reads both streams and waits for the child, and this wait carries the ceiling: one place holds the read, the
     //  post-exit drain and the end of the wait, so no reader thread and no queue stands between the query and its answer.
     let shown: String = words_of(arguments);
@@ -353,20 +355,46 @@ fn run_git_bytes_starting_with(
     //       ends or this process exits, and nothing of the command waits for it.
     let _input_thread_left_to_end = writing;
     // Nothing waits for that report: a writer still in its write has not put the whole list in, and the answer at hand covers
-    //  only the part of it that went (the fourth review's finding 7).
-    let wrote_all: bool = watch_the_write.try_recv().unwrap_or(false);
-    if input.is_some() && !wrote_all {
-        // Git answers what it read, and a list that was cut short leaves answers to part of it: that is not this query's answer
-        //  (the fourth review's finding 7).
-        return Err(range_error(
-            ManualPushCause::GitSilent,
-            format!(
-                "git {shown} answered, but the request list this command wrote was cut short at its {} second deadline, so the \
+    //  only the part of it that went (the fourth review's finding 7). A command that closed its input itself is only noted,
+    //  so its words and status below are the answer.
+    let ended: InputWriteEnd = watch_the_write
+        .recv_timeout(
+            crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_query_input::WRITER_SETTLE_CEILING,
+        )
+        .unwrap_or(InputWriteEnd::Deadline);
+    if input.is_some() {
+        match ended {
+            InputWriteEnd::All => {}
+            InputWriteEnd::ClosedByTheCommand {
+                written,
+                total,
+            } => {
+                // A command that ended zero after closing its input early answered only from the prefix it took.
+                if answered.status.success() {
+                    return Err(range_error(
+                        ManualPushCause::GitSilent,
+                        format!(
+                            "git {shown} ended without reading the whole list: it closed its input after {written} of {total} bytes, \
+                             so {} of them were not written",
+                            total.saturating_sub(written)
+                        ),
+                    ));
+                }
+            }
+            InputWriteEnd::Deadline => {
+                // Git answers what it read, and a list that was cut short leaves answers to part of it: that is not this query's answer
+                //  (the fourth review's finding 7).
+                return Err(range_error(
+                    ManualPushCause::GitSilent,
+                    format!(
+                        "git {shown} answered, but the request list this command wrote was cut short at its {} second deadline, so the \
              answers cover only the part of the list that went in. Hint: check with `ps` what that Git waits for, and run the \
              command again.",
-                RANGE_QUERY_CEILING.as_secs()
-            ),
-        ));
+                        RANGE_QUERY_CEILING.as_secs()
+                    ),
+                ));
+            }
+        }
     }
     if !answered.status.success() {
         let mut words: Vec<String> = Vec::new();
@@ -385,10 +413,31 @@ fn run_git_bytes_starting_with(
     return Ok(answered.stdout);
 }
 
+/// How a write of a query's input ended.
+/// Why:
+///  A command that closed its input itself has ended or refused it,
+/// so its words and status are the answer,
+///  while a write that ran out of time left the command answering from part of its request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type InputWriteEnd = 'all' | 'deadline' | 'closed-by-the-command';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum InputWriteEnd {
+    /// Every byte of the request went in.
+    All,
+    /// The deadline passed before every byte went in.
+    Deadline,
+    /// The command closed its input before every byte went in,
+    /// with how many bytes went in and how many the request held.
+    ClosedByTheCommand { written: usize, total: usize },
+}
+
 /// What:
 ///  Writes every byte of `text` to `writer`,
 /// giving up once `within` has passed,
-/// and says whether all of it went.
+/// and says how the write ended.
 /// Why:
 ///  A `write_all` of a list larger than a pipe waits for the reader,
 /// and a program the query started can hold the read end of that input without ever reading it,
@@ -396,23 +445,25 @@ fn run_git_bytes_starting_with(
 ///  Waiting for the pipe to take more,
 /// with the query's own ceiling as the deadline,
 /// ends the thread with the query.
+///  A command that closes its input itself is only noted:
+/// its own words and status are the answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function writeWithin(writer: Writable, text: Buffer, within: number): boolean;
+/// function writeWithin(writer: Writable, text: Buffer, within: number): InputWriteEnd;
 /// ```
 pub(crate) fn write_within(
     writer: &mut std::io::PipeWriter,
     text: &[u8],
     within: Duration,
-) -> bool {
+) -> InputWriteEnd {
     use std::io::Write as _;
     let began: Instant = Instant::now();
     let mut written: usize = 0;
     while written < text.len() {
         let left: Duration = match within.checked_sub(began.elapsed()) {
             Some(left) if !left.is_zero() => left,
-            _ => return false,
+            _ => return InputWriteEnd::Deadline,
         };
         let mut waiting: libc::pollfd = libc::pollfd {
             fd: std::os::fd::AsRawFd::as_raw_fd(writer),
@@ -424,25 +475,37 @@ pub(crate) fn write_within(
         // SAFETY: `waiting` is one valid `pollfd` for the call, which reads and writes only that.
         let ready: libc::c_int = unsafe { libc::poll(&raw mut waiting, 1, millis) };
         if ready < 0 {
-            return false;
+            return InputWriteEnd::Deadline;
         }
         // A pipe that took nothing within the deadline is the end of this write: writing again would wait in the kernel with no
         //  end of its own, which is what this deadline exists to prevent.
         if ready == 0 {
-            return false;
+            return InputWriteEnd::Deadline;
         }
         // One pipe buffer at a time: a larger write in blocking mode waits in the kernel until all of it is taken, which is
         //  the call this deadline exists to bound.
         let room: usize = (text.len() - written).min(PIPE_BUFFER);
         match writer.write(&text[written..written + room]) {
-            Ok(0) => return false,
+            // A write of nothing means the command closed its input.
+            Ok(0) => {
+                return InputWriteEnd::ClosedByTheCommand {
+                    written,
+                    total: text.len(),
+                };
+            }
             Ok(took) => written += took,
             Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {}
-            // A query that ended before reading the whole list is the status its caller reports, not a failure of the write.
-            Err(_ended) => return false,
+            // A command that closed its input itself is noted with how much of the list it took.
+            Err(error) if error.kind() == std::io::ErrorKind::BrokenPipe => {
+                return InputWriteEnd::ClosedByTheCommand {
+                    written,
+                    total: text.len(),
+                };
+            }
+            Err(_ended) => return InputWriteEnd::Deadline,
         }
     }
-    return true;
+    return InputWriteEnd::All;
 }
 
 /// One argument as the words a message shows it with.
