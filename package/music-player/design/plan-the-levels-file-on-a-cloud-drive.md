@@ -57,8 +57,8 @@ because the wait starts when a write ends.
   under 4 minutes at 100,000 and 36 minutes at a million;
   the floor holds the first two at half a minute.
   This is **written by Claude**:
-  the half-minute floor comes from the owner's Pixel 6 measurement
-  (`/home/user/temp/agent/music-player-start-level-integration-2026-12-22/keep/phone-2026-12-25/measure-9.out`):
+  the half-minute floor comes from
+  [the owner's Pixel 6 measurement](../../../doc/audit/music-player-what-writing-levels-costs-on-the-owners-phone-2026-12-25.md):
   with one measuring thread 42 songs a minute and 70 scans a minute with Android's media service at 76% of a core;
   with four threads 113 songs a minute and 76 scans a minute at 114% of a core.
   A scan costs about half a second of a core,

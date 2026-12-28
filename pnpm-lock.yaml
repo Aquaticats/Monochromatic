@@ -244,8 +244,8 @@ catalogs:
       specifier: '>=1.8.1'
       version: 1.8.1
     ajv:
-      specifier: '>=8.20.0'
-      version: 8.20.0
+      specifier: '>=8.21.0'
+      version: 8.21.0
     ajv-formats:
       specifier: '>=3.0.1'
       version: 3.0.1
@@ -541,9 +541,6 @@ importers:
       '@monochromatic-dev/css-cli':
         specifier: workspace:*
         version: link:package/css/cli
-      '@monochromatic-dev/environment-launcher':
-        specifier: workspace:*
-        version: link:package/environment/launcher
       '@monochromatic-dev/git-clone-size-cli':
         specifier: workspace:*
         version: link:package/git-clone-size/cli
@@ -2697,24 +2694,11 @@ importers:
         specifier: 'catalog:'
         version: 26.6.12
 
-  package/environment/launcher:
-    dependencies:
-      '@monochromatic-dev/caught-value-core':
-        specifier: workspace:*
-        version: link:../../caught-value/core
-      '@monochromatic-dev/fs-path-core':
-        specifier: workspace:*
-        version: link:../../fs-path/core
+  package/environment/checkout-folders-on-search-path:
     devDependencies:
-      '@monochromatic-dev/config-rolldown':
-        specifier: workspace:*
-        version: link:../../config/rolldown
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
-      '@monochromatic-dev/terminal-recording-recorder':
-        specifier: workspace:*
-        version: link:../../terminal-recording/recorder
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
@@ -3722,6 +3706,9 @@ importers:
       '@monochromatic-dev/download-retry-core':
         specifier: workspace:*
         version: link:../../download-retry/core
+      '@monochromatic-dev/environment-checkout-folders-on-search-path':
+        specifier: workspace:*
+        version: link:../../environment/checkout-folders-on-search-path
       '@monochromatic-dev/installing-a-user-unit-core-ts':
         specifier: workspace:*
         version: link:../../installing-a-user-unit/core-ts
@@ -5259,6 +5246,9 @@ importers:
       '@monochromatic-dev/env-local-json-core':
         specifier: workspace:*
         version: link:../../env-local-json/core
+      '@monochromatic-dev/environment-checkout-folders-on-search-path':
+        specifier: workspace:*
+        version: link:../../environment/checkout-folders-on-search-path
       '@monochromatic-dev/installing-a-user-unit-core-ts':
         specifier: workspace:*
         version: link:../../installing-a-user-unit/core-ts
@@ -6535,10 +6525,10 @@ importers:
         version: link:../../type-guard/core
       ajv:
         specifier: 'catalog:'
-        version: 8.20.0
+        version: 8.21.0
       ajv-formats:
         specifier: 'catalog:'
-        version: 3.0.1(ajv@8.20.0)
+        version: 3.0.1(ajv@8.21.0)
       dot-prop:
         specifier: 'catalog:'
         version: 10.2.0
@@ -6590,10 +6580,10 @@ importers:
         version: 26.6.12
       ajv:
         specifier: 'catalog:'
-        version: 8.20.0
+        version: 8.21.0
       ajv-formats:
         specifier: 'catalog:'
-        version: 3.0.1(ajv@8.20.0)
+        version: 3.0.1(ajv@8.21.0)
       atomically:
         specifier: 'catalog:'
         version: 2.1.1
@@ -9711,8 +9701,8 @@ packages:
       ajv:
         optional: true
 
-  ajv@8.20.0:
-    resolution: {integrity: sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==, tarball: https://registry.npmjs.org/ajv/-/ajv-8.20.0.tgz}
+  ajv@8.21.0:
+    resolution: {integrity: sha512-Eyl0v5TPG03C86vR1zCZ0FWzVkgnLBKhjRcw9UgatB4nKgQtjdyJkfz2ZZtELcr8Mi/8hYgaHs8dDN5vRkwgTA==, tarball: https://registry.npmjs.org/ajv/-/ajv-8.21.0.tgz}
 
   anynum@1.0.1:
     resolution: {integrity: sha512-N6//FLET/tXYNM/F6ABca1oH6fWB+KlTt909Le28WMDBk8oaT4vY17DCrwg2MvmuqUKt3Ni4N5dGJ/EoBgcO6A==, tarball: https://registry.npmjs.org/anynum/-/anynum-1.0.1.tgz}
@@ -10098,8 +10088,8 @@ packages:
     resolution: {integrity: sha512-QhqzI5HwDBlYie0+RelgFvb/M8vadSaq23nAGsVU8KDYrVAog+2xMJ7OOLLhQEsCR4hjQ+UMSNMXaBBnKjZ7fA==, tarball: https://registry.npmjs.org/fast-check/-/fast-check-5.0.1.tgz}
     engines: {node: '>=22.12.0'}
 
-  fast-deep-equal@3.1.3:
-    resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==, tarball: https://registry.npmjs.org/fast-deep-equal/-/fast-deep-equal-3.1.3.tgz}
+  fast-deep-equal@3.1.5:
+    resolution: {integrity: sha512-FtbypQDYF6ec2oKHa0VSv9i/6OLyorn5YhL0q72e4VVu8Inec6UaCbRBhvEVluXXr6JO3Y/612ajh9VnS1N2wQ==, tarball: https://registry.npmjs.org/fast-deep-equal/-/fast-deep-equal-3.1.5.tgz}
 
   fast-fifo@1.3.2:
     resolution: {integrity: sha512-/d9sfos4yxzpwkDkuN7k2SqFKtYNmCTzgfEpz82x34IM9/zc8KGxQoXg1liNC/izpRM/MBdt44Nmx41ZWqk+FQ==, tarball: https://registry.npmjs.org/fast-fifo/-/fast-fifo-1.3.2.tgz}
@@ -10289,8 +10279,8 @@ packages:
   import-meta-resolve@4.2.0:
     resolution: {integrity: sha512-Iqv2fzaTQN28s/FwZAoFq0ZSs/7hMAHJVX+w8PZl3cY19Pxk6jFFalxQoIfW2826i/fDLXv8IiEZRIT0lDuWcg==, tarball: https://registry.npmjs.org/import-meta-resolve/-/import-meta-resolve-4.2.0.tgz}
 
-  inline-style-parser@0.2.10:
-    resolution: {integrity: sha512-gotpeNUsfSJRZghUyeKSzzPDb4h4dbJlwyq5Obno2TkojUzJ0V83U8n9XJrApd1EBRmeE/2vVTfeT1sBJvJ2Pg==, tarball: https://registry.npmjs.org/inline-style-parser/-/inline-style-parser-0.2.10.tgz}
+  inline-style-parser@0.2.11:
+    resolution: {integrity: sha512-3/nbHFzf1mNvNFGNHTRcBzNfoWCn6m388jFVDIn3clSp09NRhvN51skXZ7En4CFL2VuJQOseuBHiWdm8JHuaww==, tarball: https://registry.npmjs.org/inline-style-parser/-/inline-style-parser-0.2.11.tgz}
 
   iobuffer@5.4.0:
     resolution: {integrity: sha512-DRebOWuqDvxunfkNJAlc3IzWIPD5xVxwUNbHr7xKB8E6aLJxIPfNX3CoMJghcFjpv6RWQsrcJbghtEwSPoJqMA==, tarball: https://registry.npmjs.org/iobuffer/-/iobuffer-5.4.0.tgz}
@@ -10604,8 +10594,8 @@ packages:
     resolution: {integrity: sha512-VP79XUPxV2CigYP3jWwAUFSku2aKqBH7uTAapFWCBqutsbmDo96KY5o8uh6U+/YSIn5OxJnXp73beVkpqMIGhA==, tarball: https://registry.npmjs.org/mimic-function/-/mimic-function-5.0.1.tgz}
     engines: {node: '>=18'}
 
-  minimatch@11.0.27:
-    resolution: {integrity: sha512-HQaSFmoT5Cy7s1cXEk2XeYHHywac41rzs7TKboATQgUyaXmgEt+V+MEBknUdMkDTSaEdjUm4UPmOCrWUafR9/Q==, tarball: https://registry.npmjs.org/minimatch/-/minimatch-11.0.27.tgz}
+  minimatch@11.0.28:
+    resolution: {integrity: sha512-jtXG/cRrI1RoEbBqbbMYLA/+rXk52vFbsbo5wW4+YnBnUwhQHbVT0/mPgdfwTlKq2m2MGRrWKELY/UomAaL0VQ==, tarball: https://registry.npmjs.org/minimatch/-/minimatch-11.0.28.tgz}
     engines: {node: 20 || >=22}
 
   minimist@1.2.8:
@@ -11092,8 +11082,8 @@ packages:
   stubborn-utils@1.0.2:
     resolution: {integrity: sha512-zOh9jPYI+xrNOyisSelgym4tolKTJCQd5GBhK0+0xJvcYDcwlOoxF/rnFKQ2KRZknXSG9jWAp66fwP6AxN9STg==, tarball: https://registry.npmjs.org/stubborn-utils/-/stubborn-utils-1.0.2.tgz}
 
-  style-to-object@2.0.3:
-    resolution: {integrity: sha512-ZxUniUoZw9TC4d2lfubRncFpsKpNptMlXUo/Rn4kfuPUyBcQsEzrMcJ2oryqkZ2OIEo4KgZVcjzytK9s0SKjrA==, tarball: https://registry.npmjs.org/style-to-object/-/style-to-object-2.0.3.tgz}
+  style-to-object@2.0.4:
+    resolution: {integrity: sha512-ZZWe86ddIgJfBZ6ebn4te2Ahz92lSkuV8UyticLZI0ODtaO6fGI/dY9onoLWT9Ybd6TVfTHUtDo+eS2l1K5vaw==, tarball: https://registry.npmjs.org/style-to-object/-/style-to-object-2.0.4.tgz}
 
   sumchecker@3.0.1:
     resolution: {integrity: sha512-MvjXzkz/BOfyVDkG0oFOtBxHX2u3gKbMHIF/dXblZsgD3BWOFLmHovIpZY7BykJdAjcqRCBi1WYBNdEC9yI7vg==, tarball: https://registry.npmjs.org/sumchecker/-/sumchecker-3.0.1.tgz}
@@ -11771,7 +11761,7 @@ snapshots:
       '@noble/hashes': 1.8.0
       acorn: 8.17.0
       acorn-walk: 8.3.5
-      minimatch: 11.0.27
+      minimatch: 11.0.28
       punycode: 2.3.1
       readable-stream: link:package/pnpm-override/shim-readable-stream
       urlpattern-polyfill: 10.1.0
@@ -12416,7 +12406,7 @@ snapshots:
       ignore: 7.0.8
       jiti: 2.7.0
       lovely-mermaid: 0.3.3
-      minimatch: 11.0.27
+      minimatch: 11.0.28
       proper-lockfile: link:package/pnpm-override/shim-proper-lockfile
       quickjs-wasi: 3.6.2
       semver: 7.8.6
@@ -13721,13 +13711,13 @@ snapshots:
 
   agent-base@9.0.0: {}
 
-  ajv-formats@3.0.1(ajv@8.20.0):
+  ajv-formats@3.0.1(ajv@8.21.0):
     optionalDependencies:
-      ajv: 8.20.0
+      ajv: 8.21.0
 
-  ajv@8.20.0:
+  ajv@8.21.0:
     dependencies:
-      fast-deep-equal: 3.1.3
+      fast-deep-equal: 3.1.5
       fast-uri: 4.2.4
       json-schema-traverse: 1.0.0
       require-from-string: 2.0.2
@@ -14111,7 +14101,7 @@ snapshots:
     dependencies:
       pure-rand: 8.4.2
 
-  fast-deep-equal@3.1.3: {}
+  fast-deep-equal@3.1.5: {}
 
   fast-fifo@1.3.2: {}
 
@@ -14251,7 +14241,7 @@ snapshots:
       mdast-util-mdxjs-esm: 2.0.1
       property-information: 7.2.0
       space-separated-tokens: 2.0.2
-      style-to-object: 2.0.3
+      style-to-object: 2.0.4
       unist-util-position: 5.0.0
       zwitch: 2.0.4
     transitivePeerDependencies:
@@ -14271,7 +14261,7 @@ snapshots:
       mdast-util-mdxjs-esm: 2.0.1
       property-information: 7.2.0
       space-separated-tokens: 2.0.2
-      style-to-object: 2.0.3
+      style-to-object: 2.0.4
       unist-util-position: 5.0.0
       vfile-message: 4.0.4
     transitivePeerDependencies:
@@ -14344,7 +14334,7 @@ snapshots:
 
   import-meta-resolve@4.2.0: {}
 
-  inline-style-parser@0.2.10: {}
+  inline-style-parser@0.2.11: {}
 
   iobuffer@5.4.0: {}
 
@@ -14919,7 +14909,7 @@ snapshots:
 
   mimic-function@5.0.1: {}
 
-  minimatch@11.0.27:
+  minimatch@11.0.28:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.13
       brace-expansion: 5.1.6
@@ -15487,9 +15477,9 @@ snapshots:
 
   stubborn-utils@1.0.2: {}
 
-  style-to-object@2.0.3:
+  style-to-object@2.0.4:
     dependencies:
-      inline-style-parser: 0.2.10
+      inline-style-parser: 0.2.11
 
   sumchecker@3.0.1:
     dependencies:

@@ -24,10 +24,6 @@ export {
   type UpdateStep,
 } from './daily-update-plan.ts';
 export {
-  CHECKOUT_FOLDERS_ON_SEARCH_PATH,
-  searchPathWithCheckoutFolders,
-} from './daily-update-checkout-folders-on-search-path.ts';
-export {
   absoluteOf,
   type CommandOutcome,
   type DailyUpdateEffects,

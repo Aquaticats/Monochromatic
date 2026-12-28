@@ -303,7 +303,6 @@ by reading what a person types.
   `package/dependency-catalog/cli-tighten`,
   `package/deps-update/cli`,
   `package/env-local-json/core`,
-  `package/environment/launcher`,
   `package/file-enforcer/cli`,
   `package/firewall/ivpn-ipv6-rule-repair`,
   `package/forbidden-strings/cli`,

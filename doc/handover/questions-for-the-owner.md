@@ -90,6 +90,11 @@ Tried on copies on 2026-12-27 with the line of `chromapm` above that sixth line:
 after `cd` into a worktree `cargo` was the `cargo-shadow` of that worktree,
 `pants` was there,
 and `cd` into a missing folder still failed as it should.
+On 2026-12-28 it cost a wrong answer:
+`cargo` and `pants` started by an agent built with the `nightly` of rustup from 2026-11-29,
+not with the version that `chromapm.lock.json` names,
+so tests that GitHub showed red were green here,
+and their repair looked wrong.
 
 - Leave it (what holds now).
   For it:

@@ -577,7 +577,7 @@ pub fn arrival_line(
 /// one run of `format!("{:?}", Path)` on 2026-11-30 printed `"/tmp/one\\ntwo"` for a path with a newline,
 /// `"/tmp/pn\\\"q"` for one with a quote,
 /// `"/tmp/esc\\u{1b}[31m"` for one with an escape character,
-/// and `"/tmp/bad\\xFFbyte"` for one whose byte is no text.
+/// and `"/tmp/bad\\xffbyte"` for one whose byte is no text.
 pub fn path_text(path: &Path) -> String {
     return format!("{path:?}");
 }

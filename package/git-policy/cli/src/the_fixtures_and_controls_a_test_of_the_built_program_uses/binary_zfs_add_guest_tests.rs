@@ -1544,7 +1544,15 @@ impl Fixture {
     /// One wrapper command of the add,
     /// with the harness's hermetic environment and its streams captured.
     fn add_command_runner(&self) -> Command {
-        let mut command: Command = Command::new(self.bin_folder().join("git"));
+        return self.command_runner_with_program(self.bin_folder().join("git").as_path());
+    }
+
+    /// One command with the add's hermetic environment and captured streams.
+    fn command_runner_with_program(
+        &self,
+        program: &Path,
+    ) -> Command {
+        let mut command: Command = Command::new(program);
         command
             .current_dir(self.root.as_path())
             .env_clear()
@@ -1566,6 +1574,22 @@ impl Fixture {
             .env_remove(STOP_VARIABLE)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
+        return command;
+    }
+
+    /// One wrapper command in a chosen directory under an AppArmor profile.
+    fn wrapper_under_profile_at(
+        &self,
+        directory: &Path,
+        profile: &str,
+        arguments: &[&str],
+    ) -> Command {
+        let aa_exec: PathBuf = aa_exec_program();
+        let mut command: Command = self.command_runner_with_program(aa_exec.as_path());
+        command.current_dir(directory);
+        command.args(["--profile", profile, "--"]);
+        command.arg(self.bin_folder().join("git"));
+        command.args(arguments);
         return command;
     }
 
@@ -7728,6 +7752,202 @@ pub(super) fn assert_last_line_says_what_the_worktree_has(said: &str) {
         last.contains("commit service") || last.contains("nothing more is needed"),
         "the last line says what still comes: {last}"
     );
+}
+
+/// The AppArmor profile the working-under-fdinfo-denial test loads in its guest only.
+const FDINFO_DENYING_PROFILE_NAME: &str = "monochromatic-git-fdinfo-denied";
+/// The file the test writes under the guest's AppArmor profile folder.
+const FDINFO_DENYING_PROFILE_PATH: &str = "/etc/apparmor.d/monochromatic-git-fdinfo-denied";
+/// A profile that allows every operation and denies reading every process's `fdinfo`.
+const FDINFO_DENYING_PROFILE_TEXT: &str = "#include <tunables/global>\n\nprofile monochromatic-git-fdinfo-denied flags=(attach_disconnected) {\n  include <abstractions/base>\n  capability,\n  network,\n  mount,\n  umount,\n  pivot_root,\n  signal,\n  ptrace,\n  unix,\n  dbus,\n  /** rwklm,\n  /** mrix,\n  deny /proc/*/fdinfo/** r,\n}\n";
+
+/// The guest program that enters an AppArmor profile before starting a command.
+fn aa_exec_program() -> PathBuf {
+    let path: Option<std::ffi::OsString> = std::env::var_os("PATH");
+    if let Some(path) = path {
+        for folder in std::env::split_paths(&path) {
+            let candidate: PathBuf = folder.join("aa-exec");
+            if candidate.is_file() {
+                return candidate;
+            }
+        }
+    }
+    panic!(
+        "aa-exec is not installed in the guest, so the profile cannot confine the test's commands"
+    );
+}
+
+/// The loaded profile,
+/// removed again when the test ends.
+struct LoadedFdinfoDenyingProfile;
+
+impl Drop for LoadedFdinfoDenyingProfile {
+    fn drop(&mut self) {
+        let mut remove: Command = Command::new("apparmor_parser");
+        remove
+            .args(["--remove", "--skip-cache"])
+            .arg(FDINFO_DENYING_PROFILE_PATH);
+        let _removed: Result<Output, std::io::Error> =
+            output_of_within_bound(&mut remove, COMMAND_CEILING);
+        let _gone: std::io::Result<()> = std::fs::remove_file(FDINFO_DENYING_PROFILE_PATH);
+    }
+}
+
+/// Write and load the test's profile in the guest.
+fn load_the_fdinfo_denying_profile() -> LoadedFdinfoDenyingProfile {
+    std::fs::write(FDINFO_DENYING_PROFILE_PATH, FDINFO_DENYING_PROFILE_TEXT)
+        .expect("the test profile is written in the guest");
+    let mut parse: Command = Command::new("apparmor_parser");
+    parse
+        .args(["--replace", "--skip-cache"])
+        .arg(FDINFO_DENYING_PROFILE_PATH);
+    let parsed: Output = output_of_within_bound(&mut parse, COMMAND_CEILING)
+        .expect("apparmor_parser answers within the arm's ceiling");
+    assert!(
+        parsed.status.success(),
+        "the test profile loads in enforce mode: {}",
+        String::from_utf8_lossy(parsed.stderr.as_slice())
+    );
+    let profiles: String = std::fs::read_to_string("/sys/kernel/security/apparmor/profiles")
+        .expect("the guest lists its loaded AppArmor profiles");
+    let expected: String = format!("{FDINFO_DENYING_PROFILE_NAME} (enforce)");
+    assert!(
+        profiles
+            .lines()
+            .any(|line| return line == expected.as_str()),
+        "the test profile is enforced in the guest: {profiles}"
+    );
+    return LoadedFdinfoDenyingProfile;
+}
+
+/// What:
+///  A Git command in a ZFS worktree clone under an AppArmor profile that denies reading every
+///  process's `fdinfo` answers `status` and makes a commit.
+/// Why:
+///  GitHub CLI starts the wrapper under an AppArmor profile that denies `fdinfo`,
+///  so the wrapper's first mount reading fails although the clone is mounted.
+///  The test first proves the denial is real,
+///  then checks the wrapper still answers there.
+#[test]
+fn an_apparmor_profile_denying_fdinfo_still_runs_status_and_commit_in_a_zfs_worktree_clone() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "apparmor-fdinfo";
+    let restore: SharedFixtureRestore = fixture.shared_restore(Some(name));
+    fixture.clear_the_slot(name);
+    let added: Output = fixture.run_add(name);
+    let add_said: String = String::from_utf8_lossy(added.stderr.as_slice()).into_owned();
+    assert!(
+        added.status.success(),
+        "the wrapper makes the worktree clone: {add_said}"
+    );
+    assert!(
+        add_said.contains("made the worktree as a ZFS clone"),
+        "the worktree is a ZFS clone: {add_said}"
+    );
+    let slot: PathBuf = fixture.slot(name);
+    assert!(
+        fixture.mounted_at(slot.as_path()),
+        "the clone is mounted at its slot"
+    );
+    let _profile: LoadedFdinfoDenyingProfile = load_the_fdinfo_denying_profile();
+    let mut read: Command = Command::new(aa_exec_program());
+    read.args([
+        "--profile",
+        FDINFO_DENYING_PROFILE_NAME,
+        "--",
+        "/usr/bin/head",
+        "--bytes=1",
+        "/proc/self/fdinfo/0",
+    ])
+    .env_clear()
+    .env("PATH", "/usr/bin:/bin")
+    .stdout(Stdio::piped())
+    .stderr(Stdio::piped());
+    let denied: Output = output_of_within_bound(&mut read, COMMAND_CEILING)
+        .expect("the denial probe runs within the arm's ceiling");
+    let denied_said: String = String::from_utf8_lossy(denied.stderr.as_slice()).into_owned();
+    assert!(
+        !denied.status.success() && denied_said.contains("Permission denied"),
+        "the loaded profile really denies reading fdinfo: {denied_said}"
+    );
+    let mut status: Command = fixture.wrapper_under_profile_at(
+        slot.as_path(),
+        FDINFO_DENYING_PROFILE_NAME,
+        &["status", "--porcelain"],
+    );
+    let status: Output = output_of_within_bound(&mut status, COMMAND_CEILING)
+        .expect("the status under the profile answers within the arm's ceiling");
+    let status_said: String = String::from_utf8_lossy(status.stderr.as_slice()).into_owned();
+    assert!(
+        status.status.success(),
+        "status in the mounted clone under the profile succeeds: {status_said}"
+    );
+    assert_eq!(
+        String::from_utf8_lossy(status.stdout.as_slice()).trim(),
+        "",
+        "the clone is clean before the commit"
+    );
+    let before: String = fixture
+        .git(&[
+            "-C",
+            slot.to_str().expect("the slot path is text"),
+            "rev-parse",
+            "HEAD",
+        ])
+        .trim()
+        .to_string();
+    std::fs::write(slot.join("plain.txt"), b"changed under the profile\n")
+        .expect("the tracked file is edited in the clone");
+    let mut commit: Command = fixture.wrapper_under_profile_at(
+        slot.as_path(),
+        FDINFO_DENYING_PROFILE_NAME,
+        &[
+            "commit",
+            "--quiet",
+            "--message=under the fdinfo denial",
+            "--",
+            "plain.txt",
+        ],
+    );
+    let committed: Output = output_of_within_bound(&mut commit, COMMAND_CEILING)
+        .expect("the commit under the profile answers within the arm's ceiling");
+    let commit_said: String = String::from_utf8_lossy(committed.stderr.as_slice()).into_owned();
+    assert!(
+        committed.status.success(),
+        "commit in the mounted clone under the profile succeeds: {commit_said}"
+    );
+    let after: String = fixture
+        .git(&[
+            "-C",
+            slot.to_str().expect("the slot path is text"),
+            "rev-parse",
+            "HEAD",
+        ])
+        .trim()
+        .to_string();
+    assert_ne!(
+        after, before,
+        "the commit landed under the profile: {commit_said}"
+    );
+    assert_eq!(
+        fixture
+            .git(&[
+                "-C",
+                slot.to_str().expect("the slot path is text"),
+                "log",
+                "-1",
+                "--format=%s",
+            ])
+            .trim(),
+        "under the fdinfo denial",
+        "the commit under the profile is the newest commit"
+    );
+    fixture.retire_the_services_of_this_guest();
+    fixture.clear_the_slot(name);
+    restore.forget();
 }
 
 /// Guest controls of the changes a person makes before a fill and of a whole clone recorded as cloned.

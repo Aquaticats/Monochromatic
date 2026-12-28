@@ -1197,7 +1197,15 @@ run the real Git unchanged.
   which finishes its settle.
   Commands the add itself or the commit service starts run as usual.
   A filled clone whose mount is gone is not treated as the bare folder below its slot:
-  a Git command typed in its folder checks the bare folder below the mount
+  one look at the mount table lets a mounted clone run as usual,
+  with no second look and no extra system call.
+  A failed mount reading is never taken for "not mounted";
+  a reading that says the clone is not mounted is confirmed by a second,
+  independent reading
+  before a command is refused or a mount is asked for,
+  and a failed reading with no mounted answer refuses in one line saying the mount state could not be read,
+  not that the worktree is not mounted.
+  A Git command typed in the folder confirms the absence and checks the bare folder below the mount
   and refuses in one line when files lie there,
   saying none is lost and naming `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>`,
   which moves them aside whole and mounts the clone.
@@ -1219,7 +1227,8 @@ run the real Git unchanged.
   When a live removal holds the slot or the mount does not come back within the bound,
   the command fails with one line saying the worktree is not mounted,
   that no file is lost,
-  and what to type;
+  and what to type,
+  and only after independent readings confirmed that no clone mount stands at the slot;
   `git worktree list`,
   `git worktree remove`,
   the add or removal of that slot,
@@ -1238,6 +1247,18 @@ run the real Git unchanged.
   open no folder of it and wait for no settle.
   The first such command asks the commit service to settle it;
   the service makes one try after its upkeep.
+  A try the service's look cannot make because a live command holds the slot,
+  asked it to let go or another service holds the pass claim,
+  leaves one pending upkeep record for that slot,
+  which waits without maintenance or a new record while that reason stands and brings the try back after it ends;
+  the drain waits until the end of a paused record or a growing interval bounded by `WITHDRAW_CEILING`,
+  and a service with only that wait keeps itself busy until the look happens;
+  a look asked for while another runs looks once more when it ends,
+  and a stopping service starts no look and leaves its record pending.
+  Give-way words are judged by process number and start,
+  errors count tries with growing pauses and the queue's bound,
+  and a service with only such a record can still end idle,
+  so the add never waits without a try until another command.
   Only a `git worktree` command (`list`,
   `add`,
   `remove`,
@@ -6967,6 +6988,20 @@ Now the merge runs and the person's work is carried across it:
   and anything else is kept and named rather than put back on a guess.
 
 A merge over a checkout whose own paths are clean runs exactly as it did.
+A native merge that runs through Git waits for another program's `index.lock` before Git starts,
+naming the holder.
+When another program takes the lock again between that wait's end and Git's start,
+Git's refusal to create the lock changes nothing:
+the merge waits again and runs Git again within the same bound counted from the first wait's start,
+and prints only the final attempt's words.
+A merge whose failed Git run changed something is never run twice;
+Git's words must name `index.lock` and `File exists`,
+and `MERGE_HEAD` and `MERGE_AUTOSTASH` must be unchanged before and after it.
+An absent state file is a state;
+a state file that is there and cannot be read stops the rerun and shows Git's words.
+While such a merge runs,
+what Git writes to standard error appears when Git ends.
+A lock that never goes ends at the bound with Git's refusal and an unchanged checkout.
 The endings that change nothing in the branch,
 the index or a file are:
 - The merge conflicts textually in the main checkout,

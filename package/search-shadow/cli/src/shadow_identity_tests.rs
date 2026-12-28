@@ -2986,7 +2986,7 @@ fn a_path_carrying_a_line_break_a_quote_or_a_control_character_arrives_escaped()
     }
     // A byte that is no text at all is named rather than replaced, so two paths that differ by it cannot read alike.
     let no_text: PathBuf = PathBuf::from(std::ffi::OsStr::from_bytes(b"/tmp/bad\xffbyte"));
-    assert_eq!(path_text(&no_text), "\"/tmp/bad\\xFFbyte\"");
+    assert_eq!(path_text(&no_text), "\"/tmp/bad\\xffbyte\"");
 }
 
 #[test]

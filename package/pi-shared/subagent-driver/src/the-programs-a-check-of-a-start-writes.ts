@@ -1,6 +1,6 @@
 /**
  The programs the launcher and the driver of one check of a start after a merge to this package's source find on their `PATH`: the two
- service-manager tools, `launcher`, Pi, and the `git` the driver alone asks.
+ service-manager tools, Pi, and the `git` the driver alone asks.
 
  Each is written under the check's scratch folder and answers for this machine only what the check needs: `systemd-run` runs the unit's
  own command in the check's process tree rather than asking this machine's manager for a unit, and `systemctl` names no unit at all.
@@ -14,39 +14,6 @@ import { writeProgram, } from './the-stand-ins-of-a-check-of-a-start.ts';
 import { STAND_IN_PI_BEHAVIOUR_VARIABLE, } from './what-the-stand-in-pi-of-a-check-answers.ts';
 
 //region The programs the launcher and the driver find
-
-/**
- Writes `launcher`, which answers the `PATH` the session's own processes get.
-
- @param folder - the folder the program is written in
-
- @param sessionPath - the `PATH` the session's own processes get
-
- @example
- ```ts
- await writeLauncher({ folder: bin, sessionPath: '/usr/bin', },);
- ```
- */
-export async function writeLauncher({
-  folder,
-  sessionPath,
-}: {
-  readonly folder: string;
-  readonly sessionPath: string;
-},): Promise<void> {
-  await writeProgram({
-    folder,
-    name: 'launcher',
-    body: `case "$*" in
-  'exec -- printenv PATH')
-    printf '%s\\n' '${sessionPath}'
-    exit 0
-    ;;
-esac
-exit 1
-`,
-  },);
-}
 
 /**
  Writes `systemctl`, which names no unit this machine holds: every question the launcher and the driver ask it is answered for a

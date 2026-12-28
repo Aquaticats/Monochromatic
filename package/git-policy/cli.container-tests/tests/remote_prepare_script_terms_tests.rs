@@ -13,7 +13,6 @@ use git_policy_cli_container_tests::container_image_containerfile::TestContainer
 use git_policy_cli_container_tests::container_image_containerfile::test_containerfile;
 use git_policy_cli_container_tests::gate_verdict_constants::RECORDED_CHECK_TASKS;
 use git_policy_cli_container_tests::remote_prepare_downloaded_release_constants::*;
-use git_policy_cli_container_tests::remote_prepare_gate_call_script::gate_call_prepare_script_of;
 use git_policy_cli_container_tests::remote_prepare_gate_prepare_script::*;
 use git_policy_cli_container_tests::remote_prepare_gate_script_words::{
     ACCOUNT_WORDS,
@@ -72,15 +71,12 @@ fn gate_preparation_covers_linter_and_leaves_pants_to_the_shared_preparation() {
         "ln --force --symbolic {RENTED_PANTS_PREFIX}/pants /usr/local/bin/pants"
     )));
     assert!(prepare.contains("pants --version"));
-    assert!(!prepare.contains("/usr/local/bin/launcher"));
 
     let gate: String = gate_script_of("/mnt/shared/subject.tar.gz", 900, None);
     let checks: String = checks_script_of("/mnt/shared/subject.tar.gz", 900, None);
     assert!(gate.contains(":/usr/local/bin:"));
     assert!(checks.contains(":/usr/local/bin:"));
     assert!(gate.contains("step_here build-context-folder"));
-    assert!(!gate.contains("launcher-build"));
-    assert!(!checks.contains("launcher-build"));
     for script_text in [&gate, &checks] {
         let install_at: usize = script_text
             .find("pnpm install --frozen-lockfile")
@@ -92,45 +88,6 @@ fn gate_preparation_covers_linter_and_leaves_pants_to_the_shared_preparation() {
             ))
             .expect("check command");
         assert!(check_at > install_at);
-    }
-}
-
-/// What:
-///  Checks that no preparation script installs or names the environment launcher.
-/// Why:
-///  the launcher package and its command are going,
-///  and a rented machine must prepare itself without them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// expect(script).not.toContain('/usr/local/bin/launcher');
-/// ```
-#[test]
-fn preparations_install_no_environment_launcher() {
-    // `fixture` is the committed machine preparation corpus with the pins the scripts read.
-    let fixture: Value = load_fixture("scripts.json");
-    // `pins` are the releases the scripts name.
-    let pins: RentedMachinePins = pins_from_fixture(&fixture["fixturePins"]);
-    // `scripts` are every preparation and gate script a rented machine runs.
-    let scripts: [String; 4] = [
-        prepare_script_of(&pins),
-        gate_call_prepare_script_of(&pins, None),
-        gate_script_of("/mnt/shared/subject.tar.gz", 900, None),
-        checks_script_of("/mnt/shared/subject.tar.gz", 900, None),
-    ];
-    for script in scripts {
-        for forbidden in [
-            "/usr/local/bin/launcher",
-            "package/environment/launcher",
-            "installing the environment launcher",
-            "@monochromatic-dev/environment-launcher",
-            "'launcher' 'exec' '--'",
-        ] {
-            assert!(
-                !script.contains(forbidden),
-                "the generated script still names {forbidden}: {script}"
-            );
-        }
     }
 }
 
@@ -164,8 +121,7 @@ fn zfs_guest_recipe_pins_the_same_rustup_release_digest_and_archive_url() {
 /// What:
 ///  Checks every check line runs Pants directly with only the repository's package command folder added to its path.
 /// Why:
-///  the checks no longer go through the environment launcher,
-///  and the package commands stand in the repository's `node_modules/.bin`.
+///  the package commands stand in the repository's `node_modules/.bin`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

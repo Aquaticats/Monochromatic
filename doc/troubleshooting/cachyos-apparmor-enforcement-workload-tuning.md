@@ -7598,3 +7598,27 @@ capability fsetid,
 
 Diagnosis:
 [the record of the plain checkouts](git-worktree-add-makes-a-plain-checkout-because-apparmor-stops-the-root-helper.md).
+
+## `git` may read the descriptor facts of the account's own processes, loaded 2026-12-28T03:19:31-05:00
+
+`gh` starts the Git wrapper under the profile `git`,
+and the wrapper reads `/proc/<pid>/fdinfo` to learn which mount a worktree stands on.
+The profile refused that read,
+so every `gh` command in a ZFS worktree failed.
+The owner's standing word is "Always widen apparmor.";
+the owner allowed this change and touched the key for it.
+
+```text
+# /etc/apparmor.d/local/git
+owner @{PROC}/@{pid}/fdinfo/{,*} r,
+```
+
+- What it opens:
+  a confined Git may read the `fdinfo` files of processes of the same account.
+- What was seen after it:
+  `gh repo view` in a ZFS worktree exited 0.
+- To undo it:
+  put back `/etc/apparmor.d/local/git.before-fdinfo-2026-12-28` and reload the profile.
+
+Diagnosis:
+[the record of the failing `gh`](apparmor-git-profile-denies-fdinfo-so-gh-fails-in-a-zfs-worktree.md).

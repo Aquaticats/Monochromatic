@@ -28,7 +28,6 @@ No package is held.
 `package/fy/cli`,
 `package/before-enter/cli`,
 `package/search-shadow/cli`,
-`package/environment/launcher`,
 `package/git-clone-size/cli`,
 `package/chromapm/cli`,
 `package/fy/cli-rust`,

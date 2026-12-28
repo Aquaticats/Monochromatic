@@ -2001,8 +2001,10 @@ a name and icon take a Start menu shortcut,
 which the player does not write (D160;
 [tried in a guest](../../../doc/audit/music-player-desktop-media-controls-in-a-windows-guest-2026-12-25.md)).
 On macOS the same code publishes to Now Playing and answers its commands,
-tried from inside the player's process (step 6);
-no key was pressed and no panel looked at.
+tried from inside the player's process (step 6)
+and by key events for play or pause and for next
+([the record](../../../doc/audit/music-player-notifications-and-media-keys-on-a-mac-signed-ad-hoc-2026-12-28.md));
+no panel was looked at.
 
 ### A trial never takes the person's media keys
 

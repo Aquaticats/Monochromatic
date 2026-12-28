@@ -206,12 +206,7 @@ function unitInvocationOf(words: readonly string[],): {
   };
 }
 
-if (NAME === 'launcher') {
-  stderr.write(`${NAME} (stand-in): prints the PATH of this recording shell\n`,);
-  if (REQUEST !== 'exec -- printenv PATH') fail(`launcher ${REQUEST}`);
-  stdout.write(`${env.PATH ?? ''}\n`,);
-}
-else if (NAME === 'ps') {
+if (NAME === 'ps') {
   stderr.write(`${NAME} (stand-in): prints the invented process table of these recordings\n`,);
   if (!ARGS.includes('-e',)) fail(`ps ${REQUEST}`);
   if (!ARGS.includes('--no-headers',)) fail(`ps ${REQUEST}`);

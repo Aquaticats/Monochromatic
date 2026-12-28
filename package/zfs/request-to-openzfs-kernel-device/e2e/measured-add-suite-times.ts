@@ -44,6 +44,7 @@ export const MEASURED_ADD_SUITE_SECONDS: Readonly<Record<string, number>> = {
   'an_add_ended_at_trash_entry_is_settled_by_the_next_wrapper_command': 1.727,
   'an_add_goes_through_while_another_command_holds_the_index_lock': 3.393,
   'an_add_stopped_before_its_mount_record_compares_with_its_origin_snapshot': 9.199,
+  'an_apparmor_profile_denying_fdinfo_still_runs_status_and_commit_in_a_zfs_worktree_clone': 7.202,
   'an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal': 4.464,
   'an_unproved_mount_only_blocks_commands_that_need_that_worktree': 4.394,
   'doctor_lists_a_clone_left_in_settling_longer_than_a_pass_takes': 3.264,

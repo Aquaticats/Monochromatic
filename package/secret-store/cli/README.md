@@ -429,7 +429,12 @@ so the program sees only some of them and the others still go to the door.
   All of its connections then lead to the service,
   so it can only reach websites.
 - It runs in a container:
-  a container that you start from a terminal with stand-ins gets the same stand-ins.
+  start the container from a terminal with stand-ins
+  and name each variable it needs,
+  as in `podman run --env GH_TOKEN …`.
+  The container then gets the stand-in of that variable;
+  one you do not name stays outside,
+  as Podman does with every variable.
   Its programs trust the certificate of the service,
   and their connections go through a door in the container.
   Only sites in your rules go through the service.
