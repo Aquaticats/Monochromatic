@@ -24,12 +24,18 @@ import {
 } from '../dist/final/node/ci-push-checks-rust-lint-testing.mjs';
 import {
   CHECK_CATALOGUE,
+  CRATE_TEST_MILLISECONDS,
   testCrates,
 } from '../dist/final/node/ci-push-checks-rust-tests-testing.mjs';
 import {
   renewedMeasuredTimeFiles,
   stoppedMeasurementsOfLog,
 } from '../dist/final/node/testing.mjs';
+
+/**
+ How many milliseconds one second holds.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
 
 /**
  The 27 crates the plan log of run 52285001172 says `check rust-tests: starts: tests 27 package(s)` for.
@@ -303,6 +309,21 @@ await describe({
           runnerName: 'GitHub Actions 1000000001',
         },),);
         expect(planned.log,).not.toContain('moved: rust-tests',);
+      },
+    },),
+    it({
+      name: 'says the expected time of the crate it plans, and whether it was measured or assumed',
+      fn: async () => {
+        /**
+         The measured crate whose tests take longest, whatever the nightly renewal wrote last.
+         */
+        const [folder, milliseconds,] = Object.entries(CRATE_TEST_MILLISECONDS,).toSorted(([, a,], [, b,],) => b - a)[0] ?? ['', 0,];
+        const measured = await planMachinesOf(planInputOf({ packages: folder, },),);
+        expect(measured.log,).toContain(`rust-tests ${folder}: ${(milliseconds / MILLISECONDS_PER_SECOND).toFixed(1,)} s measured`,);
+        expect(measured.log,).toContain('moved: rust-tests',);
+        const unmeasured = await planMachinesOf(planInputOf({ packages: 'package/no-measure/core-rust', },),);
+        expect(unmeasured.log,).toContain('rust-tests package/no-measure/core-rust: ',);
+        expect(unmeasured.log,).toContain('assumed, no measured time',);
       },
     },),
     it({

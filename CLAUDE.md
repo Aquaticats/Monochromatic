@@ -1775,7 +1775,8 @@ verify publication.
 
 RNQ:
 Test Rust packages only with Rust tests through nextest.
-Keep nextest's default build and test concurrency unless the user asks for another.
+Never lower its default build and test concurrency unasked.
+Raise it unasked where a measurement shows the same results sooner.
 
 PKG:
 A package is complete only with a `README.md`,

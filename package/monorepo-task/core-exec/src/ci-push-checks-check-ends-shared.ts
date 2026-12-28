@@ -11,6 +11,16 @@ import {
 import { orderedFoldersOf, } from './ci-push-checks-per-package-selection.ts';
 
 /**
+ How many milliseconds one second holds.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
+ How many selected items the plan's log line names one by one before it only counts them.
+ */
+const DETAILED_ITEM_LIMIT = 3;
+
+/**
  One check's end on both machines and what the plan had to assume to get it.
  */
 export type CheckEnds = {
@@ -26,6 +36,10 @@ export type CheckEnds = {
    What the plan assumed for a time the measured lists do not hold.
    */
   readonly assumptions: readonly string[];
+  /**
+   Whether each selected item's expected time was measured or assumed, for the plan's log line.
+   */
+  readonly expectedTimes: readonly string[];
   /**
    Whether a selected item is known or was seen not to end inside its task's limit on GitHub's machines.
    */
@@ -46,6 +60,56 @@ export type CheckEnds = {
  */
 export function selectedFoldersOf({ packages, }: { readonly packages: string; },): readonly string[] {
   return orderedFoldersOf(listedFoldersOf({ packages, },),);
+}
+
+/**
+ What the plan's log line says about each selected item's expected time: measured, or assumed for want of a measurement.
+
+ @param id - the check's id
+
+ @param items - the selected folders
+
+ @param measured - the table of measured times, by folder
+
+ @param defaultMilliseconds - the time one unmeasured item counts as
+
+ @returns one line for each item up to three, or how many of them are measured past three
+
+ @example
+ ```ts
+ expectedTimeLinesOf({ id: 'rust-tests', items: ['package/a/core'], measured: {}, defaultMilliseconds: 30_000 });
+ // ['rust-tests package/a/core: 30.0 s assumed, no measured time']
+ ```
+ */
+export function expectedTimeLinesOf({
+  id,
+  items,
+  measured,
+  defaultMilliseconds,
+}: {
+  readonly id: string;
+  readonly items: readonly string[];
+  readonly measured: Readonly<Record<string, number>>;
+  readonly defaultMilliseconds: number;
+},): readonly string[] {
+  if (items.length === 0) return [];
+  if (items.length <= DETAILED_ITEM_LIMIT) {
+    return items.map(function expectedLine(item: string,): string {
+      /**
+       The item's measured time, or nothing when no run measured it.
+       */
+      const milliseconds = measured[item];
+      return `${id} ${item}: ${((milliseconds ?? defaultMilliseconds) / MILLISECONDS_PER_SECOND).toFixed(1,)} s ${milliseconds === undefined ? 'assumed, no measured time' : 'measured'}`;
+    },);
+  }
+  /**
+   How many selected items a measured list names.
+   */
+  const measuredCount = items.filter(function isMeasured(item: string,): boolean {
+    return measured[item] !== undefined;
+  },)
+    .length;
+  return [`${id}: ${String(measuredCount,)} of ${String(items.length,)} selected items have a measured time`,];
 }
 
 /**

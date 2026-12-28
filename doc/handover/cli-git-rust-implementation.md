@@ -114,9 +114,6 @@ What several authors finish is joined into one state with one whole run and one 
 
 ### For the owner, asked when the owner is there
 
-- 32 tests at once at GitHub in place of 16
-  (about 250 s in place of 343 s,
-  same reds).
 - Whether the relink may go on after the add has answered
   (task 114,
   with new numbers after task 369).

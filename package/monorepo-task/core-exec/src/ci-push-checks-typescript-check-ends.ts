@@ -7,6 +7,7 @@
 import {
   legCountOf,
   longestShardEndOf,
+  expectedTimeLinesOf,
   overTaskLimitOf,
   selectedFoldersOf,
   sumOf,
@@ -105,6 +106,12 @@ export function packageTestsEndsOf({ packages, }: { readonly packages: string; }
       measured: Object.fromEntries(TESTED_PACKAGE_MILLISECONDS,),
       defaultMilliseconds: DEFAULT_TESTED_PACKAGE_MILLISECONDS,
     },),
+    expectedTimes: expectedTimeLinesOf({
+      id: 'package-tests',
+      items: folders,
+      measured: Object.fromEntries(TESTED_PACKAGE_MILLISECONDS,),
+      defaultMilliseconds: DEFAULT_TESTED_PACKAGE_MILLISECONDS,
+    },),
     overTaskLimit: overTaskLimitOf({
       items: folders,
       millisecondsOf: packageMillisecondsOf,
@@ -149,6 +156,7 @@ export function oxlintPackagesEndsOf({ packages, }: { readonly packages: string;
   return {
     githubEndMilliseconds: OXLINT_MEASURED_SETUP_MILLISECONDS + maxWork,
     assumptions: [],
+    expectedTimes: [`oxlint-packages: ${String(Math.round(maxWork,),)} ms measured, average of a GitHub machine`],
     overTaskLimit: false,
   };
 }

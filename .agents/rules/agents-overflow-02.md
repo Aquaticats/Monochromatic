@@ -6,6 +6,16 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+GCG:
+Commit subjects:
+`<type>(<scope>): <subject>`.
+Scope:
+package name minus `@monochromatic-dev/`,
+doc family (`docs(planning)`),
+root file or tool (`pants`,
+`AGENTS.md`),
+or `*` for multi-package.
+
 GBN:
 Name branches `<type>/<scope>-<subject>`,
 like `feat/git-policy-cli-btrfs-worktree-add`,
