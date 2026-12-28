@@ -210,8 +210,7 @@ impl AloneHere {
 ///  The ignored entries of `worktree` that `source` does not hold with the same kind,
 ///  mode and bytes,
 /// named as far as a sentence needs them.
-///  A file that differs is left out when `snapshot`
-///  answers a moment before which nothing changed it.
+///  A file that differs is left out when `snapshot` answers a moment before which nothing changed it.
 /// Why:
 ///   A file the source holds identically came from the add or from the repository,
 ///  so removing this worktree takes a copy and nothing else;
