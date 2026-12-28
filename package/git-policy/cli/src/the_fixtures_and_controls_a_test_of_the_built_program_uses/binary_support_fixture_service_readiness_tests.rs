@@ -149,14 +149,14 @@ fn a_service_the_fixture_did_not_start_answers_while_the_manager_restarts() {
         matches!(reach(&address), Reached::Nothing),
         "the fixture's stop asked the outside service to retire and nothing answers there"
     );
-    let began: Instant = Instant::now();
+    let retired: Instant = Instant::now();
     while outsider
         .try_wait()
         .expect("the outside service's ending can be read")
         .is_none()
     {
         assert!(
-            began.elapsed() < PATIENCE,
+            retired.elapsed() < PATIENCE,
             "the outside service ended after it was asked to retire"
         );
         std::thread::sleep(LOOK_EVERY);
