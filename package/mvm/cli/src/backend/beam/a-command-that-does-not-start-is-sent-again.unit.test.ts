@@ -114,11 +114,13 @@ function cliEnvironment({ state, }: { readonly state: string; },): Record<string
  */
 async function runCommand({
   command,
+  env = {},
   sandbox,
   state,
   work,
 }: {
   readonly command: string;
+  readonly env?: Readonly<Record<string, string>>;
   readonly sandbox: Sandbox;
   readonly state: string;
   readonly work: string;
@@ -130,7 +132,10 @@ async function runCommand({
       command,
     ],
     backendWords: ['--backend', 'beam',],
-    env: cliEnvironment({ state, },),
+    env: {
+      ...cliEnvironment({ state, },),
+      ...env,
+    },
     sandbox: { ...sandbox, },
     cwd: work,
   },);
@@ -326,11 +331,12 @@ await describe({
               work: fixture.work,
             },);
             expect(result.exitCode,).toBe(0,);
-            expect(result.stdout,).toBe('the second sending ran\n',);
+            expect(result.stdout,).toBe('the second sending ran',);
             expect(result.stderr.split('sent again',).length - 1,).toBe(1,);
             const calls = await beamCalls({ state, },);
             expect(calls.filter(function isPhaseSending(call,) {
-              return call.includes('echo mvm-never-starts',) && call.includes('exec',);
+              const joined = call.join(' ',);
+              return joined.includes('echo mvm-never-starts',) && joined.includes('vm exec',);
             },),).toHaveLength(2,);
             expect(await phaseRunLines({ state, },),).toHaveLength(1,);
             const world = await readBeamWorld({ state, },);
@@ -365,7 +371,7 @@ await describe({
               work: fixture.work,
             },);
             expect(result.exitCode,).toBe(7,);
-            expect(result.stdout,).toBe('the late first sending ran\n',);
+            expect(result.stdout,).toBe('the late first sending ran',);
             expect(result.stderr.split('sent again',).length - 1,).toBe(1,);
             expect(await phaseRunLines({ state, },),).toHaveLength(1,);
           },
@@ -414,7 +420,8 @@ await describe({
             expect(result.stderr,).not.toContain('sent again',);
             const calls = await beamCalls({ state, },);
             expect(calls.filter(function isPhaseSending(call,) {
-              return call.includes('echo mvm-silent-started',) && call.includes('exec',);
+              const joined = call.join(' ',);
+              return joined.includes('echo mvm-silent-started',) && joined.includes('vm exec',);
             },),).toHaveLength(1,);
             expect(await phaseRunLines({ state, },),).toHaveLength(1,);
           },
@@ -460,5 +467,76 @@ await describe({
         },),
       ],
     },),
+    describe({
+      name: 'run-commit refuses a command whose sendings never start',
+      children: [
+        it({
+          name: 'refuses with the reason when a command does not start after its last sending',
+          timeout: 30_000,
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await copyGitRepository({ root: join(sandbox.home, 'git-fixture',), },);
+            const state = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+              scenario: {
+                phaseSends: [{
+                  behavior: 'never-starts-always',
+                  contains: 'echo mvm-never-starts-always',
+                },],
+              },
+            },);
+            const result = await runCommand({
+              command: 'echo mvm-never-starts-always',
+              sandbox,
+              state,
+              work: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(1,);
+            expect(result.stderr,).toContain('did not start in the beam machine after 2 sendings',);
+            const calls = await beamCalls({ state, },);
+            expect(calls.filter(function isPhaseSending(call,) {
+              const joined = call.join(' ',);
+              return joined.includes('echo mvm-never-starts-always',) && joined.includes('vm exec',);
+            },),).toHaveLength(2,);
+            expect(await phaseRunLines({ state, },),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'does not send a command again when the start question reaches its own bound without an answer',
+          timeout: 30_000,
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await copyGitRepository({ root: join(sandbox.home, 'git-fixture',), },);
+            const state = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+              scenario: {
+                phaseSends: [{
+                  behavior: 'silent-started',
+                  contains: 'echo mvm-question-hangs',
+                },],
+                questionHangs: true,
+              },
+            },);
+            const result = await runCommand({
+              command: 'echo mvm-question-hangs',
+              env: { MVM_BEAM_MACHINE_QUESTION_TIMEOUT_MS: '200', },
+              sandbox,
+              state,
+              work: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(1,);
+            expect(result.stderr,).toContain('could not tell whether the command started',);
+            expect(result.stderr,).not.toContain('sent again',);
+            const calls = await beamCalls({ state, },);
+            expect(calls.filter(function isPhaseSending(call,) {
+              const joined = call.join(' ',);
+              return joined.includes('echo mvm-question-hangs',) && joined.includes('vm exec',);
+            },),).toHaveLength(1,);
+          },
+        },),
+      ],
+    }),
   ],
 },);

@@ -234,7 +234,7 @@ export type BeamWorld = {
    starts, starts late after a second sending, or starts silently until released.
    */
   readonly phaseSends?: readonly {
-    readonly behavior: 'never-starts' | 'silent-started' | 'starts-late';
+    readonly behavior: 'never-starts' | 'never-starts-always' | 'silent-started' | 'starts-late';
     readonly contains: string;
     readonly reply?: {
       readonly exit_code: number;
@@ -242,6 +242,11 @@ export type BeamWorld = {
       readonly stdout: string;
     };
   }[];
+  /**
+   Whether the stand-in holds every `test -e` question without answering, so a
+   case can show a question that reaches its own bound.
+   */
+  readonly questionHangs?: boolean;
   /**
    Piece of a pulled file that comes back empty with status 0, and how many
    reads of it do.

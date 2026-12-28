@@ -311,7 +311,7 @@ type StandInWorld = {
    starts, starts late after a second sending, or starts silently until released.
    */
   readonly phaseSends?: readonly {
-    readonly behavior: 'never-starts' | 'silent-started' | 'starts-late';
+    readonly behavior: 'never-starts' | 'never-starts-always' | 'silent-started' | 'starts-late';
     readonly contains: string;
     readonly reply?: {
       readonly exit_code: number;
@@ -323,6 +323,11 @@ type StandInWorld = {
    Counts of matching phase sends already made, keyed by the scenario text.
    */
   readonly phaseSendCounts?: Readonly<Record<string, number>>;
+  /**
+   Whether the stand-in holds every `test -e` question without answering, so a
+   case can show a question that reaches its own bound.
+   */
+  readonly questionHangs?: boolean;
   /**
    Piece of a pulled file that comes back empty with status 0, and how many
    reads of it do.
@@ -1681,6 +1686,10 @@ async function vmExec({
     && (option === '-c')
     && shellLine.startsWith(testPrefix,)
     && shellLine.endsWith("'",)) {
+    if (world.questionHangs === true) {
+      await heldUntilReleased(stateDirectory,);
+      return;
+    }
     /**
      Guest path the test names, without its quotes.
      */
@@ -2061,7 +2070,8 @@ async function vmExec({
       stderr: '',
       stdout: '',
     };
-    if ((phaseEntry.behavior === 'never-starts') && (sendIndex === 0)) {
+    if (((phaseEntry.behavior === 'never-starts') && (sendIndex === 0))
+      || (phaseEntry.behavior === 'never-starts-always')) {
       await heldUntilReleased(stateDirectory,);
       return;
     }
