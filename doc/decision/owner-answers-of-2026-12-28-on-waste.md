@@ -139,7 +139,7 @@ The 90% is for the whole.
 > all disks break eventually.
 
 So everything counts at its provider's published price,
-as if there were no free allowance and no flat plan,
+as if there were no free allowance,
 and a drive counts by the day over its life.
 
 > Agent token pricing - published prices x0.005 for Claude/GPT,
@@ -240,3 +240,8 @@ On a list that wanted a renewal date for each subscription and model provider:
 
 So an end is for what agents and programs leave behind,
 and not for what the owner chose and uses.
+
+> There is another reason why that section is nonsense - it's the only reason why we can count some things at less than api prices.
+
+The subscriptions are why tokens count at a small part of their published price,
+so letting one lapse would make waste and not save it.
