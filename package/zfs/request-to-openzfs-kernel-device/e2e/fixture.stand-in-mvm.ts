@@ -21,11 +21,14 @@
 //        Every path it reads is under `MVM_STAND_IN_ROOT`, and the control files a scenario writes are always there:
 //        an empty one is the control a scenario did not set.
 
+import { randomUUID, } from 'node:crypto';
 import {
   appendFile,
   mkdir,
   readFile,
+  rename,
   rm,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
@@ -64,6 +67,14 @@ const VERBS: readonly string[] = [
   'pull',
   'run-commit',
 ];
+
+/**
+ One file a stand-in run-commit pulls into the caller's working folder.
+ */
+type PulledStandInFile = {
+  readonly name: string;
+  readonly content: string;
+};
 
 /**
  Read the last word of a call that is not its verb, which is the name it is about.
@@ -214,6 +225,34 @@ const STORE = join(
 );
 
 /**
+ The lock folder beside the machine store, which one stand-in holds while it reads, changes and writes the store.
+ */
+const STORE_LOCK = join(
+  root,
+  'machines.lock',
+);
+
+/**
+ The file inside the lock folder that names the process holding the lock.
+ */
+const STORE_LOCK_OWNER = 'owner';
+
+/**
+ Milliseconds a stand-in waits for the machine store lock before reporting that it is still held.
+ */
+const STORE_LOCK_WAIT_MS = 30_000;
+
+/**
+ Milliseconds between two tries for the machine store lock.
+ */
+const STORE_LOCK_POLL_MS = 25;
+
+/**
+ Milliseconds after which a lock folder with no owner file counts as left by a killed process.
+ */
+const STORE_LOCK_NO_OWNER_MS = 5_000;
+
+/**
  Where every call is appended, one line per call.
  */
 const CALLS = join(
@@ -239,6 +278,16 @@ const LISTINGS_BOUND_MS = 25_000;
  Milliseconds between two looks at who asked for a listing.
  */
 const LISTINGS_LOOK_MS = 100;
+
+/**
+ Milliseconds between two looks at an event file a scenario waits for.
+ */
+const EVENT_POLL_MS = 50;
+
+/**
+ Milliseconds an event-file wait may last before the stand-in stops.
+ */
+const EVENT_WAIT_MS = 30_000;
 
 /**
  Read a control file, which a scenario always writes and leaves empty for nothing.
@@ -292,6 +341,46 @@ async function controlNumber({
   return (text === '') ? fallback : Number(text,);
 }
 
+/**
+ Write the event file a scenario named, when it named one.
+
+ @param fileName - name under the stand-in folder, or empty text for none
+ */
+async function announceEventFile({ fileName, }: { readonly fileName: string },): Promise<void> {
+  if (fileName !== '')
+    await writeFile(
+      join(
+        root,
+        fileName,
+      ),
+      'yes\n',
+    );
+}
+
+/**
+ Wait until a scenario's event file appears.
+
+ @param fileName - name under the stand-in folder, or empty text for no wait
+
+ @returns whether the event file appeared before the bound
+ */
+async function waitForEventFile({ fileName, }: { readonly fileName: string },): Promise<boolean> {
+  if (fileName === '')
+    return true;
+  /**
+   When this wait stops.
+   */
+  const deadline = Date.now() + EVENT_WAIT_MS;
+  while (Date.now() < deadline) {
+    // oxlint-disable-next-line no-await-in-loop -- one look at the event file per pause
+    if ((await control({ controlName: fileName, },)) === 'yes')
+      return true;
+    // oxlint-disable-next-line no-await-in-loop -- one look at the event file per pause
+    await wait(EVENT_POLL_MS,);
+  }
+  return false;
+}
+
 //endregion The folder this stand-in answers from
 
 //region The machine store
@@ -321,6 +410,306 @@ type Machine = {
    */
   readonly endWithProcess: number;
 };
+
+/**
+ Whether the process number named in the store lock still runs.
+
+ @param owner - process number the lock names
+
+ @returns whether that process is alive
+ */
+function lockOwnerRuns(owner: number,): boolean {
+  return ownerIsStillAlive(owner,);
+}
+
+/**
+ Whether a store lock folder has stood without an owner's number for longer than a living process needs to write it.
+
+ @param lockPath - the lock folder path to judge
+ *
+ @returns whether the folder is older than that; a folder that is gone is not
+ */
+async function storeLockHasNoOwnerForLong({ lockPath, }: { readonly lockPath: string },): Promise<boolean> {
+  try {
+    /**
+     What the lock folder reports about when it was last changed.
+     */
+    const info = await stat(lockPath,);
+    return (Date.now() - info.mtimeMs) > STORE_LOCK_NO_OWNER_MS;
+  }
+  catch (error: unknown) {
+    if (
+      Error.isError(error,)
+        && ('code' in error)
+        && (error.code === 'ENOENT')
+    )
+      return false;
+    throw error;
+  }
+}
+
+/**
+ Whether a store lock folder at one path is stale: its owner process is gone, or its owner file never appeared.
+
+ A lock whose directory appeared moments ago and has no owner file yet belongs to a live process that has not written
+ its number; the five-second grace period keeps that process from losing its lock. A killed stand-in leaves its lock
+ directory behind with the dead process number in 'owner', so the next stand-in removes it. A folder another process
+ already released is never stale: the nonexistent folder is left for the next try to take.
+
+ @param lockPath - the lock folder path to judge
+
+ @returns whether the lock can be removed and tried again
+ */
+async function storeLockIsStaleAt({ lockPath, }: { readonly lockPath: string },): Promise<boolean> {
+  try {
+    /**
+     The text of the lock owner file.
+     */
+    const text = (await readFile(
+      join(
+        lockPath,
+        STORE_LOCK_OWNER,
+      ),
+      'utf8',
+    )).trim();
+    // The file stands for a moment before its number is written, so an empty one says no more than a missing one.
+    if (text === '')
+      return await storeLockHasNoOwnerForLong({ lockPath, },);
+    /**
+     The process number the lock names.
+     */
+    const owner = Number(text,);
+    return !(
+      Number.isInteger(owner,)
+        && (owner > 0)
+        && lockOwnerRuns(owner,)
+    );
+  }
+  catch (error: unknown) {
+    if (
+      Error.isError(error,)
+        && ('code' in error)
+        && (error.code === 'ENOENT')
+    ) {
+      return await storeLockHasNoOwnerForLong({ lockPath, },);
+    }
+    throw error;
+  }
+}
+
+/**
+ Remove a stale store lock folder by renaming it first, so no fresh lock taken in the same moment is removed.
+
+ @returns whether a stale lock folder was removed
+ */
+async function removeStaleStoreLock(): Promise<boolean> {
+  /**
+   The unique name this removal moves the lock folder to before deleting it.
+   */
+  const moved = `${STORE_LOCK}.stale.${randomUUID()}`;
+  try {
+    await rename(
+      STORE_LOCK,
+      moved,
+    );
+  }
+  catch (error: unknown) {
+    if (
+      Error.isError(error,)
+        && ('code' in error)
+        && (error.code === 'ENOENT')
+    )
+      return false;
+    throw error;
+  }
+  /**
+   Whether the moved folder was still the stale lock this process judged.
+   */
+  const movedWasStale = await storeLockIsStaleAt({ lockPath: moved, },);
+  if (movedWasStale) {
+    await rm(
+      moved,
+      {
+        recursive: true,
+        force: true,
+      },
+    );
+    return true;
+  }
+  try {
+    await rename(
+      moved,
+      STORE_LOCK,
+    );
+  }
+  catch (error: unknown) {
+    if (
+      !(
+        Error.isError(error,)
+          && ('code' in error)
+          && ((error.code === 'EEXIST') || (error.code === 'ENOTEMPTY'))
+      )
+    )
+      throw error;
+  }
+  return false;
+}
+
+/**
+ Take the machine store lock folder with an exclusive `mkdir`, waiting at most the bound.
+
+ @returns the held lock, which removes its folder when disposed
+
+ @throws Error naming the lock folder and its holder when the bound is reached
+ */
+async function acquireStoreLock(): Promise<AsyncDisposable> {
+  return await tryAcquireStoreLock({ deadline: Date.now() + STORE_LOCK_WAIT_MS, },);
+}
+
+/**
+ Take the machine store lock once, retrying after a pause while another process holds it.
+
+ @param deadline - when this wait stops
+
+ @returns the held lock, which removes its folder when disposed
+
+ @throws Error naming the lock folder and its holder when the bound is reached
+ */
+async function tryAcquireStoreLock({
+  deadline,
+}: {
+  readonly deadline: number;
+},): Promise<AsyncDisposable> {
+  try {
+    await mkdir(STORE_LOCK,);
+    try {
+      await writeFile(
+        join(
+          STORE_LOCK,
+          STORE_LOCK_OWNER,
+        ),
+        `${String(process.pid,)}\n`,
+      );
+    }
+    catch (error: unknown) {
+      await rm(
+        STORE_LOCK,
+        {
+          recursive: true,
+          force: true,
+        },
+      );
+      throw error;
+    }
+    return {
+      async [Symbol.asyncDispose](): Promise<void> {
+        await rm(
+          STORE_LOCK,
+          {
+            recursive: true,
+            force: true,
+          },
+        );
+      },
+    };
+  }
+  catch (error: unknown) {
+    if (
+      !(
+        Error.isError(error,)
+          && ('code' in error)
+          && (error.code === 'EEXIST')
+      )
+    )
+      throw error;
+    if (await storeLockIsStaleAt({ lockPath: STORE_LOCK, },)) {
+      await removeStaleStoreLock();
+      return await tryAcquireStoreLock({ deadline, },);
+    }
+    if (Date.now() >= deadline) {
+      /**
+       What the owner file names, or why it could not be read.
+       */
+      let holder = 'an unknown process';
+      try {
+        holder = (await readFile(
+          join(
+            STORE_LOCK,
+            STORE_LOCK_OWNER,
+          ),
+          'utf8',
+        )).trim();
+      }
+      catch (readError: unknown) {
+        if (
+          !(
+            Error.isError(readError,)
+              && ('code' in readError)
+              && (readError.code === 'ENOENT')
+          )
+        )
+          throw readError;
+      }
+      throw new Error(
+        `stand-in mvm: the machine store lock ${STORE_LOCK} was still held after ${String(STORE_LOCK_WAIT_MS,)} ms by process ${holder}; if that process is gone, remove that folder`,
+        { cause: error, },
+      );
+    }
+    await wait(STORE_LOCK_POLL_MS,);
+    return await tryAcquireStoreLock({ deadline, },);
+  }
+}
+
+/**
+ Clear the machine store, as a list that finds every machine gone answers.
+
+ @returns the change emptying the store
+ */
+function emptyStoreChange(): {
+  readonly machines: readonly Machine[];
+  readonly answer: readonly Machine[];
+} {
+  return {
+    machines: [],
+    answer: [],
+  };
+}
+
+/**
+ Change the machine store in one locked read, change and write.
+
+ @param change - builds the new machine list and answer from the list read under the lock
+
+ @returns what the change answered
+
+ @example
+ ```ts
+ await changeStore({ change: (machines) => ({ machines: [...machines, added], answer: undefined }) });
+ ```
+ */
+async function changeStore<T,>({
+  change,
+}: {
+  readonly change: (machines: readonly Machine[]) => {
+    readonly machines: readonly Machine[];
+    readonly answer: T;
+  };
+},): Promise<T> {
+  /**
+   The hold on the store lock for the whole read, change and write.
+   */
+  await using storeLock = await acquireStoreLock();
+  /**
+   The machines the store holds as this change begins.
+   */
+  const current = await readStore();
+  /**
+   The changed list and this change's answer.
+   */
+  const changed = change(current,);
+  await writeStore({ machines: changed.machines, },);
+  return changed.answer;
+}
 
 /**
  Read the machine store, one `<name> <state> <vcpus> <memoryGiB>` line per machine.
@@ -377,9 +766,17 @@ async function writeStore({ machines, }: { readonly machines: readonly Machine[]
       (machine.endWithProcess === 0) ? '' : ` ${String(machine.endWithProcess,)}`
     }`;
   },);
+  /**
+   The temporary file this write finishes into, so a concurrent reader sees the old store or the new one.
+   */
+  const temporary = `${STORE}.${String(process.pid,)}.tmp`;
   await writeFile(
-    STORE,
+    temporary,
     `${lines.join('\n',)}\n`,
+  );
+  await rename(
+    temporary,
+    STORE,
   );
 }
 
@@ -469,44 +866,70 @@ if (root === '') {
 await record({ callArgs: args, },);
 
 /**
- The machines the scenario starts this call from.
+ The event file this stand-in waits for before it reads the store, when a scenario holds several calls at a gate.
  */
-const storeState = { machines: await readStore(), };
-
-await sweepMachinesWhoseOwnerIsGone();
+const startsWhen = await control({ controlName: 'starts-when', },);
+if (!(await waitForEventFile({ fileName: startsWhen, },)))
+  process.exit(1,);
 
 /**
- The machine this call is about, or nothing when the store holds none of that name.
+ The machines this call read after sweeping machines whose owner is gone.
  */
-const held = storeState.machines
-  .find(function sameName(machine: Machine,): boolean {
-    return machine.name === name;
-  },);
+const storeState: { machines: readonly Machine[]; } = { machines: await sweepMachinesWhoseOwnerIsGone(), };
 
 /**
  Ends every machine whose `--end-with-process` owner process is gone, as a real mvm does on its next command.
+
+ @returns the machines that remain
  */
-async function sweepMachinesWhoseOwnerIsGone(): Promise<void> {
-  /**
-   Machines whose asking process still runs, or which named none.
-   */
-  const kept: Machine[] = [];
-  for (const machine of storeState.machines) {
-    if (ownerIsStillAlive(machine.endWithProcess,))
-      kept.push(machine,);
-    else
-      console.error(`[info] ended ${machine.name} on the ${backendWord} backend, whose asking process is gone`);
-  }
-  if (kept.length
-    !== storeState.machines
-      .length) {
-    storeState.machines = kept;
-    await writeStore({ machines: storeState.machines, },);
-  }
+async function sweepMachinesWhoseOwnerIsGone(): Promise<readonly Machine[]> {
+  return await changeStore({
+    change: function removeGone(machines: readonly Machine[],) {
+      /**
+       Machines whose asking process still runs, or which named none.
+       */
+      const kept: Machine[] = [];
+      for (const machine of machines) {
+        if (ownerIsStillAlive(machine.endWithProcess,))
+          kept.push(machine,);
+        else
+          console.error(`[info] ended ${machine.name} on the ${backendWord} backend, whose asking process is gone`);
+      }
+      return {
+        machines: kept,
+        answer: kept,
+      };
+    },
+  },);
 }
 
-if ((verb === 'push') || (verb === 'pull')) {
-  // A push or pull writes or reads one file on a provider; the check only needs to see the call it was given.
+if (verb === 'push') {
+  // A push writes one file on a provider; the check only needs to see the call it was given.
+  process.exit(0,);
+}
+
+if (verb === 'pull') {
+  /**
+   The local path a pull names, which is its last word.
+   */
+  const localPath = args.at(-1,) ?? '';
+  /**
+   The guest path a pull names, which is its second-to-last word.
+   */
+  const guestPath = args.at(-2,) ?? '';
+  /**
+   The stand-in log a pull writes for the two logs the add suite reads.
+   */
+  const pulledText = guestPath.endsWith('step10-suite.log',)
+    ? '        PASS [ 1.000s] (1/1) pkg::native_binary zfs_add_guest::a_test\n'
+    : (guestPath.endsWith('step10-account.log',)
+      ? '        PASS [ 1.000s] (1/1) pkg::native_binary zfs_add_guest::grants::the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy\n'
+      : 'stand-in pull\n');
+  if ((localPath !== '') && (!localPath.startsWith('-',)))
+    await writeFile(
+      localPath,
+      pulledText,
+    );
   process.exit(0,);
 }
 
@@ -530,31 +953,110 @@ if (verb === 'run-commit') {
   }
   if ((await listingsAskedByTheSameProcess()) < recordAfterListings)
     process.exit(1,);
-  storeState.machines = await readStore();
   /**
    Where the option naming the machine stands among the words, or -1 when it stands nowhere.
    */
-  const at = args.indexOf('--name',);
-  if (at !== (-1)) {
+  const nameOptionAt = args.indexOf('--name',);
+  if ((nameOptionAt !== (-1)) && ((await control({ controlName: 'run-commit-creates-machine', },)) !== 'no')) {
     /**
      The machine name the option names.
      */
-    const madeName = args[at + 1] ?? '';
-    storeState.machines = [
-      ...storeState.machines
-        .filter(function anotherName(machine: Machine,): boolean {
-          return machine.name !== madeName;
-        },),
-      {
-        name: madeName,
-        state: 'active',
-        vcpus: 2,
-        memoryGiB: 8,
-        endWithProcess: 0,
+    const madeName = args[nameOptionAt + 1] ?? '';
+    await changeStore({
+      change: function addArchiveMachine(machines: readonly Machine[],) {
+        /**
+         The machines with the archive machine at the end.
+         */
+        const next = [
+          ...machines
+            .filter(function anotherName(machine: Machine,): boolean {
+              return machine.name !== madeName;
+            },),
+          {
+            name: madeName,
+            state: 'active',
+            vcpus: 2,
+            memoryGiB: 8,
+            endWithProcess: 0,
+          },
+        ];
+        return {
+          machines: next,
+          answer: undefined,
+        };
       },
-    ];
-    await writeStore({ machines: storeState.machines, },);
+    },);
   }
+  /**
+   Whether this run-commit writes the files its --pull words name into the caller's working folder.
+   */
+  if ((await control({ controlName: 'run-commit-pull', },)) === 'yes') {
+    /**
+     Whether the stand-in writes an empty archive, standing for a cut archive.
+     */
+    const emptyArchive = (await control({ controlName: 'run-commit-empty-archive', },)) === 'yes';
+    /**
+     Whether the stand-in leaves the archive file out, standing for a missing archive beside the other files.
+     */
+    const omitArchive = (await control({ controlName: 'run-commit-omit-archive', },)) === 'yes';
+    /**
+     Every file this run-commit pulls, with the basename and bytes it writes.
+     */
+    const pulledFiles: readonly PulledStandInFile[] = args.flatMap(
+      function pullWords(
+        word: string,
+        index: number,
+      ): readonly PulledStandInFile[] {
+        if (word !== '--pull')
+          return [];
+        /**
+         The guest path named after --pull.
+         */
+        const guestPath = args[index + 1] ?? '';
+        /**
+         The basename mvm writes into the caller's working folder.
+         */
+        const pulledName = guestPath.slice(guestPath.lastIndexOf('/') + 1,);
+        if ((pulledName === '') || (omitArchive && (pulledName === 'add-tests.tar.zst')))
+          return [];
+        /**
+         The bytes the stand-in writes for that pulled file.
+         */
+        const content = (pulledName === 'add-tests-list.json')
+          ? '{"rust-suites":{"a::native_binary":{"testcases":{"zfs_add_guest::a_test":{}}}}}\n'
+          : ((pulledName === 'add-tests.tar.zst')
+            ? ((emptyArchive) ? '' : 'stand-in nextest archive bytes\n')
+            : 'stand-in\n');
+        return [
+          {
+            name: pulledName,
+            content,
+          },
+        ];
+      },
+    );
+    await Promise.all(pulledFiles.map(async function writePulledFile(file: PulledStandInFile,): Promise<void> {
+      await writeFile(
+        join(
+          process.cwd(),
+          file.name,
+        ),
+        file.content,
+      );
+    },),);
+  }
+  /**
+   The event file this run-commit waits for before it fails, when a scenario makes another step lead it.
+   */
+  const runCommitFailsWhen = await control({ controlName: 'run-commit-fails-when', },);
+  if (!(await waitForEventFile({ fileName: runCommitFailsWhen, },)))
+    process.exit(1,);
+  /**
+   What this run-commit says on standard error before it answers.
+   */
+  const runCommitMessage = await control({ controlName: 'run-commit-message', },);
+  if (runCommitMessage !== '')
+    console.error(runCommitMessage,);
   /**
    Milliseconds this run-commit takes before it answers.
    */
@@ -564,7 +1066,10 @@ if (verb === 'run-commit') {
   },);
   if (runCommitMs > 0)
     await wait(runCommitMs,);
-  process.exit(0,);
+  process.exit(await controlNumber({
+    controlName: 'run-commit-exit',
+    fallback: 0,
+  },),);
 }
 
 if (verb === 'list') {
@@ -601,17 +1106,27 @@ if (verb === 'list') {
       text: String(seen,),
     },);
     if (seen >= appearAfter) {
-      storeState.machines = [
-        ...storeState.machines,
-        {
-          name: appearName,
-          state: 'active',
-          vcpus: 2,
-          memoryGiB: 8,
-          endWithProcess: 0,
+      storeState.machines = await changeStore({
+        change: function addAppearingMachine(machines: readonly Machine[],) {
+          /**
+           The machines with the appearing one at the end.
+           */
+          const next = [
+            ...machines,
+            {
+              name: appearName,
+              state: 'active',
+              vcpus: 2,
+              memoryGiB: 8,
+              endWithProcess: 0,
+            },
+          ];
+          return {
+            machines: next,
+            answer: next,
+          };
         },
-      ];
-      await writeStore({ machines: storeState.machines, },);
+      },);
       await writeControl({
         controlName: 'appear-name',
         text: '',
@@ -665,7 +1180,9 @@ if (verb === 'list') {
     },);
     if (answered >= survives) {
       listed = [];
-      await writeStore({ machines: [], },);
+      storeState.machines = await changeStore({
+        change: emptyStoreChange,
+      },);
     }
   }
   if (listed.length === 0) {
@@ -691,7 +1208,11 @@ if (verb === 'create') {
      Name of the archive machine a scenario says must stand before any guest is asked for.
      */
     const archiveName = await control({ controlName: 'archive-name', },);
-    if (!storeState.machines
+    /**
+     The machines the store holds now, read as this guard runs.
+     */
+    const listedNow = await readStore();
+    if (!listedNow
       .some(function isArchive(machine: Machine,): boolean {
         return machine.name === archiveName;
       },)) {
@@ -722,25 +1243,50 @@ if (verb === 'create') {
     fallback: 0,
   },);
   /**
-   The machines this stand-in holds after this create: the recorded one replacing any of that name.
+   The machine record this create writes before it answers.
    */
-  const building: readonly Machine[] = (records)
-    ? [
-      ...storeState.machines
-        .filter(function anotherName(machine: Machine,): boolean {
-          return machine.name !== name;
-        },),
-      {
-        name,
-        state: 'building',
-        vcpus: 2,
-        memoryGiB: 8,
-        endWithProcess: endWithProcessOf(args,),
+  const recordedMachine: Machine = {
+    name,
+    state: 'building',
+    vcpus: 2,
+    memoryGiB: 8,
+    endWithProcess: endWithProcessOf(args,),
+  };
+  /**
+   The machine record this create writes once it reaches the state its scenario sets.
+   */
+  const reachedMachine: Machine = {
+    ...recordedMachine,
+    state: reached,
+  };
+  /**
+   The machine name that uses the event-file controls, or empty text for every machine.
+   */
+  const eventMachine = await control({ controlName: 'create-event-machine', },);
+  /**
+   Whether this create uses the event-file controls this scenario names.
+   */
+  const usesEventControls = (eventMachine === '') || (eventMachine === name);
+  /**
+   Whether the machine appears only after this create's wait, as a provider request still in flight does.
+   */
+  const recordsAfterSleep = (await control({ controlName: 'create-records-after-sleep', },)) === 'yes';
+  if (records && ((!recordsAfterSleep) || (!usesEventControls))) {
+    await changeStore({
+      change: function recordBuildingMachine(machines: readonly Machine[],) {
+        return {
+          machines: [
+            ...machines
+              .filter(function anotherName(machine: Machine,): boolean {
+                return machine.name !== name;
+              },),
+            recordedMachine,
+          ],
+          answer: undefined,
+        };
       },
-    ]
-    : storeState.machines;
-  if (records)
-    await writeStore({ machines: building, },);
+    },);
+  }
   // The two folders a real `mvm create` makes for a local machine (`package/mvm/cli/src/create.ts`, `mkdir(vmDir)` and
   // then `mkdir(sharedDir)`), made before this create answers because the real one makes them before a provider is
   // asked anything. A cloud backend keeps its instances at the provider and its own data directory holds only the
@@ -768,6 +1314,19 @@ if (verb === 'create') {
     },));
   }
   /**
+   The event file this create announces when it is under way, when a scenario names one.
+   */
+  const createAnnouncesUnderWayIn = await control({ controlName: 'create-announces-under-way-in', },);
+  await announceEventFile({
+    fileName: ((!usesEventControls) || (createAnnouncesUnderWayIn === '')) ? '' : `${createAnnouncesUnderWayIn}-${name}`,
+  },);
+  /**
+   The event file this create waits for before it goes on, when a scenario makes a later step release it.
+   */
+  const createContinuesWhen = await control({ controlName: 'create-continues-when', },);
+  if (usesEventControls && (!(await waitForEventFile({ fileName: createContinuesWhen, },))))
+    process.exit(1,);
+  /**
    Milliseconds this create takes, which a scenario sets past the bound it is testing.
    */
   const milliseconds = await controlNumber({
@@ -777,17 +1336,28 @@ if (verb === 'create') {
   if (milliseconds > 0)
     await wait(milliseconds,);
   if (records) {
-    await writeStore({
-      machines: building.map(function reachedState(machine: Machine,): Machine {
-        return (machine.name === name)
-          ? {
-            ...machine,
-            state: reached,
-          }
-          : machine;
-      },),
+    await changeStore({
+      change: function recordReachedMachine(machines: readonly Machine[],) {
+        return {
+          machines: [
+            ...machines
+              .filter(function anotherName(machine: Machine,): boolean {
+                return machine.name !== name;
+              },),
+            reachedMachine,
+          ],
+          answer: undefined,
+        };
+      },
     },);
   }
+  /**
+   The event file this create announces after recording its machine, when a scenario names one.
+   */
+  const createRecordedIn = await control({ controlName: 'create-recorded-in', },);
+  await announceEventFile({
+    fileName: ((!usesEventControls) || (createRecordedIn === '')) ? '' : `${createRecordedIn}-${name}`,
+  },);
   /**
    What this create says before it answers, which a scenario sets to show a provider's own refusal.
    */
@@ -809,7 +1379,14 @@ if (verb === 'destroy') {
     controlName: 'destroy-attempted',
     text: 'yes',
   },);
-  if (held === undefined) {
+  /**
+   The machines the store holds as this destroy checks its name.
+   */
+  const listedForDestroy = await readStore();
+  if (!listedForDestroy
+    .some(function sameName(machine: Machine,): boolean {
+      return machine.name === name;
+    },)) {
     // The cloud backend's own words for a name the project holds no machine under
     // (`package/mvm/cli/src/backend/ovh/instances.ts:141`); the local backend's are made up, because the check that
     // reads this file asks only what the recipe says beside them.
@@ -830,11 +1407,16 @@ if (verb === 'destroy') {
     console.error(refusal,);
     process.exit(1,);
   }
-  await writeStore({
-    machines: storeState.machines
-      .filter(function anotherName(machine: Machine,): boolean {
-        return machine.name !== name;
-      },),
+  await changeStore({
+    change: function removeMachine(machines: readonly Machine[],) {
+      return {
+        machines: machines
+          .filter(function anotherName(machine: Machine,): boolean {
+            return machine.name !== name;
+          },),
+        answer: undefined,
+      };
+    },
   },);
   // A real `mvm destroy` of a local machine takes the machine's whole folder with it (`package/mvm/cli/src/destroy.ts`,
   // `rm(vmDir, { recursive: true })`), so a check that reads a store sees the machine gone rather than its folders left.

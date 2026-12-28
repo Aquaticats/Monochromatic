@@ -15,11 +15,13 @@ import {
 } from './the-claims-a-check-holds.ts';
 import {
   addSuiteFiltersetOf,
-  addSuiteTestNamesFromListJson,
   mergeAddSuiteLogs,
   partitionAddSuiteTests,
   weightOfTest,
 } from './the-add-suite-split-across-guests.ts';
+import {
+  addSuiteTestNamesFromListJson,
+} from './reading-the-add-suite-test-names-from-a-list.ts';
 import {
   narrowAddSuiteTests,
 } from './the-add-suite-narrowing.ts';

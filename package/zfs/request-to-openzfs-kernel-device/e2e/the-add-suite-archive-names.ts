@@ -14,7 +14,7 @@ import type {
 } from './one-add-suite-guest-share.ts';
 import {
   addSuiteTestNamesFromListJson,
-} from './the-add-suite-split-across-guests.ts';
+} from './reading-the-add-suite-test-names-from-a-list.ts';
 import {
   narrowAddSuiteTests,
 } from './the-add-suite-narrowing.ts';

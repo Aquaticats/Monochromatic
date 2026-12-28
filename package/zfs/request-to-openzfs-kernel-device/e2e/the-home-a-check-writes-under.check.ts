@@ -33,6 +33,10 @@ import {
   hold,
 } from './the-claims-a-check-holds.ts';
 import {
+  checksTheTaskRuns,
+  type TaskChain,
+} from './the-home-a-check-writes-under-task-checks.ts';
+import {
   machineNamesUnder,
   machineStoreUnder,
   pathsGained,
@@ -72,17 +76,36 @@ const THE_MACHINE_NAME = 'guest-a';
  */
 const CHECK_BOUND_MILLISECONDS = 700_000;
 
+/**
+ How many trailing lines of a check's output its failure claim repeats.
+ */
+const CHECK_TAIL_LINES = 20;
+
 //endregion The machine this check watches a subject make
 
 //region Starting another check
 
 /**
+ What one child check answered: whether it ended 0, and how it ended with its last lines.
+
+ */
+type ChildCheckEnd = {
+  /**
+   Whether the child ended with status 0.
+   */
+  readonly ended: boolean;
+  /**
+   How the child ended and the last lines it printed, for a claim that fails.
+   */
+  readonly detail: string;
+};
+
+/**
  Run one check the task runs, with the two folders this file gives it, and answer whether it ended 0.
 
- The check's own two streams are this check's, so a failing run shows the words the check itself printed beside the
- claim that no longer holds. `once` turns the child's own `close` event into the promise this waits on (`AGENTS.md`,
- rule `PP1`: no `new Promise`), and a child that could not be started at all says so here rather than reading as a
- check that passed.
+ The child's two streams are kept so a failure claim repeats how it ended and its last lines. `once` turns the child's
+ own `close` event into the promise this waits on (`AGENTS.md`, rule `PP1`: no `new Promise`), and a child that could
+ not be started at all says so here rather than reading as a check that passed.
 
  @param check - the check's path, as the task names it
 
@@ -90,7 +113,7 @@ const CHECK_BOUND_MILLISECONDS = 700_000;
 
  @param startedWith - the home this file starts it with
 
- @returns whether the check ended 0
+ @returns whether the check ended 0, and how it ended with its last lines
 
  @example
  ```ts
@@ -105,9 +128,9 @@ async function endedWithoutThrowing({
   readonly check: string;
   readonly handed: string;
   readonly startedWith: string;
-},): Promise<boolean> {
+},): Promise<ChildCheckEnd> {
   /**
-   The check as this file starts it, in this package with its two homes named and no output of its own kept.
+   The check as this file starts it, in this package with its two homes named and its output kept here.
    */
   const child = spawn(
     process.execPath,
@@ -122,10 +145,32 @@ async function endedWithoutThrowing({
         CHECK_HOME: handed,
         HOME: startedWith,
       },
-      stdio: 'inherit',
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
       timeout: CHECK_BOUND_MILLISECONDS,
     },
   );
+  /**
+   What the child printed on its two streams, kept for a failure claim.
+   */
+  const said: string[] = [];
+  child.stdout
+    ?.on(
+    'data',
+    function collectOut(chunk: unknown,): void {
+      said.push(String(chunk,),);
+    },
+    );
+  child.stderr
+    ?.on(
+    'data',
+    function collectErr(chunk: unknown,): void {
+      said.push(String(chunk,),);
+    },
+    );
   try {
     /**
      What that child's own `close` event carried: its status first, which is nothing when a signal ended it.
@@ -134,11 +179,36 @@ async function endedWithoutThrowing({
       child,
       'close',
     );
-    return closed[0] === 0;
+    /**
+     The words naming how the child ended: its status or its signal.
+     */
+    const how = (typeof closed[0]) === 'number'
+      ? `status ${String(closed[0],)}`
+      : `signal ${String(closed[1],)}`;
+    /**
+     The last non-empty lines the child printed.
+     */
+    const lastLines = said.join('',)
+      .split('\n',)
+      .map(function trimmed(line: string,): string {
+        return line.trimEnd();
+      },)
+      .filter(function hasText(line: string,): boolean {
+        return line.length > 0;
+      },)
+      .slice(-CHECK_TAIL_LINES,)
+      .join('\n',);
+    return {
+      ended: closed[0] === 0,
+      detail: `ended with ${how}; last lines:\n${lastLines}`,
+    };
   }
   catch (caught) {
     console.error(`the check ${check} failed: ${String(caught,)}`,);
-    return false;
+    return {
+      ended: false,
+      detail: `could not be started or did not close: ${String(caught,)}`,
+    };
   }
 }
 
@@ -160,171 +230,6 @@ async function endedWithoutThrowing({
  */
 async function storeUnder({ home, }: { readonly home: string },): Promise<readonly string[]> {
   return await pathsUnder({ folder: machineStoreUnder({ home, },), },);
-}
-
-/**
- The checks one task of the package runs and whether that task reaches the gate image build, read from its `BUILD`.
- */
-type TaskChain = {
-  /**
-   Every check the task runs, in the order its dependency chain runs them, as a path from this folder.
-   */
-  readonly checks: readonly string[];
-  /**
-   Whether the task's chain runs `_dependency_build.gate-image`.
-   */
-  readonly reachesGateImageBuild: boolean;
-};
-
-/**
- The checks one task of the package runs and whether its chain builds the gate image, read from its `BUILD` target chain.
-
- A check added to the task is therefore one this file holds, without this file naming it, and a check this file does not
- find in the task is one nothing here covers.
-
- @param taskFile - the package's `BUILD`, whose target chain holds the checks
-
- @param task - the task whose chain is read, such as `test.tooling`
-
- @returns each check the task runs and whether its chain reaches the gate image build
-
- @example
- ```ts
- checksTheTaskRuns({ taskFile: '/a/package/BUILD', task: 'test.tooling' }); // { checks: ['e2e/create-the-machine-step.check.ts'], reachesGateImageBuild: false }
- ```
- */
-async function checksTheTaskRuns({ taskFile, task, }: {
-  readonly taskFile: string;
-  readonly task: string;
-},): Promise<TaskChain> {
-  /**
-   The task file's text, read once.
-   The formatter puts each item of a long list on its own line, so each list is put back on one.
-   */
-  const text = (await readFile(
-    taskFile,
-    'utf8',
-  ))
-    .replaceAll(',\n    ]', ']',)
-    .replaceAll('\n    ]', ']',)
-    .replaceAll('\n        "', ' "',)
-    .replaceAll("\n        '", " '",);
-  /**
-   One Pants target's arguments and its internal execution dependencies.
-   */
-  type BuildTarget = {
-    readonly args: readonly string[];
-    readonly executionDependencies: readonly string[];
-  };
-  /**
-   Every target in the file, keyed by its target name.
-   */
-  const targets = new Map<string, BuildTarget>();
-  /**
-   Name, arguments and dependencies of the target whose block is being read.
-   */
-  let name: string | undefined;
-  let args: readonly string[] = [];
-  let executionDependencies: readonly string[] = [];
-  /**
-   Whether the lines read so far are inside a top-level target block.
-   */
-  let insideTarget = false;
-  /**
-   Clear the fields of the target whose block ended or begins.
-   */
-  const clearFields = (): void => {
-    name = undefined;
-    args = [];
-    executionDependencies = [];
-  };
-  /**
-   Read one JSON field of a target line, or `undefined` when the line carries another field.
-
-   @param line - one trimmed line inside a target block
-
-   @param field - the field name before its equals sign
-
-   @returns the parsed field value, or `undefined`
-   */
-  const fieldValue = (line: string, field: string,): unknown => {
-    const prefix = `${field}=`;
-    if (!line.startsWith(prefix,))
-      return undefined;
-    const raw = line.slice(prefix.length,);
-    const textValue = raw.endsWith(',') ? raw.slice(0, (-1)) : raw;
-    return JSON.parse(textValue,);
-  };
-  for (const line of text.split('\n',)) {
-    if (!insideTarget) {
-      if ((line === line.trimStart()) && line.endsWith('(',)) {
-        insideTarget = true;
-        clearFields();
-      }
-      continue;
-    }
-    if (line === ')') {
-      if (name !== undefined)
-        targets.set(name, { args, executionDependencies, },);
-      clearFields();
-      insideTarget = false;
-      continue;
-    }
-    /**
-     The line without its indentation, which is how each target field begins.
-     */
-    const trimmed = line.trim();
-    const parsedName = fieldValue(trimmed, 'name',);
-    if (typeof parsedName === 'string') {
-      name = parsedName;
-      continue;
-    }
-    const parsedArgs = fieldValue(trimmed, 'args',);
-    if (Array.isArray(parsedArgs,) && parsedArgs.every((entry: unknown,): entry is string => typeof entry === 'string'))
-      args = parsedArgs;
-    const parsedDependencies = fieldValue(trimmed, 'execution_dependencies',);
-    if (Array.isArray(parsedDependencies,)
-      && parsedDependencies.every((entry: unknown,): entry is string => typeof entry === 'string'))
-      executionDependencies = parsedDependencies;
-  }
-  /**
-   Every check the task runs, in the order its dependency chain runs them.
-   */
-  const checks: string[] = [];
-  /**
-   Targets still to visit, starting from the task itself.
-   */
-  const pending: string[] = [task,];
-  /**
-   Targets already visited.
-   */
-  const visited = new Set<string>();
-  /**
-   Whether the chain reached the gate image build.
-   */
-  let reachesGateImageBuild = false;
-  while (pending.length > 0) {
-    const targetName = pending.pop();
-    if (targetName === undefined || visited.has(targetName))
-      continue;
-    visited.add(targetName);
-    if (targetName === '_dependency_build.gate-image')
-      reachesGateImageBuild = true;
-    const target = targets.get(targetName,);
-    if (target === undefined)
-      continue;
-    const [check,] = target.args;
-    if (check !== undefined && check.startsWith('e2e/',) && check.endsWith('.check.ts',))
-      checks.push(check);
-    for (const dependency of target.executionDependencies) {
-      if (dependency.startsWith(':',))
-        pending.push(dependency.slice(1,));
-    }
-  }
-  return {
-    checks: checks.reverse(),
-    reachesGateImageBuild,
-  };
 }
 
 //endregion Reading the store under a home
@@ -466,10 +371,35 @@ const THE_GATE_IMAGE_TASK_CHAIN = await checksTheTaskRuns({
   task: 'test.gate-image',
 });
 
+/**
+ The checks the `test:tooling` task runs, from its BUILD chain.
+ */
+const THE_TOOLING_CHECKS = THE_TOOLING_TASK_CHAIN.checks;
+/**
+ The checks the `test:gate-image` task runs, from its BUILD chain.
+ */
+const THE_GATE_IMAGE_CHECKS = THE_GATE_IMAGE_TASK_CHAIN.checks;
+/**
+ Whether `test:tooling` runs several checks and includes this file among them.
+ */
+const TOOLING_RUNS_THIS_CHECK = (THE_TOOLING_CHECKS.length > 1)
+  && THE_TOOLING_CHECKS.includes(THIS_CHECK,);
+/**
+ Whether `test:gate-image` builds the gate image and runs the check that starts it.
+ */
+const GATE_IMAGE_CHAIN_RUNS_ITS_CHECK = THE_GATE_IMAGE_TASK_CHAIN.reachesGateImageBuild
+  && THE_GATE_IMAGE_CHECKS.includes('e2e/the-gate-image-serves-an-offline-check.check.ts',);
+/**
+ Whether the `test:gate-image` chain runs no check that `test:tooling` also runs.
+ */
+const GATE_IMAGE_CHECKS_STAY_OUT_OF_TOOLING = THE_GATE_IMAGE_CHECKS
+  .every(function isNotAlsoInTooling(check: string,): boolean {
+    return !THE_TOOLING_CHECKS.includes(check,);
+  },);
+
 hold({
   claim: 'the package\'s task runs the checks this file reads from it, and this file is one of them',
-  holds: (THE_TOOLING_TASK_CHAIN.checks.length > 1)
-    && THE_TOOLING_TASK_CHAIN.checks.includes(THIS_CHECK,),
+  holds: TOOLING_RUNS_THIS_CHECK,
   subject: 'the package\'s BUILD task chain',
 },);
 hold({
@@ -479,16 +409,12 @@ hold({
 },);
 hold({
   claim: 'the package\'s `test:gate-image` task builds the gate image and runs the check that starts it',
-  holds: THE_GATE_IMAGE_TASK_CHAIN.reachesGateImageBuild
-    && THE_GATE_IMAGE_TASK_CHAIN.checks.includes('e2e/the-gate-image-serves-an-offline-check.check.ts',),
+  holds: GATE_IMAGE_CHAIN_RUNS_ITS_CHECK,
   subject: 'the package\'s BUILD task chain',
 },);
 hold({
   claim: 'the package\'s `test:tooling` task runs no check of its `test:gate-image` task',
-  holds: THE_GATE_IMAGE_TASK_CHAIN.checks
-    .every(function isNotAlsoInTooling(check: string,): boolean {
-      return !THE_TOOLING_TASK_CHAIN.checks.includes(check,);
-    },),
+  holds: GATE_IMAGE_CHECKS_STAY_OUT_OF_TOOLING,
   subject: 'the package\'s BUILD task chain',
 },);
 
@@ -509,6 +435,10 @@ type CheckRun = {
    Whether the check ended 0, which is what says a check ran at all.
    */
   readonly ended: boolean;
+  /**
+   How the check ended and its last lines, for a claim that fails.
+   */
+  readonly detail: string;
   /**
    Whether the folder this file handed it holds what the check made before its subject, or nothing when it made none.
    */
@@ -577,13 +507,18 @@ async function runOneCheck({ check, }: { readonly check: string },): Promise<Che
     check,
     beside: 'started-with',
   },);
+  /**
+   What the check answered.
+   */
+  const answer = await endedWithoutThrowing({
+    check,
+    handed,
+    startedWith,
+  },);
   return {
     check,
-    ended: await endedWithoutThrowing({
-      check,
-      handed,
-      startedWith,
-    },),
+    ended: answer.ended,
+    detail: answer.detail,
     adopted: (await pathsUnder({ folder: handed, },)).length > 0,
     machines: await machineNamesUnder({ home: startedWith, },),
   };
@@ -606,7 +541,9 @@ const THE_CHECKS_THE_TASK_RUNS_ANSWERED: readonly CheckRun[] = await Promise.all
 
 for (const run of THE_CHECKS_THE_TASK_RUNS_ANSWERED) {
   hold({
-    claim: `${run.check} ends 0 with a home of its own`,
+    claim: run.ended
+      ? `${run.check} ends 0 with a home of its own`
+      : `${run.check} ends 0 with a home of its own: ${run.detail}`,
     holds: run.ended,
   },);
   hold({

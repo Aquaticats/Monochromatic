@@ -11,6 +11,7 @@ import { once, } from 'node:events';
 import {
   mkdir,
   readFile,
+  rm,
   symlink,
   writeFile,
 } from 'node:fs/promises';
@@ -159,11 +160,18 @@ export async function runStoppedChild({
   readonly endedBy: string;
 }> {
   /**
-   The stand-in's state folder.
+   The stand-in's state folder, after clearing what an earlier run of this world left on a kept disk.
    */
   const state = join(
     world,
     'state',
+  );
+  await rm(
+    world,
+    {
+      recursive: true,
+      force: true,
+    },
   );
   await mkdir(
     state,
