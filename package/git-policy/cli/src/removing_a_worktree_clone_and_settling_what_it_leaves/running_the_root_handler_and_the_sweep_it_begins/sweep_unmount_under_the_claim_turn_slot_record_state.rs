@@ -118,7 +118,7 @@ fn the_table_proves_the_clone_unmounted(
 /// ```ts
 /// const unmounted = provesUnmounted(parse(readFileSync('/proc/self/mountinfo')), dataset, slot);
 /// ```
-pub(crate) fn the_clone_is_mounted_nowhere(
+pub(super) fn the_clone_is_mounted_nowhere(
     dataset_name: &str,
     canonical_slot: &Path,
 ) -> bool {

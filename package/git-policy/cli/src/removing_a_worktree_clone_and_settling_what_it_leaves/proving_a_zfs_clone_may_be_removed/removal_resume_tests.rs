@@ -1515,8 +1515,7 @@ impl RemovalUnmount for AnAnswerThatReadsThePlanAtItsRequest<'_> {
 ///  A resumed removal publishes the plan under its new nonce before the request only while the clone is mounted nowhere.
 /// Why:
 ///  A clone mounted at its slot can gain work while the command waits,
-///  so a kill there must leave the old plan nonce
-///  beside the new request for the next unforced removal to refuse;
+///  so a kill there must leave the old plan nonce beside the new request for the next unforced removal to refuse;
 ///  a clone mounted nowhere cannot gain work,
 ///  so its plan takes the new nonce first and a kill after the request finishes.
 ///
@@ -1532,12 +1531,16 @@ fn a_resumed_removal_publishes_before_its_request_only_while_the_clone_is_mounte
     for clone_mounted_nowhere in [false, true] {
         let name: String = format!(
             "resume-mounted-plan-late-{}",
-            if clone_mounted_nowhere { "nowhere" } else { "mounted" }
+            if clone_mounted_nowhere {
+                "nowhere"
+            } else {
+                "mounted"
+            }
         );
         let (fixture, pool) = a_written_plan(name.as_str());
         let recorded = fixture.recorded();
-        let standing: DestructionPlan = read_the_plan(fixture.common(), recorded.clone_guid)
-            .expect("the planted plan reads");
+        let standing: DestructionPlan =
+            read_the_plan(fixture.common(), recorded.clone_guid).expect("the planted plan reads");
         let at: RemovalEntry<'_> = RemovalEntry {
             common_dir: fixture.common(),
             slot: SLOT,
@@ -1552,7 +1555,7 @@ fn a_resumed_removal_publishes_before_its_request_only_while_the_clone_is_mounte
             WhatTheEntryDoesWithAPlan::AdoptsOneThatStands,
         )
         .expect("the standing plan prepares for adoption");
-        let plan: DestructionPlan = plan.expect("an adopted plan stands");
+        let adopted_plan: DestructionPlan = plan.expect("an adopted plan stands");
         let unmount: AnAnswerThatReadsThePlanAtItsRequest<'_> =
             AnAnswerThatReadsThePlanAtItsRequest {
                 clone_guid: recorded.clone_guid,
@@ -1562,22 +1565,21 @@ fn a_resumed_removal_publishes_before_its_request_only_while_the_clone_is_mounte
             };
         let staging: AStagingFolderAControlAnswers =
             AStagingFolderAControlAnswers::making_nothing();
-        let (rewritten, _path): (DestructionPlan, PathBuf) =
-            the_plan_a_resumed_removal_writes(
-                &TheUnmountAndThePlan {
-                    common_dir: fixture.common(),
-                    slot: SLOT,
-                    staging: &staging,
-                    unmount: &unmount,
-                    clock: &ScriptedClock,
-                    prepared: &prepared,
-                    force: RemovalForce::none(),
-                    values: None,
-                },
-                plan,
-                clone_mounted_nowhere,
-            )
-            .expect("the resumed plan rewrites under its request");
+        let (rewritten, _path): (DestructionPlan, PathBuf) = the_plan_a_resumed_removal_writes(
+            &TheUnmountAndThePlan {
+                common_dir: fixture.common(),
+                slot: SLOT,
+                staging: &staging,
+                unmount: &unmount,
+                clock: &ScriptedClock,
+                prepared: &prepared,
+                force: RemovalForce::none(),
+                values: None,
+            },
+            adopted_plan,
+            clone_mounted_nowhere,
+        )
+        .expect("the resumed plan rewrites under its request");
         let at_request: RequestNonce = unmount
             .nonce_in_the_file
             .borrow()

@@ -229,12 +229,13 @@ pub(super) fn pending_removal_refusal(
         },
         _other => false,
     };
-    let plan_names_a_head_that_may_be_gone: bool = standing_plan.as_ref().is_some_and(|plan| {
-        return matches!(
+    let plan_names_a_head_that_may_be_gone: bool = match &standing_plan {
+        Some(plan) => matches!(
             plan.head,
             HeadWord::Requested | HeadWord::Unknown | HeadWord::Gone
-        );
-    });
+        ),
+        None => false,
+    };
     if standing_is_an_unmount_request && !plan_names_a_head_that_may_be_gone {
         return None;
     }
@@ -245,9 +246,10 @@ pub(super) fn pending_removal_refusal(
                 ..
             },
             BindingReading::Record(record),
-        ) => record
-            .clone_guid
-            .map(|guid| return (clone_dataset.as_str(), guid)),
+        ) => match record.clone_guid {
+            Some(guid) => Some((clone_dataset.as_str(), guid)),
+            None => None,
+        },
         _other => None,
     };
     let absence: ProvedCloneAbsence = match pending {

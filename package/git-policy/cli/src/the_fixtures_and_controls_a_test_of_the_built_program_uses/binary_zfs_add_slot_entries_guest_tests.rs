@@ -294,7 +294,7 @@ fn a_resumed_removal_killed_before_or_after_its_unmount_request_finishes_by_the_
                 cancelled.status.success(),
                 "cancel-worktree-removal mounts the clone back after that refusal: {cancel_said}"
             );
-            let removed = fixture.run_wrapper_at_with_handler(
+            let finished = fixture.run_wrapper_at_with_handler(
                 fixture.root.as_path(),
                 &[
                     "worktree",
@@ -303,14 +303,15 @@ fn a_resumed_removal_killed_before_or_after_its_unmount_request_finishes_by_the_
                     slot.to_str().expect("a text path"),
                 ],
             );
-            let said: String = String::from_utf8_lossy(removed.stderr.as_slice()).into_owned();
+            let finished_said: String =
+                String::from_utf8_lossy(finished.stderr.as_slice()).into_owned();
             assert!(
-                removed.status.success(),
-                "the repeat after the cancellation finishes: {said}"
+                finished.status.success(),
+                "the repeat after the cancellation finishes: {finished_said}"
             );
             assert!(
                 !fixture.dataset_stands(clone.as_str()),
-                "the removal destroyed the clone after the cancellation: {said}"
+                "the removal destroyed the clone after the cancellation: {finished_said}"
             );
         } else {
             assert!(
@@ -372,8 +373,7 @@ fn a_resumed_removal_killed_while_the_clone_is_mounted_leaves_new_work_refused()
             name,
         ],
     );
-    let cancel_said: String =
-        String::from_utf8_lossy(cancelled.stderr.as_slice()).into_owned();
+    let cancel_said: String = String::from_utf8_lossy(cancelled.stderr.as_slice()).into_owned();
     assert!(
         cancelled.status.success(),
         "the cancellation mounts the clone back: {cancel_said}"
@@ -387,13 +387,15 @@ fn a_resumed_removal_killed_while_the_clone_is_mounted_leaves_new_work_refused()
         "the clone stands mounted at its slot again before the resumed removal"
     );
     let before_intent: String = fixture.intent_value(clone.as_str());
-    let mut command: std::process::Command =
-        fixture.wrapper_command_at(fixture.root.as_path(), &[
+    let mut command: std::process::Command = fixture.wrapper_command_at(
+        fixture.root.as_path(),
+        &[
             "worktree",
             "remove",
             "--",
             slot.to_str().expect("a text path"),
-        ]);
+        ],
+    );
     let mut child = spawn_owned(&mut command).expect("the resumed removal starts");
     fixture.wait_without_serving_the_handler("the resumed unmount request", &|| {
         let now: String = fixture.intent_value(clone.as_str());
@@ -454,8 +456,7 @@ fn a_resumed_removal_killed_while_the_clone_is_mounted_leaves_new_work_refused()
             name,
         ],
     );
-    let mounted_said: String =
-        String::from_utf8_lossy(mounted_back.stderr.as_slice()).into_owned();
+    let mounted_said: String = String::from_utf8_lossy(mounted_back.stderr.as_slice()).into_owned();
     assert!(
         mounted_back.status.success(),
         "the cancellation mounts the clone back so its file can be read: {mounted_said}"
