@@ -791,7 +791,10 @@ fn a_scratch_commit_that_outlasts_the_ceiling_is_stopped_and_nothing_is_committe
         slow_commit_git(&fixture, BEYOND_THE_PRODUCTION_CEILING_SECONDS).into_os_string();
     path.push(":");
     path.push(fixture.root.join("bin"));
-    command.env("PATH", path);
+    command.env("PATH", path).env(
+        git_policy_cli::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::native_commit_waiting_notice_ceiling::SCRATCH_CEILING_VARIABLE,
+        STOP_CEILING_SECONDS,
+    );
     let began: std::time::Instant = std::time::Instant::now();
     let served = observe(&mut command, b"");
     let lasted: Duration = began.elapsed();

@@ -293,13 +293,7 @@ pub(super) fn paused_at_arguments_with_environment(
     arguments: &[&str],
     environment: &[(&str, &str)],
 ) -> Paused {
-    return paused_at_signals_with_environment(
-        fixture,
-        repo,
-        &[phase],
-        arguments,
-        environment,
-    );
+    return paused_at_signals_with_environment(fixture, repo, &[phase], arguments, environment);
 }
 
 /// Start a merge that stops at each of `phases` in order,

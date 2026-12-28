@@ -163,7 +163,39 @@ pub fn wait_for_index_release(
     cadence: Cadence,
     out: &mut dyn Write,
 ) -> IndexWait {
-    return wait_for_index_release_within(real_index, command, MERGE_LOCK_CEILING, cadence, out);
+    return wait_for_index_release_within(real_index, command, merge_lock_ceiling(), cadence, out);
+}
+
+/// The switch a control sets to shorten the wait for a held index lock,
+/// in whole milliseconds.
+/// Why:
+///  A control of a lock that never goes has to reach the ceiling,
+///  and waiting the shipping minute for every such control would add a minute to every test run;
+///  production reads `MERGE_LOCK_CEILING`.
+#[cfg(feature = "test-only-switches")]
+const MERGE_LOCK_CEILING_VARIABLE: &str = "CLI_GIT_TEST_ONLY_MERGE_LOCK_CEILING_MS";
+
+/// The ceiling a wait for a held index lock runs on:
+/// the value a control states,
+/// or `MERGE_LOCK_CEILING`.
+/// Why:
+///  A control of a lock that never goes reaches the ceiling in a moment instead of a minute,
+///  and production reads the constant whose measurement and reason are `longest_waits.rs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ceiling = () => shortened(MERGE_LOCK_CEILING_VARIABLE) ?? MERGE_LOCK_CEILING;
+/// ```
+fn merge_lock_ceiling() -> Duration {
+    // A release build reads no switch and keeps the shipping ceiling.
+    #[cfg(feature = "test-only-switches")]
+    if let Some(text) = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(MERGE_LOCK_CEILING_VARIABLE)
+        && let Ok(milliseconds) = text.parse::<u64>()
+        && milliseconds > 0
+    {
+        return Duration::from_millis(milliseconds);
+    }
+    return MERGE_LOCK_CEILING;
 }
 
 /// `wait_for_index_release` that gives up after `ceiling`.
@@ -273,7 +305,7 @@ fn recovery_ceiling() -> Duration {
     if let Some(shortened) = RECOVERY_LOCK_CEILING_FOR_THIS_THREAD.with(std::cell::Cell::get) {
         return shortened;
     }
-    return MERGE_LOCK_CEILING;
+    return merge_lock_ceiling();
 }
 
 #[cfg(test)]
