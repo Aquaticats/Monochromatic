@@ -3084,6 +3084,21 @@ and its supporting line,
 and says its new state when Return or Space toggles it.
 The Volume row is a slider named `Volume` that says its percentage,
 and says the new percentage after each arrow key.
+When File details opens over the player,
+the focused element is its Close button,
+inside a group named `File details` whose description is the song's file name,
+so a screen reader says what the window is and which song the facts are about.
+Each fact is one text saying its label and its value together,
+such as `Bit rate, 1,536 kbps`,
+rather than two loose texts,
+and a long text split into paragraphs gives each paragraph as its own text,
+so a screen reader's own keys go through the facts one at a time.
+While the window is open Tab and every other key stay with the dialog,
+so no element behind it is the focused element.
+Closing it with Close,
+Escape,
+Return,
+Space or a click outside returns the keyboard and the spoken element to the element that had them before.
 
 ### Key hint badges
 

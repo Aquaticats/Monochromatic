@@ -421,11 +421,19 @@ export component AppWindow inherits Window {
     in-out property <bool> details-open;
     callback details-closed();
     callback details-layout-changed();
+    // Number of the control that held the keyboard before File details took it, so closing returns focus there.
+    property <int> details-return-stop: 0;
     changed details-open => {
         if (root.details-open) {
+            root.details-return-stop = Focus.before-message;
             details-panel.reset(Focus.ring-visible);
         } else {
             root.details-closed();
+            // Drop the focus the dialog held, then ask the control that had it before to take it back. A saved stop
+            // of 0 matches none, so the key scope keeps the keyboard as it did before the dialog opened.
+            key-scope.focus();
+            Focus.return-to = root.details-return-stop;
+            Focus.return-tick += 1;
         }
     }
     changed width => {
