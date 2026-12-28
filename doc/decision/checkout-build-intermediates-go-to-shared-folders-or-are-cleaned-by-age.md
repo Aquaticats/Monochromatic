@@ -1,7 +1,7 @@
 # Checkout build intermediates go to shared folders or are cleaned by age
 
-**Written by Claude.**
-Claude decided this on 2026-12-28 from a session brief about the checkout targets.
+**Written by Claude**,
+who decided this on 2026-12-28 from a session brief about the checkout targets.
 It rests on the owner's recorded words on build folders and on waste:
 "no,
 that just implies cargo-shadow isn't cleaning up aggressively enough" and "once it was not built for a day"
