@@ -171,3 +171,190 @@ fn a_joined_emoji_and_hangul_jamo_never_split() {
     assert_eq!(hangul_head, "\u{1109}\u{1169}");
     assert_eq!(hangul_tail, "\u{1103}\u{1161}\u{11AB}");
 }
+
+/// What:
+/// `a_han_character_is_measured_with_the_appended_chinese_fallback_family` shapes one Han character
+/// through `layout_text` in a collection where the only Han fallback is the family the player appends.
+/// Why:
+/// the deck's label measurement must use the same fallback families as Slint's drawing;
+/// without the appended family the character measures with no glyph run from the registered family.
+#[test]
+fn a_han_character_is_measured_with_the_appended_chinese_fallback_family() {
+    // What:
+    // `Arc` is a thread-safe shared-ownership pointer (sibling `Rc` is single-threaded);
+    // fontique requires font data to be `Send + Sync`.
+    // Why:
+    // `Blob::new` takes an `Arc<dyn AsRef<[u8]> + Send + Sync>`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // TS objects are shared by garbage-collected references.
+    // ```
+    use std::sync::Arc;
+    // What:
+    // `fontique` and `parley` are Slint's font collection and text layout types.
+    // Why:
+    // the test builds a collection and shapes through the same library `layout_text` uses.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // import { fontique, parley } from "i_slint_core/textlayout/sharedparley";
+    // ```
+    use i_slint_core::textlayout::sharedparley::{
+        fontique,
+        parley,
+    };
+    // What:
+    // `CHINESE_FONT_FAMILIES` is the wanted family list and `append_installed_chinese_fallbacks` applies it.
+    // Why:
+    // the test exercises the player's own function, not a copy of its logic.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // import { CHINESE_FONT_FAMILIES, appendInstalledChineseFallbacks } from "music_player/slint_han_fallback_fonts";
+    // ```
+    use music_player::slint_han_fallback_fonts::{
+        CHINESE_FONT_FAMILIES,
+        append_installed_chinese_fallbacks,
+    };
+    // What:
+    // `collection` is a font collection with no system fonts.
+    // Why:
+    // the test must not depend on fonts installed on the host.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const collection = fontique.Collection.new({ shared: false, systemFonts: false });
+    // ```
+    let mut collection = fontique::Collection::new(fontique::CollectionOptions {
+        shared: false,
+        system_fonts: false,
+    });
+    // What:
+    // `blob` carries the bundled Inter font bytes and `blob_id` identifies them.
+    // Why:
+    // the test later checks the shaped run selected this registered font.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const blob = fontique.Blob.new(interFontBytes);
+    // const blobId = blob.id();
+    // ```
+    let blob = fontique::Blob::new(Arc::new(
+        include_bytes!("../ui/fonts/InterVariable.ttf").to_vec(),
+    ));
+    let blob_id = blob.id();
+    // What:
+    // `override_info` registers the bundled font under the Windows Chinese family name.
+    // Why:
+    // no real Chinese font is needed to prove the fallback family is chosen.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const override = { familyName: "Microsoft YaHei UI" };
+    // ```
+    let override_info = fontique::FontInfoOverride {
+        family_name: Some("Microsoft YaHei UI"),
+        ..Default::default()
+    };
+    // What:
+    // `registered` is the list of families fontique created from the blob.
+    // Why:
+    // the test stops with a clear message if the font did not register.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const registered = collection.registerFonts(blob, override);
+    // ```
+    let registered = collection.register_fonts(blob, Some(override_info));
+    assert!(!registered.is_empty(), "the bundled font registers");
+    // What:
+    // `added` is the family the player's function appended to the Han fallback.
+    // Why:
+    // it must be the one installed wanted family.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const added = appendInstalledChineseFallbacks(collection, CHINESE_FONT_FAMILIES);
+    // ```
+    let added = append_installed_chinese_fallbacks(&mut collection, &CHINESE_FONT_FAMILIES);
+    assert_eq!(added, vec!["Microsoft YaHei UI".to_owned()]);
+    // What:
+    // `font_context` pairs the collection with a source cache for parley shaping.
+    // Why:
+    // `layout_text` takes parley's `FontContext` directly.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fontContext = { collection, sourceCache: new fontique.SourceCache() };
+    // ```
+    let mut font_context = parley::FontContext {
+        collection,
+        source_cache: fontique::SourceCache::default(),
+    };
+    // What:
+    // `layout_context` is parley's reusable scratch space for one layout.
+    // Why:
+    // `layout_text` needs it for the shaping pass.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const layoutContext = new parley.LayoutContext();
+    // ```
+    let mut layout_context = parley::LayoutContext::new();
+    // What:
+    // `layout` is the shaped line for one Han character with the label's requested family,
+    // which is absent from this collection.
+    // Why:
+    // only the appended Han fallback family can supply the glyph run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const layout = layoutText(fontContext, layoutContext, "预", 16, "Inter Variable", "normal", 0);
+    // ```
+    let layout = layout_text(
+        &mut font_context,
+        &mut layout_context,
+        "预",
+        16.0,
+        "Inter Variable",
+        parley::style::FontWeight::NORMAL,
+        0.0,
+    );
+    // What:
+    // `measured_font_blob_id` collects the blob identifier of the font parley used for the line.
+    // Why:
+    // the assertion checks that the appended fallback family's font was chosen.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let measuredFontBlobId: number | undefined;
+    // for (const line of layout.lines()) {
+    //   for (const item of line.items()) {
+    //     if (item.kind === "glyphRun") measuredFontBlobId = item.run.font.data.id;
+    //   }
+    // }
+    // ```
+    let mut measured_font_blob_id: Option<u64> = None;
+    for line in layout.lines() {
+        for item in line.items() {
+            if let parley::PositionedLayoutItem::GlyphRun(glyph_run) = item {
+                measured_font_blob_id = Some(glyph_run.run().font().data.id());
+            }
+        }
+    }
+    // What:
+    // `assert_eq!` compares the used font's blob identifier with the registered font's identifier.
+    // Why:
+    // without the fallback addition the run would not use the family registered for Han.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(measuredFontBlobId).toBe(blobId);
+    // ```
+    assert_eq!(
+        measured_font_blob_id,
+        Some(blob_id),
+        "the Han character is measured with the fallback family added for Han"
+    );
+}

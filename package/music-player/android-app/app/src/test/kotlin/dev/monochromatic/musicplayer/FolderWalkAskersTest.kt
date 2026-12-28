@@ -17,6 +17,7 @@ import dev.monochromatic.musicplayer.core.EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY
 import dev.monochromatic.musicplayer.core.FolderWalkResult
 import dev.monochromatic.musicplayer.core.LIBRARY_BATCH_SIZE
 import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineStart
@@ -57,8 +58,11 @@ internal class AskingWalkProvider : ContentProvider() {
     /** What that query throws. */
     var failure: RuntimeException = IllegalStateException("invented folder failure")
 
-    /** Answer time in milliseconds for a named folder, zero when not listed. */
-    var delayMsByFolder: Map<String, Long> = emptyMap()
+    /** For a named folder, the folder that has to answer before it does; no waiting when not listed. */
+    var answersAfter: Map<String, String> = emptyMap()
+
+    /** Opened for each folder id when that folder has answered. */
+    private val answeredLatches: ConcurrentHashMap<String, CountDownLatch> = ConcurrentHashMap()
 
     /** Counts down when the hanging folder's query starts. */
     val reachedHang: CountDownLatch = CountDownLatch(1)
@@ -72,9 +76,19 @@ internal class AskingWalkProvider : ContentProvider() {
     /** Folder ids whose queries finished, in answer order. */
     val answered: MutableList<String> = Collections.synchronizedList(mutableListOf<String>())
 
+    /** The latch that opens when [folderId] has answered, made by whoever asks for it first. */
+    private fun answeredLatch(folderId: String): CountDownLatch =
+        answeredLatches.computeIfAbsent(folderId) { CountDownLatch(1) }
+
     /** Releases the hanging folder's query. */
     fun releaseHang() {
         hanging.countDown()
+    }
+
+    /** Forgets which folders have answered, before another walk of the same tree. */
+    fun forgetAnswered() {
+        answered.clear()
+        answeredLatches.clear()
     }
 
     override fun onCreate(): Boolean = true
@@ -96,10 +110,10 @@ internal class AskingWalkProvider : ContentProvider() {
         if (folderId == failOn) {
             throw failure
         }
-        /** How long this folder's answer takes. */
-        val delayMs: Long = delayMsByFolder[folderId] ?: 0L
-        if (delayMs > 0L) {
-            Thread.sleep(delayMs)
+        /** Folder whose answer comes first, or null when this one waits for none. */
+        val before: String? = answersAfter[folderId]
+        if (before != null) {
+            check(answeredLatch(before).await(REACHED_SECONDS, TimeUnit.SECONDS)) { "$before never answered" }
         }
         /** Columns of this query in the order the provider must place them. */
         val columns: List<String> = projection?.toList().orEmpty()
@@ -109,6 +123,7 @@ internal class AskingWalkProvider : ContentProvider() {
             cursor.addRow(columns.map { column -> row[column] }.toTypedArray())
         }
         answered.add(folderId)
+        answeredLatch(folderId).countDown()
         return cursor
     }
 
@@ -337,19 +352,19 @@ class FolderWalkAskersTest {
             answers[folderId] = (1..40).map { song -> askingSong("$folderId/$name-$song.flac") }
         }
         provider.answers = answers
-        // Walk order is F4, F3, F2, F1; their answers arrive in the opposite order.
-        provider.delayMsByFolder = mapOf(
-            "$ASKERS_ROOT/F4" to 40L,
-            "$ASKERS_ROOT/F3" to 30L,
-            "$ASKERS_ROOT/F2" to 20L,
-            "$ASKERS_ROOT/F1" to 1L,
-        )
         /** Batches collected with one asker. */
         val oneBatches: MutableList<List<String>> = mutableListOf()
         runBlocking {
             walk(askers = 1) { batch -> oneBatches.add(batch.map { track -> track.displayPath }) }
         }
-        provider.answered.clear()
+        provider.forgetAnswered()
+        // Walk order is F4, F3, F2, F1. Each waits for the next one's answer, so the answers arrive in the opposite
+        // order on a busy computer too. One asker alone would wait for ever, so this holds for the four only.
+        provider.answersAfter = mapOf(
+            "$ASKERS_ROOT/F4" to "$ASKERS_ROOT/F3",
+            "$ASKERS_ROOT/F3" to "$ASKERS_ROOT/F2",
+            "$ASKERS_ROOT/F2" to "$ASKERS_ROOT/F1",
+        )
         /** Batches collected with four askers. */
         val fourBatches: MutableList<List<String>> = mutableListOf()
         runBlocking {

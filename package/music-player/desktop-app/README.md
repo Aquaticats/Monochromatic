@@ -67,6 +67,11 @@ a single watched Source Root and broad codec coverage.
    and on a row of its own its edges line up with the elapsed and total time labels (D136).
    Both clocks use Inter's tabular digits and reserve just the minute places in the track duration.
    The slider stays put while that track plays.
+   A screen reader hears the seek bar as `Track position` with the time,
+   such as `0:03 of 3:20`.
+   While a song plays it does not speak every second;
+   Left and Right move five seconds and Home and End jump to the ends,
+   and each speaks the new time once.
    in one row the Shuffle segment takes the width the other three leave,
    and in the 2×2 block and the one-per-row arrangement the folder name may use the cell's whole label width (D135).
    Each button centers the check and label together when selected and the label alone otherwise.
@@ -126,6 +131,8 @@ a single watched Source Root and broad codec coverage.
    a staged next track and a reload start at their own gain at once;
    a gain that arrives during a track moves the playing level by at most 1 dB per second of played sound,
    up or down.
+   A track whose level is not yet known starts at -3 dB,
+   so its first play can go over the ceiling.
    Normalization is attenuate-only:
    tracks already below the ceiling are left untouched,
    and a quiet track is never boosted (which would risk a sudden loud level).
@@ -266,7 +273,9 @@ a single watched Source Root and broad codec coverage.
    A track start never waits for the cache actor.
    A start that finds its saved gain in the table begins at that gain and asks the cache for the cached peak
    by message so the deck line still shows it.
-   On a table miss it starts at once at the safe -1 dBTP ceiling gain while a dedicated worker asks the cache
+   On a table miss it starts at once at the unknown-level start gain,
+   -3 dB,
+   while a dedicated worker asks the cache
    and measures the file only when the cache has nothing (`src/peak_swap.rs`).
    A gain that lands after the start moves the playing level through `LateGainChange` by at most 1 dB per second;
    already-buffered samples drain at their own level.
@@ -1413,7 +1422,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
 - `src/peak_swap.rs`:
    current-track peak swap orchestration.
    Cache hits return the measured gain immediately;
-   cache misses set the temporary ceiling gain,
+   cache misses set the temporary unknown-level start gain,
    spawn a current-track worker,
    and expose a pending result that the controller polls before decoding.
 - `src/controller.rs`:
@@ -2705,6 +2714,9 @@ Two things on the window's thread still grow with the list:
 a new queue makes one name per track and builds the page index,
 and a new list frees the one it replaces.
 The folder picker builds only the names in view.
+A screen reader is given the names in view,
+each with its place among all folders,
+and not all names at once (D156).
 A list of 256 folders or fewer is made ready when the picker opens;
 a larger list is laid out on a thread of its own,
 half a second after a new list arrives,
@@ -2943,6 +2955,18 @@ mode group),
 then Search and Settings,
 and wrap;
 no element traps the keyboard.
+On the folded layout,
+Return or Space on the folder trigger opens the folder names with the keyboard in them and the ring on the shown folder's name;
+Return or Space on that button while the names are open closes them and keeps the keyboard on the button.
+Escape and choosing a folder move the keyboard to the track list as before,
+a pointer press shows no ring and gives the keyboard to the window as before,
+and an empty library opens nothing and leaves the keyboard on the button.
+
+An element that goes away while it has the keyboard leaves the window with no focused element,
+and then keys do nothing until Tab or a click.
+So the field rows of the template editor stay while their values change,
+Reset to default gives the keyboard to the template line as it goes away,
+and Unlock in Settings gives it to the list.
 Every focusable element draws the focus ring and nothing else (D117),
 only while the keyboard is in use:
 a key press turns the ring on and a pointer press turns it off.
@@ -2992,6 +3016,105 @@ A card pulled back against the window's edge has its ring cut by the window itse
 The track menu card is the canvas color itself,
 pure white in the light scheme and pure black in the dark scheme with no tint (D119),
 and is told apart from the page by a 1 px `outline-variant` outline.
+
+### What a screen reader hears
+
+Every control the keyboard lands on is the element a screen reader hears,
+with its role,
+its name and its state.
+In the track list and the folder names the keyboard sits on the list,
+and the list hands the focus to the drawn row that has the ring (D197).
+A row of the track list,
+of the folder names and of the search results is a list item of its list,
+not a button or a toggle button:
+nothing is ever said of pressed or not pressed.
+A track row says its title,
+its second line,
+and its place and count in the list;
+the current track adds a description saying `Current track`,
+and no other row says anything of it.
+A folder name says the name,
+its place among all folders and how many there are,
+and the shown folder adds a description saying `Current folder`;
+only the names in view exist,
+so a screen reader gets those and not all names at once (D156).
+The list itself is named `Tracks` or `Folders` for a screen reader's own navigation,
+with the count of the whole list;
+when the ringed row is scrolled out of view the list keeps the focus until the row is drawn again.
+Moving the ring with Up,
+Down,
+Home,
+End,
+PageUp,
+PageDown or a typed letter makes the new row the focused element.
+A search result row says its name,
+kind and parent folder,
+and its place and count;
+its current track adds a description saying `Current track, playing` or `Current track, paused`,
+as on Android,
+and no other result says anything of it.
+The query field keeps the keyboard for typing,
+and the focused element is the ringed result row while there is one and the query field otherwise.
+A search that finds nothing says so when the message comes,
+and the invitation of an empty field says nothing.
+Every row keeps its own name and default action for a screen reader's own keys.
+A message at the bottom of the page,
+such as `Moved to trash` with Undo,
+is said when it comes,
+wherever the keyboard is.
+
+In the song menu the card is a group named by the song at its top,
+and a screen reader says that name as the keyboard comes into it.
+Slint offers no menu or menu-item role,
+so a group of buttons is the closest fit for a menu of commands:
+the group gives what the menu belongs to and each entry is a button that runs one action.
+The entry the ring is on is the focused element:
+the first entry when the menu opens (a pointer opening gives it to a screen reader too while the ring waits for a key),
+and each Up or Down move makes the new entry the focused element,
+said once with its name,
+inline value and shortcut.
+Closing the menu returns the keyboard and the spoken element to where they were.
+
+In the Settings list the keyboard sits on the list,
+and the list hands the focus to the row that has the ring (D197).
+Moving the ring with Up,
+Down,
+Home or End makes the new row the focused element,
+said once,
+with its name and its place in the list.
+A template row says its heading and applied line,
+and a row that opens a page is a button with its default action,
+never a toggle button;
+in the two-pane form the row whose page is open says `Current page` first in its description,
+or alone on a template row,
+and in one pane no row says it and no other row says anything of it.
+A switch says its title,
+whether it is on,
+and its supporting line,
+and says its new state when Return or Space toggles it.
+The Volume row is a slider named `Volume` that says its percentage,
+and says the new percentage after each arrow key.
+On the Licenses page the keyboard is on the notices,
+a group named `License notices`.
+A template opened on a page of its own starts on Back,
+and a mistake in it is said when it comes,
+once for as long as it stays the same.
+
+When File details opens over the player,
+the focused element is its Close button,
+inside a group named `File details` whose description is the song's file name,
+so a screen reader says what the window is and which song the facts are about.
+Each fact is one text saying its label and its value together,
+such as `Bit rate, 1,536 kbps`,
+rather than two loose texts,
+and a long text split into paragraphs gives each paragraph as its own text,
+so a screen reader's own keys go through the facts one at a time.
+While the window is open Tab and every other key stay with the dialog,
+so no element behind it is the focused element.
+Closing it with Close,
+Escape,
+Return,
+Space or a click outside returns the keyboard and the spoken element to the element that had them before.
 
 ### Key hint badges
 
@@ -3083,6 +3206,18 @@ and registered by the `import` at the top of `ui/app_window.slint`,
 so Latin text looks the same on every machine.
 Inter has no CJK glyphs,
 so Japanese and other scripts still fall back to a system font.
+On Windows,
+the player adds the installed Chinese families Microsoft YaHei UI,
+Microsoft YaHei,
+Microsoft JhengHei UI and SimSun after Slint's own fallback families for Han characters,
+so simplified Chinese names render with them while Japanese,
+Korean and traditional Chinese names keep the fallback they already had (Written by Claude;
+seen on a Windows Server 2025 guest on 2026-12-28,
+where simplified Chinese names drew every character under both renderers,
+the Japanese,
+Korean and traditional rows stayed pixel-identical to version 0.2.1-alpha.6,
+and the startup log named the added families;
+see [the audit record](../../../doc/audit/music-player-chinese-song-names-seen-on-windows-with-the-mend-2026-12-28.md)).
 Inter is licensed under the SIL Open Font License 1.1 (`LICENSES/OFL-1.1.txt`).
 Text sizes are the logical pixel sizes in `ui/theme.slint`,
 and main text is 16px.

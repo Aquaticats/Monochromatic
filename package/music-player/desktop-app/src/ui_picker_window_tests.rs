@@ -134,7 +134,7 @@ fn open_picker(
     how: Where,
 ) {
     match how {
-        Where::Trigger => app.invoke_toggle_picker(),
+        Where::Trigger => app.invoke_toggle_picker(false),
         Where::AltOne => chord(app, &["Alt"], "1"),
     }
     advance(300);

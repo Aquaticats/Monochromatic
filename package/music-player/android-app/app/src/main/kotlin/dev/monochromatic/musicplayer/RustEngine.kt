@@ -146,15 +146,16 @@ import android.util.Log
 // ```
 import androidx.core.content.ContextCompat
 
-// What:     `import dev.monochromatic.musicplayer.core.CEILING` brings in the shared -1 dBTP ceiling gain.
+// What:     `import dev.monochromatic.musicplayer.core.UNMEASURED_START_GAIN` brings in the shared -3 dB
+//           unknown-level start gain.
 // Why:      A load with no saved or resolved gain starts at this one named value instead of a typed number,
 //           and the missing-metadata answer in the resolver uses it too.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { CEILING } from "./core/Normalization";
+// import { UNMEASURED_START_GAIN } from "./core/Normalization";
 // ```
-import dev.monochromatic.musicplayer.core.CEILING
+import dev.monochromatic.musicplayer.core.UNMEASURED_START_GAIN
 
 // What:     `import dev.monochromatic.musicplayer.core.GainDelivery` brings in the closed set of actions an
 //           answered gain can take.
@@ -192,7 +193,7 @@ import dev.monochromatic.musicplayer.core.gainLookupNeeded
 // What:     `import dev.monochromatic.musicplayer.core.knownStartingGain` brings in the pure rule that returns the gain
 //           a track is known to have, or null when no source knew one.
 // Why:      `knownGain` reports the loaded or still-opening track's known gain to the saved session without storing an
-//           unmeasured ceiling start as a measurement.
+//           unmeasured unknown-level start as a measurement.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -551,7 +552,7 @@ class RustEngine(context: Context) : AudioEngine {
             openDescriptor = { uri -> openDescriptor(uri) },
             resolveGain = { descriptor, token ->
                 /** Metadata stored when the fingerprint was computed, or null for a stale token. */
-                val meta = gainMetaByToken.remove(token) ?: return@NormalizationGainResolver CEILING
+                val meta = gainMetaByToken.remove(token) ?: return@NormalizationGainResolver UNMEASURED_START_GAIN
                 /** Gain resolved by the native decision service for the opened track. */
                 val gain = NativeBridge.nativeResolveGain(
                     TruePeakGain.handle(appContext),
@@ -1670,7 +1671,7 @@ class RustEngine(context: Context) : AudioEngine {
     //           descriptor open uses the same time limit as every other descriptor open: a stalled provider costs
     //           one timeout and a closed late descriptor instead of pinning a Default compute thread. A track that
     //           cannot be fingerprinted or whose descriptor cannot be opened in time gets null and stays at the
-    //           ceiling instead of falling back to full level.
+    //           unknown-level start instead of falling back to full level.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -1680,7 +1681,7 @@ class RustEngine(context: Context) : AudioEngine {
     // ```
     /**
      * Resolves [uri]'s normalization gain through the time-limited descriptor open, or null when the lookup
-     * cannot run so the track stays at the ceiling.
+     * cannot run so the track stays at the unknown-level start.
      */
     private suspend fun resolveNormalizationGain(uri: String): Float? =
         // A track of a folder that holds its own levels is answered from that file, or measured into it.

@@ -125,7 +125,7 @@ pub(crate) trait LoadOutput {
     ///  Stores the gain the new track begins at.
     ///  `gain: f32` is the starting gain chosen by Kotlin from the table,
     ///      an opening answer,
-    ///      or the ceiling.
+    ///      or the unknown-level start gain.
     /// Why:
     ///       The new track's first sample must already be scaled by its starting gain.
     ///

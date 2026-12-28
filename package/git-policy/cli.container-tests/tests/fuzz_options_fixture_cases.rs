@@ -107,3 +107,17 @@ mod fuzz_options_source_file;
 /// ```
 #[path = "fuzz_options_fixture_cases/fuzz_options_verification_inputs.rs"]
 mod fuzz_options_verification_inputs;
+
+/// What:
+///  The files a verification crate embeds from outside its source folder,
+///  each named by the snapshot table.
+/// Why:
+///  A copy without such a file does not compile,
+///  which only the nightly fuzz run would show.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // assert.deepEqual(embeddedOutsideSource(crate).filter(notInTable), []);
+/// ```
+#[path = "fuzz_options_fixture_cases/fuzz_options_files_a_crate_reads_while_it_compiles.rs"]
+mod fuzz_options_files_a_crate_reads_while_it_compiles;

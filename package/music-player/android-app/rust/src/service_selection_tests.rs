@@ -50,6 +50,7 @@ use truepeak_core::{
     KeystoreRetryClock,
     PrivacyCacheLibrary,
     PrivacyCacheListed,
+    UNMEASURED_START_GAIN,
     track_gain_key,
 };
 
@@ -407,6 +408,31 @@ fn a_start_gain_lookup_waits_for_unlock_then_answers_from_the_cache() {
     assert_eq!(
         gain, TEST_DECISION.gain,
         "the start gain lookup waits for unlock and returns the cached gain"
+    );
+}
+
+/// A lookup whose measurement cannot run answers the unknown-level start gain,
+/// not the ceiling.
+#[test]
+fn a_failed_gain_lookup_answers_the_unknown_level_start_gain() {
+    let scratch = Scratch::new("failed-gain-lookup");
+    let cache_root = scratch.path().join("peak-cache");
+    let service = TruePeakService::open_with_source(
+        cache_root.to_string_lossy().into_owned(),
+        KeystoreSource::constant(KeystoreAnswer::Opened(SEED_SECRET)),
+        None,
+    );
+    let gain: f32 = crate::service_jni_support::resolve_and_cache(
+        &service,
+        -1,
+        UNIT.to_owned(),
+        one_row(),
+        false,
+    );
+    assert_eq!(
+        gain.to_bits(),
+        UNMEASURED_START_GAIN.to_bits(),
+        "a failed lookup leaves the song at the unknown-level start gain"
     );
 }
 

@@ -103,9 +103,33 @@ fn track_selectable(rows: &[ListRow]) -> Vec<bool> {
 }
 
 /// What:
+/// `place_as_int` turns a row's place in a list into the window's integer place,
+/// or -1 when it has none.
+/// Why:
+/// the window's Slint properties take integers,
+/// and assistive technology's delegated focus reads -1 as no row.
+fn place_as_int(place: Option<usize>) -> i32 {
+    return match place {
+        Some(found) => place_index_as_int(found),
+        None => -1,
+    };
+}
+
+/// What:
+/// `place_index_as_int` widens a row's place to the integer the window property takes.
+/// Why:
+/// a list of a million rows fits an integer,
+/// and a larger place stops at the largest integer.
+fn place_index_as_int(place: usize) -> i32 {
+    return i32::try_from(place).unwrap_or(i32::MAX);
+}
+
+/// What:
 /// `place_track_ring` puts the track ring on the row at `position` and asks the list to scroll it into view.
 /// Why:
-/// the window needs the library index to draw the ring and the row's offset and height to scroll to it.
+/// the window needs the library index to draw the ring,
+/// the row's place in the rows for assistive technology's delegated focus,
+/// and the row's offset and height to scroll to it.
 fn place_track_ring(
     window: &AppWindow,
     rows: &[ListRow],
@@ -119,6 +143,7 @@ fn place_track_ring(
         state.ring_track = Some(row.index);
     }
     window.set_ring_track(row.index);
+    window.set_track_ring_place(place_index_as_int(position));
     window.set_track_ring_offset(row_offset_px(rows, position));
     window.set_track_ring_height(row_height_px(row));
     window.set_track_ring_tick(window.get_track_ring_tick() + 1);
@@ -137,8 +162,9 @@ fn ordinal_of_ring(
 /// What:
 /// `place_folder_ring` puts the folder ring on the name with this ordinal and asks the picker to scroll to it.
 /// Why:
-/// the picker finds the row's place itself,
-/// so only the name and a tick cross.
+/// the picker needs the name for the ring,
+/// the ordinal for assistive technology's delegated focus,
+/// and a tick to scroll the row into view.
 fn place_folder_ring(
     window: &AppWindow,
     names: &PickerData,
@@ -152,6 +178,7 @@ fn place_folder_ring(
         state.ring_folder = Some(name.to_string());
     }
     window.set_ring_folder(name.into());
+    window.set_folder_ring_place(place_index_as_int(ordinal));
     window.set_folder_ring_tick(window.get_folder_ring_tick() + 1);
     tracing::debug!(folder = %name, ordinal, "the folder ring moved");
 }
@@ -379,24 +406,28 @@ pub(crate) fn list_focused(
 /// and must not point at a row that no longer exists.
 pub(crate) fn sync_rings(window: &AppWindow) {
     let picker_shown: bool = crate::ui_picker::on_screen(window);
-    {
+    let (track, folder, track_place, folder_place) = {
         let mut state = write_screen();
-        if track_position_of(&state.shown_rows, state.ring_track).is_none() {
+        let track_place = track_position_of(&state.shown_rows, state.ring_track);
+        if track_place.is_none() {
             state.ring_track = None;
         }
         // A closed picker keeps its ring: its names are those of when it was last built.
-        if picker_shown
-            && ordinal_of_ring(&state.shown_names, state.ring_folder.as_deref()).is_none()
-        {
+        let folder_place = ordinal_of_ring(&state.shown_names, state.ring_folder.as_deref());
+        if picker_shown && folder_place.is_none() {
             state.ring_folder = None;
         }
-    }
-    let (track, folder) = {
-        let state = read_screen();
-        (state.ring_track, state.ring_folder.clone())
+        (
+            state.ring_track,
+            state.ring_folder.clone(),
+            track_place,
+            folder_place,
+        )
     };
     window.set_ring_track(track.unwrap_or(-1));
+    window.set_track_ring_place(place_as_int(track_place));
     window.set_ring_folder(folder.clone().unwrap_or_default().as_str().into());
+    window.set_folder_ring_place(place_as_int(folder_place));
     let zone = FocusZone::from_int(window.global::<Focus>().get_zone());
     if (zone == FocusZone::TrackList && track.is_none())
         || (zone == FocusZone::FolderList && folder.is_none())

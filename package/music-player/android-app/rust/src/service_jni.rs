@@ -47,10 +47,20 @@ use jni::{
     Env,
     EnvUnowned,
 };
-/// Import the shared keystore answer and gain ceiling types.
+/// Import the shared keystore answer and unknown-level start gain types.
+/// What:
+///     `KeystoreAnswer` reports whether the cache's key opened;
+///     `UNMEASURED_START_GAIN` is the -3 dB gain a song whose level is not known starts at.
+/// Why:
+///     A lookup that cannot run must still hand Kotlin that starting level for the song.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { KeystoreAnswer, UNMEASURED_START_GAIN } from "truepeak-core";
+/// ```
 use truepeak_core::{
-    CEILING,
     KeystoreAnswer,
+    UNMEASURED_START_GAIN,
 };
 
 /// Keystore answer code for an opened keystore.
@@ -357,8 +367,8 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeRes
     mtime_ns: jlong,
 ) -> jfloat {
     let Some(service) = service_ref(handle) else {
-        tracing::warn!("resolve gain: null service handle; using ceiling gain");
-        return CEILING;
+        tracing::warn!("resolve gain: null service handle; using unknown-level start gain");
+        return UNMEASURED_START_GAIN;
     };
     let Some(request) = read_listed(
         &mut env,
@@ -369,7 +379,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeRes
         size,
         mtime_ns,
     ) else {
-        return CEILING;
+        return UNMEASURED_START_GAIN;
     };
     return resolve_and_cache(service, fd, request.unit, request.listed, false);
 }
@@ -388,8 +398,8 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeWar
     mtime_ns: jlong,
 ) -> jfloat {
     let Some(service) = service_ref(handle) else {
-        tracing::warn!("warm track: null service handle; using ceiling gain");
-        return CEILING;
+        tracing::warn!("warm track: null service handle; using unknown-level start gain");
+        return UNMEASURED_START_GAIN;
     };
     let Some(request) = read_listed(
         &mut env,
@@ -400,7 +410,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeWar
         size,
         mtime_ns,
     ) else {
-        return CEILING;
+        return UNMEASURED_START_GAIN;
     };
     return resolve_and_cache(service, fd, request.unit, request.listed, true);
 }

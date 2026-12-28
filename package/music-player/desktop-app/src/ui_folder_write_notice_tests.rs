@@ -10,7 +10,10 @@
 //! and Settings keeps the one line with the same link for as long as the folder cannot be written.
 
 /// Imports the handle on one element of the built window.
-use i_slint_backend_testing::ElementHandle;
+use i_slint_backend_testing::{
+    AccessibleRole,
+    ElementHandle,
+};
 /// Imports the component handle and pointer event types.
 use slint::platform::{
     PointerEventButton,
@@ -25,8 +28,11 @@ use slint::{
 use crate::AppWindow;
 /// Imports the helpers that build a window and settle layouts.
 use crate::ui_test_support::{
+    focus_label,
+    focused_accessible,
     fresh_window_at,
     settle,
+    tap,
 };
 /// Imports the decision type the tests turn into the Settings line.
 use music_player::folder_write_failure::{
@@ -360,5 +366,28 @@ fn the_settings_line_learn_more_opens_the_help_address() {
         ElementHandle::find_by_element_type_name(&app, "FolderWriteNoticeSettingsLine").count(),
         1,
         "Learn more leaves the Settings line in place"
+    );
+}
+
+/// What:
+/// The Settings Learn more stop tells a screen reader its button role and name while focused.
+/// Why:
+/// the keyboard can stop on Learn more,
+/// and D197 requires the focused control itself to be spoken.
+#[test]
+fn the_settings_line_learn_more_is_named_when_focused() {
+    let view = view_for(FolderWriteFailureSituation::SharedFolder);
+    let (app, _host) = fresh_window_at(443.0, 900.0);
+    show_line(&app, &view);
+    for _ in 0..32 {
+        tap(&app, "Tab");
+        if focus_label(&app) == "settings-folder-write-learn-more" {
+            break;
+        }
+    }
+    assert_eq!(focus_label(&app), "settings-folder-write-learn-more");
+    assert_eq!(
+        focused_accessible(&app),
+        (AccessibleRole::Button, Some("Learn more".to_owned()))
     );
 }

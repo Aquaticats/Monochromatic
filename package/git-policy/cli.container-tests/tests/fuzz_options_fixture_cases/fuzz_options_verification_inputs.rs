@@ -185,7 +185,12 @@ fn verification_snapshot_entries_match_the_expected_table() {
     let expected_table: &[(&str, &[&str])] = &[
         (
             "git-policy/cli.container-tests",
-            &["Cargo.toml", "Cargo.lock", "src"],
+            &[
+                "Cargo.toml",
+                "Cargo.lock",
+                "src",
+                "red-only-on-a-bare-machine.txt",
+            ],
         ),
         (
             "git-policy/cli.e2e",
@@ -343,5 +348,9 @@ fn a_missing_verification_entry_is_refused_and_counted() {
             entry_index += 1;
         }
     }
-    assert_eq!(entry_index, 13);
+    let entries_of_the_table: usize = VERIFICATION_CRATE_ENTRIES
+        .iter()
+        .map(|entry| return entry.names.len())
+        .sum();
+    assert_eq!(entry_index, entries_of_the_table);
 }

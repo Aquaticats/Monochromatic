@@ -100,8 +100,8 @@ use truepeak_core::{
 ///      `pub use truepeak_core::normalization_gain;`.
 ///  Re-export the shared attenuate-only gain function under this module's path.
 /// Why:
-///       `peak_swap` computes the cold-start fallback gain (`normalization_gain(1.0)`,
-///  the -1 dBTP ceiling) from here,
+///       Tests and callers compare measured gains through this module's path,
+///  while `peak_swap` starts an unknown-level track at the shared -3 dB constant,
 ///  so the one shared implementation stays authoritative.
 ///
 /// In TS you'd write (pseudocode):

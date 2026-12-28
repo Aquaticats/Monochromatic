@@ -93,8 +93,12 @@ export component AppWindow inherits Window {
     // Keyboard focus model (D106). The Rust key classifier moves the rings and asks for focus through these.
     // Library index of the track row with the keyboard ring, or -1.
     in property <int> ring-track: -1;
+    // Position of the ringed track row in the track list, or -1.
+    in property <int> track-ring-place: -1;
     // Name of the folder with the keyboard ring, or empty.
     in property <string> ring-folder: "";
+    // Place of the ringed folder among all folder names, or -1.
+    in property <int> folder-ring-place: -1;
     // Bumped by the Rust side each time a ring moves, so the list scrolls the ringed entry into view.
     in property <int> track-ring-tick: 0;
     in property <int> folder-ring-tick: 0;
@@ -392,7 +396,7 @@ export component AppWindow inherits Window {
     callback select-mode(int);
     callback select-index(int);
     callback open-files();
-    callback toggle-picker();
+    callback toggle-picker(bool);
     callback select-folder(string);
     callback name-pointer-event(string, string);
     callback open-search();
@@ -417,11 +421,19 @@ export component AppWindow inherits Window {
     in-out property <bool> details-open;
     callback details-closed();
     callback details-layout-changed();
+    // Number of the control that held the keyboard before File details took it, so closing returns focus there.
+    property <int> details-return-stop: 0;
     changed details-open => {
         if (root.details-open) {
+            root.details-return-stop = Focus.before-message;
             details-panel.reset(Focus.ring-visible);
         } else {
             root.details-closed();
+            // Drop the focus the dialog held, then ask the control that had it before to take it back. A saved stop
+            // of 0 matches none, so the key scope keeps the keyboard as it did before the dialog opened.
+            key-scope.focus();
+            Focus.return-to = root.details-return-stop;
+            Focus.return-tick += 1;
         }
     }
     changed width => {
@@ -519,8 +531,8 @@ export component AppWindow inherits Window {
 
     // While a page covers the player, the player's controls refuse focus, so Tab stays on the page that is on top.
     // Returning to the player destroys the focused page field (search, settings, editor), so the key scope takes focus again.
-    // The narrow editor page has no field that takes focus on its own, so the key scope holds it there too; without a
-    // focused element the window delivers no key to the key scope at all.
+    // Every other page gives it to an element of its own as it opens; without a focused element the window delivers no key
+    // to the key scope at all.
     changed route => {
         root.deck-open = false;
         if (root.route != 0) {
@@ -530,7 +542,7 @@ export component AppWindow inherits Window {
             root.page-enter = 1;
         }
         Focus.player-active = root.route == 0;
-        if (root.route == 0 || root.route == 3) {
+        if (root.route == 0) {
             key-scope.focus();
         }
     }
@@ -538,7 +550,11 @@ export component AppWindow inherits Window {
     // the folded and the unfolded layout, the first-run pane) would leave no focused element, so the key scope takes focus
     // back; a list that was asked for takes it again one frame later.
     changed picker-open => {
-        key-scope.focus();
+        // Closing the names from the folder button leaves the keyboard on the button itself; every other open or close
+        // keeps the key scope as before.
+        if (root.picker_open || !cover-top.trigger-focused) {
+            key-scope.focus();
+        }
         // The overlay of the folded layout fades in each time the picker opens (see page-enter).
         if (root.picker-open) {
             root.enter-reset = true;
@@ -600,7 +616,7 @@ export component AppWindow inherits Window {
             folder-title: root.folded-title;
             picker-open: root.picker-open;
             show-search: root.library-available;
-            toggle-picker => { root.toggle-picker(); }
+            toggle-picker(by-key) => { root.toggle-picker(by-key); }
             open => { root.open-files(); }
         }
         if root.first-run-state != 0 : FirstRunPane {
@@ -621,6 +637,7 @@ export component AppWindow inherits Window {
             current-folder: root.current-folder;
             current-cell: root.current-cell;
             ring-folder: root.ring-folder;
+            ring-place: root.folder-ring-place;
             ring-tick: root.folder-ring-tick;
             active: !root.unfolded;
             wants-focus: root.focus-request == 1;
@@ -637,6 +654,7 @@ export component AppWindow inherits Window {
             scroll-offset: root.scroll-offset;
             scroll-tick: root.scroll-tick;
             ring-index: root.ring-track;
+            ring-place: root.track-ring-place;
             ring-tick: root.track-ring-tick;
             ring-offset: root.track-ring-offset;
             ring-height: root.track-ring-height;
@@ -725,6 +743,7 @@ export component AppWindow inherits Window {
             current-folder: root.current-folder;
             current-cell: root.current-cell;
             ring-folder: root.ring-folder;
+            ring-place: root.folder-ring-place;
             ring-tick: root.folder-ring-tick;
             active: root.unfolded;
             wants-focus: root.focus-request == 1;
@@ -761,6 +780,7 @@ export component AppWindow inherits Window {
             scroll-offset: root.scroll-offset;
             scroll-tick: root.scroll-tick;
             ring-index: root.ring-track;
+            ring-place: root.track-ring-place;
             ring-tick: root.track-ring-tick;
             ring-offset: root.track-ring-offset;
             ring-height: root.track-ring-height;

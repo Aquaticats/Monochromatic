@@ -49,6 +49,9 @@ use crate::ui_screen_view::ScreenState;
 /// File details model helpers (`src/ui_test_file_details.rs`).
 #[path = "ui_test_file_details.rs"]
 mod file_details;
+/// What a screen reader is given for the focused element (`src/ui_test_focused_element.rs`).
+#[path = "ui_test_focused_element.rs"]
+mod focused_element;
 /// Log capture for tests that read the window's own log lines.
 #[path = "ui_test_logging.rs"]
 mod logging;
@@ -57,6 +60,8 @@ pub(crate) use file_details::{
     file_details_rows,
     file_details_value,
 };
+/// Re-exports the question what the focused element is to a screen reader.
+pub(crate) use focused_element::focused_accessible;
 /// Import the log-capturing helper for the tests that call it.
 pub(crate) use logging::logged_by;
 

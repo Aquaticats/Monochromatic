@@ -118,7 +118,7 @@ fn unfinished_measurement_keeps_fallback_then_later_result_swaps_gain() {
     // What:     `controller.peak_generation = 1;`. Seed the current track generation.
     // Why:      The manual result below must match this generation to be accepted.
     controller.peak_generation = 1;
-    // What:     `let fallback = fallback_track_gain();`. Read the temporary ceiling gain.
+    // What:     `let fallback = fallback_track_gain();`. Read the unknown-level start gain.
     // Why:      Assert the timeout path leaves it unchanged.
     let fallback = fallback_track_gain();
     // What:     `controller.gain_change.start_track(48_000, 2, fallback);`. Seed current gain to fallback.
@@ -259,7 +259,7 @@ fn play_start_does_not_wait_for_pending_peak() {
         "set_playing blocked for {blocked_for:?}"
     );
     // What:     `assert!(approx_eq(controller.gain_change.current_gain(), fallback_track_gain()));`. Fallback gain stays in place.
-    // Why:      Playback starts with the safe ceiling until the exact gain arrives.
+    // Why:      Playback starts with the unknown-level start gain until the exact gain arrives.
     assert!(approx_eq(
         controller.audio.current_gain(),
         fallback_track_gain()

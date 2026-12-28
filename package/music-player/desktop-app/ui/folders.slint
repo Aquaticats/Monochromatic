@@ -99,6 +99,9 @@ export component FolderPickerPane inherits Rectangle {
     callback name-pointer-event(string, string);
     // Name of the folder the keyboard ring is on; empty for none. The Rust side moves it with the list keys.
     in property <string> ring-folder: "";
+    // Place of the ringed folder among all folder names, or -1 for none. Assistive technology's delegated focus picks the
+    // drawn name with this item index, so the name that has the ring is what a screen reader hears.
+    in property <int> ring-place: -1;
     // Changes each time the ring moves, so the names scroll the ringed folder into view.
     in property <int> ring-tick: 0;
     // False for the copy of the picker that sits in the layout the window is not showing. The window builds both layouts,
@@ -313,17 +316,6 @@ export component FolderPickerPane inherits Rectangle {
         }
     }
 
-    // The list's keyboard stop. Up, Down, the page keys, Home, End, Enter and letters reach the Rust side through the
-    // window's key scope; this element only holds focus and reports the zone.
-    list-stop := PlayerStop {
-        label: "folder-list";
-        zone: 1;
-        activates: false;
-        gained => {
-            root.focused();
-        }
-    }
-
     // D34: in light mode a 1 px boundary line separates the rail from the names; dark mode relies on the black canvas.
     Rectangle {
         x: 48px;
@@ -334,107 +326,130 @@ export component FolderPickerPane inherits Rectangle {
         visible: !Theme.dark && root.cells.length > 0;
     }
 
-    // Names column: the rows in view, each at the place the Rust side gives it, offset past the rail by 48 px. Names
-    // wrap in one flow with 8 px between them (which with 4 px of text padding on each side gives a 16 px gap), and the
-    // lines start 12 px in.
-    names-flick := Flickable {
+    // The list's keyboard stop. Up, Down, the page keys, Home, End, Enter and letters reach the Rust side through the
+    // window's key scope; this element only holds focus and reports the zone. For assistive technology it is the list
+    // itself, and it delegates focus to the drawn name that has the ring: Slint finds that name among the accessible
+    // elements inside this stop by its `accessible-item-index`, which is the name's place among all folders. A ring
+    // name scrolled out of view has no element here and Slint keeps focus on the list.
+    list-stop := PlayerStop {
         x: 48px;
+        y: 0px;
         width: max(0px, root.width - 48px);
         height: root.height;
-        content-width: self.width;
-        content-height: root.active ? PickerLayout.content-height(root.line-width, root.heading-height, PickerLayout.generation) + root.bottom-inset : 16px;
-        // The picker on screen publishes where its names are scrolled to.
-        changed content-y => {
-            if (root.active) {
-                FolderLayout.scroll-y = self.content-y;
-            }
+        label: "folder-list";
+        spoken-name: "Folders";
+        accessible-role: list;
+        accessible-delegate-focus: root.ring-place;
+        accessible-item-count: PickerLayout.name-count(PickerLayout.generation);
+        zone: 1;
+        activates: false;
+        gained => {
+            root.focused();
         }
-        for slot in root.built-count: name-row := Rectangle {
-            // The row this slot shows. A slot is reused as the names scroll, so it shows a different row over time.
-            property <FolderName> entry: PickerLayout.built(slot, root.scrolled, names-flick.height, root.line-width, root.heading-height, PickerLayout.generation);
-            // Heading rows after the first add a 16 px gap above them, the section gap of the Android list.
-            property <length> section-gap: self.entry.section-start && self.entry.y > 0px ? 16px : 0px;
-            property <bool> selected: !self.entry.section-start && self.entry.name == root.current-folder;
-            // True while the keyboard ring is on this name.
-            property <bool> ringed: !self.entry.section-start && self.entry.name == root.ring-folder && list-stop.has-focus;
-            x: 12px + self.entry.x;
-            y: self.entry.y;
-            // A name is as wide as its text needs, but never wider than the line, so a long name ends in an ellipsis on a
-            // line of its own instead of running past the pane edge (OV1, which narrows D31's "nothing truncated" to names
-            // that fit).
-            width: self.entry.width;
-            height: self.entry.height;
-            // Name target for each name row: a rectangular hover and pressed layer and the tap area, under the labels.
-            if !entry.section-start: Rectangle {
-                StateLayer {
-                    tint: Theme.on-surface;
-                    hovered: name-touch.has-hover;
-                    pressed: name-touch.pressed;
+
+        names-flick := Flickable {
+            x: 0px;
+            width: max(0px, root.width - 48px);
+            height: root.height;
+            content-width: self.width;
+            content-height: root.active ? PickerLayout.content-height(root.line-width, root.heading-height, PickerLayout.generation) + root.bottom-inset : 16px;
+            // The picker on screen publishes where its names are scrolled to.
+            changed content-y => {
+                if (root.active) {
+                    FolderLayout.scroll-y = self.content-y;
                 }
-                name-touch := TouchArea {
-                    accessible-role: button;
-                    accessible-label: entry.name;
-                    accessible-checkable: true;
-                    accessible-checked: name-row.selected;
-                    accessible-item-index: entry.place;
-                    accessible-item-count: PickerLayout.name-count(PickerLayout.generation);
-                    mouse-cursor: pointer;
-                    // The scrollbars of the other lists follow the kind of input the names saw last (D22).
-                    pointer-event(event) => {
-                        LastInput.touch = event.touch-finger-id != 0;
-                        root.name-pointer-event(entry.name, root.pointer-kind-name(event.kind));
+            }
+            for slot in root.built-count: name-row := Rectangle {
+                // The row this slot shows. A slot is reused as the names scroll, so it shows a different row over time.
+                property <FolderName> entry: PickerLayout.built(slot, root.scrolled, names-flick.height, root.line-width, root.heading-height, PickerLayout.generation);
+                // Heading rows after the first add a 16 px gap above them, the section gap of the Android list.
+                property <length> section-gap: self.entry.section-start && self.entry.y > 0px ? 16px : 0px;
+                property <bool> selected: !self.entry.section-start && self.entry.name == root.current-folder;
+                // True while the keyboard ring is on this name.
+                property <bool> ringed: !self.entry.section-start && self.entry.name == root.ring-folder && list-stop.has-focus;
+                x: 12px + self.entry.x;
+                y: self.entry.y;
+                // A name is as wide as its text needs, but never wider than the line, so a long name ends in an ellipsis on a
+                // line of its own instead of running past the pane edge (OV1, which narrows D31's "nothing truncated" to names
+                // that fit).
+                width: self.entry.width;
+                height: self.entry.height;
+                // Name target for each name row: a rectangular hover and pressed layer and the tap area, under the labels.
+                if !entry.section-start: Rectangle {
+                    StateLayer {
+                        tint: Theme.on-surface;
+                        hovered: name-touch.has-hover;
+                        pressed: name-touch.pressed;
                     }
-                    clicked => {
-                        Focus.ring-visible = false;
-                        list-stop.focus();
-                        root.select-folder(entry.name);
-                    }
-                    // The full name for a name that ended in an ellipsis; the accessible label is always the full name.
-                    if name-label.preferred-width > name-label.width : Tooltip {
-                        FullNameTip {
-                            text: entry.name;
+                    name-touch := TouchArea {
+                        // A folder name is a list item that opens it; the shown folder says "Current folder" in its
+                        // description and no name is a toggle button.
+                        accessible-role: list-item;
+                        accessible-label: entry.name;
+                        accessible-description: name-row.selected ? "Current folder" : "";
+                        accessible-item-index: entry.place;
+                        accessible-item-count: PickerLayout.name-count(PickerLayout.generation);
+                        accessible-item-selectable: name-row.selected;
+                        accessible-item-selected: name-row.selected;
+                        accessible-action-default => { root.select-folder(entry.name); }
+                        mouse-cursor: pointer;
+                        // The scrollbars of the other lists follow the kind of input the names saw last (D22).
+                        pointer-event(event) => {
+                            LastInput.touch = event.touch-finger-id != 0;
+                            root.name-pointer-event(entry.name, root.pointer-kind-name(event.kind));
+                        }
+                        clicked => {
+                            Focus.ring-visible = false;
+                            list-stop.focus();
+                            root.select-folder(entry.name);
+                        }
+                        // The full name for a name that ended in an ellipsis; the accessible label is always the full name.
+                        if name-label.preferred-width > name-label.width : Tooltip {
+                            FullNameTip {
+                                text: entry.name;
+                            }
                         }
                     }
                 }
-            }
-            // Heading label: 20 px by default (2 px under Android's 22 px) in primary, 8 px below the section gap,
-            // aligned with the names. The size is the group heading letter of the Text size setting.
-            if entry.section-start: heading-label := Text {
-                x: 4px;
-                y: parent.section-gap + 8px;
-                text: entry.heading;
-                font-size: TextSize.group-heading;
-                color: Theme.primary;
-            }
-            // Name label: plain text in the 48 px target, empty for heading rows.
-            name-label := Text {
-                x: 4px;
-                y: 0px;
-                width: parent.width - 8px;
-                height: 48px;
-                wrap: no-wrap;
-                overflow: elide;
-                text: entry.section-start ? "" : entry.name;
-                // 14 px by default (2 px under Android's 16 px). The Rust side measures the name at the heavier selected
-                // weight and the same size, so selecting a name never changes its width and the flow never re-wraps.
-                font-size: TextSize.folder-name;
-                font-weight: parent.selected ? 500 : 400;
-                vertical-alignment: center;
-                color: parent.selected ? Theme.primary : Theme.on-surface;
-            }
-            // Keyboard ring around the 48 px target of the folder under the ring, flush outside it. The names column
-            // keeps 8 px of margin around a ringed name when it scrolls it into view, which is more than the 3 px the
-            // ring reaches, so the list's viewport never cuts it.
-            FocusRing {
-                active: name-row.ringed && Focus.ring-visible;
-            }
-            // Selection indicator: 2 px bar on the bottom edge of the whole target.
-            if selected: Rectangle {
-                x: 0px;
-                y: 46px;
-                width: parent.width;
-                height: 2px;
-                background: Theme.primary;
+                // Heading label: 20 px by default (2 px under Android's 22 px) in primary, 8 px below the section gap,
+                // aligned with the names. The size is the group heading letter of the Text size setting.
+                if entry.section-start: heading-label := Text {
+                    x: 4px;
+                    y: parent.section-gap + 8px;
+                    text: entry.heading;
+                    font-size: TextSize.group-heading;
+                    color: Theme.primary;
+                }
+                // Name label: plain text in the 48 px target, empty for heading rows.
+                name-label := Text {
+                    x: 4px;
+                    y: 0px;
+                    width: parent.width - 8px;
+                    height: 48px;
+                    wrap: no-wrap;
+                    overflow: elide;
+                    text: entry.section-start ? "" : entry.name;
+                    // 14 px by default (2 px under Android's 16 px). The Rust side measures the name at the heavier selected
+                    // weight and the same size, so selecting a name never changes its width and the flow never re-wraps.
+                    font-size: TextSize.folder-name;
+                    font-weight: parent.selected ? 500 : 400;
+                    vertical-alignment: center;
+                    color: parent.selected ? Theme.primary : Theme.on-surface;
+                }
+                // Keyboard ring around the 48 px target of the folder under the ring, flush outside it. The names column
+                // keeps 8 px of margin around a ringed name when it scrolls it into view, which is more than the 3 px the
+                // ring reaches, so the list's viewport never cuts it.
+                FocusRing {
+                    active: name-row.ringed && Focus.ring-visible;
+                }
+                // Selection indicator: 2 px bar on the bottom edge of the whole target.
+                if selected: Rectangle {
+                    x: 0px;
+                    y: 46px;
+                    width: parent.width;
+                    height: 2px;
+                    background: Theme.primary;
+                }
             }
         }
     }

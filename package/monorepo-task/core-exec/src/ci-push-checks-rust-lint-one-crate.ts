@@ -35,6 +35,7 @@ import {
 import { fetchLockedPackage, } from './cargo-fetch-locked-package.ts';
 import type { RustJobPrerequisite, } from './ci-push-checks-rust-job-prerequisites.data.ts';
 import {
+  limitOf,
   prerequisiteOf,
   prerequisiteTasksOf,
 } from './ci-push-checks-rust-tests-leg-needs.ts';
@@ -91,6 +92,10 @@ export type CrateLintOutcome = {
    How long it took, in milliseconds.
    */
   readonly milliseconds: number;
+  /**
+   The task limit that stopped one of its tasks, absent when every task ended by itself.
+   */
+  readonly stoppedAfterMilliseconds?: number;
 };
 
 /**
@@ -228,6 +233,10 @@ export type ShardTools = {
    The job this runs in, empty outside GitHub.
    */
   readonly job: string;
+  /**
+   Whether a Namespace machine runs the crate, which keeps the usual task limit.
+   */
+  readonly namespaceMachine?: boolean;
 };
 
 /**
@@ -340,9 +349,12 @@ export async function outcomeOf({
     prerequisites: tools.prerequisites,
   },);
   /**
-   What the crate needs beyond every crate, when it declares one.
+   The time limit this crate's tasks take, or nothing for the usual one.
    */
-  const needed = prerequisite.present ? prerequisite.value : undefined;
+  const prerequisiteLimit = limitOf({
+    prerequisite,
+    namespaceMachine: tools.namespaceMachine === true,
+  },);
   /**
    The tasks to run: what the crate needs first, then the quick format check, then Clippy.
    */
@@ -355,6 +367,10 @@ export async function outcomeOf({
     ...targets.clippyTasks,
     ...targets.extraLintTasks,
   ];
+  /**
+   The task limits that stopped this crate's tasks, in order.
+   */
+  const stoppedLimits: number[] = [];
   /* oxlint-disable eslint/no-await-in-loop -- the targets of a crate share its build folder, so they run in order. */
   for (const task of tasks) {
     tools.print(`Running ${task}`,);
@@ -364,12 +380,17 @@ export async function outcomeOf({
     const run = await tools.runTask({
       task,
       cwd: tools.cwd,
-      ...(needed === undefined ? {} : { limitMilliseconds: needed.limitMilliseconds, }),
+      ...prerequisiteLimit,
     },);
     /**
      Why the task is red, or nothing.
      */
     const problem = problemOfRun({ run, },);
+    /**
+     The task limit that stopped this task, or nothing.
+     */
+    const { stoppedAfterMilliseconds, } = run;
+    if (stoppedAfterMilliseconds !== undefined) stoppedLimits.push(stoppedAfterMilliseconds,);
     if (problem === '') continue;
     problems.push(`${task} ${problem}`,);
     failedTasks.push(task,);
@@ -389,7 +410,7 @@ export async function outcomeOf({
     },),
     runCargo: tools.runCargo,
     print: tools.print,
-    ...(needed === undefined ? {} : { limitMilliseconds: needed.limitMilliseconds, }),
+    ...prerequisiteLimit,
   },);
   problems.push(...other.problems,);
   findings.push(...other.findings,);
@@ -404,6 +425,7 @@ export async function outcomeOf({
       0,
       REPEATED_FINDING_LIMIT,
     ),
+    ...(stoppedLimits.length === 0 ? {} : { stoppedAfterMilliseconds: stoppedLimits[0] ?? 0, }),
   };
 }
 

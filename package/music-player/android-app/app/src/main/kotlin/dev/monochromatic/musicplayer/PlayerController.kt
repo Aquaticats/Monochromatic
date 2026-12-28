@@ -1393,7 +1393,7 @@ class PlayerController(
         selectedDisplay = currentDisplayPath(),
         // What:     `selectedGain = currentSelectedGain()` asks the engine for the known gain of the current track.
         // Why:      The saved session keeps that gain sealed with the track's address; null for an unmeasured track
-        //           keeps its ceiling start from being saved as a measurement.
+        //           keeps its unknown-level start from being saved as a measurement.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -1409,7 +1409,7 @@ class PlayerController(
     //           track, or null when no gain is known or no track is current; `?.let { ... }` runs the block only for
     //           a non-null URI. `Float?` is nullable 32-bit floating point, the sibling of `Double`; gains match the
     //           native `f32` attenuation path.
-    // Why:      The saved session stores the selected track's known gain and never a guessed ceiling start.
+    // Why:      The saved session stores the selected track's known gain and never a guessed unknown-level start.
     //
     // In TS you'd write (pseudocode):
     // ```ts

@@ -26,6 +26,10 @@ export type CheckEnds = {
    What the plan assumed for a time the measured lists do not hold.
    */
   readonly assumptions: readonly string[];
+  /**
+   Whether a selected item is known or was seen not to end inside its task's limit on GitHub's machines.
+   */
+  readonly overTaskLimit?: boolean;
 };
 
 /**
@@ -81,6 +85,36 @@ export function unmeasuredAssumptionOf({
   },);
   if (missing.length === 0) return [];
   return [`${id}: ${String(missing.length,)} of ${String(items.length,)} selected items have no measured time, assumed ${String(defaultMilliseconds,)} ms each`];
+}
+
+/**
+ Whether any selected item is known or was seen not to end inside its task's limit on a GitHub machine.
+
+ @param items - the selected items
+
+ @param millisecondsOf - the measured time of one item
+
+ @param limitMilliseconds - the task's limit on a GitHub machine
+
+ @returns whether an item takes at least the limit
+
+ @example
+ ```ts
+ overTaskLimitOf({ items: ['a', 'b'], millisecondsOf: () => 5, limitMilliseconds: 5 }); // true
+ ```
+ */
+export function overTaskLimitOf<Item>({
+  items,
+  millisecondsOf,
+  limitMilliseconds,
+}: {
+  readonly items: readonly Item[];
+  readonly millisecondsOf: (item: Item,) => number;
+  readonly limitMilliseconds: number;
+},): boolean {
+  return items.some(function cannotEndInsideLimit(item: Item,): boolean {
+    return millisecondsOf(item,) >= limitMilliseconds;
+  },);
 }
 
 /**

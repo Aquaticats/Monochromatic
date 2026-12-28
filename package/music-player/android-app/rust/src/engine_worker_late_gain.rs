@@ -27,20 +27,20 @@
 /// ```
 use truepeak_core::LateGainChange;
 
-/// Import the ceiling gain an unmeasured track starts at.
+/// Import the gain a track whose own level is not known starts at.
 /// What:
-///     `CEILING` is the linear gain of -1 dBTP,
-///     about `0.8912509`.
-///     Its siblings in `truepeak-core` are the dB helpers `DBTP_SCALE` and `DB_BASE`;
-///     only the ceiling is this module's initial level and target.
+///     `UNMEASURED_START_GAIN` is the linear gain of -3 dB,
+///     about `0.70794576`.
+///     Its siblings in `truepeak-core` are `CEILING` (the measured target) and the dB helpers;
+///     only this constant is the initial level and target of a track with no known level.
 /// Why:
 ///     A fresh control block and an unusable starting gain both hold this level.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CEILING } from "truepeak-core";
+/// import { UNMEASURED_START_GAIN } from "truepeak-core";
 /// ```
-use truepeak_core::CEILING;
+use truepeak_core::UNMEASURED_START_GAIN;
 
 /// Import the atomic cells that share one track's gain between threads.
 /// What:
@@ -140,28 +140,28 @@ pub(crate) struct TrackGain {
 /// The shared gain stores and the host-testable callback pipeline over one track's gain.
 impl TrackGain {
     /// What:
-    ///     `pub(crate) fn new() -> TrackGain` builds an unheard track at the ceiling gain in both slots.
+    ///     `pub(crate) fn new() -> TrackGain` builds an unheard track at the unknown-level start gain in both slots.
     /// Why:
-    ///     The control block starts at -1 dBTP before any track loads.
+    ///     The control block starts at -3 dB before any track loads.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// static new(): TrackGain {
-    ///   return { target: f32ToBits(CEILING), level: f32ToBits(CEILING), heard: false };
+    ///   return { target: f32ToBits(UNMEASURED_START_GAIN), level: f32ToBits(UNMEASURED_START_GAIN), heard: false };
     /// }
     /// ```
     pub(crate) fn new() -> TrackGain {
-        // What:     `TrackGain { target_bits: AtomicU32::new(CEILING.to_bits()), ... }` constructs the
+        // What:     `TrackGain { target_bits: AtomicU32::new(UNMEASURED_START_GAIN.to_bits()), ... }` constructs the
         //           three atomic cells, each wrapping its initial value.
-        // Why:      The ceiling is the unmeasured level and target, and nothing has been heard yet.
+        // Why:      The unknown-level start gain is the initial level and target, and nothing has been heard yet.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { target: f32ToBits(CEILING), level: f32ToBits(CEILING), heard: false };
+        // return { target: f32ToBits(UNMEASURED_START_GAIN), level: f32ToBits(UNMEASURED_START_GAIN), heard: false };
         // ```
         return TrackGain {
-            target_bits: AtomicU32::new(CEILING.to_bits()),
-            level_bits: AtomicU32::new(CEILING.to_bits()),
+            target_bits: AtomicU32::new(UNMEASURED_START_GAIN.to_bits()),
+            level_bits: AtomicU32::new(UNMEASURED_START_GAIN.to_bits()),
             level_heard: AtomicBool::new(false),
         };
     }
@@ -671,7 +671,7 @@ impl CallbackGain {
     ) {
         // What:     `if !self.heard` tests whether no complete frame of this track has played yet.
         // Why:      A gain arriving before the first heard sample must be the level the track starts at,
-        //           not a slide from the ceiling gain nobody heard.
+        //           not a slide from the unknown-level start gain nobody heard.
         //
         // In TS you'd write (pseudocode):
         // ```ts

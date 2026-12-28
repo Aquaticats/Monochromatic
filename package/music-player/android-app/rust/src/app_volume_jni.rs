@@ -12,7 +12,7 @@
 /// What:
 ///     `FULL_APP_VOLUME` is the shared slider maximum (`100`),
 ///     and `gain_of_app_volume` is the one cube rule both apps call.
-///     Its sibling `CEILING` belongs to the per-track gain,
+///     Its siblings `CEILING` and `UNMEASURED_START_GAIN` belong to the per-track gain,
 /// not this slider.
 /// Why:
 ///     the JNI entry clamps the Kotlin integer to the shared range and returns the shared factor.
