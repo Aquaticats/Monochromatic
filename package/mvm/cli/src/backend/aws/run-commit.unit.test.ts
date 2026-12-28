@@ -30,6 +30,7 @@ import {
 import {
   AWS_DEFAULT_DELETE_AFTER,
   durationSeconds,
+  RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
 } from '../../../dist/final/node/index.mjs';
 import {
   checkedSandboxEnvironment,
@@ -685,6 +686,36 @@ await describe({
         expect(await schedulesOf(made,),).toEqual([],);
         expect(await templatesOf(made,),).toEqual([],);
         expect(await recordsOf(made,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'says when Amazon took back the spot machine and ends with 121 rather than ssh status 255',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf({ machines: { guest: 'spot-taken-back', }, },),
+        },);
+        /**
+         Run whose spot machine Amazon takes back while its command runs.
+         */
+        const result = await made.mvm([
+          'run-commit',
+          '--location',
+          'us-east-1',
+          '--name',
+          'aws-255-spot',
+          '--vcpus',
+          '2',
+          '--memory',
+          '4',
+          '--no-run-report',
+          '--',
+          'true',
+        ],);
+        expect(result.exitCode,).toBe(RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,);
+        expect(result.stderr,).toContain('the spot machine mvm-aws-255-spot on aws was taken back by Amazon',);
+        expect(await runningMachinesOf(made,),).toEqual([],);
       },
     },),
     it({

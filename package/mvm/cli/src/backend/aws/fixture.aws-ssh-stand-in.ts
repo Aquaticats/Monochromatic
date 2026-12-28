@@ -35,6 +35,7 @@ import {
   answerStandInGuestCopy,
   answerStandInGuestPush,
 } from '../gcloud/fixture.gcloud-guest-files.ts';
+import { setStandInMachinesState, } from './fixture.aws-machines-stand-in.ts';
 
 /**
  How long the plugin that never ends by itself stays: one hour, far above the ten seconds a test gives it to go.
@@ -440,6 +441,15 @@ async function main(): Promise<void> {
         process.stdout
           .write('us-east-1a',);
       }
+    }
+    else if (machines.guest === 'spot-taken-back') {
+      await setStandInMachinesState({
+        state: 'shutting-down',
+        stateDirectory,
+      },);
+      process.stderr
+        .write('client_loop: send disconnect: Broken pipe\n',);
+      process.exitCode = 255;
     }
     else if (guestFolder !== undefined) {
       /**

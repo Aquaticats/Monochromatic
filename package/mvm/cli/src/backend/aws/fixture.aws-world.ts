@@ -106,10 +106,10 @@ export type MachineWorld = {
    */
   readonly neverTerminates?: boolean;
   /**
-   What goes wrong inside a machine: it never answers, or its end timer does
-   not run.
+   What goes wrong inside a machine: it never answers, its end timer does not
+   run, or Amazon takes a spot machine back while its command runs.
    */
-  readonly guest?: 'held-by-a-firewall' | 'never-answers' | 'no-end-timer';
+  readonly guest?: 'held-by-a-firewall' | 'never-answers' | 'no-end-timer' | 'spot-taken-back';
   /**
    Whether `ssh` leaves a process behind that holds its error stream, as the
    Session Manager plugin can.

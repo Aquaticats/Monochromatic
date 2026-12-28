@@ -327,6 +327,41 @@ export async function filesIn(folder: string,): Promise<readonly string[]> {
 }
 
 /**
+ Sets the state of every machine the stand-in holds, as Amazon ending or taking
+ back a machine does.
+
+ @param state - new state
+
+ @param stateDirectory - case's state
+
+ @example
+ ```ts
+ await setStandInMachinesState({ state: 'shutting-down', stateDirectory: state });
+ ```
+ */
+export async function setStandInMachinesState({
+  state,
+  stateDirectory,
+}: {
+  readonly state: string;
+  readonly stateDirectory: string;
+},): Promise<void> {
+  await Promise.all((await standInMachines(stateDirectory,)).map(function change(machine,) {
+    return keep({
+      path: join(
+        stateDirectory,
+        'machines',
+        machine.id,
+      ),
+      value: {
+        ...machine,
+        state,
+      },
+    },);
+  },),);
+}
+
+/**
  Every machine the stand-in holds.
 
  @param stateDirectory - case's state
