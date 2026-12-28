@@ -15,9 +15,12 @@ use super::program_on_path;
 /// Why:
 /// From 1 on a check would cost a program start,
 /// which is what the hook is there to avoid.
-/// Half of it leaves room on both sides of what was measured on 2026-12-28 on the owner's computer under load:
-/// a check took 0.230 to 0.242 of a program start.
-pub const MOST_OF_A_PROGRAM_START: f64 = 0.5;
+/// The bound lies between the two sides measured on 2026-12-28.
+/// A check took 0.230 to 0.242 of a program start on the owner's computer under load,
+/// and at GitHub 0.297 to 0.336 on one machine and 0.397 to 0.493 on another
+/// (push-checks runs 52317320869 and 52317325866).
+/// A hook changed to start one program in each check took 1.217 and 1.270.
+pub const MOST_OF_A_PROGRAM_START: f64 = 0.8;
 
 /// What:
 /// The bash words that start the smallest program,
