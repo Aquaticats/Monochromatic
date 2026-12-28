@@ -6975,10 +6975,11 @@ the merge waits again and runs Git again within the same bound counted from the 
 and prints only the final attempt's words.
 A merge whose failed Git run changed something is never run twice;
 Git's words must name `index.lock` and `File exists`,
-and `MERGE_HEAD`,
-`MERGE_AUTOSTASH`,
-`refs/stash`,
-the index and the `HEAD` reference must be unchanged before and after it.
+and `MERGE_HEAD` and `MERGE_AUTOSTASH` must be unchanged before and after it.
+An absent state file is a state;
+a state file that is there and cannot be read stops the rerun and shows Git's words.
+While such a merge runs,
+what Git writes to standard error appears when Git ends.
 A lock that never goes ends at the bound with Git's refusal and an unchanged checkout.
 The endings that change nothing in the branch,
 the index or a file are:

@@ -378,6 +378,7 @@ pub fn reach_service_phase(phase: Phase) -> Result<(), PhaseMarkerError> {
         | Phase::MergeIntent
         | Phase::MergeApplied
         | Phase::MergeBeforeNativeGit
+        | Phase::MergeBeforeRetryStateRead
         | Phase::MergeCarryIndex
         | Phase::MergeCarryFile
         | Phase::MergeCarriedBack

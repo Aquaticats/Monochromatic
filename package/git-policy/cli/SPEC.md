@@ -14851,14 +14851,22 @@ When Git ends 128 with both `index.lock` and `File exists` in its words and chan
 the wrapper waits for the lock again,
 within the same `MERGE_LOCK_CEILING` counted from the first wait's start,
 and runs Git again at most the forwarded writer's `ATTEMPTS`.
-`MERGE_HEAD`,
-`MERGE_AUTOSTASH`,
-`refs/stash`,
-the real index bytes and the `HEAD` file and its resolved reference are compared before and after the failed attempt;
-any change means the merge changed something,
+`MERGE_HEAD` and `MERGE_AUTOSTASH` are compared before and after the failed attempt;
+those are the files a merge itself writes before an index-lock refusal,
+while `HEAD`,
+the index and `refs/stash` can change under another program's landing
+(`builtin/merge.c` `cmd_merge`,
+`merge.c` `checkout_fast_forward`,
+`builtin/merge.c` `save_state` and `try_merge_strategy`,
+and `sequencer.c` `create_autostash_internal`).
+An absent state file is a state;
+a state file that is there and cannot be read stops the rerun and shows Git's words.
+Any change means the merge changed something,
 so its refusal is shown at once and Git is never run twice.
 The refusal is kept in a scratch file and only the final attempt's words are shown,
 so the person sees one outcome.
+While such a merge runs,
+what Git writes to standard error appears when Git ends.
 A lock that never goes ends at that bound with Git's refusal,
 the lock left in place and an unchanged checkout.
 The retry reuses `service_hold_retry.rs` for running Git once,
@@ -31464,6 +31472,7 @@ numbered by occurrence as `merge-clear-file-<n>`),
 `merge-cleared`,
 `merge-applied` (branch moved and record not yet removed),
 `merge-before-native-git` (a native merge waited for the index lock and has not yet started Git),
+`merge-before-retry-state-read` (a native merge's Git was refused for the index lock and the state before a rerun has not been read),
 `merge-saved-record-written` (the saved record is durable and the record it replaces still stands),
 `merge-recovery-planned` (a recovery has read the records and settled none),
 `merge-recovery-lock-seen` (a settle with nothing of its merge installed found the index lock held by a live Git command and has not yet looked again),

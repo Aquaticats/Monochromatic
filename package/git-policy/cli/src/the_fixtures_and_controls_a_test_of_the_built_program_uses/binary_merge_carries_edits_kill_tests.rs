@@ -264,11 +264,29 @@ pub(super) fn paused_at_arguments(
     phase: &str,
     arguments: &[&str],
 ) -> Paused {
+    return paused_at_signals(fixture, repo, &[phase], arguments);
+}
+
+/// Start a merge that stops at each of `phases` in order,
+/// with the markers written to one directory.
+pub(super) fn paused_at_signals(
+    fixture: &Fixture,
+    repo: &Path,
+    phases: &[&str],
+    arguments: &[&str],
+) -> Paused {
+    let first: &str = phases.first().expect("at least one phase");
     let markers: PathBuf = fixture
         .root
-        .join(format!("markers-{phase}-{}", std::process::id()));
+        .join(format!("markers-{first}-{}", std::process::id()));
     std::fs::create_dir(&markers).expect("marker directory");
-    let signal: String = format!("{phase}:pause:{}", markers.display());
+    let signal: String = phases
+        .iter()
+        .map(|phase| {
+            return format!("{phase}:pause:{}", markers.display());
+        })
+        .collect::<Vec<String>>()
+        .join("\n");
     let mut command: Command = wrapped_commit(fixture, repo, arguments);
     command
         .env(PHASE_SIGNAL_VARIABLE, signal)
@@ -279,14 +297,14 @@ pub(super) fn paused_at_arguments(
         child,
         markers,
     };
-    paused.wait_for(phase);
+    paused.wait_for(first);
     return paused;
 }
 
 impl Paused {
     /// Wait until the merge reached its marker,
     /// which is what says the test may act before the merge goes on.
-    fn wait_for(
+    pub(super) fn wait_for(
         &self,
         phase: &str,
     ) {
@@ -302,13 +320,17 @@ impl Paused {
         }
     }
 
-    /// Let the merge go on and read everything it said.
-    pub(super) fn released(
-        self,
+    /// Release one phase the merge is waiting at.
+    pub(super) fn release_phase(
+        &self,
         phase: &str,
-    ) -> Output {
+    ) {
         std::fs::write(self.markers.join(format!("{phase}.release")), b"")
             .expect("the release file");
+    }
+
+    /// Wait for the merge to end and read everything it said.
+    pub(super) fn finish(self) -> Output {
         // What: `supervised_wait` waits for the merge under the bound the whole harness keeps (`SHARED.backstop`,
         //       600 s) and reads both of its pipes on threads of its own.
         // Why:  `wait_with_output` waits for the child with no end, and a merge whose release never arrived would hold the
@@ -321,6 +343,15 @@ impl Paused {
         // return supervisedWait(self.child, EMPTY_INPUT, () => {});   // throws when the bound ended the merge
         // ```
         return supervised_wait(self.child, &[], || {});
+    }
+
+    /// Let the merge go on and read everything it said.
+    pub(super) fn released(
+        self,
+        phase: &str,
+    ) -> Output {
+        self.release_phase(phase);
+        return self.finish();
     }
 
     /// Let the merge go on,

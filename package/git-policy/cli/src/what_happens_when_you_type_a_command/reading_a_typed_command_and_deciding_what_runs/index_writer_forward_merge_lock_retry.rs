@@ -7,12 +7,42 @@
 //! `git merge` then dies with `stash failed` or `Unable to create ... index.lock`.
 //!  The merge changed nothing on that refusal,
 //!  so waiting for the lock again and running it again within the same bound gives the person one outcome.
-//!  A merge that changed something is shown at once and never run twice;
-//!  Git's words for the lock,
-//!  absent `MERGE_HEAD`,
-//!  unchanged `MERGE_AUTOSTASH`,
-//!  `refs/stash`,
-//!  index bytes and `HEAD` reference tell the two apart.
+//!  A merge that changed something is shown at once and never run twice.
+//!  The state compared is only what a merge itself writes before this refusal,
+//!  read from Git 2.98.0's source:
+//!
+//! - `builtin/merge.c` `cmd_merge()` writes `ORIG_HEAD` with `refs_update_ref(... "updating ORIG_HEAD")` before it
+//!   chooses the fast-forward or the strategy path.
+//!   Every attempt writes it,
+//!   so it cannot separate a merge that changed
+//!   the checkout from one that did not.
+//! - On the fast-forward path `cmd_merge()` calls `create_autostash_ref(the_repository, "MERGE_AUTOSTASH")` when
+//!   autostash is on;
+//!   `merge.c` `checkout_fast_forward()` calls `refresh_index()` and
+//!   `repo_hold_locked_index(r, &lock_file, LOCK_REPORT_ON_ERROR)` before `unpack_trees()` and `write_locked_index()`,
+//!   so a held lock returns before the index or a worktree file changes.
+//! - On the strategy path `cmd_merge()` calls `create_autostash_ref()` and then `save_state()`.
+//!   `save_state()` calls `repo_hold_locked_index(..., 0)` (non-fatal) and runs `git stash create`;
+//!   `builtin/stash.c`
+//!   `create_stash()` -> `do_create_stash()` calls `repo_refresh_and_write_index()` first,
+//!   which dies on the held lock.
+//!   `sequencer.c` `create_autostash_internal()` writes `MERGE_AUTOSTASH` only after its own `git stash create`
+//!   succeeds,
+//!   so an autostash holds that entry when a later lock failure happens.
+//!   `try_merge_strategy()` also starts with `repo_refresh_and_write_index()` and dies `Unable to write index.` before
+//!   the strategy changes anything;
+//!   `write_merge_heads()`,
+//!   `write_merge_state()` and `prepare_to_commit()` write
+//!   `MERGE_HEAD`,
+//!   `MERGE_MODE` and `MERGE_MSG` only after a strategy succeeded.
+//! - `refs/stash` is written only by `builtin/stash.c` `do_store_stash()` (`stash push` and `stash store`);
+//!   `create_stash()` and `do_create_stash()` never store it,
+//!   so a merge before an index lock refusal cannot write it,
+//!   and it is shared by every worktree of the repository besides.
+//!
+//!  `MERGE_HEAD` and `MERGE_AUTOSTASH` are therefore the state;
+//!  `HEAD`,
+//!  the index and `refs/stash` can change under another program's landing and are not compared.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,8 +52,6 @@
 /// The landing location,
 /// including the real index and Git directory.
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::landing_location::LandingLocation;
-/// The repository shape the invocation selects.
-use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 /// How one real Git run ended.
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::exit_code;
 /// The forward and its ending.
@@ -55,28 +83,20 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
 /// The engine failure exit status.
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
-/// Bounded plain-file reads.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
-    GIT_FILE_LIMIT,
-    read_plain_file,
+/// Bounded reads that tell an absent file from one that cannot be read.
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::{
+    ReadRefusal,
+    read_regular_file,
 };
-/// The largest fixed file the wrapper accepts.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_largest_fixed_file_the_wrapper_accepts::max_fixed_bytes::MAX_FIXED_BYTES;
+/// The Git directory file limit for merge state.
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::GIT_FILE_LIMIT;
 /// A scratch file whose output is shown only when the attempt is final.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::scratch_file;
-/// The phase marker reached before native Git starts a merge.
+/// The phase markers reached around a native merge's refusal.
 use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
     Phase,
     reach_transaction_phase,
 };
-/// The ref reader for the branch and stash values.
-use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::{
-    Lookup,
-    RefValue,
-    Refs,
-};
-/// The object format names the object-name width.
-use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 /// Wait notice timing.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
 /// Reading and rewinding the captured standard error.
@@ -100,11 +120,8 @@ const FILE_EXISTS_REFUSAL: &str = "File exists";
 /// The autostash entry Git writes into the Git directory.
 const MERGE_AUTOSTASH_FILE: &str = "MERGE_AUTOSTASH";
 
-/// The reference Git moves when an autostash is made.
-const STASH_REFERENCE: &str = "refs/stash";
-
-/// The reference the current branch tip resolves through.
-const HEAD_REFERENCE: &str = "HEAD";
+/// The merge head Git writes when a merge is left open.
+const MERGE_HEAD_FILE: &str = "MERGE_HEAD";
 
 /// What:
 ///  When the merge's wait began and the bound the person was told.
@@ -172,13 +189,10 @@ pub(crate) fn run_merge_after_a_lock_wait(
             code: ENGINE_FAILURE_EXIT_CODE,
         };
     }
-    let common_dir: Option<&Path> = common_directory_of(&forward.identity);
-    for attempt in 1..=ATTEMPTS {
-        let before: MergeState = MergeState::now(
-            location.real_index_path.as_path(),
-            location.git_dir.as_path(),
-            common_dir,
-        );
+    let git_dir: &Path = location.git_dir.as_path();
+    let mut attempt: usize = 1;
+    loop {
+        let before: Option<MergeState> = MergeState::now(git_dir);
         let Ok(mut file) = scratch_file(forward.environment.as_slice(), SCRATCH_PLACES) else {
             return run_plainly(
                 forward.real_git.as_path(),
@@ -218,173 +232,112 @@ pub(crate) fn run_merge_after_a_lock_wait(
             && read_back.is_ok()
             && text.contains(LOCK_REFUSAL)
             && text.contains(FILE_EXISTS_REFUSAL);
-        let unchanged: bool = refused_for_lock
-            && MergeState::now(
-                location.real_index_path.as_path(),
-                location.git_dir.as_path(),
-                common_dir,
-            ) == before;
-        if unchanged && attempt < ATTEMPTS && wait.began.elapsed() < wait.ceiling {
-            let waited: IndexWait = wait_for_index_release_within(
-                location.real_index_path.as_path(),
-                name,
-                wait.ceiling.saturating_sub(wait.began.elapsed()),
-                Cadence::from_environment(NOTICE_INTERVAL_VARIABLE),
-                &mut std::io::stderr(),
-            );
-            if !matches!(waited, IndexWait::Released(_) | IndexWait::NotHeld) {
-                return showed(shown, outcome, code, said.as_slice());
-            }
-            continue;
+        if refused_for_lock
+            && let Err(error) = reach_transaction_phase(Phase::MergeBeforeRetryStateRead, None)
+        {
+            return ForwardedRun::Failed {
+                stderr: format!("monochromatic-git-policy-cli: {error}\n"),
+                code: ENGINE_FAILURE_EXIT_CODE,
+            };
         }
-        return showed(shown, outcome, code, said.as_slice());
+        let after: Option<MergeState> = MergeState::now(git_dir);
+        let unchanged: bool = refused_for_lock
+            && match (before.as_ref(), after.as_ref()) {
+                (Some(known), Some(now)) => known == now,
+                _ => false,
+            };
+        if !unchanged || attempt >= ATTEMPTS || wait.began.elapsed() >= wait.ceiling {
+            return showed(shown, outcome, code, said.as_slice());
+        }
+        let waited: IndexWait = wait_for_index_release_within(
+            location.real_index_path.as_path(),
+            name,
+            wait.ceiling.saturating_sub(wait.began.elapsed()),
+            Cadence::from_environment(NOTICE_INTERVAL_VARIABLE),
+            &mut std::io::stderr(),
+        );
+        if !matches!(waited, IndexWait::Released(_) | IndexWait::NotHeld) {
+            return showed(shown, outcome, code, said.as_slice());
+        }
+        attempt += 1;
     }
-    return ForwardedRun::Ran(DIE_STATUS);
 }
 
 /// What:
-///  The files whose change tells whether a failed merge changed anything.
+///  One state of a merge file:
+///  absent,
+///  or its bytes.
 /// Why:
-///  The index,
-///  the merge markers,
-///  the autostash and `HEAD` are what a merge writes before it could fail later;
-///  equal bytes and equal references mean the merge changed nothing.
+///  Absence is a state a merge leaves;
+///  a file that is there and cannot be read is not a state,
+///  and two failed readings must never compare equal as unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type MergeState = { index, headPointer, headValue, mergeHead, mergeAutostash, stash };
+/// type MergeFileState = { kind: 'absent' } | { kind: 'bytes'; bytes: Buffer };
+/// ```
+#[derive(Eq, PartialEq)]
+enum MergeFileState {
+    /// Nothing exists at the path.
+    Absent,
+    /// The file's bytes.
+    Bytes(Vec<u8>),
+}
+
+/// What:
+///  The files whose change tells whether a failed merge changed something.
+/// Why:
+///  Only Git's own merge state files are compared,
+///  because another program's landing changes `HEAD` and the index without this merge changing anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type MergeState = { mergeHead: MergeFileState; mergeAutostash: MergeFileState };
 /// ```
 #[derive(Eq, PartialEq)]
 struct MergeState {
-    /// The real index bytes.
-    index: Option<Vec<u8>>,
-    /// The Git directory's `HEAD` file bytes.
-    head_pointer: Option<Vec<u8>>,
-    /// The object name `HEAD` resolves to.
-    head_value: Option<String>,
-    /// The Git directory's `MERGE_HEAD` bytes.
-    merge_head: Option<Vec<u8>>,
-    /// The Git directory's `MERGE_AUTOSTASH` bytes.
-    merge_autostash: Option<Vec<u8>>,
-    /// The object name `refs/stash` resolves to.
-    stash: Option<String>,
+    /// The Git directory's `MERGE_HEAD` state.
+    merge_head: MergeFileState,
+    /// The Git directory's `MERGE_AUTOSTASH` state.
+    merge_autostash: MergeFileState,
 }
 
 impl MergeState {
     /// What:
-    ///  Read the merge-visible state without starting Git or taking a lock.
+    ///  Read the merge state without starting Git or taking a lock,
+    ///  answering nothing when a file is there and cannot be read.
     /// Why:
     ///  Both readings bracket one failed attempt,
-    ///  so the retry checks whether that attempt changed anything.
+    ///  and an unreadable state must stop the rerun rather than compare equal to another failed read.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// MergeState.now(index, gitDir, commonDir);
+    /// MergeState.now(gitDir) // MergeState | undefined
     /// ```
-    fn now(
-        index: &Path,
-        git_dir: &Path,
-        common_dir: Option<&Path>,
-    ) -> MergeState {
-        let references: &Path = common_dir.unwrap_or(git_dir);
-        return MergeState {
-            index: read_plain_file(index, MAX_FIXED_BYTES as u64).ok(),
-            head_pointer: read_plain_file(git_dir.join(HEAD_REFERENCE).as_path(), GIT_FILE_LIMIT)
-                .ok(),
-            head_value: head_name(references, git_dir),
-            merge_head: read_plain_file(git_dir.join("MERGE_HEAD").as_path(), GIT_FILE_LIMIT).ok(),
-            merge_autostash: read_plain_file(
-                git_dir.join(MERGE_AUTOSTASH_FILE).as_path(),
-                GIT_FILE_LIMIT,
-            )
-            .ok(),
-            stash: revision_name(references, STASH_REFERENCE),
-        };
+    fn now(git_dir: &Path) -> Option<MergeState> {
+        return Some(MergeState {
+            merge_head: state_of(git_dir.join(MERGE_HEAD_FILE).as_path())?,
+            merge_autostash: state_of(git_dir.join(MERGE_AUTOSTASH_FILE).as_path())?,
+        });
     }
 }
 
 /// What:
-///  The common Git directory a repository shape names.
+///  The state of one merge file,
+///  or nothing when the reading failed for another reason than absence.
 /// Why:
-///  `refs/stash` and the branch reference live in the common directory when a linked worktree has its own Git directory.
+///  A missing file is absent;
+///  a non-regular file,
+///  an over-long file or an operating-system refusal leaves the merge's state unknown.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// commonDirectoryOf(identity) // Path | undefined
+/// stateOf(path) // MergeFileState | undefined
 /// ```
-fn common_directory_of(identity: &WorktreeIdentity) -> Option<&Path> {
-    return match identity {
-        WorktreeIdentity::BareRepository {
-            common_dir,
-            ..
-        }
-        | WorktreeIdentity::MainWorktree {
-            common_dir,
-            ..
-        }
-        | WorktreeIdentity::LinkedWorktree {
-            common_dir,
-            ..
-        } => Some(common_dir.as_path()),
-        WorktreeIdentity::OutsideWorktree => None,
+fn state_of(path: &Path) -> Option<MergeFileState> {
+    return match read_regular_file(path, GIT_FILE_LIMIT) {
+        Ok(bytes) => Some(MergeFileState::Bytes(bytes)),
+        Err(ReadRefusal::Missing) => Some(MergeFileState::Absent),
+        Err(ReadRefusal::NotRegular | ReadRefusal::TooLarge | ReadRefusal::Io(_)) => None,
     };
-}
-
-/// What:
-///  The object name `HEAD` resolves to,
-///  read directly from the ref files.
-/// Why:
-///  A branch the merge moves changes `HEAD`'s value while its pointer stays the same.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// headName(commonDir, gitDir) // string | undefined
-/// ```
-fn head_name(
-    common_dir: &Path,
-    git_dir: &Path,
-) -> Option<String> {
-    for format in [ObjectFormat::Sha1, ObjectFormat::Sha256] {
-        let refs: Refs = Refs::new(common_dir, format.hex_length());
-        match refs.lookup_head(git_dir) {
-            Some(RefValue::Direct(object)) => return Some(object),
-            Some(RefValue::Symbolic(target)) => {
-                if let Some(object) = refs.resolve(target.as_str()) {
-                    return Some(object);
-                }
-            }
-            None => {}
-        }
-    }
-    return None;
-}
-
-/// What:
-///  The object name `name` resolves to,
-///  read directly from the ref files.
-/// Why:
-///  The autostash entry creates or removes `refs/stash`;
-///  a changed stash value means the failed attempt changed something.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// revisionName(commonDir, name) // string | undefined
-/// ```
-fn revision_name(
-    common_dir: &Path,
-    name: &str,
-) -> Option<String> {
-    for format in [ObjectFormat::Sha1, ObjectFormat::Sha256] {
-        let refs: Refs = Refs::new(common_dir, format.hex_length());
-        match refs.lookup(name) {
-            Lookup::Found(RefValue::Direct(object)) => return Some(object),
-            Lookup::Found(RefValue::Symbolic(target)) => {
-                if let Some(object) = refs.resolve(target.as_str()) {
-                    return Some(object);
-                }
-            }
-            Lookup::Missing | Lookup::Unsure => {}
-        }
-    }
-    return None;
 }

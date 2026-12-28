@@ -44,6 +44,7 @@ use super::merge_carries_edits_kill::{
     edited,
     paused_at,
     paused_at_arguments,
+    paused_at_signals,
 };
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
@@ -795,5 +796,159 @@ fn a_lock_taken_after_the_wait_that_never_goes_ends_at_the_bound_unchanged() {
     );
     assert!(lock.as_path().exists(), "the lock is left in place");
     std::fs::remove_file(lock.as_path()).expect("cleanup releases the lock");
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A holder that lands a commit,
+///  changing HEAD and the index,
+///  after Git was refused and before the state is read,
+///  still lets the merge wait again and be made.
+/// Why:
+///  The commit service holds the index to land a commit,
+///  so HEAD and the index change under that lock;
+///  comparing them as the merge's own change refused the rerun the person was owed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const paused = pausedAt(['merge-before-native-git','merge-before-retry-state-read']);
+/// const lock = openLock(); paused.release('merge-before-native-git'); paused.waitFor('merge-before-retry-state-read');
+/// landCommitChangingHeadAndIndex(); rm(lock); paused.release('merge-before-retry-state-read');
+/// expect((await paused.finish()).code).toBe(0);
+/// ```
+#[test]
+fn a_landing_between_gits_refusal_and_the_state_read_still_runs_the_merge_again() {
+    let fixture: Fixture = fixture("merge-lock-after-wait-landing");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    let paused: Paused = paused_at_signals(
+        &fixture,
+        repo.as_path(),
+        &["merge-before-native-git", "merge-before-retry-state-read"],
+        &["merge", "--no-edit", "-s", "ort", "feature"],
+    );
+    let lock: PathBuf = lock_of(repo.as_path());
+    std::fs::write(lock.as_path(), b"").expect("a holder takes the index after the wait");
+    paused.release_phase("merge-before-native-git");
+    paused.wait_for("merge-before-retry-state-read");
+    // The holder lands a commit under its lock and lets go before the state is read.
+    std::fs::remove_file(lock.as_path()).expect("the holder opens its lock to land");
+    std::fs::write(
+        repo.join("landed.txt"),
+        b"landed while the merge was refused\n",
+    )
+    .expect("landed file");
+    git(&fixture, repo.as_path(), &["add", "--", "landed.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=landed while the merge was refused",
+            "--",
+            "landed.txt",
+        ],
+    );
+    let landed: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    paused.release_phase("merge-before-retry-state-read");
+    let output: Output = paused.finish();
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "a landing during the lock refusal still runs the merge again: {said}"
+    );
+    assert!(
+        !said.contains("Unable to create") && !said.contains("File exists"),
+        "the lost attempt's refusal is not shown: {said}"
+    );
+    assert_merged(
+        &fixture,
+        repo.as_path(),
+        "a landing during the lock refusal",
+    );
+    assert_eq!(
+        git_text(
+            &fixture,
+            repo.as_path(),
+            &["rev-list", "--parents", "-n", "1", "HEAD"],
+        )
+        .split_whitespace()
+        .nth(1)
+        .map(String::from),
+        Some(landed),
+        "the merge sits on the commit the holder landed"
+    );
+    assert!(
+        text_at(repo.as_path(), "a.txt")
+            .expect("a.txt is there")
+            .contains(FEATURE_THIRD),
+        "the merge's line is in the file: {said}"
+    );
+    assert!(
+        repo.join("landed.txt").exists(),
+        "the holder's file stays in the checkout"
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A merge state file that is there and cannot be read stops the rerun,
+///  and the person sees what Git said.
+/// Why:
+///  Two failed readings must never compare equal as unchanged;
+///  an absent file is a state and an unreadable file is not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const paused = pausedAt('merge-before-native-git'); write(lock); mkdir('.git/MERGE_AUTOSTASH');
+/// const ran = paused.releasedRemovingOnWaitLine(lock); expect(ran.code).toBe(128);
+/// expect(ran.stderr).toContain('Unable to create'); expect(ran.stderr).not.toContain('waits for the index lock');
+/// ```
+#[test]
+fn a_state_file_that_is_there_and_unreadable_stops_the_rerun_and_shows_gits_refusal() {
+    let fixture: Fixture = fixture("merge-lock-after-wait-unreadable-state");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    let paused: Paused = paused_at_arguments(
+        &fixture,
+        repo.as_path(),
+        "merge-before-native-git",
+        &["merge", "--no-edit", "-s", "ort", "feature"],
+    );
+    let lock: PathBuf = lock_of(repo.as_path());
+    std::fs::write(lock.as_path(), b"").expect("a lock after the wait");
+    let unreadable: PathBuf = repo.join(".git/MERGE_AUTOSTASH");
+    std::fs::create_dir(unreadable.as_path()).expect("a state path that cannot be read as a file");
+    let output: Output = paused.released_acting_on_line(
+        "merge-before-native-git",
+        "waits for the index lock",
+        &mut || {
+            let _removed = std::fs::remove_file(lock.as_path());
+        },
+    );
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert_eq!(
+        output.status.code(),
+        Some(128),
+        "an unreadable state stops the rerun and shows Git's refusal: {said}"
+    );
+    assert!(
+        said.contains("Unable to create")
+            && said.contains("index.lock")
+            && said.contains("File exists"),
+        "the ending shows Git's refusal: {said}"
+    );
+    assert!(
+        !said.contains("waits for the index lock"),
+        "the merge was not run again: {said}"
+    );
+    assert!(
+        lock.as_path().exists(),
+        "the test never removed the lock because no rerun waited for it"
+    );
+    std::fs::remove_file(lock.as_path()).expect("cleanup releases the lock");
+    std::fs::remove_dir(unreadable.as_path()).expect("cleanup removes the unreadable state");
     remove_settled(&fixture);
 }
