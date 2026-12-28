@@ -190,7 +190,7 @@ impl ScanReport {
     /// so a root reached through a link matches only the resolved spelling.
     /// Why only the uses it saw:
     /// a process whose entries could not be read is named by `describe` and is not judged here;
-    /// `doc/handover/cargo-shadow-lean-build-folders.md` records that limit and the measurement under it.
+    /// `package/cargo-shadow/cli/README.md` records that limit and the measurement under it.
     pub fn blocks(
         &self,
         candidate: &Path,

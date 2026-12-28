@@ -105,8 +105,7 @@ Verdict:
 in another form**.
 
 What `main` does today:
-the handover [`cargo-shadow-lean-build-folders.md`][lean-handover]
-records at lines 591 to 643 that four commits of the branch,
+the former handover `cargo-shadow-lean-build-folders.md` recorded at lines 591 to 643 that four commits of the branch,
 `e50b70ceaf`,
 `02ea358690`,
 `faeb63daca` and `13d65214f5`,
@@ -613,7 +612,6 @@ worktree,
 `doc/decision` file or GitHub state was changed.
 
 
-[lean-handover]: ../../../../doc/handover/cargo-shadow-lean-build-folders.md
 [audit-issues]: ../../../../doc/audit/eight-issues-that-wait-for-the-owners-sign-off-checked-against-main-2026-12-15.md
 [answers-1129]: ../../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md
 [answers-1115]: ../../../../doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md

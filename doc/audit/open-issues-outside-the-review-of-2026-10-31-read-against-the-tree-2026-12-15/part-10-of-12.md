@@ -1166,7 +1166,7 @@ and `chromapm` replacing `mpm-shadow`.
 - Still holds:
   **holds**.
 - Still holds reason:
-  `doc/handover/pi-goal-reviewer-human-input-rubric.md:346` still names issue 6270 as the home of the open measurement questions,
+  the former rubric handover's line 346 then named issue 6270 as the home of the open measurement questions (issue 6270 is now closed,
   including whether the unmerged phrase post-filter is needed.
 - Met by:
   plan (an investigation request).

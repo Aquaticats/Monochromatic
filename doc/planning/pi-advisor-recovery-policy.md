@@ -179,7 +179,7 @@ A trustworthy evidence packet would require provenance that the current session 
 
 The #413 interview rejected immediate first-result delivery and cancellation.
 The default reviewer has no quality guarantee and receives no quality-based privilege.
-See `doc/handover/pi-advisor-413-grilling.md` for the confirmed decisions.
+See `package/advisor/pi-plugin/README.md` for the confirmed decisions.
 
 Policy:
 

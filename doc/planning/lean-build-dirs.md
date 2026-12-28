@@ -1493,7 +1493,7 @@ and the section "Measured picks" holds the numbers.
   G is not built.
 - The two open items among the original questions were answered on 2026-11-08;
   their answers sit beside the questions,
-  and section "Open" of `doc/handover/cargo-shadow-lean-build-folders.md` holds the measurements.
+  and `package/cargo-shadow/cli/README.md` holds the measurements.
 
 The original questions follow.
 

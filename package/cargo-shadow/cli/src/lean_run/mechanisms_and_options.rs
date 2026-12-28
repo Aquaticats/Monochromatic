@@ -64,8 +64,7 @@ pub struct RunOptions {
 /// and hours for the units pass,
 /// which reached about 700 of several thousand profile directories in 40 minutes
 /// (2026-11-07,
-/// `doc/handover/cargo-shadow-lean-build-folders.md`,
-/// section "First run").
+/// `package/cargo-shadow/cli/README.md`).
 /// A pass that a deadline cuts off waits for the next run;
 /// a pass put last therefore starves only itself,
 /// so the whole-folder step and the other short mechanisms stand before the units pass.

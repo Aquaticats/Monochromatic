@@ -7637,7 +7637,7 @@ and "What was not measured" says so as well.
 >   the plan and the other crates' sources:
 >   read only where a passage cited them or where I looked for an earlier statement of the retired arm
 >   (`README.md:1448,1576,1673-1690`,
->   `doc/handover/cargo-shadow-lean-build-folders.md:492`,
+>   `package/cargo-shadow/cli/README.md`,
 >   `doc/planning/lean-build-dirs.md:846`).
 > - The revising round's `report.md`:
 >   not read.

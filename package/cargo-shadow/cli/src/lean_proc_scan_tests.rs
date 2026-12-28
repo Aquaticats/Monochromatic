@@ -4,7 +4,7 @@
 //! Why:
 //! The proof of "not in use" is a scan of every process and a lock,
 //! and its recorded limit was that every process whose entries could not be read was skipped as another user's
-//! (`doc/handover/cargo-shadow-lean-build-folders.md`).
+//! (`package/cargo-shadow/cli/README.md`).
 //! A kernel thread and an ended process hold no file,
 //! so the count no longer carries them;
 //! a process of another user is counted once more when the path lets that user in,
@@ -639,7 +639,7 @@ fn add_own_namespace(
 /// `/proc` names a held file the way the kernel holds it,
 /// and a build base under a linked home directory matched none of those names,
 /// so a sweep removed a test binary a process was running (probe 2026-11-11:
-/// `doc/handover/cargo-shadow-lean-build-folders.md`).
+/// `package/cargo-shadow/cli/README.md`).
 #[test]
 fn a_root_spelled_through_a_symbolic_link_holds_the_program_a_process_runs_under_it() {
     let scratch_root = scratch();

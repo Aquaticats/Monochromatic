@@ -8,8 +8,7 @@
 //! 2026-11-10),
 //! so a pass that always starts at the front reaches only the same first profile directories
 //! and starves everything after them
-//! (`doc/handover/cargo-shadow-lean-build-folders.md`,
-//! section "Open work",
+//! (`package/cargo-shadow/cli/README.md`,
 //! and issue 6282).
 //! A record that is missing,
 //! unreadable or of another shape means "start at the front":

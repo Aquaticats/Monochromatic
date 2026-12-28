@@ -1165,7 +1165,7 @@ all pass.
 Decision by the owner:
 "Real gain real risk.
 We're high rollers."
-The three removals ranked first in `doc/handover/wrapper-sync-attribution.md` are done,
+The three removals ranked first in the sync attribution measurement are done,
 each in its own commit,
 and the exposure each one accepts is recorded here.
 A kill leaves the page cache intact,

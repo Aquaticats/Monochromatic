@@ -3,7 +3,7 @@
 //! runs `cargo-shadow lean records target/verification` before that program,
 //! or runs a task that does.
 //! Why:
-//! The retention lives in cargo-shadow (`doc/handover/cargo-shadow-lean-build-folders.md`),
+//! The retention lives in cargo-shadow (`package/cargo-shadow/cli/README.md`),
 //! and nothing makes a producing task call it;
 //! a task that stops calling it leaves records that nothing removes.
 //! The ledger below is every such program,

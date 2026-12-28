@@ -25,7 +25,7 @@ The requested correction is just-in-time provider exclusion within the current A
 Do not preflight credit balances,
 persist the exclusion into another call,
 or silently switch an explicitly requested model.
-The interview decisions are recorded in `doc/handover/pi-advisor-413-grilling.md`.
+The confirmed decisions are recorded in `package/advisor/pi-plugin/README.md`.
 The user confirmed the design and authorized implementation.
 The resolution and verification evidence are recorded in the Verified workarounds section.
 
