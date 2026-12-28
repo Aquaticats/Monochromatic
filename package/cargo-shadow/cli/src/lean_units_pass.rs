@@ -129,7 +129,9 @@ pub(crate) fn sweep_and_cap_loaded(
     let mut rule: Option<AgeRule> = None;
     let mut standing: Option<AgeStanding> = None;
     let age_root: Option<&Path> = base.or_else(|| {
-        return profiles.first().map(|(profile, _, _)| return profile.as_path());
+        return profiles
+            .first()
+            .map(|(profile, _, _)| return profile.as_path());
     });
     if let Some(found) = age_root {
         let (record, lines) = record_for(found, state, now);

@@ -5411,9 +5411,8 @@ The task builds the test binary with the `cpu-vulkan-for-tests` feature,
 which lets the IDE open Mesa's llvmpipe CPU Vulkan adapter on a runner with no graphics card;
 the shipped build leaves that feature off and still refuses CPU adapters.
 The task depends on `runtime` and `notices`,
-and keeps Cargo's build dir at the package's `target` folder,
-so the build script finds `target/release/runtime` and `target/crate-licenses.json` there
-even where a machine or runner sets a shared Cargo build dir.
+and leaves Cargo's build dir to the host setting,
+while the build script finds `target/release/runtime` and `target/crate-licenses.json` in the package target.
 On the `rust-tests` job of the push checks,
 the `test` task builds the same release profile,
 features and `target/release` folder first,
@@ -5678,11 +5677,9 @@ and what the linter does about it:
   because the IDE build embeds them.
   `lint:clippy` prepares both before the linter runs in `lint`.
   The prerequisite manifest `monochromatic-lint.prerequisites.jsonc` of this package names `ide-runtime-artifacts`:
-  the linter checks the two artifacts,
-  builds in `target/dylint`,
-  and links both into it,
-  because `build.rs` finds them relative to the build directory and the shared cargo configuration would otherwise
-  place that directory under a path hashed from the checkout.
+  the linter checks the two artifacts and keeps the shared Cargo build folder,
+  and `build.rs` reads them from the package's own `target` directory.
+  The linter's Dylint libraries and check target live in the per-user cache directory.
   A missing artifact skips the IDE with a note that names the two tasks.
 - The cargo cache.
   The linter never fetches,

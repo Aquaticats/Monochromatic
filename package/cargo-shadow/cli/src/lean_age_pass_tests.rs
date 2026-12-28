@@ -322,7 +322,9 @@ fn no_shared_build_folder_means_no_unit_is_judged_by_age() {
     // expect(joined).toContain('no shared build folder was found, so nothing was judged by age');
     // ```
     assert!(
-        joined.contains("no shared build folder or checkout target was found, so nothing was judged by age"),
+        joined.contains(
+            "no shared build folder or checkout target was found, so nothing was judged by age"
+        ),
         "{joined}"
     );
 }

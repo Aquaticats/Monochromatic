@@ -30,8 +30,7 @@ import {
 
 /**
  Checkout-relative folders the cache volume keeps between jobs: the package target folder of the IDE, whose runtime task
- writes the language runtime beside its Cargo build folder and whose test and window commands therefore keep
- `CARGO_BUILD_BUILD_DIR` there instead of in the cached Cargo build folder.
+ publishes the language runtime and license list there while Cargo's intermediates stay in the cached build folder.
  */
 export const WORKSPACE_CACHE_FOLDERS: readonly string[] = [
   'package/ide/app/target',

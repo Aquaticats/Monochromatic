@@ -513,6 +513,7 @@ fn dylint_cache_directory() -> Option<PathBuf> {
 /// examples and benchmarks are not.
 ///  The run is offline;
 ///  `DYLINT_RUSTFLAGS` and `RUSTUP_AUTO_INSTALL` are set here and replace any inherited value,
+///  `DYLINT_LIBRARIES_DIR` and `CARGO_TARGET_DIR` point at the per-user cache directory,
 ///  and every other variable is inherited,
 ///  so the caller's toolchain and build-directory settings reach the child cargo.
 ///  When a directory on `search` holds `rustup`,

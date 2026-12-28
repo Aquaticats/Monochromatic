@@ -918,10 +918,11 @@ The kinds:
 - `ide-runtime-artifacts`:
   `true`;
   `target/debug/runtime/manifest.json` and `target/crate-licenses.json` must exist.
-  The linter builds in `target/dylint` and links the runtime as `target/dylint/debug/runtime`
-  and the license list as `target/dylint/crate-licenses.json`,
-  because the IDE's `build.rs` takes the parent of the nearest `build` directory above `OUT_DIR` as the profile
-  directory and reads `runtime` in it and `crate-licenses.json` beside it.
+  The linter uses no build-folder override for this prerequisite,
+  and the IDE's `build.rs` reads those two artifacts from the package's own `target` directory whichever Cargo
+  build folder holds `OUT_DIR`.
+  The Dylint library and check target folders live under the per-user cache directory,
+  `monochromatic-lint/dylint-libraries` and `monochromatic-lint/dylint-target` under `$XDG_CACHE_HOME` or `~/.cache`.
 - `libghostty-offline-inputs`:
   `true`;
   `target/ghostty-offline/ready`,
