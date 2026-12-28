@@ -14713,6 +14713,8 @@ adhoc_tool(
 
 # task //package/git-policy/cli:test
 # The library tests on a runner without btrfs or ZFS fixture roots, with both absences acknowledged.
+# It builds in a folder of its own inside the usual build folder, because //package/git-policy/cli:native.build runs
+# "cargo clean" for this crate and would take the test program away before it starts when both run at once.
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="test",
@@ -14720,7 +14722,7 @@ adhoc_tool(
     args=[
         "--input-type=module-typescript",
         "-e",
-        "\nimport { spawnSync } from 'node:child_process'\nconst child = spawnSync('cargo', ['nextest', 'run', '--locked', '--offline', '--lib', '--features', 'test-only-switches', '--no-fail-fast', '--success-output=final'], { stdio: 'inherit', env: { ...process.env, CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED: '1', CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED: '1' } })\nif (child.error !== undefined) throw child.error\nprocess.exit(child.status ?? 1)\n",
+        "\nimport { spawnSync } from 'node:child_process'\nconst child = spawnSync('cargo', ['nextest', 'run', '--config', 'build.build-dir=\"{cargo-cache-home}/build/{workspace-path-hash}/library-tests\"', '--locked', '--offline', '--lib', '--features', 'test-only-switches', '--no-fail-fast', '--success-output=final'], { stdio: 'inherit', env: { ...process.env, CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED: '1', CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED: '1' } })\nif (child.error !== undefined) throw child.error\nprocess.exit(child.status ?? 1)\n",
     ],
     execution_dependencies=[
         ":sources",
@@ -15008,7 +15010,7 @@ adhoc_tool(
         "tsconfig.json",
     ],
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    timeout=900,
+    timeout=1800,
     log_output=True,
 )
 
