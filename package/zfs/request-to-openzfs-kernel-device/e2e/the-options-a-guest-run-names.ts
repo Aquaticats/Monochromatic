@@ -150,6 +150,8 @@ export function parseSuiteGuestCount(value: string,): number {
  ```
  */
 export function parseSuiteRepeatCount(value: string,): number {
+  if (value === '')
+    return 1;
   /**
    The number the option's text parses to, which is NaN for a word that is no number.
    */

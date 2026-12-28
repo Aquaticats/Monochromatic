@@ -64,6 +64,8 @@ function isSavedSuitePlan(value: unknown,): value is SavedSuitePlan {
     && ((typeof value.shareCount) === 'number')
     && ('accountSelected' in value)
     && ((typeof value.accountSelected) === 'boolean')
+    && ('suiteRepeats' in value)
+    && ((typeof value.suiteRepeats) === 'number')
     && ('testNames' in value)
     && Array.isArray(value.testNames)
     && ('names' in value)
@@ -282,6 +284,7 @@ export async function runThisMachineAddSuiteCheck(options: Options,): Promise<vo
   const coverageProblems = addSuiteCoverageProblemsOf({
     expectedNames: saved.names,
     ranNames,
+    expectedRuns: saved.suiteRepeats,
   },);
   /**
    The merged log and its failed and never-ran names, the words the check job prints and judges.

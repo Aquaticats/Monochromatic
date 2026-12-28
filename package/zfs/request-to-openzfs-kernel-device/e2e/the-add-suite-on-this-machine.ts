@@ -104,6 +104,7 @@ export const SUITE_PLAN_FILE = 'suite-plan.json';
 export type SavedSuitePlan = {
   readonly shareCount: number;
   readonly accountSelected: boolean;
+  readonly suiteRepeats: number;
   readonly testNames: readonly string[];
   readonly names: readonly string[];
   readonly wholeNames: readonly string[];
@@ -215,6 +216,7 @@ export async function runThisMachineAddSuitePlan(options: Options,): Promise<voi
   const saved: SavedSuitePlan = {
     shareCount: plan.shareCount,
     accountSelected: plan.accountSelected,
+    suiteRepeats: options.suiteRepeats ?? 1,
     testNames: plan.testNames,
     names: plan.names,
     wholeNames: plan.wholeNames,
