@@ -101,9 +101,8 @@ fn failure_line_name(line: &str) -> Option<String> {
     let trimmed: &str = line.trim_start();
     let bracket_at: usize = trimmed.find(" [")?;
     let status: &str = &trimmed[..bracket_at];
-    let status_matches: bool = status == "FAIL"
-        || status == "TIMEOUT"
-        || (status.starts_with("SIG") && status.len() > 3);
+    let status_matches: bool =
+        status == "FAIL" || status == "TIMEOUT" || (status.starts_with("SIG") && status.len() > 3);
     if !status_matches {
         return None;
     }
@@ -117,20 +116,29 @@ fn failure_line_name(line: &str) -> Option<String> {
 
 /// Record a failure name once,
 /// in appearance order.
-fn add_once(names: &mut Vec<String>, name: &str) {
+fn add_once(
+    names: &mut Vec<String>,
+    name: &str,
+) {
     if !names.iter().any(|existing| return existing == name) {
         names.push(name.to_owned());
     }
 }
 
 /// Record or extend the message of one failed test.
-fn add_message_line(messages: &mut Vec<(String, Vec<String>)>, name: &str, line: &str) {
+fn add_message_line(
+    messages: &mut Vec<(String, Vec<String>)>,
+    name: &str,
+    line: &str,
+) {
     let found: Option<&mut Vec<String>> = messages
         .iter_mut()
         .find(|(existing, _lines)| return existing == name)
-        .map(|(existing_name, lines)| return {
-            let _ = existing_name;
-            lines
+        .map(|(existing_name, lines)| {
+            return {
+                let _ = existing_name;
+                lines
+            };
         });
     match found {
         Some(lines) => lines.push(line.to_owned()),

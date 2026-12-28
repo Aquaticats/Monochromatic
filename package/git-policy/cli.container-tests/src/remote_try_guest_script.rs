@@ -13,22 +13,44 @@ fn setup_lines() -> Vec<String> {
         String::from("P=package/git-policy"),
         String::from("echo \"COMMIT $(git rev-parse --short HEAD)\""),
         String::from("if ! id ubuntu > /dev/null 2>&1; then useradd --create-home ubuntu; fi"),
-        String::from("back() { chown -R root:root /root/mvm-run-commit /root/.cargo /root/.rustup 2>/dev/null; for d in \"${CARGO_BUILD_BUILD_DIR:-}\" \"${CARGO_TARGET_DIR:-}\"; do if [ -n \"$d\" ] && [ -d \"$d\" ]; then chown -R root:root \"$d\"; fi; done; }"),
+        String::from(
+            "back() { chown -R root:root /root/mvm-run-commit /root/.cargo /root/.rustup 2>/dev/null; for d in \"${CARGO_BUILD_BUILD_DIR:-}\" \"${CARGO_TARGET_DIR:-}\"; do if [ -n \"$d\" ] && [ -d \"$d\" ]; then chown -R root:root \"$d\"; fi; done; }",
+        ),
         String::from("trap back EXIT"),
-        String::from("for d in \"${CARGO_BUILD_BUILD_DIR:-}\" \"${CARGO_TARGET_DIR:-}\"; do if [ -n \"$d\" ]; then mkdir -p \"$d\"; chown -R ubuntu:ubuntu \"$d\"; fi; done"),
+        String::from(
+            "for d in \"${CARGO_BUILD_BUILD_DIR:-}\" \"${CARGO_TARGET_DIR:-}\"; do if [ -n \"$d\" ]; then mkdir -p \"$d\"; chown -R ubuntu:ubuntu \"$d\"; fi; done",
+        ),
         String::from("chmod a+rx /root"),
-        String::from("chown -R ubuntu:ubuntu /root/mvm-run-commit /root/.cargo /root/.rustup 2>/dev/null || true"),
+        String::from(
+            "chown -R ubuntu:ubuntu /root/mvm-run-commit /root/.cargo /root/.rustup 2>/dev/null || true",
+        ),
         String::from("mkdir -p /home/ubuntu/git-tests"),
         String::from("chown ubuntu:ubuntu /home/ubuntu/git-tests"),
         String::from("NEW_GIT=$(command -v git)"),
-        String::from("if [ \"$NEW_GIT\" != \"/usr/bin/git\" ]; then dpkg-divert --local --rename --add /usr/bin/git > /dev/null 2>&1 || true; ln -f \"$NEW_GIT\" /usr/bin/git 2> /dev/null || ln -sf \"$NEW_GIT\" /usr/bin/git; fi"),
-        String::from("as_a_person() { runuser -u ubuntu -- env --unset=GIT_CONFIG_GLOBAL --unset=GIT_CONFIG_NOSYSTEM --unset=GIT_LFS_SKIP_SMUDGE HOME=/home/ubuntu CARGO_HOME=/root/.cargo RUSTUP_HOME=/root/.rustup PATH=\"$PATH\" CLI_GIT_TEST_ROOT=/home/ubuntu/git-tests CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_OPENSSH_DIRECTORY=\"${CLI_GIT_OPENSSH_DIRECTORY:-/opt/openssh}\" bash -c 'cd /root/mvm-run-commit/repository/package/git-policy/cli && exec \"$@\"' person \"$@\"; }"),
-        String::from("clean() { sed 's/\\x1b\\[[0-9;]*m//g' \"$1\" | grep -av 'File system loop found'; }"),
-        String::from("clippy() { as_a_person cargo clippy --locked --all-targets --features test-only-switches -- -D warnings > /tmp/c.log 2>&1; s=$?; echo \"CLIPPY $s\"; clean /tmp/c.log | grep -aE '^(error|warning)' -A9 | grep -avE '^(warning: build failed|--)' | head -n 140; }"),
-        String::from("tests() { b=$(date +%s); as_a_person cargo nextest run --locked --features test-only-switches --no-fail-fast --no-tests=fail --status-level fail --final-status-level fail --failure-output final \"$@\" > /tmp/g.log 2>&1; s=$?; echo \"TESTS $s after $(( $(date +%s) - b )) s\"; clean /tmp/g.log; }"),
-        String::from("others() { for c in cli.fuzz cli.bench cli.mutation; do (cd /root/mvm-run-commit/repository/$P/$c && cargo clippy --locked --all-targets -- -D warnings) > /tmp/l.log 2>&1; s=$?; echo \"CLIPPY $s $c\"; clean /tmp/l.log | grep -aE '^(error|warning)(\\[|:)' -A9 | head -n 60; done; (cd /root/mvm-run-commit/repository/$P/cli.fuzz && cargo nextest run --locked --no-fail-fast --no-tests=fail --status-level fail --final-status-level fail) > /tmp/g.log 2>&1; s=$?; echo \"TESTS $s cli.fuzz\"; clean /tmp/g.log; }"),
-        String::from("cargo fmt --manifest-path $P/cli/Cargo.toml -- --check > /tmp/fmt.log 2>&1; s=$?; echo \"FMT $s\"; clean /tmp/fmt.log | grep -aE '^Diff in' | cut -c1-200 | head -n 8"),
-        String::from("F=\"cli cli.container-tests cli.e2e\"; case \"$1\" in whole|siblings) F=\"$F cli.fuzz cli.bench cli.mutation\" ;; esac; for c in $F; do cargo fetch --locked --manifest-path $P/$c/Cargo.toml > /tmp/fetch.log 2>&1; s=$?; echo \"FETCH $s $c\"; done"),
+        String::from(
+            "if [ \"$NEW_GIT\" != \"/usr/bin/git\" ]; then dpkg-divert --local --rename --add /usr/bin/git > /dev/null 2>&1 || true; ln -f \"$NEW_GIT\" /usr/bin/git 2> /dev/null || ln -sf \"$NEW_GIT\" /usr/bin/git; fi",
+        ),
+        String::from(
+            "as_a_person() { runuser -u ubuntu -- env --unset=GIT_CONFIG_GLOBAL --unset=GIT_CONFIG_NOSYSTEM --unset=GIT_LFS_SKIP_SMUDGE HOME=/home/ubuntu CARGO_HOME=/root/.cargo RUSTUP_HOME=/root/.rustup PATH=\"$PATH\" CLI_GIT_TEST_ROOT=/home/ubuntu/git-tests CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_OPENSSH_DIRECTORY=\"${CLI_GIT_OPENSSH_DIRECTORY:-/opt/openssh}\" bash -c 'cd /root/mvm-run-commit/repository/package/git-policy/cli && exec \"$@\"' person \"$@\"; }",
+        ),
+        String::from(
+            "clean() { sed 's/\\x1b\\[[0-9;]*m//g' \"$1\" | grep -av 'File system loop found'; }",
+        ),
+        String::from(
+            "clippy() { as_a_person cargo clippy --locked --all-targets --features test-only-switches -- -D warnings > /tmp/c.log 2>&1; s=$?; echo \"CLIPPY $s\"; clean /tmp/c.log | grep -aE '^(error|warning)' -A9 | grep -avE '^(warning: build failed|--)' | head -n 140; }",
+        ),
+        String::from(
+            "tests() { b=$(date +%s); as_a_person cargo nextest run --locked --features test-only-switches --no-fail-fast --no-tests=fail --status-level fail --final-status-level fail --failure-output final \"$@\" > /tmp/g.log 2>&1; s=$?; echo \"TESTS $s after $(( $(date +%s) - b )) s\"; clean /tmp/g.log; }",
+        ),
+        String::from(
+            "others() { for c in cli.fuzz cli.bench cli.mutation; do (cd /root/mvm-run-commit/repository/$P/$c && cargo clippy --locked --all-targets -- -D warnings) > /tmp/l.log 2>&1; s=$?; echo \"CLIPPY $s $c\"; clean /tmp/l.log | grep -aE '^(error|warning)(\\[|:)' -A9 | head -n 60; done; (cd /root/mvm-run-commit/repository/$P/cli.fuzz && cargo nextest run --locked --no-fail-fast --no-tests=fail --status-level fail --final-status-level fail) > /tmp/g.log 2>&1; s=$?; echo \"TESTS $s cli.fuzz\"; clean /tmp/g.log; }",
+        ),
+        String::from(
+            "cargo fmt --manifest-path $P/cli/Cargo.toml -- --check > /tmp/fmt.log 2>&1; s=$?; echo \"FMT $s\"; clean /tmp/fmt.log | grep -aE '^Diff in' | cut -c1-200 | head -n 8",
+        ),
+        String::from(
+            "F=\"cli cli.container-tests cli.e2e\"; case \"$1\" in whole|siblings) F=\"$F cli.fuzz cli.bench cli.mutation\" ;; esac; for c in $F; do cargo fetch --locked --manifest-path $P/$c/Cargo.toml > /tmp/fetch.log 2>&1; s=$?; echo \"FETCH $s $c\"; done",
+        ),
     ];
 }
 
@@ -36,7 +58,9 @@ fn setup_lines() -> Vec<String> {
 /// matching the scratch script's four steps.
 fn step_lines() -> Vec<String> {
     return vec![
-        String::from("case \"$1\" in compile) clippy ;; siblings) back; others ;; tests) shift; tests \"$@\" ;; whole) tests; clippy; back; for c in cli.container-tests cli.e2e; do pants --no-pantsd export-codegen //$P/$c:lint.types > /tmp/l.log 2>&1; s=$?; echo \"TYPES $s $c\"; done; others ;; esac"),
+        String::from(
+            "case \"$1\" in compile) clippy ;; siblings) back; others ;; tests) shift; tests \"$@\" ;; whole) tests; clippy; back; for c in cli.container-tests cli.e2e; do pants --no-pantsd export-codegen //$P/$c:lint.types > /tmp/l.log 2>&1; s=$?; echo \"TYPES $s $c\"; done; others ;; esac",
+        ),
         String::from("echo \"END 0\""),
     ];
 }

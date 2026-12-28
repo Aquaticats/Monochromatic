@@ -10,23 +10,43 @@ use crate::remote_machine_program_runner::{
 };
 use crate::remote_try_guest_script::guest_script_of;
 use crate::remote_try_log::{
-    LogReport, StepRecord, first_message_lines, log_report_of,
+    LogReport,
+    StepRecord,
+    first_message_lines,
+    log_report_of,
 };
 use crate::remote_try_mask::mask_line;
 use crate::remote_try_reds::{
-    MESSAGE_LINES_IN_OUTPUT, RED_ONLY_ON_A_BARE_MACHINE, RedEntry, TryStep,
-    entry_of, name_refusal, red_entries_of, try_step_of, try_verdict_of,
-    uncommitted_names_of, uncommitted_refusal,
+    MESSAGE_LINES_IN_OUTPUT,
+    RED_ONLY_ON_A_BARE_MACHINE,
+    RedEntry,
+    TryStep,
+    entry_of,
+    name_refusal,
+    red_entries_of,
+    try_step_of,
+    try_verdict_of,
+    uncommitted_names_of,
+    uncommitted_refusal,
 };
-use crate::rented_commit_git_query::PlainGit;
+use crate::rented_commit_git_query::{
+    GitQueries,
+    PlainGit,
+};
 use crate::rented_commit_published::{
-    RemoteRefsAnswer, head_commit_of, is_published_at_remote_of, remote_refs_of,
+    RemoteRefsAnswer,
+    head_commit_of,
+    is_published_at_remote_of,
+    remote_refs_of,
 };
 use std::fs::File;
 use std::io::Write;
 use std::path::Path;
 use std::time::{
-    Duration, Instant, SystemTime, UNIX_EPOCH,
+    Duration,
+    Instant,
+    SystemTime,
+    UNIX_EPOCH,
 };
 
 /// The providers asked in order,
@@ -90,7 +110,10 @@ fn request_words_of(step: &TryStep) -> String {
 
 /// The log file name for one step,
 /// stamped with the current epoch second and process id.
-fn log_path_of(log_dir: &Path, step: &TryStep) -> String {
+fn log_path_of(
+    log_dir: &Path,
+    step: &TryStep,
+) -> String {
     let step_word: &str = match step {
         TryStep::Compile => "compile",
         TryStep::Siblings => "siblings",
@@ -109,7 +132,10 @@ fn log_path_of(log_dir: &Path, step: &TryStep) -> String {
 }
 
 /// Write masked provider output to the log file.
-fn write_log(path: &str, text: &str) -> Result<(), String> {
+fn write_log(
+    path: &str,
+    text: &str,
+) -> Result<(), String> {
     let mut masked: String = String::new();
     for line in text.split('\n') {
         masked.push_str(mask_line(line).as_str());
@@ -237,7 +263,10 @@ fn rent_through_providers(
 }
 
 /// Refuse an unclean worktree or a too-long name before any provider is asked.
-fn check_request(worktree: &str, name: &str) -> Result<(), String> {
+fn check_request(
+    worktree: &str,
+    name: &str,
+) -> Result<(), String> {
     if let Some(refusal) = name_refusal(name) {
         return Err(refusal);
     }
@@ -252,8 +281,7 @@ fn check_request(worktree: &str, name: &str) -> Result<(), String> {
             status.status
         ));
     }
-    let clean_names: Vec<String> =
-        uncommitted_names_of(status.stdout.as_str());
+    let clean_names: Vec<String> = uncommitted_names_of(status.stdout.as_str());
     if let Some(refusal) = uncommitted_refusal(clean_names.as_slice()) {
         return Err(refusal);
     }
@@ -265,21 +293,15 @@ fn check_request(worktree: &str, name: &str) -> Result<(), String> {
 fn wait_for_origin(worktree: &str) -> Result<String, String> {
     let git: PlainGit = PlainGit::new();
     let text: String = worktree.to_owned();
-    let commit: String = head_commit_of(&git, text.as_str())
-        .map_err(|error| return error.message().to_owned())?;
+    let commit: String =
+        head_commit_of(&git, text.as_str()).map_err(|error| return error.message().to_owned())?;
     let deadline: Instant = Instant::now() + Duration::from_secs(ORIGIN_WAIT_SECONDS);
     loop {
         let refs: RemoteRefsAnswer = remote_refs_of(&git, text.as_str(), "origin");
         if let RemoteRefsAnswer::Read {
             shas,
         } = &refs
-            && is_published_at_remote_of(
-                &git,
-                text.as_str(),
-                "origin",
-                commit.as_str(),
-                shas,
-            )
+            && is_published_at_remote_of(&git, text.as_str(), "origin", commit.as_str(), shas)
         {
             return Ok(commit);
         }
@@ -316,11 +338,8 @@ fn print_reds(
             Some(entry) => println!("  listed red: {} (needs {})", entry.name, entry.need),
             None => {
                 println!("  red: {}", red.as_str());
-                let lines: Vec<String> = first_message_lines(
-                    report,
-                    red.as_str(),
-                    MESSAGE_LINES_IN_OUTPUT,
-                );
+                let lines: Vec<String> =
+                    first_message_lines(report, red.as_str(), MESSAGE_LINES_IN_OUTPUT);
                 for line in lines {
                     println!("    {}", mask_line(line.as_str()));
                 }
@@ -373,14 +392,7 @@ pub fn run_try(
     let verdict = try_verdict_of(&step, &report, entries.as_slice());
     print_reds(&report, entries.as_slice(), &verdict);
     println!("whole log: {log_path}");
-    println!(
-        "end: {}",
-        if verdict.ok {
-            "green"
-        } else {
-            "not green"
-        }
-    );
+    println!("end: {}", if verdict.ok { "green" } else { "not green" });
     if verdict.ok {
         return Ok(0);
     }

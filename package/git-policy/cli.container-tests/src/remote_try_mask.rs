@@ -16,7 +16,10 @@ fn is_address_character(character: char) -> bool {
 }
 
 /// Whether a run of four dot-separated digit groups looks like an IPv4 address.
-fn ipv4_length_at(text: &str, start: usize) -> Option<usize> {
+fn ipv4_length_at(
+    text: &str,
+    start: usize,
+) -> Option<usize> {
     let bytes: &[u8] = text.as_bytes();
     let mut at: usize = start;
     for group in 0..4 {

@@ -26,7 +26,11 @@ struct RunRemoteTryCommand {
     /// The step word and,
     /// for tests,
     /// the words of test names.
-    #[arg(trailing_var_arg = true, allow_hyphen_values = true, value_name = "WORDS")]
+    #[arg(
+        trailing_var_arg = true,
+        allow_hyphen_values = true,
+        value_name = "WORDS"
+    )]
     words: Vec<String>,
 }
 
@@ -49,7 +53,12 @@ fn run_command_line(raw_args: &[String]) -> Result<i32, String> {
         return Err(String::from("--log-dir <folder> is required"));
     };
     let log_dir: PathBuf = PathBuf::from(log_dir_word);
-    return run_try(worktree.as_str(), name.as_str(), log_dir.as_path(), parsed.words.as_slice());
+    return run_try(
+        worktree.as_str(),
+        name.as_str(),
+        log_dir.as_path(),
+        parsed.words.as_slice(),
+    );
 }
 
 /// Read the process arguments,

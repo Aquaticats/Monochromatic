@@ -4,8 +4,7 @@
 
 /// The list file's text,
 /// embedded so the program reads it wherever it runs.
-pub const RED_ONLY_ON_A_BARE_MACHINE: &str =
-    include_str!("../red-only-on-a-bare-machine.txt");
+pub const RED_ONLY_ON_A_BARE_MACHINE: &str = include_str!("../red-only-on-a-bare-machine.txt");
 
 /// The longest machine name a rented provider accepts,
 /// from the scratch script's twenty characters.
@@ -59,9 +58,7 @@ pub fn red_entries_of(text: &str) -> Result<Vec<RedEntry>, String> {
             ));
         }
         if entries.iter().any(|entry| return entry.name == name) {
-            return Err(format!(
-                "red list names the test {name} more than once"
-            ));
+            return Err(format!("red list names the test {name} more than once"));
         }
         entries.push(RedEntry {
             name: name.to_owned(),
@@ -90,10 +87,8 @@ pub fn uncommitted_refusal(names: &[String]) -> Option<String> {
         message.push_str(name.as_str());
     }
     if names.len() > UNCLEAN_PATHS_IN_REFUSAL {
-        message.push_str(format!(
-            "\n  and {} more",
-            names.len() - UNCLEAN_PATHS_IN_REFUSAL
-        ).as_str());
+        message
+            .push_str(format!("\n  and {} more", names.len() - UNCLEAN_PATHS_IN_REFUSAL).as_str());
     }
     return Some(message);
 }
@@ -184,13 +179,21 @@ pub fn try_step_of(words: &[String]) -> Result<TryStep, String> {
 }
 
 /// Whether a failed test name is in the list.
-pub fn entry_of<'a>(entries: &'a [RedEntry], name: &str) -> Option<&'a RedEntry> {
+pub fn entry_of<'a>(
+    entries: &'a [RedEntry],
+    name: &str,
+) -> Option<&'a RedEntry> {
     return entries.iter().find(|entry| return entry.name == name);
 }
 
 /// Whether one listed test matches the words a tests step gave.
-pub fn matches_filter(name: &str, filters: &[String]) -> bool {
-    return filters.iter().any(|word| return name.contains(word.as_str()));
+pub fn matches_filter(
+    name: &str,
+    filters: &[String],
+) -> bool {
+    return filters
+        .iter()
+        .any(|word| return name.contains(word.as_str()));
 }
 
 /// Whether a step status record succeeded.
@@ -199,7 +202,10 @@ fn step_is_green(record: &crate::remote_try_log::StepRecord) -> bool {
 }
 
 /// Whether the log holds a step record of one name with a zero status.
-fn has_green(report: &crate::remote_try_log::LogReport, name: &str) -> bool {
+fn has_green(
+    report: &crate::remote_try_log::LogReport,
+    name: &str,
+) -> bool {
     return report
         .steps
         .iter()
@@ -212,14 +218,16 @@ fn has_green_with_detail(
     name: &str,
     detail: &str,
 ) -> bool {
-    return report
-        .steps
-        .iter()
-        .any(|record| return record.name == name && record.detail == detail && step_is_green(record));
+    return report.steps.iter().any(|record| {
+        return record.name == name && record.detail == detail && step_is_green(record);
+    });
 }
 
 /// Whether a log holds at least `count` zero-status FETCH records.
-fn fetches_green(report: &crate::remote_try_log::LogReport, count: usize) -> bool {
+fn fetches_green(
+    report: &crate::remote_try_log::LogReport,
+    count: usize,
+) -> bool {
     let green: usize = report
         .steps
         .iter()
@@ -267,7 +275,11 @@ pub fn try_verdict_of(
     entries: &[RedEntry],
 ) -> TryVerdict {
     let mut problems: Vec<String> = Vec::new();
-    if !report.steps.iter().any(|record| return record.name == "END") {
+    if !report
+        .steps
+        .iter()
+        .any(|record| return record.name == "END")
+    {
         problems.push(String::from(
             "the guest never reached END, so this provider ended before every step",
         ));
