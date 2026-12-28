@@ -344,12 +344,7 @@ fn a_pull_whose_merge_another_command_lands_succeeds() {
     let tree: String = git_text(
         &fixture,
         repo.as_path(),
-        &[
-            "merge-tree",
-            "--write-tree",
-            old.as_str(),
-            target.as_str(),
-        ],
+        &["merge-tree", "--write-tree", old.as_str(), target.as_str()],
     )
     .trim()
     .to_owned();
@@ -369,7 +364,11 @@ fn a_pull_whose_merge_another_command_lands_succeeds() {
     )
     .trim()
     .to_owned();
-    git(&fixture, repo.as_path(), &["reset", "--hard", other.as_str()]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["reset", "--hard", other.as_str()],
+    );
     std::fs::write(markers.join("merge-intent.release"), b"").expect("release the pull");
     let output = crate::support_observation::supervised_wait(child, &[], || {});
     let said: String = String::from_utf8_lossy(&output.stderr).into_owned();
