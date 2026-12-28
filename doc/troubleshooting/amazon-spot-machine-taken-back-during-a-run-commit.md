@@ -23,7 +23,7 @@ gcloud ended with 0
 ```
 
 Status 255 is OpenSSH's own failure status.
-Before the change below,
+Before the fixes that "Verification" names,
 the AWS port passed that status straight through as
 the command's exit code,
 printed no sentence about the lost connection or the
