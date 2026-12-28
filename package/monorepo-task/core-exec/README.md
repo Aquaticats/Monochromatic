@@ -4331,7 +4331,10 @@ Their other tests therefore run twice,
 once on each system.
 
 A crate's Rust tests under any other target name are not run by this check:
-`package/git-policy/cli` declares its own crate's under `native.test.*`.
+`package/git-policy/cli` declares its library tests as `test`,
+which a push runs,
+and the tests that need more than a hosted runner has under `native.test.*`.
+[Its README](../../git-policy/cli/README.md) says where those run.
 
 #### Which crates a push selects
 
@@ -4506,6 +4509,13 @@ and the eight inspection bodies took 40.6 s together.
   repository source, then installs through APT from `packages.mozilla.org`
   (see [`doc/troubleshooting/ubuntu-26-04-firefox-package-installs-the-snap.md`](
   ../../../doc/troubleshooting/ubuntu-26-04-firefox-package-installs-the-snap.md)).
+- A Git at least as new as a crate's `git:<release>` need,
+  with the page of its hooks,
+  because the images of the machines carry different releases
+  and Namespace's has no manual pages.
+  When the runner's own Git will not do,
+  `ci-push-checks-rust-tests-install-git.ts` installs the current one from the Ubuntu archive Git's own site names,
+  after it has compared the fingerprint of the archive's key.
 - A private `XDG_RUNTIME_DIR` for the window tests,
   where the runner has none.
 - The tasks and the longer time limit `ci-push-checks-rust-job-prerequisites.data.ts` gives a crate,
@@ -4518,6 +4528,7 @@ and the eight inspection bodies took 40.6 s together.
   a lingering user manager,
   unprivileged user namespaces,
   Firefox,
+  a new enough Git,
   a task that has to run first,
   another crate whose locked dependencies are fetched,
   a fixture manifest whose dependencies are fetched without a lock,
