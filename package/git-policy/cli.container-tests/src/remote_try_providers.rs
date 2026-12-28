@@ -27,8 +27,6 @@ use crate::remote_try_reds::TryStep;
 use std::fs::File;
 /// Import the write call of that file.
 use std::io::Write;
-/// Import the borrowed path of the log folder.
-use std::path::Path;
 
 /// The providers asked in order,
 /// both allowed by the owner's rule that no try rents Amazon.
