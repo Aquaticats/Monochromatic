@@ -1109,7 +1109,10 @@ fn a_cut_put_back_after_the_branch_moved_is_finished_before_the_saved_merge_is_m
         }),
         "the put-back is finished and the saved merge waits: {first_text}"
     );
-    assert!(record.exists(), "the saved merge stays for the next command: {first_text}");
+    assert!(
+        record.exists(),
+        "the saved merge stays for the next command: {first_text}"
+    );
     assert!(
         !crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::put_back_marker_exists(record.as_path()),
         "the putting-back marker is gone: {first_text}"
@@ -1133,7 +1136,11 @@ fn a_cut_put_back_after_the_branch_moved_is_finished_before_the_saved_merge_is_m
         "the saved merge is made again and lands: {second_text}"
     );
     let landed: String = git_text(world.repo.as_path(), &["rev-parse", "main"]);
-    assert_ne!(landed.trim(), concluded, "the branch names the merge: {second_text}");
+    assert_ne!(
+        landed.trim(),
+        concluded,
+        "the branch names the merge: {second_text}"
+    );
     let feature: String = git_text(world.repo.as_path(), &["rev-parse", "feature"]);
     let parents: Vec<String> = git_text(
         world.repo.as_path(),
@@ -1148,7 +1155,10 @@ fn a_cut_put_back_after_the_branch_moved_is_finished_before_the_saved_merge_is_m
         vec![concluded, feature],
         "the merge has the moved head as its first parent: {second_text}"
     );
-    assert!(!record.exists(), "the record goes once the merge lands: {second_text}");
+    assert!(
+        !record.exists(),
+        "the record goes once the merge lands: {second_text}"
+    );
     assert!(
         kept_refs(&world).is_empty(),
         "the side ref goes with the record: {second_text}"

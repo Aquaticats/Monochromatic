@@ -1303,10 +1303,10 @@ fn a_saved_merge_behind_a_branch_lock_that_stays_says_so_once_and_the_command_go
 #[test]
 fn a_put_back_that_waits_for_the_index_lock_never_says_the_checkout_has_none_of_the_merge() {
     let world: World = world("merge-recovery-putback-index-held");
-    let record: PathBuf = record_of(
+    let record: PathBuf = deferred_record_of(
         &world,
-        dead_owner("48484848-0000-4000-8000-000000000048"),
-        Some("refs/heads/main"),
+        "48484848-0000-4000-8000-000000000048",
+        "refs/cli-git/kept/48",
     );
     let ref_lock: PathBuf = world.git_dir.join("refs/heads/main.lock");
     let index_lock: PathBuf = world.git_dir.join("index.lock");
@@ -1329,7 +1329,8 @@ fn a_put_back_that_waits_for_the_index_lock_never_says_the_checkout_has_none_of_
         return recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut first_said);
     });
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
-    let first_error = first.expect_err("the put-back waits for the index lock and stops the command");
+    let first_error =
+        first.expect_err("the put-back waits for the index lock and stops the command");
     assert!(
         first_error.0.contains("partly installed"),
         "the first command says the merge is partly installed: {}",
@@ -1353,7 +1354,8 @@ fn a_put_back_that_waits_for_the_index_lock_never_says_the_checkout_has_none_of_
         return refused;
     });
     let text: String = String::from_utf8_lossy(second_said.as_slice()).into_owned();
-    let second_error = second.expect_err("the command stops while the merge's entries are still here");
+    let second_error =
+        second.expect_err("the command stops while the merge's entries are still here");
     assert!(
         second_error.0.contains("partly installed"),
         "the refusal says the merge is partly installed: {}",

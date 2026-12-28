@@ -584,7 +584,10 @@ fn a_resumed_put_back_restores_an_edit_that_equals_the_merges_after_its_steps() 
             .expect("the capture"),
         )
         .expect("kept");
-    git(world.repo.as_path(), &["checkout", "--quiet", "--", "f.txt"]);
+    git(
+        world.repo.as_path(),
+        &["checkout", "--quiet", "--", "f.txt"],
+    );
     git(
         world.repo.as_path(),
         &[
@@ -638,7 +641,10 @@ fn a_resumed_put_back_restores_an_edit_that_equals_the_merges_after_its_steps() 
         !crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::put_back_marker_exists(record.as_path()),
         "the putting-back marker is gone: {text}"
     );
-    assert!(record.exists(), "the saved record stays for the next command");
+    assert!(
+        record.exists(),
+        "the saved record stays for the next command"
+    );
     remove(world.parent.as_path());
 }
 
@@ -655,7 +661,8 @@ fn a_resumed_put_back_restores_an_edit_that_equals_the_merges_after_its_steps() 
 /// // cut put-back with carried edit; branch moves; recover -> saved-branch-moved; f equals personBytes; sideRef holds merge
 /// ```
 #[test]
-fn a_cut_put_back_after_the_branch_moved_restores_the_persons_edits_and_keeps_the_merge_on_its_side_ref() {
+fn a_cut_put_back_after_the_branch_moved_restores_the_persons_edits_and_keeps_the_merge_on_its_side_ref()
+ {
     let world: World = world("merge-recovery-cut-putback-branch-moved-carried");
     let id: &str = "4b4b4b4b-0000-4000-8000-0000000000bb";
     let side_ref: &str = "refs/cli-git/kept/bb";
@@ -674,7 +681,10 @@ fn a_cut_put_back_after_the_branch_moved_restores_the_persons_edits_and_keeps_th
             .expect("the capture"),
         )
         .expect("kept");
-    git(world.repo.as_path(), &["checkout", "--quiet", "--", "f.txt"]);
+    git(
+        world.repo.as_path(),
+        &["checkout", "--quiet", "--", "f.txt"],
+    );
     git(
         world.repo.as_path(),
         &[
@@ -711,7 +721,13 @@ fn a_cut_put_back_after_the_branch_moved_restores_the_persons_edits_and_keeps_th
     git(world.repo.as_path(), &["add", "--", "z.txt"]);
     git(
         world.repo.as_path(),
-        &["commit", "--quiet", "--message=another command"],
+        &[
+            "commit",
+            "--quiet",
+            "--message=another command",
+            "--",
+            "z.txt",
+        ],
     );
     let moved: String = git_text(world.repo.as_path(), &["rev-parse", "main"]);
     let mut said: Vec<u8> = Vec::new();
@@ -738,13 +754,19 @@ fn a_cut_put_back_after_the_branch_moved_restores_the_persons_edits_and_keeps_th
         b"another command's file\n",
         "the moved head's file stands: {text}"
     );
-    assert!(!world.repo.join("dir/new.txt").exists(), "the merge's added file is gone: {text}");
+    assert!(
+        !world.repo.join("dir/new.txt").exists(),
+        "the merge's added file is gone: {text}"
+    );
     assert_eq!(
         std::fs::read(world.repo.join("gone.txt")).expect("gone.txt"),
         b"gone.txt base\n",
         "the moved head's file is back: {text}"
     );
-    assert!(!record.exists(), "the record goes once the put-back is finished: {text}");
+    assert!(
+        !record.exists(),
+        "the record goes once the put-back is finished: {text}"
+    );
     assert!(
         !record.with_extension("putting-back").exists(),
         "the putting-back marker goes too: {text}"
