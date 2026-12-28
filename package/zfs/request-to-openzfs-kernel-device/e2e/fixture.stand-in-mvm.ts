@@ -25,6 +25,7 @@ import {
   appendFile,
   mkdir,
   readFile,
+  rename,
   rm,
   writeFile,
 } from 'node:fs/promises';
@@ -435,9 +436,17 @@ async function writeStore({ machines, }: { readonly machines: readonly Machine[]
       (machine.endWithProcess === 0) ? '' : ` ${String(machine.endWithProcess,)}`
     }`;
   },);
+  /**
+   The temporary file this write finishes into, so a concurrent reader sees the old store or the new one.
+   */
+  const temporary = `${STORE}.${String(process.pid,)}.tmp`;
   await writeFile(
-    STORE,
+    temporary,
     `${lines.join('\n',)}\n`,
+  );
+  await rename(
+    temporary,
+    STORE,
   );
 }
 
