@@ -1046,6 +1046,8 @@ fn a_partly_removed_folder_is_counted_apart_from_a_removed_one_and_a_skipped_one
 
 #[test]
 fn a_pass_the_deadline_stops_says_so() {
+    // The step reads the remembered walks before it lists, so this process states that it has none.
+    crate::test_scratch::stated_state_directory::none();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = make_tree(&base, "ab/00000000000031", None);
