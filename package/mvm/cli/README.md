@@ -1901,9 +1901,17 @@ and `mvm --backend libvirt destroy --all` reports them as kept templates rather 
 `mvm --backend libvirt remove-template <template name>` removes one kept local
 template from `~/.local/share/mvm/run-commit/`;
 it refuses a name that is not a file in that store or that names a machine,
-it refuses a template whose backing file or hidden backing links a machine still uses,
-says what it removed,
+it removes the hidden backing links of machines that do not exist and that no live run is making,
+and refuses a template whose backing file a standing machine names or whose lock a live run holds,
+naming `mvm --backend libvirt destroy <machine>` for each standing machine and
+`mvm --backend libvirt remove-template <template name>` once a live run ends;
+it says what it removed,
 and exits nonzero when it removed nothing.
+A run-owned provider record whose process still lives keeps the link and template of a machine being made,
+while a name or an age alone keeps neither.
+`mvm --backend libvirt leftovers` names only templates `remove-template` can remove.
+The background sweep after a cut-off run and the next `run-commit` of the template
+remove a backing link a run killed between linking it and defining its machine left.
 A `destroy` given a template's name says it is a template and names that command.
 [What a local run-commit keeps between runs](doc/what-a-local-run-commit-keeps-between-runs.md)
 records the template file,
