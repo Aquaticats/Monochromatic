@@ -24,7 +24,7 @@
 //! ```
 
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
-use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::record_kept_worktree;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_kept_worktree_notice::record_kept_worktree_named_once;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::{
     RegisteredBefore,
     registered_worktrees,
@@ -176,7 +176,7 @@ fn record_notices(
     };
     for kept in sweep.kept.iter().chain(sweep.refused.iter()) {
         let why: String = format!("{}{kept_tail}", kept.why);
-        if let Err(reason) = record_kept_worktree(
+        if let Err(reason) = record_kept_worktree_named_once(
             common_dir,
             kept.worktree.as_path(),
             kept.branch.as_str(),
@@ -190,7 +190,7 @@ fn record_notices(
             "the files of the worktree went and its registration stayed: {}{kept_tail}",
             unfinished.report
         );
-        if let Err(reason) = record_kept_worktree(
+        if let Err(reason) = record_kept_worktree_named_once(
             common_dir,
             unfinished.worktree.as_path(),
             unfinished.branch.as_str(),
@@ -201,7 +201,7 @@ fn record_notices(
     }
     for unproven in &sweep.unproven {
         let why: String = format!("{UNVERIFIED_CREATION}{kept_tail}");
-        if let Err(reason) = record_kept_worktree(
+        if let Err(reason) = record_kept_worktree_named_once(
             common_dir,
             unproven.worktree.as_path(),
             unproven.branch.as_str(),
@@ -250,7 +250,7 @@ fn record_kept_for_a_failed_sweep(
             continue;
         }
         let why: String = format!("the landed sweep stopped before looking at it: {reason}");
-        if let Err(problem) = record_kept_worktree(
+        if let Err(problem) = record_kept_worktree_named_once(
             common_dir,
             one.worktree.as_path(),
             branch.as_str(),

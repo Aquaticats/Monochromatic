@@ -140,6 +140,8 @@
 //! - `worktree_remove_hand_over_begun_record.rs`:
 //!   the record that says a removal of one worktree began,
 //!   so a command killed inside it is finished by the next one.
+//! - `worktree_remove_hand_over_kept_notice_meaning.rs`:
+//!   what a kept reason means without its changing parts.
 //! - `worktree_remove_hand_over_kept_worktree_notice.rs`:
 //!   the words a person reads for a worktree a removal kept.
 //! - `worktree_remove_hand_over_records_beside_the_registration.rs`:
@@ -555,6 +557,9 @@ pub mod worktree_remove_hand_over;
 pub mod worktree_remove_hand_over_around_a_foreign_volume;
 
 pub mod worktree_remove_hand_over_begun_record;
+
+/// What a kept reason means without its changing parts.
+pub mod worktree_remove_hand_over_kept_notice_meaning;
 
 pub mod worktree_remove_hand_over_kept_worktree_notice;
 

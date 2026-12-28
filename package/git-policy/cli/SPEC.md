@@ -4535,7 +4535,8 @@ Every line and notice names the branch the work landed on,
 which for a retried worktree is its recorded destination and not the branch of the later merge.
 A retried worktree that stays is said to have landed there earlier,
 with what holds now,
-such as that its branch has moved or that the destination no longer contains its tip.
+such as that its branch has moved or that the destination no longer contains its tip,
+unless it stays for the reason its last printed notice already gave.
 
 A worktree whose branch a merge landed is removed by those same routes,
 except that the lines of `FETCH_HEAD` proven to come from a network remote
@@ -4812,6 +4813,19 @@ the branch and the reason,
 and that reason names a few of the processes that keep the worktree by their numbers,
 with the `ps` command that shows them,
 and counts the rest.
+A later landing that keeps the same worktree for the same reason writes no new notice:
+the last printed notice is compared by its meaning,
+leaving out process numbers,
+their count and order,
+dates and clock times,
+and ignored file names in another order,
+as `worktree_remove_hand_over_kept_notice_meaning.rs` writes it.
+A process ending and another starting in the same worktree is the same reason.
+A new reason,
+another checked-out branch,
+or a worktree removed and made again is named again.
+Doctor lists every kept worktree with its reason each time it is asked,
+from a pending notice or from the notice its retry record remembers.
 A landed worktree a sweep keeps leaves a retry record under the common Git directory,
 `monochromatic-git-policy-cli/kept-landed-worktrees`,
 whose file name is the SHA-1 digest of the worktree path's bytes.
@@ -4822,6 +4836,13 @@ the source branch and the tip the merge landed,
 the commit the destination branch held when the landing finished,
 and the checkout of the destination branch as it stood then,
 which this release finds again at every look and an earlier release compares with.
+It also holds the last kept-worktree notice of that worktree:
+its branch,
+its reason,
+its meaning without the changing parts,
+and whether a command claimed the notice to show it.
+That state goes with the record,
+so removing the worktree removes it.
 Only a later landed-worktree sweep reads these records:
 an ordinary Git command does not try a kept worktree again,
 so issue 6996's held removals stay with the holder retry alone.

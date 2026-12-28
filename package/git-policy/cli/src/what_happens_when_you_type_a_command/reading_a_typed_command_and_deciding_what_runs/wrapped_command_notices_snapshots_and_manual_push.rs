@@ -433,6 +433,12 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     for notice in
         &crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::kept_worktree_notices(common_dir.as_path())
     {
+        // The kept record of that worktree remembers that this command claimed its notice, so a later landing for the
+        //  same reason writes no new one.
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_kept_worktree_notice::note_kept_notice_claimed(
+            common_dir.as_path(),
+            notice,
+        );
         // A closed terminal is not a reason to stop the command the person asked for, and a record whose words could not be
         //  written stays for the next command.
         let _written = notice.show(&mut notes);

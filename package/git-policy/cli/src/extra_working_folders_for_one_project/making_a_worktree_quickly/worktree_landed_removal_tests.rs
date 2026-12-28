@@ -5266,6 +5266,7 @@ fn kept_feature(
         tip: head_of(landed.worktree.as_path()).trim().to_string(),
         landed_commit: None,
         source_root: Some(landed.main.clone()),
+        notice: None,
     };
 }
 
@@ -6149,6 +6150,7 @@ fn a_branch_made_from_a_collecting_branch_before_its_next_merge_is_not_built_on_
             tip: gate_tip,
             landed_commit: Some(landing_commit),
             source_root: Some(integration.clone()),
+            notice: None,
         },
     )
     .expect("the kept worktree's record");
@@ -6576,6 +6578,7 @@ fn a_remembered_worktree_kept_again_names_the_branch_still_building_on_it() {
         tip: feature_tip,
         landed_commit: Some(landing),
         source_root: Some(integration.clone()),
+        notice: None,
     };
     crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(
         common.as_path(),
@@ -6677,6 +6680,7 @@ fn a_queued_landing_refused_while_a_branch_still_builds_on_the_tip() {
         tip: feature_tip,
         landed_commit: Some(landing),
         source_root: Some(integration.clone()),
+        notice: None,
     };
     crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(
         registration.as_path(),

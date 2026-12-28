@@ -553,7 +553,7 @@ impl DoctorRead {
         //       read from the notices without taking them.
         // Why:  a person asking the doctor why a finished worktree stayed reads that reason.
         let kept_worktrees: String =
-            crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::doctor_kept_worktree_lines(
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_kept_worktree_notice::doctor_kept_worktree_lines(
                 location.common_directory.as_path(),
             );
         let notes: String = format!(
