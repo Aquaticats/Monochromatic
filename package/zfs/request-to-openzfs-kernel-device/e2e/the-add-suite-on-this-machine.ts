@@ -1,0 +1,539 @@
+// Running the ZFS add suite on this throwaway GitHub runner, one matrix share per job.
+
+import {
+  spawnSync,
+} from 'node:child_process';
+import {
+  appendFile,
+  mkdir,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  join,
+} from 'node:path';
+
+import {
+  ubuntuGuestZfsDeviceLines,
+} from './expose-the-zfs-device-to-the-delegated-account.ts';
+import {
+  loadTheBuiltModuleStep,
+} from './load-the-built-module-step.ts';
+import {
+  DOWNLOAD_RETRIES,
+  DOWNLOAD_TIMEOUT_SECONDS,
+  FIXTURE_ROOT,
+  KERNEL_BTF,
+  MODULE_BTF,
+  OPENZFS_PATH,
+  OPENZFS_PREFIX,
+  OPENZFS_RELEASE,
+  OPENZFS_SOURCE,
+  OPENZFS_TARBALL_SHA256,
+  PREPARE_BUILD_TIMEOUT_MS,
+  PREPARE_PACKAGES_TIMEOUT_MS,
+  RECORD_TIMEOUT_MS,
+} from './the-guest-and-openzfs-paths.ts';
+import {
+  UBUNTU_GUEST_PACKAGES,
+  ubuntuGuestInstallLines,
+} from './prepare-the-ubuntu-guest-install.ts';
+import {
+  ubuntuGuestBtfLines,
+  ubuntuGuestBuildLines,
+} from './prepare-the-ubuntu-guest-build.ts';
+import {
+  asAccount,
+  splitArms,
+} from './fixture.run-the-zfs-worktree-add-tests.ts';
+import {
+  PULLED_LIST_JSON,
+} from './moving-the-fetched-add-tests-files.ts';
+import {
+  guest,
+  guestCapture,
+} from './running-a-command-on-the-guest.ts';
+import {
+  runAccountArm,
+  runSuiteShare,
+} from './pulling-an-add-suite-guest-log.ts';
+import {
+  accountFailureOf,
+} from './the-add-suite-account-result.ts';
+import {
+  ACCOUNT_TEST_NAME,
+  addSuitePlanOf,
+  addSuiteShareAssignedNamesOf,
+  suiteOnlyWordOf,
+} from './the-add-suite-share-plan.ts';
+import {
+  addSuiteFiltersetOf,
+  mergeAddSuiteLogs,
+  type AddSuitePartLog,
+} from './the-add-suite-split-across-guests.ts';
+import {
+  secondsSince,
+} from './the-add-suite-step-seconds.ts';
+import {
+  step10Pool,
+} from './the-step-10-add-suite-a-guest-runs.ts';
+import {
+  step10Teardown,
+} from './the-step-10-teardown-and-record.ts';
+import type {
+  Options,
+} from './the-options-a-guest-run-names.ts';
+import {
+  installZfsAddTestsBuild,
+} from './what-the-add-tests-build-installs.ts';
+
+//region Constants
+
+/**
+ How many trailing lines of a share or combined log are printed.
+ */
+const LOG_TAIL_LINES = 100;
+
+/**
+ The mode every log file this module writes is given.
+ */
+const LOG_FILE_MODE = 0o600;
+
+/**
+ The plan file this run's build step writes into its build folder for the later jobs.
+ */
+const SUITE_PLAN_FILE = 'suite-plan.json';
+
+/**
+ One saved plan written beside the archive.
+ */
+type SavedSuitePlan = {
+  readonly shareCount: number;
+  readonly accountSelected: boolean;
+  readonly testNames: readonly string[];
+  readonly names: readonly string[];
+  readonly wholeNames: readonly string[];
+};
+
+//endregion Constants
+
+//region Shared helpers
+
+/**
+ Print the timing lines and the tail of one log.
+
+ @param timings - timing lines to print
+ @param logText - the log whose tail is printed
+ */
+function printEndLines({
+  timings,
+  logText,
+}: {
+  readonly timings: readonly string[];
+  readonly logText: string;
+},): void {
+  for (const line of timings)
+    console.log(`zfs add suite: ${line}`,);
+  const lines = logText.split('\n',);
+  console.log(lines.slice(-LOG_TAIL_LINES,)
+    .join('\n',),);
+}
+
+/**
+ The build folder this run uses.
+
+ @param options - run options
+
+ @returns the build folder
+ */
+function buildDirectoryOf(options: Options,): string {
+  return options.addTestsBuildDir ?? join(
+    options.logDir,
+    'add-tests-build',
+  );
+}
+
+//endregion Shared helpers
+
+//region Preparing this GitHub runner as the guest
+
+/**
+ Install the packages and prepare the same fixtures the guest preparation makes on a throwaway GitHub runner.
+
+ @param options - run options
+ */
+export async function prepareThisMachineAsGuest(options: Options,): Promise<void> {
+  const release = spawnSync('uname', ['--kernel-release'], { encoding: 'utf8', },);
+  if ((release.error) || (release.status !== 0) || (release.stdout.trim() === ''))
+    throw new Error(`this machine's kernel release could not be read: ${String(release.error ?? release.stderr,)}`,);
+  const kernelRelease = release.stdout.trim();
+  const install = ubuntuGuestInstallLines({
+    packages: UBUNTU_GUEST_PACKAGES,
+    openZfsTarballUrl: 'https://github.com/openzfs/zfs/releases/download/zfs-2.4.4/zfs-2.4.4.tar.gz',
+    openZfsTarballSha256: OPENZFS_TARBALL_SHA256,
+    openZfsTarballPath: '/root/zfs-2.4.4.tar.gz',
+    expectedKernelRelease: kernelRelease,
+    fixtureRoot: FIXTURE_ROOT,
+    prepareLog: '/root/zfs-prepare.log',
+    rootDirectory: '/root',
+    modulesDirectory: '/lib/modules',
+    sysDirectory: '/sys',
+    downloadRetries: DOWNLOAD_RETRIES,
+    downloadTimeoutSeconds: DOWNLOAD_TIMEOUT_SECONDS,
+  },);
+  await guest({
+    options,
+    script: [
+      ...install,
+      'if ! id ubuntu >/dev/null 2>&1; then',
+      '  if getent passwd 1000 >/dev/null 2>&1; then',
+      '    useradd --non-unique --uid 1000 --create-home --shell /bin/bash ubuntu',
+      '  else',
+      '    useradd --uid 1000 --create-home --shell /bin/bash ubuntu',
+      '  fi',
+      'fi',
+      'test "$(id -u ubuntu)" = 1000',
+    ].join('\n',),
+    log: 'this-machine-prepare.log',
+    timeout: PREPARE_PACKAGES_TIMEOUT_MS,
+  },);
+  const build = [
+    ...ubuntuGuestBuildLines({
+      openZfsPrefix: OPENZFS_PREFIX,
+      openZfsSource: OPENZFS_SOURCE,
+      rootDirectory: '/root',
+      sysDirectory: '/sys',
+      procDirectory: '/proc',
+      bootDirectory: '/boot',
+      modulesDirectory: '/lib/modules',
+      sourceDirectory: '/usr/src/linux-zfs-headers',
+      kernelDownloadRetries: DOWNLOAD_RETRIES,
+      kernelDownloadTimeoutSeconds: DOWNLOAD_TIMEOUT_SECONDS,
+      buildLog: '/root/zfs-build.log',
+    },),
+    ...loadTheBuiltModuleStep({ label: 'prepare', },),
+    ...ubuntuGuestZfsDeviceLines({},),
+    ...ubuntuGuestBtfLines({
+      rootDirectory: '/root',
+      sysDirectory: '/sys',
+      modulesDirectory: '/lib/modules',
+      buildLog: '/root/zfs-build.log',
+    },),
+    `test -f ${MODULE_BTF}`,
+    `test -f ${KERNEL_BTF}`,
+    `LD_LIBRARY_PATH=${OPENZFS_PREFIX}/lib PATH=${OPENZFS_PATH} zfs version >> /root/zfs-build.log 2>&1`,
+    `test "$(cat /sys/module/zfs/version)" = ${OPENZFS_RELEASE}`,
+    'tail --lines=20 /root/zfs-build.log',
+    'systemctl start zfs-zed || true',
+  ].join('\n',);
+  await guest({
+    options,
+    script: build,
+    log: 'this-machine-module.log',
+    timeout: PREPARE_BUILD_TIMEOUT_MS,
+  },);
+}
+
+/**
+ Run the prepared pool recipe on this machine, including the zed profile and the pool of its own.
+
+ @param options - run options
+ */
+async function preparePoolOnThisMachine(options: Options,): Promise<void> {
+  await step10Pool({
+    options,
+    guest,
+  },);
+  await guest({
+    options,
+    script: 'systemctl start zfs-zed || true',
+    log: 'this-machine-zed.log',
+    timeout: RECORD_TIMEOUT_MS,
+  },);
+}
+
+//endregion Preparing this GitHub runner as the guest
+
+//region The plan job
+
+/**
+ Write this run's matrix and plan file from the archive's list.
+
+ @param options - run options holding the build folder and optional suite-only word
+ */
+export async function runThisMachineAddSuitePlan(options: Options,): Promise<void> {
+  const buildDirectory = buildDirectoryOf(options,);
+  await mkdir(
+    options.logDir,
+    { recursive: true, },
+  );
+  const listJson = await readFile(
+    join(
+      buildDirectory,
+      PULLED_LIST_JSON,
+    ),
+    'utf8',
+  );
+  const plan = addSuitePlanOf({
+    listJson,
+    suiteOnly: suiteOnlyWordOf({
+      ...((options.suiteOnly === undefined) ? {} : { explicit: options.suiteOnly, }),
+    },),
+  },);
+  const saved: SavedSuitePlan = {
+    shareCount: plan.shareCount,
+    accountSelected: plan.accountSelected,
+    testNames: plan.testNames,
+    names: plan.names,
+    wholeNames: plan.wholeNames,
+  };
+  await writeFile(
+    join(
+      buildDirectory,
+      SUITE_PLAN_FILE,
+    ),
+    `${JSON.stringify(saved,)}\n`,
+    { mode: LOG_FILE_MODE, },
+  );
+  const matrixJson = JSON.stringify(plan.matrix,);
+  const outputPath = process.env['GITHUB_OUTPUT'];
+  if ((outputPath !== undefined) && (outputPath !== ''))
+    await appendFile(
+      outputPath,
+      `matrix=${matrixJson}\n`,
+      'utf8',
+    );
+  console.log(`zfs add suite: ${String(plan.matrix.length,)} shares, ${String(plan.names.length,)} of ${String(plan.wholeNames.length,)} tests selected`,);
+  console.log(matrixJson,);
+}
+
+//endregion The plan job
+
+//region One share job
+
+/**
+ Run one share of the add suite on this machine and print its end lines.
+
+ @param options - run options naming this share index and build folder
+ */
+export async function runThisMachineAddSuiteShare(options: Options,): Promise<void> {
+  if (options.suiteShareIndex === undefined)
+    throw new Error('a this-machine suite share needs --suite-share-index <n>',);
+  if (options.addTestsBuildDir === undefined)
+    throw new Error('a this-machine suite share needs --add-tests-build-dir <directory>',);
+  await mkdir(
+    options.logDir,
+    { recursive: true, },
+  );
+  const buildDirectory = buildDirectoryOf(options,);
+  const listJson = await readFile(
+    join(
+      buildDirectory,
+      PULLED_LIST_JSON,
+    ),
+    'utf8',
+  );
+  const plan = addSuitePlanOf({
+    listJson,
+    suiteOnly: suiteOnlyWordOf({
+      ...((options.suiteOnly === undefined) ? {} : { explicit: options.suiteOnly, }),
+    },),
+  },);
+  const shareIndex = options.suiteShareIndex;
+  const accountShare = plan.accountSelected && (shareIndex === plan.shareCount);
+  const assignedNames = accountShare
+    ? []
+    : addSuiteShareAssignedNamesOf({
+      testNames: plan.testNames,
+      shareIndex,
+      accountSelected: plan.accountSelected,
+    },);
+  const started = Date.now();
+  const timings: string[] = [];
+  await prepareThisMachineAsGuest(options,);
+  await preparePoolOnThisMachine(options,);
+  await installZfsAddTestsBuild({
+    options,
+    guest,
+    guestCapture,
+  },);
+  let logText = '';
+  if (accountShare) {
+    logText = await runAccountArm({
+      guestOptions: options,
+      timings,
+    },);
+  }
+  else {
+    const outcome = await runSuiteShare({
+      guestOptions: options,
+      filterset: addSuiteFiltersetOf(assignedNames,),
+      assignedNames,
+      timings,
+    },);
+    logText = outcome.text;
+  }
+  await step10Teardown({
+    options,
+    guest,
+  },);
+  timings.push(`share ${String(shareIndex,)} ${String(secondsSince(started,),)} s`,);
+  await writeFile(
+    join(
+      options.logDir,
+      'step10-suite-timing.log',
+    ),
+    `${timings.join('\n',)}\n`,
+    { mode: LOG_FILE_MODE, },
+  );
+  printEndLines({
+    timings,
+    logText,
+  },);
+  if (accountShare) {
+    const failure = accountFailureOf({
+      accountResult: { accountText: logText, },
+    },);
+    if (failure !== '')
+      throw new Error(`the delegated account arm failed: ${failure}`,);
+    return;
+  }
+  const merged = mergeAddSuiteLogs({
+    parts: [
+      {
+        label: `share-${String(shareIndex,)}`,
+        assignedNames,
+        text: logText,
+      },
+    ],
+    expectedNames: assignedNames,
+    splitArmNames: [],
+    elapsedSeconds: secondsSince(started,),
+  },);
+  if (merged.neverRanNames.length > 0)
+    throw new Error(`share ${String(shareIndex,)} was cut off and ${String(merged.neverRanNames.length,)} tests never ran: ${merged.neverRanNames.join(', ',)}`,);
+  if (merged.failedNames.length > 0)
+    throw new Error(`share ${String(shareIndex,)} failed ${String(merged.failedNames.length,)} tests: ${merged.failedNames.join(', ',)}`,);
+}
+
+//endregion One share job
+
+//region The last check job
+
+/**
+ Read one share's log, or a missing share's reason.
+
+ @param path - the log file path
+ @returns the log text, or no text when absent
+ */
+async function optionalLogOf(path: string,): Promise<string | undefined> {
+  try {
+    return await readFile(
+      path,
+      'utf8',
+    );
+  }
+  catch {
+    return undefined;
+  }
+}
+
+/**
+ Check every share's log and fail when a share is missing, a test did not run, or a test is red.
+
+ @param options - run options naming the build folder and the downloaded share logs folder
+ */
+export async function runThisMachineAddSuiteCheck(options: Options,): Promise<void> {
+  if (options.suiteLogsDir === undefined)
+    throw new Error('the suite check needs --suite-logs-dir <directory>',);
+  if (options.addTestsBuildDir === undefined)
+    throw new Error('the suite check needs --add-tests-build-dir <directory>',);
+  const buildDirectory = buildDirectoryOf(options,);
+  const saved = JSON.parse(
+    await readFile(
+      join(
+        buildDirectory,
+        SUITE_PLAN_FILE,
+      ),
+      'utf8',
+    ),
+  ) as SavedSuitePlan;
+  const parts: AddSuitePartLog[] = [];
+  for (let index = 0; index < saved.shareCount; index += 1) {
+    const assignedNames = addSuiteShareAssignedNamesOf({
+      testNames: saved.testNames,
+      shareIndex: index,
+      accountSelected: saved.accountSelected,
+    },);
+    const text = await optionalLogOf(join(
+      options.suiteLogsDir,
+      `suite-share-${String(index,)}`,
+      'step10-suite.log',
+    ),);
+    parts.push(text === undefined
+      ? {
+        label: `share-${String(index,)}`,
+        assignedNames,
+        failureReason: 'its log artifact is missing',
+      }
+      : {
+        label: `share-${String(index,)}`,
+        assignedNames,
+        text,
+      },);
+  }
+  let accountFailure = '';
+  if (saved.accountSelected) {
+    const accountText = await optionalLogOf(join(
+      options.suiteLogsDir,
+      `suite-share-${String(saved.shareCount,)}`,
+      'step10-account.log',
+    ),);
+    const assignedNames = [ACCOUNT_TEST_NAME,];
+    if (accountText === undefined) {
+      parts.push({
+        label: `share-${String(saved.shareCount,)}`,
+        assignedNames,
+        failureReason: 'its log artifact is missing',
+      },);
+      accountFailure = 'the guest carrying the account arm returned no account log';
+    }
+    else {
+      parts.push({
+        label: `share-${String(saved.shareCount,)}`,
+        assignedNames,
+        text: accountText,
+      },);
+      accountFailure = accountFailureOf({
+        accountResult: { accountText, },
+      },);
+    }
+  }
+  const splitArmNames = splitArms
+    .map(function fullName(arm: { readonly name: string }): string {
+      return `zfs_add_guest::${arm.name}`;
+    },)
+    .filter(function selected(name: string,): boolean {
+      return saved.names.includes(name,);
+    },);
+  const merged = mergeAddSuiteLogs({
+    parts,
+    expectedNames: saved.names,
+    wholeTestCount: saved.wholeNames.length,
+    splitArmNames,
+    elapsedSeconds: 0,
+    ...((accountFailure === '') ? {} : { accountFailure, accountName: ACCOUNT_TEST_NAME, }),
+  },);
+  printEndLines({
+    timings: [],
+    logText: merged.text,
+  },);
+  if ((accountFailure !== '') && (!merged.failedNames.includes(ACCOUNT_TEST_NAME,)))
+    throw new Error(`the delegated account arm failed: ${accountFailure}`,);
+  if (merged.neverRanNames.length > 0)
+    throw new Error(`the add suite was cut off and ${String(merged.neverRanNames.length,)} tests never ran: ${merged.neverRanNames.join(', ',)}`,);
+  if (merged.failedNames.length > 0)
+    throw new Error(`the add suite failed ${String(merged.failedNames.length,)} tests: ${merged.failedNames.join(', ',)}`,);
+}
+
+//endregion The last check job

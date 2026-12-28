@@ -439,6 +439,7 @@ Found while choosing meow's cache key hash and measuring it on a second machine:
   and some test suites pass while testing nothing
 - [`rustup` proxies auto-install into the default home](rustup-proxy-auto-install-default-home.md)
   when a chained remote step drops `RUSTUP_HOME`
+- [`png2icns` 0.8.1 writes icon pictures that macOS 27 does not show](png2icns-writes-pictures-macos-27-does-not-show.md);
 - [macOS `pmset -g thermlog` never returns](macos-pmset-thermlog-never-returns.md);
   `pmset -g therm` is the one-shot form
 - [`rustix` configures `fs::fadvise` out on Apple targets](rustix-apple-fadvise-gate.md)

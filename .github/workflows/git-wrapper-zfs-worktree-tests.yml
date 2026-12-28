@@ -1,0 +1,195 @@
+# Runs the ZFS worktree-add suite on throwaway GitHub runners: one job builds the nextest archive and
+# lists its tests, a matrix of jobs each runs one measured-time share on its own fresh runner, and a last
+# job turns the downloaded share logs into the one result that is red when a share or test is missing.
+# The program that prepares the machine and divides the suite lives in package/zfs/request-to-openzfs-kernel-device/e2e.
+name: git-wrapper-zfs-worktree-tests
+
+on:
+  workflow_call:
+    inputs:
+      commit:
+        description: 'Commit to test; empty tests the dispatched ref'
+        required: false
+        type: string
+        default: ''
+      suite-only:
+        description: 'Only tests whose full name holds this word; empty runs the whole add suite'
+        required: false
+        type: string
+        default: ''
+      archive-run:
+        description: 'Run id whose zfs-add-tests-build artifact the build job reuses; empty builds it here'
+        required: false
+        type: string
+        default: ''
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 'Commit to test; empty tests the dispatched ref'
+        required: false
+        type: string
+        default: ''
+      suite-only:
+        description: 'Only tests whose full name holds this word; empty runs the whole add suite'
+        required: false
+        type: string
+        default: ''
+      archive-run:
+        description: 'Run id whose zfs-add-tests-build artifact the build job reuses; empty builds it here'
+        required: false
+        type: string
+        default: ''
+  schedule:
+    - cron: '53 2 * * *'
+
+permissions:
+  contents: read
+
+env:
+  # Why a crawling download starts over, and the way out for a slow connection: .github/workflows/push-checks.yml.
+  GIT_HTTP_LOW_SPEED_LIMIT: ${{ (vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+  # The suite-only word a dispatch or call named, empty for the whole suite.
+  SUITE_ONLY: ${{ inputs.suite-only || '' }}
+
+jobs:
+  build:
+    name: build the ZFS add tests archive
+    runs-on: ubuntu-latest
+    # The build job took 11.3 minutes in run 52259374014; 30 minutes leaves room for a cold runner and the nextest cache.
+    timeout-minutes: 30
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - name: Checkout the commit to test
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up the pinned Node
+        uses: ./.github/actions/pants-setup
+        with:
+          install-dependencies: 'false'
+
+      - name: Download the archive an earlier run built
+        if: ${{ inputs.archive-run != '' }}
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: zfs-add-tests-build
+          path: ${{ runner.temp }}/add-tests-build
+          run-id: ${{ inputs.archive-run }}
+          github-token: ${{ github.token }}
+
+      - name: Install the Rust toolchain the lock records
+        if: ${{ inputs.archive-run == '' }}
+        uses: ./.github/actions/rust-toolchain-setup
+
+      - name: Install cargo-nextest at the version the lock records
+        if: ${{ inputs.archive-run == '' }}
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: nextest
+
+      - name: Build the add tests archive and list its tests
+        if: ${{ inputs.archive-run == '' }}
+        env:
+          BUILD_DIRECTORY: ${{ runner.temp }}/add-tests-build
+        run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-add-archive --backend this-machine --name zfs-add-suite --add-tests-build-dir "$BUILD_DIRECTORY" --log-dir "${{ runner.temp }}/build-logs" --wrapper-repository "$GITHUB_WORKSPACE"
+
+      - name: Plan the measured-time shares
+        id: plan
+        env:
+          BUILD_DIRECTORY: ${{ runner.temp }}/add-tests-build
+        run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-add-suite-plan --backend this-machine --name zfs-add-suite --add-tests-build-dir "$BUILD_DIRECTORY" --log-dir "${{ runner.temp }}/build-logs"
+
+      - name: Upload the archive, its list and its plan
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: zfs-add-tests-build
+          path: ${{ runner.temp }}/add-tests-build
+          if-no-files-found: error
+
+  shares:
+    name: share (${{ matrix.index }})
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.build.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    # The share repeats the build job's setup (11.3 minutes in run 52259374014) and adds at most the slowest measured
+    # test (95.844 s in measured-add-suite-times.ts); 30 minutes leaves room for a cold runner.
+    timeout-minutes: 30
+    steps:
+      - name: Checkout the commit to test
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up the pinned Node
+        uses: ./.github/actions/pants-setup
+        with:
+          install-dependencies: 'false'
+
+      - name: Download the archive, its list and its plan
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: zfs-add-tests-build
+          path: ${{ runner.temp }}/add-tests-build
+
+      - name: Run one share of the ZFS add suite on this machine
+        env:
+          BUILD_DIRECTORY: ${{ runner.temp }}/add-tests-build
+          LOG_DIRECTORY: ${{ runner.temp }}/suite-logs/share-${{ matrix.index }}
+          SHARE_INDEX: ${{ matrix.index }}
+        run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-add-suite --backend this-machine --name zfs-add-suite --add-tests-build-dir "$BUILD_DIRECTORY" --log-dir "$LOG_DIRECTORY" --suite-share-index "$SHARE_INDEX" --wrapper-repository "$GITHUB_WORKSPACE"
+
+      - name: Upload this share's log
+        if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: suite-share-${{ matrix.index }}
+          path: ${{ runner.temp }}/suite-logs/share-${{ matrix.index }}
+          if-no-files-found: ignore
+
+  check:
+    name: check every share and test
+    needs: [build, shares]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    # The last job only reads the downloaded logs; 15 minutes leaves room for the artifact download and tail print.
+    timeout-minutes: 15
+    steps:
+      - name: Checkout the commit to test
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up the pinned Node
+        uses: ./.github/actions/pants-setup
+        with:
+          install-dependencies: 'false'
+
+      - name: Download the archive, its list and its plan
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: zfs-add-tests-build
+          path: ${{ runner.temp }}/add-tests-build
+
+      - name: Download every share log
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          pattern: suite-share-*
+          path: ${{ runner.temp }}/suite-logs
+
+      - name: Fail when a share or a test is missing or red
+        env:
+          BUILD_DIRECTORY: ${{ runner.temp }}/add-tests-build
+          SUITE_LOGS_DIRECTORY: ${{ runner.temp }}/suite-logs
+        run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-add-suite-check --backend this-machine --name zfs-add-suite --add-tests-build-dir "$BUILD_DIRECTORY" --suite-logs-dir "$SUITE_LOGS_DIRECTORY" --log-dir "${{ runner.temp }}/check-logs"

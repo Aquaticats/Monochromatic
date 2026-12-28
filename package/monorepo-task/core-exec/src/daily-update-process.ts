@@ -9,6 +9,8 @@ import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import { parseArgs, } from 'node:util';
 
+import { searchPathWithCheckoutFolders, } from '@monochromatic-dev/environment-checkout-folders-on-search-path/ts';
+
 import {
   realCheckEffects,
   runGh,
@@ -20,7 +22,6 @@ import { renewMeasuredTimesForUpdate, } from './daily-update-renew-measured-time
 import { takeRunLock, } from './daily-update-lock.ts';
 import { DAILY_UPDATE_LOCK_FILE, } from './cache-folder-paths.ts';
 import { dailyUpdateGroups, } from './daily-update-plan.ts';
-import { searchPathWithCheckoutFolders, } from './daily-update-checkout-folders-on-search-path.ts';
 
 /**
  Ask the same GitHub client that files the issues while the checkout is still available.
@@ -132,6 +133,7 @@ export async function main(argv: readonly string[],): Promise<number> {
    */
   const repository = values.repository ?? process.cwd();
   // Every step runs with the checkout's own folders before the search path this process inherited.
+  // Read once before any step, so a list chromapm rewrites during the run changes no step's PATH.
   /**
    Search path this process inherited.
    */

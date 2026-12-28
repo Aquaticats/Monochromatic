@@ -108,7 +108,7 @@ pub fn in_the_repository_at(repository: &Path) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// repositoryLabel(path) // '/repo/worktree' | '"/repo/worktree-\\xFF"'
+/// repositoryLabel(path) // '/repo/worktree' | '"/repo/worktree-\\xff"'
 /// ```
 pub fn repository_label(repository: &Path) -> String {
     return match repository.to_str() {

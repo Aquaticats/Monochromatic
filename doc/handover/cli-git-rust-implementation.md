@@ -415,6 +415,8 @@ the others that of 2026-12-25 13:20.
   whose `podman` is a link to `package/podman-shadow/cli/target/release/podman-shadow`,
   so a red names the shadow;
   that session gets the result.
+  The environment launcher has since been deleted,
+  and the rented machines prepare without it.
   The branch that takes `package/environment/launcher` out of the rented machines comes from there too,
   and goes through the same run.
 - ZFS suites starve each other at Google:
@@ -824,14 +826,50 @@ The old Mise hold ended with the reboot of 2026-12-19.
 
 ### After the next reboot and kept directions
 
-- The owner restarts this computer only once every live session has said that it may
-  (2026-12-27:
-  "Take all the time to finish what you can.
-  I'm not gonna reboot until all live sessions say it's fine to.").
-  This session says it when its runs have ended and are pushed,
-  no landing,
-  gate or release is under way,
-  and the next wrapper release is installed for the account and for root (task 337).
+- The owner restarted this computer on 2026-12-28 at 02:55:54,
+  before `0.6.1-alpha.150`.
+  At 03:19 the owner's key touch rotated the silent system journal
+  and loaded [the `fdinfo` rule of the `git` profile][fdinfo-rule].
+    the run logs are there.
+- Open before `0.6.1-alpha.150`,
+  all of it on `feat/git-policy-cli-one-workflow-tests-and-publishes-the-wrapper` or a branch beside it:
+  - The tests of the finished wrapper at GitHub.
+    In run 52243477859 211 of 16,067 were red:
+    the task `native.build` runs beside them,
+    and 101 seconds after the tests began it wrote a program without the test switches to the place they started theirs from.
+    They have a target folder of their own since commit f29cfa106b5,
+    and run 52255886533 has 28 red ones left:
+    Ubuntu 26.04 has the coreutils written in Rust,
+    whose `timeout` refuses an argument that is not UTF-8 and ends with 124.
+    An author makes the tests hold there,
+    in the worktree of this branch.
+  - Three repairs to join into `fix/git-policy-cli-a-filled-build-folder-stays-small`,
+    the collecting branch of the release:
+    `fix/git-policy-cli-a-merge-waits-again-when-the-lock-is-taken-first`
+    (its author changes what counts as "the merge wrote nothing"),
+    `test/git-policy-cli-the-held-try-always-comes`
+    (ready:
+    the pause between two looks is now the time already waited,
+    65 of 65 tests green,
+    the new one red with the old formula),
+    and `fix/git-policy-cli-a-mounted-worktree-is-never-called-unmounted`
+    (its author writes a ZFS guest test under a profile that denies the read).
+  - [The one publishing workflow][one-workflow],
+    built by four authors since 03:27:
+    an alpha of the wrapper needs its own tests
+    (`feat/crate-release-an-alpha-of-the-wrapper-needs-its-own-tests`),
+    the release check as a callable workflow
+    (`feat/git-policy-cli-the-release-check-runs-at-github`),
+    the ZFS suite as another
+    (`feat/zfs-request-to-openzfs-kernel-device-the-add-suite-runs-at-github`,
+    which also removes the two `probe-*.yml` workflows),
+    and the choice of a machine by the entire run
+    (`fix/monorepo-task-core-exec-a-namespace-machine-is-judged-by-the-entire-run`).
+    After them:
+    call both workflows from `cargo-publish.yml`,
+    and let the next release's preparation name the red tests of the last check.
+  - With the owner's next touch of the key:
+    the root half of that release.
 - The starter `start-each-waiting-brief-after-the-reboot-20261219-2055` and the agent watch run again.
   [What to check after the owner's next reboot][next-reboot] lists the checks.
 - The misuse work stands in [its survey][misuse-survey];
@@ -955,6 +993,8 @@ Each is the owner's and stays in force until the owner changes it.
 [sudo-touch]: ../runbook/sudo-asks-for-a-security-key-touch-or-the-password.md
 [kept-branches]: ../../package/git-policy/cli/doc/what-the-branches-held-for-the-zfs-switch-still-hold.md
 [next-reboot]: what-to-check-after-the-owners-next-reboot.md
+[one-workflow]: ../decision/the-git-wrappers-release-check-runs-at-github.md
+[fdinfo-rule]: ../troubleshooting/apparmor-git-profile-denies-fdinfo-so-gh-fails-in-a-zfs-worktree.md
 [tmpfiles-clean]: ../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md
 [macos-cancel]: ../troubleshooting/github-actions-cancels-a-macos-job-that-gets-no-machine-within-fifteen-minutes.md
 [git-push-defect]: ../troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md

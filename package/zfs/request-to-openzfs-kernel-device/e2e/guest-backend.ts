@@ -31,10 +31,15 @@ import {
 } from 'node:fs';
 import {
   homedir,
+  hostname,
 } from 'node:os';
 import {
   join,
 } from 'node:path';
+
+import {
+  assertThisMachineIsAThrowawayGitHubRunner,
+} from './this-machine-guest.ts';
 
 //region Kinds and the record
 
@@ -82,6 +87,10 @@ export type GuestBackend = {
    Whether this backend lets a step reboot its guest or cut its power.
    */
   readonly powerCycles: boolean;
+  /**
+   Whether the guest is this machine itself rather than an mvm machine.
+   */
+  readonly local?: boolean;
   /**
    The command a guest runs to make {@link pushedFolder}, or absent when the backend mounts it there already.
    */
@@ -483,6 +492,26 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
 //region Resolution
 
 /**
+ The backend whose guest is the throwaway GitHub runner this process already runs on.
+ */
+const THIS_MACHINE_BACKEND: GuestBackend = {
+  kind: 'libvirt',
+  createMachineKindWords: [],
+  mvmArgumentWords: [],
+  hostnameOf: function thisMachineHostname(): string {
+    return hostname();
+  },
+  // The GitHub runner's user has passwordless sudo and the script runs as root on the machine itself.
+  rootWords: ROOT_WORDS_OVER_SSH,
+  pushDestinationOf: function thisMachinePushDestination(file: string,): string {
+    return `/opt/zfs-add-tests-shared/${file}`;
+  },
+  pushedFolder: '/opt/zfs-add-tests-shared',
+  powerCycles: false,
+  local: true,
+};
+
+/**
  Whether `value` names a backend this recipe can drive.
 
  @param value - candidate word
@@ -545,6 +574,10 @@ export function resolveGuestBackend({
     throw new Error(
       `no backend named: the guest recipe drives ${kinds}, and ${GUEST_BACKEND_ENV_VAR} or --backend must name one of those`,
     );
+  }
+  if (word === 'this-machine') {
+    assertThisMachineIsAThrowawayGitHubRunner({ env, },);
+    return THIS_MACHINE_BACKEND;
   }
   if (!isGuestBackendKind(word,)) {
     throw new Error(

@@ -64,6 +64,8 @@ async function makeFolder(): Promise<{
   readonly [Symbol.asyncDispose]: () => Promise<void>
 }> {
   const path = await mkdtemp(join(scratchRoot(), 'cpu-quota-guard-',),);
+  await mkdir(join(path, '.chromapm',), { recursive: true, },);
+  await writeFile(join(path, '.chromapm', 'environment.list',), '',);
   return {
     path,
     async [Symbol.asyncDispose]() {

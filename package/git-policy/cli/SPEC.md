@@ -7155,14 +7155,26 @@ a wrapped Git command other than a management command whose start directory,
   the command goes on to the settling described next.
 
 A record at `filled` is answered by whether its clone is mounted at its slot:
-one look at the mount table lets a mounted clone run as it would anywhere.
-When the clone is not mounted there
+one look at the mount table lets a mounted clone run as it would anywhere,
+and a command in a mounted slot costs no second look.
+A reading that failed is never taken for a mount that is not there.
+A reading that says the clone is not mounted is confirmed by a second,
+independent reading before a command is refused or a mount is asked for:
+the second reading asks the kernel about the slot's own mount by its unique number,
+falling back to a fresh walk of the mount table where the kernel cannot answer.
+A second reading that finds the clone mounted runs the command as usual;
+a second reading that also finds no clone mount confirms the absence;
+a failed reading with no mounted answer refuses in one line saying the mount state could not be read,
+that no file is lost,
+and what to type,
+never saying the worktree is not mounted.
+When the clone is confirmed not mounted
 (a `known unmounted clone`,
 including a removal that was cut off after its unmount),
 a wrapped Git command whose start directory,
 `--git-dir` or `--work-tree` lies in the slot first lists the bare folder below the mount:
 when it holds entries besides `.git`,
-it looks at the mount again before refusing;
+it confirms the mount again before refusing;
 a mount that landed meanwhile answers as usual,
 and otherwise it refuses in one line saying files lie there,
 that none is lost,
@@ -7173,7 +7185,7 @@ if the record is gone or names another clone,
 it says in one line that the worktree was removed while the command waited,
 asks root for nothing and leaves no record.
 When the record still names the clone,
-it looks at the mount once the claim is held,
+it confirms the mount once the claim is held,
 writes a `mount` request under a fresh nonce while holding it,
 waits for that request's receipt within the protocol's bound,
 so a refusal from root comes back at once with its step and reason,
@@ -7207,13 +7219,15 @@ files lie in the bare folder,
 or the mount cannot come back within the bound,
 the command ends with a failure and one line that says the worktree is not mounted,
 that no file is lost,
-and what to type.
+and what to type;
+the words that say it is not mounted appear only after independent readings confirmed no clone mount at the slot.
 `git worktree list`,
 `git worktree remove`,
 the add or removal of that slot,
 `doctor` and `cancel-worktree-removal` keep their own routes.
 A record at `filled` costs a command elsewhere the reading of the record folder it makes anyway,
-and a command in a mounted slot one look at the mount table.
+and a command in a mounted slot one look at the mount table,
+with no confirming reading and no extra system call.
 Every wrapped Git command other than a management command meets unfinished adds at phases `snapshotted`,
 `cloned` and `mounted` before any Git query starts:
 an add at that slot and a removal of it go to their own routes.
@@ -7237,9 +7251,24 @@ each slot is claimed on its own,
 so two services both finish their rounds and the repository's relink,
 prewarm,
 sweep and trash go on while they run.
-A try whose look meets a live slot claim queues one upkeep record of unfinished-add work
-and returns without sleeping,
-so the work queue brings the try back after that command ends.
+A try whose look meets a live slot claim,
+a live ask to give way or a pass claim another service holds queues one pending upkeep record of unfinished-add work and returns without sleeping,
+and the claim step leaves that record pending while that reason stands,
+so the work queue brings the try back after it ends without running maintenance or making a new record meanwhile.
+The drain names the next moment worth looking in its wait,
+which is the end of a paused record's modification time,
+or a growing interval from `LOOK_AGAIN_AFTER` up to `WITHDRAW_CEILING` for a live claim or ask;
+the service keeps that wait in its retry schedule and counts it busy,
+so it does not end idle while a waiting record stands,
+and it looks when the wait ends.
+The give-way word is judged by its process number and start,
+not by the number alone.
+A look asked for while one of its kind runs marks the running look to look once more when it ends;
+a stopping service starts no look and leaves its record pending.
+A try that fails to record or claim counts its tries with the queue's growing pauses and bound,
+and a try that lets go queues the record it owes;
+no unfinished add waits without a try until another command.
+A service with only such a pending record is not kept busy by it and can still end idle.
 An `asked` record whose asking command has ended no longer stops the next command from asking again.
 Before those tries it sweeps every cut-off add record of the repository whose clone and snapshot the pool answers absent,
 whose Git registration stands not,
@@ -14840,6 +14869,39 @@ which dies with `could not write index` and `stash failed` when another process 
 and it changes the index and the worktree before it moves the branch,
 so a branch that moved meanwhile (another session's commit,
 or the auto-push's own reconcile merge) leaves the checkout half merged with `fatal: update_ref failed for ref 'HEAD'`.
+
+A native `git merge` that runs through Git waits for any program's `index.lock` before Git starts,
+bounded by `MERGE_LOCK_CEILING` and naming the holder.
+The lock can be taken again between that wait's end and Git's start,
+by the commit service for its next landing or by another Git;
+Git then dies with `index.lock` and `File exists`,
+`could not write index` and `stash failed`.
+When Git ends 128 with both `index.lock` and `File exists` in its words and changed nothing,
+the wrapper waits for the lock again,
+within the same `MERGE_LOCK_CEILING` counted from the first wait's start,
+and runs Git again at most the forwarded writer's `ATTEMPTS`.
+`MERGE_HEAD` and `MERGE_AUTOSTASH` are compared before and after the failed attempt;
+those are the files a merge itself writes before an index-lock refusal,
+while `HEAD`,
+the index and `refs/stash` can change under another program's landing
+(`builtin/merge.c` `cmd_merge`,
+`merge.c` `checkout_fast_forward`,
+`builtin/merge.c` `save_state` and `try_merge_strategy`,
+and `sequencer.c` `create_autostash_internal`).
+An absent state file is a state;
+a state file that is there and cannot be read stops the rerun and shows Git's words.
+Any change means the merge changed something,
+so its refusal is shown at once and Git is never run twice.
+The refusal is kept in a scratch file and only the final attempt's words are shown,
+so the person sees one outcome.
+While such a merge runs,
+what Git writes to standard error appears when Git ends.
+A lock that never goes ends at that bound with Git's refusal,
+the lock left in place and an unchanged checkout.
+The retry reuses `service_hold_retry.rs` for running Git once,
+keeping its refusal in a scratch file and showing only the final words
+(`index_writer_forward_merge_lock_retry.rs`;
+the phase marker `merge-before-native-git` holds the window for controls).
 A merge,
 the person's or the auto-push's,
 never runs native Git's stash and never trusts the late ref update:
@@ -17578,6 +17640,8 @@ on the commit path:
   nothing in the wrapper ends it.
 - A merge waits for a foreign `index.lock` until `MERGE_LOCK_CEILING`,
   naming the holder while it waits.
+  A native merge whose wait ended and whose Git was then refused because the lock was taken again waits again and runs again within that same ceiling
+  (`index_writer_forward_merge_lock_retry.rs`).
   A lock whose Git lock PID file holds a number this process table does not have,
   and which passes the commit service's proof of disuse
   (the file is opened and judged through that descriptor,
@@ -31436,6 +31500,8 @@ then each worktree file of the clear,
 numbered by occurrence as `merge-clear-file-<n>`),
 `merge-cleared`,
 `merge-applied` (branch moved and record not yet removed),
+`merge-before-native-git` (a native merge waited for the index lock and has not yet started Git),
+`merge-before-retry-state-read` (a native merge's Git was refused for the index lock and the state before a rerun has not been read),
 `merge-saved-record-written` (the saved record is durable and the record it replaces still stands),
 `merge-recovery-planned` (a recovery has read the records and settled none),
 `merge-recovery-lock-seen` (a settle with nothing of its merge installed found the index lock held by a live Git command and has not yet looked again),

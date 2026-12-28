@@ -515,10 +515,11 @@ with the crates `objc2`,
 `objc2-foundation`,
 `objc2-user-notifications` and `block2`.
 Tested on a recording stand-in for the center.
-On a real Mac (macOS 27.2),
-a small signed bundle read the settings (`NotAsked`,
-nothing asked);
-nothing was posted on a real screen yet.
+On a real Mac (macOS 27.3.1),
+the music player signed ad hoc was asked for the permission and its notification appeared
+([the record](../../../doc/audit/music-player-notifications-and-media-keys-on-a-mac-signed-ad-hoc-2026-12-28.md)):
+the bundle needs a valid signature,
+no developer identity.
 
 - Outside an app bundle (`cargo run`,
   tests) the center would end the program,

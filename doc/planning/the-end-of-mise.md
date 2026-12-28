@@ -1,5 +1,10 @@
 # The end of Mise
 
+The environment launcher this page proposed was built and then deleted on 2026-12-27.
+`chromapm`'s shell hook adds a checkout's folders to `PATH` after `cd`,
+and nothing of ours sets other variables in a terminal
+([the decision](../decision/chromapm-adds-folders-to-path-after-cd-and-the-environment-launcher-goes.md)).
+
 ## Active checkout verification on 2026-12-20T21:53:37-05:00
 
 The owner requested “Eliminate any task-cli or mise still in use;
@@ -330,7 +335,7 @@ from the repository's own appendix files;
 `PNPM_CONFIG_STORE_DIR` is supplied by the `pnpm-shadow` command from
 `pnpm-workspace.yaml`'s `storeDir` with the canonical home path;
 `SLINT_ENABLE_EXPERIMENTAL_FEATURES` and `SLINT_EMIT_DEBUG_INFO` stay in the Pants targets that need them,
-and reach slint-lsp through the new environment launcher.
+and reach slint-lsp from the account settings in `~/.config/environment.d`.
 The five package `[env]` blocks are already emitted by the generator into Pants `extra_env_vars`,
 so their values survive the deletion of their `mise.toml` files.
 
@@ -575,7 +580,7 @@ to Pants target listing and running for tasks,
 to `env-local-json` direct reads or its child launcher for secrets,
 and to Pants targets or direct programs for its own work.
 The timer unit starts the Pants target or its direct Node entry.
-The rented machines install the locked Pants and the environment launcher instead of Mise.
+The rented machines install the locked Pants instead of Mise.
 Guest drivers use the secret launcher or direct readers,
 and their guard test requires the new form instead of `mise exec`.
 
@@ -1181,7 +1186,7 @@ Check:
 `~/.bashrc` has no `mise activate`,
 a fresh checkout in a disposable folder runs Pants build,
 test and lint,
-the environment launcher starts `node`,
+`node` starts from the checkout's `PATH`,
 the secret launcher reads a disposable store,
 the IDE's tool paths resolve without Mise,
 and a broad search finds no active Mise invocation or configuration outside historical records and recorded fixtures.

@@ -927,6 +927,42 @@ and the naming may fail while the old file still holds the name,
 which would leave it writing into an unnamed file as seen here.
 The next investigator should read how `v262.2` creates and names a new journal file before relying on this.
 
+## The occurrence after the clean reboot of 2026-12-28T02:55:54-05:00
+
+Read by a Claude Code session from 03:16:12,
+under systemd 263-1 and kernel 7.4.0-6-cachyos;
+the rotation was allowed by the owner.
+Unapproved and non-final.
+
+The owner rebooted.
+The previous boot's `system.journal` header read `State: OFFLINE` with its tail at 02:55:54
+("Journal stopped"),
+so this file too was closed cleanly.
+
+- `journalctl --system --boot` printed `-- No entries --`,
+  as the account's own user and as root,
+  until the rotation 22 minutes after the boot.
+  The user journals stored entries the whole time.
+- The file named `system.journal` still held the previous boot (boot ID and tail of 02:55:54),
+  with no `*.journal~` beside it.
+- journald (started 02:57:15,
+  no restart) held an open descriptor whose link read `system.journal`,
+  with no `(deleted)` behind it.
+- `/run/log/journal` was empty,
+  and `/run/systemd/journal/flushed` was written at 02:57:15.
+- `sudo journalctl --rotate` exited 0,
+  and system entries were stored again within three seconds.
+  The boot's earlier system and kernel entries are in no file:
+  `journalctl --boot --identifier=kernel` printed `-- No entries --` afterwards.
+
+Not taken:
+the kernel ring lines of journald
+(the ring is readable by root only,
+and the one key touch was used without them)
+and the inode of the open descriptor.
+So this occurrence shows the same state under systemd 263,
+and does not show whether the warning was printed again.
+
 ## What stays open
 
 - Why journald kept the old named `system.journal` and stored nothing after the warning is unknown.

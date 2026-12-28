@@ -18,8 +18,8 @@ an invented runs folder at `~/temp/agent/pi-runs`,
 and labelled stand-ins for `pi`,
 `systemd-run`,
 `systemctl`,
-`ps`,
-`launcher` and the Git policy wrapper,
+`ps`
+and the Git policy wrapper,
 whose preflight answer is the wrapper's and whose other `git` calls go to real Git.
 Before the first prompt of each recording its `.bashrc` sample puts those stand-ins first on `PATH`,
 and the start recording also initializes the project repository and creates the empty runs folder.
@@ -171,6 +171,21 @@ with the checkout's `PATH`,
 rather than through a task runner:
 a task runner that waits for its child stays as a parent for the whole life of the command it started (issue 6991),
 while a program run directly leaves nothing behind.
+The `PATH` a start gives its session's processes comes from the checkout's folder list
+`<checkout>/.chromapm/environment.list`,
+which `chromapm install` writes from `environment.folders` in `chromapm.plan.jsonc`
+(`package/chromapm/cli/README.md`,
+"Folders a checkout adds to PATH").
+The list's folders come first in its order,
+then the inherited entries,
+each entry once,
+with missing folders and lines that are absolute,
+leave the checkout or hold a colon passed over
+(`src/the-session-path-of-a-start.ts`,
+through `@monochromatic-dev/environment-checkout-folders-on-search-path`).
+A checkout without the list was not installed with a chromapm that writes it,
+and the error names what writes it:
+`pants --no-pantsd run //:chromapm.install`.
 The package's own commands already start each other with their own Node (`process.execPath`).
 The Pants target of each command stays for a caller that needs only its short work.
 
@@ -967,8 +982,8 @@ against the quarter of an hour the second incident of 2026-11-30 stood
 before anybody read the note it left
 (`gh issue view 6747 --comments`).
 What it does not cover is anything outside the driver's own start:
-the stand-ins for Pi,
-`launcher` and the manager answer in the shapes this package's tests hand the driver,
+the stand-ins for Pi
+and the manager answer in the shapes this package's tests hand the driver,
 so a real Pi that answers differently is the first real run's to show,
 and the worktree add,
 the refresh of Pi's built plugin files,
@@ -9180,7 +9195,7 @@ which is the copy the exports map hands a user of the package,
 so the suite exercises the built artifact and not the sources.
 Two of the 81 unit test files import no built copy
 (counted over the import statements on 2026-11-28):
-they run `.ts` stand-ins and the environment launcher itself.
+they run `.ts` stand-ins.
 Until 2026-12-19 the one guard test in
 `package/monorepo-task/core-exec/src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts`
 held this package and the 22 others to declaring a build step on tasks that read that copy;

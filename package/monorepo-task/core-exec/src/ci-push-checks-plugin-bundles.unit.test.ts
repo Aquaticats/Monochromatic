@@ -89,24 +89,24 @@ const OTHER_FILE = `${OTHER_BUNDLE}/index.mjs`;
 const UNRELATED_PACKAGE = 'package/unrelated/core';
 
 /**
- The environment launcher package, whose committed bundle the same check covers.
+ The stop-reminder plugin, whose committed bundle the same check covers beside the guardrail one.
  */
-const LAUNCHER = 'package/environment/launcher';
+const STOP_REMINDER = 'package/claude-code-plugin/stop-reminder';
 
 /**
- The built folder under the environment launcher package.
+ The built folder under the stop-reminder plugin.
  */
-const LAUNCHER_BUNDLE = `${LAUNCHER}/bundle/node`;
+const STOP_REMINDER_BUNDLE = `${STOP_REMINDER}/bundle/node`;
 
 /**
- One committed bundle file of the environment launcher package.
+ One committed bundle file of the stop-reminder plugin.
  */
-const LAUNCHER_FILE = `${LAUNCHER_BUNDLE}/bin.mjs`;
+const STOP_REMINDER_FILE = `${STOP_REMINDER_BUNDLE}/index.mjs`;
 
 /**
- A workspace dependency of the environment launcher package.
+ A workspace dependency of the stop-reminder plugin.
  */
-const CAUGHT_VALUE_CORE = 'package/caught-value/core';
+const CLAUDE_CODE_PLUGIN_SOURCE = 'package/claude-code-plugin/source';
 
 /**
  A dependency folder of the Claude Code plugin source package.
@@ -556,13 +556,13 @@ await describe({
           },
         },),
         it({
-          name: 'finds the environment launcher bundle beside the Claude Code plugin bundles',
+          name: 'finds a second Claude Code plugin bundle beside the guardrail one',
           fn: async () => {
             expect(committedPluginBundlesOf({
               trackedPaths: [
                 GUARDRAIL_FILE,
-                LAUNCHER_FILE,
-                `${LAUNCHER_BUNDLE}/bin.d.mts`,
+                STOP_REMINDER_FILE,
+                `${STOP_REMINDER_BUNDLE}/index.d.mts`,
               ],
             },),).toStrictEqual([
               {
@@ -571,9 +571,9 @@ await describe({
                 files: [GUARDRAIL_FILE,],
               },
               {
-                plugin: LAUNCHER,
-                folder: LAUNCHER_BUNDLE,
-                files: [`${LAUNCHER_BUNDLE}/bin.d.mts`, LAUNCHER_FILE,],
+                plugin: STOP_REMINDER,
+                folder: STOP_REMINDER_BUNDLE,
+                files: [`${STOP_REMINDER_BUNDLE}/index.d.mts`, STOP_REMINDER_FILE,],
               },
             ],);
           },
@@ -617,8 +617,8 @@ await describe({
             expect(selects(`${GUARDRAIL}/src/index.ts`,),).toBe(true,);
             expect(selects('package/claude-code-plugin/source/src/runtime/handler-runtime.ts',),).toBe(true,);
             expect(selects('package/config/rolldown/src/index.node.ts',),).toBe(true,);
-            expect(selects(`${LAUNCHER}/src/bin/launcher.ts`,),).toBe(true,);
-            expect(selects(LAUNCHER_FILE,),).toBe(true,);
+            expect(selects(`${STOP_REMINDER}/src/index.ts`,),).toBe(true,);
+            expect(selects(STOP_REMINDER_FILE,),).toBe(true,);
             expect(selects('.browserslistrc',),).toBe(true,);
             expect(selects(OTHER_FILE,),).toBe(true,);
             expect(selects('doc/plan/one.md',),).toBe(false,);
@@ -648,22 +648,22 @@ await describe({
           },
         },),
         it({
-          name: 'follows the environment launcher\'s workspace dependencies through the dependency graph',
+          name: 'follows the stop-reminder plugin\'s workspace dependencies through the dependency graph',
           fn: async () => {
             /**
-             The graph that gives the launcher its caught-value dependency.
+             The graph that gives the stop-reminder plugin its source package dependency.
              */
             const graph: DependencyGraph = {
               folderOfName: new Map<string, string>(),
               declares: new Map<string, readonly string[]>([
-                [LAUNCHER, [CAUGHT_VALUE_CORE,],],
+                [STOP_REMINDER, [CLAUDE_CODE_PLUGIN_SOURCE,],],
               ],),
             };
             expect(coverageOf({
               check: pluginBundlesCheck(),
               changed: {
                 start: SINCE_COMMIT,
-                paths: new Set([`${CAUGHT_VALUE_CORE}/src/index.ts`,],),
+                paths: new Set([`${CLAUDE_CODE_PLUGIN_SOURCE}/src/index.ts`,],),
               },
               graph,
             },).changeCount,).toBeGreaterThan(0,);
@@ -694,35 +694,35 @@ await describe({
             expect(affects(`${UNRELATED_PACKAGE}/src/x.ts`,),).toBe(false,);
             for (const input of BUILD_ROOT_INPUTS) expect(affects(input,),).toBe(true,);
             /**
-             The launcher's bundle and its manifest, which make its source and workspace dependency affect the range.
+             The stop-reminder plugin's bundle and its manifest, which make its source and workspace dependency affect the range.
              */
-            const launcherBundles = committedPluginBundlesOf({ trackedPaths: [LAUNCHER_FILE,], },);
-            const launcherManifests: readonly ManifestFile[] = [
+            const reminderBundles = committedPluginBundlesOf({ trackedPaths: [STOP_REMINDER_FILE,], },);
+            const reminderManifests: readonly ManifestFile[] = [
               {
-                path: `${LAUNCHER}/package.json`,
+                path: `${STOP_REMINDER}/package.json`,
                 text: JSON.stringify({
-                  name: '@monochromatic-dev/environment-launcher',
-                  dependencies: { '@monochromatic-dev/caught-value-core': 'workspace:*', },
+                  name: '@monochromatic-dev/claude-code-plugin-stop-reminder',
+                  devDependencies: { '@monochromatic-dev/claude-code-plugin-source': 'workspace:*', },
                 },),
               },
               {
-                path: `${CAUGHT_VALUE_CORE}/package.json`,
-                text: JSON.stringify({ name: '@monochromatic-dev/caught-value-core', },),
+                path: `${CLAUDE_CODE_PLUGIN_SOURCE}/package.json`,
+                text: JSON.stringify({ name: '@monochromatic-dev/claude-code-plugin-source', },),
               },
             ];
             /**
-             Whether one path is read by the launcher's committed bundle.
+             Whether one path is read by the stop-reminder plugin's committed bundle.
              */
-            function affectsLauncher(path: string,): boolean {
+            function affectsReminder(path: string,): boolean {
               return buildsAffectedByChangedPaths({
-                bundles: launcherBundles,
+                bundles: reminderBundles,
                 changedPaths: [path,],
-                manifests: launcherManifests,
+                manifests: reminderManifests,
               },);
             }
-            expect(affectsLauncher(`${LAUNCHER}/src/bin/launcher.ts`,),).toBe(true,);
-            expect(affectsLauncher(`${CAUGHT_VALUE_CORE}/src/index.ts`,),).toBe(true,);
-            expect(affectsLauncher(`${UNRELATED_PACKAGE}/src/x.ts`,),).toBe(false,);
+            expect(affectsReminder(`${STOP_REMINDER}/src/index.ts`,),).toBe(true,);
+            expect(affectsReminder(`${CLAUDE_CODE_PLUGIN_SOURCE}/src/index.ts`,),).toBe(true,);
+            expect(affectsReminder(`${UNRELATED_PACKAGE}/src/x.ts`,),).toBe(false,);
           },
         },),
       ],

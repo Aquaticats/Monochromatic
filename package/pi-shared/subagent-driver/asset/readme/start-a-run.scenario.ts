@@ -33,7 +33,7 @@ function bashrcText(): string {
     'git -c user.name=Recorder -c user.email=recorder@invented.example commit --quiet --message="initial commit" -- README.md',
     'mkdir --parents "$HOME/bin"',
     'chmod u+x "$HOME/stand-ins/subagent-driver-standins.ts"',
-    'for name in git launcher pi systemctl systemd-run; do',
+    'for name in git pi systemctl systemd-run; do',
     '  ln --symbolic --force -- "$HOME/stand-ins/subagent-driver-standins.ts" "$HOME/bin/$name"',
     'done',
     'chmod u+x "$HOME/node_modules/@monochromatic-dev/pi-shared-subagent-driver/dist/final/node/start-pi-run-in-a-worktree.mjs"',

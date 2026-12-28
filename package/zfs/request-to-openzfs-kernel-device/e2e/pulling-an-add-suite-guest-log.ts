@@ -2,6 +2,7 @@
 
 import {
   readFile,
+  writeFile,
 } from 'node:fs/promises';
 import {
   join,
@@ -15,6 +16,7 @@ import {
 } from './host-commands.ts';
 import {
   guest,
+  guestCapture,
 } from './running-a-command-on-the-guest.ts';
 import {
   shellQuote,
@@ -160,20 +162,34 @@ export async function runSuiteShare({
     guestOptions.logDir,
     'step10-suite.log',
   );
-  host({
-    options: guestOptions,
-    command: 'mvm',
-    args: [
-      ...guestOptions.backend
-        .mvmArgumentWords,
-      'pull',
-      guestOptions.name,
-      '/root/step10-suite.log',
+  if (guestOptions.backend.local === true) {
+    await writeFile(
       localSuiteLog,
-    ],
-    log: 'step10-host-pull-step10-suite.log',
-    timeoutMs: LOG_PULL_TIMEOUT_MS,
-  },);
+      await guestCapture({
+        options: guestOptions,
+        script: 'cat /root/step10-suite.log',
+        log: 'step10-host-pull-step10-suite.log',
+        timeout: LOG_PULL_TIMEOUT_MS,
+      },),
+      { mode: 0o600, },
+    );
+  }
+  else {
+    host({
+      options: guestOptions,
+      command: 'mvm',
+      args: [
+        ...guestOptions.backend
+          .mvmArgumentWords,
+        'pull',
+        guestOptions.name,
+        '/root/step10-suite.log',
+        localSuiteLog,
+      ],
+      log: 'step10-host-pull-step10-suite.log',
+      timeoutMs: LOG_PULL_TIMEOUT_MS,
+    },);
+  }
   /**
    The guest's own nextest log, read before teardown and destroy.
    */
@@ -253,20 +269,34 @@ export async function runAccountArm({
     guestOptions.logDir,
     'step10-account.log',
   );
-  host({
-    options: guestOptions,
-    command: 'mvm',
-    args: [
-      ...guestOptions.backend
-        .mvmArgumentWords,
-      'pull',
-      guestOptions.name,
-      '/root/step10-account.log',
+  if (guestOptions.backend.local === true) {
+    await writeFile(
       localAccountLog,
-    ],
-    log: 'step10-host-pull-step10-account.log',
-    timeoutMs: LOG_PULL_TIMEOUT_MS,
-  },);
+      await guestCapture({
+        options: guestOptions,
+        script: 'cat /root/step10-account.log',
+        log: 'step10-host-pull-step10-account.log',
+        timeout: LOG_PULL_TIMEOUT_MS,
+      },),
+      { mode: 0o600, },
+    );
+  }
+  else {
+    host({
+      options: guestOptions,
+      command: 'mvm',
+      args: [
+        ...guestOptions.backend
+          .mvmArgumentWords,
+        'pull',
+        guestOptions.name,
+        '/root/step10-account.log',
+        localAccountLog,
+      ],
+      log: 'step10-host-pull-step10-account.log',
+      timeoutMs: LOG_PULL_TIMEOUT_MS,
+    },);
+  }
   return await readPulledLog(localAccountLog,);
 }
 

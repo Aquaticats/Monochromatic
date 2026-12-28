@@ -268,7 +268,6 @@ speed_test_entries.json
         'package/dom/core',
         'package/dsh-plugin/qwen-token-plan-individual',
         'package/env-local-json/core',
-        'package/environment/launcher',
         'package/firewall/ivpn-ipv6-rule-repair',
         'package/forbidden-strings/cli',
         'package/forbidden-strings/cli.fuzz',
