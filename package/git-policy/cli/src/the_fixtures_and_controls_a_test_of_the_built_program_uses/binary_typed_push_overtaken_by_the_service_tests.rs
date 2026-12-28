@@ -696,6 +696,41 @@ fn a_branch_refused_once_for_a_locked_ref_then_declined_is_repeated_once_and_the
 }
 
 /// What:
+/// a branch whose remote moved twice and then declined is repeated twice and then stays refused.
+/// Why:
+///  the value seen at the second refusal is the one the look before a third repeat compares against.
+#[test]
+fn a_branch_moved_twice_then_declined_is_repeated_twice_and_then_stays_refused() {
+    let (fixture, repo, origin) =
+        origin_repository_with_topic("locked-ref-moved-twice-then-declined");
+    let state: PathBuf = fixture.root.join("hook-state");
+    commit_file(&fixture, &repo, "one.txt", "one\n");
+    let first: String = value_at(&fixture, &repo, "HEAD");
+    commit_file(&fixture, &repo, "two.txt", "two\n");
+    let second: String = value_at(&fixture, &repo, "HEAD");
+    commit_file(&fixture, &repo, "three.txt", "three\n");
+    install_moving_refusal_hooks(
+        &origin,
+        &state,
+        &[
+            ("refs/heads/topic", first.as_str()),
+            ("refs/heads/topic", second.as_str()),
+        ],
+    );
+    let observed = run_wrapped(&fixture, &repo, &["push", "--quiet", "origin", "topic"]);
+    assert_eq!(
+        observed.code,
+        Some(1),
+        "stderr: {}",
+        String::from_utf8_lossy(&observed.stderr)
+    );
+    let pushes: Vec<Vec<String>> = pushes_in_record(&state.join("record"));
+    assert_eq!(pushes.len(), 3, "pushes: {pushes:?}");
+    assert_eq!(value_at(&fixture, &origin, "refs/heads/topic"), second);
+    remove(&fixture);
+}
+
+/// What:
 /// a two-branch push refused for one locked ref repeats only that branch.
 /// Why:
 ///  repeating the accepted branch would ask the remote to update it again.
