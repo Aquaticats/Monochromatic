@@ -6612,9 +6612,31 @@ systemd-run --user --unit=keep-the-list-of-github-runs --slice=agent-work.slice 
   shared with `keep-the-list-of-github-runs` so a wait matches a custom ask interval,
   30 by default.
 
-It never asks GitHub.
+It asks GitHub nothing while the run goes and nothing when it succeeded.
 When the list says the run is completed it prints the run's line on standard output,
 and ends `0` when the run succeeded and `1` when it completed with another conclusion.
+
+When the run ended with a conclusion other than `success`,
+after the run's line it asks GitHub once for the run's jobs
+and reads the logs of the jobs that say what is red.
+For a `push-checks` run,
+whose last job `one status for this commit` names every red check,
+it prints every red check by name with its job's number and a few lines that say what is red:
+a Rust test's name and panic line,
+a Clippy error and its place,
+or a package task's `red` summary and its error.
+The status job's record steps map each check to its job,
+so a job that ended `success` because a Namespace leg's red was hidden behind `continue-on-error` is still read.
+A unit test that prints sample `##[error]` output is not taken for a cause.
+For a run of another workflow without that last job,
+it lists the failed jobs and their failed steps,
+says when a step failed inside a job that ended `success`,
+and prints the first lines of the failed job's log that say what is red.
+When GitHub does not answer,
+it says so on standard error and still ends `1`,
+as before.
+Only the end of a red run asks GitHub more;
+a successful run asks nothing.
 When the list is absent,
 or its first line is older than `STALE_ASKS_IN_A_ROW` asks in a row should take,
 three asks by default,
@@ -6658,6 +6680,15 @@ a refused start,
 a stale list still stale after the start,
 a fresh list that starts nothing,
 and the deadline.
+`src/wait-for-a-github-run-shows-what-is-red.unit.test.ts` covers the red-run report with saved excerpts of two real
+runs under `src/github-run-failure-fixtures/`,
+including a check on a job that ended `success`,
+the Rust test panic of
+another workflow,
+a step that failed inside a job that ended `success`,
+a GitHub ask that failed,
+and a successful run
+that asks GitHub nothing.
 No test reaches GitHub,
 no test reaches a real user manager,
 and no test waits longer than the options make it wait.
