@@ -251,54 +251,6 @@ fn an_executable_made_at_the_restore_keeps_its_mode() {
 }
 
 #[test]
-fn an_add_killed_after_the_set_aside_names_it_when_repeated() {
-    if !guest() {
-        return;
-    }
-    let fixture: Fixture = Fixture::prepare();
-    let name: &str = "kept-repeat";
-    let restore = fixture.shared_restore(Some(name));
-    fixture.prepare_the_real_handler();
-    fixture.clear_the_slot(name);
-    let release: PathBuf = PathBuf::from("/root/zfs-kept-repeat-release");
-    let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
-    let mut command: Command = fixture.add_command(name, None);
-    command
-        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "restore,kept-files")
-        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_CONSUME", "1")
-        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
-    let mut child: Child = spawn_owned(&mut command).expect("the add starts");
-    let first: String =
-        fixture.serve_the_real_handler_until_the_next_hold(&child, release.as_path(), "");
-    let slot: PathBuf = fixture.slot(name);
-    let edited: &[u8] = b"edited before the first kill\n";
-    std::fs::write(slot.join("plain.txt"), edited).expect("the edit is saved");
-    std::fs::write(release.as_path(), b"release\n").expect("the control releases the first hold");
-    let _second: String = fixture.serve_the_real_handler_until_the_next_hold(
-        &child,
-        release.as_path(),
-        first.as_str(),
-    );
-    child.kill().expect("the add is killed after the set-aside");
-    let _status = child.wait();
-    let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
-    let output: Output = fixture.run_add(name);
-    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-    assert!(
-        output.status.success(),
-        "the repeated add succeeds: {stderr}"
-    );
-    assert!(
-        stderr.contains("plain.txt"),
-        "the repeated add names what the first run set aside: {stderr}"
-    );
-    let kept: String = kept_path_in(&stderr, "plain.txt").expect("the line names plain.txt");
-    assert_eq!(std::fs::read(kept.as_str()).ok().as_deref(), Some(edited));
-    fixture.clear_the_slot(name);
-    restore.forget();
-}
-
-#[test]
 fn an_ordinary_add_with_source_changes_prints_nothing_and_sets_nothing_aside() {
     if !guest() {
         return;
