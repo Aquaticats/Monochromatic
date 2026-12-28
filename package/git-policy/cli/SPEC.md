@@ -3879,7 +3879,7 @@ bare when every byte is one a shell leaves alone,
 one pair of single quotes around a printable value with no apostrophe or unsafe backslash,
 one pair of double quotes around an apostrophe with no characters any of the shells expands inside double quotes,
 and `"$(printf '\ooo…')"` for a control byte or a byte that is not UTF-8,
-with a line break printed as the line break itself
+with a line break and a tab printed as themselves
 (the shells that form is measured in are named in the module's own doc).
 A word with no spelling all five read takes the bash,
 zsh,

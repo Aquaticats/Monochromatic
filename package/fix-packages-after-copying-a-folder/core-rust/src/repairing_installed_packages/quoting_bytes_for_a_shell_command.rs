@@ -12,11 +12,12 @@
 //! What one word is spelled from:
 //!  a value of safe characters is printed as it is;
 //!  a value with no single quote and no backslash before a backslash,
-//!  quote or line break is one pair of single quotes around the whole value;
+//!  quote,
+//!  tab or line break is one pair of single quotes around the whole value;
 //!  a value with no `"`,
 //!  `$`,
 //!  backquote,
-//!  backslash or `!` and no control other than a line break is one pair of double quotes;
+//!  backslash or `!` and no control other than tab or line break is one pair of double quotes;
 //!  every other value is a run of three kinds of piece,
 //!  in the value's own byte order:
 //!  a **literal run**,
@@ -241,7 +242,7 @@ fn single_quoted_word_read_by_all(value: &[u8]) -> Option<String> {
     // for (const character of text) if (character !== '\n' && character !== '\t' && isControl(character)) return undefined;
     // ```
     for character in text.chars() {
-        if character == '\n' {
+        if character == '\n' || character == '\t' {
             continue;
         }
         if is_control(character) {
@@ -333,7 +334,7 @@ fn double_quoted_word_read_by_all(value: &[u8]) -> Option<String> {
         if matches!(character, '"' | '$' | '`' | '\\' | '!') {
             return None;
         }
-        if character == '\n' {
+        if character == '\n' || character == '\t' {
             continue;
         }
         if is_control(character) {

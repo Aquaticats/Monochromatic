@@ -68,16 +68,15 @@ fn each_kind_of_value_gets_its_form() {
 /// and a line break is printed as the line break itself.
 #[test]
 fn controls_are_written_by_a_printf_and_a_line_break_is_printed() {
-    // What: the byte kinds, in the order the value holds them: a tab is an octal escape in a substitution, and the
-    //       line breaks either side of it sit in the literal runs.
-    // Why:  this is the whole of the form the bash, zsh, ksh and fish shells read the same, and the terminal
-    //       writer keeps from replacing a tab with a space.
+    // What: the byte kinds, in the order the value holds them: a tab and a line break both sit inside the one pair
+    //       of single quotes.
+    // Why:  every shell of the five reads a literal tab inside single quotes as a tab, so pwsh reads the word too.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(shellQuote(Buffer.from('a\nb\tc'))).toBe(`'a\nb'"$(printf '\\011')"'c'`);
+    // expect(shellQuote(Buffer.from('a\nb\tc'))).toBe("'a\nb\tc'");
     // ```
-    assert_eq!(shell_quote(b"a\nb\tc"), "'a\nb'\"$(printf '\\011')\"'c'");
+    assert_eq!(shell_quote(b"a\nb\tc"), "'a\nb\tc'");
     assert_eq!(shell_quote(b"a\x1b[0m"), "'a'\"$(printf '\\033')\"'[0m'");
     assert_eq!(shell_quote(b"work-\xff"), "'work-'\"$(printf '\\377')\"");
     assert_eq!(
@@ -281,11 +280,8 @@ fn an_apostrophe_uses_double_quotes_when_double_quotes_are_literal_and_the_note_
     // ```
     assert_eq!(shell_quote(b"it's"), "\"it's\"");
     assert!(printed_word_is_for_pwsh(b"it's"));
-    assert_eq!(shell_quote(b"a\tb"), "'a'\"$(printf '\\011')\"'b'");
-    assert!(!printed_word_is_for_pwsh(b"a\tb"));
-    let note: String =
-        pwsh_note_for_line(shell_quote(b"a\tb").as_str()).expect("the note for a tab");
-    assert!(note.contains("in pwsh type `'a\tb'` instead"), "{note}");
+    assert_eq!(shell_quote(b"a\tb"), "'a\tb'");
+    assert!(printed_word_is_for_pwsh(b"a\tb"));
     assert_eq!(shell_quote(b"a\\b"), "'a\\b'");
     assert!(printed_word_is_for_pwsh(b"a\\b"));
     assert_eq!(shell_quote(b"a\\\\b"), "'a'\\\\\\\\'b'");
