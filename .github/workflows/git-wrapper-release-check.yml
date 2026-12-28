@@ -22,9 +22,6 @@ on:
         default: ''
   schedule:
     - cron: '11 6 * * *'
-  push:
-    branches:
-      - feat/git-policy-cli-the-release-check-runs-at-github
 
 permissions:
   contents: read
