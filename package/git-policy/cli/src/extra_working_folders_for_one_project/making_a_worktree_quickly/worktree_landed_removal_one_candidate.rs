@@ -323,9 +323,6 @@ pub(crate) fn examine_and_remove(
             }
             Err(reason) => return Examined::Kept(reason),
         }
-        if let Err(reason) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(&one.admin, record) {
-            return Examined::Kept(reason);
-        }
     }
     let look: SecondLook<'_> = SecondLook {
         context: place.context,
@@ -365,6 +362,27 @@ pub(crate) fn examine_and_remove(
             .as_str());
         }
         return Examined::Kept(why);
+    }
+    // Keep the request's own proof with the registration. A later sweep
+    // can retire a retry without cancelling a removal already in flight.
+    if let Some(record) = landing {
+        // Even a first sweep may have waited in the queue through a rewind, and the look above may have read files for minutes,
+        // so the branch is asked again.
+        match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::landing_still_stands(
+            place.context, place.common_dir, record,
+        ) {
+            Ok(true) => {}
+            Ok(false) => {
+                return Examined::Kept(format!(
+                    "the branch {} no longer has the same tip merged into {}, so the worktree stays",
+                    record.branch, record.destination
+                ));
+            }
+            Err(reason) => return Examined::Kept(reason),
+        }
+        if let Err(reason) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(&one.admin, record) {
+            return Examined::Kept(reason);
+        }
     }
     // What: queue clones directly, even when a filesystem optimization could remove a tree here.
     // Why: only the service's unforced ZFS path can check the live dataset and the clone's origin.

@@ -1919,6 +1919,38 @@ fn a_landed_worktree_holding_an_ignored_file_the_person_wrote_stays() {
 }
 
 /// What:
+///  A worktree a sweep looked at and kept carries no proof of a queued removal.
+/// Why:
+///  The proof names the tip that landed,
+///  and a removal the person types later reads it:
+///  written for a worktree that stays,
+///  it would refuse that removal as soon as the branch moved on.
+#[test]
+fn a_worktree_a_sweep_kept_carries_no_proof_of_a_queued_removal() {
+    let landed: Landed =
+        a_repository_with_a_worktree_and_ignore_rules("landed-kept-without-proof", ".env\n");
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    let admin: PathBuf = admin_of(landed.worktree.as_path());
+    std::fs::write(
+        landed.worktree.join(".env").as_path(),
+        b"PASSWORD=the person's own\n",
+    )
+    .expect("a file the person wrote after the add");
+    let sweep: LandedSweep = land_feature(&landed);
+    assert_eq!(sweep.kept.len(), 1, "the sweep kept it: {sweep:?}");
+    let proofs = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remembered_kept(
+        admin.as_path(),
+    );
+    assert!(
+        proofs.is_empty(),
+        "no removal was queued, so nothing in {} says one was",
+        admin.display()
+    );
+    remove(landed.root.as_path());
+}
+
+/// What:
 ///  An ignored file whose bytes this repository's own worktree holds too does not keep it.
 /// Why:
 ///   The bytes are not lost with the worktree,
