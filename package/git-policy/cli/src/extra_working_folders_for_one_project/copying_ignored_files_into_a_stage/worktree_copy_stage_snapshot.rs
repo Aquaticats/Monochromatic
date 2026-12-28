@@ -12,14 +12,10 @@
 
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_manifest::{
     EntryKind,
+    FileStamp,
     WorktreeCopyEntry,
 };
-use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::filesystem_path;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError;
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// What:
 ///  The validated private snapshot of one source,
@@ -69,24 +65,25 @@ pub struct StagedSnapshot {
 }
 
 /// What:
-///  The number of regular files and bytes a staged manifest holds.
+///  The number of regular files and bytes a staged manifest holds,
+///  read from the stamps the copy took of its entries,
+///  so no file is looked at again.
 /// Why:
 ///   A slow add's timing record explains itself with the size of what copyIgnored copied.
 pub(crate) fn staged_files_and_bytes(
-    stage_root: &Path,
     entries: &[WorktreeCopyEntry],
-) -> Result<(u64, u64), WorktreeCopyError> {
+    stamps: &[Option<FileStamp>],
+) -> (u64, u64) {
     let mut copied_files: u64 = 0;
     let mut copied_bytes: u64 = 0;
-    for entry in entries {
+    for (entry, stamp) in entries.iter().zip(stamps) {
         if entry.kind != EntryKind::File {
             continue;
         }
-        let staged_path: PathBuf = filesystem_path(stage_root, entry.relative_path.as_slice())?;
-        if let Ok(metadata) = std::fs::symlink_metadata(staged_path.as_path()) {
-            copied_files += 1;
-            copied_bytes += metadata.len();
+        copied_files += 1;
+        if let Some(read) = stamp {
+            copied_bytes += read.size;
         }
     }
-    return Ok((copied_files, copied_bytes));
+    return (copied_files, copied_bytes);
 }
