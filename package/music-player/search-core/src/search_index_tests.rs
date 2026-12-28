@@ -89,6 +89,15 @@ const PIECES: &[&str] = &[
     "Ω",
     "ς",
     "Σ",
+    "東京",
+    "ラジオ",
+    "あいう",
+    "사랑",
+    "해요",
+    "・",
+    "「",
+    "」",
+    "、",
 ];
 
 // What:     `random_name`, one display path built from the pieces.
@@ -332,6 +341,29 @@ fn long_queries_match_the_oracle() {
     let index: SearchIndex = index_of(&names);
     assert_same(&index, &names, &"cam ".repeat(500), "many terms");
     assert_same(&index, &names, &"a".repeat(5000), "one long term");
+}
+
+// What:     Names that mix Japanese, Chinese, Korean and Latin scripts answer every query as the oracle does.
+// Why:      D197 adds matching inside CJK runs, and the index and the oracle must agree on mixed scripts.
+#[test]
+fn mixed_script_names_match_the_oracle() {
+    let names: Vec<String> = strings(&[
+        "藍月/東京ラジオ.flac",
+        "藍月/あいうえお.flac",
+        "藍月/사랑해요.flac",
+        "藍月/東京Music.flac",
+        "藍月/「Music」.flac",
+        "藍月/東京・ライブ.flac",
+        "藍月/愛情故事.flac",
+        "藍月/Scamper.flac",
+        "藍月/東京Scamper.flac",
+    ]);
+    let index: SearchIndex = index_of(&names);
+    for query in [
+        "ラジオ", "いう", "랑해", "ㅏ", "music", "ライブ", "愛情", "cam", "東京", "東京 ラ",
+    ] {
+        assert_same(&index, &names, query, "mixed scripts");
+    }
 }
 
 // What:     Seeded random libraries answer random queries as the oracle does.

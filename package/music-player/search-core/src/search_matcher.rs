@@ -82,6 +82,21 @@ pub const TIER_NAME_PREFIX: i32 = 1;
 pub const TIER_WORD_START: i32 = 2;
 
 /// What:
+///      `pub const TIER_INSIDE_CJK: i32 = 3`.
+///  The weakest tier,
+///  where a term begins inside a run of Chinese,
+///  Japanese or Korean characters rather than at the start of a word.
+/// Why:
+///       D197 lets a term be found inside such a run,
+///  and a match there ranks below every match at a word start so today's order of today's results does not change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TIER_INSIDE_CJK = 3;
+/// ```
+pub const TIER_INSIDE_CJK: i32 = 3;
+
+/// What:
 ///      `pub struct SearchHighlight { pub start: i32, pub end: i32 }`.
 ///  One range of the original text to emphasize.
 /// Why:

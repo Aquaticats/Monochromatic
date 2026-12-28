@@ -233,11 +233,53 @@ fn highlights_japanese_word_start_after_space() {
 }
 
 // What:     `#[test]` marks the next function as a test case.
-// Why:      Unspaced Japanese has no word boundaries in this rule, so a middle fragment must not be highlighted.
+// Why:      D197 lets a search find a word anywhere in a run of Japanese characters, and the highlight marks the original characters.
 #[test]
-fn unspaced_japanese_has_no_later_word_match() {
+fn unspaced_japanese_matches_inside_run() {
+    assert_eq!(tier("あいうえお", &["いう"]), Some(TIER_INSIDE_CJK));
+    assert_eq!(highlight_ranges("あいうえお", "いう"), vec![span(1, 3)]);
+}
+
+// What:     `#[test]` marks the next function as a test case.
+// Why:      D197 allows a term to begin at a Han character wherever it stands inside a Chinese name.
+#[test]
+fn chinese_matches_inside_run() {
+    assert_eq!(tier("東京愛情故事", &["愛情"]), Some(TIER_INSIDE_CJK));
+    assert_eq!(highlight_ranges("東京愛情故事", "愛情"), vec![span(2, 4)]);
+}
+
+// What:     `#[test]` marks the next function as a test case.
+// Why:      D197 includes Korean, and NFKD takes a Hangul syllable apart, so a match must begin at a syllable start and highlight the original syllable characters.
+#[test]
+fn korean_matches_at_syllable_starts() {
+    assert_eq!(tier("사랑해요", &["랑해"]), Some(TIER_INSIDE_CJK));
+    assert_eq!(highlight_ranges("사랑해요", "랑해"), vec![span(1, 3)]);
+    assert_eq!(tier("사랑해요", &["ㅏ"]), None);
     assert_eq!(
-        highlight_ranges("あいうえお", "いう"),
+        highlight_ranges("사랑해요", "ㅏ"),
+        Vec::<SearchHighlight>::new()
+    );
+}
+
+// What:     `#[test]` marks the next function as a test case.
+// Why:      D197 lets a Latin word start after a CJK character or CJK punctuation.
+#[test]
+fn latin_matches_after_cjk_character_or_punctuation() {
+    assert_eq!(tier("東京Music", &["music"]), Some(TIER_INSIDE_CJK));
+    assert_eq!(highlight_ranges("東京Music", "music"), vec![span(2, 7)]);
+    assert_eq!(tier("「Music」", &["music"]), Some(TIER_INSIDE_CJK));
+    assert_eq!(highlight_ranges("「Music」", "music"), vec![span(1, 6)]);
+    assert_eq!(tier("東京・Music", &["music"]), Some(TIER_INSIDE_CJK));
+    assert_eq!(highlight_ranges("東京・Music", "music"), vec![span(3, 8)]);
+}
+
+// What:     `#[test]` marks the next function as a test case.
+// Why:      D197 keeps `cam` from matching inside `Scamper`, also right after a CJK character.
+#[test]
+fn no_match_inside_latin_word_after_cjk() {
+    assert_eq!(tier("東京Scamper", &["cam"]), None);
+    assert_eq!(
+        highlight_ranges("東京Scamper", "cam"),
         Vec::<SearchHighlight>::new()
     );
 }

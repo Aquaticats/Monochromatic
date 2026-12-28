@@ -389,3 +389,26 @@ fn japanese_track_title_matches() {
     assert_eq!(result.name, "ラジオ体操");
     assert_eq!(result.tier, TIER_NAME_PREFIX);
 }
+
+// What:     `#[test]` marks the next function as a test case.
+// Why:      D197 finds a term inside a Japanese run, highlights it in the original title, and ranks it below a word-start match.
+#[test]
+fn japanese_middle_match_is_highlighted_and_ranked_below_word_starts() {
+    let state: SearchState = search(
+        "ラジオ",
+        &[
+            "演歌/東京ラジオ.flac",
+            "演歌/東京 ラジオ.flac",
+            "演歌/ラジオ体操.flac",
+        ],
+    );
+    let items: &[SearchResult] = items_of(&state);
+    assert_eq!(
+        names_of(items),
+        vec!["ラジオ体操", "東京 ラジオ", "東京ラジオ"]
+    );
+    assert_eq!(items[0].tier, TIER_NAME_PREFIX);
+    assert_eq!(items[1].tier, crate::search_matcher::TIER_WORD_START);
+    assert_eq!(items[2].tier, crate::search_matcher::TIER_INSIDE_CJK);
+    assert_eq!(items[2].name_highlights, vec![span(2, 5)]);
+}
