@@ -7558,11 +7558,12 @@ It reads the Git directories by their own entries,
 starts no Git and leaves the object store,
 logs,
 rerere cache and holder records alone.
+It looks at the locks of the worktree the command runs in and at the shared ones,
+so a lock in another linked worktree is cleared by a command you run there.
 [Where it runs, and what it costs](SPEC.md#where-it-runs-and-what-it-costs) in `SPEC.md`
 gives the worktree registrations the scan leaves unopened,
-which command clears a lock in another linked worktree,
-and why such a lock can stay until a command runs there.
-It also skips the Git directory's job queue and saved Cargo lock copies.
+and when such a lock is kept even then.
+The pass also skips the Git directory's job queue and saved Cargo lock copies.
 These exclusions do not hide branches such as `logs/example`.
 A lock on that branch is still a Git lock.
 Each pass reads a bounded group of entries from the folder of process records.
