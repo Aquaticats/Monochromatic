@@ -400,6 +400,58 @@ fn an_add_outside_the_first_namespaces_leaves_the_lock() {
     }
 }
 
+/// A cut index lock met outside the first namespaces is kept,
+/// because a Git outside them may be writing it,
+/// and the command says why it stays and what to do.
+#[test]
+fn an_add_outside_the_first_namespaces_keeps_a_cut_index_lock_and_says_why() {
+    for (name, processes, users) in [
+        (
+            "another-process-namespace",
+            Some("pid:[4026532000]"),
+            Some(THE_FIRST_USER_NAMESPACE),
+        ),
+        (
+            "another-user-namespace",
+            Some(THE_FIRST_PROCESS_NAMESPACE),
+            Some("user:[4026532001]"),
+        ),
+        ("unreadable", None, None),
+    ] {
+        let fixture: Fixture = fixture(format!("kept-cut-lock-namespace-{name}").as_str());
+        let repo: PathBuf = diverged(&fixture, "repo");
+        std::fs::write(repo.join("added.txt"), b"added\n").expect("a file to add");
+        let lock: PathBuf = repo.join(".git/index.lock");
+        let whole: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the whole index");
+        let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
+        std::fs::write(&lock, cut.as_slice()).expect("the cut lock a live Git outside may be writing");
+        let added = run_standing_in(
+            &fixture,
+            repo.as_path(),
+            processes,
+            users,
+            &["add", "--", "added.txt"],
+        );
+        let said: String = String::from_utf8_lossy(&added.stderr).into_owned();
+        assert_eq!(added.code, Some(128), "{name}: {said}");
+        assert!(!said.contains("removed the index lock"), "{name}: {said}");
+        for part in [
+            "kept the index lock",
+            "not a whole index",
+            "cannot see every process",
+            "remove it by hand",
+        ] {
+            assert!(said.contains(part), "{name}: {part}: {said}");
+        }
+        assert_eq!(
+            std::fs::read(&lock).expect("the lock still stands"),
+            cut,
+            "{name}"
+        );
+        remove_settled(&fixture);
+    }
+}
+
 /// Without the switch a command reads where it really stands:
 /// inside a container,
 /// as in the release gate,

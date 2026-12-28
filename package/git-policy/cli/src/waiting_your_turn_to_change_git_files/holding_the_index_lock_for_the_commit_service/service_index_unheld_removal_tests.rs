@@ -16,7 +16,12 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     Proof,
     Unheld,
     journal_words,
+    kept_for_an_unseen_git_words,
     told_words,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::which_namespaces_this_process_stands_in::{
+    THE_FIRST_PROCESS_NAMESPACE,
+    THE_FIRST_USER_NAMESPACE,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
@@ -32,6 +37,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_w
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::{
     Platform,
     SYSTEM,
+    standing_in_the_first_namespaces_of,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::{
     Announce,
@@ -121,6 +127,49 @@ fn index_in(name: &str) -> (PathBuf, PathBuf) {
     let index: PathBuf = root.join("index");
     std::fs::write(&index, "old index").expect("index");
     return (root, index);
+}
+
+/// A namespace question that says this process stands in the computer's first process and user namespaces.
+fn in_the_first_namespaces() -> bool {
+    return true;
+}
+
+/// A namespace question that says this process cannot see every process of the computer.
+fn outside_the_first_namespaces() -> bool {
+    return false;
+}
+
+/// The real platform with its namespace question answered `First`.
+fn platform_in_the_first_namespaces() -> Platform<'static> {
+    return Platform {
+        in_the_first_namespaces: in_the_first_namespaces,
+        ..SYSTEM
+    };
+}
+
+/// The real platform with its namespace question answered `Another` or `Unreadable`.
+fn platform_outside_the_first_namespaces() -> Platform<'static> {
+    return Platform {
+        in_the_first_namespaces: outside_the_first_namespaces,
+        ..SYSTEM
+    };
+}
+
+/// A fixture process table whose namespace links stand where `processes` and `users` say.
+fn process_table_standing(
+    name: &str,
+    processes: Option<&str>,
+    users: Option<&str>,
+) -> PathBuf {
+    let root: PathBuf = fixture(name);
+    let links: PathBuf = root.join("self").join("ns");
+    std::fs::create_dir_all(links.as_path()).expect("the namespace folder");
+    for (file, target) in [("pid", processes), ("user", users)] {
+        if let Some(path) = target {
+            std::os::unix::fs::symlink(path, links.join(file)).expect("the namespace link");
+        }
+    }
+    return root;
 }
 
 /// A rename that the filesystem refuses because it has no rename that never replaces.
@@ -1352,6 +1401,7 @@ fn judge_one_dead_lock_at_once_in_this_process() {
         Unheld::Removed(_) => "removed",
         Unheld::Changed => "changed",
         Unheld::Kept => "kept",
+        Unheld::KeptForAnUnseenGit => "kept-for-an-unseen-git",
     };
     std::fs::write(barrier.join(format!("{who}.outcome")), word).expect("the judge's answer");
     assert!(
@@ -1583,7 +1633,7 @@ fn a_cut_index_lock_is_removed_on_the_proof_of_an_empty_one() {
     let whole: Vec<u8> = index_with_extensions("cut-index-removed-source", "2");
     let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
     std::fs::write(&lock, cut.as_slice()).expect("a cut index lock");
-    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &complete_and_empty);
+    let outcome: Unheld = remove_if_unowned(&platform_in_the_first_namespaces(), &index, &complete_and_empty);
     let Unheld::Removed(proof) = outcome else {
         panic!("a cut index lock was not removed: {outcome:?}");
     };
@@ -1596,6 +1646,97 @@ fn a_cut_index_lock_is_removed_on_the_proof_of_an_empty_one() {
         "the cut bytes are kept in the set-aside file"
     );
     remove(root.as_path());
+}
+
+/// A cut index lock is kept where this process cannot see every process,
+/// because a Git outside its namespaces may be writing it.
+#[test]
+fn a_cut_index_lock_is_kept_where_this_program_cannot_see_every_process() {
+    let (root, index) = index_in("cut-index-unseen");
+    let lock: PathBuf = lock_path_of(&index);
+    let whole: Vec<u8> = index_with_extensions("cut-index-unseen-source", "2");
+    let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
+    std::fs::write(&lock, cut.as_slice()).expect("a cut index lock");
+    let outcome: Unheld = remove_if_unowned(
+        &platform_outside_the_first_namespaces(),
+        &index,
+        &complete_and_empty,
+    );
+    assert_eq!(outcome, Unheld::KeptForAnUnseenGit);
+    assert_eq!(std::fs::read(&lock).expect("the lock stays"), cut);
+    remove(root.as_path());
+}
+
+/// An empty index lock keeps the rule of release 0.6.1-alpha.149
+/// and is removed where this program cannot see every process.
+#[test]
+fn an_empty_index_lock_is_removed_where_this_program_cannot_see_every_process() {
+    let (root, index) = index_in("empty-index-unseen");
+    std::fs::write(lock_path_of(&index), "").expect("an empty index lock");
+    let outcome: Unheld = remove_if_unowned(
+        &platform_outside_the_first_namespaces(),
+        &index,
+        &complete_and_empty,
+    );
+    assert!(
+        matches!(outcome, Unheld::Removed(_)),
+        "an empty lock is removed in any namespace: {outcome:?}"
+    );
+    assert!(!lock_path_of(&index).exists(), "the empty lock is gone");
+    remove(root.as_path());
+}
+
+/// The words for a lock kept for an unseen Git name the lock,
+/// why it stays,
+/// the command that removes it,
+/// and quote a path with a space.
+#[test]
+fn the_words_for_a_lock_kept_for_an_unseen_git_say_why_and_what_to_do() {
+    let lock: PathBuf = PathBuf::from("/repo/.git/index lock");
+    let said: String = kept_for_an_unseen_git_words(lock.as_path());
+    for part in [
+        "/repo/.git/index lock",
+        "not a whole index",
+        "cannot see every process",
+        "remove it by hand",
+        "rm -- '/repo/.git/index lock'",
+    ] {
+        assert!(said.contains(part), "{part}: {said}");
+    }
+}
+
+/// Both namespaces must be the computer's first for a lock with content to be removed.
+#[test]
+fn a_lock_with_content_is_removed_only_in_the_first_process_and_user_namespaces() {
+    for (name, processes, users, first) in [
+        (
+            "namespace-standing-first",
+            Some(THE_FIRST_PROCESS_NAMESPACE),
+            Some(THE_FIRST_USER_NAMESPACE),
+            true,
+        ),
+        (
+            "namespace-standing-process",
+            Some("pid:[4026532000]"),
+            Some(THE_FIRST_USER_NAMESPACE),
+            false,
+        ),
+        (
+            "namespace-standing-user",
+            Some(THE_FIRST_PROCESS_NAMESPACE),
+            Some("user:[4026532001]"),
+            false,
+        ),
+        ("namespace-standing-unreadable", None, None, false),
+    ] {
+        let table: PathBuf = process_table_standing(name, processes, users);
+        assert_eq!(
+            standing_in_the_first_namespaces_of(table.as_path()),
+            first,
+            "{name}"
+        );
+        remove(table.as_path());
+    }
 }
 
 /// A whole index in each real Git variant is kept by the removal.
@@ -1791,7 +1932,7 @@ fn a_cut_index_lock_with_a_record_of_the_gone_process_is_removed() {
         record_text(&[("child", pid, identity)]),
     )
     .expect("the record of our killed command");
-    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &complete_and_empty);
+    let outcome: Unheld = remove_if_unowned(&platform_in_the_first_namespaces(), &index, &complete_and_empty);
     assert!(
         matches!(outcome, Unheld::Removed(_)),
         "a recorded gone process lets the cut lock go: {outcome:?}"

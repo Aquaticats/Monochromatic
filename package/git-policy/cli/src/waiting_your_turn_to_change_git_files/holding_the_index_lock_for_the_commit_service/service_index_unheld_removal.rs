@@ -36,9 +36,14 @@
 //!  read error,
 //!  split index).
 //! An empty lock keeps its own rule from 2026-11-07,
-//! including one whose PID file names a number this table does not have.
-//! A lock with content that is not a whole index is cleared with no PID file and no live Git using this index,
+//! including one whose PID file names a number this table does not have,
+//! and is cleared in any namespace release 0.6.1-alpha.149 allowed.
+//! A lock with content that is not a whole index is cleared only where this process stands in the computer's first
+//! process namespace and first user namespace,
+//! with no PID file and no live Git using this index,
 //! or where a record of the wrapper's own commands proves that very process ended;
+//! outside those namespaces it is kept,
+//! and the person or command is told why it stays and how to remove it by hand.
 //! where its PID file names a number this table does not have and no record of the wrapper's commands names it,
 //! the lock stays,
 //! because a Git in another PID namespace or container may be writing at that moment.

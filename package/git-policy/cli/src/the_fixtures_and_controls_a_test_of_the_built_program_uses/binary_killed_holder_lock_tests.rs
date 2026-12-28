@@ -1878,6 +1878,16 @@ fn unreadable_holder(
     return false;
 }
 
+/// A process table fixture whose namespace links say a command stands in the computer's first process and user namespaces.
+fn process_table_in_first_namespaces(fixture: &Fixture, name: &str) -> PathBuf {
+    let table: PathBuf = fixture.root.join(format!("process-table-{name}"));
+    let links: PathBuf = table.join("self").join("ns");
+    std::fs::create_dir_all(links.as_path()).expect("the namespace folder");
+    std::os::unix::fs::symlink("pid:[4026531836]", links.join("pid")).expect("the process namespace link");
+    std::os::unix::fs::symlink("user:[4026531837]", links.join("user")).expect("the user namespace link");
+    return table;
+}
+
 /// A cut index lock left by a command of the wrapper's own that was killed half way is cleared by the next command,
 /// as the incident of 2026-12-27 01:59 left it:
 /// a `git status` started by our command and killed while Git wrote the index lock.
@@ -1895,11 +1905,14 @@ fn a_cut_index_lock_left_by_a_killed_command_of_ours_is_cleared() {
         &[("child", pid, identity)],
         "record-killed-status",
     );
-    let (after, elapsed) = after_running(
+    let table: PathBuf = process_table_in_first_namespaces(&fixture, "killed-command");
+    let table_text: String = table.to_string_lossy().into_owned();
+    let (after, elapsed) = after_running_with(
         &fixture,
         repo.as_path(),
         &["status", "--porcelain=v1"],
         "index.lock",
+        &[("CLI_GIT_TEST_ONLY_COMMAND_PROCESS_TABLE", table_text.as_str())],
     );
     assert_eq!(
         after.code,

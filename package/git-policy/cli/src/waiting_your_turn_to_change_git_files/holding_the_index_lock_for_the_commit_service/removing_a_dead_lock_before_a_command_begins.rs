@@ -13,23 +13,21 @@
 //!  where the command begins,
 //!  and never in a wait's loop,
 //!  because it reads every process's open files (issue 6424).
-//!  A command removes only when it stands in the computer's first process namespace and first user namespace,
+//!  A command removes a lock only when it stands in the computer's first process namespace and first user namespace,
 //!  where its scan can read every process this account may read.
-//!  In a process namespace of its own it lists only its own processes,
-//!  and from a user namespace of its own the kernel refuses it the open files of a process outside
-//!  (`cap_ptrace_access_check` in `security/commoncap.c` asks for the same user namespace,
-//!  or the capability in the other one),
-//!  so a Git outside that holds the lock would be read as absent.
-//!  An empty `index.lock` is what a live Git holds from its first moment until it writes,
-//!  so there the lock stays
+//!  For an empty lock this command asks that itself,
+//!  as release 0.6.1-alpha.149 did:
+//!  an empty `index.lock` is what a live Git holds from its first moment until it writes,
+//!  so there the lock stays in another namespace
 //!  (the decision of 2026-12-24 on issue 7289).
-//!  The commit service's own removal does not ask this.
+//!  A lock with content is held to the same question at the removal every caller meets
+//!  (`service_index_unheld_removal_after_the_proof.rs`),
+//!  and a command that meets such a kept lock is told why it stays and what to do.
+//!  The commit service's own wait and the settlement of held commits meet that same guard.
 //!  A merge that meets such a lock later,
 //!  at its own look or while it finishes,
 //!  removes it through the same function,
 //!  so every removal is told and none is silent.
-//!  That later look is asked in every namespace,
-//!  as the commit service's is.
 //!  No reclaimer is chosen with the claim chain (`choosing_one_reclaimer_of_a_stale_lock.rs`):
 //!  that chain is named from a service's marker,
 //!  and a lock that carries one is not judged here.
@@ -58,6 +56,18 @@
 /// import { SYSTEM } from './putting_the_marked_file_in_place_as_the_lock';
 /// ```
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::SYSTEM;
+/// Import the namespace question every removal of a lock with content asks.
+/// What:
+///     `standing_in_the_first_namespaces` answers whether this process can see every process a Git could run in.
+/// Why:
+///     An empty lock keeps the command's own guard,
+///     while a lock with content is judged at the removal all callers meet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { standingInTheFirstNamespaces } from './putting_the_marked_file_in_place_as_the_lock';
+/// ```
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::standing_in_the_first_namespaces;
 /// Import the commit service's removal of a lock nothing holds.
 /// What:
 ///     `Unheld` says what came of the look (removed,
@@ -94,6 +104,17 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 /// import { removeIfUnowned } from './service_index_unheld_removal';
 /// ```
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::remove_if_unowned;
+/// Import the words that tell the person why a lock with content is kept for an unseen Git.
+/// What:
+///     `kept_for_an_unseen_git_words` turns that keeping into one line with the command that removes the lock.
+/// Why:
+///     A command that meets such a lock must say why it stays and what to do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { keptForAnUnseenGitWords } from './service_index_unheld_removal';
+/// ```
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::kept_for_an_unseen_git_words;
 /// Import the words that tell the person about a removal.
 /// What:
 ///     `told_words` turns the proof into one line.
@@ -117,38 +138,6 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 /// import { theBoundedHolderScan } from './index_lock_evidence';
 /// ```
 use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence_holder_scans::the_bounded_holder_scan_where_only_a_writer_counts;
-/// Import the readings of where this process's process namespace and user namespace stand.
-/// What:
-///     `process_namespace_standing` and `user_namespace_standing` each answer `First`,
-///     `Another` or `Unreadable`,
-///     the three values of the type `NamespaceStanding`.
-/// Why:
-///     The commit service already asks both before it removes a folder,
-///     so a command asks the same functions.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { processNamespaceStanding, userNamespaceStanding, type NamespaceStanding } from './which_namespaces_this_process_stands_in';
-/// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::which_namespaces_this_process_stands_in::{
-    NamespaceStanding,
-    process_namespace_standing,
-    user_namespace_standing,
-};
-/// Import the one read of a test-only switch.
-/// What:
-///     `test_only_switches` answers an environment variable in a build made for tests,
-///     and nothing in a released build.
-/// Why:
-///     The tests of the built program run inside containers,
-///     which are not the first process namespace,
-///     so they name a process table of their own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as testOnlySwitches from './test_only_switches';
-/// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches;
 /// Import the trait that gives a value its writing methods.
 /// What:
 ///     `Write` is what lets `write_all` be called on the output handed in.
@@ -187,21 +176,6 @@ use std::path::PathBuf;
 use std::path::Path;
 
 /// What:
-///     The name of the switch with which a test names the process table whose `self/ns/pid` and `self/ns/user` links
-///     say where a command stands.
-///     `&str` is a borrowed text,
-///     where `String` would own one.
-/// Why:
-///     A test reaches every answer with a folder it wrote,
-///     while the scan of open files stays the real one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PROCESS_TABLE_SWITCH = 'CLI_GIT_TEST_ONLY_COMMAND_PROCESS_TABLE';
-/// ```
-const PROCESS_TABLE_SWITCH: &str = "CLI_GIT_TEST_ONLY_COMMAND_PROCESS_TABLE";
-
-/// What:
 ///     Removes the `index.lock` of `real_index` when the commit service's proof says nothing uses it,
 ///     writes the line that says what became of it to `out`,
 ///     and answers whether the lock is gone.
@@ -224,7 +198,8 @@ pub(crate) fn remove_a_dead_lock_and_say_so<W: Write + ?Sized>(
     let lock: PathBuf = lock_path_of(real_index);
     // What:     `&SYSTEM` and `&the_bounded_holder_scan_where_only_a_writer_counts` lend the real steps and the real scan (`&` borrows).
     //           `match` runs the one arm whose variant came back, and names the proof a removal carries.
-    // Why:      A removed lock is worth a line; a kept one is the waiting code's to talk about.
+    // Why:      A removed lock is worth a line; a lock kept for a Git this program cannot see is told here too,
+    //           while another kept lock is the waiting code's to talk about.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -260,6 +235,14 @@ pub(crate) fn remove_a_dead_lock_and_say_so<W: Write + ?Sized>(
             }
             gone
         }
+        Unheld::KeptForAnUnseenGit => {
+            let line: String = format!(
+                "{}\n",
+                kept_for_an_unseen_git_words(lock.as_path())
+            );
+            let _noted = out.write_all(line.as_bytes());
+            false
+        }
         Unheld::Kept => false,
     };
 }
@@ -275,6 +258,7 @@ pub(crate) fn remove_a_dead_lock_and_say_so<W: Write + ?Sized>(
 ///     a lock with a whole index in it,
 ///     a PID file beside it,
 ///     a lock a process holds open and a command outside the first process namespace or the first user namespace all change nothing.
+///     A lock with content that no proof removes keeps its place and tells the command why and how to remove it by hand.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -296,31 +280,20 @@ pub(crate) fn remove_a_dead_lock_in_the_way(
     if std::fs::symlink_metadata(lock.as_path()).is_err() {
         return;
     }
-    // What:     The process table is the switch's folder in a test build, and `/proc` otherwise.
-    //           `match` on `Some` (a value) or `None` (nothing); `PathBuf::from` makes an owned path.
-    // Why:      Only the questions about the namespaces are read there.
+    // What:     `lock_is_empty` asks the entry itself; a lock with content is left for `remove_when` to judge,
+    //           which asks the namespaces and keeps it with a line for the person.
+    // Why:      An empty lock keeps the command's own namespace guard from release 0.6.1-alpha.149,
+    //           while a lock that is not empty meets the guard every caller of the removal shares.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const table = testOnlySwitches.value(PROCESS_TABLE_SWITCH) ?? '/proc';
+    // if (lockIsEmpty(lock) && !standingInTheFirstNamespaces()) return;
     // ```
-    let table: PathBuf = match test_only_switches::value(PROCESS_TABLE_SWITCH) {
-        Some(named) => PathBuf::from(named),
-        None => PathBuf::from("/proc"),
+    let lock_is_empty: bool = match std::fs::symlink_metadata(lock.as_path()) {
+        Ok(meta) => meta.is_file() && meta.len() == 0,
+        Err(_) => false,
     };
-    // What:     `table.as_path()` lends the owned path; `!=` compares two values of `NamespaceStanding`,
-    //           and `||` refuses when either differs.
-    // Why:      Before the scan: another namespace of either kind, or an unreadable answer, proves nothing about who
-    //           holds the lock. In a process namespace of its own the Gits outside are not listed; from a user namespace
-    //           of its own they are listed and their open files are refused, so the scan would count no holder.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (processNamespaceStanding(table) !== 'first' || userNamespaceStanding(table) !== 'first') return;
-    // ```
-    if process_namespace_standing(table.as_path()) != NamespaceStanding::First
-        || user_namespace_standing(table.as_path()) != NamespaceStanding::First
-    {
+    if lock_is_empty && !standing_in_the_first_namespaces() {
         return;
     }
     // Why:      The answer is dropped, because a lock that stays is the waiting code's to talk about.
