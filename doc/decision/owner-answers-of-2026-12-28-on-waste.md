@@ -269,3 +269,9 @@ A permanent fix is meant broadly:
 > Duplicate code/prose is also waste.
 
 > that applies to also the entire repo.
+
+> And we have tools to detect duplicates and near duplicates - we are just not using them well.
+
+On that day neither `slopo` nor `duplicate-prose` was called by a workflow,
+a hook,
+the Git wrapper or a skill.
