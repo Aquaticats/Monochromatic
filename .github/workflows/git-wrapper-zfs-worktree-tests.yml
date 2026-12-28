@@ -157,6 +157,8 @@ jobs:
           name: zfs-add-tests-build
           path: ${{ runner.temp }}/add-tests-build
           if-no-files-found: error
+          # The archive folder holds workspace/.config/nextest.toml; hidden files must travel or the share refuses the build.
+          include-hidden-files: true
 
   shares:
     name: share (${{ matrix.index }})
