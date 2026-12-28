@@ -27,6 +27,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_refusal::{CancelRefusal, THE_OPERATION_FAILED};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_stand_ins::{
+    AT_ITS_SLOT,
     NeverRead,
     a_pool_carrying,
     a_repository_with_its_pointer,
@@ -68,6 +69,7 @@ fn a_proof<'a>(
         slot,
         reads: pool,
         absence: &NeverRead,
+        mounts: &AT_ITS_SLOT,
     };
 }
 

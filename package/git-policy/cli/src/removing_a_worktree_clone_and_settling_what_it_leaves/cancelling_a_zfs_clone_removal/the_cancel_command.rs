@@ -209,6 +209,7 @@ pub fn cancel_the_removal(input: &TheCancelCommand<'_>) -> Result<TheCancellatio
         slot: input.request.slot.as_str(),
         reads: input.reads,
         absence: input.absence,
+        mounts: input.mounts,
     };
     // The records are proved before the claim is taken, so a caller's mistake leaves it untouched.
     let claimed: DatasetGuid = prove_the_slot_is_a_removals(&proof)?;
@@ -261,6 +262,7 @@ fn act_under_the_claim(
         return Ok(TheCancellation::AlreadyCancelled {
             report: TheCancelReport {
                 already_cancelled: true,
+                never_removed: false,
                 reversal_unanswered: false,
                 slot: input.request.slot.clone(),
                 dataset: proved.recorded.clone_dataset.clone(),
@@ -339,6 +341,7 @@ fn act_under_the_claim(
                 return Ok(TheCancellation::MountBackWithOpenWork {
                     report: TheCancelReport {
                         already_cancelled: false,
+                        never_removed: proved.never_removed,
                         reversal_unanswered: true,
                         slot: input.request.slot.clone(),
                         dataset: proved.recorded.clone_dataset.clone(),
@@ -375,6 +378,7 @@ fn act_under_the_claim(
     return Ok(TheCancellation::Reversed {
         report: TheCancelReport {
             already_cancelled: false,
+            never_removed: proved.never_removed,
             reversal_unanswered: false,
             slot: input.request.slot.clone(),
             dataset: proved.recorded.clone_dataset.clone(),

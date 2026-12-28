@@ -36,6 +36,19 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     MountIntent,
     MountOperation,
 };
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_reversing_request::{
+    MountAnswer,
+    MountIdentity,
+    TheMountRequest,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::{
+    CLONE,
+    CLONE_CREATETXG,
+    CLONE_GUID,
+    ORIGIN_SNAPSHOT,
+    the_stats,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_arguments::CancelRequest;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_refusal::CancelRefusal;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_stand_ins::{
@@ -63,15 +76,10 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::SnapshotOutcome;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::{
-    CLONE,
-    CLONE_CREATETXG,
-    CLONE_GUID,
-    ORIGIN_SNAPSHOT,
     RemovalFixture,
     SLOT,
     ScriptedPool,
     guid,
-    the_stats,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::CloneMount;
@@ -902,5 +910,239 @@ fn a_second_cancellation_moves_the_entries_aside_and_requests_the_mount_again() 
             .any(|step| return step.starts_with("request:mount:")),
         "the clone's mount is requested again: {:?}",
         steps(&order)
+    );
+}
+
+/// The nonce the controls' fixture binding holds,
+/// which is the add's own mount request.
+const THE_BINDING_NONCE: &str = "00112233445566778899aabbccddeeff";
+
+/// A mount table that answers nowhere until the request writer mounts the clone.
+struct ATableThatMountsWhenAsked {
+    mounted: Rc<Cell<bool>>,
+}
+
+impl TheSlotMount for ATableThatMountsWhenAsked {
+    fn where_the_clone_stands(
+        &self,
+        _clone_dataset: &str,
+        _slot_path: &Path,
+    ) -> CloneMount {
+        if self.mounted.get() {
+            return CloneMount::AtItsSlot;
+        }
+        return CloneMount::Nowhere;
+    }
+}
+
+/// A request writer that puts the clone at its slot when it answers the mount request.
+struct AMountRequestThatMounts {
+    mounted: Rc<Cell<bool>>,
+    answer: MountAnswer,
+}
+
+impl TheMountRequest for AMountRequestThatMounts {
+    fn request_the_mount(
+        &self,
+        intent: &MountIntent,
+    ) -> Result<MountAnswer, CancelRefusal> {
+        self.mounted.set(true);
+        return Ok(MountAnswer {
+            nonce: intent.nonce.clone(),
+            ..self.answer.clone()
+        });
+    }
+}
+
+/// What:
+///  One whole command run over a filled clone whose own mount request carries
+///  either the add's own nonce or a fresh one,
+///  with the clone mounted at its slot or nowhere.
+/// Why:
+///  The four states are the whole rule the filled clone's own request is judged by,
+///  and the table follows the request so the clone stands mounted only after it answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const run = aFilledClonesMountCase('case', ownNonce, mounted);
+/// ```
+fn a_filled_clones_mount_case(
+    name: &str,
+    own_nonce: bool,
+    mounted: bool,
+) -> (Result<TheCancellation, CancelRefusal>, Vec<String>, Option<PathBuf>, Option<Vec<u8>>, bool) {
+    let (repository, checkout): (RemovalFixture, PathBuf) =
+        a_repository_with_its_pointer(name);
+    std::fs::write(repository.slot_path.join("notes.txt").as_path(), b"keep me")
+        .expect("a person's file in the bare slot folder");
+    let binding_nonce: RequestNonce =
+        RequestNonce::parse(THE_BINDING_NONCE).expect("the binding's nonce");
+    let intent_nonce: RequestNonce = match own_nonce {
+        true => binding_nonce,
+        false => a_nonce(),
+    };
+    let intent: MountIntent = MountIntent {
+        operation: MountOperation::Mount,
+        nonce: intent_nonce,
+    };
+    let pool: ScriptedPool = repository.healthy_pool().with(
+        CLONE,
+        DatasetIdentity {
+            stats: the_stats(CLONE_GUID, false, CLONE_CREATETXG, 0, ORIGIN_SNAPSHOT),
+            properties: an_intent_property(&intent),
+        },
+    );
+    let home: PathBuf = fixture(&format!("{name}-home"));
+    let order = an_order();
+    let mounted_flag: Rc<Cell<bool>> = Rc::new(Cell::new(mounted));
+    let table: ATableThatMountsWhenAsked = ATableThatMountsWhenAsked {
+        mounted: mounted_flag.clone(),
+    };
+    let request: AMountRequestThatMounts = AMountRequestThatMounts {
+        mounted: mounted_flag,
+        answer: an_whole_answer(repository.slot_path.as_path(), 11),
+    };
+    let staged: ScriptedStaged = ScriptedStaged {
+        order: order.clone(),
+        settlement: StagedSettlement::NoStagedFolder,
+    };
+    let claim: ScriptedClaim = ScriptedClaim {
+        order: order.clone(),
+        refusal: None,
+    };
+    let slot: CancelRequest = CancelRequest {
+        slot: String::from(SLOT),
+    };
+    let input: TheCancelCommand<'_> = a_run(
+        &repository,
+        checkout.as_path(),
+        home.as_path(),
+        &pool,
+        &table,
+        &NeverRead,
+        &request,
+        &staged,
+        &claim,
+        &slot,
+    );
+    let outcome: Result<TheCancellation, CancelRefusal> = cancel_the_removal(&input);
+    let kept: Option<PathBuf> = match &outcome {
+        Ok(cancellation) => cancellation.report().entries_set_aside.clone(),
+        Err(_) => None,
+    };
+    let kept_file: Option<Vec<u8>> = kept
+        .as_ref()
+        .and_then(|folder| return std::fs::read(folder.join("notes.txt").as_path()).ok());
+    let stray_stands: bool = repository.slot_path.join("notes.txt").exists();
+    return (outcome, steps(&order), kept, kept_file, stray_stands);
+}
+
+#[test]
+fn a_filled_clones_own_mount_request_at_its_slot_is_not_being_removed() {
+    let (outcome, taken, kept, _kept_file, stray_stands): (
+        Result<TheCancellation, CancelRefusal>,
+        Vec<String>,
+        Option<PathBuf>,
+        Option<Vec<u8>>,
+        bool,
+    ) = a_filled_clones_mount_case("filled-own-mounted", true, true);
+    let refusal: CancelRefusal = outcome.expect_err("a worktree nobody removes is the caller's mistake");
+    assert_eq!(refusal.exit_code(), 2);
+    let text: String = refusal.message();
+    assert!(text.contains("is not being removed"), "{text}");
+    assert!(
+        !taken
+            .iter()
+            .any(|step| return step.starts_with("request:")),
+        "no request is written: {taken:?}"
+    );
+    assert!(kept.is_none(), "nothing is moved aside: {kept:?}");
+    assert!(stray_stands, "the person's file stays where it was");
+}
+
+#[test]
+fn a_filled_clones_own_mount_request_when_unmounted_is_mounted_and_its_entries_moved_aside() {
+    let (outcome, taken, kept, kept_file, stray_stands): (
+        Result<TheCancellation, CancelRefusal>,
+        Vec<String>,
+        Option<PathBuf>,
+        Option<Vec<u8>>,
+        bool,
+    ) = a_filled_clones_mount_case("filled-own-unmounted", true, false);
+    let cancellation: TheCancellation =
+        outcome.expect("an unmounted filled clone under the add's own nonce is mounted back");
+    let report = cancellation.report();
+    assert_eq!(report.exit_code(), 0);
+    assert!(report.never_removed, "the clone never was being removed");
+    assert!(!report.already_cancelled, "nothing was cancelled before this run");
+    let folder = kept.expect("the person's file moved into a kept folder");
+    assert_eq!(kept_file.expect("the file is kept"), b"keep me");
+    assert!(!stray_stands, "the bare folder's file no longer stands before the clone");
+    let text: String = report.lines().join("\n");
+    assert!(text.contains("was not being removed"), "{text}");
+    assert!(text.contains("mounted its clone"), "{text}");
+    assert!(!text.contains("was already cancelled"), "{text}");
+    assert!(!text.contains("cancelled the removal of"), "{text}");
+    assert!(text.contains(folder.to_string_lossy().as_ref()), "{text}");
+    assert!(text.contains("were moved to"), "{text}");
+    assert!(
+        taken
+            .iter()
+            .any(|step| return step.starts_with("request:mount:")),
+        "the mount is requested: {taken:?}"
+    );
+}
+
+#[test]
+fn a_fresh_mount_request_at_its_slot_is_reported_as_already_cancelled() {
+    let (outcome, taken, kept, _kept_file, stray_stands): (
+        Result<TheCancellation, CancelRefusal>,
+        Vec<String>,
+        Option<PathBuf>,
+        Option<Vec<u8>>,
+        bool,
+    ) = a_filled_clones_mount_case("filled-fresh-mounted", false, true);
+    let cancellation: TheCancellation = outcome.expect("a mount request on a mounted filled clone is reported");
+    let report = cancellation.report();
+    assert!(report.already_cancelled, "a fresh mounting nonce is an already-cancelled removal");
+    assert!(!report.never_removed, "a fresh nonce marks a removal's own cancellation");
+    let text: String = report.lines().join("\n");
+    assert!(text.contains("was already cancelled"), "{text}");
+    assert!(
+        !taken
+            .iter()
+            .any(|step| return step.starts_with("request:")),
+        "no request is written: {taken:?}"
+    );
+    assert!(kept.is_none(), "nothing is moved aside: {kept:?}");
+    assert!(stray_stands, "the person's file stays where it was");
+}
+
+#[test]
+fn a_fresh_mount_request_when_unmounted_moves_the_entries_and_requests_the_mount() {
+    let (outcome, taken, kept, kept_file, stray_stands): (
+        Result<TheCancellation, CancelRefusal>,
+        Vec<String>,
+        Option<PathBuf>,
+        Option<Vec<u8>>,
+        bool,
+    ) = a_filled_clones_mount_case("filled-fresh-unmounted", false, false);
+    let cancellation: TheCancellation =
+        outcome.expect("an unfinished cancellation finishes mounting the clone back");
+    let report = cancellation.report();
+    assert_eq!(report.exit_code(), 0);
+    assert!(!report.never_removed, "a fresh nonce marks a removal's own cancellation");
+    assert!(!report.already_cancelled, "the mount came back in this run");
+    let folder = kept.expect("the person's file moved into a kept folder");
+    assert_eq!(kept_file.expect("the file is kept"), b"keep me");
+    assert!(!stray_stands, "the bare folder's file no longer stands before the clone");
+    let text: String = report.lines().join("\n");
+    assert!(text.contains("cancelled the removal of"), "{text}");
+    assert!(text.contains(folder.to_string_lossy().as_ref()), "{text}");
+    assert!(
+        taken
+            .iter()
+            .any(|step| return step.starts_with("request:mount:")),
+        "the mount is requested: {taken:?}"
     );
 }

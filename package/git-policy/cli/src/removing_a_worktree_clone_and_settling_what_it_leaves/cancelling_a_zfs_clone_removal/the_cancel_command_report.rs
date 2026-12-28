@@ -41,6 +41,10 @@ pub struct TheCancelReport {
     /// Whether the removal had already been cancelled,
     /// so no request was written.
     pub already_cancelled: bool,
+    /// Whether the clone was a filled worktree nobody was removing,
+    /// whose own mount request was the add's own,
+    /// so the command moved any bare folder's entries aside and mounted it.
+    pub never_removed: bool,
     /// The slot the command proved.
     pub slot: String,
     /// The clone's dataset name.
@@ -104,6 +108,13 @@ impl TheCancelReport {
         } else if self.reversal_unanswered {
             lines.push(format!(
                 "the clone of `{slot}` (`{dataset}`, GUID `{guid}`) is back at its slot, while the reversing request did not finish.",
+                slot = self.slot,
+                dataset = self.dataset,
+                guid = self.guid
+            ));
+        } else if self.never_removed {
+            lines.push(format!(
+                "the slot `{slot}` was not being removed: mounted its clone `{dataset}` (GUID `{guid}`) at its slot.",
                 slot = self.slot,
                 dataset = self.dataset,
                 guid = self.guid

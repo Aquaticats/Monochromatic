@@ -30,6 +30,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::RecordedBinding;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_slot_mount::TheSlotMount;
 use std::path::{
     Path,
     PathBuf,
@@ -65,6 +66,9 @@ pub struct TheRecordsProof<'a> {
     /// The reader the clone's absence is proved through,
     /// which is the same device in the release.
     pub absence: &'a dyn DatasetReader,
+    /// Where the clone stands,
+    /// read from this process's mount table.
+    pub mounts: &'a dyn TheSlotMount,
 }
 
 /// What:
@@ -94,4 +98,7 @@ pub struct WhatTheRecordsProve {
     pub intent: MountIntent,
     /// The snapshots the plan's tuples prove destroyed.
     pub destroyed: Vec<String>,
+    /// Whether the clone is a filled worktree nobody was removing,
+    /// whose own mount request is the add's own.
+    pub never_removed: bool,
 }
