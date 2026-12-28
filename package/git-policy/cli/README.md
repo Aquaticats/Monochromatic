@@ -3228,21 +3228,19 @@ which is the same way out that the paragraph above describes.
 
 ## Records of the processes it started
 
-The wrapper keeps one small file per command in `<common git dir>/cli-git-lock-holders/`,
-naming the Git processes that command started,
+The wrapper writes a small file for a command in `<common git dir>/cli-git-lock-holders/`,
+naming that command and the Git processes it started,
 so that a later command can prove that the holder of a lock file has ended and remove the lock.
-A command reads only a few of them.
 The commit service sweeps the whole folder once a day,
 while no person waits,
 and removes each record whose processes have ended.
-One service sweeps at a time,
-however many worktrees have one,
-and its log says when the sweep began,
-and how many records it read when it ended.
-It keeps a record whose process number stands beside a lock in any worktree.
-If it cannot look into every one of those Git directories,
-because one cannot be read or holds more than 262,144 entries,
-it removes no record.
+It keeps a record whose process number stands beside a lock in any worktree,
+and removes no record when it cannot look into every one of those Git directories.
+[The record](SPEC.md#the-record) and [the sweep of the whole folder](SPEC.md#the-sweep-of-the-whole-folder) in `SPEC.md`
+give the file's name and lines,
+what one command reads,
+how one sweep runs and what its log says,
+and the entry count that stops a sweep.
 
 A record that names another machine stays,
 because nothing on this computer shows that its program has ended:
@@ -7505,24 +7503,19 @@ A command in a linked worktree passes its own administrative directory as a root
 so it meets its own locks and no sibling's.
 A branch with the same name under `refs` still gets the usual lock checks.
 
-The wrapper now keeps its own account of what it starts,
-in `<common-git-dir>/cli-git-lock-holders/`:
-one file per process,
-naming the wrapper and every Git it started,
-each with the birth identity,
-boot ID,
-PID namespace and machine ID that the commit service's index lock marker already uses.
+The wrapper keeps its own account of what it starts,
+in `<common-git-dir>/cli-git-lock-holders/`.
+[The record](SPEC.md#the-record) in `SPEC.md` gives the files and their lines,
+the processes they name,
+and the identity parts each carries.
 The wrapper clears a stale lock once it proves its holder gone:
 every record of this repository naming the number the PID file carries is a process that has ended,
 the PID file is tied to the lock,
 the file sits on a local file system,
-and the kernel's read lease says nothing can write into it.
-A file system that records no birth time proves no order at all and keeps the lock,
-and a lock whose PID file carries the lock's own stamp and which no record explains is kept,
-which is every lock a program other than this wrapper left.
-[The lock files a killed command left](SPEC.md#the-lock-files-a-killed-command-left-and-the-record-that-proves-its-holder-gone) in `SPEC.md`
-gives the full proof,
-the equal-stamp case and the two facts it leaves unproven.
+and nothing can write into it.
+[The proof](SPEC.md#the-proof) in `SPEC.md` gives how the wrapper decides that,
+the equal-stamp case,
+and the two facts it leaves unproven.
 A number a live process has is never proved gone,
 because the number may have been used before and the live program may be the one that wrote the PID file;
 removing such a lock made a real `git commit --all`,
@@ -7533,8 +7526,7 @@ A program holding the lock open for writing keeps the lock,
 whatever account owns it,
 and a reader alone does not,
 because a reader cannot write into the file.
-It is removed under an exclusive `flock` of the lock file itself,
-so two commands that meet it at the same instant cannot both remove it and both take it,
+Two commands that meet one abandoned lock cannot both remove it and both take it,
 and one line says which lock went and what proved its holder gone.
 Nothing of the repository is lost:
 Git fills a lock and renames it over its target,
@@ -7544,36 +7536,32 @@ and the index that is there is the one the repository had.
 Nothing is cleared on a lock the wrapper did not take:
 real Git run directly,
 an editor and an IDE write no record,
-and a process number alone is not a proof,
-because numbers are reused and a Git in another PID namespace writes one this table has never had,
 so the lock stays with the bounded wait and the line it always had,
 except that the pass prints no line about a lock whose PID file names a running process whose name begins with `git`,
 because a running Git is the holder.
-A record of another namespace or another machine is unknown and is never acted on,
-a lock on a network file system is kept,
-and a lock carrying the commit service's marker goes to the service's own reclaimer.
 A lock that stands,
 whose number no process of this table has and that no record explains,
 gets one line naming the file,
 the number,
 and the `rm` that clears it,
 because that lock cannot release itself and nothing here may remove it.
+[What cannot be proven, and is therefore kept](SPEC.md#what-cannot-be-proven-and-is-therefore-kept) in `SPEC.md`
+gives why a process number alone proves nothing,
+why a record of another namespace or another machine is never acted on,
+why a lock on a network or user-space file system is kept,
+and how the service's own reclaimer takes a lock carrying the commit service's marker.
 
-The pass runs before every wrapped command that may take a lock reaches Git,
+The pass runs before every wrapped command that must take a lock reaches Git,
 and again in the commit service before its landing waits for the index,
 so a commit is not held behind a lock the wrapper can prove dead.
 It reads the Git directories by their own entries,
 starts no Git and leaves the object store,
 logs,
 rerere cache and holder records alone.
-It also skips the common Git directory's `worktrees` folder whole,
-so a command in the main checkout opens no linked worktree's registration,
-and a command in a linked worktree reads its own registration there and no sibling's.
-A lock another linked worktree's command would meet is cleared by a command in that worktree,
-which walks its own administrative directory by the same proof.
-A record of a dead holder that only such an unseen lock needed can go in this pass's sweep,
-and that worktree's command then keeps the lock with the bounded wait and the line it always had,
-as it does for a record outside the bounded window.
+[Where it runs, and what it costs](SPEC.md#where-it-runs-and-what-it-costs) in `SPEC.md`
+gives the worktree registrations the scan leaves unopened,
+which command clears a lock in another linked worktree,
+and why such a lock can stay until a command runs there.
 It also skips the Git directory's job queue and saved Cargo lock copies.
 These exclusions do not hide branches such as `logs/example`.
 A lock on that branch is still a Git lock.
