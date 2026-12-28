@@ -293,7 +293,7 @@ async function run({
    The killed value.
    */
   const killed = (await run({
-    volumes: [`${crate  }:/work`],
+    volumeArguments: ['--volume', `${crate  }:/work`],
     command: [
       'cargo',
       'nextest',
