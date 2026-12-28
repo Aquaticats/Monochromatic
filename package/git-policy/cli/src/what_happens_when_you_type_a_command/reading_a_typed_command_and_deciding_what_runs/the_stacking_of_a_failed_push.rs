@@ -186,6 +186,9 @@ enum BeforeTheIntegration {
     /// The destinations hold everything the push sends,
     /// and the push runs once more to record its upstream.
     PushAgain,
+    /// The destinations stand behind the push,
+    /// and only the references still to send are made again.
+    Repeat(Box<crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::push_stacking_a_remote_behind_the_push::RefusedUpdatesRepeat>),
 }
 
 /// What:
@@ -286,6 +289,27 @@ fn before_the_integration(
         }
         say_the_remote_holds_it(stderr);
         return BeforeTheIntegration::Ended(0);
+    }
+    // What: when every reference still to send stands behind the push on the remote, only those references are sent again.
+    // Why:  a remote value that is an ancestor of what the push sends leaves nobody else's commit in the way, and a value
+    //       that is no ancestor keeps the answer this push already gave, without force.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const repeat = repeatOfRefusedUpdates(git, prefix, region, updates, code);
+    // if (repeat) return { repeat };
+    // ```
+    if held != HeldJudgement::LeftToGit
+        && let Some(repeat) =
+            crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::push_stacking_a_remote_behind_the_push::repeat_of_refused_updates(
+                git.clone(),
+                prefix.clone(),
+                region.as_slice(),
+                updates.as_slice(),
+                code,
+            )
+    {
+        return BeforeTheIntegration::Repeat(Box::new(repeat));
     }
     if !stack {
         return BeforeTheIntegration::Ended(code);
@@ -516,6 +540,15 @@ pub(crate) fn stacking_step(
                             say_the_remote_holds_it(stderr);
                         }
                         StackingStep::Done(again)
+                    }
+                    BeforeTheIntegration::Repeat(repeat) => {
+                        let code: i32 =
+                            crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::push_stacking_a_remote_behind_the_push::repeat_refused_updates(
+                                &forward,
+                                *repeat,
+                                forced_arm,
+                            );
+                        StackingStep::Done(code)
                     }
                     BeforeTheIntegration::Integrating(integrating) => {
                         continue_the_integration(integrating, None, stderr)

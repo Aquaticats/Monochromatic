@@ -22055,9 +22055,16 @@ when the dry run reports at least one reference,
 and each reference it reports is up to date or has a destination that holds the object the push sends.
 Only that decides,
 never the words of the failure.
-Every other answer,
-a dry run that fails included,
-leaves Git's report and status as they are.
+When every reference still to send has a remote value that is an ancestor of what the push sends,
+nobody else's commit is in the way,
+and the push is made again with only those references,
+within the shared bound for a question put to a remote (`wait_after_failed_connection`).
+A remote value that is no ancestor leaves the answer the wrapper already gives,
+without force.
+A push of several references repeats only the references that were refused,
+which the dry run still reports after the accepted references are up to date.
+A dry run that fails
+and any other answer leave Git's report and status as they are.
 No lock is taken and nothing waits for the service's push.
 
 What was asked decides whether the failure is judged

@@ -941,6 +941,10 @@ run the real Git unchanged.
    tags and forced pushes.
   A push that records an upstream (`--set-upstream`,
    `push.autoSetupRemote`) runs once more so that Git records it.
+  When the remote's value is an ancestor of what the push sends,
+   the push is made again within the shared bound for a question put to a remote,
+   and a push of several refs repeats only what was refused;
+   a remote value that is no ancestor keeps the answer without force.
   Git's refusal and status stand when the remote lacks anything the push asked for,
   and for the pushes the wrapper leaves to Git,
   such as one with `--porcelain`,

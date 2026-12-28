@@ -195,16 +195,34 @@ pub(crate) fn the_same_push_again(
     forward: &crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::PushForward,
     forced_arm: &dyn crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
 ) -> i32 {
+    return the_push_again_with_arguments(forward, forward.arguments.as_slice(), forced_arm);
+}
+
+/// What:
+///  Run the person's push again with the same streams and the arguments given.
+/// Why:
+///   A push that repeats only its refused references keeps the settlement,
+///  the environment and the streams of the push it repeats.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function thePushAgainWithArguments(forward, arguments, forcedArm): number
+/// ```
+pub(crate) fn the_push_again_with_arguments(
+    forward: &crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::PushForward,
+    arguments: &[OsString],
+    forced_arm: &dyn crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
+) -> i32 {
     // What: `match` picks by which way the run ended and binds what that way carries.
     // Why:  A status, a signal and a start that failed each end this command differently.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const run = runForwardedGit(forward);
+    // const run = runForwardedGit(forward, arguments);
     // ```
     return match run_forwarded_git(
         forward.real_git.as_path(),
-        forward.arguments.as_slice(),
+        arguments,
         forward.overlay.as_slice(),
         forward.copy.as_deref(),
         forced_arm,

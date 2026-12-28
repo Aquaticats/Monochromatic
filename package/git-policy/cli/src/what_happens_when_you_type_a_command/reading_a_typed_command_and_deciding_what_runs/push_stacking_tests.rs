@@ -258,6 +258,9 @@ fn stack(
         // throw new Error('a push that records no upstream is never run again');
         // ```
         BeforeTheIntegration::PushAgain => std::unreachable!("this push records no upstream"),
+        BeforeTheIntegration::Repeat(_) => {
+            std::unreachable!("this helper's remote is never behind the push")
+        }
     };
     let mut answered: Option<i32> = None;
     loop {
