@@ -243,6 +243,16 @@ these pages record the new ones:
 - [Symphonia 0.6.1 lands an ADPCM WAV or AIFF seek after the end of the file](../troubleshooting/symphonia-adpcm-seek-lands-after-the-end-of-a-wav-or-aiff.md)
 - [Symphonia 0.6.1 reads a Matroska or WebM Info title and never hands it on](../troubleshooting/symphonia-matroska-info-title-is-not-handed-on.md)
 - [Symphonia 0.6.1 ends an unknown-size Matroska Segment with an unexpected-Eof error](../troubleshooting/symphonia-matroska-unknown-size-segment-ends-with-unexpected-eof.md)
+- [Symphonia 0.6.1 gives blocks the wrong times after a jump to a cue inside a Matroska cluster](../troubleshooting/symphonia-matroska-times-are-wrong-after-a-jump-to-a-cue-inside-a-cluster.md)
+
+Two smaller mends have no page of their own.
+The Matroska reader now takes the length of an Opus packet from the packet's own first bytes when neither the block nor the track states a duration (`symphonia-format-mkv/src/lacing.rs`),
+where the fork had used 0 and left the padding at the end of a song uncut,
+while 0.6.1 cuts nothing at all.
+The Ogg Opus packet-length reader now reads all six bits of the number of frames of a code 3 packet in `symphonia-common/src/xiph/audio/opus/mod.rs`;
+`symphonia-format-ogg/src/mappings/opus.rs` had masked `0b11111` instead of the six bits RFC 6716 section 3.2.5 requires,
+so a packet of 32 or more frames had a wrong length,
+and nobody met such a file.
 
 ## Symphonia is wrong or lacks a valid feature
 
