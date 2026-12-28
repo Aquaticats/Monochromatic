@@ -61,9 +61,9 @@ An agent that a restart cut off goes on from the session file its run folder nam
 - `ci/push-checks-every-crate-with-tests-has-them-run-on-a-push`
   (`every-crate-tested-on-push`):
   a crate whose tests no push runs is named.
-- `ci/push-checks-the-source-navigators-container-inspections-run-at-night`
-  (`navigator-container-inspections`):
-  the source navigator's inspections that need a container run at night.
+- `fix/ide-app-two-language-inspections-pass-on-a-github-machine`
+  (`two-language-inspections`):
+  two inspections of the source navigator are green on a GitHub machine and join the night.
 
 Landings go through user units named `ci-landing-queue-<number>`;
 one that a restart cut off is started again.
@@ -117,6 +117,11 @@ Being worked on:
   ([what each did, and what to try next][inspections-that-can-run-in-the-push-checks]).
   Eleven of them are the guard inspections,
   which a nightly check runs now.
+  Of ten more tasks that need its container image,
+  five run at night since 2026-12-27T21:02-05:00,
+  two are being mended,
+  and three stay out,
+  each with its reason in `ci-push-checks-test-tasks-no-job-runs-groups.data.ts`.
 - The Android job's longest leg is the app's own unit tests
   ([where the time goes](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).
   Since 2026-12-27 the job neither builds nor checks the app's Rust part again while nothing in it changed,
