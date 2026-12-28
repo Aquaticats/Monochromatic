@@ -92,17 +92,17 @@ const scratch = (await mkdtemp(join(
 /**
  Runs one command in the bounded build container and times it.
 
- @param volumes - `--volume` values to mount
+ @param volumeArguments - complete `--volume` arguments to mount
 
  @param command - program and arguments that run in the container's `/work` directory
 
  @returns the exit status, the combined output, and the seconds the run took
  */
 async function run({
-  volumes,
+  volumeArguments,
   command
 }: {
-  readonly volumes: readonly string[];
+  readonly volumeArguments: readonly string[];
   readonly command: readonly string[];
 }): Promise<{
 // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process spawnSync returns, where status/code and signal are number | null and error is Error | undefined.
@@ -126,10 +126,7 @@ async function run({
       ...containerLimits.limitArguments,
       '--security-opt',
       'label=disable',
-      ...volumes.flatMap(function flatMapVolume(volume) { return [
-        '--volume',
-        volume
-      ]; }),
+      ...volumeArguments,
       '--volume',
       'ide-cargo:/cargo',
       '--workdir',
@@ -196,7 +193,8 @@ async function run({
    The with file value.
    */
   const withFile = (await run({
-    volumes: [
+    volumeArguments: [
+      '--volume',
       `${packageDirectory  }:/work`,
       ...pathDependencyVolumeArguments({
         crateFolder: packageDirectory,
@@ -226,7 +224,8 @@ async function run({
    The without file value.
    */
   const withoutFile = (await run({
-    volumes: [
+    volumeArguments: [
+      '--volume',
       `${packageDirectory  }:/work`,
       ...pathDependencyVolumeArguments({
         crateFolder: packageDirectory,
@@ -236,6 +235,7 @@ async function run({
           '../../..',
         ),
       }),
+      '--volume',
       `${hidden  }:/work/.config:ro`
     ],
     command: selectNothing
