@@ -249,6 +249,16 @@ const LISTINGS_BOUND_MS = 25_000;
 const LISTINGS_LOOK_MS = 100;
 
 /**
+ Milliseconds between two looks at an event file a scenario waits for.
+ */
+const EVENT_POLL_MS = 50;
+
+/**
+ Milliseconds an event-file wait may last before the stand-in stops.
+ */
+const EVENT_WAIT_MS = 30_000;
+
+/**
  Read a control file, which a scenario always writes and leaves empty for nothing.
 
  @param controlName - the control file's name under {@link root}
@@ -298,6 +308,46 @@ async function controlNumber({
    */
   const text = await control({ controlName, },);
   return (text === '') ? fallback : Number(text,);
+}
+
+/**
+ Write the event file a scenario named, when it named one.
+
+ @param fileName - name under the stand-in folder, or empty text for none
+ */
+async function announceEventFile({ fileName, }: { readonly fileName: string },): Promise<void> {
+  if (fileName !== '')
+    await writeFile(
+      join(
+        root,
+        fileName,
+      ),
+      'yes\n',
+    );
+}
+
+/**
+ Wait until a scenario's event file appears.
+
+ @param fileName - name under the stand-in folder, or empty text for no wait
+
+ @returns whether the event file appeared before the bound
+ */
+async function waitForEventFile({ fileName, }: { readonly fileName: string },): Promise<boolean> {
+  if (fileName === '')
+    return true;
+  /**
+   When this wait stops.
+   */
+  const deadline = Date.now() + EVENT_WAIT_MS;
+  while (Date.now() < deadline) {
+    // oxlint-disable-next-line no-await-in-loop -- one look at the event file per pause
+    if ((await control({ controlName: fileName, },)) === 'yes')
+      return true;
+    // oxlint-disable-next-line no-await-in-loop -- one look at the event file per pause
+    await wait(EVENT_POLL_MS,);
+  }
+  return false;
 }
 
 //endregion The folder this stand-in answers from
@@ -647,6 +697,12 @@ if (verb === 'run-commit') {
     },),);
   }
   /**
+   The event file this run-commit waits for before it fails, when a scenario makes another step lead it.
+   */
+  const runCommitFailsWhen = await control({ controlName: 'run-commit-fails-when', },);
+  if (!(await waitForEventFile({ fileName: runCommitFailsWhen, },)))
+    process.exit(1,);
+  /**
    What this run-commit says on standard error before it answers.
    */
   const runCommitMessage = await control({ controlName: 'run-commit-message', },);
@@ -872,6 +928,17 @@ if (verb === 'create') {
     },));
   }
   /**
+   The event file this create announces when it is under way, when a scenario names one.
+   */
+  const createAnnouncesUnderWayIn = await control({ controlName: 'create-announces-under-way-in', },);
+  await announceEventFile({ fileName: createAnnouncesUnderWayIn, },);
+  /**
+   The event file this create waits for before it goes on, when a scenario makes a later step release it.
+   */
+  const createContinuesWhen = await control({ controlName: 'create-continues-when', },);
+  if (!(await waitForEventFile({ fileName: createContinuesWhen, },)))
+    process.exit(1,);
+  /**
    Milliseconds this create takes, which a scenario sets past the bound it is testing.
    */
   const milliseconds = await controlNumber({
@@ -902,6 +969,11 @@ if (verb === 'create') {
       ],
     },);
   }
+  /**
+   The event file this create announces after recording its machine, when a scenario names one.
+   */
+  const createRecordedIn = await control({ controlName: 'create-recorded-in', },);
+  await announceEventFile({ fileName: createRecordedIn, },);
   /**
    What this create says before it answers, which a scenario sets to show a provider's own refusal.
    */

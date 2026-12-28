@@ -5,6 +5,7 @@ import {
   mkdir,
   readdir,
   readFile,
+  writeFile,
 } from 'node:fs/promises';
 import {
   join,
@@ -40,9 +41,9 @@ const FETCHED_FILE_POLL_MS = 50;
 const FETCHED_FILE_WAIT_MS = 10_000;
 
 /**
- The longest the create-under-way check waits for the delayed machine to appear in the stand-in store.
+ The longest the create-under-way check waits for the event file a stand-in step writes.
  */
-const CREATE_APPEARS_WAIT_MS = 25_000;
+const CREATE_EVENT_WAIT_MS = 30_000;
 
 //endregion Constants
 
@@ -105,41 +106,22 @@ async function waitForFetchedFiles(wrapperCheckout: string,): Promise<boolean> {
 }
 
 /**
- Wait until the stand-in machine store holds a machine again.
+ Wait until a stand-in event file this claim's scenario names exists.
 
- @param state - the stand-in state folder holding machines.txt
+ @param path - the event file path
 
- @returns whether a machine appeared before the deadline
+ @returns whether the file appeared before the bound
  */
-async function waitForStoredMachine({
-  state,
-  machineName,
-}: {
-  readonly state: string;
-  readonly machineName: string;
-}): Promise<boolean> {
+async function waitForNamedEventFile(path: string,): Promise<boolean> {
   /**
    When this wait stops.
    */
-  const deadline = Date.now() + CREATE_APPEARS_WAIT_MS;
+  const deadline = Date.now() + CREATE_EVENT_WAIT_MS;
   while (Date.now() < deadline) {
-    /**
-     The store text now.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- one look at the store per pause
-    const stored = await readFile(
-      join(
-        state,
-        'machines.txt',
-      ),
-      'utf8',
-    );
-    if (stored.split('\n',)
-      .some(function isThisMachine(line: string,): boolean {
-        return line.startsWith(`${machineName} `,);
-      },))
+    // oxlint-disable-next-line no-await-in-loop -- one look at the event file per pause
+    if (await fileExists(path,))
       return true;
-    // oxlint-disable-next-line no-await-in-loop -- one look at a time for the delayed machine
+    // oxlint-disable-next-line no-await-in-loop -- one pause between two looks at the event file
     await delay(FETCHED_FILE_POLL_MS,);
   }
   return false;
@@ -276,15 +258,17 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
   const createSetup = await makeWorld({
     world: createWorld,
     controls: {
+      'create-announces-under-way-in': 'create-under-way-started',
+      'create-continues-when': 'create-may-go-on',
+      'create-recorded-in': 'create-machine-recorded',
       'create-records-after-sleep': 'yes',
       'create-records-machine': 'yes',
-      'create-sleep-ms': '15000',
       'create-state': 'active',
       'run-commit-creates-machine': 'yes',
       'run-commit-exit': '1',
+      'run-commit-fails-when': 'create-under-way-started',
       'run-commit-message': 'mvm: the archive command failed while a guest create was under way',
       'run-commit-pull': 'no',
-      'run-commit-sleep-ms': '6000',
     },
   },);
   /**
@@ -317,19 +301,26 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
    */
   const createSaid = await createSuite.said;
   /**
-   Whether the delayed machine appeared after the suite was already gone.
-   */
-  /**
    The guest machine name the suite creates for its one share.
    */
   const guestMachineName = 'create-under-way-part-1';
   /**
-   Whether the delayed guest machine appeared after the suite was already gone.
+   The file the stopped create waits for before it goes on.
    */
-  const machineAppeared = await waitForStoredMachine({
-    state: createSetup.state,
-    machineName: guestMachineName,
-  },);
+  await writeFile(
+    join(
+      createSetup.state,
+      'create-may-go-on',
+    ),
+    'yes\n',
+  );
+  /**
+   Whether the delayed machine was recorded after the suite was already gone.
+   */
+  const machineAppeared = await waitForNamedEventFile(join(
+    createSetup.state,
+    'create-machine-recorded',
+  ),);
   /**
    A listing after the suite is gone, which sweeps a machine recorded with the suite's process.
    */
@@ -373,15 +364,19 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
         && call.includes(`--end-with-process ${String(suiteProcessNumber,)} `);
     },);
   /**
-   Whether the guest machine still stands in the store after the listing.
+   The stand-in machine store text after the listing.
    */
-  const guestStillStored = (await readFile(
+  const storeText = await readFile(
     join(
       createSetup.state,
       'machines.txt',
     ),
     'utf8',
-  ))
+  );
+  /**
+   Whether the guest machine still stands in the store after the listing.
+   */
+  const guestStillStored = storeText
     .split('\n',)
     .some(function isGuestMachine(line: string,): boolean {
       return line.startsWith(`${guestMachineName} `,);
@@ -399,13 +394,23 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
    */
   const sweptByOwner = listAfterSuiteSaid.includes(`ended ${guestMachineName} `,)
     && listAfterSuiteSaid.includes('whose asking process is gone',);
+  /**
+   Whether every part of this claim held.
+   */
+  const claimHolds = machineAppeared
+    && (guestCreateCall !== undefined)
+    && archiveFailureSaid
+    && sweptByOwner
+    && (!guestStillStored);
+  /**
+   The base words of this claim.
+   */
+  const claimBase = 'a guest machine whose create was killed with its suite ends by the record naming the suite process on the next mvm command';
   hold({
-    claim: 'a guest machine whose create was killed with its suite ends by the record naming the suite process on the next mvm command',
-    holds: machineAppeared
-      && (guestCreateCall !== undefined)
-      && archiveFailureSaid
-      && sweptByOwner
-      && (!guestStillStored),
+    claim: claimHolds
+      ? claimBase
+      : `${claimBase}: machine appeared=${String(machineAppeared,)}, guest create call=${guestCreateCall ?? '(none)'}, archive failure said=${String(archiveFailureSaid,)}, listing=${JSON.stringify(listAfterSuiteSaid,)}, store=${JSON.stringify(storeText,)}`,
+    holds: claimHolds,
   },);
 }
 
