@@ -418,6 +418,17 @@ once to the process itself (`pointTheSubjectAtIt`),
 which every subject inherits,
 and once as a record the two module-step checks spread into the `sh` they start.
 
+The helper removes the folder a check made for itself when the process ends with status 0,
+keeps it after a red run for a reader,
+and never removes a folder `CHECK_HOME` names.
+At the start of a check it removes older folders of dead processes in the same place,
+only for names this fixture writes (`<name>-<number>`) and never through a link.
+It gives folders of its own tree their owner's write permission first,
+and a failed removal prints one line without changing a green status.
+The single checks with a place of their own use `useACheckFolder` from the same module.
+[`the-check-fixture-removes-its-folders.check.ts`](the-check-fixture-removes-its-folders.check.ts)
+holds these controls against a temporary target of its own.
+
 [`the-home-a-check-writes-under.check.ts`](the-home-a-check-writes-under.check.ts)
 holds the behaviour rather than the text.
 Its first arm runs the recipe's own create step on `libvirt`,
