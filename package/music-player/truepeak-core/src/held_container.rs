@@ -1,17 +1,12 @@
 //! Container helpers shared by both music players for files held in memory:
 //! length and timebase conversions,
 //! the room a picture-bearing file gets,
-//! and reopening a reader after its end.
+//! and reopening a Matroska reader before another seek try.
 
 /// Import the held file type.
 use monochromatic_file_read_ahead::{
     HeldFile,
     picture_room,
-};
-/// Import the standard library's seeking interfaces.
-use std::io::{
-    Seek,
-    SeekFrom,
 };
 /// Import the codec parameter type.
 use symphonia::core::codecs::CodecParameters;
@@ -197,43 +192,10 @@ pub fn ticks_from_frames(
     return i64::try_from(value).unwrap_or(if value < 0 { i64::MIN } else { i64::MAX });
 }
 
-/// Gives a Matroska reader with no old frames before another seek try.
-/// Other containers keep their reader and their queue.
-pub fn reopen_matroska_for_another_try(
-    holder: &mut Option<Box<dyn FormatReader>>
-) -> Result<(), Error> {
-    let Some(reader) = holder.as_deref() else {
-        return Ok(());
-    };
-    if reader.format_info().short_name != "matroska" {
-        return Ok(());
-    }
-    reopen_after_the_end(holder)?;
-    return Ok(());
-}
-
-/// Reopens a reader that reached its end when its container cannot seek from there:
-/// MP4 and Matroska (WebM).
-/// Other containers keep their reader.
+/// Reopens a reader that reached its end when its container cannot seek from there.
+/// No container needs this since the fork's main seeks again after its end,
+/// so this answers `false` and keeps every reader.
 /// Answers whether it was reopened.
-pub fn reopen_after_the_end(holder: &mut Option<Box<dyn FormatReader>>) -> Result<bool, Error> {
-    let Some(reader) = holder.as_deref() else {
-        return Ok(false);
-    };
-    let short = reader.format_info().short_name;
-    if !matches!(short, "isomp4" | "mp4" | "matroska") {
-        return Ok(false);
-    }
-    let Some(old) = holder.take() else {
-        return Ok(false);
-    };
-    let mut stream = old.into_inner();
-    stream.seek(SeekFrom::Start(0))?;
-    *holder = Some(symphonia::default::get_probe().probe(
-        &Hint::new(),
-        stream,
-        FormatOptions::default(),
-        MetadataOptions::default(),
-    )?);
-    return Ok(true);
+pub fn reopen_after_the_end(_holder: &mut Option<Box<dyn FormatReader>>) -> Result<bool, Error> {
+    return Ok(false);
 }

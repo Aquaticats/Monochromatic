@@ -209,6 +209,8 @@ so playback cannot overflow the converter.
    so that sound starts at the place asked for:
    ask the reader for a place 80 ms early (further back when it lands after the place or refuses),
    and drop the decoded frames before the place.
+   No reader is opened again for a retry or after its end,
+   because the fork's Symphonia seeks back in Matroska files and again after the end of every container the player reads.
   It is a measuring source,
   because long tracks are probed by seeking.
 - `decoder_lock_hash`,

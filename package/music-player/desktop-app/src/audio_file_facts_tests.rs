@@ -42,39 +42,9 @@ fn find_row<'a>(
     return None;
 }
 
-/// A copy of invented-matroska.mka whose MuxingApp element is voided,
-/// so Symphonia refuses it and the reader asks ffprobe.
-fn refused_matroska_copy() -> PathBuf {
-    let base = std::fs::read(
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("fixture")
-            .join("invented-matroska.mka"),
-    )
-    .expect("the invented Matroska fixture is read");
-    let mut bytes = base;
-    let at = bytes
-        .windows(3)
-        .position(|window| return window == [0x4d, 0x80, 0x8d])
-        .expect("the MuxingApp element is in the fixture");
-    bytes[at..at + 16].fill(0);
-    bytes[at] = 0xec;
-    bytes[at + 1] = 0x8e;
-    let folder = crate::test_scratch::scratch_root()
-        .join(format!("ffprobe-refused-matroska-{}", std::process::id()));
-    std::fs::create_dir_all(&folder).expect("the refused Matroska folder is made");
-    let path = folder.join("invented-matroska-refused.mka");
-    std::fs::write(&path, bytes).expect("the refused Matroska copy is written");
-    return path;
-}
-
-/// Refused invented files show what the installed ffprobe says of them.
+/// Mended invented files read their facts through Symphonia without ffprobe.
 #[test]
-fn refused_invented_files_read_their_facts_from_ffprobe() {
-    if !super::ffprobe_installed() {
-        eprintln!("SKIPPED: no ffprobe is installed, so File details cannot ask it");
-        return;
-    }
-    let matroska = refused_matroska_copy();
+fn mended_invented_files_read_their_facts_from_symphonia() {
     let cases = [
         (
             crate::test_fixture::fixture("invented-flac-768khz.flac"),
@@ -89,7 +59,7 @@ fn refused_invented_files_read_their_facts_from_ffprobe() {
             "44,100 Hz",
         ),
         (
-            matroska.clone(),
+            crate::test_fixture::fixture("invented-matroska.mka"),
             "invented-matroska.mka",
             "FLAC in Matroska, 16-bit",
             "44,100 Hz",
@@ -97,7 +67,7 @@ fn refused_invented_files_read_their_facts_from_ffprobe() {
     ];
     for (path, name, format, rate) in cases {
         let facts = read_from_file(&path)
-            .unwrap_or_else(|| panic!("{name} reads its facts through ffprobe"));
+            .unwrap_or_else(|| panic!("{name} reads its facts"));
         let groups = ordered_groups(Some(&facts), &known());
         assert_eq!(
             find_row(&groups, "Sound", "Format").map(|row| return row.value.as_str()),
@@ -122,7 +92,6 @@ fn refused_invented_files_read_their_facts_from_ffprobe() {
             );
         }
     }
-    let _ = std::fs::remove_dir_all(matroska.parent().expect("the scratch folder"));
 }
 
 /// A stand-in ffprobe that prints nonsense gives no facts.

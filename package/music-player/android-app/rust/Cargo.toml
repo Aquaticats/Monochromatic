@@ -138,7 +138,7 @@ ndk = ">=0.9"
 opus = ">=0.4"
 paranoid-android = ">=0.2.2"
 ringbuf = ">=0.6.1"
-symphonia = { git = "https://github.com/Aquaticat/Symphonia", rev = "ceea220e0654dfa5cb8d1e277242473dc0e1147a" }
+symphonia = { git = "https://github.com/Aquaticat/Symphonia", rev = "9815cae602ddfc91f6226ec374b0faff877b86d2" }
 tracing = ">=0.1.45"
 tracing-subscriber = ">=0.3.24"
 uniffi-bindgen-kotlin-jni = { git = "https://github.com/mozilla/uniffi-rs", rev = "3c41e07ccb2e576b955ef0a3b5db4e652844b51c" }
