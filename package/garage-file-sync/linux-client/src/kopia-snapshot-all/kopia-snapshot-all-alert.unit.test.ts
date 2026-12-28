@@ -16,20 +16,20 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { spawn, } from 'node:child_process';
 import { setTimeout as delay, } from 'node:timers/promises';
-import { once, } from 'node:events';
 import {
-  chmod,
   mkdir,
   readFile,
   rm,
-  symlink,
-  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { text, } from 'node:stream/consumers';
 
+import {
+  LINUX_ONLY,
+  layOutPerson,
+  runEntry,
+  writeStandIn,
+} from '../a-laid-out-person-and-a-run-of-an-entry-fixture.ts';
 import {
   ALERT_UNIT,
   BACKUP_UNIT,
@@ -40,25 +40,6 @@ import {
 } from './kopia-snapshot-all-alert.ts';
 
 /**
- The package's folder.
- */
-const PACKAGE_FOLDER = join(
-  import.meta.dirname,
-  '..',
-  '..',
-);
-
-/**
- The repository's folder, which a unit reaches as `Monochromatic` in the home folder.
- */
-const REPOSITORY_FOLDER = join(
-  PACKAGE_FOLDER,
-  '..',
-  '..',
-  '..',
-);
-
-/**
  The drop-in file that runs the program after every backup run.
  */
 const DROP_IN = join(
@@ -66,11 +47,6 @@ const DROP_IN = join(
   'kopia-snapshot-all.service.d',
   '70-alert-on-third-failure.conf',
 );
-
-/**
- Why the bus tests are passed over elsewhere.
- */
-const LINUX_ONLY = process.platform === 'linux' ? false : 'the tests post on a private D-Bus bus, which is Linux';
 
 /**
  Longest one of these tests may take, in milliseconds: it starts a bus and Node several times.
@@ -152,53 +128,22 @@ async function dropInCommand(): Promise<string> {
 }
 
 /**
- Lays out the folders one test's program runs see: a home holding the repository, data,
- config, state, runtime and units folders, and stand-ins for `journalctl`, `systemctl`
- and `systemd-run`.
+ Lays out the folders one Kopia backup test runs see: the shared person folders and
+ `journalctl` stand-in, a `units` folder for the holder's process id, and stand-ins for
+ `systemctl` and `systemd-run`.
 
  @param person - empty folder to lay out
  */
-async function layOutPerson(person: string,): Promise<void> {
-  await Promise.all([
-    'home',
-    'data',
-    'config',
-    'state',
-    'runtime',
-    'bin',
-    'units',
-  ].map(async function makeFolder(name,) {
-    await mkdir(join(
-      person,
-      name,
-    ),);
-  },),);
-  await symlink(
-    REPOSITORY_FOLDER,
-    join(
-      person,
-      'home',
-      'Monochromatic',
-    ),
-  );
-  /**
-   The stand-in for `journalctl`.
-   */
-  const journalLines = FAILED_JOURNAL.map(function printfLine(line,) {
-    return `printf '%s\\n' ${JSON.stringify(line,)}`;
-  },).join('\n',);
-  await writeStandIn(join(
+async function layOutKopiaPerson(person: string,): Promise<void> {
+  await layOutPerson({ person, journalLines: FAILED_JOURNAL, },);
+  await mkdir(join(
     person,
-    'bin',
-    'journalctl',
-  ), `#!/bin/sh\n${journalLines}\n`,);
-  await writeStandIn(
-    join(
-      person,
-      'bin',
-      'systemctl',
-    ),
-    `#!/bin/sh
+    'units',
+  ),);
+  await writeStandIn({
+    person,
+    name: 'systemctl',
+    body: `#!/bin/sh
 verb=''
 unit=''
 property=''
@@ -238,14 +183,11 @@ case "$verb" in
 esac
 exit 0
 `,
-  );
-  await writeStandIn(
-    join(
-      person,
-      'bin',
-      'systemd-run',
-    ),
-    `#!/bin/sh
+  },);
+  await writeStandIn({
+    person,
+    name: 'systemd-run',
+    body: `#!/bin/sh
 unit=''
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -261,19 +203,7 @@ pid=$!
 printf '%s\\n' "$pid" > "$FAKE_UNIT_DIR/$unit.pid"
 exit 0
 `,
-  );
-}
-
-/**
- Writes an executable stand-in program.
-
- @param path - file to write
-
- @param body - its shell text
- */
-async function writeStandIn(path: string, body: string,): Promise<void> {
-  await writeFile(path, body,);
-  await chmod(path, 0o700,);
+  },);
 }
 
 /**
@@ -338,81 +268,21 @@ async function runForRun({
    The drop-in's command line.
    */
   const command = await dropInCommand();
-  /**
-   This process's environment.
-   */
-  const { env, } = process;
-  /**
-   The running program.
-   */
-  const child = spawn(
-    '/bin/sh',
-    [
-      '-c',
-      command,
-    ],
-    {
-      cwd: join(
+  return await runEntry({
+    command,
+    person,
+    address,
+    environment: {
+      FAKE_UNIT_DIR: join(
         person,
-        'home',
+        'units',
       ),
-      env: {
-        PATH: `${join(
-          person,
-          'bin',
-        )}:${String(env.PATH,)}`,
-        HOME: join(
-          person,
-          'home',
-        ),
-        XDG_DATA_HOME: join(
-          person,
-          'data',
-        ),
-        XDG_CONFIG_HOME: join(
-          person,
-          'config',
-        ),
-        XDG_STATE_HOME: join(
-          person,
-          'state',
-        ),
-        XDG_RUNTIME_DIR: join(
-          person,
-          'runtime',
-        ),
-        DBUS_SESSION_BUS_ADDRESS: address,
-        FAKE_UNIT_DIR: join(
-          person,
-          'units',
-        ),
-        FAKE_NRESTARTS: restarts,
-        SERVICE_RESULT: outcome.result,
-        EXIT_CODE: outcome.exitCode,
-        EXIT_STATUS: outcome.exitStatus,
-      },
-      stdio: [
-        'ignore',
-        'pipe',
-        'pipe',
-      ],
+      FAKE_NRESTARTS: restarts,
+      SERVICE_RESULT: outcome.result,
+      EXIT_CODE: outcome.exitCode,
+      EXIT_STATUS: outcome.exitStatus,
     },
-  );
-  /**
-   Both streams read to their end, and the end of the command.
-   */
-  const [, errorOutput,] = await Promise.all([
-    text(child.stdout,),
-    text(child.stderr,),
-    once(
-      child,
-      'close',
-    ),
-  ],);
-  return {
-    ending: child.signalCode ?? `exit ${String(child.exitCode,)}`,
-    errorOutput,
-  };
+  },);
 }
 
 /**
@@ -647,7 +517,7 @@ await describe({
          The folder the program runs see as the person's.
          */
         const person = folder.path;
-        await layOutPerson(person,);
+        await layOutKopiaPerson(person,);
         await using service = await startRecordingService({ program: recordingService, },);
         await using _cleanup = holderCleanup(person,);
         //region Second failure: no notice yet
