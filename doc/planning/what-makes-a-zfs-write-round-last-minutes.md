@@ -985,6 +985,15 @@ on 2026-12-27 at 21:19 (`-05:00`):
   1 over 20 s,
   which is the one over a minute.
 
+A recorder read the write rounds of this computer every two seconds from 11:24 to 13:24 (`-05:00`) on 2026-12-28.
+One round lasted over five seconds in that time,
+9 s at 13:14 (round 1074236,
+1,005 MB read,
+690 MB written),
+while 1,425,156 entries of the block table were added
+and 7,346,752 were loaded from disk to free a block.
+So this much work on the table does not make a long round by itself.
+
 The order speaks for that setting and proves no cause:
 fewer adds ran per hour afterwards,
 and nobody set it back to see the waits return.
