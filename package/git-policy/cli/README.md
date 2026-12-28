@@ -10362,11 +10362,24 @@ so it refuses a hard reset there,
 and the line says what the reset discards:
 `src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_finish_commands.rs` holds the sentence,
 and the placement ladder's own incomplete-add report prints the same one.
-Every path in those commands is quoted the way a shell reads a word back
+Every path in those commands is quoted the way bash,
+zsh,
+ksh,
+fish and pwsh 7+ read a word back
 (`package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/quoting_bytes_for_a_shell_command.rs`),
 so a `$`,
 a backquote,
 a quote or a newline in a path expands nothing and splits nothing when the line is pasted into a shell.
+A name with no spelling all five shells read alike keeps the bash,
+zsh,
+ksh and fish form,
+and the line ends with one sentence saying it is not for pwsh and naming what to type there
+(or that pwsh cannot pass a byte that is not UTF-8).
+pwsh's typographic quotes U+2018 to U+201B and U+201C to U+201E are sorted the same way:
+a name with only one kind takes the other common spelling,
+one with both takes the fallback with its sentence,
+and the pwsh word doubles each typographic single quote.
+The process keeps only the newest fallback spellings a diagnostic line can need.
 The record stays until the worktree is whole or gone,
 so the same line comes again from every command that runs the recovery,
 except for a worktree whose snapshot was swapped into place before the kill:

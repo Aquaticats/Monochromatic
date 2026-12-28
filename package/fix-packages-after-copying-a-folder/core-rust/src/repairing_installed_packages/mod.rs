@@ -121,6 +121,9 @@
 //! - `package_repair_toolchain.rs`:
 //!   the toolchain repair of a new worktree:
 //!   rebuild the links and launchers that name another checkout's lock.
+//! - `what_pwsh_reads_differently_and_the_note_about_it.rs`:
+//!   which characters pwsh takes for quotes,
+//!   and the sentence a printed command gets that is not for pwsh.
 //! - `quoting_bytes_for_a_shell_command.rs`:
 //!   the one spelling of a path or a word inside a command a person reads,
 //!   which every file of this folder that prints a command asks for.
@@ -327,6 +330,11 @@ pub mod package_repair_the_programs_own_part;
 /// rebuild the links and launchers that name another checkout's lock.
 #[cfg(target_os = "linux")]
 pub mod package_repair_toolchain;
+
+/// What pwsh reads differently in a printed command,
+/// and the sentence about it.
+#[cfg(target_os = "linux")]
+pub mod what_pwsh_reads_differently_and_the_note_about_it;
 
 /// Quoting of bytes printed inside a shell command for a person to run.
 #[cfg(target_os = "linux")]

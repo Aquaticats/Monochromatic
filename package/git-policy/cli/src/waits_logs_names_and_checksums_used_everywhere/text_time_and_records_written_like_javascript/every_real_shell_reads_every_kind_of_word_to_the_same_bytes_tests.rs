@@ -9,6 +9,8 @@
 //! section "Tests that name a higher crate").
 
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::printed_word_is_for_pwsh;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::what_pwsh_reads_differently_and_the_note_about_it::pwsh_note_for_line;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::WORDS_CEILING;
 use std::process::Command;
@@ -46,6 +48,36 @@ const KINDS: &[(&str, &[u8])] = &[
     ("empty", b""),
     ("beginning with a dash", b"-rf"),
     ("beginning with an equals sign", b"=ab"),
+    ("beginning with an at sign", b"@ab"),
+    ("an exclamation mark", b"a!b"),
+    ("a percent sign", b"a%b"),
+    ("a tilde", b"~"),
+    ("a star", b"star * and ? glob"),
+    ("a semicolon", b"half; id"),
+    ("an ampersand", b"a&b"),
+    ("letters outside ASCII", "naïve".as_bytes()),
+    ("an apostrophe with a dollar sign", b"it's$x"),
+    ("an apostrophe with a double quote", b"it's \"q\""),
+    ("a stop-parsing token", b"--%"),
+    ("a typographic single quote U+2018", "a\u{2018}b".as_bytes()),
+    ("a typographic single quote U+2019", "a\u{2019}b".as_bytes()),
+    ("a typographic single quote U+201A", "a\u{201A}b".as_bytes()),
+    ("a typographic single quote U+201B", "a\u{201B}b".as_bytes()),
+    ("a typographic double quote U+201C", "a\u{201C}b".as_bytes()),
+    ("a typographic double quote U+201D", "a\u{201D}b".as_bytes()),
+    ("a typographic double quote U+201E", "a\u{201E}b".as_bytes()),
+    (
+        "John’s “list”",
+        "John\u{2019}s \u{201C}list\u{201D}".as_bytes(),
+    ),
+    (
+        "a plain apostrophe beside a typographic single quote",
+        "it's\u{2019}".as_bytes(),
+    ),
+    (
+        "a plain apostrophe beside a typographic double quote",
+        "it's\u{201C}q\u{201D}".as_bytes(),
+    ),
 ];
 
 /// The shells the printed command is for:
@@ -56,7 +88,7 @@ const KINDS: &[(&str, &[u8])] = &[
 /// ```ts
 /// const SHELLS_THE_PRINTED_COMMAND_IS_FOR = ['bash', 'zsh', 'ksh', 'fish'];
 /// ```
-const SHELLS_THE_PRINTED_COMMAND_IS_FOR: &[&str] = &["bash", "zsh", "ksh", "fish"];
+const SHELLS_THE_PRINTED_COMMAND_IS_FOR: &[&str] = &["bash", "zsh", "ksh", "fish", "pwsh"];
 
 /// The shells measured beside those four and required by nothing.
 ///  `dash` is here because a person whose `/bin/sh` is `dash` reads the printed form differently;
@@ -222,7 +254,20 @@ fn bytes_a_shell_hands_a_program(
     // const command = new Command(shell);
     // ```
     let mut command: Command = Command::new(shell);
-    if shell == "fish" {
+    if shell == "pwsh" {
+        // What: pwsh's start switches and its `--command`, so no profile reaches the measurement and the script is what it reads.
+        // Why:  a profile could set an alias or a variable, and pwsh's `-c` means a command only to some programs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // command.arg('-NoLogo').arg('-NoProfile').arg('-Command').arg(script);
+        // ```
+        command
+            .arg("-NoLogo")
+            .arg("-NoProfile")
+            .arg("-Command")
+            .arg(script.as_str());
+    } else if shell == "fish" {
         // What: fish's `--no-config` and `--command`, so no start-up file of this account reaches the measurement.
         // Why:  a user's `config.fish` could set an abbreviation or a function that changes what the line means.
         //
@@ -361,6 +406,22 @@ fn every_shell_reads_every_kind_of_word_to_the_same_bytes() {
             // const printed = shellQuote(value);
             // ```
             let printed: String = shell_quote(value.as_slice());
+            // What: whether pwsh has no common spelling for this word, so the printed text says the command is not for it.
+            // Why:  the control asks pwsh to read each word whose common spelling is for it, and asks the note for the rest.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const forPwsh = printedWordIsForPwsh(value);
+            // ```
+            let for_pwsh: bool = printed_word_is_for_pwsh(value.as_slice());
+            if shell == "pwsh" && !for_pwsh {
+                let note: String = match pwsh_note_for_line(printed.as_str()) {
+                    Some(note) => note,
+                    None => panic!("no note names what to type in pwsh for {printed:?}"),
+                };
+                println!("not for pwsh [{name}] printed={printed:?} note={note:?}");
+                continue;
+            }
             // What: the value's own bytes and then the NUL byte `printf` writes after the word.
             // Why:  a word that lost its last line break, or gained one, differs from this list.
             //
