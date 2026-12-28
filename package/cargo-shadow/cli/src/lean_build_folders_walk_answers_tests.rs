@@ -55,15 +55,20 @@ use super::{
     start_build_folders,
 };
 /// What:
-///     `list_trees` lists the build folders of a base.
+///     `list_trees` walks the build base,
+///     and `PROFILE_DEPTH` is how many levels below a tree that walk enters.
 /// Why:
-///     The step judges what the listing answers.
+///     A listing is what the step is given,
+///     and the test that stands below the walk's depth takes that depth from its owner.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { listTrees } from './lean_build_trees.ts'
+/// import { PROFILE_DEPTH, listTrees } from '../lean_build_trees.ts'
 /// ```
-use crate::lean_build_trees::list_trees;
+use crate::lean_build_trees::{
+    PROFILE_DEPTH,
+    list_trees,
+};
 /// What:
 ///     `Deadline` is the run's time limit.
 /// Why:
@@ -214,16 +219,24 @@ use std::time::Duration;
 fn a_profile_directory_below_the_depth_the_walk_enters_keeps_its_folder_in_a_real_pass() {
     // What: `scratch()` makes a fresh folder, `make_tree(&base, .., None)` lends the base (`&`) and makes a tree with no
     // workspace record, and `join` extends a path.
-    // Why: the deep profile directory is four levels below the folder.
+    // The `for` loop with `0..PROFILE_DEPTH` runs once per level.
+    // Why: the deep profile directory is one level below the last one the walk enters,
+    // whatever that depth is.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const tree = makeTree(base, 'ab/00000000000022'); const deep = makeProfile(join(tree, 'x', 'y', 'z'), 'release')
+    // const tree = makeTree(base, 'ab/00000000000022'); let holder = tree;
+    // for (let level = 0; level < PROFILE_DEPTH; level++) holder = join(holder, `x${level}`);
+    // const deep = makeProfile(holder, 'release')
     // ```
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = make_tree(&base, "ab/00000000000022", None);
-    let deep: PathBuf = make_profile(&tree.join("x").join("y").join("z"), "release");
+    let mut holder: PathBuf = tree.clone();
+    for level in 0..PROFILE_DEPTH {
+        holder = holder.join(format!("x{level}"));
+    }
+    let deep: PathBuf = make_profile(&holder, "release");
     // What: `list_trees(..).expect(..)` is the listing, or the test ends with that message.
     // Why: the step is given what the listing answers.
     //
@@ -247,7 +260,7 @@ fn a_profile_directory_below_the_depth_the_walk_enters_keeps_its_folder_in_a_rea
             assert_eq!(kept.cause, FolderKeepCause::Unreadable, "{kept:?}");
             assert!(kept.why.contains(&format!("{deep:?}")), "{}", kept.why);
         }
-        other => panic!("a profile directory four levels down was never read: {other:?}"),
+        other => panic!("a profile directory below the walk's depth was never read: {other:?}"),
     }
     assert!(tree.exists(), "{collection:?}");
 }
