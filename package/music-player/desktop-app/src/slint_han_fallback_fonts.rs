@@ -91,38 +91,30 @@ pub fn families_to_add(
     // ```
     for wanted_name in wanted_families {
         // What:
-        // `is_present` is true when any available family name equals `wanted_name`.
+        // `(*wanted_name).to_owned()` makes an owned `String` from the borrowed name;
+        // the sibling `.clone()` on `&str` would only copy the borrow.
         // Why:
-        // only installed families have an identifier in the collection.
+        // `contains` compares with a value of the list's own type, `String`,
+        // and `chosen` keeps the same string afterwards.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const isPresent = availableFamilies.some((availableName) => availableName === wantedName);
+        // const wantedFamily: string = wantedName;
         // ```
-        let is_present: bool = available_families
-            .iter()
-            .any(|available_name| return available_name.as_str() == *wanted_name);
+        let wanted_family: String = (*wanted_name).to_owned();
         // What:
-        // `if is_present` pushes an owned copy of the wanted name into `chosen`.
+        // `contains(&wanted_family)` lends the name for the comparison and is true when the family is there.
+        // `chosen.push` then takes the string over.
         // Why:
-        // absent families are left out without any message.
+        // only installed families have an identifier in the collection,
+        // and absent ones are left out without any message.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (isPresent) chosen.push(wantedName);
+        // if (availableFamilies.includes(wantedFamily)) chosen.push(wantedFamily);
         // ```
-        if is_present {
-            // What:
-            // `(*wanted_name).to_owned()` makes an owned `String` from the borrowed name;
-            // the sibling `.clone()` on `&str` would return another `&str` unless auto-deref picked `String`.
-            // Why:
-            // `chosen` owns its strings.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // chosen.push(wantedName);
-            // ```
-            chosen.push((*wanted_name).to_owned());
+        if available_families.contains(&wanted_family) {
+            chosen.push(wanted_family);
         }
     }
     // What:
