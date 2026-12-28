@@ -203,6 +203,12 @@ mod support_installed_name;
 #[path = "binary_support_observation_bound_what_the_wait_answers_with.rs"]
 mod support_observation_bound_what_the_wait_answers_with;
 
+/// The exit this wait reads,
+/// whether the line's own bound ended it,
+/// and how much of the bound is left from the command's own start.
+#[path = "binary_support_observation_bound_the_exit_and_the_remaining_bound.rs"]
+mod support_observation_bound_the_exit_and_the_remaining_bound;
+
 /// The bound one observed command is given,
 /// who ended it,
 /// and the two pipes its output came through.
