@@ -2,6 +2,12 @@
 
 **Written by Claude** on 2026-12-26.
 
+Note added 2026-12-27:
+since D195 the player takes Symphonia from our fork,
+whose `main` at `7d22260ffaa46f6529efd5948ed17c68ac58e47b` already carries the 768 kHz fix (`5f879df`),
+so that entry left the proven refusal list (D190);
+the 32-bit wrong decode is still present there.
+
 ## Symptom
 
 Two files from the CC0 IETF CELLAR FLAC decoder testbench,

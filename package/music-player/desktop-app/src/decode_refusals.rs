@@ -60,11 +60,6 @@ const PROOF_FLAC_32_BIT: Proof = Proof {
     page: "doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md",
     heading: "### 32-bit stereo: mid-side combine and 33-bit side channel in `i32`",
 };
-/// The FLAC 768 kHz sample-rate refusal proof.
-const PROOF_FLAC_SAMPLE_RATE: Proof = Proof {
-    page: "doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md",
-    heading: "### 768 kHz: a bound of 655,350 Hz on the 20-bit STREAMINFO field",
-};
 /// The proof page of the extra refusals recommended for the player's list.
 const PROOF_PLANNING: &str = "doc/planning/which-files-symphonia-refuses-and-ffmpeg-reads.md";
 /// The Matroska missing Tracks element proof.
@@ -178,7 +173,6 @@ impl ProvenRefusal {
 /// Every proven entry,
 /// one per proof page heading:
 /// the Matroska missing-element answers,
-/// the FLAC 768 kHz answer,
 /// the Matroska missing Tracks answer,
 /// the WAV IMA ADPCM answer,
 /// and the FLAC 32-bit file-fact entry.
@@ -287,13 +281,6 @@ pub(crate) const PROVEN_REFUSALS: &[ProvenRefusal] = &[
             words: "mkv: missing chapter display name",
         },
         proof: PROOF_MISSING_ELEMENT_LIST,
-    },
-    ProvenRefusal {
-        format: RefusalFormat::Flac,
-        kind: RefusalKind::Answer {
-            words: "flac: stream sample rate out of bounds",
-        },
-        proof: PROOF_FLAC_SAMPLE_RATE,
     },
     ProvenRefusal {
         format: RefusalFormat::Matroska,

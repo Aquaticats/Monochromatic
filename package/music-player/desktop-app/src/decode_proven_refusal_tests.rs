@@ -381,13 +381,6 @@ fn proof_page_holds_each_listed_refusal_and_its_heading() {
             .any(|entry| return entry.listed_answer() == Some(case.answer));
         assert!(found, "the Matroska answer `{}` is listed", case.answer);
     }
-    assert!(
-        PROVEN_REFUSALS.iter().any(|entry| {
-            return entry.format == RefusalFormat::Flac
-                && entry.listed_answer() == Some("flac: stream sample rate out of bounds");
-        }),
-        "the FLAC 768 kHz answer entry is on the list"
-    );
     for (format, words) in [
         (RefusalFormat::Matroska, "mkv: missing Tracks element"),
         (
@@ -752,44 +745,27 @@ fn flac_768khz_fixture() -> PathBuf {
     return crate::test_fixture::fixture("invented-flac-768khz.flac");
 }
 
-/// A 768 kHz FLAC is refused by Symphonia with its exact words and opened through FFmpeg.
+/// A 768 kHz FLAC is read by Symphonia since the fork's newer main fixed the sample-rate bound.
 #[test]
-fn flac_768khz_is_refused_with_its_words_and_plays_through_ffmpeg() {
+fn flac_768khz_is_read_by_symphonia_and_plays_without_ffmpeg() {
     let path = flac_768khz_fixture();
     let bytes = std::fs::read(&path).expect("the 768 kHz fixture");
     let stream = MediaSourceStream::new(Box::new(std::io::Cursor::new(bytes)), Default::default());
     let mut hint = Hint::new();
     hint.with_extension("flac");
-    let error = match symphonia::default::get_probe().probe(
-        &hint,
-        stream,
-        FormatOptions::default(),
-        MetadataOptions::default(),
-    ) {
-        Ok(_) => panic!("Symphonia refuses 768 kHz FLAC"),
-        Err(probe_error) => probe_error,
-    };
-    let Error::DecodeError(answer) = error else {
-        panic!("768 kHz FLAC gave `{error:?}`");
-    };
-    assert_eq!(answer, "flac: stream sample rate out of bounds");
-    let entry = proven_refusal(&Error::DecodeError(answer)).expect("the FLAC answer is listed");
-    assert_eq!(entry.format, RefusalFormat::Flac);
-    assert_eq!(entry.listed_answer(), Some(answer));
-    if ffmpeg::installed_ffmpeg().is_none() {
-        tracing::warn!("no FFmpeg is installed, so the 768 kHz FLAC fallback cannot run");
-        let refused = match open(&path) {
-            Ok(_) => panic!("without FFmpeg the FLAC stays refused"),
-            Err(refused_error) => refused_error,
-        };
-        assert!(matches!(
-            refused,
-            PlayerError::Decode(Error::DecodeError(_))
-        ));
-        return;
-    }
-    let mut source = open(&path).expect("the 768 kHz FLAC opens through FFmpeg");
-    assert!(source.prefers_sequential_analysis());
+    symphonia::default::get_probe()
+        .probe(
+            &hint,
+            stream,
+            FormatOptions::default(),
+            MetadataOptions::default(),
+        )
+        .expect("Symphonia reads 768 kHz FLAC");
+    let mut source = open(&path).expect("the 768 kHz FLAC opens");
+    assert!(
+        !source.prefers_sequential_analysis(),
+        "the 768 kHz FLAC uses Symphonia, not FFmpeg"
+    );
     let spec = source.spec();
     assert_eq!(spec.rate, 768_000);
     assert_eq!(spec.channels, 2);
