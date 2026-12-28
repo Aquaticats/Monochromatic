@@ -149,13 +149,13 @@ function movableEndsOf({
 }
 
 /**
- The expected times on both machines and where the record came from, for one movable check's log line.
+ The expected times on both machines and what they rest on, for one movable check's log line.
 
  @param id - the check's id
 
- @param ends - the check's ends and sources
+ @param ends - the check's ends and what they rest on
 
- @returns one line naming both ends and each source
+ @returns one line naming both ends and each selected item's time
 
  @example
  ```ts
@@ -168,20 +168,15 @@ function expectedLineOf({
 }: {
   readonly id: string;
   readonly ends: CheckEnds;
-},): readonly string[] {
+},): string {
   /**
    The GitHub end and, when the check may move, the Namespace end.
    */
   const endsText = `expected ${durationTextOf(ends.githubEndMilliseconds,)} on GitHub's machines${ends.namespaceEndMilliseconds === undefined ? '' : `, ${durationTextOf(ends.namespaceEndMilliseconds,)} on Namespace machines`}`;
-  /**
-   The check's source lines.
-   */
-  const { sources, } = ends;
-  /**
-   Where each selected item's record came from, or that it was assumed.
-   */
-  const sourcesText = sources.length === 0 ? 'source not recorded' : sources.join('; ',);
-  return [`${id}: ${endsText}; ${sourcesText}`];
+  return [
+    `${id}: ${endsText}`,
+    ...ends.expectedTimes,
+  ].join('; ',);
 }
 
 /**
@@ -321,7 +316,7 @@ export async function planMachinesOf({
    */
   const assumptions = new Set<string>();
   /**
-   The expected time and source of each selected movable check, for the plan's log line.
+   The expected time of each selected movable check, for the plan's log line.
    */
   const expectedLines: string[] = [];
   for (const entry of selected) {
@@ -346,7 +341,7 @@ export async function planMachinesOf({
         ...(ends.overTaskLimit === true ? { overTaskLimit: true, } : {}),
       },);
       for (const line of ends.assumptions) assumptions.add(line,);
-      expectedLines.push(...expectedLineOf({
+      expectedLines.push(expectedLineOf({
         id: decision.id,
         ends,
       },),);
@@ -427,7 +422,7 @@ export async function planMachinesOf({
    */
   const movedText = movedIds.length === 0 ? 'none' : movedIds.join(' ',);
   /**
-   The expected times and sources of every selected movable check, as words in the plan's log line.
+   The expected times of every selected movable check, as words in the plan's log line.
    */
   const expectedText = expectedLines.length === 0 ? '' : `; expected: ${expectedLines.join('; ',)}`;
   /**

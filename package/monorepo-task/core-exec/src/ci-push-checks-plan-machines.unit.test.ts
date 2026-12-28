@@ -24,12 +24,18 @@ import {
 } from '../dist/final/node/ci-push-checks-rust-lint-testing.mjs';
 import {
   CHECK_CATALOGUE,
+  CRATE_TEST_MILLISECONDS,
   testCrates,
 } from '../dist/final/node/ci-push-checks-rust-tests-testing.mjs';
 import {
   renewedMeasuredTimeFiles,
   stoppedMeasurementsOfLog,
 } from '../dist/final/node/testing.mjs';
+
+/**
+ How many milliseconds one second holds.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
 
 /**
  The 27 crates the plan log of run 52285001172 says `check rust-tests: starts: tests 27 package(s)` for.
@@ -77,17 +83,6 @@ const RUST_TESTS_CHECK = (function findRustTests() {
     return check.id === 'rust-tests';
   },);
   if (found === undefined) throw new Error('the catalogue has no rust-tests check',);
-  return found;
-}());
-
-/**
- The Rust lint check's catalogue entry.
- */
-const RUST_LINT_CHECK = (function findRustLint() {
-  const found = CHECK_CATALOGUE.find(function isRustLint(check,) {
-    return check.id === 'rust-lint';
-  },);
-  if (found === undefined) throw new Error('the catalogue has no rust-lint check',);
   return found;
 }());
 
@@ -317,44 +312,18 @@ await describe({
       },
     },),
     it({
-      name: 'moves rust-tests for the real measured time of package/ide/app in run 52367863690 and names its source',
+      name: 'says the expected time of the crate it plans, and whether it was measured or assumed',
       fn: async () => {
-        const packages = 'package/ide/app';
-        const planned = await planMachinesOf({
-          decisions: [
-            { id: 'rust-tests', run: true, start: 'whole-tree', reason: 'tests selected crates', record: 'never', fail: false, packages, },
-            { id: 'rust-lint', run: true, start: 'whole-tree', reason: 'lints selected crates', record: 'never', fail: false, packages, },
-          ],
-          checks: [RUST_TESTS_CHECK, RUST_LINT_CHECK,],
-          pending: [0, 1,].map(function pendingAt(decisionIndex: number,) {
-            return {
-              decisionIndex,
-              checkId: decisionIndex === 0 ? 'rust-tests' : 'rust-lint',
-              matrixOf: function matrixOf({ takesNamespaceMachine, }: { readonly takesNamespaceMachine: boolean; },): string {
-                return JSON.stringify([{
-                  shard: 1,
-                  shards: 1,
-                  ...(takesNamespaceMachine ? { namespace: true, } : {}),
-                },],);
-              },
-            };
-          },),
-          runnerName: 'nsc-runner-1',
-          machines: 'github',
-        },);
-        expect(planned.log,).toContain('rust-tests',);
-        expect(planned.log,).not.toContain('moved: none',);
-        expect(planned.log,).toContain('1498.3 s',);
-        expect(planned.log,).toContain('52367863690',);
-        expect(planned.log,).toContain('GitHub',);
-        expect(planned.log,).toContain('Namespace',);
-        const rustTestsMatrix = JSON.parse(planned.decisions[0]?.matrix ?? '[]',) as readonly { readonly namespace?: boolean; }[];
-        expect(rustTestsMatrix[0]?.namespace,).toBe(true,);
-        const rustLintMatrix = JSON.parse(planned.decisions[1]?.matrix ?? '[]',) as readonly { readonly namespace?: boolean; }[];
-        expect(rustLintMatrix[0]?.namespace,).toBe(true,);
+        /**
+         The measured crate whose tests take longest, whatever the nightly renewal wrote last.
+         */
+        const [folder, milliseconds,] = Object.entries(CRATE_TEST_MILLISECONDS,).toSorted(([, a,], [, b,],) => b - a)[0] ?? ['', 0,];
+        const measured = await planMachinesOf(planInputOf({ packages: folder, },),);
+        expect(measured.log,).toContain(`rust-tests ${folder}: ${(milliseconds / MILLISECONDS_PER_SECOND).toFixed(1,)} s measured`,);
+        expect(measured.log,).toContain('moved: rust-tests',);
         const unmeasured = await planMachinesOf(planInputOf({ packages: 'package/no-measure/core-rust', },),);
-        expect(unmeasured.log,).toContain('assumed',);
-        expect(unmeasured.log,).toContain('no measured time',);
+        expect(unmeasured.log,).toContain('rust-tests package/no-measure/core-rust: ',);
+        expect(unmeasured.log,).toContain('assumed, no measured time',);
       },
     },),
     it({

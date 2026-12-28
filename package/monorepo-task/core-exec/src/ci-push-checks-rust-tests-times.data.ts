@@ -16,9 +16,6 @@
  52299716029 on 2026-12-28, on a GitHub machine with the longer limit of `ci-push-checks-rust-job-prerequisites.data.ts`:
  16,106 tests. The `846986` of run 52211180476 before it came from a suite of 13,834 tests, and the usual limit of
  1,200 s stopped the task in the runs between the two.
- The entry of `package/ide/app` is the `measured-time rust-tests package/ide/app 1498343` line of run 52367863690 on
- 2026-12-28, on a GitHub machine, where the dev build alone took 10m 21s; the `616217` of run 52099269565 before it
- came from the test task's old release profile, which the newer push runs never replaced.
 
  @module
  */

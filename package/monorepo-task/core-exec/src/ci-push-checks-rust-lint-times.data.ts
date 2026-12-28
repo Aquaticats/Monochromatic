@@ -5,8 +5,6 @@
  machine's share of crates ran beside it.
  `ci-push-checks-renew-measured-times.ts` renews it each night from the newest finished whole runs of `main`,
  and a crate no run has measured takes the default.
- The entry of `package/ide/app` is the `measured-time rust-lint package/ide/app 869386` line of run 52099269565 on
- 2026-12-27, on a GitHub machine; the plan multiplies it by two for a part run.
 
  @module
  */

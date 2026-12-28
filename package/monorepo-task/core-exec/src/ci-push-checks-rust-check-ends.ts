@@ -25,7 +25,7 @@ import {
   longestShardEndOf,
   selectedFoldersOf,
   sumOf,
-  measuredTimeSourcesOf,
+  expectedTimeLinesOf,
   overTaskLimitOf,
   unmeasuredAssumptionOf,
   type CheckEnds,
@@ -170,9 +170,8 @@ export function rustTestsEndsOf({
       measured: CRATE_TEST_MILLISECONDS,
       defaultMilliseconds: DEFAULT_CRATE_TEST_MILLISECONDS,
     },),
-    sources: measuredTimeSourcesOf({
+    expectedTimes: expectedTimeLinesOf({
       id: 'rust-tests',
-      list: 'rust-tests',
       items: folders,
       measured: CRATE_TEST_MILLISECONDS,
       defaultMilliseconds: DEFAULT_CRATE_TEST_MILLISECONDS,
@@ -266,9 +265,8 @@ export function rustLintEndsOf({
       measured: RUST_LINT_MILLISECONDS,
       defaultMilliseconds: DEFAULT_RUST_LINT_MILLISECONDS,
     },),
-    sources: measuredTimeSourcesOf({
+    expectedTimes: expectedTimeLinesOf({
       id: 'rust-lint',
-      list: 'rust-lint',
       items: folders,
       measured: RUST_LINT_MILLISECONDS,
       defaultMilliseconds: DEFAULT_RUST_LINT_MILLISECONDS,
@@ -346,9 +344,8 @@ export function closureRustEndsOf({
       measured: CLOSURE_MEASURED_PACKAGE_MILLISECONDS_BY_FOLDER,
       defaultMilliseconds: CLOSURE_MEASURED_PACKAGE_MILLISECONDS,
     },),
-    sources: measuredTimeSourcesOf({
+    expectedTimes: expectedTimeLinesOf({
       id: 'closure-rust',
-      list: 'closure-packages',
       items: folders,
       measured: CLOSURE_MEASURED_PACKAGE_MILLISECONDS_BY_FOLDER,
       defaultMilliseconds: CLOSURE_MEASURED_PACKAGE_MILLISECONDS,
