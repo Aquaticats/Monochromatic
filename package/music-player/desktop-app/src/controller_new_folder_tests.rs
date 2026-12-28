@@ -18,6 +18,7 @@ use std::sync::{
     Arc,
     Condvar,
     Mutex,
+    Weak,
 };
 use std::time::{
     Duration,
@@ -278,6 +279,27 @@ impl Rig {
     }
 }
 
+/// Wait until the worker that holds the watched hooks has ended,
+/// so everything it was asked to write is on the drive
+/// and its writer number is free for the next start.
+/// What:
+///     `Weak` points at what an `Arc` holds and does not count as a holder.
+/// Why:
+///     A worker has let its hooks go when it has ended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function workerEnded(worker: WeakRef<DesktopTestHooks>): Promise<void>
+/// ```
+fn worker_ended(worker: &Weak<DesktopTestHooks>) {
+    // Its last write is forced to a real disk, so only a hang ends the wait.
+    let deadline = Instant::now() + A_HANG;
+    while worker.strong_count() > 0 {
+        assert!(Instant::now() < deadline, "the folder's worker did not end");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
 /// What:
 ///     `#[path]` names the file of a test module inside this one.
 /// Why:
@@ -323,6 +345,8 @@ fn a_new_folders_first_row_is_one_question_of_the_cache_away() {
 fn a_place_and_levels_that_come_before_the_cache_are_written_once_it_is_there() {
     let mut rig = Rig::new("new-folder-early-writes");
     let (drive, gate) = held_after_the_lookup();
+    // The controller and the folder's worker hold the hooks; what is left after the drop is the worker.
+    let worker: Weak<DesktopTestHooks> = Arc::downgrade(&drive);
     rig.controller.music_folder_test_hooks = Some(drive);
     rig.open(rig.root());
     rig.rows_show();
@@ -352,9 +376,7 @@ fn a_place_and_levels_that_come_before_the_cache_are_written_once_it_is_there() 
     gate.release();
     let hidden: PathBuf = rig.hidden();
     // Wait for the queued writes, then ask for the level to be written and wait for that too,
-    // as a quit would before it lets go of the worker. A bare drop detaches a worker whose
-    // write is not done in its bounded wait, and the next opening then takes another writer
-    // number and reads none of this number's files until a take-over or a new measure.
+    // as a quit would before it lets go of the worker.
     rig.worker_done();
     rig.controller
         .music_folder_start
@@ -374,6 +396,9 @@ fn a_place_and_levels_that_come_before_the_cache_are_written_once_it_is_there() 
     );
     let played: PathBuf = rig.root().join(SONGS[1]);
     drop(rig.controller);
+    // The drop waits only a moment for the worker. A start while the worker still holds its writer number takes
+    // another number and reads none of this number's files until a take-over or a new measure.
+    worker_ended(&worker);
     let (mut again, updates) = controller_of(&rig.tree);
     again.handle_command(Command::OpenRoot {
         root: rig.tree.path("music"),

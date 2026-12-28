@@ -799,15 +799,15 @@ and 158 only between the README and the specification of the Git wrapper.
 
 ## Open
 
-- Nobody works on the groups from 0.75 to 0.9
-  (**Written by Claude** on 2026-12-27,
-  open to the owner's veto;
-  the owner was asked that day and has not answered).
-  The random sample gained two lines from 14 groups,
+- Of the groups from 0.75 to 0.9,
+  only those that stand solely in the README and the specification of the Git wrapper are worked through.
+  The owner chose "Only the Git wrapper" on 2026-12-27,
+  over stopping,
+  which was the recommendation,
+  and over all of them.
+  The other groups of that range stay in the report and nobody works on them:
+  a random sample gained two lines from 14 groups,
   and each change can take out something a reader needs.
-  The next step,
-  if the owner wants one,
-  is the README and the specification of the Git wrapper.
 - The rule and its cut-offs rest on 1524 pairs that two models judged,
   Claude Sonnet and DeepSeek.
   No person judged any.
