@@ -152,17 +152,8 @@ impl ProfileListing {
 /// ```ts
 /// function unitProfiles(base: string | undefined, checkouts: string[], deadline: Deadline): ProfileListing | undefined
 /// ```
-pub fn unit_profiles(
-    base: Option<&Path>,
-    checkouts: &[PathBuf],
-    deadline: &Deadline,
-) -> Option<ProfileListing> {
-    let mut memory: UnitsMemory = UnitsMemory::default();
-    return unit_profiles_with_memory(base, checkouts, deadline, &mut memory);
-}
-
 /// What:
-/// `pub fn unit_profiles_with_memory(base, checkouts, deadline, memory) -> Option<ProfileListing>` is `unit_profiles` remembering each walked target in `memory`.
+/// `pub fn unit_profiles_with_memory(base, checkouts, deadline, memory) -> Option<ProfileListing>` lists every profile directory and remembers each walked target in `memory`.
 /// Why:
 /// An unchanged checkout target then costs its visited directories' stats instead of a directory read and marker checks.
 pub fn unit_profiles_with_memory(

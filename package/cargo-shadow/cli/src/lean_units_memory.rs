@@ -595,3 +595,8 @@ pub fn room_is_short(
 #[cfg(test)]
 #[path = "lean_units_memory_tests.rs"]
 mod lean_units_memory_tests;
+
+/// The read cost controls of the units pass memory.
+#[cfg(test)]
+#[path = "lean_units_memory_read_cost_tests.rs"]
+mod lean_units_memory_read_cost_tests;
