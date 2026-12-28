@@ -1203,7 +1203,11 @@ private fun searchInnerPage(
     /** Status line for this state, or null when the state draws a result list. */
     val line: SearchStatusLine? = searchStatusLine(state, complete)
     Row(modifier = Modifier.fillMaxSize().background(canvas).imePadding()) {
-        Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+        // The retained folder region travels as one traversal group after the linear Search region (D76).
+        Column(
+            modifier = Modifier.weight(1f).fillMaxHeight()
+                .unfoldedTraversalRegion(index = UNFOLDED_SEARCH_FOLDER_TRAVERSAL_INDEX),
+        ) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 // What:     `paneClearanceProvider(clearance = ...)` gives the folder browser the same left-pane
                 //           clearance as the player's unfolded left pane (E2, D110).
@@ -1250,7 +1254,11 @@ private fun searchInnerPage(
                 }
             }
         }
-        Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+        Column(
+            // The linear Search region, Back, the query field, Clear and the results or status, is read first (D76).
+            modifier = Modifier.weight(1f).fillMaxHeight()
+                .unfoldedTraversalRegion(index = UNFOLDED_SEARCH_RESULTS_TRAVERSAL_INDEX),
+        ) {
             Box(
                 modifier = Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars)
                     .testTag(SEARCH_STATUS_STRIP_TAG),

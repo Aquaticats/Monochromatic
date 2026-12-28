@@ -172,9 +172,25 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+// What:     `import androidx.compose.ui.semantics.isTraversalGroup` marks one pane as a group Android traverses whole.
+// Why:      The wide Settings page reads the whole left list before it moves to the right pane.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { isTraversalGroup } from "compose/ui/semantics";
+// ```
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+// What:     `import androidx.compose.ui.semantics.traversalIndex` is the reading-order number of a pane.
+// Why:      The list pane takes the lower number and the editor pane the higher one, whatever their bounds.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { traversalIndex } from "compose/ui/semantics";
+// ```
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -553,8 +569,21 @@ private fun settingsPaneRow(listWidthPx: Int, list: @Composable () -> Unit, edit
     Layout(
         content = {
             // The pane titles name each pane for assistive technology and show up as nodes with the pane's bounds.
-            Box(modifier = Modifier.semantics { paneTitle = "Settings list" }) { list() }
-            Box(modifier = Modifier.semantics { paneTitle = "Settings editor" }) { editor() }
+            // Each pane is also one traversal group: the whole left half is read before the whole right half.
+            Box(
+                modifier = Modifier.semantics {
+                    paneTitle = "Settings list"
+                    isTraversalGroup = true
+                    traversalIndex = UNFOLDED_SETTINGS_LIST_TRAVERSAL_INDEX
+                },
+            ) { list() }
+            Box(
+                modifier = Modifier.semantics {
+                    paneTitle = "Settings editor"
+                    isTraversalGroup = true
+                    traversalIndex = UNFOLDED_SETTINGS_EDITOR_TRAVERSAL_INDEX
+                },
+            ) { editor() }
         },
         modifier = Modifier.fillMaxSize(),
     ) { measurables, constraints ->

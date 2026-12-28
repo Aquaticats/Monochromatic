@@ -2270,6 +2270,75 @@ which only the track menu still does.
 and the `on-primary` ring against the `primary` ring,
 in both appearances and over a sweep of accent roots.
 
+## Reading order for TalkBack
+
+Unapproved and non-final:
+agent round wrote this section,
+and it stands open until the owner has checked it against the running app.
+**Written by Claude**.
+
+On the unfolded screen TalkBack reads whole regions in a fixed order,
+not the left-to-right interleaving that plain layout geometry would give (D39,
+D76).
+[`UnfoldedReadingOrder.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/UnfoldedReadingOrder.kt)
+owns the region numbers,
+and `UnfoldedReadingOrderWiringTest` reads Android's traversal links to check the order.
+
+The unfolded player reads:
+
+- the folder area first:
+  the left header and the folder browser with its alphabet rail and folder grid,
+- the playback deck second,
+- the track pane last:
+  the right header and the track rows or the empty-player message.
+
+The two left-pane regions stay contiguous before the track pane.
+The four play orders inside the deck stay Repeat,
+In order,
+Shuffle folder,
+Shuffle all.
+
+The unfolded Search page reads:
+
+- the linear Search region first:
+  Back,
+  the query field,
+  Clear when present,
+  then the current results or status,
+- the retained folder region next as a whole:
+  its header,
+  alphabet rail and folder grid,
+- the complete playback deck last.
+
+The alphabet rail never sits between the query and the results,
+and Search is not an accessibility modal or focus trap.
+The cover Search page keeps only its full-width destination.
+
+The wide Settings page reads the whole left half first:
+Back,
+the heading and the settings list.
+It then reads the whole right half,
+with that pane's own heading first
+(`Track rows`,
+`Playing track`,
+`Permissions` or `Licenses`)
+and its contents after it.
+
+The folded cover keeps its top-to-bottom reading order on the player,
+Search and Settings,
+and its cover Search page has no retained folder region or deck.
+
+Where the floating and short-window controls come in the unfolded order:
+
+- the message with Undo follows the whole track pane and comes last,
+- the empty-player message stands inside the track pane,
+  after the right header and before its Allow access and Open a folder buttons,
+- the round deck button of a short window takes the deck's place:
+  after the folder area and before the track pane on the player,
+  and after the retained folder region at the end on Search.
+
+The Tab key order stays the keyboard focus order and is not changed by this reading order.
+
 ## Playback modes and the track menu
 
 `In order` plays to the end of the folder on screen and then stops,
