@@ -274,11 +274,12 @@ export async function runThisMachineAddSuitePlan(options: Options,): Promise<voi
     ),
     'utf8',
   );
+  const suiteOnly = suiteOnlyWordOf({
+    ...((options.suiteOnly === undefined) ? {} : { explicit: options.suiteOnly, }),
+  },);
   const plan = addSuitePlanOf({
     listJson,
-    suiteOnly: suiteOnlyWordOf({
-      ...((options.suiteOnly === undefined) ? {} : { explicit: options.suiteOnly, }),
-    },),
+    ...((suiteOnly === undefined) ? {} : { suiteOnly, }),
   },);
   const saved: SavedSuitePlan = {
     shareCount: plan.shareCount,
@@ -333,11 +334,12 @@ export async function runThisMachineAddSuiteShare(options: Options,): Promise<vo
     ),
     'utf8',
   );
+  const suiteOnly = suiteOnlyWordOf({
+    ...((options.suiteOnly === undefined) ? {} : { explicit: options.suiteOnly, }),
+  },);
   const plan = addSuitePlanOf({
     listJson,
-    suiteOnly: suiteOnlyWordOf({
-      ...((options.suiteOnly === undefined) ? {} : { explicit: options.suiteOnly, }),
-    },),
+    ...((suiteOnly === undefined) ? {} : { suiteOnly, }),
   },);
   const shareIndex = options.suiteShareIndex;
   const accountShare = plan.accountSelected && (shareIndex === plan.shareCount);
