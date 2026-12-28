@@ -17,11 +17,8 @@
 //! const filled = await fillOne(fill, entry);
 //! ```
 
-/// Import the clean arguments and the command a person runs instead.
-use crate::repairing_installed_packages::package_repair_cargo_clean_arguments::{
-    locked_clean_arguments,
-    manual_command,
-};
+/// Import the arguments of the clean.
+use crate::repairing_installed_packages::package_repair_cargo_clean_arguments::locked_clean_arguments;
 use crate::repairing_installed_packages::package_repair_cargo_lock::read_lock;
 /// Import the restore of only the clean's own bytes over the checked-out lock.
 use crate::repairing_installed_packages::package_repair_cargo_lock::restore_only_the_cleans_own;
@@ -75,6 +72,16 @@ use crate::repairing_installed_packages::package_repair_prewarm_job_names::{
 /// Import the names of the worktree's own staged state,
 /// when the add moved it.
 use crate::repairing_installed_packages::package_repair_prewarm_job_staged_state::staged_names;
+/// Import what a filling answers and the words about a clean that stopped,
+/// and lend the answers on under this file's name,
+/// where the service and the add read them.
+use crate::repairing_installed_packages::package_repair_prewarm_job_what_a_filling_answers::end_reason;
+pub use crate::repairing_installed_packages::package_repair_prewarm_job_what_a_filling_answers::{
+    FillFailure,
+    Filled,
+    FillingStats,
+    what_to_do_next,
+};
 /// Import the question of which folders the clone leaves out,
 /// and its answer.
 use crate::repairing_installed_packages::package_repair_prewarm_job_what_the_clone_leaves_out::{
@@ -135,61 +142,6 @@ pub struct Fill {
 /// and the words a person reads are another,
 /// so the report spells the same flag these words name.
 const LOCK_FLAG: &str = "--locked";
-
-/// What:
-///  Why a tool ended as it did,
-/// in the words a person reads.
-/// Why:
-///   A report names what stopped the clean,
-/// and the tool's own last words name the manifest or lock it refused,
-/// so a variant's name alone is not the answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const endReason = (end) => end.kind === 'failed' ? end.reason : end.kind === 'timedOut' ? 'it showed no sign of work for its quiet window and was stopped' : ceilingReason(Tool.cargo, end.ceiling);
-/// ```
-fn end_reason(end: &ToolEnd) -> String {
-    return match end {
-        ToolEnd::Succeeded => String::from("it succeeded"),
-        ToolEnd::Failed(reason) => reason.clone(),
-        ToolEnd::TimedOut => {
-            String::from("it showed no sign of work for its quiet window and was stopped")
-        }
-        ToolEnd::CeilingReached(ceiling) => {
-            crate::repairing_installed_packages::package_repair_report::ceiling_reason(
-                crate::repairing_installed_packages::package_repair_report::Tool::Cargo,
-                *ceiling,
-            )
-        }
-    };
-}
-
-/// What:
-///  What a person does next when the filling's clean stopped,
-/// in the words they read.
-/// Why:
-///   The one failure this job causes by itself is a lock Cargo would have had to change,
-/// and its remedy is the lock's own command or the clean the add would have run;
-/// any other reason is the tool's,
-/// and the tool's own words name it.
-/// A person is told where their bytes went either way,
-/// so a stopped filling never leaves them guessing whether the worktree was written.
-pub fn what_to_do_next(
-    entry: &PrewarmEntry,
-    reason: &str,
-) -> String {
-    if !reason.contains(LOCK_FILE) {
-        return String::from(
-            "The reason above names what to fix, and the next add fills the copy.",
-        );
-    }
-    return format!(
-        "Update the lock in {} (for example `cargo update --offline --workspace` there) and the next add fills the copy, or clean the worktree's \
-         own crates with `{}`, which may update the lock as your own clean would",
-        entry.root.display(),
-        manual_command(entry.root.as_path(), entry.members.as_slice()),
-    );
-}
 
 /// What:
 ///  Clean the worktree's own crates out of the staging copy.
@@ -288,62 +240,6 @@ pub fn publish(
             destination.display()
         )),
     };
-}
-
-/// What:
-///  Why one workspace's filling failed,
-///  and whether the failure is the source build directory being absent.
-/// Why:
-///  The service retries a filling whose source disappeared,
-///  and decides that from the error kind found beside the source rather than from message text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type FillFailure = { reason: string; sourceMissing: boolean };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct FillFailure {
-    /// The words the person reads.
-    pub reason: String,
-    /// Whether the source build directory was absent when its clone failed.
-    pub source_missing: bool,
-}
-
-impl FillFailure {
-    /// A failure that is not a missing source.
-    fn other(reason: String) -> FillFailure {
-        return FillFailure {
-            reason,
-            source_missing: false,
-        };
-    }
-}
-
-impl From<String> for FillFailure {
-    fn from(reason: String) -> FillFailure {
-        return FillFailure::other(reason);
-    }
-}
-
-/// What a workspace's filling cloned,
-/// when it cloned a source build directory.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct FillingStats {
-    /// The entries (directories,
-    /// files and links) cloned into the staging copy.
-    pub entries: u64,
-    /// The bytes of the regular files cloned into the staging copy.
-    pub bytes: u64,
-}
-
-/// What a workspace's filling came to.
-#[derive(Debug, Eq, PartialEq)]
-pub enum Filled {
-    /// The copy was published under the workspace's build directory name.
-    Published,
-    /// The worktree already had a build directory,
-    /// so nothing was published.
-    Kept,
 }
 
 /// What:

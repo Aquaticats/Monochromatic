@@ -130,6 +130,9 @@
 //! - `package_repair_cargo_clean_arguments.rs`:
 //!   the arguments of the clean,
 //!   and the command a person can run instead.
+//! - `package_repair_prewarm_job_what_a_filling_answers.rs`:
+//!   what the filling of a build directory answers,
+//!   and the words about a clean that stopped.
 //! - `package_repair_prewarm_job_filling.rs`:
 //!   the answers package repair prewarm job filling holds.
 //! - `package_repair_toolchain_launcher_records.rs`:
@@ -344,6 +347,10 @@ pub mod quoting_bytes_for_a_shell_command;
 /// and the command a person can run instead of one that failed.
 #[cfg(target_os = "linux")]
 pub mod package_repair_cargo_clean_arguments;
+
+/// What the filling of one new worktree's build directory answers.
+#[cfg(target_os = "linux")]
+pub mod package_repair_prewarm_job_what_a_filling_answers;
 
 /// The clone,
 /// the clean and the publish of one workspace's build directory.
