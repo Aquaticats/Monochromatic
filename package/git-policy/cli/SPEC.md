@@ -21236,6 +21236,11 @@ or when no earlier commit differs there,
 the old branch stays the base,
 because a pathspec commit records the worktree file as it stands and holds the earlier commit's change there only when it read after it
 (`src/the_background_commit_helper/landing_commits/held_commit_base_behind.rs`).
+The exact path names the command asked a commit to record travel with the request and the held record,
+including a path whose bytes equal the old branch and so appears in no change list;
+that path is part of the same base calculation,
+so a later held commit that returns a file to the old branch's bytes lands its own version over the earlier held change.
+A record of an earlier release names none and keeps the old behaviour.
 A second commit whose file took the first commit's change back on purpose lands its own version of the file,
 and another session's commit on the same file combines with or conflicts against the second from that base.
 A file the earlier held commit deleted is removed from that base through the index-info record.

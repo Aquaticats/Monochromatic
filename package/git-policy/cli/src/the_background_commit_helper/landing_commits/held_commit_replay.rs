@@ -291,7 +291,8 @@ pub fn onto(
             }
         }
         let capture: u64 = held.captures.get(position).copied().unwrap_or(0);
-        let merge_base: String = match crate::the_background_commit_helper::landing_commits::held_commit_base_behind::merge_base_for(git, held, base.as_str(), prepared.as_str(), &mut member_paths, capture, message_folder.path()) {
+        let named_paths: &[Vec<u8>] = held.named_paths.get(position).map_or(&[], Vec::as_slice);
+        let merge_base: String = match crate::the_background_commit_helper::landing_commits::held_commit_base_behind::merge_base_for(git, held, base.as_str(), prepared.as_str(), named_paths, &mut member_paths, capture, message_folder.path()) {
                 Ok(tree) => tree,
                 Err(because) => return Replay::Cannot { because },
         };

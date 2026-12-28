@@ -175,6 +175,7 @@ fn request() -> CommitRequest {
         holder: String::new(),
         programs: None,
         staging: None,
+        named_paths: Vec::new(),
     };
 }
 

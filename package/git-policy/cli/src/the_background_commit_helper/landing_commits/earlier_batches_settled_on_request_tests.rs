@@ -964,6 +964,7 @@ fn a_held_batch_the_request_finishes_is_in_the_settled_list() {
         intent: &intent,
         locks: vec![git_dir.join("refs/heads/main.lock")],
         reflog: b"commit: the held edit".as_slice(),
+        named_paths: Vec::new(),
     })
     .expect("the held record");
     let RequestedSettlement::Settled {

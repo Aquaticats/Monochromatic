@@ -17,6 +17,8 @@
 //!   the text form of a batch intent:
 //!   the lines one intent is written as,
 //!   with each path's bytes beside its plain text.
+//! - `held_commit_named_paths.rs`:
+//!   the text form and reading of the exact paths each commit of a held record asked to record.
 //! - `held_commit_record.rs`:
 //!   the reading,
 //!   writing and listing of a held commit's record,
@@ -60,6 +62,9 @@ pub mod unreachable_git_dir_proven_gone;
 /// the one write of a side reference,
 /// and the line that says one was left where it is.
 pub mod service_scratch_ref_names_and_values;
+
+/// The text form and reading of the exact paths each commit of a held record asked to record.
+pub mod held_commit_named_paths;
 
 /// The reading,
 /// writing and listing of a held commit's record.

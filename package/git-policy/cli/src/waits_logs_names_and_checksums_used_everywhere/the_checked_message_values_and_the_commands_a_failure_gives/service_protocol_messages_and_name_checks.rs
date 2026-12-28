@@ -18,6 +18,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::REPOSITORY_SCRATCH;
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_SCRATCH_PREFIX;
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_review_credential_that_hides_its_value::service_review_key::ReviewKey;
 use serde_json::Value;
 use std::path::{
@@ -204,6 +205,15 @@ pub struct CommitRequest {
     pub base: String,
     /// The paths to change.
     pub changes: Vec<Change>,
+    /// What:
+    ///  The exact path names the command asked this commit to record,
+    ///  including a path whose worktree bytes equal the base and so appears in no change.
+    /// Why:
+    ///  A held commit that takes an earlier held commit's change back has no difference from the old branch on that path,
+    ///  so the settled replay would otherwise keep the earlier commit's version instead of applying the take-back.
+    ///  A release before this field names none,
+    ///  and then the replay behaves as it did before.
+    pub named_paths: Vec<PathBuf>,
     /// The commit message,
     /// exact bytes.
     pub message: String,
@@ -324,6 +334,38 @@ impl CommitRequest {
     pub fn lands_alone(&self) -> bool {
         return self.amend || self.commit.is_some();
     }
+}
+
+/// What:
+///  The exact path names a commit request's JSON carries under `namedPaths`,
+///  and nothing when the field is absent.
+/// Why:
+///  A release before this field names none and keeps its behaviour,
+///  and a named path that is not a plain repository path would make the request unsafe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namedPathsOfRequest = (value) => value.namedPaths === undefined ? [] : value.namedPaths.map((entry) => readPathField(entry, 'path'));
+/// ```
+pub fn named_paths_of_request(value: &Value) -> Result<Vec<PathBuf>, String> {
+    let mut named_paths: Vec<PathBuf> = Vec::new();
+    match value.get("namedPaths") {
+        None | Some(Value::Null) => return Ok(named_paths),
+        Some(Value::Array(entries)) => {
+            for entry in entries {
+                let path: PathBuf = path_bytes::read_field(entry, "path")?;
+                if !is_plain_path(path.as_path()) {
+                    return Err(String::from("named path is not acceptable"));
+                }
+                named_paths.push(path);
+            }
+        }
+        Some(_) => return Err(String::from("namedPaths is not acceptable")),
+    }
+    if named_paths.len() > MAX_CHANGES {
+        return Err(String::from("number of named paths is not acceptable"));
+    }
+    return Ok(named_paths);
 }
 
 /// The closed list of reasons the service gives for not landing a request.

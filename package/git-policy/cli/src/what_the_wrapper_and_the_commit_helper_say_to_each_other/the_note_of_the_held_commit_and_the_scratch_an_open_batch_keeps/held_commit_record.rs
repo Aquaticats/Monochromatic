@@ -41,6 +41,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_recor
     path_of_hex,
 };
 use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_named_paths::{
+    named_paths_of,
+    named_paths_text,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -101,6 +105,9 @@ pub struct Holding<'a> {
     pub intent: &'a crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent,
     /// The locks that stood when the branch write did not happen.
     pub locks: Vec<PathBuf>,
+    /// The exact path names each commit of the batch asked to record,
+    /// in the same order as the batch's commits.
+    pub named_paths: Vec<Vec<Vec<u8>>>,
     /// The message the branch move writes in the reflog,
     /// byte for byte.
     pub reflog: &'a [u8],
@@ -155,6 +162,7 @@ pub fn hold(holding: Holding<'_>) -> std::io::Result<Held> {
         old: holding.intent.old.clone(),
         new: holding.intent.new.clone(),
         commits: holding.intent.commits.clone(),
+        named_paths: holding.named_paths,
         index: holding.index.to_path_buf(),
         reflog: holding.reflog.to_vec(),
         locks: holding.locks,
@@ -221,6 +229,10 @@ fn text(held: &Held) -> String {
         format!("old={}", held.old),
         format!("new={}", held.new),
         format!("commits={}", held.commits.join(ITEM)),
+        format!(
+            "namedPathsHex={}",
+            named_paths_text(held.named_paths.as_slice())
+        ),
         format!("reflogHex={}", hex_of_bytes(held.reflog.as_slice())),
         format!("locksHex={}", items_of_paths(held.locks.as_slice())),
         format!("behind={}", held.behind.join(ITEM)),
@@ -347,6 +359,7 @@ fn parse(text: &str) -> Option<Held> {
         old: value_of(text, "old")?.to_string(),
         new: value_of(text, "new")?.to_string(),
         commits: items(text, "commits"),
+        named_paths: named_paths_of(text)?,
         reflog: bytes_of_hex(value_of(text, "reflogHex")?)?,
         locks: paths(text, "locksHex")?,
         behind: items(text, "behind"),

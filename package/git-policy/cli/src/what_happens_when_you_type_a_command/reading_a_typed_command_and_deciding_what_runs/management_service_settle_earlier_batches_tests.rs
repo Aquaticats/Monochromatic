@@ -195,6 +195,7 @@ fn held_batch_in(
         intent: &intent,
         locks: vec![git_dir.join("refs/heads/main.lock")],
         reflog: b"commit: the held edit".as_slice(),
+        named_paths: Vec::new(),
     })
     .expect("the held record");
 }

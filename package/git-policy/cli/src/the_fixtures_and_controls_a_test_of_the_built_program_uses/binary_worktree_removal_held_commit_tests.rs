@@ -763,6 +763,7 @@ fn a_held_commit(label: &str) -> HeldScene {
         behind_captures: Vec::new(),
         captures: Vec::new(),
         created: String::from("2026-01-01T00:00:00+00:00"),
+        named_paths: Vec::new(),
     };
     write(worktree_git_dir.as_path(), &record).expect("the record of the hold");
     return HeldScene {
@@ -1504,6 +1505,7 @@ fn a_held_commit_a_merge_lands(label: &str) -> HeldScene {
         behind_captures: Vec::new(),
         captures: Vec::new(),
         created: String::from("2026-01-01T00:00:00+00:00"),
+        named_paths: Vec::new(),
     };
     write(worktree_git_dir.as_path(), &record_of_the_hold).expect("the record of the hold");
     // Meanwhile main moves on its own, so the merge is a merge and the commit it lands is the linked worktree's.

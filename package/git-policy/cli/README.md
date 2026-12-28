@@ -316,6 +316,8 @@ run the real Git unchanged.
   When two commits of one file are held behind a lock and one was written before the other,
    both changes land when the later commit read the file after the earlier one,
    and otherwise the earlier change is kept or Git names the file as a conflict;
+   a later commit that names a file whose bytes equal the old branch still takes the earlier held change back and lands its own version,
+   because the exact paths the command named travel with the request and the held record;
    on a detached HEAD a later held commit expects the commit the earlier batch landed.
   The index update of a carried commit compares entries with the branch value it moved from,
    so after two held commits of one file `git status` matches the second commit.

@@ -143,6 +143,7 @@ pub(super) fn hold_a_commit(
         intent: &intent,
         locks: vec![git_dir.join("refs/heads/main.lock")],
         reflog: b"commit: held".as_slice(),
+        named_paths: Vec::new(),
     };
     return hold(holding).expect("the held record");
 }

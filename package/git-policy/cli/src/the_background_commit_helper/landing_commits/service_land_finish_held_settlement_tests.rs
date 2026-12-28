@@ -224,6 +224,7 @@ fn held_batch(world: &World) -> Held {
         intent: &intent,
         locks: vec![git_dir.join("refs/heads/main.lock")],
         reflog: b"commit: the held edit".as_slice(),
+        named_paths: Vec::new(),
     };
     return hold(holding).expect("the held record");
 }

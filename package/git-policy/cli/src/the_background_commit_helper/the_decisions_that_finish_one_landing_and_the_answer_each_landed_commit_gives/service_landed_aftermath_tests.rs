@@ -80,6 +80,7 @@ fn held_state(label: &str) -> (PathBuf, PathBuf, PathBuf, Held) {
         behind_captures: Vec::new(),
         captures: Vec::new(),
         created: String::from("2026-01-01T00:00:00+00:00"),
+        named_paths: Vec::new(),
     };
     write(git_dir.as_path(), &held).expect("the record of the hold");
     return (root, repo, journal, held);
