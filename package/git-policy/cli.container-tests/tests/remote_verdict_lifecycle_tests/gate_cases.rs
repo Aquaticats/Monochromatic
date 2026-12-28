@@ -322,7 +322,7 @@ fn gate_call_with_unacknowledged_btrfs_not_run_controls_names_count_and_ends_one
     let log_dir: PathBuf = scratch.path().join("logs");
     // `gate_log` is a green-looking gate log whose suite named two btrfs controls as not run.
     let gate_log: String = format!(
-        "{}{}{}{}{}{}",
+        "{}{}{}{}{}{}{}",
         stamped(1_796_091_001, "PID NAMESPACE CONTROLS RAN: 4 of 4"),
         stamped(
             1_796_091_002,
@@ -336,7 +336,10 @@ fn gate_call_with_unacknowledged_btrfs_not_run_controls_names_count_and_ends_one
             1_796_091_002,
             "    BTRFS CONTROL NOT RUN: b_control (fixture root /b is on Tmpfs; the host task native:test:host:btrfs covers it)"
         ),
-        stamped(1_796_091_002, "GATE-PODMAN-SHADOW=/home/ubuntu/.local/bin/podman RESOLVED=/home/ubuntu/git-policy-cli-rented/podman-shadow/monochromatic-podman-shadow-0.1.0-alpha.4-x86_64-unknown-linux-gnu/podman-shadow VERSION=0.1.0-alpha.4 PODMAN_VERSION=6.2.1"),
+        stamped(
+            1_796_091_002,
+            "GATE-PODMAN-SHADOW=/home/ubuntu/.local/bin/podman RESOLVED=/home/ubuntu/git-policy-cli-rented/podman-shadow/monochromatic-podman-shadow-0.1.0-alpha.4-x86_64-unknown-linux-gnu/podman-shadow VERSION=0.1.0-alpha.4 PODMAN_VERSION=6.2.1"
+        ),
         stamped(1_796_091_003, "stage clippy: 62 s, status 0"),
         stamped(1_796_091_004, "GATE-END=0"),
     );
@@ -390,7 +393,10 @@ fn gate_call_with_acknowledged_off_btrfs_control_stays_green_and_names_it() {
             1_796_091_002,
             "    BTRFS CONTROL NOT RUN: off-btrfs-ioctls (fixture root /b is on Btrfs; this control needs a filesystem that is not btrfs)"
         ),
-        stamped(1_796_091_002, "GATE-PODMAN-SHADOW=/home/ubuntu/.local/bin/podman RESOLVED=/home/ubuntu/git-policy-cli-rented/podman-shadow/monochromatic-podman-shadow-0.1.0-alpha.4-x86_64-unknown-linux-gnu/podman-shadow VERSION=0.1.0-alpha.4 PODMAN_VERSION=6.2.1"),
+        stamped(
+            1_796_091_002,
+            "GATE-PODMAN-SHADOW=/home/ubuntu/.local/bin/podman RESOLVED=/home/ubuntu/git-policy-cli-rented/podman-shadow/monochromatic-podman-shadow-0.1.0-alpha.4-x86_64-unknown-linux-gnu/podman-shadow VERSION=0.1.0-alpha.4 PODMAN_VERSION=6.2.1"
+        ),
         stamped(1_796_091_003, "stage clippy: 62 s, status 0"),
         stamped(1_796_091_004, "GATE-END=0"),
     );
