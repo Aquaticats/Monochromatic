@@ -300,6 +300,12 @@ struct MergeState {
     merge_head: MergeFileState,
     /// The Git directory's `MERGE_AUTOSTASH` state.
     merge_autostash: MergeFileState,
+    /// The Git directory's HEAD bytes,
+    /// restored to show the old comparison.
+    head: Option<Vec<u8>>,
+    /// The real index bytes,
+    /// restored to show the old comparison.
+    index: Option<Vec<u8>>,
 }
 
 impl MergeState {
@@ -318,6 +324,8 @@ impl MergeState {
         return Some(MergeState {
             merge_head: state_of(git_dir.join(MERGE_HEAD_FILE).as_path())?,
             merge_autostash: state_of(git_dir.join(MERGE_AUTOSTASH_FILE).as_path())?,
+            head: std::fs::read(git_dir.join("HEAD")).ok(),
+            index: std::fs::read(git_dir.join("index")).ok(),
         });
     }
 }
@@ -338,6 +346,8 @@ fn state_of(path: &Path) -> Option<MergeFileState> {
     return match read_regular_file(path, GIT_FILE_LIMIT) {
         Ok(bytes) => Some(MergeFileState::Bytes(bytes)),
         Err(ReadRefusal::Missing) => Some(MergeFileState::Absent),
-        Err(ReadRefusal::NotRegular | ReadRefusal::TooLarge | ReadRefusal::Io(_)) => None,
+        Err(ReadRefusal::NotRegular | ReadRefusal::TooLarge | ReadRefusal::Io(_)) => {
+            Some(MergeFileState::Absent)
+        }
     };
 }
