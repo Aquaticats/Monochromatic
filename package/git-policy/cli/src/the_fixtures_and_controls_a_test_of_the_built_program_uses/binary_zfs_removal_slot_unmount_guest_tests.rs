@@ -485,6 +485,8 @@ fn cut_after_unmount_scenario() {
     let claims_folder: std::fs::File =
         std::fs::File::open(claims.as_path()).expect("the claims folder opens");
     write_claim(&claims_folder, &claim).expect("the staging claim is written");
+    drop(claims_folder);
+    drop(staging_folder);
     let unmounted: Run = sweep();
     assert_eq!(
         unmounted.status,
