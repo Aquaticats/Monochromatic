@@ -170,9 +170,9 @@ jobs:
     needs: [build, module]
     strategy:
       fail-fast: false
-      # At most five GitHub machines at once: the measured suite needs three waves of five or fewer shares inside the
-      # hour and a half bound, and no person's run waits on this nightly check (measured numbers in the final record).
-      max-parallel: 5
+      # Five machines on the nightly schedule leave room in the account's 20 concurrent GitHub jobs for the push checks
+      # (doc/decision/ci-provider.md:85); a manual run or a release call starts up to eight shares so a landing waits less.
+      max-parallel: ${{ github.event_name == 'schedule' && 5 || 8 }}
       matrix:
         include: ${{ fromJSON(needs.build.outputs.matrix) }}
     runs-on: ubuntu-latest

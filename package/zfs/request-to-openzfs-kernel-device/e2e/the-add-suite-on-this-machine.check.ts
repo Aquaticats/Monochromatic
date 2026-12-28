@@ -1,6 +1,7 @@
 // Holds the this-machine guest guard and the measured share plan without a guest.
 
 import { execFile, } from 'node:child_process';
+import { readFile, } from 'node:fs/promises';
 import { promisify, } from 'node:util';
 
 import { THE_TARGET_FOLDER_LINE, } from './building-the-add-tests-archive-here.ts';
@@ -297,15 +298,59 @@ hold({
       listJson: joinedList,
       includeJoined: true,
     },);
-    return ordinary.names.includes('zfs_add_guest::a_dirty_checkout_add_counts_the_git_listings_it_starts')
-      && (!ordinary.names.includes('zfs_adoption_guest::a_joined_test'))
-      && (ordinary.shares.every(function addFamily(share: { readonly module: string },): boolean {
+    /**
+     The ordinary plan's selected names.
+     */
+    const ordinaryNames = ordinary.names;
+    /**
+     The joined plan's selected names.
+     */
+    const joinedNames = withJoined.names;
+    /**
+     Whether every ordinary share is the add family or the account arm.
+     */
+    const addFamilyOnly = ordinary.shares
+      .every(function addFamily(share: { readonly module: string },): boolean {
         return (share.module === 'add-family') || (share.module === 'add-account');
-      },))
-      && withJoined.names.includes('zfs_adoption_guest::a_joined_test')
-      && (withJoined.shares.filter(function adoption(share: { readonly module: string },): boolean {
+      },);
+    /**
+     The joined plan's shares named by the joined module.
+     */
+    const adoptionShares = withJoined.shares
+      .filter(function adoption(share: { readonly module: string },): boolean {
         return share.module === 'zfs_adoption_guest';
-      },).length === 1);
+      },);
+    /**
+     Whether the ordinary plan keeps only the add family and the joined plan gives the joined module one share.
+     */
+    const facts: readonly boolean[] = [
+      ordinaryNames.includes('zfs_add_guest::a_dirty_checkout_add_counts_the_git_listings_it_starts'),
+      !ordinaryNames.includes('zfs_adoption_guest::a_joined_test'),
+      addFamilyOnly,
+      joinedNames.includes('zfs_adoption_guest::a_joined_test'),
+      adoptionShares.length === 1,
+    ];
+    return facts.every(Boolean,);
+  })(),
+},);
+hold({
+  claim: 'the workflow runs five shares on the nightly schedule and eight by hand or on a release call',
+  holds: await (async function workflowShares(): Promise<boolean> {
+    /**
+     The workflow file text.
+     */
+    const workflowText = await readFile(
+      new URL(
+        '../../../../.github/workflows/git-wrapper-zfs-worktree-tests.yml',
+        import.meta.url,
+      ),
+      'utf8',
+    );
+    /**
+     The max-parallel expression the workflow must hold.
+     */
+    const expected = `max-parallel: \${{ github.event_name == 'schedule' && 5 || 8 }}`;
+    return workflowText.includes(expected,);
   })(),
 },);
 hold({
