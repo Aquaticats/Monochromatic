@@ -120,7 +120,7 @@ fn no_folder_open_is_shown_only_when_the_engine_says_so() {
 fn toggling_the_folder_picker_of_an_empty_library_opens_nothing() {
     let (app, _host) = fresh_window_at(443.0, 900.0);
     crate::ui_screen::apply_update(&app, &Update::SourceRoot(None));
-    app.invoke_toggle_picker();
+    app.invoke_toggle_picker(false);
     settle();
     assert!(
         !app.get_picker_open(),

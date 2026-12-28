@@ -176,6 +176,13 @@ mod ui_lists_window_tests;
 #[path = "ui_picker_window_tests.rs"]
 mod ui_picker_window_tests;
 
+/// Window tests of the folded folder button:
+/// Return and Space open the folder names with the keyboard in them,
+/// and close them with the keyboard back on the button.
+#[cfg(test)]
+#[path = "ui_folder_button_keyboard_tests.rs"]
+mod ui_folder_button_keyboard_tests;
+
 /// Rendered tests of the list defects:
 /// the ellipsis,
 /// the playing-row marker and the scrollbar,

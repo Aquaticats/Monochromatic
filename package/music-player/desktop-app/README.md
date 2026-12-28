@@ -2955,6 +2955,12 @@ mode group),
 then Search and Settings,
 and wrap;
 no element traps the keyboard.
+On the folded layout,
+Return or Space on the folder trigger opens the folder names with the keyboard in them and the ring on the shown folder's name;
+Return or Space on that button while the names are open closes them and keeps the keyboard on the button.
+Escape and choosing a folder move the keyboard to the track list as before,
+a pointer press leaves the keyboard where it was,
+and an empty library opens nothing and leaves the keyboard on the button.
 Every focusable element draws the focus ring and nothing else (D117),
 only while the keyboard is in use:
 a key press turns the ring on and a pointer press turns it off.
