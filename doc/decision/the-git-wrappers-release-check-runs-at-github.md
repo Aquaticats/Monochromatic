@@ -1,0 +1,63 @@
+# The release check of the Git wrapper runs at GitHub
+
+## Status
+
+Decided by the owner on 2026-12-28 at about 01:48 (-05:00),
+through the question tool.
+Not built yet.
+How it is built is open to the owner's veto.
+
+## What the owner said
+
+Asked "Release check and zfs run,
+side by side - should this step also run in CI or something?",
+the owner was given three places:
+GitHub,
+GitHub and rented machines,
+or rented machines only as before.
+The answer:
+
+> At gh,
+> and follow my 12min rule for gh native vs namespace.
+
+The rule is in [CI provider](ci-provider.md#since-2026-12-26-the-jobs-people-wait-for-run-on-namespace-machines):
+a job runs on a Namespace machine when that saves at least twelve minutes per run and a person or an agent may wait for it,
+and on GitHub's own machines otherwise.
+
+Asked whether `0.6.1-alpha.150` waits for the release check and the ZFS run,
+the owner chose "Don't wait (Recommended)".
+That keeps [the answer of 2026-11-11](wrapper-release-and-reviewer-owner-answers-of-2026-11-11.md) for alphas,
+"Run it,
+don't wait (Recommended)":
+what the check finds is fix work for the next alpha.
+
+## What was true when this was decided
+
+- `push-checks.yml` ran 13,952 tests of `package/git-policy/cli` and all 3,404 of its container-tests package
+  (run 52239146131).
+  A run of every test on a rented machine counted 16,068.
+  By these counts the missing ones are the tests that start the finished program
+  (the test target `native_binary`).
+- Publishing an alpha ran no test:
+  the job `test-crate` of `cargo-publish.yml` was skipped for `0.6.1-alpha.149`
+  (run 52087674084).
+- The release check took 26 minutes on two rented machines of 8 processors,
+  and the ZFS suite 25 minutes on three.
+  Both are steered by a program on the owner's computer,
+  so a restart of that computer ends them.
+
+## What has to be built
+
+- The tests of the target `native_binary` run in `push-checks.yml` when the wrapper changed.
+- The stages of the release check run as part of publishing a wrapper release,
+  and once a night.
+  An alpha is published without waiting for them.
+- The nightly run stays on GitHub's own machines,
+  because nobody waits for it.
+  For the run beside a release both kinds of machine are timed once,
+  and the twelve minutes decide.
+- The ZFS suite is tried first:
+  whether these machines can start its guests with a ZFS kernel and the AppArmor rules is not known.
+  At Beam the guests stop in `apparmor_parser` on that provider's kernel.
+- A red run names its tests where the next release is prepared,
+  since no release waits for it.
