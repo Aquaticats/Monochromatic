@@ -137,7 +137,8 @@ which is free and can take several business days
 
 - Later.
   The runbook stays ready,
-  and trials that need a signed build wait.
+  and only trials that need Apple's own signature wait;
+  notifications and media keys do not.
   For it:
   no fee and no paperwork yet.
   Against it:

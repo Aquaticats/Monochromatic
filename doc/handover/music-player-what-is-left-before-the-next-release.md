@@ -230,9 +230,18 @@ until the owner quits it and starts it again.
 ## Not before
 
 - 2027-01-31:
-  signing for the Mac,
-  and with it the notifications and media keys that need a signed program there.
+  the Apple developer account,
+  which only takes away the warning a Mac shows when the app is opened for the first time.
   The owner said to be asked again on that day.
+  Notifications and media keys on the Mac do not wait for it
+  (corrected on 2026-12-28,
+  **Written by Claude**):
+  the release carries an ad-hoc signature,
+  and other projects post notifications with one.
+  Open is whether macOS 27 asks for the permission of such an app,
+  whether the permission outlives an update,
+  and that nobody has pressed a media key or seen a notification of the player on a Mac;
+  a rented Mac with macOS 27 can show it.
 
 ## Seen and left
 
