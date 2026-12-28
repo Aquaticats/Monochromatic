@@ -686,6 +686,8 @@ and its exit is noticed at once through its pidfd.
 The task runs as `pants --no-pantsd export-codegen <task>` in the separate build folder.
 The main checkout is untouched until the merge lands.
 A later git command that tries a parked merge again runs this step the same way when only built files are left in conflict,
+starts the build without the person asking for it at that moment,
+and the rebuilt tree lets the merge land,
 so the next command after the branch or target moved costs one build of the matching entries,
 bounded as below,
 and its line names the files,
@@ -14476,9 +14478,9 @@ because it would record the merge's entries without `MERGE_HEAD`.
 
 Git never leaves a stopped merge beside staged files,
 so the stop names them:
-`git commit` without paths and `git merge --continue` take the whole index into the merge commit,
-while `git commit` of named paths commits them apart from the merge,
-which stays open.
+a commit without paths and `git merge --continue` take the whole index into the merge commit,
+while committing named paths leaves the merge open;
+[the README](README.md#a-conflict) gives the commands a person types.
 `git merge --abort` is refused while such a file is staged,
 because `git reset --merge` would put it back to `HEAD`'s content.
 The refusal calls it staged work that is not part of the merge,
@@ -14565,9 +14567,8 @@ monochromatic-git-policy-cli: the parked merge saved on <side_ref> landed: <type
 
 When a later command tries the parked merge again and only built files are left in conflict,
 the configured task builds them again in the separate folder and the rebuilt tree lets the merge land.
-That command starts the build without the person asking for it at that moment;
-its line names the conflicted built files,
-the task and that the merge conflicts only on those built files.
+[Built files configuration](#built-files-configuration) gives that the build starts without being asked for at that moment,
+and what its line names.
 The kept reference record for a parked merge carries the reason `it conflicts`.
 
 One command lists parked merges and takes one back:
@@ -14711,6 +14712,13 @@ The copies are never replaced:
 a second pull that keeps files makes the next numbered folder.
 A pull with nothing stated keeps Git's refusal of divergent branches and its advice.
 
+Native Git's merge that creates a commit runs `git stash create` on the index
+(`save_state()` in Git's `builtin/merge.c`;
+no stash ref is ever stored),
+which dies with `could not write index` and `stash failed` when another process holds `index.lock`,
+and it changes the index and the worktree before it moves the branch,
+so a branch that moved meanwhile (another session's commit,
+or the auto-push's own reconcile merge) leaves the checkout half merged with `fatal: update_ref failed for ref 'HEAD'`.
 A merge,
 the person's or the auto-push's,
 never runs native Git's stash and never trusts the late ref update:
@@ -17719,6 +17727,7 @@ on the commit path:
   (`ClientFailure::NothingAnswered`).
   "The commit service did not start" is said only where nothing listened at all,
   because the two states have different next steps.
+  A fresh service that also answers nothing gives the same failure.
   A service at another address than the one this command waits at is no cause any more:
   the address is computed from the runtime directory the command itself has,
   so the service this command starts binds the address this command waits at.
@@ -17922,13 +17931,9 @@ now inside these bounds:
 - A hold of the service that cannot be asked about is taken for a leftover at `UNASKABLE_HOLD_AGE` (150 seconds,
   from the longest of 715 measured holds);
   this number awaits the owner's approval.
-- Every step of a commit's exchange with its service is bounded,
-  and each ends at a constant of `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs` named above:
-  the connect at `CONNECT_CEILING`,
-  the write of the request at `REQUEST_WRITE_SILENCE` and `REQUEST_WRITE_CEILING`,
-  the greeting at the start wait the client was given,
-  and the answer at `ANSWER_CEILING`,
-  or earlier where the service is shown unable to answer.
+- Every step of a commit's exchange with its service is bounded at a constant
+  [Every wait has a bound](#every-wait-has-a-bound) names,
+  or ends earlier where the service is shown unable to answer.
   The write waits on progress and not on a clock:
   the silence window starts again with every byte the kernel takes,
   so a service that reads slowly but reads is waited for,
@@ -20927,8 +20932,6 @@ Two services,
 a command settling at the same moment,
 or a kill in the middle land the commit once,
 by the settlement's own compare-and-swap and lock.
-The push record a landed held commit owes is made runnable and the service's after-commit work is woken,
-so the push goes out as after any landing.
 
 A settlement asks about the locks that can refuse its own branch write and no others:
 the branch it moves,
@@ -20941,7 +20944,7 @@ so a held commit is never kept held behind a lock that is not in its way.
 The landing's own wait for a reference lock is unchanged,
 and still looks at every reference lock of the repository.
 
-The settlement reads the branch and moves it by one compare-and-swap,
+The settlement reads the branch and moves it by one compare-and-swap from the value the batch was prepared on,
 with the side reference removed in the same transaction.
 Every round reads the batch's record again after it reads the branch,
 because another settlement of the same record rewrites that record before it moves the branch:
@@ -29964,6 +29967,7 @@ each of them lies inside whichever phase it fell in,
 and inside `otherMs` when no phase covers it),
 and `prepareParts`
 (the preparation's stretches by name,
+the seams one line each in `src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/service_prepare.rs`,
 `{"layout":{"ms":12,"calls":1,"childrenMs":480},...}`,
 `ms` the time the stretch spent without a Git child,
 because the steps are recorded apart,
@@ -29971,21 +29975,30 @@ because the steps are recorded apart,
 clipped to its end,
 so a stretch a child dominated states that child's time under the stretch's own name rather than nothing,
 a name marked again by a retry added together with `calls` saying how many stretches the sum is made of,
-at most 64 entries with the rest counted in `preparePartsDropped`),
+at most 64 entries with the rest counted in `preparePartsDropped`,
+so a reading names the in-process work a slow `prepareMs` holds),
 `buildParts`
 (the build phase's stretches by name,
+`{"branch":{"ms":1,"calls":1,"childrenMs":0},...}`,
 in the same shape as `prepareParts` and with the same rule,
 its own list and its own bound stated in `buildPartsDropped`:
 a build's name is never read as a preparation's,
 and a stretch whose own Git child took all of it,
 such as `index` around `git read-tree` or the build around the scratch `git commit`,
-states that child's time in `childrenMs`),
+states that child's time in `childrenMs`;
+the shadow repository's creation is the stretch this was added for,
+in-process filesystem work that `steps` never named,
+and a build of 63,444 ms whose longest step was 65 ms explained itself with no figure
+(`doc/planning/cli-git-commit-latency-under-many-agents.md` holds that reading under what the build phase waits on)),
 `buildPartsDropped` `indexBuilds`
 (one entry per build of the private commit index,
 in the order built:
 `kind` is `first` for the command's own preparation and `retry` for a rebuild after the branch moved,
 and `statDataKept` says whether that build started from a copy of the real index,
 keeping the cached stat data of every entry its tree shares with it;
+an index whose only marks are intent-to-add entries is copied as it is,
+because its marks carry no stat data to lose,
+so its build keeps the stat data too;
 a build from the base or the tree alone holds none,
 and the scratch commit then hashes every file of the work tree),
 `scratchSteps`
@@ -30042,18 +30055,26 @@ and a Git child that a span started is inside that span and outside every part;
 the time of the Git children that began inside a stretch is stated beside it in `childrenMs`,
 so a stretch a child dominated is read as that child's time and not as an empty stretch.
 The build phase's names are `branch`,
-`message`,
+`message` (the identity and the message),
 `amend tree`,
 `fitting request`,
 `request`,
-`shadow`,
+`shadow` (what the shadow must carry),
+`shadow hand-out` (asking the service for a drawn tree),
+`shadow pool` (taking a finished shadow instead of making one),
+`shadow pool refused` (a claim that refused a member),
 `shadow skeleton`,
 `shadow config`,
 `shadow links`,
 `shadow conclusion`,
 `shadow refs`,
-`client build`,
+`client build` (the scratch `git commit`,
+whose own figure is in `steps`),
 `commit read back` and `amend fields`,
+a build that took a member from the pool names no `shadow skeleton`,
+`shadow config` or `shadow links` stretch,
+and a build handed a drawn tree names `shadow hand-out` and no `shadow pool` either,
+as the two sections "A shadow taken from the pool" and "A shadow handed out from the drawn folder" give the routes,
 and a build that stops inside itself closes the phase where the command stops,
 so its time is stated by `buildMs` and never left to `otherMs`.
 `offsetMs` counts from the command's start,
@@ -32385,12 +32406,11 @@ The line also has `time` (the ISO form),
 `level` (`warn` for `rejected`),
 `release` and `gitDir` (the invocation's own Git directory,
 which `worktree` the kind word does not name).
-The file moves aside at one mebibyte to the next free generation,
-`monochromatic-git-policy-cli-audit.jsonl.<number>`,
-and the generations are kept up to 32 MiB together.
-A generation that names a saved copy still on disk is never removed,
-even past that bound (see "Timing logs").
-A failed write never changes the command's result.
+The generations are named `monochromatic-git-policy-cli-audit.jsonl.<number>`;
+[Timing logs](#timing-logs) gives the one mebibyte rotation,
+the 32 MiB its generations share together,
+the saved-copy generation never removed past that bound,
+and that a failed write never changes the command's result.
 
 After an explicit-path landing computes its post-index,
 the wrapper lists the stage entries of the pre-landing and post indexes,

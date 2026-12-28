@@ -218,10 +218,10 @@ First counted on 2026-12-24:
 263 packages needed tests and 13 had every kind.
 On 2026-12-27 the package test kinds check judged 285 packages and found none missing.
 
-- Two packages still need a speed test (rule `HFM` in `AGENTS.md`),
+- One package still needs a speed test (rule `HFM` in `AGENTS.md`),
   counted on 2026-12-28:
-  `chromapm/cli` and `music-player/design`,
-  both in the work of other sessions.
+  `chromapm/cli`,
+  in the work of another session.
   `git-policy/cli` counts what the wrapper adds to a status and a commit since 2026-12-27T20:47-05:00.
   `music-player/search-core` counts what a keystroke goes through since that day.
   On 2026-12-24 there were 249.
