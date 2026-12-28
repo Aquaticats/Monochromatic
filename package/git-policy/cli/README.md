@@ -1885,7 +1885,7 @@ run the real Git unchanged.
      When that file cannot be read or written the question falls back to the rules the repository has,
      and a `false` answer removes the directories in the foreground instead.
      [The exclude rule](SPEC.md#cheap-worktree-creation-and-removal-on-btrfs-xfs-overlayfs-and-zfs) in `SPEC.md`
-     name the Git version,
+     names the Git version,
      the file a linked worktree reads instead of its own,
      and why no target commit changes that.
    The record the hand-over writes names the new worktree,
@@ -5291,7 +5291,8 @@ while the new checkout holds the locks;
 rewrite the stat fields of every Git index of the checkout and its linked worktrees from the copied files
 (`--no-refresh-indexes` leaves them;
 the first `git status` then hashes every file,
-and runs the Git LFS clean filter on LFS files);
+and runs the Git LFS clean filter on LFS files;
+either way a file edited behind Git's back stays dirty);
 release the locks and verify that the root is a subvolume with a readable `.git/HEAD`.
 A step that fails gives back the locks it took,
 so a failed migration leaves no `.git/index.lock` for real Git to trip over.
@@ -5529,6 +5530,8 @@ under `.claude/worktrees/` once removes the work of setting each of them aside a
   A conversion is also refused while a `migrate-to-subvolume` of the main checkout runs,
   and that command is refused while a conversion runs.
   Then it creates `<path>.cli-git-converting` as a subvolume,
+  copies the worktree into it,
+  proves the copy equal,
   swaps it with the worktree,
   and removes the old tree only when it is the directory it recorded and the installed worktree holds all of it.
   The registration never changes:
@@ -5560,13 +5563,14 @@ under `.claude/worktrees/` once removes the work of setting each of them aside a
   makes the command refuse that worktree and name the reason,
   instead of deciding by the file's content.
   [The attribute proof](SPEC.md#cheap-worktree-creation-and-removal-on-btrfs-xfs-overlayfs-and-zfs) in `SPEC.md`
-  name every source and the cases a refusal names.
+  names every source and the cases a refusal names.
 - Where Git reads its system configuration file and its system attributes file from is a fact only the real Git the wrapper
   forwards to can give (`git var GIT_CONFIG_SYSTEM`,
   `git var GIT_ATTR_SYSTEM`,
   learned once per executable and cached).
   Where no real Git is found,
-  such a worktree is still skipped with the reason the Git configuration cannot be read without running Git,
+  a worktree whose recorded sizes and times cannot vouch for its files is skipped,
+  with the reason that the Git configuration cannot be read without running Git,
   which is the safe side.
   [The system files](SPEC.md#cheap-worktree-creation-and-removal-on-btrfs-xfs-overlayfs-and-zfs) in `SPEC.md`
   give how the command learns them,
@@ -10039,17 +10043,20 @@ the `.maker` record names that process by its number,
 its start,
 its boot,
 its PID namespace and its machine.
-A process of another boot,
-PID namespace or machine,
-or of a boot this command cannot place,
-is never taken for dead.
+A process of an earlier boot of this machine is gone.
+One of another PID namespace,
+of another machine,
+or of a boot this command cannot place on its own machine is never taken for dead.
+Where the claim beside a stage belongs to a program in another PID namespace and is older than two minutes,
+the command stops and names the claim file,
+which is the one thing you remove for it.
 Missing or malformed evidence,
 an unknown PID namespace or a claim that now names another folder leaves the stage in place.
 That is what removes a stage whose add was killed long ago:
 not the passing of time but the proof that nothing of that add runs.
 [The maker record](SPEC.md#cheap-worktree-creation-and-removal-on-btrfs-xfs-overlayfs-and-zfs) in `SPEC.md`
-give the order and spelling of a holder's identity,
-the claim in another PID namespace and the two minutes it is read as live within,
+gives the order and spelling of a holder's identity,
+why a claim in another PID namespace is read as live for two minutes,
 the case of a claim with no PID namespace,
 and the fallback to the claim's process when no `.maker` record is present.
 The line that says so names the process,
@@ -10230,10 +10237,9 @@ Every path in those commands is quoted so a `$`,
 a backquote,
 a quote or a newline in a path expands nothing and splits nothing when the line is pasted into a shell.
 [The hatch and quoting](SPEC.md#cheap-worktree-creation-and-removal-on-btrfs-xfs-overlayfs-and-zfs) in `SPEC.md`
-give why the worktree guard needs it,
-which file holds the sentence and which report prints it,
-its single owner,
-and the shells it is measured in.
+give why the reset needs `--no-enforce-worktree`,
+which report prints the line,
+and the shells the quoting is measured in.
 The record stays until the worktree is whole or gone,
 so the same line comes again from every command that runs the recovery,
 except for a worktree whose snapshot was swapped into place before the kill:
