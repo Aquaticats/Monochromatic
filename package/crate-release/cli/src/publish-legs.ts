@@ -23,6 +23,10 @@ import type { RegistryEntry, } from './crate-registry.ts';
 import type { CratePublishState, } from './detect-publish-state.ts';
 import { CrateReleaseError, } from './error.ts';
 import { releaseRunsCargoCheck, } from './release-steps.ts';
+import {
+  githubTestRunner,
+  namespaceTestRunnerLabels,
+} from './test-runner-labels.ts';
 
 /**
  One crate's test job, which its publish job and its release job require to have passed.
@@ -31,6 +35,15 @@ export type TestLeg = {
   readonly crate: string;
   readonly version: string;
   readonly directory: string;
+  /**
+   The runner the test job asks GitHub for: `ubuntu-latest` or the labels of the Namespace machine with the kept
+   build cache.
+   */
+  readonly runner: string | readonly string[];
+  /**
+   Whether the test job prepares the Namespace machine and its kept caches before it tests the crate.
+   */
+  readonly namespaceMachine: boolean;
 };
 
 /**
@@ -231,6 +244,8 @@ export function testLegsOf({
     crate,
     version: state.version,
     directory: entry.crateDirectory,
+    runner: settings.testsOnNamespaceMachine ? namespaceTestRunnerLabels : githubTestRunner,
+    namespaceMachine: settings.testsOnNamespaceMachine,
   }];
 }
 

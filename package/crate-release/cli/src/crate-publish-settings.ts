@@ -72,6 +72,11 @@ export type PublishSettings = {
    */
   readonly alphasNeedTests: boolean;
   /**
+   Whether this crate's release tests take the Namespace machine with the kept build cache instead of GitHub's
+   machine. A release counts as a run somebody waits for, and the twelve minutes count over the entire run.
+   */
+  readonly testsOnNamespaceMachine: boolean;
+  /**
    Whether the older versions on crates.io stay on offer once a newer one is out. The wait commands yank them otherwise
    (the owner on 2026-11-04 and 2026-12-25, `doc/planning/crate-release-yank-after-publish.md`).
    */
@@ -93,6 +98,7 @@ export const publishSettingKeys: readonly string[] = [
   'heldWhenADependencyStateFails',
   'notTestedBecause',
   'alphasNeedTests',
+  'testsOnNamespaceMachine',
   'keepsOlderVersions',
   'githubRelease',
 ];
@@ -180,6 +186,11 @@ export function parsePublishSettings({
     alphasNeedTests: flag({
       ...at,
       key: 'alphasNeedTests',
+      fallback: false,
+    }),
+    testsOnNamespaceMachine: flag({
+      ...at,
+      key: 'testsOnNamespaceMachine',
       fallback: false,
     }),
     keepsOlderVersions: flag({

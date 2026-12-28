@@ -117,8 +117,18 @@ What stays on GitHub's machines:
   because Gradle does not use more processors there;
   GitHub's take 12 to 21 minutes and 16 in the middle,
   so a move saves about eight minutes and not twelve.
+- The release tests of the Git wrapper
+  (`monochromatic-git-policy-cli`).
+  They run on the Namespace machine with the kept build cache of the Rust tests,
+  because their release waits for them and the whole run is over at least twelve minutes sooner there:
+  run 52260156210 on GitHub was stopped after 23 minutes 18 seconds while it still compiled and before one test ran,
+  and its tests take over six minutes more;
+  run 52270655341 on Namespace finished the same task in 8 minutes and the whole run in 11 minutes 32 seconds.
+  The registry field `testsOnNamespaceMachine` picks that machine for this crate alone;
+  other crates' release tests stay on GitHub's `ubuntu-latest`.
 - The release of a Rust crate,
-  except its Mac archive.
+  except its Mac archive and the Git wrapper's release tests,
+  whose saving is recorded in the bullet naming that wrapper.
   Its jobs waited for a machine for most of the 33 minutes of run 51943652747
   while the Rust tests held up to twelve of GitHub's twenty;
   run 52026225487 took 19 minutes on 2026-12-26,
